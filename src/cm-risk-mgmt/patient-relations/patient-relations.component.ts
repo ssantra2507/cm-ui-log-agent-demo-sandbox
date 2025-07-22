@@ -3,7 +3,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { AccessLogAction, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
@@ -43,6 +43,8 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { GenerateComponentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -129,6 +131,7 @@ export class PatientRelationsComponent
   public lastCommentStatus: boolean = false;
 
   public isPatientDataLoaded: boolean = false;
+
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -169,6 +172,7 @@ export class PatientRelationsComponent
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
+    public modalRef: BsModalRef,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -1809,5 +1813,21 @@ export class PatientRelationsComponent
         this.formTabs.tabs.splice(npINdex, 1);
       }
     }
+  }
+
+  SingleDocumentModal() {
+    const modalOptions = Utilities.getModalOptions<GenerateComponentDictlookupComponent>(
+      {
+        dictionary: DictionaryEnum.Payer,
+        lookuptitle: 'Payer',
+        fieldLabelText: 'Add payer',
+        searchSelectors: ['Code', 'Description'],
+        functionCode: this.functionCode,
+        showDeactivate: false,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.modalRef = this.modalService.show(GenerateComponentDictlookupComponent, modalOptions);
   }
 }

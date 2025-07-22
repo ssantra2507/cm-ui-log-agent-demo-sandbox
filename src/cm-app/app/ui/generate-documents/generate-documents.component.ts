@@ -27,6 +27,7 @@ export class GenerateDocumentsComponent {
   @Input() GenerateDocument: boolean;
   @Input() moduleInfo!: ReporTrackDataInput;
   @Output() isFormValid = new EventEmitter<void>();
+  @Output() modalClick = new EventEmitter<void>();
 
   onGenerateButtonClick() {
     this.isFormValid.emit();
