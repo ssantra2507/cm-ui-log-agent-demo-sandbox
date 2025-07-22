@@ -1,14 +1,12 @@
 import { Injectable } from '@angular/core';
-import { CoreService as ApiCoreService, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
-import { map, Observable, of, switchMap } from 'rxjs';
+import { CoreService as ApiCoreService, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { map, Observable, switchMap } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
 })
 export class DocumentService {
-  documentHasList: any;
   documentLength: number;
-  docList: any;
 
   constructor(private apiCoreService: ApiCoreService) {}
 
