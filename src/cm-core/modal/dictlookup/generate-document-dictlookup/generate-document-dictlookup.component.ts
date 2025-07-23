@@ -1,8 +1,17 @@
-import { AfterContentInit, AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import {
+  AfterContentInit,
+  AfterViewInit,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { CommonModule } from '@angular/common';
 import {
   DictDisplayFields,
   DictFilter,
@@ -13,6 +22,8 @@ import {
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
+import { FormsModule } from '@angular/forms';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { fromEvent } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, take, tap } from 'rxjs/operators';
@@ -30,13 +41,14 @@ import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionar
  */
 
 @Component({
-  selector: 'cm-app-generate-component-dictlookup',
+  selector: 'cm-app-generate-document-dictlookup',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [],
-  templateUrl: './generate-component-dictlookup.component.html',
-  styleUrl: './generate-component-dictlookup.component.scss',
+  imports: [CommonModule, TooltipModule, FormsModule],
+  templateUrl: './generate-document-dictlookup.component.html',
+  styleUrl: './generate-document-dictlookup.component.scss',
 })
-export class GenerateComponentDictlookupComponent
+export class GenerateDocumentDictlookupComponent
   extends CleanUpComponent
   implements OnInit, AfterContentInit, AfterViewInit
 {

@@ -43,8 +43,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { GenerateComponentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -1815,19 +1814,21 @@ export class PatientRelationsComponent
     }
   }
 
+  // GeneratedocumentDictlookupComponent
+
   SingleDocumentModal() {
-    const modalOptions = Utilities.getModalOptions<GenerateComponentDictlookupComponent>(
+    const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
       {
         dictionary: DictionaryEnum.Payer,
         lookuptitle: 'Payer',
         fieldLabelText: 'Add payer',
         searchSelectors: ['Code', 'Description'],
-        functionCode: this.functionCode,
+        functionCode: 'URC',
         showDeactivate: false,
       },
       'dictionary-lookup-modal',
       false
     );
-    this.modalRef = this.modalService.show(GenerateComponentDictlookupComponent, modalOptions);
+    this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
   }
 }
