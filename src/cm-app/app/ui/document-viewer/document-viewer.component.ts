@@ -1,9 +1,23 @@
-import { ChangeDetectorRef, Component, OnInit, HostListener, EventEmitter, Output } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  HostListener,
+  EventEmitter,
+  Output,
+  CUSTOM_ELEMENTS_SCHEMA,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 @Component({
   selector: 'cm-app-document-viewer',
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
+  standalone: true,
+  imports: [CommonModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentViewerComponent implements OnInit {
   title = 'Document Viewer';
@@ -13,6 +27,12 @@ export class DocumentViewerComponent implements OnInit {
   showDocumentListOptions = false;
   selectedOptionKey: number | null = null;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
+  files: string[];
+
+  frameSource;
+
+  fileIndex: number = 0;
+  iframeUrlDoc: string;
 
   // Pagination fields
   paging = {
@@ -20,13 +40,32 @@ export class DocumentViewerComponent implements OnInit {
     TotalBatches: 35,
   };
 
-  constructor(private cd: ChangeDetectorRef) {}
+  constructor(
+    private cd: ChangeDetectorRef,
+    private sanitizer: DomSanitizer,
+    private environmentService: EnvironmentService
+  ) {}
 
   ngOnInit(): void {
     document.body.classList.add('no-fixed-header-padding');
     this.loadDocumentName();
+    // hardcoded for time being.. will update once integrtae with api changes.
+    this.files = [
+      'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDEuZG9jeA==',
+      'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDIuZG9jeA==',
+    ];
+    this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+    if (this.iframeUrlDoc !== null) {
+      this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    }
   }
 
+  onPageChange(event) {
+    const page = event.detail.page - 1;
+
+    this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
+    this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+  }
   loadDocumentName(): void {
     this.documentName = 'Denial letter';
   }
@@ -40,30 +79,6 @@ export class DocumentViewerComponent implements OnInit {
   }
   hasCopyPermission(): boolean {
     return false;
-  }
-
-  onPageChange(value: number): void {
-    if (value >= 1 && value <= this.paging.TotalBatches) {
-      this.paging.BatchNumber = value;
-    }
-  }
-
-  goToPage(page: number): void {
-    if (page >= 1 && page <= this.paging.TotalBatches && page !== this.paging.BatchNumber) {
-      this.paging.BatchNumber = page;
-    }
-  }
-
-  goToNext(): void {
-    if (this.paging.BatchNumber < this.paging.TotalBatches) {
-      this.paging.BatchNumber++;
-    }
-  }
-
-  goToPrevious(): void {
-    if (this.paging.BatchNumber > 1) {
-      this.paging.BatchNumber--;
-    }
   }
 
   viewDetails() {}

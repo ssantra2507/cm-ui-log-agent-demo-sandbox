@@ -100,3 +100,11 @@ input[type='number']::-webkit-outer-spin-button {
     }
   }
 }
+
+iframe {
+  display: block; /* iframes are inline by default */
+  height: 85vh; /* Set height to 100% of the viewport height */
+  width: 100vw; /* Set width to 100% of the viewport width */
+  border: none; /* Remove default border */
+  background: lightgrey; /* Just for styling */
+}
