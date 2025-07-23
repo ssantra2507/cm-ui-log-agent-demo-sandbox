@@ -22,6 +22,7 @@ import {
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -44,7 +45,7 @@ import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionar
   selector: 'cm-app-generate-document-dictlookup',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, TooltipModule, FormsModule],
+  imports: [CommonModule, TooltipModule, FormsModule, CmCoreModule],
   templateUrl: './generate-document-dictlookup.component.html',
   styleUrl: './generate-document-dictlookup.component.scss',
 })
@@ -156,14 +157,14 @@ export class GenerateDocumentDictlookupComponent
       )
       .subscribe();
 
-    this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
-      .pipe(
-        filter(Boolean),
-        debounceTime(150),
-        distinctUntilChanged(),
-        tap(() => this.searchDictionary())
-      )
-      .subscribe();
+    // this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
+    //   .pipe(
+    //     filter(Boolean),
+    //     debounceTime(150),
+    //     distinctUntilChanged(),
+    //     tap(() => this.searchDictionary())
+    //   )
+    //   .subscribe();
   }
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */

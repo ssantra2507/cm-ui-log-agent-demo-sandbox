@@ -1821,8 +1821,8 @@ export class PatientRelationsComponent
       {
         dictionary: DictionaryEnum.Payer,
         lookuptitle: 'Payer',
-        fieldLabelText: 'Add payer',
-        searchSelectors: ['Code', 'Description'],
+        fieldLabelText: 'Generate single document',
+        searchSelectors: ['Description', 'Code'],
         functionCode: 'URC',
         showDeactivate: false,
       },
