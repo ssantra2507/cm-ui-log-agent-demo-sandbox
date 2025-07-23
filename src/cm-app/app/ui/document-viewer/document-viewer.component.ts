@@ -49,22 +49,22 @@ export class DocumentViewerComponent implements OnInit {
   ngOnInit(): void {
     document.body.classList.add('no-fixed-header-padding');
     this.loadDocumentName();
-    /**hardcoded as of now  until webapi changes are done */
+    // hardcoded for time being.. will update once integrtae with api changes.
     this.files = [
       'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDEuZG9jeA==',
       'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDIuZG9jeA==',
     ];
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-    this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    if (this.iframeUrlDoc !== null) {
+      this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    }
   }
 
   onPageChange(event) {
     const page = event.detail.page - 1;
 
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
-    if (this.iframeUrlDoc !== null) {
-      this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-    }
+    this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
   }
   loadDocumentName(): void {
     this.documentName = 'Denial letter';
