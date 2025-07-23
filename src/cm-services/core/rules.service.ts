@@ -2190,7 +2190,13 @@ export class RulesService {
           }
         } else if (fieldForm instanceof FormControl) {
           if (this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.CheckBox) {
-            fieldForm?.setValue(false);
+            if (fieldForm?.value === 'True' || fieldForm?.value === 'true') {
+              fieldForm?.setValue(true);
+            } else if (fieldForm?.value === 'False' || fieldForm?.value === 'false') {
+              fieldForm?.setValue(false);
+            } else {
+              fieldForm?.setValue(false);
+            }
           } else {
             fieldForm?.setValue(fieldForm?.value ?? null);
           }
