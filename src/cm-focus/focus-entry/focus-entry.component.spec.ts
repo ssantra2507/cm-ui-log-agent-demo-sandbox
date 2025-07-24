@@ -27,6 +27,7 @@ import {
   PatientService as ApiPatientService,
   QMService as ApiQMService,
   UserFormForm,
+  EncounterService as ApiEncounterService,
 } from 'projects/cm-midas-api';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import {
@@ -39,6 +40,7 @@ import {
 } from 'src/cm-services/public-api';
 import { of, throwError } from 'rxjs';
 import { FocusEntryComponent } from './focus-entry.component';
+import { ToastMessageType, ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 const theData: UserFormForm = {
   RootField: {
@@ -91,7 +93,12 @@ const theData: UserFormForm = {
   Draft: false,
   Origin: FocusDefnCriteriaOrigin.Focus,
 };
-
+interface ToastMessage {
+  header: string;
+  secondaryText: string;
+  detailedText?: string;
+  type: ToastMessageType;
+}
 let modalOptions = Utilities.getModalOptions<MessageComponent>(
   {
     title: 'Confirm Delete',
@@ -141,6 +148,7 @@ xdescribe('FocusEntryComponent', () => {
   let fixture: ComponentFixture<FocusEntryComponent>;
   let saveWarnRef: BsModalRef;
   let toastService: ToastrService;
+  let service: ToastNotificationService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -199,6 +207,7 @@ xdescribe('FocusEntryComponent', () => {
         ApiFocusService,
         ApiQMService,
         QMService,
+        ApiEncounterService,
       ],
     }).compileComponents();
   });
@@ -217,6 +226,7 @@ xdescribe('FocusEntryComponent', () => {
     accessLogService = TestBed.inject(AccessLogService);
     lockingService = TestBed.inject(LockingService);
     toastService = TestBed.inject(ToastrService);
+    service = TestBed.inject(ToastNotificationService);
     fixture.detectChanges();
 
     component.theForm = fb.group({
@@ -225,7 +235,7 @@ xdescribe('FocusEntryComponent', () => {
       completed: new UntypedFormControl(),
       Files: fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null,null ,null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null, null, null);
     component.child.loaded = new EventEmitter<boolean>(true);
     component.theData = {};
     component.patient = testData.patient;
@@ -244,7 +254,16 @@ xdescribe('FocusEntryComponent', () => {
   xit('should create', () => {
     expect(component).toBeTruthy();
   });
+  it(`should display warning toast when no documents are in the list`, () => {
+    // Arrange
+    const toastServiceSpy = spyOn(service, 'genericToast');
 
+    // Act
+    component.documentList();
+
+    // Assert
+    expect(toastServiceSpy).toHaveBeenCalledWith('No document has been added to the document list', '', 'warning');
+  });
   xdescribe(`ngOnInit`, () => {
     it(`should Initialize Page Tracking`, () => {
       // Arrange
