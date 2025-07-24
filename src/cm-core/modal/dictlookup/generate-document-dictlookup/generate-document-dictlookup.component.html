@@ -53,7 +53,7 @@
         <div class="unhappy-text text-center mt-20-per">No results found.</div>
       </div>
       <!-- page-content and style are taken from the p-table documentation -->
-      <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content" [ngClass]="
+      <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content generateDocument" [ngClass]="
           !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple' ? 'mh-45-vh' : ''
         " [ngStyle]="{ height: getScrollHeight() }">
         <p-table #lookupGrid [scrollable]="true" scrollHeight="flex" [selectionMode]="this.selectionMode"
@@ -80,7 +80,7 @@
       </div>
     </div>
     <!-- bottom bar for paging -->
-    <div class="row mx-0 mb-3">
+    <div class="row mx-0">
       <div class="col-12 px-0 mt-3" [hidden]="paging.TotalBatches <= 1 || paging.TotalBatches === null">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button type="button" class="btn paging-button" [disabled]="paging?.BatchNumber === 1" #firstPage="bs-tooltip"
@@ -114,7 +114,7 @@
         </div>
       </div>
       <div class="col-12 p-0 mt-4 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
-        <div class="row pt-3">
+        <div class="row pt-1">
           <div class="col m-2">
             <sympl-primary-button size="sm" type="button" class="float-end" text="Generate Document"
               (click)="addToDictionaryModal()"></sympl-primary-button>

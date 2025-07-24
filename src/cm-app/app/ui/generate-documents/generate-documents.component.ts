@@ -53,11 +53,17 @@ export class GenerateDocumentsComponent {
       if (isItem2Selected) {
         await this.item2.nativeElement.deselectItem();
       }
+      setTimeout(() => {
+        this.item1.nativeElement.deselectItem();
+      }, 1000);
     } else if (selectedItem === 'item2') {
       const isItem1Selected = this.item1.nativeElement.selected;
       if (isItem1Selected) {
         await this.item1.nativeElement.deselectItem();
       }
+      setTimeout(() => {
+        this.item2.nativeElement.deselectItem();
+      }, 1000);
     }
   }
 }

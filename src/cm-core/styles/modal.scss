@@ -38,6 +38,26 @@ modal-container .modal-dialog {
   }
 }
 
+modal-container .modal-dialog {
+  @media only screen and (orientation: portrait) {
+    height: 92vh;
+  }
+
+  @media only screen and (orientation: landscape) {
+    height: 90vh;
+  }
+}
+
+modal-container .generate-document {
+  @media only screen and (orientation: portrait) {
+    height: 86vh;
+  }
+
+  @media only screen and (orientation: landscape) {
+    height: 86vh;
+  }
+}
+
 .modal-content {
   border: 0;
   border-radius: 10px;

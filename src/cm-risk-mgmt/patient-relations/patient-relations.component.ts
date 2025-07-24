@@ -1820,13 +1820,12 @@ export class PatientRelationsComponent
     const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
       {
         dictionary: DictionaryEnum.Payer,
-        lookuptitle: 'Payer',
         fieldLabelText: 'Generate single document',
-        searchSelectors: ['Description', 'Code'],
+        searchSelectors: ['Code', 'Description'],
         functionCode: 'URC',
         showDeactivate: false,
       },
-      'dictionary-lookup-modal',
+      'dictionary-lookup-modal generate-document',
       false
     );
     this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
