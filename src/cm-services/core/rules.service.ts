@@ -784,13 +784,17 @@ export class RulesService {
         }
 
         let userFieldType = this.context.userFields.get(condition.FieldID)?.Type;
-
         if (!userFieldType) {
           userFieldType = condition.ApplicationVariableType;
         }
 
         if (userFieldType) {
           switch (userFieldType) {
+            case BaseFieldTypes.CheckBox: {
+              checkValue = checkValue ? Boolean(checkValue) : checkValue;
+              value = value ? Boolean(value) : value;
+              break;
+            }
             case BaseFieldTypes.DateField: {
               checkValue = checkValue ? new Date(checkValue) : checkValue;
               value = value ? new Date(value) : value;
@@ -813,7 +817,7 @@ export class RulesService {
               if (!(typeof value === 'object') && isNaN(value)) {
                 let combinedValue = value ? (value as string).replace('#', ' ').replace('null', '').trim() : null;
 
-                if ((value as string).startsWith('#') && value.length > 1) {
+                if ((value as string)?.startsWith('#') && value?.length > 1) {
                   const currentDate = new Date();
 
                   // Get Month, Date, and Year with leading zeros
@@ -884,6 +888,14 @@ export class RulesService {
               }
               if (checkValue && !isNaN(Date.parse(checkValue))) {
                 checkValue = new Date(checkValue);
+              }
+              break;
+            }
+            case BaseFieldTypes.RadioGroup: {
+              if (value === 'True') {
+                value = this.processValue(condition.Values[0]);
+              } else if (value === undefined || value === null) {
+                value = '';
               }
               break;
             }
@@ -2177,7 +2189,17 @@ export class RulesService {
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
-          fieldForm?.setValue(fieldForm?.value ?? null);
+          if (this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.CheckBox) {
+            if (fieldForm?.value === 'True' || fieldForm?.value === 'true') {
+              fieldForm?.setValue(true);
+            } else if (fieldForm?.value === 'False' || fieldForm?.value === 'false') {
+              fieldForm?.setValue(false);
+            } else {
+              fieldForm?.setValue(false);
+            }
+          } else {
+            fieldForm?.setValue(fieldForm?.value ?? null);
+          }
         }
       }
     });
