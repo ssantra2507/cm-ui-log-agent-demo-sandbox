@@ -58,6 +58,11 @@ export class DocumentViewerComponent implements OnInit {
     if (this.iframeUrlDoc !== null) {
       this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     }
+    window.addEventListener('blur', () => {
+      this.showDownloadOptions = false;
+      this.showDocumentListOptions = false;
+      this.cd.detectChanges();
+    });
   }
 
   onPageChange(event) {
@@ -99,11 +104,17 @@ export class DocumentViewerComponent implements OnInit {
   toggleDownloadDropdown(event: MouseEvent) {
     event.stopPropagation();
     this.showDownloadOptions = !this.showDownloadOptions;
+    if (this.showDownloadOptions) {
+      this.showDocumentListOptions = false;
+    }
     this.cd.detectChanges();
   }
   toggleDocumentListDropdown(event: MouseEvent) {
     event.stopPropagation();
     this.showDocumentListOptions = !this.showDocumentListOptions;
+    if (this.showDocumentListOptions) {
+      this.showDownloadOptions = false;
+    }
     this.cd.detectChanges();
   }
 
@@ -113,6 +124,8 @@ export class DocumentViewerComponent implements OnInit {
     });
 
     this.getEpisode?.emit(selectedDownloadDropdown);
+    this.showDownloadOptions = false;
+    this.cd.detectChanges();
   }
 
   onDocumentOptionSelected(event) {
@@ -121,14 +134,18 @@ export class DocumentViewerComponent implements OnInit {
     });
 
     this.getEpisode?.emit(selectedDocumentDropdown);
+    this.showDocumentListOptions = false;
+    this.cd.detectChanges();
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     const target = event.target as HTMLElement;
-    if (!target.closest('.download-group')) {
+    const clickedElement = target.closest('.download-group, .dropdown-menu, sympl-tertiary-button');
+    if (!clickedElement) {
       this.showDownloadOptions = false;
       this.showDocumentListOptions = false;
+      this.cd.detectChanges();
     }
   }
 }

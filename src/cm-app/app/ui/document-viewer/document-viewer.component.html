@@ -1,12 +1,4 @@
 <div id="documentViewerScreen">
-  <div class="header-wrapper">
-    <header class="viewer-header">
-      <div class="headerContent">
-        <p class="mainTitle">{{ title }}</p>
-      </div>
-    </header>
-  </div>
-
   <div class="row">
     <div class="col-md-12">
       <div
@@ -22,19 +14,15 @@
           <span class="doc-name-text">{{ documentName }}</span>
 
           <!-- Pagination -->
-          <div
-            class="btn-group bg-transparent"
-            role="group"
-            aria-label="Paging control"
-          >
-          <sympl-paginator
-          compact="true"
-          current="1"
-          insert-text="You are on page"
-          (paginate)="onPageChange($event)"
-          page-size="1"
-          total="2"
-        ></sympl-paginator>
+          <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+            <sympl-paginator
+              compact="true"
+              current="1"
+              insert-text="document"
+              (paginate)="onPageChange($event)"
+              page-size="1"
+              total="2"
+            ></sympl-paginator>
           </div>
 
           <!-- Buttons -->
@@ -54,11 +42,7 @@
                 class="mirror-sympl-tools-menu"
                 (click)="toggleDownloadDropdown($event)"
               ></sympl-tertiary-button>
-              <div
-                class="dropdown-menu"
-                style="min-width: 16.875rem !important; position: absolute; left: -9.115rem"
-                [class.show]="showDownloadOptions"
-              >
+              <div class="dropdown-menu dropdown-placement" [class.show]="showDownloadOptions">
                 <sympl-list-field
                   [options]="downloadOptions"
                   searchable="false"
@@ -75,7 +59,7 @@
                 class="mirror-sympl-tools-menu"
                 (click)="toggleDocumentListDropdown($event)"
               ></sympl-tertiary-button>
-              <div class="dropdown-menu" style="min-width: 20.875rem !important" [class.show]="showDocumentListOptions">
+              <div class="dropdown-menu dropdown-width" [class.show]="showDocumentListOptions">
                 <sympl-list-field
                   [options]="documentListOptions"
                   searchable="false"
@@ -99,4 +83,3 @@
     </div>
   </div>
 </div>
-
