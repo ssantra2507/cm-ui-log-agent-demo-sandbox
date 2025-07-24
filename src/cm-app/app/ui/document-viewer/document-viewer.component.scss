@@ -39,7 +39,7 @@
   display: inline-block;
 }
 .dropdown-menu {
-  height: 7.25rem;
+  height: 10rem;
   overflow-y: hidden;
   border: none;
   display: none;
@@ -53,6 +53,17 @@
   padding: 0.25rem 0rem;
   margin-top: 0.125rem;
 }
+.dropdown-menu.show {
+  display: block;
+}
+.dropdown-placement {
+  position: absolute;
+  left: -9.115rem;
+  min-width: 16.875rem !important;
+}
+.dropdown-width {
+  min-width: 20.875rem !important;
+}
 ::ng-deep sympl-list-field .sympl-list-box {
   padding: 0.35rem !important;
 }
@@ -60,15 +71,10 @@
   border: none !important;
 }
 ::ng-deep .sympl-list-item__content {
-  padding: 0.54rem 1rem;
+  padding: 0.84rem 1rem;
 }
-.dropdown-menu.show {
-  display: block;
-}
-input[type='number']::-webkit-inner-spin-button,
-input[type='number']::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+::ng-deep .sympl-separator--horizontal:last-child::before {
+  border-top: none !important;
 }
 
 /* --- iPad adjustments --- */
