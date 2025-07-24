@@ -26,50 +26,15 @@
             class="btn-group bg-transparent"
             role="group"
             aria-label="Paging control"
-            *ngIf="paging.TotalBatches > 1"
           >
-            <button type="button" class="btn paging-button" [disabled]="paging.BatchNumber === 1" (click)="goToPage(1)">
-              <sympl-icon name="si-chevron-first" size="sm"></sympl-icon>
-            </button>
-
-            <button
-              type="button"
-              class="btn paging-button"
-              [disabled]="paging.BatchNumber === 1"
-              (click)="goToPrevious()"
-            >
-              <sympl-icon name="si-chevron-left" size="sm"></sympl-icon>
-            </button>
-
-            <input
-              type="number"
-              class="form-control-inline paging-input"
-              [(ngModel)]="paging.BatchNumber"
-              min="1"
-              [max]="paging.TotalBatches"
-              (ngModelChange)="onPageChange($event)"
-              autocomplete="off"
-            />
-
-            <label class="paging-text ms-1">of {{ paging.TotalBatches }} document</label>
-
-            <button
-              type="button"
-              class="btn paging-button"
-              [disabled]="paging.BatchNumber === paging.TotalBatches"
-              (click)="goToNext()"
-            >
-              <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
-            </button>
-
-            <button
-              type="button"
-              class="btn paging-button"
-              [disabled]="paging.BatchNumber === paging.TotalBatches"
-              (click)="goToPage(paging.TotalBatches)"
-            >
-              <sympl-icon name="si-chevron-last" size="sm"></sympl-icon>
-            </button>
+          <sympl-paginator
+          compact="true"
+          current="1"
+          insert-text="You are on page"
+          (paginate)="onPageChange($event)"
+          page-size="1"
+          total="2"
+        ></sympl-paginator>
           </div>
 
           <!-- Buttons -->
@@ -124,4 +89,14 @@
       </div>
     </div>
   </div>
+  <div class="row">
+    <div class="col-12">
+      <div>
+        <div class="frame-container">
+          <iframe [src]="frameSource" class="frame"> </iframe>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
+
