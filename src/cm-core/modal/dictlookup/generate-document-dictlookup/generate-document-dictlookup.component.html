@@ -56,23 +56,31 @@
       <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content generateDocument" [ngClass]="
           !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple' ? 'mh-45-vh' : ''
         " [ngStyle]="{ height: getScrollHeight() }">
-        <p-table #lookupGrid [scrollable]="true" scrollHeight="flex" [selectionMode]="this.selectionMode"
-          scrollDirection="both" dataKey="OID" [resizableColumns]="true" [columns]="this.columnDefs" [value]="rowData"
-          (onRowSelect)="onRowSelect($event)" (onRowUnselect)="onRowUnselect()">
+        <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
+          [value]="rowData">
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
                 pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
                 {{ col.header }}
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
+                  'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
+                  'si-arrow-down': sortField === item?.formControl && sortOrder === -1
+                }" i></i>
+              </th>
+              <th [style.width.px]="125" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+                Action
               </th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
-            <tr [pSelectableRow]="dict" [pSelectableRowDblClick]="dict" [pSelectableRowIndex]="rowIndex"
-              [pSelectableRowDisabled]="rowDisabled(rowIndex)">
-              <td *ngFor="let col of columns" [style.width.px]="col.width"
-                [ngClass]="rowDisabled(rowIndex) ? 'dictionary-lookup-data-disabled' : 'dictionary-lookup-data'">
+            <tr [pSelectableRow]="dict" [pSelectableRowDblClick]="dict" [pSelectableRowIndex]="rowIndex">
+              <td *ngFor="let col of columns" [style.width.px]="col.width" [ngClass]="'dictionary-lookup-data'">
                 {{ dict[col.field] }}
+              </td>
+              <td>
+                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"></sympl-icon-button>
               </td>
             </tr>
           </ng-template>
@@ -113,13 +121,13 @@
           </button>
         </div>
       </div>
-      <div class="col-12 p-0 mt-4 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
+      <div class="col-12 p-0 mt-3 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
         <div class="row pt-1">
           <div class="col m-2">
-            <sympl-primary-button size="sm" type="button" class="float-end" text="Generate Document"
+            <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
               (click)="addToDictionaryModal()"></sympl-primary-button>
-            <sympl-tertiary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
-              (click)="save()"></sympl-tertiary-button>
+            <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
+              (click)="save()"></sympl-secondary-button>
           </div>
         </div>
       </div>

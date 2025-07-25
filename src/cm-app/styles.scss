@@ -1830,6 +1830,9 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   }
 }
 
+.generate-document .modal-content {
+  border-radius: 0px;
+}
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
     .lower-button-bar {

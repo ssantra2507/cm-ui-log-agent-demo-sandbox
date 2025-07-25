@@ -50,11 +50,11 @@ modal-container .modal-dialog {
 
 modal-container .generate-document {
   @media only screen and (orientation: portrait) {
-    height: 86vh;
+    height: 71.4vh;
   }
 
   @media only screen and (orientation: landscape) {
-    height: 86vh;
+    height: 71.4vh;
   }
 }
 
@@ -88,6 +88,10 @@ modal-container .generate-document {
 .large-modal-content .p-datatable .p-datatable-tbody > tr > td {
   padding-top: 7px;
   padding-bottom: 7px;
+}
+.generate-document .p-datatable .p-datatable-tbody > tr > td {
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
 }
 
 .change-password-modal .modal-content {

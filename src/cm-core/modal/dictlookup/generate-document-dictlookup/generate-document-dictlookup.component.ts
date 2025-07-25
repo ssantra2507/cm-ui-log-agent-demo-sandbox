@@ -156,15 +156,6 @@ export class GenerateDocumentDictlookupComponent
         tap(() => this.searchDictionary())
       )
       .subscribe();
-
-    // this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
-    //   .pipe(
-    //     filter(Boolean),
-    //     debounceTime(150),
-    //     distinctUntilChanged(),
-    //     tap(() => this.searchDictionary())
-    //   )
-    //   .subscribe();
   }
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
@@ -237,15 +228,14 @@ export class GenerateDocumentDictlookupComponent
    */
   public loadDictionaryData(additionalParameters?: DictLookupParameters): void {
     if (this.localDataSearch) {
-      this.loadLocalData();
+      // this.loadLocalData();
     } else {
       this.subSink.sink = this.dictionaryService
         .getDictionary(this.dictionary, additionalParameters)
         .subscribe((response) => {
           if (response) {
             this.title = response.Title;
-            this.columnDefs = this.columnDefs ?? this.buildColumns(response.ColumnHeaders, response.ColumnWidths);
-
+            this.columnDefs = this.columnDefs ?? this.buildColumns(['Description'], [9999]);
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
@@ -282,18 +272,18 @@ export class GenerateDocumentDictlookupComponent
   }
 
   /** getLocalData - Called if localDataSearch is true to parse the results from the data object passed into control */
-  private loadLocalData(): void {
-    this.title = this.data.Title;
+  // private loadLocalData(): void {
+  //   this.title = this.data.Title;
 
-    this.columnDefs = this.buildColumns(this.data.ColumnHeaders, this.data.ColumnWidths);
+  //   this.columnDefs = this.buildColumns(this.data.ColumnHeaders, this.data.ColumnWidths);
 
-    const filteredData = this.filterData(this.data.Results?.Dict ? this.parseDictionary(this.data) : this.data.Results);
+  //   const filteredData = this.filterData(this.data.Results?.Dict ? this.parseDictionary(this.data) : this.data.Results);
 
-    this.rowData = filteredData ?? [];
+  //   this.rowData = filteredData ?? [];
 
-    this.isLoaded = true;
-    this.updateGridHeight();
-  }
+  //   this.isLoaded = true;
+  //   this.updateGridHeight();
+  // }
 
   /** filterData - Called if localDataSearch is true to filter loca results using dictBeginsWith and dictContains controls
    * @param results - Results to filter client side because it is local data
@@ -442,7 +432,7 @@ export class GenerateDocumentDictlookupComponent
     // Don't update without a batch number, user could be inputting data
     if (batchNumber && batchNumber !== this.currentPageView) {
       // Deselect all entries and reset selection keys
-      this.deselectAll();
+      // this.deselectAll();
       this.lookupGrid.selectionKeys = {};
       this.subSink.sink = this.dictionaryService
         .getBatch(action, this.paging.WorkID, batchNumber)
@@ -460,69 +450,6 @@ export class GenerateDocumentDictlookupComponent
           this.currentPageView = this.paging.BatchNumber;
         });
     }
-  }
-
-  /** onRowSelect - Fires when a row is clicked on. Pushes row selection to internal tracking Array
-   * @param event - The click or key event to select an entry
-   */
-  public onRowSelect(event): void {
-    switch (this.selectionMode) {
-      case 'single': {
-        this.selectedRows = [this.lookupGrid.selection];
-        this.save();
-        break;
-      }
-      case 'multiple': {
-        if (!event.originalEvent.ctrlKey && !event.originalEvent.shiftKey) {
-          this.deselectAll();
-          this.lookupGrid.selection = [event.data];
-        }
-        if (event.originalEvent.shiftKey) {
-          // There is a bug in PrimeNG where selecting a group (with shift key) selects entries that are otherwise unselectable. This resolves.
-          if (this.ignoreList && this.ignoreList.indexOf(event.data.OID) >= 0) {
-            this.lookupGrid.selection.pop();
-            delete this.lookupGrid.selectionKeys[event.data.OID];
-          }
-        }
-        this.selectedRows = this.lookupGrid.selection;
-        // Doubleclick works like a click in single selectMode.
-        if (event.originalEvent.type === 'dblclick') {
-          this.save();
-        }
-        break;
-      }
-    }
-  }
-
-  /** onRowUnselect - Fires when a row is clicked on that was previously selected. Updates selected rows.
-   */
-  public onRowUnselect(): void {
-    if (this.selectionMode === 'multiple') {
-      this.selectedRows = this.lookupGrid.selection;
-    }
-  }
-
-  /** rowDisabled - Checks against ignore list to determine if a row should not be selectable.
-   * @param rowIndex - The index in the grid for the method to pull the OID value of the row.
-   * @return boolean - Whether or not the row should be disabled.
-   */
-  public rowDisabled(rowIndex: number): boolean {
-    // primeNG table is 1-based, TypeScript Arrays are 0-based
-    if (this.lookupGrid.value[rowIndex]) {
-      const lookupVal = this.lookupGrid.value[rowIndex].OID;
-      if (this.ignoreList) {
-        // OID is a number, and we have a string, so ignoring triple-equals rule intentionally
-        if (
-          this.ignoreList[0] !== null &&
-          // Ignoring === rule
-          // eslint-disable-next-line eqeqeq
-          this.ignoreList.findIndex((obj) => obj == lookupVal || obj?.OID == lookupVal) >= 0
-        ) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   /** updateGridHeight - Updates heights in the modal DOM element
@@ -544,19 +471,6 @@ export class GenerateDocumentDictlookupComponent
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.selectionMode === 'multiple' ? (gh = this.wrapperHeight - 45) : (gh = this.wrapperHeight - 30);
     this.gridHeight = gh + 'px';
-  }
-
-  /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
-  public deselectAll(): void {
-    this.selectedRows = [];
-    this.lookupGrid.selection = null;
-  }
-
-  /** rowsSelected - returns count of rows selected by lookupGrid.selectionKeys object.
-   * @returns number of rows selected on current page
-   */
-  public rowsSelected(): number {
-    return this.lookupGrid?.selectionKeys ? Object.keys(this.lookupGrid?.selectionKeys).length : 0;
   }
 
   /** save - Saves the form */
