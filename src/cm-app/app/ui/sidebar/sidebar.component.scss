@@ -13,6 +13,13 @@
   overflow-y: auto;
 }
 
+.sidenav-section-Document {
+  padding: 8px 8px 8px 0;
+  width: 100%;
+  height: calc(100% - 3px);
+  overflow-y: auto;
+}
+
 .tri-state-checkboxRemainder {
   position: absolute;
   border: 1px $mediumgrey solid;
@@ -156,7 +163,8 @@
 }
 
 @media (max-width: 799px) {
-  .sidenav-section {
+  .sidenav-section,
+  .sidenav-section-Document {
     background-color: white;
     z-index: 999;
     position: absolute;
@@ -164,7 +172,8 @@
   }
 }
 
-.sidenav-section {
+.sidenav-section,
+.sidenav-section-Document {
   @include commonStyles(background-color var(--alloy-alias-color-background-light));
   @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-subtle));
   .sidebar-item {

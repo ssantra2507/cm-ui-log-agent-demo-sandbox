@@ -56,3 +56,16 @@
     border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
   }
 }
+.p-datatable .p-datatable-wrapper {
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+}
+.Fixed-row {
+  max-height: 40px !important;
+}
+.width-fix {
+  min-width: 120px;
+}
+.width-fix2 {
+  min-width: 120px;
+}

@@ -35,6 +35,7 @@
           class="add_icon pb-2 float-end"
           (click)="addNewRow(pTableParam?.id)"
           [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
+          [hidden]="pTableParam?.actionsButton"
         ></sympl-secondary-button>
       </p>
     </div>
@@ -45,10 +46,8 @@
         class="color-table h-100 table-selector"
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
-        [scrollHeight]="tableHeight"
         [value]="formArray$"
         [columnResizeMode]="'expand'"
-        responsiveLayout="scroll"
         #customGrid
         [scrollable]="true"
         [lazy]="true"
@@ -64,11 +63,11 @@
         [(selection)]="entrySelectedRow"
       >
         <ng-template pTemplate="header">
-          <tr class="align-required col-lg-12">
+          <tr class="align-required">
             <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
             @for (item of tableInfo; track item) {
             <th
-              class="border-gap position-relative"
+              class="border-gap position-relative width-fix"
               [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
@@ -91,6 +90,7 @@
               pFrozenColumn
               alignFrozen="right"
               [frozen]="pTableParam?.actionsRowFrozen"
+              [hidden]="pTableParam?.actionsButton"
             >
               Actions
             </th>
@@ -103,12 +103,13 @@
             [id]="'cm_rowId' + index"
             formGroupName="{{ index }}"
             [ngClass]="expanded ? 'd-none' : ''"
-            class="align-top"
+            class="align-top Fixed-row"
           >
             <td
-              class="p-2"
+              class="p-1 Fixed-row"
               [id]="'cm_Action' + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+              [tooltip]="grid?.get(control?.formControl)?.value?.Name"
             >
               <sympl-icon
                 name="si-chevron-right"
@@ -125,10 +126,17 @@
             </td>
             @for (control of tableInfo; track $index) {
             <td
-              class="p-2"
+              class="p-1 Fixed-row"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+              [tooltip]="grid?.get(control?.formControl)?.value?.Name"
+              appLongPress
+              maxlenght="10"
+              #PendingReason="bs-tooltip"
+              (mouseenter)="disableTooltip('.pending-status input')"
+              (longPress)="PendingReason.show()"
+              (hideTooltip)="PendingReason.hide()"
             >
               @if(control?.isFile){
               <sympl-icon-button
@@ -195,10 +203,11 @@
             </td>
             }
             <td
-              class="quick-menu-align p-2 text-center"
+              class="quick-menu-align p-1 text-center Fixed-row"
               pFrozenColumn
               alignFrozen="right"
               [frozen]="pTableParam?.actionsRowFrozen"
+              [hidden]="pTableParam?.actionsButton"
             >
               <sympl-quick-menu
                 [id]="'contextMenuSelector_' + pTableParam?.id + index"
@@ -246,12 +255,14 @@
                       icon="si-trash-2"
                       text="Delete"
                       [disabled]="isInquiry"
+                      [hidden]="pTableParam?.actionsButton"
                       (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
                       icon="si-copy"
                       text="Duplicate"
+                      [hidden]="pTableParam?.actionsButton"
                       (click)="duplicateRow(index)"
                       [disabled]="isInquiry || expandedGrid?.invalid"
                     >
@@ -284,6 +295,16 @@
           </tr>
         </ng-template>
       </p-table>
+      <br />
+      <sympl-paginator
+        lang="en"
+        compact=""
+        current="1"
+        page-size="10"
+        total="100"
+        [hidden]="!pTableParam?.pagination"
+      ></sympl-paginator>
+      <br />
     </div>
     }
   </div>

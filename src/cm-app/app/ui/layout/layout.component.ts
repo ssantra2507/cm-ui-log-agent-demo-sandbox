@@ -30,7 +30,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   private sidebarPrevEnabled: boolean = false;
 
-  private commentsEnabled: boolean = false;
+  public commentsEnabled: boolean = false;
+
+  public documentEnabled: boolean = false;
 
   /** constructor for the layout component
    * @param authenticationService is the authentication service used for user information and authentication
@@ -79,22 +81,26 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
 
-    this.subSink.sink = this.sidebarCommentService
-      ?.getCommentSidebarStatus()
-      ?.pipe(
-        map((status: boolean) => {
-          this.commentsEnabled = status;
-          if (!status && !this.sidebarPrevEnabled) {
-            this.authenticationService.setSideBarState(false, false);
-            this.sidebarPrevEnabled = false;
-          } else {
-            this.authenticationService.setSideBarState(true, false);
-            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
-          }
-          return status;
-        })
-      )
-      .subscribe();
+    const handleSidebarStatus = (status: boolean, isComment: boolean) => {
+      if (isComment) this.commentsEnabled = status;
+      else this.documentEnabled = status;
+      
+      if (!status && !this.sidebarPrevEnabled) {
+        this.authenticationService.setSideBarState(false, false);
+        this.sidebarPrevEnabled = false;
+      } else {
+        this.authenticationService.setSideBarState(true, false);
+        this.sidebarPrevEnabled = this.sidebarPrevEnabled || status;
+      }
+    };
+
+    this.subSink.sink = this.sidebarCommentService?.getCommentSidebarStatus()?.pipe(
+      map(status => { handleSidebarStatus(status, true); return status; })
+    ).subscribe();
+
+    this.subSink.sink = this.sidebarCommentService?.getDocumentSidebarStatus()?.pipe(
+      map(status => { handleSidebarStatus(status, false); return status; })
+    ).subscribe();
   }
 
   /** used to unsubscribe listeners */
@@ -141,6 +147,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setCommentSidebarStatus(false);
+    } else if (this.documentEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;

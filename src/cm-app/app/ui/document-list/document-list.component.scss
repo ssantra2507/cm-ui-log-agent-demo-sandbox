@@ -1,0 +1,9 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
+
+.width-fix {
+  min-width: 98px;
+}
+.document-width-fix {
+  min-width: 169px;
+}

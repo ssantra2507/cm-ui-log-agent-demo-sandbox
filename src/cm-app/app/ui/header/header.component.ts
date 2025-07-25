@@ -89,6 +89,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public homePageMaintenanceAccess: boolean = false;
 
   public sidebarCommentOn: boolean = false;
+  sidebarDocument: boolean = false;
   /** constructor for the header component
    */
   constructor(
@@ -135,6 +136,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarCommentOn = state;
+      this.changeDetector.detectChanges();
+    });
+
+    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
+      this.sidebarDocument = state;
       this.changeDetector.detectChanges();
     });
 

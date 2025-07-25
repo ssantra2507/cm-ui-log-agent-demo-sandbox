@@ -1,9 +1,10 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import {
   AbstractControl,
   AsyncValidatorFn,
+  FormGroup,
   UntypedFormArray,
   UntypedFormBuilder,
   UntypedFormControl,
@@ -20,12 +21,13 @@ import {
   FileDictTerm,
   MidasFunctions,
   PatDemographics,
+  ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
   UserFormForm,
   UserFormGetParams,
 } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
-import { map, switchMap, take, tap } from 'rxjs/operators';
+import { filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -55,6 +57,8 @@ import {
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { DocumentObj } from 'src/cm-model/sidebarComments';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -71,7 +75,10 @@ type stateNavParams = { navParams: navParams };
 })
 
 /** Export class for the focus entry component */
-export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStorageEntity> implements OnInit, DoCheck {
+export class FocusEntryComponent
+  extends ModuleComponent<UserFormForm, FocusStorageEntity>
+  implements OnInit, AfterViewInit, OnDestroy
+{
   /** Focus Entry Form */
   theForm = this.getDefaultFocusEntryForm();
   /** Form OID */
@@ -96,9 +103,13 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   lastEntryEpisodeOID = 0;
   /** modal reference for Load Last Values message */
   loadLastValuesRef: BsModalRef;
+  public sidebarEnabled: boolean = false;
+  documentList: FormGroup = this.fb.group({});
+  theDocumentData: ReporTrackDocumentListItem[] = [];
 
   /** Focus Form Completed Status */
   isCompletedStatus: boolean;
+  isNotEmptyForm: Boolean;
 
   isPatientType: boolean = true;
 
@@ -152,7 +163,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected loaderService: LoaderService,
     protected toastService: ToastNotificationService,
     private location: Location,
-    private menuservice: MenuService
+    private menuservice: MenuService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -201,10 +213,24 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
     };
-    this.documentService?.DocumentCount(this.valueData).subscribe((res) => {
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
       this.documentLength = res;
     });
-    // Get focus information
+
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.theForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+      }
+    });
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -222,6 +248,19 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       }
     );
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
+  }
+
+  ngAfterViewInit() {
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
+      this.registerForSidebarDocument();
+    }, 100);
+  }
+
+  ngOnDestroy(): void {
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
   }
 
   /** processes change from Focus Date field */
@@ -501,6 +540,16 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
+  documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: ['' || index],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: [data?.Document.Name || this.emptyDictEntry],
+      Comment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentBy: [data?.SentBy || this.emptyDictEntry],
+      SentDate: [data?.SentDate || '', [this.customValidators?.dateSyntaxValidator()]],
+    });
+  }
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
     return this.fb.group({
       focusDate: new UntypedFormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),
@@ -512,6 +561,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       }),
       completed: new UntypedFormControl(false),
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      documentList: this.fb.array([]),
     });
   }
 
@@ -890,9 +940,30 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     }
   }
 
-  documentList() {
+  documentListToast() {
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     }
+  }
+  toggleDocumentSidebar() {
+    if (!this.sidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+    }
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
   }
 }
