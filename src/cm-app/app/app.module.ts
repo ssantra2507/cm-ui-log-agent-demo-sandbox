@@ -43,7 +43,6 @@ import { LinkMidasToADComponent } from './link-midas-to-ad/link-midas-to-ad.comp
 import { LoginComponent } from './login/login.component';
 import { RdeLoginComponent } from './rde/component/rde-login/rde-login.component';
 import { SettingsComponent } from './settings/settings.component';
-import { DocumentListPopupComponent } from './ui/document-list-popup/document-list-popup.component';
 
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
 export function getRuntimeEnvironment(environmentService: EnvironmentService) {
@@ -66,7 +65,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     RdeLoginComponent,
     LinkMidasToADComponent,
     FocusUnauthLoginComponent,
-    DocumentListPopupComponent,
   ],
   imports: [
     BrowserModule,

@@ -1,18 +1,24 @@
-import { Component, ChangeDetectorRef, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectorRef, ViewChild, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { Table } from 'primeng/table';
-
+import { Table, TableModule } from 'primeng/table';
+interface DocumentItem {
+  id: number;
+  name: string;
+  address: string;
+}
 @Component({
   selector: 'cm-app-document-list-popup',
   templateUrl: './document-list-popup.component.html',
   styleUrl: './document-list-popup.component.scss',
+  standalone: true,
+  imports: [CommonModule, TableModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentListPopupComponent {
   @ViewChild('documentsTable') documentsTable: Table;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private selectedRows: any[] = [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  selectedDocuments: any[] = [];
+  private selectedRows: DocumentItem[] = [];
+  selectedDocuments: DocumentItem[] = [];
   popupTitle = 'Select documents to send to Document list';
   pageSize = 10;
   currentPage = 0;
@@ -45,14 +51,12 @@ export class DocumentListPopupComponent {
     { field: 'address', header: 'Address' },
   ];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  get pagedDocuments(): any[] {
+  get pagedDocuments(): DocumentItem[] {
     const start = this.currentPage * this.pageSize;
     return this.documents.slice(start, start + this.pageSize);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  toggleSelection(document: any): void {
+  toggleSelection(document: DocumentItem): void {
     const index = this.selectedDocuments.indexOf(document);
     if (index === -1) {
       this.selectedDocuments.push(document);
@@ -65,9 +69,8 @@ export class DocumentListPopupComponent {
   public onRowSelect(event): void {
     this.selectedDocuments = this.documentsTable.selection;
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  isSelected(document: any): boolean {
-    return this.selectedDocuments.some((d) => d === document.id);
+  isSelected(document: DocumentItem): boolean {
+    return this.selectedDocuments.some((d) => d.id === document.id);
   }
 
   public onRowUnselect(): void {
@@ -81,8 +84,7 @@ export class DocumentListPopupComponent {
 
   public save(): void {}
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
-  onPageChange(event: any): void {
+  onPageChange(event: { detail?: { page?: number } }): void {
     const page = event.detail?.page ?? 1;
     this.currentPage = page - 1;
   }
