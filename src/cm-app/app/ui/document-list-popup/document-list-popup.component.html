@@ -1,0 +1,76 @@
+<section id="documentListPopupScreen" class="modal-container">
+  <header class="popup-header d-flex justify-between align-center" appDraggable>
+    <p class="mainTitle">{{ popupTitle }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
+  </header>
+
+  <!-- table section -->
+  <div class="row ms-3 mt-1 me-3 h-100 document-table-wrapper">
+    <p-table
+      #documentsTable
+      [value]="pagedDocuments"
+      [scrollable]="true"
+      [resizableColumns]="true"
+      [columns]="columns"
+      dataKey="id"
+      [(selection)]="selectedDocuments"
+      (onRowSelect)="onRowSelect($event)"
+      (onRowUnselect)="onRowUnselect()"
+    >
+      <ng-template pTemplate="header" let-columns>
+        <tr class="document-table-header-row">
+          <th style="width: 3rem">
+            <input class="check-box" type="checkbox" />
+          </th>
+          <th
+            *ngFor="let col of columns"
+            pResizableColumn
+            [ngClass]="{ 'document-table-header': true, 'no-column': col.header === 'No.' }"
+          >
+            {{ col.header }}
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
+        <tr
+          class="document-table-data-row"
+          [pSelectableRow]="document"
+          [ngClass]="{ 'row-selected': selectedDocuments?.includes(document) }"
+        >
+          <td>
+            <input
+              class="check-box"
+              type="checkbox"
+              [checked]="selectedDocuments?.includes(document)"
+              (change)="toggleSelection(document)"
+            />
+          </td>
+          <td *ngFor="let col of columns; index as i" class="document-table-data">
+            <span>{{ document[col.field] }}</span>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  <!-- paging section -->
+  <div class="paging">
+    <sympl-paginator
+      compact="true"
+      [current]="currentPage + 1"
+      (paginate)="onPageChange($event)"
+      [page-size]="pageSize"
+      [total]="documents.length"
+    ></sympl-paginator>
+  </div>
+  <div class="col-12 p-0 mt-4 border-alloy-subtle border-start-0 border-bottom-0 border-end-0 bottom-border"></div>
+  <!-- footer section -->
+  <footer class="popup-footer d-flex justify-end gap-3 mt-2">
+    <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Add to Document list"
+      size="sm"
+      [disabled]="selectedDocuments?.length === 0"
+      (click)="addToDocumentList()"
+    ></sympl-primary-button>
+  </footer>
+</section>

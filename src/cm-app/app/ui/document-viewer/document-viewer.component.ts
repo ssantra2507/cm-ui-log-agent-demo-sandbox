@@ -1,0 +1,176 @@
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  HostListener,
+  EventEmitter,
+  Output,
+  CUSTOM_ELEMENTS_SCHEMA,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+
+@Component({
+  selector: 'cm-app-document-viewer',
+  templateUrl: './document-viewer.component.html',
+  styleUrl: './document-viewer.component.scss',
+  standalone: true,
+  imports: [CommonModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class DocumentViewerComponent implements OnInit {
+  title = 'Document Viewer';
+  documentName: string = '';
+  isNewDocument: boolean = false;
+  showDownloadOptions = false;
+  showDocumentListOptions = false;
+  selectedOptionKey: number | null = null;
+  listRenderKey = 0;
+  @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
+  files: string[];
+
+  frameSource;
+
+  fileIndex: number = 0;
+  iframeUrlDoc: string;
+
+  // Pagination fields
+  paging = {
+    BatchNumber: 1,
+    TotalBatches: 35,
+  };
+  private popupRef: BsModalRef;
+
+  constructor(
+    private cd: ChangeDetectorRef,
+    private sanitizer: DomSanitizer,
+    private environmentService: EnvironmentService,
+    private modalService: BsModalService
+  ) {}
+
+  ngOnInit(): void {
+    document.body.classList.add('no-fixed-header-padding');
+    this.loadDocumentName();
+    // hardcoded for time being.. will update once integrtae with api changes.
+    this.files = [
+      'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDEuZG9jeA==',
+      'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDIuZG9jeA==',
+    ];
+    this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+    if (this.iframeUrlDoc !== null) {
+      this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    }
+    window.addEventListener('blur', () => {
+      this.showDownloadOptions = false;
+      this.showDocumentListOptions = false;
+      this.cd.detectChanges();
+    });
+  }
+
+  stopEventPropagation(event: Event): void {
+    event.stopPropagation();
+  }
+
+  onPageChange(event) {
+    const page = event.detail.page - 1;
+
+    this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
+    this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+  }
+  loadDocumentName(): void {
+    this.documentName = 'Denial letter';
+  }
+
+  isComplianceEnabled = false;
+  hasSecurityEnabled(): boolean {
+    return true;
+  }
+  hasDeletePermission(): boolean {
+    return true;
+  }
+  hasCopyPermission(): boolean {
+    return false;
+  }
+
+  viewDetails() {}
+
+  // Download Options
+  downloadOptions = [
+    { key: 0, icon: 'si-file-down', text: 'Download current document' },
+    { key: 1, icon: 'si-file-check', text: 'Download selected documents' },
+    { key: 2, icon: 'si-file-stack', text: 'Download all documents' },
+  ];
+  // Add Document to Document List Options
+  documentListOptions = [
+    { key: 0, icon: 'si-file', text: 'Add current document to Documents list' },
+    { key: 1, icon: 'si-file-plus-2', text: 'Add selected document to Documents list' },
+    { key: 2, icon: 'si-file-stack', text: 'Add all documents to Document list' },
+  ];
+
+  toggleDownloadDropdown(event: MouseEvent) {
+    event.stopPropagation();
+    this.showDownloadOptions = !this.showDownloadOptions;
+    if (this.showDownloadOptions) {
+      this.showDocumentListOptions = false;
+    }
+    this.cd.detectChanges();
+  }
+  toggleDocumentListDropdown(event: MouseEvent) {
+    event.stopPropagation();
+    this.showDocumentListOptions = !this.showDocumentListOptions;
+    if (this.showDocumentListOptions) {
+      this.showDownloadOptions = false;
+    }
+    this.cd.detectChanges();
+  }
+
+  onDownloadOptionSelected(event) {
+    const selectedDownloadDropdown = this.downloadOptions?.find((f) => {
+      return f?.key === event?.detail;
+    });
+    if (selectedDownloadDropdown?.key === 1) {
+      this.openDocumentListPopup();
+    }
+
+    this.getEpisode?.emit(selectedDownloadDropdown);
+    this.showDownloadOptions = false;
+    this.listRenderKey++;
+    this.cd.detectChanges();
+  }
+
+  onDocumentOptionSelected(event) {
+    const selectedDocumentDropdown = this.documentListOptions?.find((f) => {
+      return f?.key === event?.detail;
+    });
+    if (selectedDocumentDropdown?.key === 1) {
+      this.openDocumentListPopup();
+    }
+
+    this.getEpisode?.emit(selectedDocumentDropdown);
+    this.showDocumentListOptions = false;
+    this.listRenderKey++;
+    this.cd.detectChanges();
+  }
+
+  openDocumentListPopup() {
+    this.popupRef = this.modalService.show(DocumentListPopupComponent, {
+      class: 'document-list-modal',
+      backdrop: true,
+      keyboard: true,
+    });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+    const clickedElement = target.closest('.download-group, .dropdown-menu, sympl-tertiary-button');
+    if (!clickedElement) {
+      this.showDownloadOptions = false;
+      this.showDocumentListOptions = false;
+      this.cd.detectChanges();
+    }
+  }
+}

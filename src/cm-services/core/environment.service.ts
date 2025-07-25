@@ -52,6 +52,11 @@ export class EnvironmentService {
     return `${this.apiUrl}/api/Core/getEnv/`;
   }
 
+  /** Getter for Doc viewer URL */
+  public get DocViewerURL(): string {
+    return `${this.apiUrl}/docviewer`;
+  }
+
   /**Getter for purgeLock URL */
   public get PurgeLockURL(): string {
     return `${this.apiUrl}/api/Core/PurgeLock`;

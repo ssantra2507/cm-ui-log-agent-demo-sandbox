@@ -1,0 +1,69 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+#documentListPopupScreen {
+  @include padding-marginStyles(padding spaceVal('sm'));
+  .popup-header {
+    @include commonStyles(display flex, align-items start, justify-content space-between);
+    .mainTitle {
+      font-size: 1.125rem !important;
+      @include typography-content(headingsm, --alloy-alias-color-text-strong);
+    }
+  }
+  .check-box {
+    position: relative;
+    left: 0.375rem;
+  }
+  .paging {
+    position: relative;
+    top: 1.313rem;
+    left: -0.813rem;
+  }
+  .bottom-border {
+    position: relative;
+    top: 0.7rem;
+  }
+  .popup-footer {
+    display: flex;
+    position: relative;
+    top: 0.625rem;
+    justify-content: flex-end;
+    padding: 1rem 0rem 1rem;
+  }
+}
+// These :host and ::ng-deep stylings will only applicable to this component not affect other components
+:host {
+  ::ng-deep #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
+    position: relative;
+    top: 0.625rem;
+    left: -1.813rem;
+    width: 53rem;
+  }
+}
+:host {
+  ::ng-deep #documentListPopupScreen .row-selected {
+    background-color: #e6f7fb !important;
+  }
+}
+.document-table-wrapper ::ng-deep th.no-column {
+  flex: 0 0 2.875rem !important;
+  width: 2.875rem !important;
+}
+/* --- iPad adjustments for Document List Popup --- */
+@media only screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+  ::ng-deep .modal:has(#documentListPopupScreen) {
+    display: flex !important;
+    align-items: flex-start !important;
+    padding-top: 15rem !important;
+    overflow: hidden !important;
+  }
+  ::ng-deep .modal:has(#documentListPopupScreen) .modal-dialog {
+    margin: auto !important;
+  }
+}
+@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  ::ng-deep .modal:has(#documentListPopupScreen) {
+    padding-top: 8rem;
+    overflow: hidden !important;
+  }
+}

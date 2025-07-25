@@ -20,6 +20,7 @@ import {
   FileDictTerm,
   MidasFunctions,
   PatDemographics,
+  ReporTrackDocumentListQuery,
   UserFormForm,
   UserFormGetParams,
 } from 'projects/cm-midas-api';
@@ -53,6 +54,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -102,6 +104,9 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
 
   public focusFiles: FileDictTerm[];
 
+  documentLength: number = 0;
+  public valueData: ReporTrackDocumentListQuery;
+
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -136,6 +141,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected lockingService: LockingService,
     protected cd: ChangeDetectorRef,
     protected coreService: CoreService,
+    protected documentService: DocumentService,
     protected accesslogService: AccessLogService,
     protected spinner: NgxSpinnerService,
     private focusService: FocusService,
@@ -186,7 +192,18 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCode,
+      EncounterOID: this.encounterOID,
+      FocusOID: this.formOID,
+    };
+    this.documentService?.DocumentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
     // Get focus information
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
@@ -374,7 +391,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
-      this.coreService.closePill.next(true);
+    this.coreService.closePill.next(true);
   }
 
   /** Save Focus Entry */
@@ -870,6 +887,12 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       default:
         this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');
         break;
+    }
+  }
+
+  documentList() {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     }
   }
 }

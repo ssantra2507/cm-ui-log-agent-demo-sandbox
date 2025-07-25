@@ -13,6 +13,12 @@
 .fixed-header-padding {
   padding-top: 48px;
 }
+// Remove padding only if the special class is present on body
+body.no-fixed-header-padding {
+  .fixed-header-padding {
+    padding-top: 0 !important;
+  }
+}
 .layout-container.content-outer {
   height: 100%;
   width: 100%;

@@ -100,7 +100,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     cmFormDefinitionModule,
     SymplBindingModule,
     SymplFormBindingModule,
-    ToastComponent
+    ToastComponent,
   ],
   providers: [
     { provide: APP_INITIALIZER, useFactory: getRuntimeEnvironment, deps: [EnvironmentService], multi: true },

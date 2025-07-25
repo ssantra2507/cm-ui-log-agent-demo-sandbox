@@ -44,7 +44,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     public rdeService: RdeService,
     private commonProperties: CommonPropertiesService,
     private router: Router,
-    private dictService:DictionaryService,
+    private dictService: DictionaryService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super();
@@ -79,19 +79,22 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
 
-    this.subSink.sink = this.sidebarCommentService?.getCommentSidebarStatus()?.pipe(
-       map((status: boolean) => {
-        this.commentsEnabled = status;
-        if (!status && !this.sidebarPrevEnabled) {
-          this.authenticationService.setSideBarState(false, false);
-          this.sidebarPrevEnabled = false;
-        } else {
-          this.authenticationService.setSideBarState(true, false);
-          this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled)
-        }
-        return status;
-       })
-    ).subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.commentsEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
   }
 
   /** used to unsubscribe listeners */
@@ -110,6 +113,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
    */
   isAuthenticated() {
     return this.authenticationService.isAuthenticated();
+  }
+
+  isDocumentViewerActive(): boolean {
+    return this.router.url.includes('document-viewer');
   }
 
   /** isPatientSelected tells whether or not a patient is currently selected
@@ -140,7 +147,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     }
   }
 
-  layoutTextFocusOut(){
+  layoutTextFocusOut() {
     this.dictService.focusOutObsMethod(false);
   }
 }

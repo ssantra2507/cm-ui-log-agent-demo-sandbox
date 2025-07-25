@@ -69,6 +69,14 @@ body {
   );
 }
 
+.document-list-modal .modal-content {
+  width: 55rem !important;
+  resize: none;
+  border: none;
+  left: -11.375rem;
+  border-radius: 0px 0px 0 / 0px 0px 0px;
+}
+
 @-ms-viewport {
   width: device-width;
 }
