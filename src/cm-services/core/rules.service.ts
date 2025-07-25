@@ -574,14 +574,14 @@ export class RulesService {
   }
 
   /** Process on load rules */
-  async processOnLoadRules(): Promise<void> {
+  async processOnLoadRules(isFromOnInit: boolean = false): Promise<void> {
     if (this.context?.formRawData?.Rules) {
       //get the rules sorted by business logic
       let rules = this.getSortedRules();
       await Promise.all(
         rules.map(async (rule: UserFormRule) => {
           if (rule?.Active && rule?.EventType === RuleEvent.OnLoadChange) {
-            await this.processRule(rule, false);
+            await this.processRule(rule, false, isFromOnInit);
           }
         })
       );
@@ -610,7 +610,7 @@ export class RulesService {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
-  async processRule(rule: UserFormRule, onlyCurrentGridRow: boolean): Promise<void> {
+  async processRule(rule: UserFormRule, onlyCurrentGridRow: boolean, isFromOnInit: boolean = false): Promise<void> {
     if (!rule) {
       return;
     }
@@ -629,11 +629,12 @@ export class RulesService {
           rule.RootCondition,
           null,
           executeAction,
-          onlyCurrentGridRow
+          onlyCurrentGridRow,
+          isFromOnInit
         );
       }
     } else {
-      this.processFields(rule, rule.RootCondition, null, executeAction);
+      this.processFields(rule, rule.RootCondition, null, executeAction, isFromOnInit);
     }
   }
 
@@ -643,7 +644,7 @@ export class RulesService {
    * @param index row number of the Grid rows and this can be null in case of non grid based fields
    * @param executeAction boolean to execute the Action on the fields
    */
-  private processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean) {
+  private processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean, isFromOnInit: boolean = false) {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
@@ -660,7 +661,7 @@ export class RulesService {
     }
     if (rule.Actions && executeAction) {
       for (const action of rule.Actions) {
-        this.processAction(action, rule, conditionMet, index);
+        this.processAction(action, rule, conditionMet, index, isFromOnInit);
       }
     }
   }
@@ -679,7 +680,8 @@ export class RulesService {
     condition: UserFormRuleCondition,
     index,
     executeAction: boolean,
-    onlyCurrentGridRow: boolean
+    onlyCurrentGridRow: boolean,
+    isFromOnInit: boolean = false
   ) {
     if (fields?.length > 0) {
       for (let field of fields) {
@@ -690,13 +692,13 @@ export class RulesService {
             if (this.gridRows) {
               for (let fieldIndex = 0; fieldIndex < this.gridRows.length; fieldIndex++) {
                 if (!onlyCurrentGridRow || fieldIndex === this.gridCurentRowIndex) {
-                  this.processFields(rule, condition, fieldIndex, executeAction);
+                  this.processFields(rule, condition, fieldIndex, executeAction, isFromOnInit);
                 }
               }
             }
           }
         } else {
-          this.processFieldsRecursively(field.Fields, rule, condition, index, executeAction, onlyCurrentGridRow);
+          this.processFieldsRecursively(field.Fields, rule, condition, index, executeAction, onlyCurrentGridRow, isFromOnInit);
         }
       }
     }
@@ -1341,7 +1343,8 @@ export class RulesService {
     action: UserFormRuleAction,
     rule: UserFormRule,
     conditionMet?: boolean,
-    index: number = 0
+    index: number = 0,
+    isFromOnInit: boolean = false
   ): Promise<RuleAction | void | BsModalRef> {
     switch (action.Action) {
       case RuleAction.ComputeElapsedDate:
@@ -1371,7 +1374,7 @@ export class RulesService {
       case RuleAction.NotMandatory:
         return this.actionNotMandatory(action, conditionMet, rule, index);
       case RuleAction.Warning:
-        return await this.actionWarning(action, conditionMet, rule);
+        return await this.actionWarning(action, conditionMet, rule, isFromOnInit);
       case RuleAction.PreventSave:
         return await this.actionPreventSave(action, conditionMet, rule);
       case RuleAction.SetValue:
@@ -2043,16 +2046,16 @@ export class RulesService {
    * @param conditionMet whether the condition check came back true of false
    */
   public actionMandatory(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, index: number): void {
-    if (action?.FieldIDs) {
-      action.FieldIDs.forEach((fieldID) => {
-        this.context.theModel.isRequired.set(fieldID, conditionMet);
-        this.context.theModel.isMandatory.set(fieldID, conditionMet);
-        this.mandatoryStatusChange.next(fieldID);
+        if (action?.FieldIDs) {
+          action.FieldIDs.forEach((fieldID) => {
+            this.context.theModel.isRequired.set(fieldID, conditionMet);
+            this.context.theModel.isMandatory.set(fieldID, conditionMet);
+            this.mandatoryStatusChange.next(fieldID);
 
-        this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
-        this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
-      });
-    }
+            this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+            this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
+          });
+        }
   }
 
   /**
@@ -2282,8 +2285,9 @@ export class RulesService {
    * @param action rules action
    * @param conditionMet whether the condition check came back true of false
    * @param rule form rule
+   * @param isFromOnInit optional flag to indicate if this is being called during ngOnInit
    */
-  async actionWarning(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule) {
+    async actionWarning(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, isFromOnInit: boolean = false) {
     if (
       action &&
       conditionMet &&
@@ -2291,11 +2295,14 @@ export class RulesService {
       this.warnings.indexOf(action.Message) === -1
     ) {
       this.warnings.push(action.Message);
-
-      return await this.openMessage(null, action.Message, MessageIcon.warning, [
-        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      ]);
-    } else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
+      // Only show warning if called from ngOnInit
+      if (isFromOnInit) {
+        return await this.openMessage(null, action.Message, MessageIcon.warning, [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ]);
+      }
+    }
+     else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
       if (action.Action === 'Warning') {
         if (this.onActionWarnings === '') {
           this.onActionWarnings = action.Message;
