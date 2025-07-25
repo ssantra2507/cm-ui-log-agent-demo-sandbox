@@ -35,7 +35,7 @@
               (click)="viewDetails()"
             ></sympl-tertiary-button>
 
-            <div class="download-group document-viewer-dropdown-group" (click)="$event.stopPropagation()">
+            <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
               <sympl-tertiary-button
                 icon="si-file-down"
                 text="Download"
@@ -53,7 +53,7 @@
               </div>
             </div>
 
-            <div class="download-group document-viewer-dropdown-group" (click)="$event.stopPropagation()">
+            <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
               <sympl-tertiary-button
                 icon="si-file-down"
                 text="Add document to the Document list"

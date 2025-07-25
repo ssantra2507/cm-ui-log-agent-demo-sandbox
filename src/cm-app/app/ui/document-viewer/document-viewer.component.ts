@@ -70,6 +70,10 @@ export class DocumentViewerComponent implements OnInit {
     });
   }
 
+  stopEventPropagation(event: Event): void {
+    event.stopPropagation();
+  }
+
   onPageChange(event) {
     const page = event.detail.page - 1;
 
