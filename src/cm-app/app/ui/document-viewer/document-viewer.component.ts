@@ -10,6 +10,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -26,6 +28,7 @@ export class DocumentViewerComponent implements OnInit {
   showDownloadOptions = false;
   showDocumentListOptions = false;
   selectedOptionKey: number | null = null;
+  listRenderKey = 0;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
   files: string[];
 
@@ -39,11 +42,13 @@ export class DocumentViewerComponent implements OnInit {
     BatchNumber: 1,
     TotalBatches: 35,
   };
+  private popupRef: BsModalRef;
 
   constructor(
     private cd: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
-    private environmentService: EnvironmentService
+    private environmentService: EnvironmentService,
+    private modalService: BsModalService
   ) {}
 
   ngOnInit(): void {
@@ -122,9 +127,13 @@ export class DocumentViewerComponent implements OnInit {
     const selectedDownloadDropdown = this.downloadOptions?.find((f) => {
       return f?.key === event?.detail;
     });
+    if (selectedDownloadDropdown?.key === 1) {
+      this.openDocumentListPopup();
+    }
 
     this.getEpisode?.emit(selectedDownloadDropdown);
     this.showDownloadOptions = false;
+    this.listRenderKey++;
     this.cd.detectChanges();
   }
 
@@ -132,10 +141,22 @@ export class DocumentViewerComponent implements OnInit {
     const selectedDocumentDropdown = this.documentListOptions?.find((f) => {
       return f?.key === event?.detail;
     });
+    if (selectedDocumentDropdown?.key === 1) {
+      this.openDocumentListPopup();
+    }
 
     this.getEpisode?.emit(selectedDocumentDropdown);
     this.showDocumentListOptions = false;
+    this.listRenderKey++;
     this.cd.detectChanges();
+  }
+
+  openDocumentListPopup() {
+    this.popupRef = this.modalService.show(DocumentListPopupComponent, {
+      class: 'document-list-modal',
+      backdrop: true,
+      keyboard: true,
+    });
   }
 
   @HostListener('document:click', ['$event'])

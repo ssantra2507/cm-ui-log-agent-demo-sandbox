@@ -35,7 +35,7 @@
               (click)="viewDetails()"
             ></sympl-tertiary-button>
 
-            <div class="download-group" (click)="$event.stopPropagation()">
+            <div class="download-group document-viewer-dropdown-group" (click)="$event.stopPropagation()">
               <sympl-tertiary-button
                 icon="si-file-down"
                 text="Download"
@@ -44,6 +44,7 @@
               ></sympl-tertiary-button>
               <div class="dropdown-menu dropdown-placement" [class.show]="showDownloadOptions">
                 <sympl-list-field
+                  *ngIf="showDownloadOptions"
                   [options]="downloadOptions"
                   searchable="false"
                   has-separator="true"
@@ -52,7 +53,7 @@
               </div>
             </div>
 
-            <div class="download-group" (click)="$event.stopPropagation()">
+            <div class="download-group document-viewer-dropdown-group" (click)="$event.stopPropagation()">
               <sympl-tertiary-button
                 icon="si-file-down"
                 text="Add document to the Document list"
@@ -61,6 +62,7 @@
               ></sympl-tertiary-button>
               <div class="dropdown-menu dropdown-width" [class.show]="showDocumentListOptions">
                 <sympl-list-field
+                  *ngIf="showDocumentListOptions"
                   [options]="documentListOptions"
                   searchable="false"
                   has-separator="true"
