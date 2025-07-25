@@ -50,10 +50,20 @@
   width: 2.875rem !important;
 }
 /* --- iPad adjustments for Document List Popup --- */
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  #documentListPopupScreen .popup-header {
+@media only screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+  ::ng-deep .modal:has(#documentListPopupScreen) {
     display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important; /* title on left, close button on right */
+    align-items: flex-start !important;
+    padding-top: 15rem !important;
+    overflow: hidden !important;
+  }
+  ::ng-deep .modal:has(#documentListPopupScreen) .modal-dialog {
+    margin: auto !important;
+  }
+}
+@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  ::ng-deep .modal:has(#documentListPopupScreen) {
+    padding-top: 8rem;
+    overflow: hidden !important;
   }
 }
