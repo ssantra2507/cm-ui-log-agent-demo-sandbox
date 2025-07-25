@@ -271,20 +271,6 @@ export class GenerateDocumentDictlookupComponent
     }
   }
 
-  /** getLocalData - Called if localDataSearch is true to parse the results from the data object passed into control */
-  // private loadLocalData(): void {
-  //   this.title = this.data.Title;
-
-  //   this.columnDefs = this.buildColumns(this.data.ColumnHeaders, this.data.ColumnWidths);
-
-  //   const filteredData = this.filterData(this.data.Results?.Dict ? this.parseDictionary(this.data) : this.data.Results);
-
-  //   this.rowData = filteredData ?? [];
-
-  //   this.isLoaded = true;
-  //   this.updateGridHeight();
-  // }
-
   /** filterData - Called if localDataSearch is true to filter loca results using dictBeginsWith and dictContains controls
    * @param results - Results to filter client side because it is local data
    * @return filteredResults - The results filtered by the lookup queries
