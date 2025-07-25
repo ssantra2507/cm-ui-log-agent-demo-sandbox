@@ -64,16 +64,17 @@
 .dropdown-width {
   min-width: 20.875rem !important;
 }
-::ng-deep sympl-list-field .sympl-list-box {
+// These ::ng-deep stylings will only applicable to this document-viewer component not affect other components
+.document-viewer-dropdown-group ::ng-deep sympl-list-field .sympl-list-box {
   padding: 0.35rem !important;
 }
-::ng-deep sympl-list-field * {
+.document-viewer-dropdown-group ::ng-deep sympl-list-field * {
   border: none !important;
 }
-::ng-deep .sympl-list-item__content {
+.document-viewer-dropdown-group ::ng-deep .sympl-list-item__content {
   padding: 0.84rem 1rem;
 }
-::ng-deep .sympl-separator--horizontal:last-child::before {
+.document-viewer-dropdown-group ::ng-deep .sympl-separator--horizontal:last-child::before {
   border-top: none !important;
 }
 
