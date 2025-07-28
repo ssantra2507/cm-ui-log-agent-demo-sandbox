@@ -17,7 +17,7 @@
   min-height: 230px;
   .page-content {
     max-height: 39.5vh;
-    overflow: hidden;
+    overflow: auto;
 
     @media only screen and (orientation: portrait) {
       max-height: 65vh;

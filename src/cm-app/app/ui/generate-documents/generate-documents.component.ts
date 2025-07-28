@@ -89,7 +89,7 @@ export class GenerateDocumentsComponent {
         showDeactivate: false,
         addlParams: this.addPayerAndContext(),
       },
-      'dictionary-lookup-modal',
+      'dictionary-lookup-modal generate-document',
       false
     );
     this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);

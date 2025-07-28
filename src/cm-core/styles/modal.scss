@@ -49,13 +49,7 @@ modal-container .modal-dialog {
 }
 
 modal-container .generate-document {
-  @media only screen and (orientation: portrait) {
-    height: 71.4vh;
-  }
-
-  @media only screen and (orientation: landscape) {
-    height: 71.4vh;
-  }
+  height: auto;
 }
 
 .modal-content {
@@ -300,6 +294,13 @@ modal-container .generate-document {
   overflow-y: auto;
   min-width: min(642px, 95vw);
   min-height: min(490px, 92vh);
+}
+
+.generate-document .modal-content {
+  @extend .large-modal-content;
+  overflow-x: hidden;
+  overflow-y: auto;
+  height: 100%;
 }
 
 cm-core-detailmessage {
