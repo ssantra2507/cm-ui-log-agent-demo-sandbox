@@ -27,7 +27,7 @@ import {
   UserFormGetParams,
 } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
-import { filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -58,7 +58,6 @@ import {
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { DocumentObj } from 'src/cm-model/sidebarComments';
 
 type navParams = {
   initParams: UserFormGetParams;

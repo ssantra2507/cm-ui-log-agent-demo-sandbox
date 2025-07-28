@@ -51,7 +51,7 @@
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
         #customGrid
-        [scrollable]="pTableParam?.TooltipEnable"
+        [scrollable]="pTableParam?.tooltipEnable"
         [lazy]="true"
         selectionMode="single"
         (onRowExpand)="onRowExpand(true)"
@@ -127,11 +127,12 @@
             </td>
             @for (control of tableInfo; track $index) {
             <td
-              class="p-2 text-ellipsis Fixed-row"
+              class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
               [tooltip]="grid?.get(control?.formControl)?.value?.Name"
+              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
             >
               @if(control?.isFile){
               <sympl-icon-button

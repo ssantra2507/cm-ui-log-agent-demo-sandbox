@@ -37,9 +37,9 @@ import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
 @Component({
   selector: 'cm-app-grid',
@@ -263,9 +263,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.tableHeight = this.pTableParam.tableHeight;
     }
     this.isExpanded = state;
-  }
-  getTooltipText(grid: any, control: any): string {
-    return grid?.get(control?.formControl)?.value?.Name || 'No data available';
   }
 
   public addNewRow(pTableId: string) {
