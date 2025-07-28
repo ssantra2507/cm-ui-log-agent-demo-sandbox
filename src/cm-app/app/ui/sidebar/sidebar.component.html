@@ -199,16 +199,16 @@
   } @if (showDocument) {
   <div class="comments-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
-    <div id="comments-section" class="comments-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+    <div id="comments-section" class="comments-wrapper container pe-0 ps-0">
       @if(sidebarState){
       <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
       </div>
       }
-      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+      <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
       </div>
-      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+      <div class="mx-3 review-heading-border d-flex align-items-center">
         <div class="col px-0 pb-1">
           <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Documents list</div>
         </div>
@@ -224,7 +224,7 @@
         </div>
       </div>
 
-      <div class="row me-1 ms-n2 sidebar-comment-row">
+      <div class="mx-3 sidebar-comment-row">
         @if(documentDetails){
         <cm-app-document-list [theForm]="documentDetails.documentList"></cm-app-document-list>
         }

@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { formatDate, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import {
@@ -546,7 +546,7 @@ export class FocusEntryComponent
       DocumentName: [data?.Document.Name || this.emptyDictEntry],
       Comment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
       SentBy: [data?.SentBy || this.emptyDictEntry],
-      SentDate: [data?.SentDate || '', [this.customValidators?.dateSyntaxValidator()]],
+      SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
     });
   }
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
