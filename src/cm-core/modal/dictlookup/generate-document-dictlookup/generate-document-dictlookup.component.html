@@ -90,7 +90,6 @@
           [resizableColumns]="true"
           [columns]="this.columnDefs"
           [value]="rowData"
-          (onRowSelect)="onRowSelect()"
           (onRowUnselect)="onRowUnselect()"
           [selectionMode]="this.selectionMode"
         >
@@ -125,7 +124,13 @@
                 {{ dict[col.field] }}
               </td>
               <td>
-                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"></sympl-icon-button>
+                <sympl-icon-button
+                  (click)="onRowSelect()"
+                  icon="si-file-search"
+                  size="sm"
+                  text="Detail"
+                  type="button"
+                ></sympl-icon-button>
               </td>
             </tr>
           </ng-template>
