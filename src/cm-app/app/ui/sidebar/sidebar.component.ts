@@ -540,10 +540,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.helpService.loadHelpDocument('ReminderNoteDefinition_ReminderNote');
   }
 
-  closeComments() {
-    const commentPopOutElem = this.document.body?.querySelector('.comment-popout');
+  closeSideBar() {
+    const commentPopOutElem = this.document.body?.querySelector('.side-bar-popout');
     if (commentPopOutElem) {
-      this.renderer?.removeClass(commentPopOutElem, 'comment-popout');
+      this.renderer?.removeClass(commentPopOutElem, 'side-bar-popout');
       this.sidebarState = false;
       setTimeout(() => {
         this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -575,12 +575,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.showComments = status;
           if (status) {
             const commentElem = this.document.body?.querySelector('.layout-container-div');
-            this.renderer?.addClass(commentElem, 'comment-section-visible');
+            this.renderer?.addClass(commentElem, 'sidebar-section-visible');
             return this.sidebarCommentStatus.getCommentDetails();
           } else {
-            const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
+            const commentSectionElem = this.document.body?.querySelector('.sidebar-section-visible');
             if (commentSectionElem) {
-              this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+              this.renderer.removeClass(commentSectionElem, 'sidebar-section-visible');
             }
           }
           return EMPTY;
@@ -602,12 +602,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.showDocument = status;
           if (status) {
             const commentElem = this.document.body?.querySelector('.layout-container-div');
-            this.renderer?.addClass(commentElem, 'comment-section-visible');
+            this.renderer?.addClass(commentElem, 'sidebar-section-visible');
             return this.sidebarCommentStatus.getDocumentDetails();
           } else {
-            const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
+            const commentSectionElem = this.document.body?.querySelector('.sidebar-section-visible');
             if (commentSectionElem) {
-              this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+              this.renderer.removeClass(commentSectionElem, 'sidebar-section-visible');
             }
           }
           return EMPTY;
@@ -621,7 +621,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
   popOutCommentSection() {
     const commentElem = this.document.body?.querySelector('.layout-container-div');
-    this.renderer?.addClass(commentElem, 'comment-popout');
+    this.renderer?.addClass(commentElem, 'side-bar-popout');
     this.sidebarState = true;
     setTimeout(() => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);

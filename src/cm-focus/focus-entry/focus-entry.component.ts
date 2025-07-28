@@ -942,10 +942,12 @@ export class FocusEntryComponent
   documentListToast() {
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
     }
   }
   toggleDocumentSidebar() {
-    if (!this.sidebarEnabled && this.documentLength !== 0) {
+    if (!this.sidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
     }
   }

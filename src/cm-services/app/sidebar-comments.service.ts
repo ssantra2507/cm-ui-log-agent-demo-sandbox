@@ -50,10 +50,10 @@ export class SidebarCommentsService {
   }
 
   adjustCommentSectionHeight(elemRef) {
-    const isPopOutElem = this.document.getElementsByClassName('comment-popout')[0];
+    const isPopOutElem = this.document.getElementsByClassName('side-bar-popout')[0];
     let padding = 32;
     let headerHeight = 0;
-    let element = elemRef?.parentElement.querySelector('#comments-section');
+    let element = elemRef?.parentElement.querySelector('#side-bar-section');
     if (isPopOutElem) {
       element = elemRef?.querySelector('#sidebarComment');
       headerHeight = 60;
