@@ -558,4 +558,21 @@ export class GenerateDocumentDictlookupComponent
     this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
+  /** onRowSelect - Fires when a row is clicked on. Pushes row selection to internal tracking Array
+   * @param event - The click or key event to select an entry
+   */
+  public onRowSelect(): void {
+    switch (this.selectionMode) {
+      case 'single': {
+        this.selectedRows = [this.lookupGrid.selection];
+        this.save();
+        break;
+      }
+    }
+  }
+  /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
+  public deselectAll(): void {
+    this.selectedRows = [];
+    this.lookupGrid.selection = null;
+  }
 }

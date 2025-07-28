@@ -43,7 +43,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -57,6 +57,7 @@ export class PatientRelationsComponent
   extends ModuleComponent<PatientRelationsEvent, PatientRelationsStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy
 {
+  moduleInfo: ModuleInfo;
   /** Patient Relations Model */
   patientRelationsModel: PatientRelationsEvent;
   /** Patient Relations Form */
@@ -233,6 +234,13 @@ export class PatientRelationsComponent
 
     this.getSecureComments();
     this.tabHeader = TabHeaders;
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PageSize: 5,
+    };
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -1812,22 +1820,5 @@ export class PatientRelationsComponent
         this.formTabs.tabs.splice(npINdex, 1);
       }
     }
-  }
-
-  // GeneratedocumentDictlookupComponent
-
-  SingleDocumentModal() {
-    const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
-      {
-        dictionary: DictionaryEnum.Payer,
-        fieldLabelText: 'Generate single document',
-        searchSelectors: ['Code', 'Description'],
-        functionCode: 'URC',
-        showDeactivate: false,
-      },
-      'dictionary-lookup-modal generate-document',
-      false
-    );
-    this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
   }
 }

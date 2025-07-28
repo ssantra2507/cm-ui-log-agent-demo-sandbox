@@ -1,17 +1,11 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-
-export interface ReporTrackDataInput {
-  functionCode: string;
-  EncounterOID: string;
-  EpisodeOID: string;
-  UserOID: number;
-  LookupID?: number; // optional
-  PageSize: number;
-  DictNum: string;
-  FocusOID?: number; // optional
-  FocusName?: string; // optional
-}
-
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DictLookupParameters, DictTerm, DocumentViewerService, MidasFunctions } from 'projects/cm-midas-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 @Component({
   selector: 'cm-app-generate-documents',
   standalone: true,
@@ -22,18 +16,89 @@ export interface ReporTrackDataInput {
 })
 export class GenerateDocumentsComponent {
   @ViewChild('Overlay', { static: false }) Overlay!: ElementRef;
-  @ViewChild('item1', { static: true }) item1!: ElementRef;
-  @ViewChild('item2', { static: true }) item2!: ElementRef;
+  @ViewChild('singleDocument', { static: true }) singleDocument!: ElementRef;
+  @ViewChild('groupDocument', { static: true }) groupDocument!: ElementRef;
 
   @Input() Inquiry: boolean;
   @Input() GenerateDocument: boolean;
-  @Input() moduleInfo!: ReporTrackDataInput;
+  @Input() moduleInfo!: ModuleInfo;
   @Output() isFormValid = new EventEmitter<void>();
   @Output() modalClick = new EventEmitter<void>();
+  constructor(
+    protected modalService: BsModalService,
+    public modalRef: BsModalRef,
+    private documentReport: DocumentViewerService,
+    protected toastService: ToastNotificationService
+  ) {}
 
   onGenerateButtonClick() {
-    // this.isFormValid.emit();
-    this.modalClick.emit();
+    console.log(this.moduleInfo);
+  }
+
+  public loadSingleDocument() {
+    /**
+     * Validate form state
+     * Check for all mandatory fields filed or not
+     * Show error message if any mandatory field is missing
+     * If all fields are valid, proceed with document generation
+     */
+    this.documentReport
+      .reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true })
+      .subscribe((data) => {
+        if (data) {
+          this.documentReport
+            .getCareManagementDocsLUSet({ FunctionCode: this.moduleInfo.functionCode as MidasFunctions })
+            .subscribe((status) => {
+              if (status) this.showDictLookup(DictionaryEnum.CareManagementDocuments);
+            });
+        } else {
+          this.toastService.ErrorToast();
+        }
+      });
+  }
+
+  protected addPayerAndContext(): DictLookupParameters {
+    const addlParams: DictLookupParameters = {};
+    if (this.moduleInfo.EncounterOID) {
+      addlParams.EncounterOID = Number(this.moduleInfo.EncounterOID);
+    }
+    if (this.moduleInfo.UserOID) {
+      addlParams.UserOID = Number(this.moduleInfo.UserOID);
+    }
+    if (this.moduleInfo.functionCode) {
+      addlParams.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
+    }
+    addlParams.EpisodeOID = Number(this.moduleInfo.EpisodeOID);
+    addlParams.LookupPayerOID = 0;
+    addlParams.SearchColumn = '';
+    addlParams.PageSize = 5;
+    return addlParams;
+  }
+
+  public showDictLookup(DictionaryName) {
+    const selectionMode: 'single' | 'multiple' = 'single';
+    const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
+      {
+        dictionary: DictionaryName,
+        lookuptitle: 'Single Document List',
+        fieldLabelText: 'Generate single document',
+        selectionMode,
+        searchSelectors: ['Description'],
+        functionCode: this.moduleInfo.functionCode as MidasFunctions,
+        showDeactivate: false,
+        addlParams: this.addPayerAndContext(),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      if (this.modalRef?.content?.selectedItem) {
+        const selectedPayer = this.modalRef.content.selectedItem as DictTerm;
+        alert(`Selected Document: ${selectedPayer.Code} - ${selectedPayer.Name}`);
+      }
+    });
   }
 
   //Toggle dropdown overlay
@@ -48,21 +113,21 @@ export class GenerateDocumentsComponent {
 
   // When an item is selected, deselect the other one
   async onItemSelect(selectedItem: string) {
-    if (selectedItem === 'item1') {
-      const isItem2Selected = this.item2.nativeElement.selected;
-      if (isItem2Selected) {
-        await this.item2.nativeElement.deselectItem();
+    if (selectedItem === 'singleDocument') {
+      const isgroupDocumentSelected = this.groupDocument.nativeElement.selected;
+      if (isgroupDocumentSelected) {
+        await this.groupDocument.nativeElement.deselectItem();
       }
       setTimeout(() => {
-        this.item1.nativeElement.deselectItem();
+        this.singleDocument.nativeElement.deselectItem();
       }, 1000);
-    } else if (selectedItem === 'item2') {
-      const isItem1Selected = this.item1.nativeElement.selected;
-      if (isItem1Selected) {
-        await this.item1.nativeElement.deselectItem();
+    } else if (selectedItem === 'groupDocument') {
+      const issingleDocumentSelected = this.singleDocument.nativeElement.selected;
+      if (issingleDocumentSelected) {
+        await this.singleDocument.nativeElement.deselectItem();
       }
       setTimeout(() => {
-        this.item2.nativeElement.deselectItem();
+        this.groupDocument.nativeElement.deselectItem();
       }, 1000);
     }
   }
