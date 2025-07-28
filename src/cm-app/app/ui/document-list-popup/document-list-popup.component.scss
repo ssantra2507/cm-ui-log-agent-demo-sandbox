@@ -30,6 +30,9 @@
     justify-content: flex-end;
     padding: 1rem 0rem 1rem;
   }
+  .address-column {
+    text-align: center;
+  }
 }
 // These :host and ::ng-deep stylings will only applicable to this component not affect other components
 :host {

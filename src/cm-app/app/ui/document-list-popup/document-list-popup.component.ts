@@ -19,7 +19,7 @@ export class DocumentListPopupComponent {
   @ViewChild('documentsTable') documentsTable: Table;
   private selectedRows: DocumentItem[] = [];
   selectedDocuments: DocumentItem[] = [];
-  popupTitle = 'Select documents to send to Document list';
+  popupTitle = 'Select documents to Download';
   pageSize = 10;
   currentPage = 0;
   constructor(public modalRef: BsModalRef, private cd: ChangeDetectorRef) {}
