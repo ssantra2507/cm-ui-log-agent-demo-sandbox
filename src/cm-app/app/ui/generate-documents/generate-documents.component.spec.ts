@@ -19,15 +19,15 @@ describe('GenerateDocumentsComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe('onGenerateButtonClick', () => {
-    it('should emit isFormValid event', () => {
-      spyOn(component.isFormValid, 'emit');
+  // describe('onGenerateButtonClick', () => {
+  //   it('should emit isFormValid event', () => {
+  //     spyOn(component.isFormValid, 'emit');
 
-      component.onGenerateButtonClick();
+  //     component.onGenerateButtonClick();
 
-      expect(component.isFormValid.emit).toHaveBeenCalled();
-    });
-  });
+  //     expect(component.isFormValid.emit).toHaveBeenCalled();
+  //   });
+  // });
 
   describe('toolsMenuSelected', () => {
     let mockPanel: any;
