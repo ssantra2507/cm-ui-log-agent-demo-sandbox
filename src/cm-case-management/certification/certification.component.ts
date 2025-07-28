@@ -326,7 +326,6 @@ export class CertificationComponent
   }
 
   public assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
-    this.isInquiryModeForm();
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -375,7 +374,6 @@ export class CertificationComponent
   }
 
   public loadTheData() {
-    this.isInquiryModeForm();
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -393,6 +391,9 @@ export class CertificationComponent
           this.extScreenData = response.ExtScreenData;
           if (this.theData?.Certification !== undefined) {
             this.assignFields(false);
+          } else if (this.functionCode.endsWith('I')) {
+            this.theForm.patchValue(this.theData);
+            this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
           }
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
           if (this.theData?.CertificationComments) this.hasOldComments = true;
@@ -405,17 +406,8 @@ export class CertificationComponent
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
           this.generatePayerList();
-          this.isFormDirty();
         },
       });
-  }
-
-  isFormDirty() {
-    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
-    if (isDirty) {
-      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-      this.theForm?.markAsPristine();
-    }
   }
 
   /**check for duplicate Principal/Secondary Payer*/

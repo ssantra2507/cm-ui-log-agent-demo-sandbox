@@ -554,7 +554,6 @@ export class AvoidableDeniedComponent
   }
 
   protected assignDataFromStorage(storedData: HCMAvoidableDeniedStorageEntity) {
-    this.isInquiryModeForm();
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -587,7 +586,6 @@ export class AvoidableDeniedComponent
   }
 
   public loadTheData() {
-    this.isInquiryModeForm();
     if (this.functionCode.endsWith('I')) {
       this.isFormDirty();
     }
@@ -603,7 +601,12 @@ export class AvoidableDeniedComponent
           this.extScreenData = response.ExtScreenData;
           this.addAdditionalControls();
           this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
-          if (this.theData?.OID && this.theData?.OID !== undefined) this.assignFields(false);
+          if (this.theData?.OID && this.theData?.OID !== undefined) {
+            this.assignFields(false);
+          } else if (this.functionCode.endsWith('I')) {
+            this.theForm.patchValue(this.theData);
+            this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+          }
           if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
 
           if (this.theData?.EncounterDRG?.OID && this.theData?.EncounterDRG?.Name) {
@@ -622,14 +625,6 @@ export class AvoidableDeniedComponent
       .subscribe((payersCount) => {
         this.payersDataCount = payersCount;
       });
-  }
-
-  isFormDirty() {
-    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
-    if (isDirty) {
-      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-      this.theForm?.markAsPristine();
-    }
   }
   public addAdditionalControls() {
     if (this.theData?.AvoidableDeniedDays) {
