@@ -1,0 +1,136 @@
+<div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100">
+  <div class="container-fluid text-wrap p-0">
+    <div class="row mx-0">
+      <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
+        <div class="col px-0" *ngIf="fieldLabelText && (lookuptitle || title)">
+          <div class="modal-title">{{ fieldLabelText }}</div>
+        </div>
+      </div>
+      <div class="col-1 modal-header text-end">
+        <div [ngClass]="fieldLabelText ? 'my-2' : ''">
+          <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="px-3">
+    <div class="row mx-0 mt-2 mb-3">
+      <div class="col-sm-6 col-lg-6 p-0 pe-3">
+        <div class="row mx-0">
+          <div class="col col-form-label-span p-0 pb-1">Begins With</div>
+        </div>
+        <div class="row mx-0">
+          <div class="col form-icon-wrapper p-0">
+            <cm-text #beginWithSearch (cleared)="searchDictionary()" [(ngModel)]="dictBeginsWith" autocorrect="off"
+              autocapitalize="off" spellcheck="false"></cm-text>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 p-0">
+        <div class="row mx-0">
+          <div class="col col-form-label-span p-0 pb-1">Contains</div>
+        </div>
+        <div class="row mx-0">
+          <div class="col form-icon-wrapper p-0">
+            <cm-text #containsSearch [(ngModel)]="dictContains" (cleared)="searchDictionary()" autocomplete="off"
+              autocorrect="off" autocapitalize="off" autofocus="autofocus" spellcheck="false"></cm-text>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div #gridWrapper class="d-flex flex-column min-h-230-px">
+      <div class="row pb-1 ms-1">
+        <div class="col-6 col-form-label-span align-self-center ps-0" *ngIf="this.selectionMode === 'multiple'"
+          [hidden]="!rowData || !(rowData.length > 0)">
+          Select one or more items.
+        </div>
+        <div class="col">
+          <sympl-primary-button *ngIf="this.addTerms" type="button" icon="si-plus" text="Add Term"
+            class="float-end"></sympl-primary-button>
+        </div>
+      </div>
+      <div [hidden]="!isLoaded || !(!rowData || !(rowData.length > 0))">
+        <div class="unhappy-text text-center mt-20-per">No results found.</div>
+      </div>
+      <!-- page-content and style are taken from the p-table documentation -->
+      <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content generateDocument" [ngClass]="
+          !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple' ? 'mh-45-vh' : ''
+        " [ngStyle]="{ height: getScrollHeight() }">
+        <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
+          [value]="rowData">
+          <ng-template pTemplate="header" let-columns>
+            <tr>
+              <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
+                pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+                {{ col.header }}
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
+                  'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
+                  'si-arrow-down': sortField === item?.formControl && sortOrder === -1
+                }" i></i>
+              </th>
+              <th [style.width.px]="125" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+                Action
+              </th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
+            <tr [pSelectableRow]="dict" [pSelectableRowDblClick]="dict" [pSelectableRowIndex]="rowIndex">
+              <td *ngFor="let col of columns" [style.width.px]="col.width" [ngClass]="'dictionary-lookup-data'">
+                {{ dict[col.field] }}
+              </td>
+              <td>
+                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"></sympl-icon-button>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+    <!-- bottom bar for paging -->
+    <div class="row mx-0">
+      <div class="col-12 px-0 mt-3" [hidden]="paging.TotalBatches <= 1 || paging.TotalBatches === null">
+        <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+          <button type="button" class="btn paging-button" [disabled]="paging?.BatchNumber === 1" #firstPage="bs-tooltip"
+            (hideTooltip)="firstPage.hide()" (clickOutside)="firstPage.hide()" (touchend)="firstPage.hide()"
+            (click)="loadBatch('page', 1)" [tooltip]="'First Page'" [tooltipAppendToBody]="true"
+            (longPress)="firstPage.show()">
+            <sympl-icon name="si-chevrons-left" size="sm"></sympl-icon>
+          </button>
+          <button type="button" class="btn paging-button" [disabled]="paging?.BatchNumber === 1"
+            #previousPage="bs-tooltip" (hideTooltip)="previousPage.hide()" (clickOutside)="previousPage.hide()"
+            (touchend)="previousPage.hide()" (click)="loadBatch('previous', paging.BatchNumber - 1)"
+            [tooltip]="'Previous Page'" [tooltipAppendToBody]="true" (longPress)="previousPage.show()">
+            <sympl-icon name="si-chevron-left" size="sm"></sympl-icon>
+          </button>
+          <input id="pager" type="number" class="form-control-inline paging-input" [(ngModel)]="paging.BatchNumber"
+            min="1" [max]="paging.TotalBatches" (ngModelChange)="loadBatch('page', $event)" autocomplete="off"
+            autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <label for="pager" class="paging-text">of {{ paging.TotalBatches }}</label>
+          <button type="button" class="btn paging-button" [disabled]="paging?.BatchNumber === paging?.TotalBatches"
+            #nextPage="bs-tooltip" (hideTooltip)="nextPage.hide()" (clickOutside)="nextPage.hide()"
+            (touchend)="nextPage.hide()" (click)="loadBatch('next', paging.BatchNumber + 1)" [tooltip]="'Next Page'"
+            [tooltipAppendToBody]="true" (longPress)="nextPage.show()">
+            <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
+          </button>
+          <button type="button" class="btn paging-button" [disabled]="paging?.BatchNumber === paging?.TotalBatches"
+            #lastPage="bs-tooltip" (hideTooltip)="lastPage.hide()" (clickOutside)="lastPage.hide()"
+            (touchend)="lastPage.hide()" (click)="loadBatch('page', paging.TotalBatches)" [tooltip]="'Last Page'"
+            [tooltipAppendToBody]="true" (longPress)="lastPage.show()">
+            <sympl-icon name="si-chevrons-right" size="sm"></sympl-icon>
+          </button>
+        </div>
+      </div>
+      <div class="col-12 p-0 mt-3 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
+        <div class="row pt-1">
+          <div class="col m-2">
+            <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
+              (click)="addToDictionaryModal()"></sympl-primary-button>
+            <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
+              (click)="save()"></sympl-secondary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

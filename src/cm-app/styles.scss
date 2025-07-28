@@ -1725,6 +1725,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .p-datatable-flex-scrollable {
   height: 85% !important;
 }
+.generateDocument .p-datatable-flex-scrollable {
+  height: 100% !important;
+}
 .default-text {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
@@ -1835,6 +1838,9 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   }
 }
 
+.generate-document .modal-content {
+  border-radius: 0px;
+}
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
     .lower-button-bar {

@@ -38,6 +38,26 @@ modal-container .modal-dialog {
   }
 }
 
+modal-container .modal-dialog {
+  @media only screen and (orientation: portrait) {
+    height: 92vh;
+  }
+
+  @media only screen and (orientation: landscape) {
+    height: 90vh;
+  }
+}
+
+modal-container .generate-document {
+  @media only screen and (orientation: portrait) {
+    height: 71.4vh;
+  }
+
+  @media only screen and (orientation: landscape) {
+    height: 71.4vh;
+  }
+}
+
 .modal-content {
   border: 0;
   border-radius: 10px;
@@ -68,6 +88,10 @@ modal-container .modal-dialog {
 .large-modal-content .p-datatable .p-datatable-tbody > tr > td {
   padding-top: 7px;
   padding-bottom: 7px;
+}
+.generate-document .p-datatable .p-datatable-tbody > tr > td {
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
 }
 
 .change-password-modal .modal-content {

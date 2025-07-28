@@ -5,7 +5,9 @@
 </div>
 
 <sympl-overlay-panel #Overlay direction="bottom">
-    <sympl-list-item text="Single document" icon="si-file" data-key="50" expanded="true"></sympl-list-item>
+    <sympl-list-item text="Single document" icon="si-file" data-key="50" expanded="true" #item1
+        (select)="onItemSelect('item1');onGenerateButtonClick()"></sympl-list-item>
     <sympl-separator type="horizontal"></sympl-separator>
-    <sympl-list-item text="Document group" icon="si-files" data-key="50" expanded="true"></sympl-list-item>
+    <sympl-list-item text="Document group" icon="si-files" data-key="50" expanded="true" #item2
+        (select)="onItemSelect('item2');onGenerateButtonClick()"></sympl-list-item>
 </sympl-overlay-panel>
