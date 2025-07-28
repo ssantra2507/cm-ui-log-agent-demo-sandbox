@@ -96,7 +96,7 @@ export class GenerateDocumentsComponent {
       finishedSubscriber.unsubscribe();
       if (this.modalRef?.content?.selectedData?.length) {
         const selectedPayer = this.modalRef.content.selectedData[0] as DictTerm;
-        alert(`Selected Document: ${selectedPayer.Code} - ${selectedPayer.Name}`);
+        console.log(`Selected Document: ${selectedPayer.Code} - ${selectedPayer.Name}`);
       }
     });
   }
