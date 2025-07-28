@@ -568,10 +568,10 @@ export class GenerateDocumentDictlookupComponent
   /** onRowSelect - Fires when a row is clicked on. Pushes row selection to internal tracking Array
    * @param event - The click or key event to select an entry
    */
-  public onRowSelect(): void {
+  public onRowSelect(selectedRow): void {
     switch (this.selectionMode) {
       case 'single': {
-        this.selectedRows = [this.lookupGrid.selection];
+        this.selectedRows = [selectedRow];
         this.save();
         break;
       }
