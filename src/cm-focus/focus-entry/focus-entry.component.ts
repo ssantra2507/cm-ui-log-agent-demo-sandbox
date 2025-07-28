@@ -946,7 +946,7 @@ export class FocusEntryComponent
     }
   }
   toggleDocumentSidebar() {
-    if (!this.sidebarEnabled) {
+    if (!this.sidebarEnabled && this.documentLength !== 0) {
       this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
     }
   }

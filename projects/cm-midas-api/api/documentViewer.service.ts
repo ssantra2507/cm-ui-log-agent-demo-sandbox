@@ -18,9 +18,11 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { CareManagementDocsLUSetRequest } from '../model/careManagementDocsLUSetRequest';
+import { DocumentGroupGetRequest } from '../model/documentGroupGetRequest';
 import { GetDocumentRequest } from '../model/getDocumentRequest';
 import { ReporTrackDataSourceDictRequest } from '../model/reporTrackDataSourceDictRequest';
 import { ReporTrackDocument } from '../model/reporTrackDocument';
+import { ReporTrackGroupItemList } from '../model/reporTrackGroupItemList';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -57,6 +59,162 @@ export class DocumentViewerService {
         return false;
     }
 
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentGroupFncLUSet(body?: CareManagementDocsLUSetRequest, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentGroupFncLUSet(body?: CareManagementDocsLUSetRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentGroupFncLUSet(body?: CareManagementDocsLUSetRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentGroupFncLUSet(body?: CareManagementDocsLUSetRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentViewer/DocumentGroupFncLUSet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentGroupGet(body?: DocumentGroupGetRequest, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackGroupItemList>;
+    public documentGroupGet(body?: DocumentGroupGetRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackGroupItemList>>;
+    public documentGroupGet(body?: DocumentGroupGetRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackGroupItemList>>;
+    public documentGroupGet(body?: DocumentGroupGetRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<ReporTrackGroupItemList>('post',`${this.basePath}/api/DocumentViewer/DocumentGroupGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param functionCode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentGroupsExist(functionCode: string, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentGroupsExist(functionCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentGroupsExist(functionCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentGroupsExist(functionCode: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (functionCode === null || functionCode === undefined) {
+            throw new Error('Required parameter functionCode was null or undefined when calling documentGroupsExist.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/DocumentViewer/DocumentGroupsExist/${encodeURIComponent(String(functionCode))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 
     /**
      * 

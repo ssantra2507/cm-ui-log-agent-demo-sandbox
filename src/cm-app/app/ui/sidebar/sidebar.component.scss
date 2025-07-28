@@ -248,3 +248,7 @@
     }
   }
 }
+.header-text {
+  @include typography-content(headingxssemibold, --alloy-alias-color-text-strong);
+  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+}

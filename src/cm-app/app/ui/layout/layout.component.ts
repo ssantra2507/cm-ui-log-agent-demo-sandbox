@@ -80,27 +80,39 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       }
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.commentsEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
 
-    const handleSidebarStatus = (status: boolean, isComment: boolean) => {
-      if (isComment) this.commentsEnabled = status;
-      else this.documentEnabled = status;
-      
-      if (!status && !this.sidebarPrevEnabled) {
-        this.authenticationService.setSideBarState(false, false);
-        this.sidebarPrevEnabled = false;
-      } else {
-        this.authenticationService.setSideBarState(true, false);
-        this.sidebarPrevEnabled = this.sidebarPrevEnabled || status;
-      }
-    };
-
-    this.subSink.sink = this.sidebarCommentService?.getCommentSidebarStatus()?.pipe(
-      map(status => { handleSidebarStatus(status, true); return status; })
-    ).subscribe();
-
-    this.subSink.sink = this.sidebarCommentService?.getDocumentSidebarStatus()?.pipe(
-      map(status => { handleSidebarStatus(status, false); return status; })
-    ).subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      ?.getDocumentSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.documentEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
   }
 
   /** used to unsubscribe listeners */

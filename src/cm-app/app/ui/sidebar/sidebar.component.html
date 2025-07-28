@@ -204,11 +204,13 @@
       <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
       </div>
-      }      <sympl-tertiary-button type="button" icon="si-x" aria-label="close" class="float-end" (click)="closeComments()">
-      </sympl-tertiary-button>
-      <div class="row ms-1 me-3 mb-1 pt-3 review-heading-border d-flex">
+      }
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
+      </div>
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
         <div class="col px-0 pb-1">
-          <div class="body-lg--bold mb-0 review-comments" [id]="'sidebarDocument'">Documents list</div>
+          <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Documents list</div>
         </div>
         <div class="col-auto pe-0 pb-1 popout-section">
           <sympl-tertiary-button

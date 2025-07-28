@@ -553,9 +553,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (this.commentsForm?.valid) {
         this.sidebarCommentStatus?.setCommentSidebarStatus(false);
       }
-      // if (this.documentForm?.valid) {
       this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
-      // }
     }
   }
 
@@ -615,7 +613,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           return EMPTY;
         }),
         filter((details: DocumentObj) => details?.id === 'sidebarDocument'),
-        tap((details: DocumentObj) => (this.documentDetails = details))
+        tap((details: DocumentObj) => {
+          this.documentDetails = details;
+        })
       )
       .subscribe();
   }
