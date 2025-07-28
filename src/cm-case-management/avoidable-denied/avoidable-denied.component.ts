@@ -587,7 +587,7 @@ export class AvoidableDeniedComponent
 
   public loadTheData() {
     if (this.functionCode.endsWith('I')) {
-      this.isFormDirty();
+      this.isFormDirtyad();
     }
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)

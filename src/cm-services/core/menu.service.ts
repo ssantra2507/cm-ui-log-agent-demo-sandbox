@@ -197,6 +197,18 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.megaMenuArray);
     this.traverseCMFunctionForAccess(this.megaMenuSMArray);
+    for (const menu of this.megaMenuArray) {
+      if (menu.FunctionCode === 'QAE') {
+        for (const subMenu of menu.SubMenus) {
+          if (subMenu.FunctionCode === 'QAR') {
+            this.helpservice.getQualityMngtEntry(true);
+            break;
+          } else {
+            this.helpservice.getQualityMngtEntry(false);
+          }
+        }
+      }
+    }
   }
 
   /** traverseCMFunctionForAccess goes through the CMFunction array and checks the user account for access and removes menu items that are not allowed
