@@ -94,8 +94,8 @@ export class GenerateDocumentsComponent {
     this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
-      if (this.modalRef?.content?.selectedItem) {
-        const selectedPayer = this.modalRef.content.selectedItem as DictTerm;
+      if (this.modalRef?.content?.selectedData?.length) {
+        const selectedPayer = this.modalRef.content.selectedData[0] as DictTerm;
         alert(`Selected Document: ${selectedPayer.Code} - ${selectedPayer.Name}`);
       }
     });

@@ -91,6 +91,8 @@
           [columns]="this.columnDefs"
           [value]="rowData"
           (onRowSelect)="onRowSelect()"
+          (onRowUnselect)="onRowUnselect()"
+          [selectionMode]="this.selectionMode"
         >
           <ng-template pTemplate="header" let-columns>
             <tr>

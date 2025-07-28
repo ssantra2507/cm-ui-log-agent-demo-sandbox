@@ -484,6 +484,13 @@ export class GenerateDocumentDictlookupComponent
     this.dictLookupRef.hide();
   }
 
+  /** onRowUnselect - Fires when a row is clicked on that was previously selected. Updates selected rows.
+   */
+  public onRowUnselect(): void {
+    if (this.selectionMode === 'multiple') {
+      this.selectedRows = this.lookupGrid.selection;
+    }
+  }
   /**
    * Get scrollable grid height
    * @returns string scrollable div height
