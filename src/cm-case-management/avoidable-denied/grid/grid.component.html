@@ -69,7 +69,7 @@
             <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
             @for (item of tableInfo; track item) {
             <th
-              class="border-gap position-relative width-fix"
+              class="border-gap position-relative"
               [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
@@ -108,7 +108,7 @@
             class="align-top"
           >
             <td
-              class="p-1 Fixed-row"
+              class="p-2"
               [id]="'cm_Action' + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
             >
