@@ -37,6 +37,7 @@ export class GenerateDocumentsComponent {
 
   public loadSingleDocument() {
     /**
+     * ToDo: Need to implement in individual components
      * Validate form state
      * Check for all mandatory fields filed or not
      * Show error message if any mandatory field is missing
@@ -96,7 +97,7 @@ export class GenerateDocumentsComponent {
       finishedSubscriber.unsubscribe();
       if (this.modalRef?.content?.selectedData?.length) {
         const selectedPayer = this.modalRef.content.selectedData[0] as DictTerm;
-        console.log(`Selected Document: ${selectedPayer.Code} - ${selectedPayer.Name}`);
+        console.log(`Selected Document:  ${selectedPayer.Name}`);
       }
     });
   }
