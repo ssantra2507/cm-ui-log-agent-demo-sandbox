@@ -589,7 +589,7 @@ export class AvoidableDeniedComponent
   public loadTheData() {
     this.isInquiryModeForm();
     if (this.functionCode.endsWith('I')) {
-      this.isFormDirty();
+      this.isFormDirtyad();
     }
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
@@ -624,7 +624,7 @@ export class AvoidableDeniedComponent
       });
   }
 
-  isFormDirty() {
+  isFormDirtyad() {
     let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
     if (isDirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);

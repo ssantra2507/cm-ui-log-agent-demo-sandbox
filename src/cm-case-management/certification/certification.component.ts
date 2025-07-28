@@ -405,12 +405,12 @@ export class CertificationComponent
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
           this.generatePayerList();
-          this.isFormDirty();
+          this.isFormDirtyCertfication();
         },
       });
   }
 
-  isFormDirty() {
+  isFormDirtyCertfication() {
     let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
     if (isDirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
