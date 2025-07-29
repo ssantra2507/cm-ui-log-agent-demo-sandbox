@@ -156,6 +156,15 @@ export class GenerateDocumentDictlookupComponent
         tap(() => this.searchDictionary())
       )
       .subscribe();
+
+    this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
+      .pipe(
+        filter(Boolean),
+        debounceTime(150),
+        distinctUntilChanged(),
+        tap(() => this.searchDictionary())
+      )
+      .subscribe();
   }
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
@@ -484,6 +493,13 @@ export class GenerateDocumentDictlookupComponent
     this.dictLookupRef.hide();
   }
 
+  /** onRowUnselect - Fires when a row is clicked on that was previously selected. Updates selected rows.
+   */
+  public onRowUnselect(): void {
+    if (this.selectionMode === 'multiple') {
+      this.selectedRows = this.lookupGrid.selection;
+    }
+  }
   /**
    * Get scrollable grid height
    * @returns string scrollable div height
@@ -557,5 +573,22 @@ export class GenerateDocumentDictlookupComponent
     modalOptions.ignoreBackdropClick = true;
     this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
+  }
+  /** onRowSelect - Fires when a row is clicked on. Pushes row selection to internal tracking Array
+   * @param event - The click or key event to select an entry
+   */
+  public onRowSelect(): void {
+    switch (this.selectionMode) {
+      case 'single': {
+        this.selectedRows = [this.lookupGrid.selection];
+        this.save();
+        break;
+      }
+    }
+  }
+  /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
+  public deselectAll(): void {
+    this.selectedRows = [];
+    this.lookupGrid.selection = null;
   }
 }

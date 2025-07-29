@@ -6,8 +6,8 @@
           <div class="modal-title">{{ fieldLabelText }}</div>
         </div>
       </div>
-      <div class="col-1 modal-header text-end">
-        <div [ngClass]="fieldLabelText ? 'my-2' : ''">
+      <div class="col-1 modal-header text-end pb-2">
+        <div [ngClass]="fieldLabelText ? 'mt-2 mr-1' : ''">
           <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
         </div>
       </div>
@@ -15,9 +15,9 @@
   </div>
   <div class="px-3">
     <div class="row mx-0 mt-2 mb-3">
-      <div class="col-sm-6 col-lg-6 p-0 pe-3">
+      <div class="col-sm-6 col-lg-6 p-0 pe-2">
         <div class="row mx-0">
-          <div class="col col-form-label-span p-0 pb-1">Begins With</div>
+          <div class="col col-form-label-span p-0 pb-1">Begins with</div>
         </div>
         <div class="row mx-0">
           <div class="col form-icon-wrapper p-0">
@@ -26,9 +26,9 @@
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 p-0">
+      <div class="col-sm-6 col-lg-6 p-0 ps-2">
         <div class="row mx-0">
-          <div class="col col-form-label-span p-0 pb-1">Contains</div>
+          <div class="col col-form-label-span p-0 pb-1">And contains</div>
         </div>
         <div class="row mx-0">
           <div class="col form-icon-wrapper p-0">
@@ -54,22 +54,22 @@
       </div>
       <!-- page-content and style are taken from the p-table documentation -->
       <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content generateDocument" [ngClass]="
-          !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple' ? 'mh-45-vh' : ''
-        " [ngStyle]="{ height: getScrollHeight() }">
+          !(paging.TotalBatches <= 1 || paging.TotalBatches === null)">
         <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
-          [value]="rowData">
+          [value]="rowData" (onRowSelect)="onRowSelect()" (onRowUnselect)="onRowUnselect()"
+          [selectionMode]="this.selectionMode">
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
                 pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
                 {{ col.header }}
                 <i class="si-sm float-end" [ngClass]="{
-                  'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
-                  'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
-                  'si-arrow-down': sortField === item?.formControl && sortOrder === -1
-                }" i></i>
+                    'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
+                    'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
+                    'si-arrow-down': sortField === item?.formControl && sortOrder === -1
+                  }" i></i>
               </th>
-              <th [style.width.px]="125" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+              <th [style.width.px]="96" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action">
                 Action
               </th>
             </tr>
@@ -122,8 +122,8 @@
         </div>
       </div>
       <div class="col-12 p-0 mt-3 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
-        <div class="row pt-1">
-          <div class="col m-2">
+        <div class="row pt-2 pb-2">
+          <div class="col m-2 me-1">
             <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
               (click)="addToDictionaryModal()"></sympl-primary-button>
             <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"

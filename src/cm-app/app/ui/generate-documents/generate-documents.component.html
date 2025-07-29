@@ -1,13 +1,29 @@
 <div class="d-flex">
-    <sympl-tertiary-button icon="si-file-plus-2" [text]="'Generate documents'" class="mirror-sympl-tools-menu"
-        (click)="toolsMenuSelected();">
-    </sympl-tertiary-button>
+  <sympl-tertiary-button
+    icon="si-file-plus-2"
+    [text]="'Generate documents'"
+    class="mirror-sympl-tools-menu"
+    (click)="toolsMenuSelected()"
+  >
+  </sympl-tertiary-button>
 </div>
 
 <sympl-overlay-panel #Overlay direction="bottom">
-    <sympl-list-item text="Single document" icon="si-file" data-key="50" expanded="true" #item1
-        (select)="onItemSelect('item1');onGenerateButtonClick()"></sympl-list-item>
-    <sympl-separator type="horizontal"></sympl-separator>
-    <sympl-list-item text="Document group" icon="si-files" data-key="50" expanded="true" #item2
-        (select)="onItemSelect('item2');onGenerateButtonClick()"></sympl-list-item>
+  <sympl-list-item
+    text="Single document"
+    icon="si-file"
+    data-key="50"
+    expanded="true"
+    #singleDocument
+    (select)="onItemSelect('singleDocument'); loadSingleDocument()"
+  ></sympl-list-item>
+  <sympl-separator type="horizontal"></sympl-separator>
+  <sympl-list-item
+    text="Document group"
+    icon="si-files"
+    data-key="50"
+    expanded="true"
+    #groupDocument
+    (select)="onItemSelect('groupDocument'); onGenerateButtonClick()"
+  ></sympl-list-item>
 </sympl-overlay-panel>
