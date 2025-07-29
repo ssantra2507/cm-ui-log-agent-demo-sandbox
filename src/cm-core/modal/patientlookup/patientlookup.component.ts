@@ -1275,6 +1275,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.hasSetCurrentPatient = true;
                   this.hasSecurityForPatient =
                     this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters ? true : false;
+                  this.hasSecurityForPatient =
+                    this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters ? true : false;
                   this.setCurrentEncounters();
                 }
                 // to display first patient encounters by default on initial load of patient lookup
