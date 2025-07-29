@@ -598,26 +598,26 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.subSink.sink = this.sidebarCommentStatus
       .getDocumentSidebarStatus()
       .pipe(
-        switchMap((status: boolean) => {
+        tap((status: boolean) => {
           this.showDocument = status;
-          if (status) {
-            const commentElem = this.document.body?.querySelector('.layout-container-div');
-            this.renderer?.addClass(commentElem, 'sidebar-section-visible');
-            return this.sidebarCommentStatus.getDocumentDetails();
-          } else {
-            const commentSectionElem = this.document.body?.querySelector('.sidebar-section-visible');
-            if (commentSectionElem) {
-              this.renderer.removeClass(commentSectionElem, 'sidebar-section-visible');
-            }
-          }
-          return EMPTY;
+          this.toggleSidebarVisibility(status);
         }),
+        switchMap((status: boolean) => 
+          status ? this.sidebarCommentStatus.getDocumentDetails() : EMPTY
+        ),
         filter((details: DocumentObj) => details?.id === 'sidebarDocument'),
-        tap((details: DocumentObj) => {
-          this.documentDetails = details;
-        })
+        tap((details: DocumentObj) => this.documentDetails = details)
       )
       .subscribe();
+  }
+
+  private toggleSidebarVisibility(show: boolean): void {
+    const elem = this.document.body?.querySelector(
+      show ? '.layout-container-div' : '.sidebar-section-visible'
+    );
+    if (elem) {
+      this.renderer?.[show ? 'addClass' : 'removeClass'](elem, 'sidebar-section-visible');
+    }
   }
   popOutCommentSection() {
     const commentElem = this.document.body?.querySelector('.layout-container-div');

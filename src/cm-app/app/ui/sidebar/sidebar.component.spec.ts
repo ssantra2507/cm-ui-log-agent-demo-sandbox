@@ -481,7 +481,7 @@ describe('SidebarComponent', () => {
 
   describe('sidebar comments', () => {
     it('should close comments', () => {
-      component.closeComments();
+      component.closeSideBar();
       expect(component.showComments).toBeFalse();
     });
 
@@ -548,6 +548,6 @@ describe('SidebarComponent', () => {
 
       expect(commentStatusSpy).toHaveBeenCalled();
       expect(spellCheckSpy).toHaveBeenCalled();
-    })
-  })
+    });
+  });
 });
