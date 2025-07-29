@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GenerateDocumentsComponent } from './generate-documents.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DocumentViewerService } from 'projects/cm-midas-api';
+import { HttpClient, HttpHandler } from '@angular/common/http';
 
 describe('GenerateDocumentsComponent', () => {
   let component: GenerateDocumentsComponent;
@@ -8,6 +11,7 @@ describe('GenerateDocumentsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GenerateDocumentsComponent],
+      providers: [BsModalService, BsModalRef, DocumentViewerService, HttpClient, HttpHandler],
     }).compileComponents();
 
     fixture = TestBed.createComponent(GenerateDocumentsComponent);
