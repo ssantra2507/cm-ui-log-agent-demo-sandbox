@@ -288,8 +288,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const muser = this.authservice.getUser();
     this.blockEncDisForPat = muser?.PrivacyProfile?.BlockEncDispPatLevelFunc;
     this.currentPatient = this.patientservice.getLastPatient();
-    this.functionCode = this.cmFunction.FunctionCode;
     this.functionCodeInquiryAccess();
+
     const accessRights = this.checkFunctionAccess(this.functionCode);
     this.entryFunctionCode = accessRights.entryFunctionCode;
     this.inquiryFunctionCode = accessRights.inquiryFunctionCode;
@@ -407,13 +407,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   private setDefaultIdType(muser: MidasUser): void {
     if (muser?.Preferences?.DefaultIDLookup) {
       this.idtype = muser.Preferences.DefaultIDLookup;
-    }
-  }
-
-  functionCodeInquiryAccess() {
-    if (this.cmFunction.FunctionCode.endsWith('I')) {
-      this.functionCode = this.authservice.cmFunctions.getEditFromView(this.cmFunction.FunctionCode) as MidasFunctions;
-      this.cmFunction.FunctionCode = this.functionCode;
     }
   }
 
@@ -1724,6 +1717,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
 
+  functionCodeInquiryAccess() {
+    this.functionCode = this.cmFunction.FunctionCode;
+    if (this.cmFunction.FunctionCode.endsWith('I')) {
+      this.functionCode = this.authservice.cmFunctions.getEditFromView(this.cmFunction.FunctionCode) as MidasFunctions;
+      this.cmFunction.FunctionCode = this.functionCode;
+    }
+  }
   /**
    * setCurrentPatient - sets the current patient on click.
    *
