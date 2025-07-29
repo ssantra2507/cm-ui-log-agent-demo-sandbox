@@ -602,19 +602,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.showDocument = status;
           this.toggleSidebarVisibility(status);
         }),
-        switchMap((status: boolean) => 
-          status ? this.sidebarCommentStatus.getDocumentDetails() : EMPTY
-        ),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getDocumentDetails() : EMPTY)),
         filter((details: DocumentObj) => details?.id === 'sidebarDocument'),
-        tap((details: DocumentObj) => this.documentDetails = details)
+        tap((details: DocumentObj) => (this.documentDetails = details))
       )
       .subscribe();
   }
-
   private toggleSidebarVisibility(show: boolean): void {
-    const elem = this.document.body?.querySelector(
-      show ? '.layout-container-div' : '.sidebar-section-visible'
-    );
+    const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
     if (elem) {
       this.renderer?.[show ? 'addClass' : 'removeClass'](elem, 'sidebar-section-visible');
     }
