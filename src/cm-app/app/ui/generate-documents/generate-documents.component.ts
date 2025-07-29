@@ -95,11 +95,12 @@ export class GenerateDocumentsComponent {
     return addlParams;
   }
 
-  public showDictLookup(DictionaryName) {
-    const selectionMode: 'single' | 'multiple' = 'single';
+  public showDictLookup(dictionaryName): void {
+    const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
+
     const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
       {
-        dictionary: DictionaryName,
+        dictionary: dictionaryName,
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Generate single document',
         selectionMode,
@@ -111,12 +112,16 @@ export class GenerateDocumentsComponent {
       'dictionary-lookup-modal generate-document',
       false
     );
+
     this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
+
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
-      if (this.modalRef?.content?.selectedData?.length) {
-        const selectedPayer = this.modalRef.content.selectedData[0] as DictTerm;
-        console.log(`Selected Document:  ${selectedPayer.Name}`);
+      const selected = this.modalRef?.content?.selectedData?.[0] as DictTerm | undefined;
+
+      if (selected) {
+        console.log(`Selected Document: ${selected.Name}`);
+        // Add further logic if needed
       }
     });
   }
