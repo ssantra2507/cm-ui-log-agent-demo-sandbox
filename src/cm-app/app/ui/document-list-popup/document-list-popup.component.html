@@ -25,7 +25,11 @@
           <th
             *ngFor="let col of columns"
             pResizableColumn
-            [ngClass]="{ 'document-table-header': true, 'no-column': col.header === 'No.' }"
+            [ngClass]="{
+              'document-table-header': true,
+              'no-column': col.header === 'No.',
+              'address-column': col.header === 'Address'
+            }"
           >
             {{ col.header }}
           </th>
@@ -67,7 +71,7 @@
   <footer class="popup-footer d-flex justify-end gap-3 mt-2">
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
-      text="Add to Document list"
+      text="Add to Download list"
       size="sm"
       [disabled]="selectedDocuments?.length === 0"
       (click)="addToDocumentList()"
