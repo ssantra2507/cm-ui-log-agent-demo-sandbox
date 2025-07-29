@@ -37,7 +37,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { FormControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
-import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
@@ -86,6 +86,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Variable to toggle between favorites or comments */
   public showComments: boolean = true;
 
+  public showDocument: boolean = true;
+  public documentDetails: DocumentObj;
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -135,6 +137,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
     this.registerSidebarComments();
+    this.registerSidebarDocument();
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
@@ -537,10 +540,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.helpService.loadHelpDocument('ReminderNoteDefinition_ReminderNote');
   }
 
-  closeComments() {
-    const commentPopOutElem = this.document.body?.querySelector('.comment-popout');
+  closeSideBar() {
+    const commentPopOutElem = this.document.body?.querySelector('.side-bar-popout');
     if (commentPopOutElem) {
-      this.renderer?.removeClass(commentPopOutElem, 'comment-popout');
+      this.renderer?.removeClass(commentPopOutElem, 'side-bar-popout');
       this.sidebarState = false;
       setTimeout(() => {
         this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -550,6 +553,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (this.commentsForm?.valid) {
         this.sidebarCommentStatus?.setCommentSidebarStatus(false);
       }
+      this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
     }
   }
 
@@ -571,12 +575,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.showComments = status;
           if (status) {
             const commentElem = this.document.body?.querySelector('.layout-container-div');
-            this.renderer?.addClass(commentElem, 'comment-section-visible');
+            this.renderer?.addClass(commentElem, 'sidebar-section-visible');
             return this.sidebarCommentStatus.getCommentDetails();
           } else {
-            const commentSectionElem = this.document.body?.querySelector('.comment-section-visible');
+            const commentSectionElem = this.document.body?.querySelector('.sidebar-section-visible');
             if (commentSectionElem) {
-              this.renderer.removeClass(commentSectionElem, 'comment-section-visible');
+              this.renderer.removeClass(commentSectionElem, 'sidebar-section-visible');
             }
           }
           return EMPTY;
@@ -590,10 +594,29 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
-
+  public registerSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showDocument = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getDocumentDetails() : EMPTY)),
+        filter((details: DocumentObj) => details?.id === 'sidebarDocument'),
+        tap((details: DocumentObj) => (this.documentDetails = details))
+      )
+      .subscribe();
+  }
+  private toggleSidebarVisibility(show: boolean): void {
+    const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
+    if (elem) {
+      this.renderer?.[show ? 'addClass' : 'removeClass'](elem, 'sidebar-section-visible');
+    }
+  }
   popOutCommentSection() {
     const commentElem = this.document.body?.querySelector('.layout-container-div');
-    this.renderer?.addClass(commentElem, 'comment-popout');
+    this.renderer?.addClass(commentElem, 'side-bar-popout');
     this.sidebarState = true;
     setTimeout(() => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);

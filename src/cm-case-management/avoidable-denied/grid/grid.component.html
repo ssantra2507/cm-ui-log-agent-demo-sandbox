@@ -35,6 +35,7 @@
           class="add_icon pb-2 float-end"
           (click)="addNewRow(pTableParam?.id)"
           [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
+          [hidden]="pTableParam?.actionsButton"
         ></sympl-secondary-button>
       </p>
     </div>
@@ -91,6 +92,7 @@
               pFrozenColumn
               alignFrozen="right"
               [frozen]="pTableParam?.actionsRowFrozen"
+              [hidden]="pTableParam?.actionsButton"
             >
               Actions
             </th>
@@ -129,6 +131,8 @@
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+              [tooltip]="grid?.get(control?.formControl)?.value?.Name"
+              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
             >
               @if(control?.isFile){
               <sympl-icon-button
@@ -199,6 +203,7 @@
               pFrozenColumn
               alignFrozen="right"
               [frozen]="pTableParam?.actionsRowFrozen"
+              [hidden]="pTableParam?.actionsButton"
             >
               <sympl-quick-menu
                 [id]="'contextMenuSelector_' + pTableParam?.id + index"
@@ -246,12 +251,14 @@
                       icon="si-trash-2"
                       text="Delete"
                       [disabled]="isInquiry"
+                      [hidden]="pTableParam?.actionsButton"
                       (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
                       icon="si-copy"
                       text="Duplicate"
+                      [hidden]="pTableParam?.actionsButton"
                       (click)="duplicateRow(index)"
                       [disabled]="isInquiry || expandedGrid?.invalid"
                     >
@@ -284,6 +291,15 @@
           </tr>
         </ng-template>
       </p-table>
+      <sympl-paginator
+        lang="en"
+        compact=""
+        current="1"
+        page-size="10"
+        total="100"
+        class="pt-2"
+        [hidden]="!pTableParam?.pagination"
+      ></sympl-paginator>
     </div>
     }
   </div>

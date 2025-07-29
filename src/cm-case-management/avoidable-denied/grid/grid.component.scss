@@ -56,3 +56,15 @@
     border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
   }
 }
+.text-ellipsis {
+  max-width: 80px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.width-fix {
+  width: 98px !important;
+}
+.document-width-fix {
+  width: 169px !important;
+}

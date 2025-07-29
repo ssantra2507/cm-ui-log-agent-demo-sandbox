@@ -89,7 +89,7 @@ body.no-fixed-header-padding {
 }
 
 @media (max-width: 1024px) {
-  .comment-section-visible {
+  .sidebar-section-visible {
     .main-content-row {
       display: block;
     }
@@ -110,8 +110,14 @@ body.no-fixed-header-padding {
   .left-container {
     width: 75%;
   }
+  .side-bar-document {
+    width: 29.5%;
+  }
+  .left-container-document {
+    width: 71%;
+  }
 }
-.comment-section-visible {
+.sidebar-section-visible {
   .side-bar {
     height: calc(100dvh - 8.4rem) !important;
     .new-comment {
@@ -135,8 +141,9 @@ body.no-fixed-header-padding {
     }
   }
 }
-.comment-popout {
-  div.comments-template-section {
+.side-bar-popout {
+  div.comments-template-section,
+  div.document-template-section {
     position: fixed;
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);
@@ -147,7 +154,7 @@ body.no-fixed-header-padding {
     .popout-ok-btn {
       display: block;
     }
-    .comments-wrapper {
+    .side-bar-wrapper {
       position: absolute;
       height: calc(100% - 6.25rem);
       background: var(--bs-white);
@@ -192,13 +199,13 @@ body.no-fixed-header-padding {
   }
 }
 
-.layout-container-div.comment-section-visible {
+.layout-container-div.sidebar-section-visible {
   min-height: 100dvh;
 }
 
 @media (max-width: 1024px) {
   .sidebar-is-open {
-    .comment-section-visible {
+    .sidebar-section-visible {
       .left-container,
       .side-bar {
         position: static;
@@ -234,7 +241,8 @@ body.no-fixed-header-padding {
           max-height: calc(50dvh - 171px);
         }
       }
-      .sidenav-section {
+      .sidenav-section,
+      .sidenav-section-Document {
         height: 100%;
         margin-bottom: 0 !important;
         border: 0;
@@ -268,7 +276,7 @@ body.no-fixed-header-padding {
 //target ipad devices
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .sidebar-is-open {
-    .comment-section-visible {
+    .sidebar-section-visible {
       .anchor {
         position: static;
         & + .error-section {
@@ -298,7 +306,7 @@ body.no-fixed-header-padding {
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
-    .comment-section-visible {
+    .sidebar-section-visible {
       .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
         + .side-bar {
         height: calc(50% - 1.75rem) !important;
@@ -309,7 +317,7 @@ body.no-fixed-header-padding {
 
 @media (max-width: 1024px) {
   .sidebar-is-open {
-    .comment-section-visible {
+    .sidebar-section-visible {
       cm-encounter-encounter,
       cm-risk-mgmt-patient-relations,
       app-risk-event,

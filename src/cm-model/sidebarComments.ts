@@ -1,4 +1,4 @@
-import { DictFilter, Dictionary } from 'projects/cm-midas-api';
+import { DictFilter, Dictionary, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 
 export interface CommentsObj {
   showTemplateSelection?: boolean;
@@ -16,4 +16,9 @@ export interface CommentsObj {
   disableFields?: boolean;
   hasOldComments?: boolean;
   label?: string;
+}
+
+export interface DocumentObj {
+  documentList?: Array<ReporTrackDocumentListQuery>;
+  id?: string;
 }

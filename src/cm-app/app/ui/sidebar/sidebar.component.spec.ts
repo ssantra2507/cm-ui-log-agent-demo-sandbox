@@ -481,7 +481,7 @@ describe('SidebarComponent', () => {
 
   describe('sidebar comments', () => {
     it('should close comments', () => {
-      component.closeComments();
+      component.closeSideBar();
       expect(component.showComments).toBeFalse();
     });
 

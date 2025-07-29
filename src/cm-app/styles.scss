@@ -1833,7 +1833,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 
 .left-container:has(cm-encounter-encounter, app-risk-event, cm-risk-mgmt-patient-relations, cm-quality-management)
   + .side-bar {
-  .sidenav-section {
+  .sidenav-section,
+  .sidenav-section-Document {
     height: calc(100% - 1px);
   }
 }
@@ -1850,7 +1851,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 
 .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
-  .sidenav-section {
+  .sidenav-section,
+  .sidenav-section-Document {
     height: calc(100% - 0.1rem);
   }
 }
@@ -1858,7 +1860,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
     + .side-bar {
-    .sidenav-section {
+    .sidenav-section,
+    .sidenav-section-Document {
       height: calc(100% - 0.4rem);
     }
   }

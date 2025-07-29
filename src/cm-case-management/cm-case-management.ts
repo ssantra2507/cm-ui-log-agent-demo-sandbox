@@ -64,6 +64,9 @@ export interface pTableParameters {
     searchPlaceholder?: string;
     searchValue?: string;
   };
+  actionsButton?: Boolean;
+  pagination?: Boolean;
+  tooltipEnable?: Boolean;
 }
 export interface expandRowDetail {
   ID: number;

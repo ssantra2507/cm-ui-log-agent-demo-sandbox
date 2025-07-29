@@ -14,7 +14,7 @@ describe('DocumentService', () => {
     api.documentCMHasList.and.returnValue(of(true));
     api.getDocumentList.and.returnValue(of({ Items: [1, 2] }));
 
-    service.DocumentCount({} as any).subscribe((count) => {
+    service.documentCount({} as any).subscribe((count) => {
       expect(count).toBe(2);
     });
   });
@@ -23,7 +23,7 @@ describe('DocumentService', () => {
     const items = ['a', 'b', 'c'];
     api.getDocumentList.and.returnValue(of({ Items: items }));
 
-    service.DocumentCount({} as any).subscribe((count) => {
+    service.documentCount({} as any).subscribe((count) => {
       expect(count).toBe(items.length);
       expect(service.documentLength).toBe(items.length);
     });
@@ -33,7 +33,7 @@ describe('DocumentService', () => {
     api.documentCMHasList.and.returnValue(of(true));
     api.getDocumentList.and.returnValue(of({ Items: null }));
 
-    service.DocumentCount({} as any).subscribe((count) => {
+    service.documentCount({} as any).subscribe((count) => {
       expect(count).toBe(0);
       expect(service.documentLength).toBe(0);
     });

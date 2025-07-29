@@ -48,7 +48,7 @@
                 icon="si-folder-open"
                 [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
-                (click)="documentList()"
+                (click)="documentListToast()"
               >
               </sympl-tertiary-button>
               <sympl-tertiary-button
@@ -134,7 +134,7 @@
     </div>
   </div>
   <!-- bottom bar (save) -->
-  <div class="container-fluid lower-button-bar">
+  <div class="container-fluid global-actions lower-button-bar">
     <div class="row">
       <div class="col-md-12 lower-btn-row form-lower-button-row">
         <div class="button-section float-end lower-btn-section">

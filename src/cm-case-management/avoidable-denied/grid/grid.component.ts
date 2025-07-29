@@ -37,6 +37,7 @@ import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -44,7 +45,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   selector: 'cm-app-grid',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CmCoreModule, CommonModule, NgTemplateOutlet],
+  imports: [CmCoreModule, CommonModule, NgTemplateOutlet, TooltipModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',

@@ -1,6 +1,14 @@
 @if (authenticationService?.isAppModeCM()) {
-<div class="sidenav-section py-0 pe-0 mb-2" id="sideBarSection">
-  <div [hidden]="!checkFavoritesEnabled() || showComments" class="sidebar-item me-0 ms-0" id="favoritesHeader">
+<div
+  class="py-0 pe-0 mb-2"
+  id="sideBarSection"
+  [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'"
+>
+  <div
+    [hidden]="!checkFavoritesEnabled() || showComments || showDocument"
+    class="sidebar-item me-0 ms-0"
+    id="favoritesHeader"
+  >
     <div
       class="sidebar-item-header expander align-self-center"
       (click)="toggleFavorites()"
@@ -14,7 +22,7 @@
     </div>
   </div>
   <div
-    [hidden]="!checkFavoritesEnabled() || isFavoritesCollapsed || showComments"
+    [hidden]="!checkFavoritesEnabled() || isFavoritesCollapsed || showComments || showDocument"
     id="collapseFavorites"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -50,7 +58,7 @@
       </div>
     </div>
   </div>
-  <div [hidden]="!checkRemindersEnabled() || showComments" class="sidebar-item" id="notesHeader">
+  <div [hidden]="!checkRemindersEnabled() || showComments || showDocument" class="sidebar-item" id="notesHeader">
     <label class="checkboxControl" [hidden]="!editReminderNotes">
       <input
         class="form-check-input"
@@ -94,7 +102,7 @@
     </div>
   </div>
   <div
-    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments"
+    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments || showDocument"
     id="collapseNotes"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -141,11 +149,11 @@
 
   @if (showComments) {
   <div class="comments-template-section">
-    <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
-    <div id="comments-section" class="comments-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+    <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
       @if(sidebarState){
       <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
-        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
       </div>
       }
       <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
@@ -163,7 +171,7 @@
             (click)="popOutCommentSection()"
           >
           </sympl-tertiary-button>
-          <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeComments()">
+          <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeSideBar()">
           </sympl-tertiary-button>
         </div>
       </div>
@@ -176,11 +184,53 @@
           (changed)="commentValueChange($event)"
           [id]="'sidebarComment'"
           [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
-          [commentsCSS]="!commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields) ? 'non-secure-readonly' : ''"
+          [commentsCSS]="
+            !commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields)
+              ? 'non-secure-readonly'
+              : ''
+          "
         ></cm-comment>
       </div>
       <div class="popout-ok-btn">
-        <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeComments()"></sympl-primary-button>
+        <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeSideBar()"></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  } @if (showDocument) {
+  <div class="document-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0 ps-0">
+      @if(sidebarState){
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
+      </div>
+      }
+      <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
+      </div>
+      <div class="mx-3 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Documents list</div>
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          >
+          </sympl-tertiary-button>
+        </div>
+      </div>
+
+      <div class="mx-3 sidebar-comment-row">
+        @if(documentDetails){
+        <cm-app-document-list [theForm]="documentDetails.documentList"></cm-app-document-list>
+        }
+      </div>
+      <div class="popout-ok-btn">
+        <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeSideBar()"></sympl-primary-button>
       </div>
     </div>
   </div>

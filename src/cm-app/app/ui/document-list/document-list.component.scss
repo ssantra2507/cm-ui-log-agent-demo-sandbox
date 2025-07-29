@@ -1,0 +1,6 @@
+:host ::ng-deep {
+  .p-datatable .p-datatable-wrapper {
+    overflow-y: hidden !important;
+    overflow-x: hidden !important;
+  }
+}
