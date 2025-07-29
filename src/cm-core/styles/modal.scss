@@ -88,6 +88,16 @@ modal-container .generate-document {
   padding-bottom: 9px !important;
 }
 
+.generate-document th.Action {
+  border-top: var(--alloy-comp-color-table-background-subtle) !important;
+  border-right: var(--alloy-comp-color-table-background-subtle) !important;
+}
+.generate-document th:first-child {
+  border-top: var(--alloy-comp-color-table-background-subtle) !important;
+  border-left: var(--alloy-comp-color-table-background-subtle) !important;
+  border-bottom: var(--alloy-comp-color-table-background-subtle) !important;
+}
+
 .change-password-modal .modal-content {
   min-height: 25rem;
   resize: none;
