@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupParameters, DictTerm, DocumentViewerService, MidasFunctions } from 'projects/cm-midas-api';
+import { catchError, EMPTY, switchMap, tap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
@@ -35,52 +36,71 @@ export class GenerateDocumentsComponent {
     console.log(this.moduleInfo);
   }
 
-  public loadSingleDocument() {
-    /**
-     * ToDo: Need to implement in individual components
-     * Validate form state
-     * Check for all mandatory fields filed or not
-     * Show error message if any mandatory field is missing
-     * If all fields are valid, proceed with document generation
-     */
+  public loadSingleDocument(): void {
+    // TODO: Add form validation here before proceeding
+
     this.documentReport
       .reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true })
-      .subscribe((data) => {
-        if (data) {
-          this.documentReport
-            .getCareManagementDocsLUSet({ FunctionCode: this.moduleInfo.functionCode as MidasFunctions })
-            .subscribe((status) => {
-              if (status) this.showDictLookup(DictionaryEnum.CareManagementDocuments);
-            });
-        } else {
+      .pipe(
+        switchMap((data) => {
+          if (!data) {
+            this.toastService.ErrorToast();
+            return EMPTY; // stops the chain if data is falsy
+          }
+
+          const functionCode = this.moduleInfo.functionCode as MidasFunctions;
+          return this.documentReport.getCareManagementDocsLUSet({
+            FunctionCode: functionCode,
+          }) as import('rxjs').Observable<unknown>;
+        }),
+        tap((status) => {
+          if (status) {
+            this.showDictLookup(DictionaryEnum.CareManagementDocuments);
+          }
+        }),
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        catchError((error) => {
           this.toastService.ErrorToast();
-        }
-      });
+          return EMPTY;
+        })
+      )
+      .subscribe();
   }
 
   protected addPayerAndContext(): DictLookupParameters {
-    const addlParams: DictLookupParameters = {};
-    if (this.moduleInfo.EncounterOID) {
-      addlParams.EncounterOID = Number(this.moduleInfo.EncounterOID);
+    const { EncounterOID, UserOID, functionCode, EpisodeOID } = this.moduleInfo;
+
+    const addlParams: DictLookupParameters = {
+      LookupPayerOID: 0,
+      SearchColumn: '',
+      PageSize: 5,
+    };
+
+    if (EncounterOID) {
+      addlParams.EncounterOID = Number(EncounterOID);
     }
-    if (this.moduleInfo.UserOID) {
-      addlParams.UserOID = Number(this.moduleInfo.UserOID);
+
+    if (UserOID) {
+      addlParams.UserOID = Number(UserOID);
     }
-    if (this.moduleInfo.functionCode) {
-      addlParams.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
+
+    if (functionCode) {
+      addlParams.FunctionCode = functionCode as MidasFunctions;
     }
-    addlParams.EpisodeOID = Number(this.moduleInfo.EpisodeOID);
-    addlParams.LookupPayerOID = 0;
-    addlParams.SearchColumn = '';
-    addlParams.PageSize = 5;
+
+    if (EpisodeOID) {
+      addlParams.EpisodeOID = Number(EpisodeOID);
+    }
+
     return addlParams;
   }
 
-  public showDictLookup(DictionaryName) {
-    const selectionMode: 'single' | 'multiple' = 'single';
+  public showDictLookup(dictionaryName): void {
+    const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
+
     const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
       {
-        dictionary: DictionaryName,
+        dictionary: dictionaryName,
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Generate single document',
         selectionMode,
@@ -92,12 +112,16 @@ export class GenerateDocumentsComponent {
       'dictionary-lookup-modal generate-document',
       false
     );
+
     this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
+
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
-      if (this.modalRef?.content?.selectedData?.length) {
-        const selectedPayer = this.modalRef.content.selectedData[0] as DictTerm;
-        console.log(`Selected Document:  ${selectedPayer.Name}`);
+      const selected = this.modalRef?.content?.selectedData?.[0] as DictTerm | undefined;
+
+      if (selected) {
+        console.log(`Selected Document: ${selected.Name}`);
+        // Add further logic if needed
       }
     });
   }
