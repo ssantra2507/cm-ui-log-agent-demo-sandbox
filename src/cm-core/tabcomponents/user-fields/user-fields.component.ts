@@ -26,7 +26,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, filter, firstValueFrom, Subscription } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -235,20 +235,22 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngOnInit() {
-    this.subRiskUF = this.uiControlService.GenericUF.subscribe((resp) => {
-      if (resp) {
-        this.UFLoadedForModule = resp;
+    // Use combineLatest to ensure both observables have initial values
+    this.subSink.sink = combineLatest([
+      this.uiControlService.GenericUF,
+      this.uiControlService.saveOrTabDeferGeneric,
+    ]).subscribe(([genericUF, tabDefer]) => {
+      if (genericUF) {
+        this.UFLoadedForModule = genericUF;
       }
-    });
-    this.subtabUFLoadedForRisk = this.uiControlService.saveOrTabDeferGeneric.subscribe((response) => {
-      this.tabUFLoadedForModule = response;
+      this.tabUFLoadedForModule = tabDefer;
       // Set UfLoaded to true if tabUFLoadedForModule is not null or undefined
       if (this.tabUFLoadedForModule !== null && this.tabUFLoadedForModule !== undefined) {
         this.UfLoaded = true;
       }
-        if (this.tabUFLoadedForModule !== false && this.enteredTab) {
+      if (this.tabUFLoadedForModule !== false && this.enteredTab) {
         this.finishInit(true);
-        }
+      }
 
       this.cd.detectChanges();
     });
@@ -322,10 +324,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
-    this.subtabUFLoadedForRisk?.unsubscribe();
     this.uiControlService.GenericUF.next(null);
     this.uiControlService.saveOrTabDeferGeneric.next(null);
-    this.subRiskUF?.unsubscribe();
     this.deferRenderUntilSelected = null;
     this.enteredTab = true;
   }
