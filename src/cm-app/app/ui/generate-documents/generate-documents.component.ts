@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupParameters, DictTerm, DocumentViewerService, MidasFunctions } from 'projects/cm-midas-api';
+import { catchError, EMPTY, switchMap, tap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
@@ -35,27 +36,35 @@ export class GenerateDocumentsComponent {
     console.log(this.moduleInfo);
   }
 
-  public loadSingleDocument() {
-    /**
-     * ToDo: Need to implement in individual components
-     * Validate form state
-     * Check for all mandatory fields filed or not
-     * Show error message if any mandatory field is missing
-     * If all fields are valid, proceed with document generation
-     */
+  public loadSingleDocument(): void {
+    // TODO: Add form validation here before proceeding
+
     this.documentReport
       .reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true })
-      .subscribe((data) => {
-        if (data) {
-          this.documentReport
-            .getCareManagementDocsLUSet({ FunctionCode: this.moduleInfo.functionCode as MidasFunctions })
-            .subscribe((status) => {
-              if (status) this.showDictLookup(DictionaryEnum.CareManagementDocuments);
-            });
-        } else {
+      .pipe(
+        switchMap((data) => {
+          if (!data) {
+            this.toastService.ErrorToast();
+            return EMPTY; // stops the chain if data is falsy
+          }
+
+          const functionCode = this.moduleInfo.functionCode as MidasFunctions;
+          return this.documentReport.getCareManagementDocsLUSet({
+            FunctionCode: functionCode,
+          }) as import('rxjs').Observable<unknown>;
+        }),
+        tap((status) => {
+          if (status) {
+            this.showDictLookup(DictionaryEnum.CareManagementDocuments);
+          }
+        }),
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        catchError((error) => {
           this.toastService.ErrorToast();
-        }
-      });
+          return EMPTY;
+        })
+      )
+      .subscribe();
   }
 
   protected addPayerAndContext(): DictLookupParameters {
