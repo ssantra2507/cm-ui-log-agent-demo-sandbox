@@ -156,6 +156,15 @@ export class GenerateDocumentDictlookupComponent
         tap(() => this.searchDictionary())
       )
       .subscribe();
+
+    this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
+      .pipe(
+        filter(Boolean),
+        debounceTime(150),
+        distinctUntilChanged(),
+        tap(() => this.searchDictionary())
+      )
+      .subscribe();
   }
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
