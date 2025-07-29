@@ -68,20 +68,30 @@ export class GenerateDocumentsComponent {
   }
 
   protected addPayerAndContext(): DictLookupParameters {
-    const addlParams: DictLookupParameters = {};
-    if (this.moduleInfo.EncounterOID) {
-      addlParams.EncounterOID = Number(this.moduleInfo.EncounterOID);
+    const { EncounterOID, UserOID, functionCode, EpisodeOID } = this.moduleInfo;
+
+    const addlParams: DictLookupParameters = {
+      LookupPayerOID: 0,
+      SearchColumn: '',
+      PageSize: 5,
+    };
+
+    if (EncounterOID) {
+      addlParams.EncounterOID = Number(EncounterOID);
     }
-    if (this.moduleInfo.UserOID) {
-      addlParams.UserOID = Number(this.moduleInfo.UserOID);
+
+    if (UserOID) {
+      addlParams.UserOID = Number(UserOID);
     }
-    if (this.moduleInfo.functionCode) {
-      addlParams.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
+
+    if (functionCode) {
+      addlParams.FunctionCode = functionCode as MidasFunctions;
     }
-    addlParams.EpisodeOID = Number(this.moduleInfo.EpisodeOID);
-    addlParams.LookupPayerOID = 0;
-    addlParams.SearchColumn = '';
-    addlParams.PageSize = 5;
+
+    if (EpisodeOID) {
+      addlParams.EpisodeOID = Number(EpisodeOID);
+    }
+
     return addlParams;
   }
 
