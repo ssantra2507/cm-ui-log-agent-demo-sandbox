@@ -1276,7 +1276,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.setCurrentEncounters(firstPatientEncounterValue[0].Patients[0].Encounters);
                 } else {
                   this.hasSetCurrentPatient = true;
-                  this.hasSecurityForPatient = (this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters) ? true : false;
+                  this.hasSecurityForPatient =
+                    this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters ? true : false;
                   this.setCurrentEncounters();
                 }
                 // to display first patient encounters by default on initial load of patient lookup
@@ -1726,6 +1727,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   setCurrentPatient(event, isSelectedEncounter: boolean = false): void {
     this.closeAllToasts();
+    if (this.cmFunction.FunctionCode.endsWith('I')) {
+      let functionCode = this.authservice.cmFunctions.getEditFromView(this.cmFunction.FunctionCode) as MidasFunctions;
+      this.cmFunction.FunctionCode = functionCode;
+    }
     this.hasSetCurrentPatient = false;
     const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
     this.hasEntryAccess = accessRights.hasEntryAccess;
