@@ -259,7 +259,7 @@ xdescribe('FocusEntryComponent', () => {
     const toastServiceSpy = spyOn(service, 'genericToast');
 
     // Act
-    component.documentList();
+    component.documentListToast();
 
     // Assert
     expect(toastServiceSpy).toHaveBeenCalledWith('No document has been added to the document list', '', 'warning');
