@@ -56,8 +56,9 @@ export class DocumentViewerComponent implements OnInit {
     this.loadDocumentName();
     // hardcoded for time being.. will update once integrtae with api changes.
     this.files = [
-      'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDEuZG9jeA==',
-      'XFxtaWRhc25ldC5sb2NhbFxzaGFyZWRcR2VuZXJhbFxNaWRhc1xDYXJlbWFuYWdlbWVudFxBbmd1bGFyXERldkV4cHJlc3NcRmlsZVJlcG9cMTQzXGM1NDZjZGYyLWIxYzEtNGQxZC1hMDQwLWU2ZjI2NDY4OGRiM1wwMDIuZG9jeA==',
+      'QzpccmVwb3J0c1w2NTVmYTIwMC04ZjdhLTQ2MjYtYjQxZi1mN2VkNWQyMDg1MzBcMDAxLmRvY3g=',
+      'QzpccmVwb3J0c1w2NTVmYTIwMC04ZjdhLTQ2MjYtYjQxZi1mN2VkNWQyMDg1MzBcMDAyLmRvY3g=',
+      'QzpccmVwb3J0c1w2NTVmYTIwMC04ZjdhLTQ2MjYtYjQxZi1mN2VkNWQyMDg1MzBcMDAzLmRvY3g=',
     ];
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
     if (this.iframeUrlDoc !== null) {
