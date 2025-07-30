@@ -50,6 +50,13 @@ modal-container .modal-dialog {
 
 modal-container .generate-document {
   height: auto;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: fit-content;
+  min-height: -webkit-fill-available;
 }
 
 .modal-content {
