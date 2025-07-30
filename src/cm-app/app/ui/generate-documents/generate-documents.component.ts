@@ -122,17 +122,14 @@ export class GenerateDocumentsComponent {
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
       const selected = this.modalRef?.content?.selectedData?.[0] as DictTerm | undefined;
-
       if (selected) {
-        console.log(`Selected Document: ${selected.Name}`);
-        // Add further logic if needed
         this.getDocumentDetails(selected.Name);
       }
     });
   }
 
   getDocumentDetails(documentName): void {
-    // This method is used to fetch or display document details if needed.
+    // This method is used to fetch document details data.
     const documentRequest: GetDocumentRequest = {
       Name: documentName,
       InquiryMode: this.Inquiry,
@@ -141,10 +138,10 @@ export class GenerateDocumentsComponent {
     }
    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
       if (document) {
-        console.log('Document details:', document);
+        console.log('Document details:', document); // Will remove once model is ready
         this.documentDetails = document; // Store the document details
       } else {
-        this.toastService.ErrorToast('No document found');
+        this.toastService.ErrorToast('No details found!');
       }
    });
   }
