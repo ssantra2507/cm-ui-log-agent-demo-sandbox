@@ -56,9 +56,8 @@ export class DocumentViewerComponent implements OnInit {
     this.loadDocumentName();
     // hardcoded for time being.. will update once integrtae with api changes.
     this.files = [
-      'QzpccmVwb3J0c1w2NTVmYTIwMC04ZjdhLTQ2MjYtYjQxZi1mN2VkNWQyMDg1MzBcMDAxLmRvY3g=',
-      'QzpccmVwb3J0c1w2NTVmYTIwMC04ZjdhLTQ2MjYtYjQxZi1mN2VkNWQyMDg1MzBcMDAyLmRvY3g=',
-      'QzpccmVwb3J0c1w2NTVmYTIwMC04ZjdhLTQ2MjYtYjQxZi1mN2VkNWQyMDg1MzBcMDAzLmRvY3g=',
+      'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDEuZG9jeA==',
+      'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDIuZG9jeA==',
     ];
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
     if (this.iframeUrlDoc !== null) {
