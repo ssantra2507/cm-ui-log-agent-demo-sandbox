@@ -23,16 +23,6 @@ describe('GenerateDocumentsComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  // describe('onGenerateButtonClick', () => {
-  //   it('should emit isFormValid event', () => {
-  //     spyOn(component.isFormValid, 'emit');
-
-  //     component.onGenerateButtonClick();
-
-  //     expect(component.isFormValid.emit).toHaveBeenCalled();
-  //   });
-  // });
-
   describe('toolsMenuSelected', () => {
     let mockPanel: any;
 
