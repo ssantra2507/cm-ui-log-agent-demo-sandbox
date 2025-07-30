@@ -1,12 +1,13 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictLookupParameters, DictTerm, DocumentViewerService, MidasFunctions } from 'projects/cm-midas-api';
+import { DictLookupParameters, DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackDocument } from 'projects/cm-midas-api';
 import { catchError, EMPTY, switchMap, tap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-app-generate-documents',
   standalone: true,
@@ -25,6 +26,9 @@ export class GenerateDocumentsComponent {
   @Input() moduleInfo!: ModuleInfo;
   @Output() isFormValid = new EventEmitter<void>();
   @Output() modalClick = new EventEmitter<void>();
+  public subSink = new SubSink();
+  public documentDetails:ReporTrackDocument;
+
   constructor(
     protected modalService: BsModalService,
     public modalRef: BsModalRef,
@@ -39,7 +43,7 @@ export class GenerateDocumentsComponent {
   public loadSingleDocument(): void {
     // TODO: Add form validation here before proceeding
 
-    this.documentReport
+   this.subSink.sink = this.documentReport
       .reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true })
       .pipe(
         switchMap((data) => {
@@ -122,10 +126,28 @@ export class GenerateDocumentsComponent {
       if (selected) {
         console.log(`Selected Document: ${selected.Name}`);
         // Add further logic if needed
+        this.getDocumentDetails(selected.Name);
       }
     });
   }
 
+  getDocumentDetails(documentName): void {
+    // This method is used to fetch or display document details if needed.
+    const documentRequest: GetDocumentRequest = {
+      Name: documentName,
+      InquiryMode: this.Inquiry,
+      IncludeReport: true,
+      ReportDisplayed: false
+    }
+   this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
+      if (document) {
+        console.log('Document details:', document);
+        this.documentDetails = document; // Store the document details
+      } else {
+        this.toastService.ErrorToast('No document found');
+      }
+   });
+  }
   //Toggle dropdown overlay
   toolsMenuSelected() {
     const panel = this.Overlay.nativeElement;
