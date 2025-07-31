@@ -446,6 +446,13 @@ export class GenerateDocumentDictlookupComponent
         .subscribe((response) => {
           if (response) {
             this.rowData = this.parseDictionary(response);
+            if(!this.isSingle) {
+                this.rowData.forEach((row) => {
+                  const extractedData = this.extractAndTrim(row.Name);
+                  row.docCount = extractedData ? extractedData.count : 0;
+                  row.Name = extractedData ? extractedData.name : row.Name;
+                });
+              }
             /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
             if (this.filter === 'ManageFavoritesFunction') {
               this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');

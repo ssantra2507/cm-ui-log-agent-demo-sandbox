@@ -122,7 +122,7 @@ export class GenerateDocumentsComponent {
     const addlParams: DictLookupParameters = {
       LookupPayerOID: 0,
       SearchColumn: '',
-      PageSize: 5,
+      PageSize: 2,
     };
 
     if (EncounterOID) {
