@@ -118,6 +118,7 @@ export class GenerateDocumentDictlookupComponent
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
+  isSingle: boolean = false;
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;
 

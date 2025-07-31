@@ -36,9 +36,47 @@ export class GenerateDocumentsComponent {
     protected toastService: ToastNotificationService
   ) {}
 
-  onGenerateButtonClick() {
-    console.log(this.moduleInfo);
-  }
+  loadGroupDocument() {
+  console.log(this.moduleInfo);
+
+  this.subSink.sink = this.documentReport.documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions).pipe(
+    switchMap((exists) => {
+      if (!exists) {
+        this.toastService.ErrorToast('No document groups found for the selected function code.');
+        return EMPTY;
+      }
+
+      return this.documentReport.reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true });
+    }),
+    switchMap((status) => {
+      if (!status) {
+        this.toastService.ErrorToast('Error!');
+        return EMPTY;
+      }
+
+      return this.documentReport.documentGroupFncLUSet({
+        FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
+        BWordDocsOnly: false,
+      });
+    }),
+    tap(() => {
+      const config = {
+        dictionary: DictionaryEnum.ReporTrackGroups,
+        lookuptitle: 'Document Groups',
+        fieldLabelText: 'Generate document group',
+        isSingle:false
+       };
+
+      this.showDictLookup(config);
+    }),
+    catchError((error) => {
+      console.error('Error in document group flow:', error);
+      this.toastService.ErrorToast('Failed to load document groups.');
+      return EMPTY;
+    })
+  ).subscribe();
+}
+
 
   public loadSingleDocument(): void {
     // TODO: Add form validation here before proceeding
@@ -59,7 +97,13 @@ export class GenerateDocumentsComponent {
         }),
         tap((status) => {
           if (status) {
-            this.showDictLookup(DictionaryEnum.CareManagementDocuments);
+            const config = {
+        dictionary: DictionaryEnum.CareManagementDocuments,
+        lookuptitle: 'Single Document List',
+        fieldLabelText: 'Generate single document',
+        isSingle:true
+       };
+            this.showDictLookup(config);
           }
         }),
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -99,19 +143,20 @@ export class GenerateDocumentsComponent {
     return addlParams;
   }
 
-  public showDictLookup(dictionaryName): void {
+  public showDictLookup(dictionaryConfig): void {
     const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
 
     const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
       {
-        dictionary: dictionaryName,
-        lookuptitle: 'Single Document List',
-        fieldLabelText: 'Generate single document',
+        dictionary: dictionaryConfig.dictionary,
+        lookuptitle: dictionaryConfig.lookuptitle,
+        fieldLabelText: dictionaryConfig.fieldLabelText,
         selectionMode,
         searchSelectors: ['Description'],
         functionCode: this.moduleInfo.functionCode as MidasFunctions,
         showDeactivate: false,
         addlParams: this.addPayerAndContext(),
+        isSingle: dictionaryConfig.isSignal,
       },
       'dictionary-lookup-modal generate-document',
       false
