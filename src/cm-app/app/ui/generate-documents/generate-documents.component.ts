@@ -4,6 +4,7 @@ import { DictLookupParameters, DictTerm, DocumentViewerService, MidasFunctions }
 import { catchError, EMPTY, switchMap, tap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -98,7 +99,7 @@ export class GenerateDocumentsComponent {
   public showDictLookup(dictionaryName): void {
     const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
 
-    const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
+    const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
       {
         dictionary: dictionaryName,
         lookuptitle: 'Single Document List',
@@ -113,7 +114,7 @@ export class GenerateDocumentsComponent {
       false
     );
 
-    this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
+    this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
 
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
