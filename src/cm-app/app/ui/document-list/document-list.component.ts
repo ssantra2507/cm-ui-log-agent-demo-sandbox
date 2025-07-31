@@ -1,27 +1,46 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, OnInit, ViewChild } from '@angular/core';
+import {
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormGroup,
+} from '@angular/forms';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-document-list',
   standalone: true,
-  imports: [ReactiveFormsModule, GridComponent, CommonModule, CmCoreModule],
+  imports: [ReactiveFormsModule, GridComponent, CommonModule, CmCoreModule, TooltipModule],
   templateUrl: './document-list.component.html',
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent {
+export class DocumentListComponent implements OnInit {
   @Input() theForm: FormGroup;
   @Input() documentList;
+  @ViewChild('documentComment') private documentComment: CommentComponent;
   public tableParam: pTableParameters;
+  currentIndex: number = -1;
+  expandedRowIndex = {};
+  public commentOverride: boolean = false;
+  public spellCheckerInit = false;
   public tableData: Array<customTable>;
+  public secureDocumentComments: boolean = true;
   constructor(
     protected authenticationService: AuthenticationService,
+    private uiControlService: UIControlComponentService,
     public coreService: CoreService,
     private fb: FormBuilder
   ) {
@@ -68,5 +87,56 @@ export class DocumentListComponent {
       pagination: true,
       tooltipEnable: true,
     };
+  }
+  ngOnInit(): void {}
+  private setCommentsTemplate(index) {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: false,
+      templateFunction: '',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'DocumentComment' + index,
+    });
+  }
+  getSelectedRowIndex(event: number) {
+    this.currentIndex = event;
+    this.setCommentsTemplate(this.currentIndex);
+  }
+  public setExpandedRowFromStore(selectedObject) {}
+  public checkSpelling(): void {
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
+    const controls = this.theForm as unknown as FormArray;
+    const newComment = this.documentComment?.commentForm?.controls?.NewComment?.value;
+    const commentControls = (this.documentComment?.commentForm?.controls?.OldComment as UntypedFormArray)
+      .controls as Array<UntypedFormGroup>;
+    const splCharacter = String.fromCharCode(4);
+    let oldComment = commentControls.find((element) => {
+      return element?.value?.CommentText?.trim() !== '' ? element : null;
+    });
+    if (
+      (!newComment?.trim() &&
+        oldComment?.value?.CommentText &&
+        !oldComment?.value?.CommentText?.startsWith(splCharacter)) ||
+      (!newComment?.trim() && !oldComment?.value?.CommentText)
+    ) {
+      controls
+        ?.at(this.currentIndex)
+        ?.get('DocumentComment')
+        .setValue(Utilities.updateCommentValue(oldComment?.value?.CommentText));
+    } else {
+      controls?.at(this.currentIndex)?.get('DocumentComment').setValue(Utilities.updateCommentValue(newComment));
+    }
+  }
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
   }
 }

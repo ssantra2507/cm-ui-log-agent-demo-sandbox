@@ -134,6 +134,15 @@
               [tooltip]="grid?.get(control?.formControl)?.value?.Name || grid?.get(control?.formControl)?.value"
               [container]="pTableParam?.tooltipEnable ? 'body' : null"
               [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
+              appLongPress
+              [adaptivePosition]="false"
+              (hideTooltip)="rowgrid.hide()"
+              (longPress)="rowgrid.show()"
+              #rowgrid="bs-tooltip"
+              [isTextControl]="true"
+              [isDisabled]="tooltipVar"
+              #rowgridvalue
+              (mouseenter)="disableTooltip(rowgridvalue)"
             >
               @if(control?.isFile){
               <sympl-icon-button
@@ -239,15 +248,32 @@
                       (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
-                    <header class="padding-left-header heading-xsmall d-flex align-items-center">
+                    <header
+                      class="padding-left-header heading-xsmall d-flex align-items-center"
+                      [tooltip]="
+                        expandedGrid?.get('DocumentName')?.value.Name || expandedGrid?.get('DocumentName')?.value
+                      "
+                      [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis-value' : ''"
+                      appLongPress
+                      [isTextControl]="true"
+                      (hideTooltip)="headergrid.hide()"
+                      (longPress)="headergrid.show()"
+                      #headergrid="bs-tooltip"
+                      [isDisabled]="tooltipVar"
+                      [adaptivePosition]="false"
+                      #headergridvalue
+                      (mouseenter)="disableTooltip(headergridvalue)"
+                    >
                       @if(expandedGrid?.get('isNew')?.value){
                       {{ this.pTableParam?.addText }}
                       }@else{
                       {{ this.pTableParam?.editText }}
+                      } @if(expandedGrid?.get('DocumentName')?.value) {
+                      {{ expandedGrid?.get('DocumentName')?.value }}
                       }
                     </header>
                   </div>
-                  <div class="col-md-6 text-end pe-3 custom-width">
+                  <div class="text-end pe-3 custom-width" [ngClass]="pTableParam?.tooltipEnable ? 'col-4' : 'col-md-6'">
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Delete"

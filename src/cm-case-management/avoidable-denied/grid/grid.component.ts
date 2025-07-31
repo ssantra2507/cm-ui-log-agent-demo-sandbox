@@ -68,6 +68,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() collapseAttempted = new EventEmitter<void>();
   @Output() newRowAdded = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
+  public tooltipVar: boolean;
   visible = true;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
 
@@ -215,7 +216,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
         }, 10);
       }
     }
-    this.scrollToTop();
+    if (!this.pTableParam.actionsButton) {
+      this.scrollToTop();
+    }
+
     this.selectedRowIndex.emit(index);
   }
 
@@ -257,7 +261,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public onRowExpand(state) {
-    if (state) {
+    if (state && !this.pTableParam.actionsButton) {
       this.tableHeight = 'none';
     } else {
       this.tableHeight = this.pTableParam.tableHeight;
@@ -586,5 +590,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.modalService,
       []
     );
+  }
+  protected disableTooltip(selector: string | HTMLElement) {
+    let cm_TooltipElement =
+      typeof selector === 'string' ? this.elementRef?.nativeElement?.querySelector(selector) : selector;
+    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
   }
 }
