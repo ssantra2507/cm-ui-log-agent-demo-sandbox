@@ -68,7 +68,7 @@ export class GenerateDocumentDictlookupComponent
   /** column Definitions used for data table */
   public columnDefs: DictionaryColumn[];
   /** row Data used for data Table */
-  public rowData: DictTerm[];
+  public rowData: extDictTerm[];
   /** paging used for the paging controls */
   public paging = {} as Paging;
   /** string for list of OIDs present in current multiple array (multiple only) */
@@ -246,8 +246,18 @@ export class GenerateDocumentDictlookupComponent
           if (response) {
             this.title = response.Title;
             this.columnDefs = this.columnDefs ?? this.buildColumns(['Description'], [9999]);
+            if(!this.isSingle) {
+              this.columnDefs.push({ header: 'Document in this group', field: 'docCount', width: 96 });
+            }
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
+              if(!this.isSingle) {
+                this.rowData.forEach((row) => {
+                  const extractedData = this.extractAndTrim(row.Name);
+                  row.docCount = extractedData ? extractedData.count : 0;
+                  row.Name = extractedData ? extractedData.name : row.Name;
+                });
+              }
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
@@ -329,6 +339,7 @@ export class GenerateDocumentDictlookupComponent
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
+    console.log(this.isSingle)
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -592,4 +603,19 @@ export class GenerateDocumentDictlookupComponent
     this.selectedRows = [];
     this.lookupGrid.selection = null;
   }
+
+  private extractAndTrim(input: string): { count: number, name: string } {
+  const match = input.match(/^(\d+)~/);
+
+  if (match) {
+    const count = parseInt(match[1], 10);
+    const name = input.replace(/^(\d+~)/, '');
+    return { count, name };
+  }
+
+  throw new Error('Invalid input format. Expected "number~restOfString"');
+}
+}
+export interface extDictTerm extends DictTerm {
+  docCount?: number;
 }

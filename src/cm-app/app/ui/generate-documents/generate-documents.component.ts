@@ -1,6 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictLookupParameters, DictTerm, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackDocument } from 'projects/cm-midas-api';
+import { DictLookupParameters, DictTerm, DocumentGroupGetRequest, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackDocument, ReporTrackGroupItemList } from 'projects/cm-midas-api';
 import { catchError, EMPTY, switchMap, tap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -28,6 +28,7 @@ export class GenerateDocumentsComponent {
   @Output() modalClick = new EventEmitter<void>();
   public subSink = new SubSink();
   public documentDetails:ReporTrackDocument;
+  public documentList:ReporTrackGroupItemList;
 
   constructor(
     protected modalService: BsModalService,
@@ -63,7 +64,7 @@ export class GenerateDocumentsComponent {
       const config = {
         dictionary: DictionaryEnum.ReporTrackGroups,
         lookuptitle: 'Document Groups',
-        fieldLabelText: 'Generate document group',
+        fieldLabelText: 'ReporTrack Document Groups',
         isSingle:false
        };
 
@@ -156,7 +157,7 @@ export class GenerateDocumentsComponent {
         functionCode: this.moduleInfo.functionCode as MidasFunctions,
         showDeactivate: false,
         addlParams: this.addPayerAndContext(),
-        isSingle: dictionaryConfig.isSignal,
+        isSingle: dictionaryConfig.isSingle,
       },
       'dictionary-lookup-modal generate-document',
       false
@@ -168,12 +169,16 @@ export class GenerateDocumentsComponent {
       finishedSubscriber.unsubscribe();
       const selected = this.modalRef?.content?.selectedData?.[0] as DictTerm | undefined;
       if (selected) {
-        this.getDocumentDetails(selected.Name);
+        if(dictionaryConfig.isSingle) {
+        this.getSingleDocumentDetails(selected.Name);
+        }else {
+          this.getGroupDocumentDetails(selected.Name);
+        }
       }
     });
   }
 
-  getDocumentDetails(documentName): void {
+  getSingleDocumentDetails(documentName): void {
     // This method is used to fetch document details data.
     const documentRequest: GetDocumentRequest = {
       Name: documentName,
@@ -185,6 +190,23 @@ export class GenerateDocumentsComponent {
       if (document) {
         console.log('Document details:', document); // Will remove once model is ready
         this.documentDetails = document; // Store the document details
+      } else {
+        this.toastService.ErrorToast('No details found!');
+      }
+   });
+  }
+
+   getGroupDocumentDetails(documentName): void {
+    // This method is used to fetch document details data.
+    const groupDocumentRequest  : DocumentGroupGetRequest = {
+      GroupName: documentName,
+      ReturnFriendly: true,
+      BWordDocumentsOnly: false
+    }
+   this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
+      if (documentList) {
+        console.log('Document details:', documentList); // Will remove once model is ready
+        this.documentList = documentList; // Store the document details
       } else {
         this.toastService.ErrorToast('No details found!');
       }
