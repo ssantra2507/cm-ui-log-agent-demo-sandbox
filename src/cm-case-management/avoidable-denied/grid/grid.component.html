@@ -131,7 +131,8 @@
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
-              [tooltip]="grid?.get(control?.formControl)?.value?.Name"
+              [tooltip]="grid?.get(control?.formControl)?.value?.Name || grid?.get(control?.formControl)?.value"
+              [container]="pTableParam?.tooltipEnable ? 'body' : null"
               [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
             >
               @if(control?.isFile){
