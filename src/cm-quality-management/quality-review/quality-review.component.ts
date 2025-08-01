@@ -43,6 +43,7 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 @Component({
   selector: 'cm-quality-review',
@@ -54,6 +55,8 @@ export class QualityReviewComponent
   extends ModuleComponent<QREvent, QREventStorageEntity>
   implements OnInit, AfterViewInit, DoCheck
 {
+  moduleInfo: ModuleInfo;
+
   /** Used to hide/display the tabset component to reset the tab children */
   public displayTabs = false;
   /** Quality Review Form */
@@ -192,7 +195,13 @@ export class QualityReviewComponent
         EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       });
     }
-
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PageSize: 5,
+    };
     // Get event information
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
