@@ -19,6 +19,8 @@ import {
   DictLookupParameters,
   DictLookupResults,
   DictTerm,
+  DocumentGroupGetRequest,
+  DocumentViewerService,
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
@@ -34,6 +36,7 @@ import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
@@ -52,8 +55,7 @@ import { DocumentDetailsComponent } from '../document-details/document-details.c
 })
 export class GenerateDocumentDictlookupComponent
   extends CleanUpComponent
-  implements OnInit, AfterContentInit, AfterViewInit
-{
+  implements OnInit, AfterContentInit, AfterViewInit {
   /** seedValue */
   public seedValue: string;
   /** dictionary */
@@ -69,7 +71,7 @@ export class GenerateDocumentDictlookupComponent
   /** column Definitions used for data table */
   public columnDefs: DictionaryColumn[];
   /** row Data used for data Table */
-  public rowData: DictTerm[];
+  public rowData: extDictTerm[];
   /** paging used for the paging controls */
   public paging = {} as Paging;
   /** string for list of OIDs present in current multiple array (multiple only) */
@@ -119,6 +121,7 @@ export class GenerateDocumentDictlookupComponent
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
+  isSingle: boolean = false;
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;
 
@@ -143,7 +146,9 @@ export class GenerateDocumentDictlookupComponent
     public utils: Utilities,
     public deviceService: DeviceDetectorService,
     private modalService: BsModalService,
-    protected modalRef: BsModalRef
+    protected modalRef: BsModalRef,
+    private documentReport: DocumentViewerService,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -246,8 +251,12 @@ export class GenerateDocumentDictlookupComponent
           if (response) {
             this.title = response.Title;
             this.columnDefs = this.columnDefs ?? this.buildColumns(['Description'], [9999]);
+            if (!this.isSingle && !this.columnDefs.some(headers => headers.field === 'docCount')) {
+              this.columnDefs.push({ header: 'Document in this group', field: 'docCount', width: 96 });
+            }
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
+              this.updateLookupData()
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
@@ -329,6 +338,7 @@ export class GenerateDocumentDictlookupComponent
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
+    console.log(this.isSingle)
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -435,6 +445,7 @@ export class GenerateDocumentDictlookupComponent
         .subscribe((response) => {
           if (response) {
             this.rowData = this.parseDictionary(response);
+            this.updateLookupData();
             /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
             if (this.filter === 'ManageFavoritesFunction') {
               this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
@@ -592,6 +603,59 @@ export class GenerateDocumentDictlookupComponent
     this.selectedRows = [];
     this.lookupGrid.selection = null;
   }
+  private updateLookupData(): void {
+    if (!this.isSingle) {
+      this.rowData.forEach((row) => {
+        const extractedData = this.extractAndTrim(row.Name);
+        row.docCount = extractedData ? extractedData.count : 0;
+        row.Name = extractedData ? extractedData.name : row.Name;
+      });
+    }
+  }
+  private extractAndTrim(input: string): { count: number, name: string } {
+    const match = input.match(/^(\d+)~/);
+
+    if (match) {
+      const count = parseInt(match[1], 10);
+      const name = input.replace(/^(\d+~)/, '');
+      return { count, name };
+    }
+
+    throw new Error('Invalid input format. Expected "number~restOfString"');
+  }
+
+  expandEnabled = true;
+  expandedRows: { [key: string]: boolean } = {};
+  loadingRow: { [key: string]: boolean } = {};
+
+  onRowExpand(event) {
+    const row = event.data;
+    const oid = row.OID;
+
+    if (!row.expandedData) {
+      this.loadingRow[oid] = true;
+
+      const groupDocumentRequest: DocumentGroupGetRequest = {
+        GroupName: event.data.Name,
+        ReturnFriendly: true,
+        BWordDocumentsOnly: false
+      }
+      this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
+        if (documentList) {
+          row.expandedData = documentList;
+          this.loadingRow[oid] = false;
+        } else {
+          this.toastService.ErrorToast('No details found!');
+          row.expandedData = { error: 'Failed to load data' };
+          this.loadingRow[oid] = false;
+        }
+      });
+
+    }
+  }
+}
+export interface extDictTerm extends DictTerm {
+  docCount?: number;
 
   public loaddocdetail(event) {
     console.log(event);
