@@ -19,6 +19,8 @@ import {
   DictLookupParameters,
   DictLookupResults,
   DictTerm,
+  DocumentGroupGetRequest,
+  DocumentViewerService,
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
@@ -34,6 +36,7 @@ import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 
 /**
@@ -142,7 +145,9 @@ export class GenerateDocumentDictlookupComponent
     public utils: Utilities,
     public deviceService: DeviceDetectorService,
     private modalService: BsModalService,
-    protected modalRef: BsModalRef
+    protected modalRef: BsModalRef,
+    private documentReport: DocumentViewerService,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -616,6 +621,36 @@ export class GenerateDocumentDictlookupComponent
     }
 
     throw new Error('Invalid input format. Expected "number~restOfString"');
+  }
+
+  expandEnabled = true;
+  expandedRows: { [key: string]: boolean } = {};
+  loadingRow: { [key: string]: boolean } = {};
+
+  onRowExpand(event) {
+    const row = event.data;
+    const oid = row.OID;
+
+    if (!row.expandedData) {
+      this.loadingRow[oid] = true;
+
+      const groupDocumentRequest: DocumentGroupGetRequest = {
+        GroupName: event.data.Name,
+        ReturnFriendly: true,
+        BWordDocumentsOnly: false
+      }
+      this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
+        if (documentList) {
+          row.expandedData = documentList;
+          this.loadingRow[oid] = false;
+        } else {
+          this.toastService.ErrorToast('No details found!');
+          row.expandedData = { error: 'Failed to load data' };
+          this.loadingRow[oid] = false;
+        }
+      });
+
+    }
   }
 }
 export interface extDictTerm extends DictTerm {
