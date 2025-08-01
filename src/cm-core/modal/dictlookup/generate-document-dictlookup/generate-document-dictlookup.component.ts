@@ -51,8 +51,7 @@ import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionar
 })
 export class GenerateDocumentDictlookupComponent
   extends CleanUpComponent
-  implements OnInit, AfterContentInit, AfterViewInit
-{
+  implements OnInit, AfterContentInit, AfterViewInit {
   /** seedValue */
   public seedValue: string;
   /** dictionary */
@@ -246,18 +245,12 @@ export class GenerateDocumentDictlookupComponent
           if (response) {
             this.title = response.Title;
             this.columnDefs = this.columnDefs ?? this.buildColumns(['Description'], [9999]);
-            if(!this.isSingle && !this.columnDefs.some(headers => headers.field === 'docCount')) {
+            if (!this.isSingle && !this.columnDefs.some(headers => headers.field === 'docCount')) {
               this.columnDefs.push({ header: 'Document in this group', field: 'docCount', width: 96 });
             }
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
-              if(!this.isSingle) {
-                this.rowData.forEach((row) => {
-                  const extractedData = this.extractAndTrim(row.Name);
-                  row.docCount = extractedData ? extractedData.count : 0;
-                  row.Name = extractedData ? extractedData.name : row.Name;
-                });
-              }
+              this.updateLookupData()
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
@@ -446,13 +439,7 @@ export class GenerateDocumentDictlookupComponent
         .subscribe((response) => {
           if (response) {
             this.rowData = this.parseDictionary(response);
-            if(!this.isSingle) {
-                this.rowData.forEach((row) => {
-                  const extractedData = this.extractAndTrim(row.Name);
-                  row.docCount = extractedData ? extractedData.count : 0;
-                  row.Name = extractedData ? extractedData.name : row.Name;
-                });
-              }
+            this.updateLookupData();
             /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
             if (this.filter === 'ManageFavoritesFunction') {
               this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
@@ -610,18 +597,26 @@ export class GenerateDocumentDictlookupComponent
     this.selectedRows = [];
     this.lookupGrid.selection = null;
   }
-
-  private extractAndTrim(input: string): { count: number, name: string } {
-  const match = input.match(/^(\d+)~/);
-
-  if (match) {
-    const count = parseInt(match[1], 10);
-    const name = input.replace(/^(\d+~)/, '');
-    return { count, name };
+  private updateLookupData(): void {
+    if (!this.isSingle) {
+      this.rowData.forEach((row) => {
+        const extractedData = this.extractAndTrim(row.Name);
+        row.docCount = extractedData ? extractedData.count : 0;
+        row.Name = extractedData ? extractedData.name : row.Name;
+      });
+    }
   }
+  private extractAndTrim(input: string): { count: number, name: string } {
+    const match = input.match(/^(\d+)~/);
 
-  throw new Error('Invalid input format. Expected "number~restOfString"');
-}
+    if (match) {
+      const count = parseInt(match[1], 10);
+      const name = input.replace(/^(\d+~)/, '');
+      return { count, name };
+    }
+
+    throw new Error('Invalid input format. Expected "number~restOfString"');
+  }
 }
 export interface extDictTerm extends DictTerm {
   docCount?: number;
