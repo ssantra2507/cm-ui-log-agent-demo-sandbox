@@ -134,6 +134,11 @@
               [tooltip]="grid?.get(control?.formControl)?.value?.Name || grid?.get(control?.formControl)?.value"
               [container]="pTableParam?.tooltipEnable ? 'body' : null"
               [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [isDisabled]="tooltipVar"
+              #rowgridvalue
+              (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(rowgridvalue) : ''"
             >
               @if(control?.isFile){
               <sympl-icon-button
