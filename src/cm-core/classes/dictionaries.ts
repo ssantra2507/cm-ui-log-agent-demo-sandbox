@@ -705,6 +705,7 @@ export enum DictionaryEnum {
   SDOHDisability429 = 'SDOHDisability_429',
   Languages191 = 'Languages_191',
   CareManagementDocuments = 'CareManagementDocuments',
+  ReporTrackGroups = 'ReporTrackGroups',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
