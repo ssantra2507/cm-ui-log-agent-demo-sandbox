@@ -70,7 +70,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @ViewChild('customGrid') customGrid: Table;
   public tooltipVar: boolean;
   visible = true;
-  public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
 
   isExpanded = false;
