@@ -594,6 +594,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
   protected disableTooltip(selector: string | HTMLElement) {
     let cm_TooltipElement =
       typeof selector === 'string' ? this.elementRef?.nativeElement?.querySelector(selector) : selector;
-    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth ? true : false;
+    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }

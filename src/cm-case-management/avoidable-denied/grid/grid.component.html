@@ -131,18 +131,14 @@
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
               [tooltip]="grid?.get(control?.formControl)?.value?.Name || grid?.get(control?.formControl)?.value"
               [container]="pTableParam?.tooltipEnable ? 'body' : null"
-              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
-              appLongPress
               [adaptivePosition]="false"
-              (hideTooltip)="rowgrid.hide()"
-              (longPress)="rowgrid.show()"
-              #rowgrid="bs-tooltip"
-              [isTextControl]="true"
+              triggers="mouseenter:mouseleave"
               [isDisabled]="tooltipVar"
               #rowgridvalue
-              (mouseenter)="disableTooltip(rowgridvalue)"
+              (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(rowgridvalue) : ''"
             >
               @if(control?.isFile){
               <sympl-icon-button
@@ -254,15 +250,11 @@
                         expandedGrid?.get('DocumentName')?.value.Name || expandedGrid?.get('DocumentName')?.value
                       "
                       [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis-value' : ''"
-                      appLongPress
-                      [isTextControl]="true"
-                      (hideTooltip)="headergrid.hide()"
-                      (longPress)="headergrid.show()"
-                      #headergrid="bs-tooltip"
-                      [isDisabled]="tooltipVar"
                       [adaptivePosition]="false"
+                      triggers="mouseenter:mouseleave"
+                      [isDisabled]="tooltipVar"
                       #headergridvalue
-                      (mouseenter)="disableTooltip(headergridvalue)"
+                      (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(headergridvalue) : ''"
                     >
                       @if(expandedGrid?.get('isNew')?.value){
                       {{ this.pTableParam?.addText }}
