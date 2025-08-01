@@ -35,6 +35,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
+import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
 /**
  * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
@@ -590,5 +591,27 @@ export class GenerateDocumentDictlookupComponent
   public deselectAll(): void {
     this.selectedRows = [];
     this.lookupGrid.selection = null;
+  }
+
+  public loaddocdetail(event) {
+    console.log(event);
+    const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
+      {
+        dictionary: DictionaryEnum.CareManagementDocuments,
+        lookuptitle: 'Single Document List',
+        fieldLabelText: 'Generate single document',
+        searchSelectors: ['Description'],
+        functionCode: this.functionCode,
+        showDeactivate: false,
+      },
+      'dictionary-lookup-modal document-details',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
   }
 }
