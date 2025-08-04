@@ -47,8 +47,6 @@ export class GenerateDocumentsComponent {
   ) {}
 
   loadGroupDocument() {
-    console.log(this.moduleInfo);
-
     this.subSink.sink = this.documentReport
       .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
       .pipe(
@@ -136,7 +134,7 @@ export class GenerateDocumentsComponent {
     const addlParams: DictLookupParameters = {
       LookupPayerOID: 0,
       SearchColumn: '',
-      PageSize: 2,
+      PageSize: 5,
     };
 
     if (EncounterOID) {
@@ -202,7 +200,6 @@ export class GenerateDocumentsComponent {
     };
     this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
       if (document) {
-        console.log('Document details:', document); // Will remove once model is ready
         this.documentDetails = document; // Store the document details
       } else {
         this.toastService.ErrorToast('No details found!');
@@ -219,7 +216,6 @@ export class GenerateDocumentsComponent {
     };
     this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
       if (documentList) {
-        console.log('Document details:', documentList); // Will remove once model is ready
         this.documentList = documentList; // Store the document details
       } else {
         this.toastService.ErrorToast('No details found!');
