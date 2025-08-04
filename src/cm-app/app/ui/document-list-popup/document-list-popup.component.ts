@@ -1,11 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, ChangeDetectorRef, ViewChild, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, ChangeDetectorRef, ViewChild, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table, TableModule } from 'primeng/table';
-interface DocumentItem {
+export interface DocumentItem {
   id: number;
   name: string;
   address: string;
+}
+export interface modalData {
+  popupTitle: string;
+  actionBtnText: string;
 }
 @Component({
   selector: 'cm-app-document-list-popup',
@@ -17,9 +21,12 @@ interface DocumentItem {
 })
 export class DocumentListPopupComponent {
   @ViewChild('documentsTable') documentsTable: Table;
+  @Input() modalData = {
+    popupTitle: '',
+    actionBtnText: '',
+  };
   private selectedRows: DocumentItem[] = [];
   selectedDocuments: DocumentItem[] = [];
-  popupTitle = 'Select documents to Download';
   pageSize = 10;
   currentPage = 0;
   constructor(public modalRef: BsModalRef, private cd: ChangeDetectorRef) {}
