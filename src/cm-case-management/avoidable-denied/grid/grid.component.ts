@@ -68,8 +68,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() collapseAttempted = new EventEmitter<void>();
   @Output() newRowAdded = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
-  public tooltipVar: boolean;
   visible = true;
+  public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
 
   isExpanded = false;
@@ -216,10 +216,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         }, 10);
       }
     }
-    if (!this.pTableParam.actionsButton) {
-      this.scrollToTop();
-    }
-
+    this.scrollToTop();
     this.selectedRowIndex.emit(index);
   }
 

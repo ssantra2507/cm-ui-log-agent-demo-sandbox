@@ -62,23 +62,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.text-ellipsis-value {
-  max-width: 169px !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  flex: 1;
-}
 .width-fix {
   width: 98px !important;
 }
 .document-width-fix {
   width: 169px !important;
 }
-.text-ellipsis-value {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
+.text-wrap-document {
+  width: 212px;
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }

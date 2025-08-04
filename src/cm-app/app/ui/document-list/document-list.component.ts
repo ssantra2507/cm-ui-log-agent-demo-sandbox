@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewChild } from '@angular/core';
 import {
   FormArray,
   FormBuilder,
@@ -17,7 +17,6 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -110,7 +109,6 @@ export class DocumentListComponent implements OnInit {
     this.currentIndex = event;
     this.setCommentsTemplate(this.currentIndex);
   }
-  public setExpandedRowFromStore(selectedObject) {}
   public checkSpelling(): void {
     if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();

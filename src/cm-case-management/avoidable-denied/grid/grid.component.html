@@ -244,25 +244,16 @@
                       (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
-                    <header
-                      class="padding-left-header heading-xsmall d-flex align-items-center"
-                      [tooltip]="
-                        expandedGrid?.get('DocumentName')?.value.Name || expandedGrid?.get('DocumentName')?.value
-                      "
-                      [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis-value' : ''"
-                      [adaptivePosition]="false"
-                      triggers="mouseenter:mouseleave"
-                      [isDisabled]="tooltipVar"
-                      #headergridvalue
-                      (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(headergridvalue) : ''"
-                    >
-                      @if(expandedGrid?.get('isNew')?.value){
-                      {{ this.pTableParam?.addText }}
-                      }@else{
-                      {{ this.pTableParam?.editText }}
-                      } @if(expandedGrid?.get('DocumentName')?.value) {
-                      {{ expandedGrid?.get('DocumentName')?.value }}
-                      }
+                    <header class="padding-left-header heading-xsmall d-flex align-items-center">
+                      <span [ngClass]="pTableParam?.tooltipEnable ? 'text-wrap-document' : ''">
+                        @if(expandedGrid?.get('isNew')?.value){
+                        {{ this.pTableParam?.addText }}
+                        }@else{
+                        {{ this.pTableParam?.editText }}
+                        } @if(expandedGrid?.get('DocumentName')?.value) {
+                        {{ expandedGrid?.get('DocumentName')?.value }}
+                        }
+                      </span>
                     </header>
                   </div>
                   <div class="text-end pe-3 custom-width" [ngClass]="pTableParam?.tooltipEnable ? 'col-4' : 'col-md-6'">
