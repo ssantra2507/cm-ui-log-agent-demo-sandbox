@@ -659,7 +659,7 @@ export class GenerateDocumentDictlookupComponent
       {
         dictionary: DictionaryEnum.CareManagementDocuments,
         lookuptitle: 'Single Document List',
-        fieldLabelText: 'Generate single document',
+        fieldLabelText: 'Document details',
         searchSelectors: ['Description'],
         functionCode: this.functionCode,
         showDeactivate: false,
