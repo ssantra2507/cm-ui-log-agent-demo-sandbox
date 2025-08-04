@@ -2,10 +2,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Out
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   DictLookupParameters,
-  DictTerm,
-  DocumentGroupGetRequest,
   DocumentViewerService,
-  GetDocumentRequest,
   MidasFunctions,
   ReporTrackDocument,
   ReporTrackGroupItemList,
@@ -181,49 +178,9 @@ export class GenerateDocumentsComponent {
 
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
-      const selected = this.modalRef?.content?.selectedData?.[0] as DictTerm | undefined;
-      if (selected) {
-        if (dictionaryConfig.isSingle) {
-          this.getSingleDocumentDetails(selected.Name);
-        } else {
-          this.getGroupDocumentDetails(selected.Name);
-        }
-      }
     });
   }
 
-  getSingleDocumentDetails(documentName): void {
-    // This method is used to fetch document details data.
-    const documentRequest: GetDocumentRequest = {
-      Name: documentName,
-      InquiryMode: this.Inquiry,
-      IncludeReport: true,
-      ReportDisplayed: false,
-    };
-    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
-      if (document) {
-        this.documentDetails = document; // Store the document details
-      } else {
-        this.toastService.ErrorToast('No details found!');
-      }
-    });
-  }
-
-  getGroupDocumentDetails(documentName): void {
-    // This method is used to fetch document details data.
-    const groupDocumentRequest: DocumentGroupGetRequest = {
-      GroupName: documentName,
-      ReturnFriendly: true,
-      BWordDocumentsOnly: false,
-    };
-    this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
-      if (documentList) {
-        this.documentList = documentList; // Store the document details
-      } else {
-        this.toastService.ErrorToast('No details found!');
-      }
-    });
-  }
   //Toggle dropdown overlay
   toolsMenuSelected() {
     const panel = this.Overlay.nativeElement;

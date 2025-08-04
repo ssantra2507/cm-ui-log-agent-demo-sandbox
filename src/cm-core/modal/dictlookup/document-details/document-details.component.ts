@@ -1,5 +1,5 @@
 import { AfterContentInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonModule } from '@angular/common';
@@ -9,11 +9,9 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { DictionaryService } from 'src/cm-services/public-api';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { TextComponent } from 'src/cm-core/controls/text/text.component';
 
 @Component({
   selector: 'cm-app-document-details',
@@ -59,24 +57,16 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   /** grid wrapper view child used for the div to wrap the grid in */
   @ViewChild('gridWrapper') gridWrapper: ElementRef;
 
-  @ViewChild('containsSearch', { static: true }) containsSearch: TextComponent;
-  @ViewChild('beginWithSearch', { static: true }) beginWithSearch: TextComponent;
-  /** Boolean used to enable add To Dictionary feature.*/
-  public addToDictionary = false;
-
   /** constructor method for the Dictionary Lookup component
-   * @param dictionaryService is the REST service to lookup dictionary items
    * @param dictLookupRef is the modal dialog reference object for this component
    *  @param helpService is the instance of Help Service.
    *
    */
   constructor(
-    private dictionaryService: DictionaryService,
     public dictLookupRef: BsModalRef,
     protected helpService: HelpService,
     public utils: Utilities,
     public deviceService: DeviceDetectorService,
-    private modalService: BsModalService,
     protected modalRef: BsModalRef
   ) {
     super();

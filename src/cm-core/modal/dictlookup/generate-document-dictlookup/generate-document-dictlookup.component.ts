@@ -639,7 +639,7 @@ export class GenerateDocumentDictlookupComponent
       });
     }
   }
-  getSingleDocumentDetails(documentName): void {
+  getDocumentDetails(documentName): void {
     // This method is used to fetch document details data.
     const documentRequest: GetDocumentRequest = {
       Name: documentName,
@@ -650,14 +650,14 @@ export class GenerateDocumentDictlookupComponent
     this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
       if (document) {
         this.documentDetails = document; // Store the document details
-        this.loaddocdetail(this.documentDetails);
+        this.loadDocDetail(this.documentDetails);
       } else {
         this.toastService.ErrorToast('No details found!');
       }
     });
   }
 
-  public loaddocdetail(documentDetails: ReporTrackDocument): void {
+  public loadDocDetail(documentDetails: ReporTrackDocument): void {
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
       {
         lookuptitle: 'Single Document List',

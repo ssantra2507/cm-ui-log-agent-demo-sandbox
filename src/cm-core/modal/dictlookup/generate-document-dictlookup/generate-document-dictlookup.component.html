@@ -85,7 +85,7 @@
               @if(isSingle) {
               <td>
                 <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"
-                  (click)="getSingleDocumentDetails(dict.Name)"></sympl-icon-button>
+                  (click)="getDocumentDetails(dict.Name)"></sympl-icon-button>
               </td>
               }
 
@@ -139,13 +139,6 @@
               <td *ngFor="let col of columns" [style.width.px]="col.width" [ngClass]="'dictionary-lookup-data'">
                 {{ dict[col.field] }}
               </td>
-
-              <!-- Optional Action -->
-              @if (isSingle) {
-              <td>
-                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"></sympl-icon-button>
-              </td>
-              }
             </tr>
           </ng-template>
 
@@ -161,11 +154,13 @@
                   <ng-template #dataLoaded>
                     <ng-container *ngIf="rowData.expandedData?.Items?.length > 0; else noData">
                       <span *ngFor="let item of rowData.expandedData.Items">
-                        {{ item.ReportName }} <br />
+                        {{ item.ReportName }}
+                        <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"
+                          (click)="getDocumentDetails(item.ReportName)"></sympl-icon-button>
+                        <br />
                       </span>
                     </ng-container>
                   </ng-template>
-
 
                   <ng-template #noData>
                     <p>No details available for this item.</p>
@@ -175,7 +170,6 @@
             </tr>
           </ng-template>
         </p-table>
-
         }
       </div>
     </div>
