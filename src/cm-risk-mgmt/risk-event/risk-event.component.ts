@@ -613,6 +613,10 @@ export class RiskEventComponent
     this.riskEventForm.controls.potentialliability.setValue(this.riskEvent.Liability);
     this.riskEventForm.controls.physiciannotified.setValue(this.riskEvent.PhysNotified);
 
+    if (this.riskEvent && this.riskEventForm.get('Facility')?.value === this.riskEvent.Facility) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
+
     this.setFormStatus();
 
     // when the Event Number changes, call the async validation routine.

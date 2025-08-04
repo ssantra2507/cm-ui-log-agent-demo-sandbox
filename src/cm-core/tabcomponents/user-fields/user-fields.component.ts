@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  EffectRef,
   EventEmitter,
   Input,
   NgZone,
@@ -11,6 +12,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  effect,
 } from '@angular/core';
 import { SubSink } from 'subsink';
 import { Router } from '@angular/router';
@@ -26,7 +28,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -176,6 +178,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   hasRunonLoad = false;
   UfLoaded: boolean;
   enteredTab: boolean = true;
+  public patchCompleted: boolean;
+  private myEffect!: EffectRef;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -189,7 +193,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     private uiControlService: UIControlComponentService,
     public spinner: NgxSpinnerService = null,
     public rdeService: RdeService
-  ) {}
+  ) {
+    // React to formPatchCompleted signal changes
+    this.myEffect = effect(() => {
+      this.patchCompleted = this.uiControlService.formPatchCompleted();
+      this.checkAndTriggerFinishInit();
+    });
+  }
 
   /** Function to create user fields */
   async getFields() {
@@ -213,7 +223,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         }
       }
       await new Promise((resolve) => setTimeout(resolve, 10));
-      this.finishInit();
+      this.finishInit(false);
     } finally {
       this.isLoading = false;
       this.spinner.hide();
@@ -248,9 +258,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.tabUFLoadedForModule !== null && this.tabUFLoadedForModule !== undefined) {
         this.UfLoaded = true;
       }
-      if (this.tabUFLoadedForModule !== false && this.enteredTab) {
-        this.finishInit(true);
-      }
+      this.checkAndTriggerFinishInit();
 
       this.cd.detectChanges();
     });
@@ -278,6 +286,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         this.enteredTab = false;
       }
       this.cd.markForCheck();
+    }
+  }
+
+  private checkAndTriggerFinishInit(): void {
+    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted) {
+      timer(500).subscribe(() => {
+        this.finishInit(true);
+      });
     }
   }
 
@@ -326,7 +342,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.subSink.unsubscribe();
     this.uiControlService.GenericUF.next(null);
     this.uiControlService.saveOrTabDeferGeneric.next(null);
+    this.uiControlService.formPatchCompleted.set(false);
     this.deferRenderUntilSelected = null;
+    this.myEffect?.destroy();
     this.enteredTab = true;
   }
 
@@ -419,12 +437,22 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * Goes trough response object, parses and extracts field data
    * @returns outputFields, an array of objects formatted for ngx-formly.
    */
-  public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false, isFromOnInit: boolean = false): void {
-        // Only skip initialization when not from ngOnInit and tab is not selected
-        // This prevents unnecessary processing when the tab isn't visible
-        if (!isFromOnInit && this.deferRenderUntilSelected && !this.tabIsSelected && !this.tabUFLoadedForModule && this.UFLoadedForModule) {
-          return;
-        }
+  public initForm(
+    rawData: UserFormForm,
+    loadLastValueBtnClicked: boolean = false,
+    isFromOnInit: boolean = false
+  ): void {
+    // Only skip initialization when not from ngOnInit and tab is not selected
+    // This prevents unnecessary processing when the tab isn't visible
+    if (
+      !isFromOnInit &&
+      this.deferRenderUntilSelected &&
+      !this.tabIsSelected &&
+      !this.tabUFLoadedForModule &&
+      this.UFLoadedForModule
+    ) {
+      return;
+    }
     if (this.shouldonLoad()) {
       this.rulesService.getConditionalFields(rawData.Rules);
     }
