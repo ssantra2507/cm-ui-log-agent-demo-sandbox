@@ -72,7 +72,7 @@ export class DocumentListComponent implements OnInit {
   ngOnInit(): void {
     // Display the different height for edge and chrome
     const navigationToOtherBrowser = navigator.userAgent;
-    if (navigationToOtherBrowser.includes('Edg/')) {
+    if (navigationToOtherBrowser?.includes('Edg/')) {
       this.tableParam.tableHeight = '518px';
     } else if (navigationToOtherBrowser.includes('Chrome/')) {
       this.tableParam.tableHeight = '502px';
