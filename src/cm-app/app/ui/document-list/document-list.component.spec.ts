@@ -82,7 +82,7 @@ describe('DocumentListComponent', () => {
     expect(mockUIControlService.setTemplateParams).toHaveBeenCalledWith({
       showTemplateSelection: false,
       templateFunction: '',
-      inSidebar: false,
+      inSidebar: true,
       showNewCommentLabel: true,
       id: 'DocumentComment1',
     });

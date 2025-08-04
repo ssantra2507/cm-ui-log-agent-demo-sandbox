@@ -4,6 +4,7 @@
   [pTableParam]="tableParam"
   [expandedRowTemplateRef]="documentListExpand"
   (selectedRowIndex)="getSelectedRowIndex($event)"
+  (collapseAttempted)="collapseAttempted()"
 ></cm-app-grid>
 
 <ng-template #documentListExpand let-grid="data" let-index="row" let-expanded="expand">

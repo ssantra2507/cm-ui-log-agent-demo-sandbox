@@ -1,5 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewChild } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  Input,
+  OnInit,
+  Renderer2,
+  RendererStyleFlags2,
+  ViewChild,
+} from '@angular/core';
 import {
   FormArray,
   FormBuilder,
@@ -37,11 +46,14 @@ export class DocumentListComponent implements OnInit {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
+  scollBarNOtVisiable: boolean = true;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private el: ElementRef,
+    private renderer: Renderer2
   ) {
     this.tableData = [
       {
@@ -72,6 +84,7 @@ export class DocumentListComponent implements OnInit {
       dataKey: 'value.FieldID',
       columnResizeMode: 'expand',
       lazy: true,
+      scrollHeight: 518,
       selectionMode: 'single',
       compareSelectionBy: 'equals',
       reorderableColumns: true,
@@ -100,14 +113,27 @@ export class DocumentListComponent implements OnInit {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: false,
       templateFunction: '',
-      inSidebar: false,
+      inSidebar: true,
       showNewCommentLabel: true,
       id: 'DocumentComment' + index,
     });
   }
-  getSelectedRowIndex(event: number) {
+  public getSelectedRowIndex(event: number) {
     this.currentIndex = event;
     this.setCommentsTemplate(this.currentIndex);
+    const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
+    if (wrapper && this.currentIndex >= 0 && this.scollBarNOtVisiable) {
+      this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+      this.scollBarNOtVisiable = false;
+    }
+  }
+
+  public collapseAttempted() {
+    const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
+    if (wrapper && !this.scollBarNOtVisiable) {
+      this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
+      this.scollBarNOtVisiable = true;
+    }
   }
   public checkSpelling(): void {
     if (!this.spellCheckerInit) {
