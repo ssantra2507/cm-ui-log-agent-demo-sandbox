@@ -21,7 +21,7 @@ export interface modalData {
 })
 export class DocumentListPopupComponent {
   @ViewChild('documentsTable') documentsTable: Table;
-  @Input() modalData = {
+  @Input() modalData: modalData = {
     popupTitle: '',
     actionBtnText: '',
   };
