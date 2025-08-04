@@ -81,14 +81,22 @@ export class DocumentListComponent implements OnInit {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: '502px',
-      heightPro: '502px',
+      tableHeight: '',
+      heightPro: '',
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
     };
   }
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    // Display the different height for edge and chrome
+    const navigationToOtherBrowser = navigator.userAgent;
+    if (navigationToOtherBrowser?.includes('Edg/')) {
+      this.tableParam.tableHeight = '518px';
+    } else if (navigationToOtherBrowser.includes('Chrome/')) {
+      this.tableParam.tableHeight = '502px';
+    }
+  }
   private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: false,

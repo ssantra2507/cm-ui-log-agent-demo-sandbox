@@ -132,7 +132,7 @@ export class DocumentViewerComponent implements OnInit {
       return f?.key === event?.detail;
     });
     if (selectedDownloadDropdown?.key === 1) {
-      this.openDocumentListPopup();
+      this.openDocumentListPopup('Select documents to download', 'Download selected documents');
     }
 
     this.getEpisode?.emit(selectedDownloadDropdown);
@@ -145,6 +145,9 @@ export class DocumentViewerComponent implements OnInit {
     const selectedDocumentDropdown = this.documentListOptions?.find((f) => {
       return f?.key === event?.detail;
     });
+    if (selectedDocumentDropdown?.key === 1) {
+      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+    }
 
     this.getEpisode?.emit(selectedDocumentDropdown);
     this.showDocumentListOptions = false;
@@ -152,11 +155,17 @@ export class DocumentViewerComponent implements OnInit {
     this.cd.detectChanges();
   }
 
-  openDocumentListPopup() {
+  openDocumentListPopup(title: string, buttonText: string) {
     this.popupRef = this.modalService.show(DocumentListPopupComponent, {
       class: 'document-list-modal',
       backdrop: true,
       keyboard: true,
+      initialState: {
+        modalData: {
+          popupTitle: title,
+          actionBtnText: buttonText,
+        },
+      },
     });
   }
 

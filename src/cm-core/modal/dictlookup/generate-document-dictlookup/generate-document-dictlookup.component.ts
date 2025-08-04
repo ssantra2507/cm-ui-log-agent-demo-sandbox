@@ -38,6 +38,7 @@ import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionari
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
+import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
 /**
  * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
@@ -54,7 +55,8 @@ import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionar
 })
 export class GenerateDocumentDictlookupComponent
   extends CleanUpComponent
-  implements OnInit, AfterContentInit, AfterViewInit {
+  implements OnInit, AfterContentInit, AfterViewInit
+{
   /** seedValue */
   public seedValue: string;
   /** dictionary */
@@ -250,12 +252,12 @@ export class GenerateDocumentDictlookupComponent
           if (response) {
             this.title = response.Title;
             this.columnDefs = this.columnDefs ?? this.buildColumns(['Description'], [9999]);
-            if (!this.isSingle && !this.columnDefs.some(headers => headers.field === 'docCount')) {
+            if (!this.isSingle && !this.columnDefs.some((headers) => headers.field === 'docCount')) {
               this.columnDefs.push({ header: 'Document in this group', field: 'docCount', width: 96 });
             }
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
-              this.updateLookupData()
+              this.updateLookupData();
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
@@ -337,7 +339,7 @@ export class GenerateDocumentDictlookupComponent
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
-    console.log(this.isSingle)
+    console.log(this.isSingle);
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -611,7 +613,7 @@ export class GenerateDocumentDictlookupComponent
       });
     }
   }
-  private extractAndTrim(input: string): { count: number, name: string } {
+  private extractAndTrim(input: string): { count: number; name: string } {
     const match = input.match(/^(\d+)~/);
 
     if (match) {
@@ -637,8 +639,8 @@ export class GenerateDocumentDictlookupComponent
       const groupDocumentRequest: DocumentGroupGetRequest = {
         GroupName: event.data.Name,
         ReturnFriendly: true,
-        BWordDocumentsOnly: false
-      }
+        BWordDocumentsOnly: false,
+      };
       this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
         if (documentList) {
           row.expandedData = documentList;
@@ -649,8 +651,28 @@ export class GenerateDocumentDictlookupComponent
           this.loadingRow[oid] = false;
         }
       });
-
     }
+  }
+  public loaddocdetail(event) {
+    console.log(event);
+    const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
+      {
+        dictionary: DictionaryEnum.CareManagementDocuments,
+        lookuptitle: 'Single Document List',
+        fieldLabelText: 'Document details',
+        searchSelectors: ['Description'],
+        functionCode: this.functionCode,
+        showDeactivate: false,
+      },
+      'dictionary-lookup-modal document-details',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
   }
 }
 export interface extDictTerm extends DictTerm {

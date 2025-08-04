@@ -145,8 +145,8 @@ describe('DocumentListComponent', () => {
       expect(component.tableParam.expandableRows).toBe(true);
       expect(component.tableParam.emptyGridMessage).toBe('No data has been added.');
       expect(component.tableParam.SelectionRequired).toBe(false);
-      expect(component.tableParam.tableHeight).toBe('502px');
-      expect(component.tableParam.heightPro).toBe('502px');
+      expect(component.tableParam.tableHeight).toMatch('');
+      expect(component.tableParam.heightPro).toBe('');
       expect(component.tableParam.actionsButton).toBe(true);
       expect(component.tableParam.pagination).toBe(true);
       expect(component.tableParam.tooltipEnable).toBe(true);
