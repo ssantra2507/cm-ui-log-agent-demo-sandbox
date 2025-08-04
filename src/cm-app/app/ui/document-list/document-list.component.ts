@@ -46,7 +46,6 @@ export class DocumentListComponent implements OnInit {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
-  scollBarNOtVisiable: boolean = true;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -122,17 +121,15 @@ export class DocumentListComponent implements OnInit {
     this.currentIndex = event;
     this.setCommentsTemplate(this.currentIndex);
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper && this.currentIndex >= 0 && this.scollBarNOtVisiable) {
+    if (wrapper && this.currentIndex >= 0) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
-      this.scollBarNOtVisiable = false;
     }
   }
 
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper && !this.scollBarNOtVisiable) {
+    if (wrapper) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
-      this.scollBarNOtVisiable = true;
     }
   }
   public checkSpelling(): void {

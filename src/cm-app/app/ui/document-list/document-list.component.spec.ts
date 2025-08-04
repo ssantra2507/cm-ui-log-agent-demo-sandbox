@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, RendererStyleFlags2 } from '@angular/core';
 import { DocumentListComponent } from './document-list.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -85,6 +85,34 @@ describe('DocumentListComponent', () => {
       inSidebar: true,
       showNewCommentLabel: true,
       id: 'DocumentComment1',
+    });
+  });
+  describe('collapseAttempted', () => {
+    let mockWrapper: HTMLElement;
+
+    beforeEach(() => {
+      mockWrapper = document.createElement('div');
+      spyOn(component['el'].nativeElement, 'querySelector').and.returnValue(mockWrapper);
+      spyOn(component['renderer'], 'setStyle');
+    });
+
+    it('should set overflow-y to hidden when wrapper exists and scollBarNOtVisiable is false', () => {
+      component.collapseAttempted();
+
+      expect(component['renderer'].setStyle).toHaveBeenCalledWith(
+        mockWrapper,
+        'overflow-y',
+        'hidden',
+        RendererStyleFlags2.Important
+      );
+    });
+
+    it('should not set style when wrapper does not exist', () => {
+      component['el'].nativeElement.querySelector.and.returnValue(null);
+
+      component.collapseAttempted();
+
+      expect(component['renderer'].setStyle).not.toHaveBeenCalled();
     });
   });
 
