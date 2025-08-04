@@ -1,6 +1,15 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictLookupParameters, DictTerm, DocumentGroupGetRequest, DocumentViewerService, GetDocumentRequest, MidasFunctions, ReporTrackDocument, ReporTrackGroupItemList } from 'projects/cm-midas-api';
+import {
+  DictLookupParameters,
+  DictTerm,
+  DocumentGroupGetRequest,
+  DocumentViewerService,
+  GetDocumentRequest,
+  MidasFunctions,
+  ReporTrackDocument,
+  ReporTrackGroupItemList,
+} from 'projects/cm-midas-api';
 import { catchError, EMPTY, switchMap, tap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -35,47 +44,52 @@ export class GenerateDocumentsComponent {
     public modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService
-  ) { }
+  ) {}
 
   loadGroupDocument() {
-    this.subSink.sink = this.documentReport.documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions).pipe(
-      switchMap((exists) => {
-        if (!exists) {
-          this.toastService.ErrorToast('No document groups found for the selected function code.');
+    this.subSink.sink = this.documentReport
+      .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
+      .pipe(
+        switchMap((exists) => {
+          if (!exists) {
+            this.toastService.ErrorToast('No document groups found for the selected function code.');
+            return EMPTY;
+          }
+
+          return this.documentReport.reporTrackDataSourceDictCreate({
+            IncludeModules: true,
+            IncludeDictionaries: true,
+          });
+        }),
+        switchMap((status) => {
+          if (!status) {
+            this.toastService.ErrorToast('Error!');
+            return EMPTY;
+          }
+
+          return this.documentReport.documentGroupFncLUSet({
+            FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
+            BWordDocsOnly: false,
+          });
+        }),
+        tap(() => {
+          const config = {
+            dictionary: DictionaryEnum.ReporTrackGroups,
+            lookuptitle: 'Document Groups',
+            fieldLabelText: 'ReporTrack Document Groups',
+            isSingle: false,
+          };
+
+          this.showDictLookup(config);
+        }),
+        catchError((error) => {
+          console.error('Error in document group flow:', error);
+          this.toastService.ErrorToast('Failed to load document groups.');
           return EMPTY;
-        }
-
-        return this.documentReport.reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true });
-      }),
-      switchMap((status) => {
-        if (!status) {
-          this.toastService.ErrorToast('Error!');
-          return EMPTY;
-        }
-
-        return this.documentReport.documentGroupFncLUSet({
-          FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
-          BWordDocsOnly: false,
-        });
-      }),
-      tap(() => {
-        const config = {
-          dictionary: DictionaryEnum.ReporTrackGroups,
-          lookuptitle: 'Document Groups',
-          fieldLabelText: 'ReporTrack Document Groups',
-          isSingle: false
-        };
-
-        this.showDictLookup(config);
-      }),
-      catchError((error) => {
-        console.error('Error in document group flow:', error);
-        this.toastService.ErrorToast('Failed to load document groups.');
-        return EMPTY;
-      })
-    ).subscribe();
+        })
+      )
+      .subscribe();
   }
-
 
   public loadSingleDocument(): void {
     // TODO: Add form validation here before proceeding
@@ -100,7 +114,7 @@ export class GenerateDocumentsComponent {
               dictionary: DictionaryEnum.CareManagementDocuments,
               lookuptitle: 'Single Document List',
               fieldLabelText: 'Generate single document',
-              isSingle: true
+              isSingle: true,
             };
             this.showDictLookup(config);
           }
@@ -182,8 +196,8 @@ export class GenerateDocumentsComponent {
       Name: documentName,
       InquiryMode: this.Inquiry,
       IncludeReport: true,
-      ReportDisplayed: false
-    }
+      ReportDisplayed: false,
+    };
     this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
       if (document) {
         this.documentDetails = document; // Store the document details
@@ -198,8 +212,8 @@ export class GenerateDocumentsComponent {
     const groupDocumentRequest: DocumentGroupGetRequest = {
       GroupName: documentName,
       ReturnFriendly: true,
-      BWordDocumentsOnly: false
-    }
+      BWordDocumentsOnly: false,
+    };
     this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
       if (documentList) {
         this.documentList = documentList; // Store the document details
