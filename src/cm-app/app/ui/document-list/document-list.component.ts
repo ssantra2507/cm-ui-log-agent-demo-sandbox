@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -15,7 +15,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent {
+export class DocumentListComponent implements OnInit {
   @Input() theForm: FormGroup;
   @Input() documentList;
   public tableParam: pTableParameters;
@@ -62,11 +62,20 @@ export class DocumentListComponent {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: '502px',
-      heightPro: '502px',
+      tableHeight: '',
+      heightPro: '',
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
     };
+  }
+  ngOnInit(): void {
+    // Display the different height for edge and chrome
+    const navigationToOtherBrowser = navigator.userAgent;
+    if (navigationToOtherBrowser?.includes('Edg/')) {
+      this.tableParam.tableHeight = '518px';
+    } else if (navigationToOtherBrowser.includes('Chrome/')) {
+      this.tableParam.tableHeight = '502px';
+    }
   }
 }
