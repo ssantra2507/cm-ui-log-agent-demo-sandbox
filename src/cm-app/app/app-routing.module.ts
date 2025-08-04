@@ -8,6 +8,7 @@ import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.c
 import { PageNotFoundComponent } from './page-not-found.component';
 import { RedirectionComponent } from './resetpassword/redirection/redirection.component';
 import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
+import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
 export const routes: Routes = [
   {
     path: '',
@@ -131,8 +132,13 @@ export const routes: Routes = [
   },
   {
     path: 'document-viewer',
-    loadChildren: () => import('../app/ui/document-viewer/document-viewer.component').then((m) => m.DocumentViewerComponent),
+    loadChildren: () =>
+      import('../app/ui/document-viewer/document-viewer.component').then((m) => m.DocumentViewerComponent),
     canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'pdf-viewer',
+    component: PdfViewerComponent,
   },
   {
     path: 'casemanagement/concurrentreview/mcgexit',
