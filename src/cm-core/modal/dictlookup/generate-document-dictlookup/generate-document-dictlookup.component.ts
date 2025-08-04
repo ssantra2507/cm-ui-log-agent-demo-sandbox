@@ -21,7 +21,9 @@ import {
   DictTerm,
   DocumentGroupGetRequest,
   DocumentViewerService,
+  GetDocumentRequest,
   MidasFunctions,
+  ReporTrackDocument,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -55,8 +57,7 @@ import { DocumentDetailsComponent } from '../document-details/document-details.c
 })
 export class GenerateDocumentDictlookupComponent
   extends CleanUpComponent
-  implements OnInit, AfterContentInit, AfterViewInit
-{
+  implements OnInit, AfterContentInit, AfterViewInit {
   /** seedValue */
   public seedValue: string;
   /** dictionary */
@@ -123,6 +124,7 @@ export class GenerateDocumentDictlookupComponent
   public setStyleProperty = Utilities.setStyleProperty;
 
   isSingle: boolean = false;
+  isInquiry: boolean = false;
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;
 
@@ -133,6 +135,7 @@ export class GenerateDocumentDictlookupComponent
   @ViewChild('beginWithSearch', { static: true }) beginWithSearch: TextComponent;
   /** Boolean used to enable add To Dictionary feature.*/
   public addToDictionary = false;
+  public documentDetails: ReporTrackDocument;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -506,13 +509,7 @@ export class GenerateDocumentDictlookupComponent
     this.dictLookupRef.hide();
   }
 
-  /** onRowUnselect - Fires when a row is clicked on that was previously selected. Updates selected rows.
-   */
-  public onRowUnselect(): void {
-    if (this.selectionMode === 'multiple') {
-      this.selectedRows = this.lookupGrid.selection;
-    }
-  }
+
   /**
    * Get scrollable grid height
    * @returns string scrollable div height
@@ -587,18 +584,7 @@ export class GenerateDocumentDictlookupComponent
     this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
-  /** onRowSelect - Fires when a row is clicked on. Pushes row selection to internal tracking Array
-   * @param event - The click or key event to select an entry
-   */
-  public onRowSelect(): void {
-    switch (this.selectionMode) {
-      case 'single': {
-        this.selectedRows = [this.lookupGrid.selection];
-        this.save();
-        break;
-      }
-    }
-  }
+
   /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
   public deselectAll(): void {
     this.selectedRows = [];
@@ -653,23 +639,36 @@ export class GenerateDocumentDictlookupComponent
       });
     }
   }
-  public loaddocdetail(event) {
-    console.log(event);
+  getSingleDocumentDetails(documentName): void {
+    // This method is used to fetch document details data.
+    const documentRequest: GetDocumentRequest = {
+      Name: documentName,
+      InquiryMode: this.isInquiry,
+      IncludeReport: true,
+      ReportDisplayed: false,
+    };
+    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
+      if (document) {
+        this.documentDetails = document; // Store the document details
+        this.loaddocdetail(this.documentDetails);
+      } else {
+        this.toastService.ErrorToast('No details found!');
+      }
+    });
+  }
+
+  public loaddocdetail(documentDetails: ReporTrackDocument): void {
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
       {
-        dictionary: DictionaryEnum.CareManagementDocuments,
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Document details',
-        searchSelectors: ['Description'],
-        functionCode: this.functionCode,
-        showDeactivate: false,
+        data: documentDetails,
       },
       'dictionary-lookup-modal document-details',
       false
     );
 
     this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
-
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
     });

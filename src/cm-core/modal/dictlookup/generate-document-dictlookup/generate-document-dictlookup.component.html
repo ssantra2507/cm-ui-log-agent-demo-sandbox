@@ -57,8 +57,7 @@
           !(paging.TotalBatches <= 1 || paging.TotalBatches === null)">
         @if( isSingle){
         <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
-          [value]="rowData" (onRowSelect)="onRowSelect()" (onRowUnselect)="onRowUnselect()"
-          [selectionMode]="this.selectionMode">
+          [value]="rowData" [selectionMode]="this.selectionMode">
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
@@ -86,7 +85,7 @@
               @if(isSingle) {
               <td>
                 <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"
-                  (click)="loaddocdetail(dict)"></sympl-icon-button>
+                  (click)="getSingleDocumentDetails(dict.Name)"></sympl-icon-button>
               </td>
               }
 
@@ -166,6 +165,8 @@
                       </span>
                     </ng-container>
                   </ng-template>
+
+
                   <ng-template #noData>
                     <p>No details available for this item.</p>
                   </ng-template>

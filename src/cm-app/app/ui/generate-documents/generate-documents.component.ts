@@ -44,7 +44,7 @@ export class GenerateDocumentsComponent {
     public modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService
-  ) {}
+  ) { }
 
   loadGroupDocument() {
     this.subSink.sink = this.documentReport
@@ -170,6 +170,8 @@ export class GenerateDocumentsComponent {
         showDeactivate: false,
         addlParams: this.addPayerAndContext(),
         isSingle: dictionaryConfig.isSingle,
+        isInquiry: this.Inquiry,
+
       },
       'dictionary-lookup-modal generate-document',
       false
