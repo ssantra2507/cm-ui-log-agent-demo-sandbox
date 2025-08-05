@@ -180,6 +180,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   enteredTab: boolean = true;
   public patchCompleted: boolean;
   private myEffect!: EffectRef;
+  private finishInitTriggered = false;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -262,10 +263,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
       this.cd.detectChanges();
     });
-    /**assigning values to variables on ngonchanges , while enabling and disabling form */
-    this.assignVariablesOnChange();
-    /**create fields,on first load of page and also while enabling and disabling the form*/
-    this.getFields();
+
+    // Only call these methods if finishInit was not triggered and genericUF is null/false
+    if (!this.finishInitTriggered && !this.UFLoadedForModule) {
+      /**assigning values to variables on ngonchanges , while enabling and disabling form */
+      this.assignVariablesOnChange();
+      /**create fields,on first load of page and also while enabling and disabling the form*/
+      this.getFields();
+    }
   }
 
   userFieldsTabSelected() {
@@ -290,9 +295,15 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   private checkAndTriggerFinishInit(): void {
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted) {
+    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted && !this.finishInitTriggered)  {
+      this.finishInitTriggered = true;
       timer(500).subscribe(() => {
         this.finishInit(true);
+        // Call these methods after finishInit completes when genericUF is true
+        if (this.UFLoadedForModule) {
+          this.assignVariablesOnChange();
+          this.getFields();
+        }
       });
     }
   }
