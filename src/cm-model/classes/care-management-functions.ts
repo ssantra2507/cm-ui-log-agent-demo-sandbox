@@ -633,12 +633,12 @@ export class CMFunctionsTree {
   //  NOTE: ReporTrack security used to build out dashboarding template until new Dashboard securities are defined
   //        Once available, update throughout this component
   public static Dashboards: CMModuleFunction = {
-    IDEdit: MidasFunctions.RPTRK,
+    IDEdit: MidasFunctions.DBM,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: '/dashboards/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.RPTRK],
+    GlobalReference: [MidasFunctions.DBM],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1014,14 +1014,14 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
       ClickAction: 'openUserFieldDefinitionLookup',
       DisplayCode: 'ESD',
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEDR,
@@ -1030,7 +1030,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
@@ -1039,7 +1039,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
@@ -1048,7 +1048,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEP,
@@ -1057,7 +1057,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Criteria Review Assignment',
@@ -1103,9 +1103,9 @@ export class CareManagementFunctions {
     },
     {
       DisplayName: 'Dashboard Management',
-      FunctionCode: MidasFunctions.RPTRK,
+      FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openSysMgmtFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
+      inDevelopmentStatus: EnvironmentType.QA,
     },
   ];
 
@@ -1380,7 +1380,7 @@ export class CareManagementFunctions {
         ],
       },
       {
-        FunctionCode: MidasFunctions.URE,
+        FunctionCode: MidasFunctions.CSA,
         DisplayName: 'Hospital Case Management',
         icon: 'si-briefcase',
         SubMenus: [
@@ -1408,12 +1408,12 @@ export class CareManagementFunctions {
         ],
       },
       {
-        FunctionCode: MidasFunctions.RPTRK,
+        FunctionCode: MidasFunctions.DBM,
         DisplayName: 'Reporting',
         icon: 'si-file-spreadsheet',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.RPTRK,
+            FunctionCode: MidasFunctions.DBM,
           },
         ],
       },
