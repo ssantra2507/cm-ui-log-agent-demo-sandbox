@@ -259,8 +259,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.tabUFLoadedForModule !== null && this.tabUFLoadedForModule !== undefined) {
         this.UfLoaded = true;
       }
-      this.checkAndTriggerFinishInit();
-
+      if (this.tabUFLoadedForModule) {
+        this.finishInit();
+      } else {
+        this.checkAndTriggerFinishInit();
+      }
       this.cd.detectChanges();
     });
 
@@ -295,7 +298,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   private checkAndTriggerFinishInit(): void {
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted && !this.finishInitTriggered)  {
+    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted)  {
       this.finishInitTriggered = true;
       timer(500).subscribe(() => {
         this.finishInit(true);
