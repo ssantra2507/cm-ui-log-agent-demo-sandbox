@@ -202,7 +202,7 @@ export class MenuService {
           delete jsonArray[i].SubMenus;
         }
       }
-      // If user does not have access to function...
+      // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
@@ -212,8 +212,9 @@ export class MenuService {
           true
         )
       ) {
-        // Remove this entry from the array and subtract 1 from i to avoid skipping an entry
+        // And sub-menu is empty altogether...
         if (!jsonArray[i].SubMenus) {
+          // Remove primary menu entry from the array and subtract 1 from i to avoid skipping an entry
           jsonArray.splice(i, 1);
           i--;
         }
