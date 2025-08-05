@@ -37,7 +37,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
-import { EMPTY } from 'rxjs';
+import { EMPTY, timer } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 export interface secureOldComment {
@@ -427,6 +427,22 @@ export class CommentComponent
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
     }
+
+    timer(1500).subscribe(() => {
+      const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
+      const iframeDoc = iframe?.contentDocument || iframe?.contentWindow.document;
+
+      // Element which is content editable
+      const editable = iframeDoc.body;
+      editable?.focus();
+
+      const selection = iframeDoc?.getSelection();
+      const range = iframeDoc?.createRange();
+      range?.selectNodeContents(editable);
+      range?.collapse(false); // Move caret to the end
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    });
   }
 
   private clearOldCommentSession(): void {
