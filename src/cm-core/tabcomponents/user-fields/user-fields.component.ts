@@ -203,7 +203,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   /** Function to create user fields */
-  async getFields() {
+  async getFields(fromCheckAndTrigger: boolean = true) {
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
@@ -224,7 +224,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         }
       }
       await new Promise((resolve) => setTimeout(resolve, 10));
-      this.finishInit(false);
+      this.finishInit(fromCheckAndTrigger);
     } finally {
       this.isLoading = false;
       this.spinner.hide();
@@ -305,7 +305,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         // Call these methods after finishInit completes when genericUF is true
         if (this.UFLoadedForModule) {
           this.assignVariablesOnChange();
-          this.getFields();
+          this.getFields(false);
         }
       });
     }
