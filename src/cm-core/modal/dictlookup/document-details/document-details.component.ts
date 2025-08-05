@@ -1,7 +1,8 @@
-import { AfterContentInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +12,10 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
+interface FormattedParameter {
+  text: string;
+}
+
 @Component({
   selector: 'cm-app-document-details',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -19,8 +24,7 @@ import { extReporTrackDocument } from '../generate-document-dictlookup/generate-
   templateUrl: './document-details.component.html',
   styleUrl: './document-details.component.scss',
 })
-export class DocumentDetailsComponent extends CleanUpComponent implements OnInit, AfterContentInit {
-
+export class DocumentDetailsComponent extends CleanUpComponent implements OnInit {
   /** title */
   public title: string;
   /** lookup title */
@@ -29,6 +33,8 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   public fieldLabelText: string;
 
   public data: extReporTrackDocument;
+
+  formattedParameters: FormattedParameter[] = [];
   /** filter name */
 
   documents = [
@@ -37,14 +43,13 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   ];
 
   document = {
-    Name: 'Denial Letter',
-    Title: 'Medical Denial Appeal',
-    Tracer: 'TR-458923',
-    type: 'Denial',
-    createdBy: 'John Doe',
-    lastUpdateby: 'Jane Smith',
+    Name: '',
+    Title: '',
+    Tracer: '',
+    type: '',
+    createdBy: '',
+    lastUpdateby: '',
   };
-
 
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
@@ -70,17 +75,143 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     super();
   }
 
-  ngOnInit() { }
-
-  /**
-   * ngAfterContentInit - runs after the content is added
-   */
-  ngAfterContentInit() {
-    // Call searchDictionary, which builds all the necessary additional parameters and executes getData.
+  ngOnInit() {
+    console.log(this.data);
+    console.log(this.data.Report.DataSources.length);
+    this.loadParameters();
   }
 
-  /** close - Closes the form */
   public close(): void {
     this.dictLookupRef.hide();
+  }
+
+  public loadParameters(): void {
+    // Extract parameters from the data object
+    const parameters: ReporTrackReportParameter[] = this.data?.Report?.Parameters || [];
+
+    if (!parameters || parameters.length === 0) {
+      this.formattedParameters = [];
+      return;
+    }
+
+    this.formattedParameters = [];
+    let parentParam: ReporTrackReportParameter | null = null;
+    let isInGroup = false;
+    let groupStart = '';
+
+    const operatorMap: Record<string, string> = {
+      EqualTo: ' Is Equal To ',
+      GreaterThan: ' Is Greater Than ',
+      InList: ' Is One Of The Following: ',
+      Between: ' Is Between ',
+      IsEntered: ' Is Entered',
+      IsLike: ' Is Like ',
+      IsNotEntered: ' Is Not Entered',
+      IsNotLike: ' Is Not Like ',
+      LessThan: ' Is Less Than ',
+      NotBetween: ' Is Not Between ',
+      NotEqualTo: ' Is Not Equal To ',
+      NotGreaterThan: ' Is Not Greater Than ',
+      NotInList: ' Is Not One Of The Following: ',
+      NotLessThan: ' Is Not Less Than ',
+    };
+
+    for (let i = 0; i < parameters.length; i++) {
+      const rp = parameters[i];
+      let displayText = ' ';
+
+      // Handle parameter grouping logic
+      if (rp.ParameterType !== 'ParameterGroup') {
+        if (parentParam) {
+          if (rp.ContainerParameterOID && rp.ContainerParameterOID === parentParam.OID) {
+            displayText += rp.DisplayName;
+          } else {
+            if (this.formattedParameters.length > 0) {
+              this.formattedParameters[this.formattedParameters.length - 1].text += ')';
+            }
+            displayText = ` ${parentParam.LogicalJoin ?? ''} ${rp.DisplayName}`;
+            isInGroup = false;
+            parentParam = null;
+          }
+        } else {
+          displayText += rp.DisplayName;
+        }
+        // Add operator text
+        displayText += operatorMap[rp.Operator] || ` ${rp.Operator} `;
+        // Handle values
+        if (rp.PromptForValues) {
+          displayText += '<Ask>';
+        } else if (rp.PredicateValues && rp.PredicateValues.length > 0) {
+          switch (rp.Operator) {
+            case 'InList':
+            case 'NotInList':
+              {
+                this.formattedParameters.push({ text: displayText });
+                rp.PredicateValues.forEach((pv) => {
+                  this.formattedParameters.push({
+                    text: ` ${(pv.Name || pv.OID?.toString()) ?? ''}`,
+                  });
+                });
+                displayText = ''; // Clear since we already added the lines
+              }
+              break;
+            case 'Between':
+            case 'NotBetween':
+              {
+                if (rp.PredicateValues.length >= 2) {
+                  const val1 = rp.PredicateValues[0]?.Name || rp.PredicateValues[0]?.OID?.toString() || '';
+                  const val2 = rp.PredicateValues[1]?.Name || rp.PredicateValues[1]?.OID?.toString() || '';
+                  displayText += `${val1} and ${val2}`;
+                }
+              }
+              break;
+            default:
+              {
+                const firstValue = rp.PredicateValues[0];
+                if (firstValue) {
+                  displayText += firstValue.Name || firstValue.OID?.toString() || '';
+                }
+              }
+              break;
+          }
+        }
+      } else {
+        // Handle parameter groups
+        if (isInGroup && parentParam) {
+          if (this.formattedParameters.length > 0) {
+            this.formattedParameters[this.formattedParameters.length - 1].text += ')';
+          }
+          displayText = ` ${parentParam.LogicalJoin ?? ''} (`;
+        } else {
+          displayText += '(';
+        }
+        groupStart = displayText;
+        parentParam = rp;
+        isInGroup = true;
+      }
+      // Add the formatted parameter to results
+      if (displayText.trim() && !isInGroup) {
+        this.formattedParameters.push({ text: displayText });
+      } else if (isInGroup && parentParam !== rp) {
+        this.formattedParameters.push({ text: displayText });
+      }
+      // Handle logical joins for next iteration
+      if (!isInGroup && i < parameters.length - 1) {
+        displayText = ` ${rp.LogicalJoin ?? ''} `;
+      } else if (isInGroup && parentParam !== rp && i < parameters.length - 1) {
+        switch (groupStart.trim()) {
+          case '(':
+          case 'AND (':
+          case 'OR (':
+            displayText = ` ${rp.LogicalJoin ?? ''} `;
+            break;
+        }
+      }
+    }
+
+    // Close any remaining group
+    if (isInGroup && this.formattedParameters.length > 0) {
+      this.formattedParameters[this.formattedParameters.length - 1].text += ')';
+    }
   }
 }
