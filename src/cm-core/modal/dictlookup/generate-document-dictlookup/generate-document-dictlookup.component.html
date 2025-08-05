@@ -55,6 +55,7 @@
       <!-- page-content and style are taken from the p-table documentation -->
       <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content generateDocument" [ngClass]="
           !(paging.TotalBatches <= 1 || paging.TotalBatches === null)">
+        @if( isSingle){
         <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
           [value]="rowData" (onRowSelect)="onRowSelect()" (onRowUnselect)="onRowUnselect()"
           [selectionMode]="this.selectionMode">
@@ -69,9 +70,12 @@
                     'si-arrow-down': sortField === item?.formControl && sortOrder === -1
                   }" i></i>
               </th>
-              <th [style.width.px]="96" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action">
+              @if(isSingle) {
+              <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action">
                 Action
               </th>
+              }
+
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
@@ -79,12 +83,99 @@
               <td *ngFor="let col of columns" [style.width.px]="col.width" [ngClass]="'dictionary-lookup-data'">
                 {{ dict[col.field] }}
               </td>
+              @if(isSingle) {
+              <td>
+                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"
+                  (click)="loaddocdetail(dict)"></sympl-icon-button>
+              </td>
+              }
+
+            </tr>
+          </ng-template>
+        </p-table>
+        }
+
+
+        @if(!isSingle){
+        <p-table #lookupGrid dataKey="OID" [value]="rowData" [rows]="5" [resizableColumns]="true" [columns]="columnDefs"
+          [selectionMode]="selectionMode" [rowExpandMode]="'single'" [(expandedRows)]="expandedRows"
+          (onRowExpand)="onRowExpand($event)" (onRowCollapse)="onRowCollapse($event)">
+          <!-- Header -->
+          <ng-template pTemplate="header" let-columns>
+            <tr>
+              <th *ngIf="expandEnabled" style="width: 3rem"></th>
+
+              <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
+                pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+                {{ col.header }}
+                <i class="si-sm float-end" [ngClass]="{
+            'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
+            'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
+            'si-arrow-down': sortField === item?.formControl && sortOrder === -1
+          }"></i>
+              </th>
+
+              @if (isSingle) {
+              <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action'">
+                Action
+              </th>
+              }
+            </tr>
+          </ng-template>
+
+          <!-- Body Rows -->
+          <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
+            <tr [pSelectableRow]="dict" [pSelectableRowIndex]="rowIndex">
+              <!-- Expand Button -->
+              <td *ngIf="expandEnabled">
+                <a href="#" (click)="lookupGrid.toggleRow(dict); $event.preventDefault()">
+                  <i class="pi" [ngClass]="{
+              'pi-chevron-down': expandedRows[dict.OID],
+              'pi-chevron-right': !expandedRows[dict.OID]
+            }"></i>
+                </a>
+              </td>
+
+              <!-- Data Columns -->
+              <td *ngFor="let col of columns" [style.width.px]="col.width" [ngClass]="'dictionary-lookup-data'">
+                {{ dict[col.field] }}
+              </td>
+
+              <!-- Optional Action -->
+              @if (isSingle) {
               <td>
                 <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"></sympl-icon-button>
+              </td>
+              }
+            </tr>
+          </ng-template>
+
+          <!-- Expansion Row -->
+          <ng-template pTemplate="rowexpansion" let-rowData>
+            <tr>
+              <td [attr.colspan]="columnDefs.length + (isSingle ? 2 : 1)">
+                <div class="p-3">
+                  <ng-container *ngIf="loadingRow[rowData.OID]; else dataLoaded">
+                    <p>Loading details...</p>
+                  </ng-container>
+
+                  <ng-template #dataLoaded>
+                    <ng-container *ngIf="rowData.expandedData?.Items?.length > 0; else noData">
+                      <span *ngFor="let item of rowData.expandedData.Items">
+                        {{ item.ReportName }} <br />
+                      </span>
+                    </ng-container>
+                  </ng-template>
+                  <ng-template #noData>
+                    <p>No details available for this item.</p>
+                  </ng-template>
+                </div>
               </td>
             </tr>
           </ng-template>
         </p-table>
+
+        }
       </div>
     </div>
     <!-- bottom bar for paging -->
