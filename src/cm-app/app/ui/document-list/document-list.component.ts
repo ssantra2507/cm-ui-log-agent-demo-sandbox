@@ -97,6 +97,7 @@ export class DocumentListComponent implements OnInit {
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
+      expandViewGrid: true,
     };
   }
   ngOnInit(): void {

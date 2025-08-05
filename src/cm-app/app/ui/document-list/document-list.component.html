@@ -52,6 +52,7 @@
           <cm-comment
             class="comments"
             formControlName="DocumentComment"
+            [override]="commentOverride ?? false"
             [id]="'DocumentComment' + index"
             (changed)="checkSpelling()"
           ></cm-comment>

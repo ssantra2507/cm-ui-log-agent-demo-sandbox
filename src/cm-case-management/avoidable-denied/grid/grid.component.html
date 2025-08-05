@@ -245,7 +245,7 @@
                     ></sympl-icon>
                     }
                     <header class="padding-left-header heading-xsmall d-flex align-items-center">
-                      <span [ngClass]="pTableParam?.tooltipEnable ? 'text-wrap-document' : ''">
+                      <span [ngClass]="pTableParam?.actionsButton ? 'text-wrap-document' : ''">
                         @if(expandedGrid?.get('isNew')?.value){
                         {{ this.pTableParam?.addText }}
                         }@else{
