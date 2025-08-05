@@ -2203,13 +2203,7 @@ export class RulesService {
                 }
               }
               case BaseFieldTypes.CheckBox: {
-                if (value === 'True' || value === 'true' || value === true) {
-                  value = true;
-                } else if (value === 'False' || value === 'false' || value === false) {
-                  value = false;
-                } else {
-                  value = false;
-                }
+                value = value === true || value === 'true' || value === 'True' ? true : false;
                 break;
               }
             }
@@ -2217,13 +2211,9 @@ export class RulesService {
           }
         } else if (fieldForm instanceof FormControl) {
           if (this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.CheckBox) {
-            if (fieldForm?.value === 'True' || fieldForm?.value === 'true' || fieldForm?.value === true) {
-              fieldForm?.setValue(true);
-            } else if (fieldForm?.value === 'False' || fieldForm?.value === 'false' || fieldForm?.value === false) {
-              fieldForm?.setValue(false);
-            } else {
-              fieldForm?.setValue(false);
-            }
+            fieldForm?.setValue(
+              fieldForm?.value === true || fieldForm?.value === 'true' || fieldForm?.value === 'True' ? true : false
+            );
           } else {
             fieldForm?.setValue(fieldForm?.value ?? null);
           }
