@@ -3,15 +3,13 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonModule } from '@angular/common';
-import {
-  ReporTrackDocument,
-} from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
 @Component({
   selector: 'cm-app-document-details',
@@ -30,7 +28,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   /** Field Label text of the dictionary */
   public fieldLabelText: string;
 
-  public data: ReporTrackDocument;
+  public data: extReporTrackDocument;
   /** filter name */
 
   documents = [

@@ -41,7 +41,14 @@ import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
-
+export enum ReportType {
+  Tabular = 0,
+  Worksheet = 1,
+  WordDocument = 2,
+  WordEnvelope = 3,
+  WordLabels = 4,
+  WordListing = 5
+}
 /**
  * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
  * This is a generic tool designed to be embedded in a modal for both single and multi select dictionaries.
@@ -657,8 +664,10 @@ export class GenerateDocumentDictlookupComponent
     });
   }
 
-  public loadDocDetail(documentDetails: ReporTrackDocument): void {
+  public loadDocDetail(documentDetails: extReporTrackDocument): void {
+    documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
+
       {
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Document details',
@@ -673,7 +682,32 @@ export class GenerateDocumentDictlookupComponent
       finishedSubscriber.unsubscribe();
     });
   }
+
+  getReportTypeName(reportType: ReportType): string {
+    switch (reportType) {
+      case ReportType.Tabular:
+        return 'Tabular';
+      case ReportType.Worksheet:
+        return 'Work Sheet';
+      case ReportType.WordDocument:
+        return 'Word Document';
+      case ReportType.WordEnvelope:
+        return 'Word Envelope';
+      case ReportType.WordLabels:
+        return 'Word Label';
+      case ReportType.WordListing:
+        return 'Word Listing (Directory)';
+      default:
+        return 'Unknown';
+    }
+  }
+
 }
 export interface extDictTerm extends DictTerm {
   docCount?: number;
 }
+export interface extReporTrackDocument extends ReporTrackDocument {
+  ReportType?: string;
+}
+
+
