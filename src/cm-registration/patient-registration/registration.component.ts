@@ -401,6 +401,8 @@ export class RegistrationComponent
       (response) => {
         this.patientData = response.Data;
         this.theData = this.patientData;
+        //Hispanic related rules are excepting 'Y' and 'N' values. so the below condition was added ....
+        this.theData.Hispanic = this.theData?.Hispanic === 'Yes' ? 'Y' :'N';
         if (this.patientData && this.patientData.Name) {
           this.patientName = this.patientData.Name;
         }
