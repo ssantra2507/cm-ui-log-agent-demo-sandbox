@@ -58,18 +58,6 @@ describe('DocumentListComponent', () => {
     ]);
   });
 
-  it('should set table height for Edge browser', () => {
-    spyOnProperty(navigator, 'userAgent', 'get').and.returnValue('Chrome/91.0.4472.124 Safari/537.36 Edg/91.0.864.59');
-    component.ngOnInit();
-    expect(component.tableParam.tableHeight).toBe('518px');
-  });
-
-  it('should set table height for Chrome browser', () => {
-    spyOnProperty(navigator, 'userAgent', 'get').and.returnValue('Chrome/91.0.4472.124 Safari/537.36');
-    component.ngOnInit();
-    expect(component.tableParam.tableHeight).toBe('502px');
-  });
-
   it('should set current index and call setCommentsTemplate', () => {
     spyOn(component as any, 'setCommentsTemplate');
     component.getSelectedRowIndex(2);

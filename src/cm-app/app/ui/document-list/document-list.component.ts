@@ -4,7 +4,6 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Input,
-  OnInit,
   Renderer2,
   RendererStyleFlags2,
   ViewChild,
@@ -35,7 +34,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent implements OnInit {
+export class DocumentListComponent {
   @Input() theForm: FormGroup;
   @Input() documentList;
   @ViewChild('documentComment') private documentComment: CommentComponent;
@@ -92,22 +91,13 @@ export class DocumentListComponent implements OnInit {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: '',
-      heightPro: '',
+      tableHeight: '502px',
+      heightPro: '502px',
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
       expandViewGrid: true,
     };
-  }
-  ngOnInit(): void {
-    // Display the different height for edge and chrome
-    const navigationToOtherBrowser = navigator.userAgent;
-    if (navigationToOtherBrowser?.includes('Edg/')) {
-      this.tableParam.tableHeight = '518px';
-    } else if (navigationToOtherBrowser.includes('Chrome/')) {
-      this.tableParam.tableHeight = '502px';
-    }
   }
   private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
