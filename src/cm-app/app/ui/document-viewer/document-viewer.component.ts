@@ -146,7 +146,7 @@ export class DocumentViewerComponent implements OnInit {
       return f?.key === event?.detail;
     });
     if (selectedDocumentDropdown?.key === 1) {
-      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+      this.openDocumentListPopup('Add documents to the document list', 'Add selected documents');
     }
 
     this.getEpisode?.emit(selectedDocumentDropdown);
