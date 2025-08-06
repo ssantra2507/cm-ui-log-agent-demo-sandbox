@@ -1,8 +1,9 @@
 <div class="row ipad-form-mb position-relative word-wrap-normal" id="formly-container">
+  <ngx-spinner [fullScreen]="true" name="UFLoading" type="ball-clip-rotate" size="medium"></ngx-spinner>
   <div class="col-12 flex-grow-1">
-    @if(onlyRiskUFLoaded){
+    @if(UFLoadedForModule){
     @defer(on viewport){
-    @if(!tabUFLoadedForRisk){
+    @if(!tabUFLoadedForModule){
     <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
       class="position-relative form-horizontal">
       <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
@@ -11,10 +12,10 @@
     </form>
     }
     }@placeholder {
-    <div>Loading...</div>
+    <div class="loading-placeholder"></div>
     }
 
-    @defer(when tabUFLoadedForRisk){
+    @defer(when tabUFLoadedForModule){
     <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
       class="position-relative form-horizontal">
       <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
@@ -22,8 +23,8 @@
       </formly-form>
     </form>
     }@placeholder {
-    @if(tabUFLoadedForRisk){
-    <div>Loading...</div>
+    @if(tabUFLoadedForModule){
+    <div class="loading-placeholder"></div>
     }
     }
     }@else{
