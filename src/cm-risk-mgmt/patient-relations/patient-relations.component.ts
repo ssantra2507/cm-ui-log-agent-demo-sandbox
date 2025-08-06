@@ -129,6 +129,7 @@ export class PatientRelationsComponent
   public lastCommentStatus: boolean = false;
 
   public isPatientDataLoaded: boolean = false;
+  renderedUF: boolean = false;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -200,6 +201,7 @@ export class PatientRelationsComponent
 
   /** Initialize current instance */
   ngOnInit() {
+     this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -592,6 +594,9 @@ export class PatientRelationsComponent
     } else {
       this.patientRelationsForm.controls.riskmanagement.setValue(false);
     }
+        if (this.patientRelationsEvent && this.patientRelationsForm.get('Facility')?.value === this.patientRelationsEvent.Facility) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
 
     this.setFormStatus();
 
@@ -726,6 +731,10 @@ export class PatientRelationsComponent
 
   /** Save Patient Relations */
   async saveForm() {
+      if (!this.renderedUF) {
+        this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+        this.renderedUF = true;
+      }
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -848,6 +857,14 @@ export class PatientRelationsComponent
         // });
       }
     });
+  }
+
+     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   loadUFOnSelect(e?:any){
+    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
+    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+    this.renderedUF = true;
+    }
   }
 
   /** checkReferralsInterviews checks the Referral and Interview multiples to see
