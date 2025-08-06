@@ -155,8 +155,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
       NotLessThan: ' Is Not Less Than ',
     };
 
-    for (let i = 0; i < parameters.length; i++) {
-      const rp = parameters[i];
+    for (const [i, rp] of parameters.entries()) {
       let displayText = ' ';
 
       // Handle parameter grouping logic
