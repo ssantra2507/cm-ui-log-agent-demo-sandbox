@@ -644,7 +644,13 @@ export class RulesService {
    * @param index row number of the Grid rows and this can be null in case of non grid based fields
    * @param executeAction boolean to execute the Action on the fields
    */
-  private processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean, isFromOnInit: boolean = false) {
+  private processFields(
+    rule: UserFormRule,
+    condition: UserFormRuleCondition,
+    index,
+    executeAction: boolean,
+    isFromOnInit: boolean = false
+  ) {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
@@ -698,7 +704,15 @@ export class RulesService {
             }
           }
         } else {
-          this.processFieldsRecursively(field.Fields, rule, condition, index, executeAction, onlyCurrentGridRow, isFromOnInit);
+          this.processFieldsRecursively(
+            field.Fields,
+            rule,
+            condition,
+            index,
+            executeAction,
+            onlyCurrentGridRow,
+            isFromOnInit
+          );
         }
       }
     }
@@ -2046,16 +2060,16 @@ export class RulesService {
    * @param conditionMet whether the condition check came back true of false
    */
   public actionMandatory(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, index: number): void {
-        if (action?.FieldIDs) {
-          action.FieldIDs.forEach((fieldID) => {
-            this.context.theModel.isRequired.set(fieldID, conditionMet);
-            this.context.theModel.isMandatory.set(fieldID, conditionMet);
-            this.mandatoryStatusChange.next(fieldID);
+    if (action?.FieldIDs) {
+      action.FieldIDs.forEach((fieldID) => {
+        this.context.theModel.isRequired.set(fieldID, conditionMet);
+        this.context.theModel.isMandatory.set(fieldID, conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
 
-            this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
-            this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
-          });
-        }
+        this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+        this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
+      });
+    }
   }
 
   /**
@@ -2188,18 +2202,18 @@ export class RulesService {
                   }
                 }
               }
+              case BaseFieldTypes.CheckBox: {
+                value = value === true || value === 'true' || value === 'True' ? true : false;
+                break;
+              }
             }
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
           if (this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.CheckBox) {
-            if (fieldForm?.value === 'True' || fieldForm?.value === 'true') {
-              fieldForm?.setValue(true);
-            } else if (fieldForm?.value === 'False' || fieldForm?.value === 'false') {
-              fieldForm?.setValue(false);
-            } else {
-              fieldForm?.setValue(false);
-            }
+            fieldForm?.setValue(
+              fieldForm?.value === true || fieldForm?.value === 'true' || fieldForm?.value === 'True' ? true : false
+            );
           } else {
             fieldForm?.setValue(fieldForm?.value ?? null);
           }
@@ -2287,7 +2301,12 @@ export class RulesService {
    * @param rule form rule
    * @param isFromOnInit optional flag to indicate if this is being called during ngOnInit
    */
-    async actionWarning(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, isFromOnInit: boolean = false) {
+  async actionWarning(
+    action: UserFormRuleAction,
+    conditionMet: boolean,
+    rule: UserFormRule,
+    isFromOnInit: boolean = false
+  ) {
     if (
       action &&
       conditionMet &&
@@ -2301,8 +2320,7 @@ export class RulesService {
           { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
         ]);
       }
-    }
-     else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
+    } else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
       if (action.Action === 'Warning') {
         if (this.onActionWarnings === '') {
           this.onActionWarnings = action.Message;
