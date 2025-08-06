@@ -2,7 +2,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { ReporTrackReportItem, ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +11,39 @@ import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
+
+// report-item-type.enum.ts
+
+enum ReportItemType {
+  SQLDataField = 0,
+  FormulaField = 1,
+  Section = 2,
+  Label = 3,
+  SpecialFieldGroupedValue = 4,
+  SpecialFieldPageNumber = 5,
+  SpecialFieldPageTotal = 6,
+  SpecialFieldPageNofM = 7,
+  SpecialFieldReportTitle = 8,
+  SpecialFieldReportUser = 9,
+  SpecialFieldPrintDate = 10,
+  SpecialFieldPrintTime = 11,
+  SpecialFieldPrintDateTime = 12,
+  SpecialFieldSelectionCriteria = 13,
+  SpecialFieldTracer = 14,
+  FreeText = 15,
+  PageBreak = 16,
+  SpecialFieldConfidentialityStatement = 17,
+  SpecialFieldReportUserFL = 18,
+  SpecialFieldReportUserFML = 19,
+  SpecialFieldReportUserF = 20,
+  SpecialFieldReportUserLFM = 21,
+  SpecialFieldReportUserL = 22,
+  SpecialFieldReportUserM = 23,
+  SpecialFieldReportUserS = 24,
+  SpecialFieldReportUserLF = 25,
+  SpecialFieldUserPrompt = 26,
+  SpecialFieldCPTNotice = 27,
+}
 
 interface FormattedParameter {
   text: string;
@@ -36,6 +69,10 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
 
   formattedParameters: FormattedParameter[] = [];
   /** filter name */
+
+  documentFields: { field: string }[] = [];
+  sendFormatFields: { field: string }[] = [];
+  emailFields: { field: string }[] = [];
 
   documents = [
     { id: 1, field: 'row: 1, col: 1' },
@@ -76,9 +113,11 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   }
 
   ngOnInit() {
-    console.log(this.data);
-    console.log(this.data.Report.DataSources.length);
     this.loadParameters();
+    const sections = this.processReportSections(this.data.Report.ReportItems);
+    this.documentFields = sections.documentFields.filter((item) => item.field && item.field.trim() !== '');
+    this.sendFormatFields = sections.sendFormatFields.filter((item) => item.field && item.field.trim() !== '');
+    this.emailFields = sections.emailFields.filter((item) => item.field && item.field.trim() !== '');
   }
 
   public close(): void {
@@ -213,5 +252,96 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     if (isInGroup && this.formattedParameters.length > 0) {
       this.formattedParameters[this.formattedParameters.length - 1].text += ')';
     }
+  }
+
+  // Helper to build the source string like legacy
+  buildLegacySourceString(sourceData: string[]): string {
+    if (!sourceData || sourceData.length === 0) return '';
+    let src = sourceData[0];
+    for (let i = 1; i < sourceData.length; ++i) {
+      const parts = sourceData[i].split('.');
+      const lastPart = parts[parts.length - 1];
+      src += '@' + lastPart;
+    }
+    return src;
+  }
+  processReportSections(reportItems: ReporTrackReportItem[]) {
+    const documentFields: { field: string }[] = [];
+    const sendFormatFields: { field: string }[] = [];
+    const emailFields: { field: string }[] = [];
+
+    const htFields = new Map<string, ReporTrackReportItem>();
+    let riSendFormat: ReporTrackReportItem | null = null;
+
+    for (const ri of reportItems) {
+      const name = ri.DisplayName;
+
+      const isExcludedPrefix =
+        name.startsWith('EMailSend_') ||
+        name.startsWith('SendFormat_') ||
+        name.startsWith('SendFormatEMail_') ||
+        name.startsWith('SendFormatFax_') ||
+        name.startsWith('SendFormatFaxTo_');
+
+      if (!isExcludedPrefix) {
+        if (!htFields.has(name)) {
+          htFields.set(name, ri);
+
+          let sS = '  ' + name;
+
+          if (ri.Type === ReportItemType.FormulaField) {
+            sS += ' (Formula Field)';
+          } else if (
+            [
+              ReportItemType.SpecialFieldConfidentialityStatement,
+              ReportItemType.SpecialFieldPrintDate,
+              ReportItemType.SpecialFieldPrintDateTime,
+              ReportItemType.SpecialFieldPrintTime,
+              ReportItemType.SpecialFieldReportTitle,
+              ReportItemType.SpecialFieldReportUser,
+              ReportItemType.SpecialFieldTracer,
+              ReportItemType.SpecialFieldSelectionCriteria,
+            ].includes(ri.Type)
+          ) {
+            sS += ' (Special Field)';
+          }
+
+          documentFields.push({ field: sS });
+
+          if (ri.Type === ReportItemType.SQLDataField && ri.SourceData?.length) {
+            const src = this.buildLegacySourceString(ri.SourceData);
+            documentFields.push({ field: '    ' + src });
+          }
+        }
+      } else if (name.startsWith('EMailSend_')) {
+        let sS = '  ' + name.substring(10);
+        if (ri.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
+        emailFields.push({ field: sS });
+
+        if (ri.Type === ReportItemType.SQLDataField && ri.SourceData?.length) {
+          const src = this.buildLegacySourceString(ri.SourceData);
+          emailFields.push({ field: '     ' + src });
+        }
+      } else if (name.startsWith('SendFormat_')) {
+        riSendFormat = ri;
+      }
+    }
+
+    if (riSendFormat) {
+      let sS = '  ' + riSendFormat.DisplayName.substring(11);
+      if (riSendFormat.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
+      sendFormatFields.push({ field: sS });
+
+      if (riSendFormat.Type === ReportItemType.SQLDataField && riSendFormat.SourceData?.length) {
+        const src = this.buildLegacySourceString(riSendFormat.SourceData);
+        sendFormatFields.push({ field: '     ' + src });
+      }
+    }
+
+    return {
+      documentFields,
+      sendFormatFields,
+      emailFields,
+    };
   }
 }
