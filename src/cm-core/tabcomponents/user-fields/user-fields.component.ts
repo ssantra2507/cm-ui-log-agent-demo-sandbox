@@ -609,6 +609,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           return;
         }
         if (isFromOnInit || this.shouldRunRules()) {
+          this.rulesService.clearWarnings();
           this.rulesService
             .processOnLoadRules(isFromOnInit) // Pass isFromOnInit to indicate if this is from ngOnInit
             .then(() => {
