@@ -14,6 +14,7 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   AbstractControl,
   FormArray,
@@ -92,7 +93,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder
+    protected fb: UntypedFormBuilder,
+    private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -131,6 +133,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
           this.triggerSearch(this.pTableParam?.searchData?.searchValue);
         }
       });
+  }
+
+  isQualityManagementRoute(): boolean {
+    return this.router.url.includes('qualitymanagement');
   }
 
   searchValue(formGroup, searchVal) {
