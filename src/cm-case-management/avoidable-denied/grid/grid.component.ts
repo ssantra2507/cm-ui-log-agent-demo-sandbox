@@ -232,7 +232,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
         if (InputField !== null) {
-          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+          if (!this.pTableParam.expandViewGrid) {
+            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+          } else {
+            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
+          }
         }
       });
   }
