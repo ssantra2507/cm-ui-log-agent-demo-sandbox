@@ -6,11 +6,13 @@ import {
   EventEmitter,
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
+  AfterViewInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { timer } from 'rxjs';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
@@ -21,7 +23,7 @@ import { DocumentListPopupComponent } from '../document-list-popup/document-list
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentViewerComponent implements OnInit {
+export class DocumentViewerComponent implements OnInit, AfterViewInit {
   title = 'Document Viewer';
   documentName: string = '';
   isNewDocument: boolean = false;
@@ -67,6 +69,13 @@ export class DocumentViewerComponent implements OnInit {
       this.showDownloadOptions = false;
       this.showDocumentListOptions = false;
       this.cd.detectChanges();
+    });
+  }
+
+  ngAfterViewInit() {
+    timer(500).subscribe(() => {
+      const inputElement = document.querySelector('.sympl-number-field');
+      inputElement.removeAttribute('id');
     });
   }
 
