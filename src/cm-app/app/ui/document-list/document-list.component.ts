@@ -118,7 +118,7 @@ export class DocumentListComponent {
     // Focus the comment component after row expansion
     setTimeout(() => {
       this.documentComment?.commentTextAreas?.first?.nativeElement?.focus();
-    }, 100);
+    }, 0);
   }
 
   public collapseAttempted() {

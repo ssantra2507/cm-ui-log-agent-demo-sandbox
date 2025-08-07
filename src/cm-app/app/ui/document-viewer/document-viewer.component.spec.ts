@@ -85,7 +85,7 @@ describe('DocumentViewerComponent', () => {
     component.onDocumentOptionSelected(event);
 
     expect(component.openDocumentListPopup).toHaveBeenCalledWith(
-      'Add documents to the Document List',
+      'Add documents to the document list',
       'Add selected documents'
     );
     expect(component.getEpisode.emit).toHaveBeenCalledWith({
