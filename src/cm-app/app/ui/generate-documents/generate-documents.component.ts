@@ -1,4 +1,13 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   DictLookupParameters,
@@ -24,7 +33,7 @@ import { Observable } from 'rxjs';
   templateUrl: './generate-documents.component.html',
   styleUrl: './generate-documents.component.scss',
 })
-export class GenerateDocumentsComponent {
+export class GenerateDocumentsComponent implements OnDestroy {
   @ViewChild('Overlay', { static: false }) Overlay!: ElementRef;
   @ViewChild('singleDocument', { static: true }) singleDocument!: ElementRef;
   @ViewChild('groupDocument', { static: true }) groupDocument!: ElementRef;
@@ -161,7 +170,7 @@ export class GenerateDocumentsComponent {
   }
 
   public showDictLookup(dictionaryConfig): void {
-    this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
+    this.subSink.sink = this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
       if (isAvailable) {
         const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
 
@@ -183,9 +192,7 @@ export class GenerateDocumentsComponent {
         );
         this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
 
-        const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-          finishedSubscriber.unsubscribe();
-        });
+        this.subSink.sink = this.modalService.onHide.subscribe();
       } else {
         this.toastService.ErrorToast(
           'No documents linked',
@@ -210,6 +217,10 @@ export class GenerateDocumentsComponent {
       }),
       catchError(() => [false])
     );
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 
   //Toggle dropdown overlay
