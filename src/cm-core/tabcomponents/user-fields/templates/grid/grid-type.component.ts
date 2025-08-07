@@ -223,9 +223,11 @@ enum minWidth {
               (longPress)="DisplayValidation.show()"
               (hideTooltip)="DisplayValidation.hide()"
               placement="right"
-              class="grid-validation-section"
+              class="grids-validation-section"
             >
+              @if(displayValidation){
               <span id="displayValidation" class="grid-validation-section" [innerHTML]="displayValidation"></span>
+              }
             </div>
           </ng-template>
         </ngx-datatable-footer>

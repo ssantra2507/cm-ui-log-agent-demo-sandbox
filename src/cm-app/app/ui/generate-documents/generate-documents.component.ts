@@ -13,6 +13,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-app-generate-documents',
@@ -40,8 +41,9 @@ export class GenerateDocumentsComponent {
     protected modalService: BsModalService,
     public modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
-    protected toastService: ToastNotificationService
-  ) { }
+    protected toastService: ToastNotificationService,
+    private dictionaryService: DictionaryService
+  ) {}
 
   loadGroupDocument() {
     this.subSink.sink = this.documentReport
@@ -76,7 +78,6 @@ export class GenerateDocumentsComponent {
             fieldLabelText: 'ReporTrack Document Groups',
             isSingle: false,
           };
-
           this.showDictLookup(config);
         }),
         catchError((error) => {
@@ -114,6 +115,11 @@ export class GenerateDocumentsComponent {
               isSingle: true,
             };
             this.showDictLookup(config);
+          } else {
+            this.toastService.ErrorToast(
+              'No documents linked',
+              'There are currently no documents associated with this function.'
+            );
           }
         }),
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -154,31 +160,55 @@ export class GenerateDocumentsComponent {
   }
 
   public showDictLookup(dictionaryConfig): void {
-    const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
+    this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
+      if (isAvailable) {
+        const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
 
-    const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
-      {
-        dictionary: dictionaryConfig.dictionary,
-        lookuptitle: dictionaryConfig.lookuptitle,
-        fieldLabelText: dictionaryConfig.fieldLabelText,
-        selectionMode,
-        searchSelectors: ['Description'],
-        functionCode: this.moduleInfo.functionCode as MidasFunctions,
-        showDeactivate: false,
-        addlParams: this.addPayerAndContext(),
-        isSingle: dictionaryConfig.isSingle,
-        isInquiry: this.Inquiry,
+        const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
+          {
+            dictionary: dictionaryConfig.dictionary,
+            lookuptitle: dictionaryConfig.lookuptitle,
+            fieldLabelText: dictionaryConfig.fieldLabelText,
+            selectionMode,
+            searchSelectors: ['Description'],
+            functionCode: this.moduleInfo.functionCode as MidasFunctions,
+            showDeactivate: false,
+            addlParams: this.addPayerAndContext(),
+            isSingle: dictionaryConfig.isSingle,
+            isInquiry: this.Inquiry,
+          },
+          'dictionary-lookup-modal generate-document',
+          false
+        );
+        this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
 
-      },
-      'dictionary-lookup-modal generate-document',
-      false
-    );
-
-    this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
-
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
+        const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+          finishedSubscriber.unsubscribe();
+        });
+      } else {
+        this.toastService.ErrorToast(
+          'No documents linked',
+          'There are currently no documents associated with this function.'
+        );
+      }
     });
+  }
+
+  public isDocumentListAvailable(config): import('rxjs').Observable<boolean> {
+    const additionalParameters: DictLookupParameters = { ...this.addPayerAndContext() };
+    if (this.moduleInfo.functionCode as MidasFunctions) {
+      additionalParameters.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
+    }
+    return this.dictionaryService.getDictionary(config.dictionary, additionalParameters).pipe(
+      switchMap((response) => {
+        if (response && response.Results) {
+          return [true];
+        } else {
+          return [false];
+        }
+      }),
+      catchError(() => [false])
+    );
   }
 
   //Toggle dropdown overlay
