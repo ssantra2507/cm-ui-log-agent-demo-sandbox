@@ -352,7 +352,8 @@ export class CommentComponent
     this.EncounterOID = this.route.snapshot.paramMap.get('EncounterOID');
     this.PatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.EpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
-
+    //For static comment section we need this on page load then rapid shell will be integrated with text area. otherwise static textarea will get issue.
+    Utilities.refreshKeyotiControls();
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
       .subscribe((tb) => {
@@ -426,23 +427,23 @@ export class CommentComponent
     if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
+
+      timer(1500).subscribe(() => {
+        const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
+        const iframeDoc = iframe?.contentDocument || iframe?.contentWindow.document;
+
+        //Element which is content editable
+        const editable = iframeDoc.body;
+        editable?.focus();
+
+        const selection = iframeDoc?.getSelection();
+        const range = iframeDoc?.createRange();
+        range?.selectNodeContents(editable);
+        range?.collapse(false); // Move caret to the end
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      });
     }
-
-    timer(1500).subscribe(() => {
-      const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
-      const iframeDoc = iframe?.contentDocument || iframe?.contentWindow.document;
-
-      // Element which is content editable
-      const editable = iframeDoc.body;
-      editable?.focus();
-
-      const selection = iframeDoc?.getSelection();
-      const range = iframeDoc?.createRange();
-      range?.selectNodeContents(editable);
-      range?.collapse(false); // Move caret to the end
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    });
   }
 
   private clearOldCommentSession(): void {
