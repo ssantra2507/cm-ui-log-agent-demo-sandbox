@@ -15,6 +15,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
+import { Observable } from 'rxjs';
 @Component({
   selector: 'cm-app-generate-documents',
   standalone: true,
@@ -194,7 +195,7 @@ export class GenerateDocumentsComponent {
     });
   }
 
-  public isDocumentListAvailable(config): import('rxjs').Observable<boolean> {
+  public isDocumentListAvailable(config): Observable<boolean> {
     const additionalParameters: DictLookupParameters = { ...this.addPayerAndContext() };
     if (this.moduleInfo.functionCode as MidasFunctions) {
       additionalParameters.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
