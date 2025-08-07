@@ -12,8 +12,8 @@ import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { timer } from 'rxjs';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
