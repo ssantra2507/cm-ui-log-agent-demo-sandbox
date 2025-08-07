@@ -68,6 +68,7 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 @Component({
   selector: 'cm-quality-management',
@@ -168,6 +169,7 @@ export class QualityManagementComponent
   public valueData: ReporTrackDocumentListQuery;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
+  moduleInfo: ModuleInfo;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -272,7 +274,13 @@ export class QualityManagementComponent
         EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       });
     }
-
+    this.moduleInfo = {
+      functionCode: this?.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this?.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this?.route?.snapshot?.paramMap?.get('UserOID')),
+      PageSize: 5,
+    };
     // Get event information
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
