@@ -115,6 +115,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       .subscribe();
   }
 
+  isQualityManagementRoute(): boolean {
+    return this.router.url.includes('qualitymanagement');
+  }
+
   /** used to unsubscribe listeners */
   ngOnDestroy() {
     this.rdeService.notifyFormHeader.unsubscribe();

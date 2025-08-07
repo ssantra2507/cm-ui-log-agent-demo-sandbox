@@ -308,6 +308,7 @@
         page-size="10"
         total="100"
         class="pt-2"
+        [ngClass]="isQualityManagementRoute() ? 'padding-adjust' : ''"
         [hidden]="!pTableParam?.pagination"
       ></sympl-paginator>
     </div>
