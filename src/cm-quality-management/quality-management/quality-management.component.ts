@@ -267,10 +267,10 @@ export class QualityManagementComponent
       });
     }
     this.moduleInfo = {
-      functionCode: this.route.snapshot.paramMap?.get('FunctionCode'),
+      functionCode: this?.route?.snapshot?.paramMap?.get('FunctionCode'),
       EncounterOID: String(this.encounterOID),
-      EpisodeOID: this.route.snapshot.paramMap?.get('EpisodeOID'),
-      UserOID: Number(this.route.snapshot.paramMap?.get('UserOID')),
+      EpisodeOID: this?.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this?.route?.snapshot?.paramMap?.get('UserOID')),
       PageSize: 5,
     };
     // Get event information
