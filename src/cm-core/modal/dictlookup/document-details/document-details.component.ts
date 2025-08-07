@@ -74,20 +74,6 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   sendFormatFields: { field: string }[] = [];
   emailFields: { field: string }[] = [];
 
-  documents = [
-    { id: 1, field: 'row: 1, col: 1' },
-    { id: 2, field: 'row: 2, col: 1' },
-  ];
-
-  document = {
-    Name: '',
-    Title: '',
-    Tracer: '',
-    type: '',
-    createdBy: '',
-    lastUpdateby: '',
-  };
-
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
