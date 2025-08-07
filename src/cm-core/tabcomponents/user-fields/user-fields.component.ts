@@ -260,7 +260,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         this.UfLoaded = true;
       }
       if (this.tabUFLoadedForModule) {
-        this.finishInit();
+        this.finishInit(false);
       } else {
         this.checkAndTriggerFinishInit();
       }
@@ -290,7 +290,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         this.establishContext();
       }
       if (this.UfLoaded && this.tabUFLoadedForModule !== null && this.enteredTab && this.UFLoadedForModule) {
-        this.finishInit();
+        this.finishInit(false);
         this.enteredTab = false;
       }
       this.cd.markForCheck();
@@ -604,10 +604,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           this.establishContext();
         }
         // Only show warning popup if this is the first run (from ngOnInit)
-        if (this.tabUFLoadedForModule) {
-          this.finishLoading();
-          return;
-        }
         if (isFromOnInit || this.shouldRunRules()) {
           this.rulesService.clearWarnings();
           this.rulesService

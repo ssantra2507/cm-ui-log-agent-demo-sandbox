@@ -574,7 +574,7 @@ export class RulesService {
   }
 
   /** Process on load rules */
-  async processOnLoadRules(isFromOnInit: boolean = false): Promise<void> {
+  async processOnLoadRules(isFromOnInit: boolean = true): Promise<void> {
     if (this.context?.formRawData?.Rules) {
       //get the rules sorted by business logic
       let rules = this.getSortedRules();
@@ -610,7 +610,7 @@ export class RulesService {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
-  async processRule(rule: UserFormRule, onlyCurrentGridRow: boolean, isFromOnInit: boolean = false): Promise<void> {
+  async processRule(rule: UserFormRule, onlyCurrentGridRow: boolean, isFromOnInit: boolean = true): Promise<void> {
     if (!rule) {
       return;
     }
@@ -649,7 +649,7 @@ export class RulesService {
     condition: UserFormRuleCondition,
     index,
     executeAction: boolean,
-    isFromOnInit: boolean = false
+    isFromOnInit: boolean = true
   ) {
     let conditionMet = false;
     if (condition) {
@@ -687,7 +687,7 @@ export class RulesService {
     index,
     executeAction: boolean,
     onlyCurrentGridRow: boolean,
-    isFromOnInit: boolean = false
+    isFromOnInit: boolean = true
   ) {
     if (fields?.length > 0) {
       for (let field of fields) {
@@ -1358,7 +1358,7 @@ export class RulesService {
     rule: UserFormRule,
     conditionMet?: boolean,
     index: number = 0,
-    isFromOnInit: boolean = false
+    isFromOnInit: boolean = true
   ): Promise<RuleAction | void | BsModalRef> {
     switch (action.Action) {
       case RuleAction.ComputeElapsedDate:
@@ -2201,6 +2201,7 @@ export class RulesService {
                       break;
                   }
                 }
+                break;
               }
               case BaseFieldTypes.CheckBox: {
                 value = value === true || value === 'true' || value === 'True' ? true : false;
@@ -2305,7 +2306,7 @@ export class RulesService {
     action: UserFormRuleAction,
     conditionMet: boolean,
     rule: UserFormRule,
-    isFromOnInit: boolean = false
+    isFromOnInit: boolean = true
   ) {
     if (
       action &&
@@ -2314,7 +2315,7 @@ export class RulesService {
       this.warnings.indexOf(action.Message) === -1
     ) {
       this.warnings.push(action.Message);
-      // Only show warning if called from ngOnInit
+      // Show warning by default, but suppress if explicitly not from ngOnInit
       if (isFromOnInit) {
         return await this.openMessage(null, action.Message, MessageIcon.warning, [
           { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
