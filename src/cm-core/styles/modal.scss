@@ -87,6 +87,9 @@ modal-container .document-details {
   max-height: -webkit-fill-available;
 }
 
+.document-details .modal-content {
+  width: calc(95dvh / 1.1);
+}
 .large-modal-content .p-datatable .p-datatable-tbody > tr > td {
   padding-top: 7px;
   padding-bottom: 7px;

@@ -1,32 +1,53 @@
-import { AfterContentInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { ReporTrackReportItem, ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { CommonModule } from '@angular/common';
-import {
-  DictFilter,
-  Dictionary,
-  DictLookupParameters,
-  DictLookupResults,
-  DictTerm,
-  MidasFunctions,
-} from 'projects/cm-midas-api';
-import { Paging } from 'src/cm-model/public-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { DictionaryService } from 'src/cm-services/public-api';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { DictionaryColumn } from 'src/cm-core/classes/dictionaries';
-import { TextComponent } from 'src/cm-core/controls/text/text.component';
+import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
-/**
- * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
- * This is a generic tool designed to be embedded in a modal for both single and multi select dictionaries.
- */
+// report-item-type.enum.ts
+
+enum ReportItemType {
+  SQLDataField = 0,
+  FormulaField = 1,
+  Section = 2,
+  Label = 3,
+  SpecialFieldGroupedValue = 4,
+  SpecialFieldPageNumber = 5,
+  SpecialFieldPageTotal = 6,
+  SpecialFieldPageNofM = 7,
+  SpecialFieldReportTitle = 8,
+  SpecialFieldReportUser = 9,
+  SpecialFieldPrintDate = 10,
+  SpecialFieldPrintTime = 11,
+  SpecialFieldPrintDateTime = 12,
+  SpecialFieldSelectionCriteria = 13,
+  SpecialFieldTracer = 14,
+  FreeText = 15,
+  PageBreak = 16,
+  SpecialFieldConfidentialityStatement = 17,
+  SpecialFieldReportUserFL = 18,
+  SpecialFieldReportUserFML = 19,
+  SpecialFieldReportUserF = 20,
+  SpecialFieldReportUserLFM = 21,
+  SpecialFieldReportUserL = 22,
+  SpecialFieldReportUserM = 23,
+  SpecialFieldReportUserS = 24,
+  SpecialFieldReportUserLF = 25,
+  SpecialFieldUserPrompt = 26,
+  SpecialFieldCPTNotice = 27,
+}
+
+interface FormattedParameter {
+  text: string;
+}
 
 @Component({
   selector: 'cm-app-document-details',
@@ -36,61 +57,23 @@ import { TextComponent } from 'src/cm-core/controls/text/text.component';
   templateUrl: './document-details.component.html',
   styleUrl: './document-details.component.scss',
 })
-export class DocumentDetailsComponent extends CleanUpComponent implements OnInit, AfterContentInit {
-  /** seedValue */
-  public seedValue: string;
-  /** dictionary */
-  public dictionary: Dictionary;
+export class DocumentDetailsComponent extends CleanUpComponent implements OnInit {
   /** title */
   public title: string;
   /** lookup title */
   public lookuptitle: string;
   /** Field Label text of the dictionary */
   public fieldLabelText: string;
-  /** search Selectors */
-  public searchSelectors: string[] = [];
-  /** column Definitions used for data table */
-  public columnDefs: DictionaryColumn[];
-  /** row Data used for data Table */
-  public rowData: DictTerm[];
-  /** paging used for the paging controls */
-  public paging = {} as Paging;
-  /** string for list of OIDs present in current multiple array (multiple only) */
-  public ignoreList: DictTermItem[] | number[];
-  public selectedData: DictTerm[] = [];
-  public addTerms = false;
+
+  public data: extReporTrackDocument;
+
+  formattedParameters: FormattedParameter[] = [];
   /** filter name */
 
-  documents = [
-    { id: 1, field: 'row: 1, col: 1' },
-    { id: 2, field: 'row: 2, col: 1' },
-  ];
+  documentFields: { field: string }[] = [];
+  sendFormatFields: { field: string }[] = [];
+  emailFields: { field: string }[] = [];
 
-  document = {
-    Name: 'Denial Letter',
-    Title: 'Medical Denial Appeal',
-    Tracer: 'TR-458923',
-    type: 'Denial',
-    createdBy: 'John Doe',
-    lastUpdateby: 'Jane Smith',
-  };
-
-  public filter: DictFilter;
-  /** filter parameter */
-  public filterParameter: string;
-  public showDeactivate: boolean = false;
-  /** functionCode parameter */
-  public functionCode: MidasFunctions;
-  /** localDataSearch boolean to tell control to look at local data instead of database data */
-  public data: DictLookupResults;
-  /** addlParams object is the default additional parameters object which can include things like contextdate and payer */
-  public addlParams: DictLookupParameters = {};
-  /** isLoaded is set to true once getData has run once or getLocalData has run once */
-  public isLoaded = false;
-  /**To check the user is giving  dictionary input  */
-  public isDatainput = false;
-  /**To pass custom Data to the dictionary  */
-  public dataInput: DictTerm[];
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -100,40 +83,250 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   /** grid wrapper view child used for the div to wrap the grid in */
   @ViewChild('gridWrapper') gridWrapper: ElementRef;
 
-  @ViewChild('containsSearch', { static: true }) containsSearch: TextComponent;
-  @ViewChild('beginWithSearch', { static: true }) beginWithSearch: TextComponent;
-  /** Boolean used to enable add To Dictionary feature.*/
-  public addToDictionary = false;
-
   /** constructor method for the Dictionary Lookup component
-   * @param dictionaryService is the REST service to lookup dictionary items
    * @param dictLookupRef is the modal dialog reference object for this component
    *  @param helpService is the instance of Help Service.
    *
    */
   constructor(
-    private dictionaryService: DictionaryService,
     public dictLookupRef: BsModalRef,
     protected helpService: HelpService,
     public utils: Utilities,
     public deviceService: DeviceDetectorService,
-    private modalService: BsModalService,
     protected modalRef: BsModalRef
   ) {
     super();
   }
 
-  ngOnInit() {}
-
-  /**
-   * ngAfterContentInit - runs after the content is added
-   */
-  ngAfterContentInit() {
-    // Call searchDictionary, which builds all the necessary additional parameters and executes getData.
+  ngOnInit() {
+    this.loadParameters();
+    const sections = this.processReportSections(this.data.Report.ReportItems);
+    this.documentFields = sections.documentFields.filter((item) => item.field && item.field.trim() !== '');
+    this.sendFormatFields = sections.sendFormatFields.filter((item) => item.field && item.field.trim() !== '');
+    this.emailFields = sections.emailFields.filter((item) => item.field && item.field.trim() !== '');
   }
 
-  /** close - Closes the form */
   public close(): void {
     this.dictLookupRef.hide();
+  }
+
+  public loadParameters(): void {
+    // Extract parameters from the data object
+    const parameters: ReporTrackReportParameter[] = this.data?.Report?.Parameters || [];
+
+    if (!parameters || parameters.length === 0) {
+      this.formattedParameters = [];
+      return;
+    }
+
+    this.formattedParameters = [];
+    let parentParam: ReporTrackReportParameter | null = null;
+    let isInGroup = false;
+    let groupStart = '';
+
+    const operatorMap: Record<string, string> = {
+      EqualTo: ' Is Equal To ',
+      GreaterThan: ' Is Greater Than ',
+      InList: ' Is One Of The Following: ',
+      Between: ' Is Between ',
+      IsEntered: ' Is Entered',
+      IsLike: ' Is Like ',
+      IsNotEntered: ' Is Not Entered',
+      IsNotLike: ' Is Not Like ',
+      LessThan: ' Is Less Than ',
+      NotBetween: ' Is Not Between ',
+      NotEqualTo: ' Is Not Equal To ',
+      NotGreaterThan: ' Is Not Greater Than ',
+      NotInList: ' Is Not One Of The Following: ',
+      NotLessThan: ' Is Not Less Than ',
+    };
+
+    for (const [i, rp] of parameters.entries()) {
+      let displayText = ' ';
+
+      // Handle parameter grouping logic
+      if (rp.ParameterType !== 'ParameterGroup') {
+        if (parentParam) {
+          if (rp.ContainerParameterOID && rp.ContainerParameterOID === parentParam.OID) {
+            displayText += rp.DisplayName;
+          } else {
+            if (this.formattedParameters.length > 0) {
+              this.formattedParameters[this.formattedParameters.length - 1].text += ')';
+            }
+            displayText = ` ${parentParam.LogicalJoin ?? ''} ${rp.DisplayName}`;
+            isInGroup = false;
+            parentParam = null;
+          }
+        } else {
+          displayText += rp.DisplayName;
+        }
+        // Add operator text
+        displayText += operatorMap[rp.Operator] || ` ${rp.Operator} `;
+        // Handle values
+        if (rp.PromptForValues) {
+          displayText += '<Ask>';
+        } else if (rp.PredicateValues && rp.PredicateValues.length > 0) {
+          switch (rp.Operator) {
+            case 'InList':
+            case 'NotInList':
+              {
+                this.formattedParameters.push({ text: displayText });
+                rp.PredicateValues.forEach((pv) => {
+                  this.formattedParameters.push({
+                    text: ` ${(pv.Name || pv.OID?.toString()) ?? ''}`,
+                  });
+                });
+                displayText = ''; // Clear since we already added the lines
+              }
+              break;
+            case 'Between':
+            case 'NotBetween':
+              {
+                if (rp.PredicateValues.length >= 2) {
+                  const val1 = rp.PredicateValues[0]?.Name || rp.PredicateValues[0]?.OID?.toString() || '';
+                  const val2 = rp.PredicateValues[1]?.Name || rp.PredicateValues[1]?.OID?.toString() || '';
+                  displayText += `${val1} and ${val2}`;
+                }
+              }
+              break;
+            default:
+              {
+                const firstValue = rp.PredicateValues[0];
+                if (firstValue) {
+                  displayText += firstValue.Name || firstValue.OID?.toString() || '';
+                }
+              }
+              break;
+          }
+        }
+      } else {
+        // Handle parameter groups
+        if (isInGroup && parentParam) {
+          if (this.formattedParameters.length > 0) {
+            this.formattedParameters[this.formattedParameters.length - 1].text += ')';
+          }
+          displayText = ` ${parentParam.LogicalJoin ?? ''} (`;
+        } else {
+          displayText += '(';
+        }
+        groupStart = displayText;
+        parentParam = rp;
+        isInGroup = true;
+      }
+      // Add the formatted parameter to results
+      if (displayText.trim() && !isInGroup) {
+        this.formattedParameters.push({ text: displayText });
+      } else if (isInGroup && parentParam !== rp) {
+        this.formattedParameters.push({ text: displayText });
+      }
+      // Handle logical joins for next iteration
+      if (!isInGroup && i < parameters.length - 1) {
+        displayText = ` ${rp.LogicalJoin ?? ''} `;
+      } else if (isInGroup && parentParam !== rp && i < parameters.length - 1) {
+        switch (groupStart.trim()) {
+          case '(':
+          case 'AND (':
+          case 'OR (':
+            displayText = ` ${rp.LogicalJoin ?? ''} `;
+            break;
+        }
+      }
+    }
+
+    // Close any remaining group
+    if (isInGroup && this.formattedParameters.length > 0) {
+      this.formattedParameters[this.formattedParameters.length - 1].text += ')';
+    }
+  }
+
+  // Helper to build the source string like legacy
+  buildLegacySourceString(sourceData: string[]): string {
+    if (!sourceData || sourceData.length === 0) return '';
+    let src = sourceData[0];
+    for (let i = 1; i < sourceData.length; ++i) {
+      const parts = sourceData[i].split('.');
+      const lastPart = parts[parts.length - 1];
+      src += '@' + lastPart;
+    }
+    return src;
+  }
+  processReportSections(reportItems: ReporTrackReportItem[]) {
+    const documentFields: { field: string }[] = [];
+    const sendFormatFields: { field: string }[] = [];
+    const emailFields: { field: string }[] = [];
+
+    const htFields = new Map<string, ReporTrackReportItem>();
+    let riSendFormat: ReporTrackReportItem | null = null;
+
+    for (const ri of reportItems) {
+      const name = ri.DisplayName;
+
+      const isExcludedPrefix =
+        name.startsWith('EMailSend_') ||
+        name.startsWith('SendFormat_') ||
+        name.startsWith('SendFormatEMail_') ||
+        name.startsWith('SendFormatFax_') ||
+        name.startsWith('SendFormatFaxTo_');
+
+      if (!isExcludedPrefix) {
+        if (!htFields.has(name)) {
+          htFields.set(name, ri);
+
+          let sS = '  ' + name;
+
+          if (ri.Type === ReportItemType.FormulaField) {
+            sS += ' (Formula Field)';
+          } else if (
+            [
+              ReportItemType.SpecialFieldConfidentialityStatement,
+              ReportItemType.SpecialFieldPrintDate,
+              ReportItemType.SpecialFieldPrintDateTime,
+              ReportItemType.SpecialFieldPrintTime,
+              ReportItemType.SpecialFieldReportTitle,
+              ReportItemType.SpecialFieldReportUser,
+              ReportItemType.SpecialFieldTracer,
+              ReportItemType.SpecialFieldSelectionCriteria,
+            ].includes(ri.Type)
+          ) {
+            sS += ' (Special Field)';
+          }
+
+          documentFields.push({ field: sS });
+
+          if (ri.Type === ReportItemType.SQLDataField && ri.SourceData?.length) {
+            const src = this.buildLegacySourceString(ri.SourceData);
+            documentFields.push({ field: '    ' + src });
+          }
+        }
+      } else if (name.startsWith('EMailSend_')) {
+        let sS = '  ' + name.substring(10);
+        if (ri.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
+        emailFields.push({ field: sS });
+
+        if (ri.Type === ReportItemType.SQLDataField && ri.SourceData?.length) {
+          const src = this.buildLegacySourceString(ri.SourceData);
+          emailFields.push({ field: '     ' + src });
+        }
+      } else if (name.startsWith('SendFormat_')) {
+        riSendFormat = ri;
+      }
+    }
+
+    if (riSendFormat) {
+      let sS = '  ' + riSendFormat.DisplayName.substring(11);
+      if (riSendFormat.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
+      sendFormatFields.push({ field: sS });
+
+      if (riSendFormat.Type === ReportItemType.SQLDataField && riSendFormat.SourceData?.length) {
+        const src = this.buildLegacySourceString(riSendFormat.SourceData);
+        sendFormatFields.push({ field: '     ' + src });
+      }
+    }
+
+    return {
+      documentFields,
+      sendFormatFields,
+      emailFields,
+    };
   }
 }

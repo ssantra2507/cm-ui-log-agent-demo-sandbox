@@ -1,11 +1,17 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   DictLookupParameters,
-  DictTerm,
-  DocumentGroupGetRequest,
   DocumentViewerService,
-  GetDocumentRequest,
   MidasFunctions,
   ReporTrackDocument,
   ReporTrackGroupItemList,
@@ -16,7 +22,9 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
+import { Observable } from 'rxjs';
 @Component({
   selector: 'cm-app-generate-documents',
   standalone: true,
@@ -25,7 +33,7 @@ import { SubSink } from 'subsink';
   templateUrl: './generate-documents.component.html',
   styleUrl: './generate-documents.component.scss',
 })
-export class GenerateDocumentsComponent {
+export class GenerateDocumentsComponent implements OnDestroy {
   @ViewChild('Overlay', { static: false }) Overlay!: ElementRef;
   @ViewChild('singleDocument', { static: true }) singleDocument!: ElementRef;
   @ViewChild('groupDocument', { static: true }) groupDocument!: ElementRef;
@@ -43,7 +51,8 @@ export class GenerateDocumentsComponent {
     protected modalService: BsModalService,
     public modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private dictionaryService: DictionaryService
   ) {}
 
   loadGroupDocument() {
@@ -79,7 +88,6 @@ export class GenerateDocumentsComponent {
             fieldLabelText: 'ReporTrack Document Groups',
             isSingle: false,
           };
-
           this.showDictLookup(config);
         }),
         catchError((error) => {
@@ -117,6 +125,11 @@ export class GenerateDocumentsComponent {
               isSingle: true,
             };
             this.showDictLookup(config);
+          } else {
+            this.toastService.ErrorToast(
+              'No documents linked',
+              'There are currently no documents associated with this function.'
+            );
           }
         }),
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -157,71 +170,59 @@ export class GenerateDocumentsComponent {
   }
 
   public showDictLookup(dictionaryConfig): void {
-    const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
+    this.subSink.sink = this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
+      if (isAvailable) {
+        const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
 
-    const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
-      {
-        dictionary: dictionaryConfig.dictionary,
-        lookuptitle: dictionaryConfig.lookuptitle,
-        fieldLabelText: dictionaryConfig.fieldLabelText,
-        selectionMode,
-        searchSelectors: ['Description'],
-        functionCode: this.moduleInfo.functionCode as MidasFunctions,
-        showDeactivate: false,
-        addlParams: this.addPayerAndContext(),
-        isSingle: dictionaryConfig.isSingle,
-      },
-      'dictionary-lookup-modal generate-document',
-      false
-    );
+        const modalOptions = Utilities.getModalOptions<GenerateDocumentDictlookupComponent>(
+          {
+            dictionary: dictionaryConfig.dictionary,
+            lookuptitle: dictionaryConfig.lookuptitle,
+            fieldLabelText: dictionaryConfig.fieldLabelText,
+            selectionMode,
+            searchSelectors: ['Description'],
+            functionCode: this.moduleInfo.functionCode as MidasFunctions,
+            showDeactivate: false,
+            addlParams: this.addPayerAndContext(),
+            isSingle: dictionaryConfig.isSingle,
+            isInquiry: this.Inquiry,
+          },
+          'dictionary-lookup-modal generate-document',
+          false
+        );
+        this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
 
-    this.modalRef = this.modalService.show(GenerateDocumentDictlookupComponent, modalOptions);
+        this.subSink.sink = this.modalService.onHide.subscribe();
+      } else {
+        this.toastService.ErrorToast(
+          'No documents linked',
+          'There are currently no documents associated with this function.'
+        );
+      }
+    });
+  }
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      const selected = this.modalRef?.content?.selectedData?.[0] as DictTerm | undefined;
-      if (selected) {
-        if (dictionaryConfig.isSingle) {
-          this.getSingleDocumentDetails(selected.Name);
+  public isDocumentListAvailable(config): Observable<boolean> {
+    const additionalParameters: DictLookupParameters = { ...this.addPayerAndContext() };
+    if (this.moduleInfo.functionCode as MidasFunctions) {
+      additionalParameters.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
+    }
+    return this.dictionaryService.getDictionary(config.dictionary, additionalParameters).pipe(
+      switchMap((response) => {
+        if (response && response.Results) {
+          return [true];
         } else {
-          this.getGroupDocumentDetails(selected.Name);
+          return [false];
         }
-      }
-    });
+      }),
+      catchError(() => [false])
+    );
   }
 
-  getSingleDocumentDetails(documentName): void {
-    // This method is used to fetch document details data.
-    const documentRequest: GetDocumentRequest = {
-      Name: documentName,
-      InquiryMode: this.Inquiry,
-      IncludeReport: true,
-      ReportDisplayed: false,
-    };
-    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
-      if (document) {
-        this.documentDetails = document; // Store the document details
-      } else {
-        this.toastService.ErrorToast('No details found!');
-      }
-    });
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 
-  getGroupDocumentDetails(documentName): void {
-    // This method is used to fetch document details data.
-    const groupDocumentRequest: DocumentGroupGetRequest = {
-      GroupName: documentName,
-      ReturnFriendly: true,
-      BWordDocumentsOnly: false,
-    };
-    this.subSink.sink = this.documentReport.documentGroupGet(groupDocumentRequest).subscribe((documentList) => {
-      if (documentList) {
-        this.documentList = documentList; // Store the document details
-      } else {
-        this.toastService.ErrorToast('No details found!');
-      }
-    });
-  }
   //Toggle dropdown overlay
   toolsMenuSelected() {
     const panel = this.Overlay.nativeElement;

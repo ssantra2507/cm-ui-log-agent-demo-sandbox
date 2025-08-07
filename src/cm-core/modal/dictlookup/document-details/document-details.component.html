@@ -1,6 +1,6 @@
 <div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100">
     <div class="container-fluid text-wrap p-0">
-        <div class="row mx-0">
+        <div class="row mx-0 pb-2">
             <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
                 <div class="col px-0" *ngIf="fieldLabelText && (lookuptitle || title)">
                     <div class="modal-title">{{ fieldLabelText }}</div>
@@ -14,72 +14,79 @@
         </div>
     </div>
     <div class="px-3 pe-0">
-        <div #gridWrapper class="d-flex flex-column min-h-230-px">
-            <div class="d-flex flex-column p-3 detail-card me-3">
-                <div>
-                    <div class="p-2 cardTitle">{{document.Name}}</div>
-                </div>
+        <div class="d-flex flex-column p-3 detail-card me-3">
+            <div>
+                <div class="p-2 cardTitle">{{data?.Report.Name}}</div>
+            </div>
 
-                <!-- Title & Tracer -->
-                <div class="d-flex flex-row flex-wrap px-2 ">
-                    <div class="d-flex align-items-center me-4 mb-2">
-                        <div class="card-subheading pe-2">Title:</div>
-                        <div class="card-subheading-text">{{document.Title}}</div>
-                    </div>
-                    <div class="d-flex align-items-center me-4 mb-2">
-                        <div class="card-subheading pe-2">Tracer:</div>
-                        <div class="card-subheading-text">{{document.Tracer}}</div>
-                    </div>
+            <!-- Title & Tracer -->
+            <div class="d-flex px-2">
+                <div class="col-lg-6 col-md-6 align-items-baseline mb-2 d-flex">
+                    <div class="card-subheading pe-2">Title:</div>
+                    <div class="card-subheading-text">{{ data?.Report.FriendlyName }}</div>
                 </div>
-
-                <!-- Type, Created by, Last Updated by -->
-                <div class="d-flex flex-row flex-wrap px-2 ">
-                    <div class="d-flex align-items-center me-4 mb-2">
-                        <div class="card-subheading pe-2">Type:</div>
-                        <div class="card-subheading-text">{{document.type}}</div>
-                    </div>
-                    <div class="d-flex align-items-center me-4 mb-2">
-                        <div class="card-subheading pe-2">Created by:</div>
-                        <div class="card-subheading-text">{{document.createdBy}}</div>
-                    </div>
-                    <div class="d-flex align-items-center me-4 mb-2">
-                        <div class="card-subheading pe-2">Last Updated by:</div>
-                        <div class="card-subheading-text">{{document.lastUpdateby}}</div>
-                    </div>
+                <div class="col-lg-6 col-md-6 align-items-baseline mb-2 d-flex">
+                    <div class="card-subheading pe-2">Tracer:</div>
+                    <div class="card-subheading-text">{{ data?.Report.Tracer }}</div>
                 </div>
             </div>
 
 
+            <!-- Type, Created by, Last Updated by -->
+            <div class="d-flex flex-row px-2 ">
+                <div class="d-flex align-items-baseline col-md-3 mb-2">
+                    <div class="card-subheading pe-2">Type:</div>
+                    <div class="card-subheading-text">{{data?.ReportType}}</div>
+                </div>
+                <div class="d-flex align-items-baseline col-md-4 col-lg-4 me-3 mb-2">
+                    <div class="card-subheading pe-2 text-nowrap">Created by:</div>
+                    <div class="card-subheading-text">{{data?.Report.DateCreated || '&lt;New Document&gt;'}}</div>
 
+                </div>
+                <div class="d-flex align-items-baseline col-md-5 col-lg-5 mb-2">
+                    <div class="card-subheading pe-2 text-nowrap">Last Updated by:</div>
+                    <div class="card-subheading-text">{{data?.Report?.LastUpdate || '&lt;New Document&gt;'}}</div>
+                </div>
+            </div>
+        </div>
 
-
+        <div #gridWrapper class="d-flex flex-column min-h-230-px">
             <div class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Selection Criteria</p>
             </div>
-            <!-- page-content and style are taken from the p-table documentation -->
-            <div class="pe-3">
+
+            <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="documents" [resizableColumns]="true" dataKey="id">
-                        <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
+                    <p-table #documentsTable [value]="formattedParameters" [resizableColumns]="true" dataKey="id">
+                        <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
-                                <td>{{ document.field }}</td>
+                                <td>
+                                    {{ document?.text }}
+                                </td>
                             </tr>
                         </ng-template>
+                        <!-- Show when no parameters available -->
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td>None Defined</td>
+                            </tr>
+                        </ng-template>
+
                     </p-table>
                 </div>
             </div>
+
 
 
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Functions</p>
             </header>
-            <!-- page-content and style are taken from the p-table documentation -->
-            <div class="pe-3">
+            <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="documents" [resizableColumns]="true" dataKey="id">
+                    <p-table #documentsTable [value]="data?.Functions" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
                             <tr class="document-table-data-row border-top">
-                                <td>{{ document.field }}</td>
+                                <td>{{ document?.FunctionName }} ({{ document?.FunctionCode }})</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -87,16 +94,24 @@
             </div>
 
 
+
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Tables</p>
             </header>
-            <!-- page-content and style are taken from the p-table documentation -->
-            <div class="pe-3">
+            <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="documents" [resizableColumns]="true" dataKey="id">
-                        <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
+                    <p-table [value]="data?.Report.DataSources" [resizableColumns]="true" dataKey="id">
+                        <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
-                                <td>{{ document.field }}</td>
+                                <td>
+                                    {{ document?.JoinType !== 'equi' ? ' + ' : ' = ' }}
+                                    {{ document?.DisplayName }} ({{ document?.SQLTableName }})
+                                </td>
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td colspan="1">None Defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -108,28 +123,37 @@
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Links</p>
             </header>
-            <!-- page-content and style are taken from the p-table documentation -->
-            <div class="pe-3">
+            <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="documents" [resizableColumns]="true" dataKey="id">
-                        <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
+                    <p-table #documentsTable [value]="data?.Report.LinkInfo" [resizableColumns]="true" dataKey="id">
+                        <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
-                                <td>{{ document.field }}</td>
+                                <td>
+                                    {{document.SQLSchemaFrom}}.{{document.SQLTableFrom}}.{{document.SQLFieldFrom}} =
+                                    {{document.SQLSchemaTo}}.{{document.SQLTableTo}}.{{document.SQLFieldTo}}
+                                </td>
                             </tr>
                         </ng-template>
+                        <!-- Empty message when no links -->
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td>No Links Defined</td>
+                            </tr>
+                        </ng-template>
+
                     </p-table>
                 </div>
             </div>
 
 
 
+
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Fields</p>
             </header>
-            <!-- page-content and style are taken from the p-table documentation -->
-            <div class="pe-3 pb-2">
+            <div class="pe-2 pb-2">
                 <div>
-                    <p-table #documentsTable [value]="documents" [resizableColumns]="true" dataKey="id">
+                    <p-table #documentsTable [value]="documentFields" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -142,10 +166,16 @@
                                 <td>{{ document.field }}</td>
                             </tr>
                         </ng-template>
+                        <!-- Show when no parameters available -->
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td>None Defined</td>
+                            </tr>
+                        </ng-template>
                     </p-table>
                 </div>
                 <div>
-                    <p-table #documentsTable [value]="documents" [resizableColumns]="true" dataKey="id">
+                    <p-table #documentsTable [value]="sendFormatFields" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -158,10 +188,16 @@
                                 <td>{{ document.field }}</td>
                             </tr>
                         </ng-template>
+                        <!-- Show when no parameters available -->
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td>None Defined</td>
+                            </tr>
+                        </ng-template>
                     </p-table>
                 </div>
                 <div>
-                    <p-table #documentsTable [value]="documents" [resizableColumns]="true" dataKey="id">
+                    <p-table #documentsTable [value]="emailFields" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -174,20 +210,25 @@
                                 <td>{{ document.field }}</td>
                             </tr>
                         </ng-template>
+                        <!-- Show when no parameters available -->
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td>None Defined</td>
+                            </tr>
+                        </ng-template>
                     </p-table>
                 </div>
-                <!-- bottom bar for paging -->
             </div>
         </div>
-        <div class="row mx-0 button-sticky">
-            <div class="col-12 p-0 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
-                <div class="row pt-2 pb-2">
-                    <div class="col m-2 me-3">
-                        <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
-                            (click)="close()"></sympl-primary-button>
-                        <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
-                            (click)="close()"></sympl-secondary-button>
-                    </div>
+    </div>
+    <div class="row mx-0 button-sticky px-3">
+        <div class="col-12 p-0 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
+            <div class="row pt-2 pb-2">
+                <div class="col m-2 pe-1">
+                    <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
+                        (click)="close()"></sympl-primary-button>
+                    <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
+                        (click)="close()"></sympl-secondary-button>
                 </div>
             </div>
         </div>
