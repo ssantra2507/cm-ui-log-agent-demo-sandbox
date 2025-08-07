@@ -48,7 +48,8 @@ modal-container .modal-dialog {
   }
 }
 
-modal-container .generate-document {
+modal-container .generate-document,
+modal-container .document-details {
   height: auto;
   transform: none;
   display: flex;
@@ -86,6 +87,9 @@ modal-container .generate-document {
   max-height: -webkit-fill-available;
 }
 
+.document-details .modal-content {
+  width: calc(95dvh / 1.1);
+}
 .large-modal-content .p-datatable .p-datatable-tbody > tr > td {
   padding-top: 7px;
   padding-bottom: 7px;
@@ -95,19 +99,28 @@ modal-container .generate-document {
   padding-bottom: 12px !important;
 }
 
-.generate-document .p-datatable .p-datatable-tbody > tr:first-child {
-  border-top: none;
+.generate-document,
+.document-details {
+  .p-datatable .p-datatable-tbody > tr:first-child {
+    border-top: none;
+  }
 }
 
-.generate-document th.Action {
-  border-top: var(--alloy-comp-color-table-background-subtle) !important;
-  border-right: var(--alloy-comp-color-table-background-subtle) !important;
-  border-bottom: var(--alloy-comp-color-table-background-subtle) !important;
+.generate-document,
+.document-details {
+  th.Action {
+    border-top: var(--alloy-comp-color-table-background-subtle) !important;
+    border-right: var(--alloy-comp-color-table-background-subtle) !important;
+    border-bottom: var(--alloy-comp-color-table-background-subtle) !important;
+  }
 }
-.generate-document th:first-child {
-  border-top: var(--alloy-comp-color-table-background-subtle) !important;
-  border-left: var(--alloy-comp-color-table-background-subtle) !important;
-  border-bottom: var(--alloy-comp-color-table-background-subtle) !important;
+.generate-document,
+.document-details {
+  th:first-child {
+    border-top: var(--alloy-comp-color-table-background-subtle) !important;
+    border-left: var(--alloy-comp-color-table-background-subtle) !important;
+    border-bottom: var(--alloy-comp-color-table-background-subtle) !important;
+  }
 }
 
 .change-password-modal .modal-content {
@@ -318,11 +331,25 @@ modal-container .generate-document {
   min-height: min(490px, 92vh);
 }
 
-.generate-document .modal-content {
-  @extend .large-modal-content;
-  overflow-x: hidden;
-  overflow-y: auto;
-  height: 100%;
+.generate-document,
+.document-details {
+  .modal-content {
+    @extend .large-modal-content;
+    height: 100%;
+    overflow-x: hidden;
+  }
+}
+
+.document-details {
+  .modal-content {
+    overflow-y: hidden;
+  }
+}
+
+.generate-document {
+  .modal-content {
+    overflow-y: auto;
+  }
 }
 
 cm-core-detailmessage {

@@ -67,6 +67,7 @@ export interface pTableParameters {
   actionsButton?: Boolean;
   pagination?: Boolean;
   tooltipEnable?: Boolean;
+  expandViewGrid?: Boolean; // To avoid the expand view of the grid
 }
 export interface expandRowDetail {
   ID: number;

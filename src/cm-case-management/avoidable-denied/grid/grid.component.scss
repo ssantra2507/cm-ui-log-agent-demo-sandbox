@@ -68,3 +68,12 @@
 .document-width-fix {
   width: 169px !important;
 }
+.text-wrap-document {
+  width: 212px;
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.padding-adjust {
+  padding-top: 0rem !important;
+}

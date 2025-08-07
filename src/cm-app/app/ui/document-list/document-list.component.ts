@@ -1,16 +1,35 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  Input,
+  Renderer2,
+  RendererStyleFlags2,
+  ViewChild,
+} from '@angular/core';
+import {
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormGroup,
+} from '@angular/forms';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 @Component({
   selector: 'cm-app-document-list',
   standalone: true,
-  imports: [ReactiveFormsModule, GridComponent, CommonModule, CmCoreModule],
+  imports: [ReactiveFormsModule, GridComponent, CommonModule, CmCoreModule, TooltipModule],
   templateUrl: './document-list.component.html',
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -18,12 +37,21 @@ import { CoreService } from 'src/cm-services/core/core.service';
 export class DocumentListComponent {
   @Input() theForm: FormGroup;
   @Input() documentList;
+  @ViewChild('documentComment') private documentComment: CommentComponent;
   public tableParam: pTableParameters;
+  currentIndex: number = -1;
+  expandedRowIndex = {};
+  public commentOverride: boolean = false;
+  public spellCheckerInit = false;
   public tableData: Array<customTable>;
+  public secureDocumentComments: boolean = true;
   constructor(
     protected authenticationService: AuthenticationService,
+    private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private el: ElementRef,
+    private renderer: Renderer2
   ) {
     this.tableData = [
       {
@@ -54,6 +82,7 @@ export class DocumentListComponent {
       dataKey: 'value.FieldID',
       columnResizeMode: 'expand',
       lazy: true,
+      scrollHeight: 518,
       selectionMode: 'single',
       compareSelectionBy: 'equals',
       reorderableColumns: true,
@@ -67,6 +96,71 @@ export class DocumentListComponent {
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
+      expandViewGrid: true,
     };
+  }
+  private setCommentsTemplate(index) {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: false,
+      templateFunction: '',
+      inSidebar: true,
+      showNewCommentLabel: true,
+      id: 'DocumentComment' + index,
+    });
+  }
+  public getSelectedRowIndex(event: number) {
+    this.currentIndex = event;
+    this.setCommentsTemplate(this.currentIndex);
+    const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
+    if (wrapper && this.currentIndex >= 0) {
+      this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+    }
+    // Focus the comment component after row expansion
+    setTimeout(() => {
+      this.documentComment?.commentTextAreas?.first?.nativeElement?.focus();
+    }, 0);
+  }
+
+  public collapseAttempted() {
+    const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
+    if (wrapper) {
+      this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
+    }
+  }
+  public checkSpelling(): void {
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
+    const controls = this.theForm as unknown as FormArray;
+    const newComment = this.documentComment?.commentForm?.controls?.NewComment?.value;
+    const commentControls = (this.documentComment?.commentForm?.controls?.OldComment as UntypedFormArray)
+      .controls as Array<UntypedFormGroup>;
+    const splCharacter = String.fromCharCode(4);
+    let oldComment = commentControls.find((element) => {
+      return element?.value?.CommentText?.trim() !== '' ? element : null;
+    });
+    if (
+      (!newComment?.trim() &&
+        oldComment?.value?.CommentText &&
+        !oldComment?.value?.CommentText?.startsWith(splCharacter)) ||
+      (!newComment?.trim() && !oldComment?.value?.CommentText)
+    ) {
+      controls
+        ?.at(this.currentIndex)
+        ?.get('DocumentComment')
+        .setValue(Utilities.updateCommentValue(oldComment?.value?.CommentText));
+    } else {
+      controls?.at(this.currentIndex)?.get('DocumentComment').setValue(Utilities.updateCommentValue(newComment));
+    }
+  }
+  getSecureComments() {
+    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
   }
 }
