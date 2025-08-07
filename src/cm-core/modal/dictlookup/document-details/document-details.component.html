@@ -1,6 +1,6 @@
 <div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100">
-    <div class="container-fluid text-wrap p-0">
-        <div class="row mx-0">
+    <div class="container-fluid text-wrap p-0 pb-2">
+        <div class="row mx-0 pb-2">
             <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
                 <div class="col px-0" *ngIf="fieldLabelText && (lookuptitle || title)">
                     <div class="modal-title">{{ fieldLabelText }}</div>
@@ -39,12 +39,12 @@
                     <div class="card-subheading-text">{{data?.ReportType}}</div>
                 </div>
                 <div class="d-flex align-items-baseline col-md-4 col-lg-4 me-3 mb-2">
-                    <div class="card-subheading pe-2">Created by:</div>
+                    <div class="card-subheading pe-2 text-nowrap">Created by:</div>
                     <div class="card-subheading-text">{{data?.Report.DateCreated || '&lt;New Document&gt;'}}</div>
 
                 </div>
                 <div class="d-flex align-items-baseline col-md-5 col-lg-5 mb-2">
-                    <div class="card-subheading pe-2">Last Updated by:</div>
+                    <div class="card-subheading pe-2 text-nowrap">Last Updated by:</div>
                     <div class="card-subheading-text">{{data?.Report?.LastUpdate || '&lt;New Document&gt;'}}</div>
                 </div>
             </div>
@@ -55,7 +55,7 @@
                 <p class="mainTitle">Selection Criteria</p>
             </div>
 
-            <div class="pe-3">
+            <div class="pe-2">
                 <div>
                     <p-table #documentsTable [value]="formattedParameters" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document>
@@ -81,7 +81,7 @@
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Functions</p>
             </header>
-            <div class="pe-3">
+            <div class="pe-2">
                 <div>
                     <p-table #documentsTable [value]="data.Functions" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
@@ -98,7 +98,7 @@
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Tables</p>
             </header>
-            <div class="pe-3">
+            <div class="pe-2">
                 <div>
                     <p-table [value]="data.Report.DataSources" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document>
@@ -123,7 +123,7 @@
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Links</p>
             </header>
-            <div class="pe-3">
+            <div class="pe-2">
                 <div>
                     <p-table #documentsTable [value]="data.Report.LinkInfo" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document>
@@ -151,7 +151,7 @@
             <header class="popup-header d-flex justify-between align-center pb-2 pt-2" appDraggable>
                 <p class="mainTitle">Fields</p>
             </header>
-            <div class="pe-3 pb-2">
+            <div class="pe-2 pb-2">
                 <div>
                     <p-table #documentsTable [value]="documentFields" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="header" let-columns>
@@ -221,10 +221,10 @@
             </div>
         </div>
     </div>
-    <div class="row mx-0 button-sticky">
+    <div class="row mx-0 button-sticky px-3">
         <div class="col-12 p-0 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
             <div class="row pt-2 pb-2">
-                <div class="col m-2 me-3">
+                <div class="col m-2 pe-1">
                     <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
                         (click)="close()"></sympl-primary-button>
                     <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
