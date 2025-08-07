@@ -258,7 +258,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public onRowExpand(state) {
-    if (state) {
+    if (state && !this.pTableParam.expandViewGrid) {
       this.tableHeight = 'none';
     } else {
       this.tableHeight = this.pTableParam.tableHeight;
