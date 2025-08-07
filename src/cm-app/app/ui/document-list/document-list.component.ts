@@ -115,6 +115,10 @@ export class DocumentListComponent {
     if (wrapper && this.currentIndex >= 0) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
     }
+    // Focus the comment component after row expansion
+    setTimeout(() => {
+      this.documentComment?.commentTextAreas?.first?.nativeElement?.focus();
+    }, 100);
   }
 
   public collapseAttempted() {
