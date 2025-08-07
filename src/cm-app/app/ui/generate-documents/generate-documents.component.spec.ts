@@ -1,8 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GenerateDocumentsComponent } from './generate-documents.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DocumentViewerService } from 'projects/cm-midas-api';
+import { CoreService, DocumentViewerService } from 'projects/cm-midas-api';
 import { HttpClient, HttpHandler } from '@angular/common/http';
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { Keepalive } from '@ng-idle/keepalive';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 describe('GenerateDocumentsComponent', () => {
   let component: GenerateDocumentsComponent;
@@ -11,7 +15,17 @@ describe('GenerateDocumentsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GenerateDocumentsComponent],
-      providers: [BsModalService, BsModalRef, DocumentViewerService, HttpClient, HttpHandler],
+      providers: [
+        BsModalService,
+        BsModalRef,
+        DocumentViewerService,
+        HttpClient,
+        HttpHandler,
+        CoreService,
+        Idle,
+        IdleExpiry,
+        Keepalive,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(GenerateDocumentsComponent);
