@@ -83,7 +83,7 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="data.Functions" [resizableColumns]="true" dataKey="id">
+                    <p-table #documentsTable [value]="data?.Functions" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
                             <tr class="document-table-data-row border-top">
                                 <td>{{ document?.FunctionName }} ({{ document?.FunctionCode }})</td>
@@ -100,7 +100,7 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table [value]="data.Report.DataSources" [resizableColumns]="true" dataKey="id">
+                    <p-table [value]="data?.Report.DataSources" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
@@ -125,7 +125,7 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="data.Report.LinkInfo" [resizableColumns]="true" dataKey="id">
+                    <p-table #documentsTable [value]="data?.Report.LinkInfo" [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
