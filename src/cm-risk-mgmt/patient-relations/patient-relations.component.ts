@@ -734,6 +734,15 @@ export class PatientRelationsComponent
       if (!this.renderedUF) {
         this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
         this.renderedUF = true;
+    // Wait for user fields to complete initialization
+    await new Promise<void>((resolve) => {
+      const subscription = this.child?.loaded.subscribe((loaded) => {
+        if (loaded) {
+          subscription?.unsubscribe();
+          resolve();
+        }
+      });
+    });
       }
     this.closeEvent = 'Save';
     this.saveClicked = true;
