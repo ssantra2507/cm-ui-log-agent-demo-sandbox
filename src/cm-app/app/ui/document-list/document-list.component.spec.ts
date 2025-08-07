@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { NO_ERRORS_SCHEMA, RendererStyleFlags2 } from '@angular/core';
 import { DocumentListComponent } from './document-list.component';
@@ -64,6 +64,24 @@ describe('DocumentListComponent', () => {
     expect(component.currentIndex).toBe(2);
     expect((component as any).setCommentsTemplate).toHaveBeenCalledWith(2);
   });
+  it('should focus comment textarea after row expansion', fakeAsync(() => {
+    // Arrange
+    const mockTextArea = { focus: jasmine.createSpy('focus') };
+    component['documentComment'] = {
+      commentTextAreas: {
+        first: {
+          nativeElement: mockTextArea,
+        },
+      },
+    } as any;
+
+    // Act
+    component.getSelectedRowIndex(0);
+    tick(100);
+
+    // Assert
+    expect(mockTextArea.focus).toHaveBeenCalled();
+  }));
 
   it('should call UIControlComponentService.setTemplateParams with correct parameters', () => {
     (component as any).setCommentsTemplate(1);
