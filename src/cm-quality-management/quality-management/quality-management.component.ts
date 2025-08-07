@@ -310,7 +310,6 @@ export class QualityManagementComponent
       };
 
       this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        console.log('documentCount API response:', res);
         this.documentLength = res;
       });
 
@@ -319,7 +318,6 @@ export class QualityManagementComponent
       }
 
       this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        console.log('documentGenerateList API response:', response);
         if (response) {
           this.theDocumentData = response;
           for (let i = 0; i < this.theDocumentData.length; i++) {
