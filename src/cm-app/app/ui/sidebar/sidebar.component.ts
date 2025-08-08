@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictTerm, FunctionListItem, HomePageUpdate, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { EMPTY, Subscription, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
@@ -25,12 +25,13 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { MenuService } from 'src/cm-services/core/menu.service';
 import {
   AuthenticationService,
   DictionaryService,
   FavoritesService,
   OpenitemsService,
+  HomeService,
+  MenuService,
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -97,14 +98,17 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   private subSink = new SubSink();
   public elemDetails;
 
+  public homePageUpdate: HomePageUpdate;
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
    * @param modalService is the service for modal pop-ups
    * @param router Router
    * @param reminderNoteService is the service for Reminder Notes
-   * @param menuService the menu serivce
    * @param commonProperties is the instance of CommonPropertiesService
+   * @param homeService is the Home Page service
+   * @param menuService the menu serivce
    */
   constructor(
     public authenticationService: AuthenticationService,
@@ -112,7 +116,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private modalService: BsModalService,
     private router: Router,
     private reminderNoteService: RemindernoteService,
-    public menuService: MenuService,
     private commonProperties: CommonPropertiesService,
     protected helpService: HelpService,
     private openitemsService: OpenitemsService,
@@ -122,6 +125,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private renderer: Renderer2,
     private uiControlService: UIControlComponentService,
     private dictionaryService: DictionaryService,
+    public homeService: HomeService,
+    public menuService: MenuService,
     @Inject(DOCUMENT) private document: Document
   ) {}
 
@@ -135,10 +140,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
     this.registerSidebarComments();
+    this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
     });
+  }
+
+  setHomePageUpdate(homePage: HomePageUpdate) {
+    this.homePageUpdate = homePage;
   }
 
   adjustCommentHeight() {
@@ -271,6 +281,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Determine whether the Reminders section in the side panel should be shown or not */
   checkRemindersEnabled() {
     return this.RemindersEnabled();
+  }
+
+  /** Determine whether the Notifications section in the side panel should be shown or not */
+  checkNotificationsEnabled() {
+    return this.menuService.activeIcon === 'Notifications';
   }
 
   /** getUserFavorites - gets user favorites which populates the list of favorites.

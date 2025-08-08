@@ -1,6 +1,10 @@
 @if (authenticationService?.isAppModeCM()) {
 <div class="sidenav-section py-0 pe-0 mb-2" id="sideBarSection">
-  <div [hidden]="!checkFavoritesEnabled() || showComments" class="sidebar-item me-0 ms-0" id="favoritesHeader">
+  <div
+    [hidden]="!checkFavoritesEnabled() || checkNotificationsEnabled() || showComments"
+    class="sidebar-item me-0 ms-0"
+    id="favoritesHeader"
+  >
     <div
       class="sidebar-item-header expander align-self-center"
       (click)="toggleFavorites()"
@@ -14,7 +18,7 @@
     </div>
   </div>
   <div
-    [hidden]="!checkFavoritesEnabled() || isFavoritesCollapsed || showComments"
+    [hidden]="!checkFavoritesEnabled() || checkNotificationsEnabled() || isFavoritesCollapsed || showComments"
     id="collapseFavorites"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -50,7 +54,11 @@
       </div>
     </div>
   </div>
-  <div [hidden]="!checkRemindersEnabled() || showComments" class="sidebar-item" id="notesHeader">
+  <div
+    [hidden]="!checkRemindersEnabled() || checkNotificationsEnabled() || showComments"
+    class="sidebar-item"
+    id="notesHeader"
+  >
     <label class="checkboxControl" [hidden]="!editReminderNotes">
       <input
         class="form-check-input"
@@ -94,7 +102,7 @@
     </div>
   </div>
   <div
-    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments"
+    [hidden]="!checkRemindersEnabled() || checkNotificationsEnabled() || isNotesCollapsed || showComments"
     id="collapseNotes"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -138,8 +146,36 @@
     <p align="center">&nbsp;<br /><i>No Reminder Notes</i></p>
     }
   </div>
+  @if (checkNotificationsEnabled() && !showComments) {
+  <div class="sidenav-item mt-0">
+    <div>
+      <div class="card-body my-1">
+        <div class="card-title">
+          <span>Messages</span>
+        </div>
+        <div class="card-subtitle mb-2">
+          {{ this.homeService.getWorkListLabel() }}
+          <sympl-icon-button
+            icon="si-arrow-right-circle"
+            size="sm"
+            type="button"
+            routerLink="/worklist"
+            tooltip="Go to Worklist"
+            [hidden]="!this.homeService.worklistButtonShown()"
+          ></sympl-icon-button>
+        </div>
 
-  @if (showComments) {
+        <div *ngFor="let BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages">
+          <div class="card-text">
+            <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
+            <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
+            <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  } @if (showComments) {
   <div class="comments-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
     <div id="comments-section" class="comments-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
@@ -176,7 +212,11 @@
           (changed)="commentValueChange($event)"
           [id]="'sidebarComment'"
           [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
-          [commentsCSS]="!commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields) ? 'non-secure-readonly' : ''"
+          [commentsCSS]="
+            !commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields)
+              ? 'non-secure-readonly'
+              : ''
+          "
         ></cm-comment>
       </div>
       <div class="popout-ok-btn">
