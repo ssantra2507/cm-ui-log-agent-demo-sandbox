@@ -707,6 +707,7 @@ export class RiskEventComponent
           resolve();
         }
       });
+      this.subSink.sink = subscription;
     });
   }
 

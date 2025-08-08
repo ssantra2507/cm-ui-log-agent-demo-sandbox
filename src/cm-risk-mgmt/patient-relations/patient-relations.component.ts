@@ -742,6 +742,7 @@ export class PatientRelationsComponent
           resolve();
         }
       });
+      this.subSink.sink = subscription;
     });
       }
     this.closeEvent = 'Save';
