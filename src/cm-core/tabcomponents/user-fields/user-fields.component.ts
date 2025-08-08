@@ -181,7 +181,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   public patchCompleted: boolean;
   private myEffect!: EffectRef;
   private finishInitTriggered = false;
-  UFloadedReady: boolean = false;
+  private UFloadedReady: boolean = false;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -321,7 +321,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     if (this.formRawData) {
       this.fieldRulesService.buildRulesDisplay(this.formRawData);
       this.initForm(this.formRawData, false, isFromOnInit);
-      console.log('isFromOnInit',isFromOnInit);
     }
   }
      /** marking as hasrun as flag as for defer render we are retriggering finishit
