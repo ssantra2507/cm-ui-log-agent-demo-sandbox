@@ -14,6 +14,7 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   AbstractControl,
   FormArray,
@@ -69,6 +70,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Output() newRowAdded = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
+  public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
 
   isExpanded = false;
@@ -91,7 +93,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder
+    protected fb: UntypedFormBuilder,
+    private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -130,6 +133,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
           this.triggerSearch(this.pTableParam?.searchData?.searchValue);
         }
       });
+  }
+
+  isQualityManagementRoute(): boolean {
+    return this.router.url.includes('qualitymanagement');
   }
 
   searchValue(formGroup, searchVal) {
@@ -231,7 +238,11 @@ export class GridComponent implements AfterViewInit, OnChanges {
       .subscribe(() => {
         const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
         if (InputField !== null) {
-          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+          if (!this.pTableParam.expandViewGrid) {
+            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+          } else {
+            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
+          }
         }
       });
   }
@@ -257,7 +268,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public onRowExpand(state) {
-    if (state) {
+    if (state && !this.pTableParam.expandViewGrid) {
       this.tableHeight = 'none';
     } else {
       this.tableHeight = this.pTableParam.tableHeight;
@@ -586,5 +597,10 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.modalService,
       []
     );
+  }
+  protected disableTooltip(selector: string | HTMLElement) {
+    let cm_TooltipElement =
+      typeof selector === 'string' ? this.elementRef?.nativeElement?.querySelector(selector) : selector;
+    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }

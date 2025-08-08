@@ -4,3 +4,18 @@
     overflow-x: hidden !important;
   }
 }
+.sidebar-document-comment {
+  height: 210px;
+}
+::ng-deep .comments textarea {
+  height: 158px !important;
+}
+::ng-deep .sidebar-document-comment {
+  .anchor {
+    position: relative;
+    & + .error-section {
+      position: relative;
+      bottom: 55px !important;
+    }
+  }
+}

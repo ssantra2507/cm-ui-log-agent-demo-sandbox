@@ -6,11 +6,13 @@ import {
   EventEmitter,
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
+  AfterViewInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { timer } from 'rxjs';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
@@ -21,7 +23,7 @@ import { DocumentListPopupComponent } from '../document-list-popup/document-list
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentViewerComponent implements OnInit {
+export class DocumentViewerComponent implements OnInit, AfterViewInit {
   title = 'Document Viewer';
   documentName: string = '';
   isNewDocument: boolean = false;
@@ -67,6 +69,13 @@ export class DocumentViewerComponent implements OnInit {
       this.showDownloadOptions = false;
       this.showDocumentListOptions = false;
       this.cd.detectChanges();
+    });
+  }
+
+  ngAfterViewInit() {
+    timer(500).subscribe(() => {
+      const inputElement = document.querySelector('.sympl-number-field');
+      inputElement.removeAttribute('id');
     });
   }
 
@@ -132,7 +141,7 @@ export class DocumentViewerComponent implements OnInit {
       return f?.key === event?.detail;
     });
     if (selectedDownloadDropdown?.key === 1) {
-      this.openDocumentListPopup();
+      this.openDocumentListPopup('Select documents to download', 'Download selected documents');
     }
 
     this.getEpisode?.emit(selectedDownloadDropdown);
@@ -145,6 +154,9 @@ export class DocumentViewerComponent implements OnInit {
     const selectedDocumentDropdown = this.documentListOptions?.find((f) => {
       return f?.key === event?.detail;
     });
+    if (selectedDocumentDropdown?.key === 1) {
+      this.openDocumentListPopup('Add documents to the document list', 'Add selected documents');
+    }
 
     this.getEpisode?.emit(selectedDocumentDropdown);
     this.showDocumentListOptions = false;
@@ -152,11 +164,17 @@ export class DocumentViewerComponent implements OnInit {
     this.cd.detectChanges();
   }
 
-  openDocumentListPopup() {
+  openDocumentListPopup(title: string, buttonText: string) {
     this.popupRef = this.modalService.show(DocumentListPopupComponent, {
       class: 'document-list-modal',
       backdrop: true,
       keyboard: true,
+      initialState: {
+        modalData: {
+          popupTitle: title,
+          actionBtnText: buttonText,
+        },
+      },
     });
   }
 

@@ -22,6 +22,8 @@ import {
   MultipleDictLookupResults,
   QualityManagementSiteParameter,
   UIUXLockStatus,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { filter, map, switchMap, take, tap } from 'rxjs/operators';
@@ -46,6 +48,7 @@ import {
   QMEventTabs,
   QualityReview,
 } from 'src/cm-model/public-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -65,6 +68,7 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 @Component({
   selector: 'cm-quality-management',
@@ -159,8 +163,13 @@ export class QualityManagementComponent
   public sidebarEnabled: boolean = false;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
+  public documentLength: number = 0;
+  public documentList: UntypedFormGroup = this.fb.group({});
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public valueData: ReporTrackDocumentListQuery;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
+  moduleInfo: ModuleInfo;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -188,6 +197,7 @@ export class QualityManagementComponent
    * @param cdRef is the Change Detector service
    */
   constructor(
+    private documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -264,7 +274,13 @@ export class QualityManagementComponent
         EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       });
     }
-
+    this.moduleInfo = {
+      functionCode: this?.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this?.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this?.route?.snapshot?.paramMap?.get('UserOID')),
+      PageSize: 5,
+    };
     // Get event information
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
@@ -290,6 +306,80 @@ export class QualityManagementComponent
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
     });
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCode,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+
+      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+
+      if (!this.qualityManagementForm.get('documentList')) {
+        this.qualityManagementForm.addControl('documentList', this.fb.array([]));
+      }
+
+      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+        if (response) {
+          this.theDocumentData = response;
+          for (let i = 0; i < this.theDocumentData.length; i++) {
+            (this.qualityManagementForm.get('documentList') as UntypedFormArray).push(
+              this.documentListForm(this.theDocumentData[i], i)
+            );
+          }
+        }
+      });
+    }
+  }
+
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+    });
+  }
+
+  documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  toggleDocumentSidebar(): void {
+    this.sidebarCommentService.setDocumentDetails({
+      documentList: this.qualityManagementForm.get('documentList'),
+    });
+    this.sidebarCommentService.setDocumentSidebarStatus(true);
+    this.sidebarEnabled = true;
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -303,7 +393,11 @@ export class QualityManagementComponent
       setTimeout(() => {
         this.sidebarCommentService?.setCommentSidebarStatus(true);
         this.qualityManagementForm?.get('_Abstract')?.setValue(this.qmEvent?._Abstract);
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
       }, 100);
+    } else {
+      this.registerForSidebarDocument();
     }
   }
 
@@ -323,6 +417,7 @@ export class QualityManagementComponent
     }
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
     super.ngOnDestroy();
   }
 

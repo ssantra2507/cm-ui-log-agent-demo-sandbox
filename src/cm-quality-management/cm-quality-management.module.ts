@@ -43,6 +43,7 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     NgSelectModule,
     NgxDatatableModule,
     TableModule,
+    GenerateDocumentsComponent,
   ],
   providers: [CMValidators],
   exports: [],

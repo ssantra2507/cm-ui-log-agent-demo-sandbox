@@ -9,6 +9,13 @@
       <div class="row">
         <div class="col-md-12">
           <div class="button-section float-end qm-icon-align ipad-button-section">
+            <cm-app-generate-documents
+            [Inquiry]="isInquiryMode"
+            (isFormValid)="saveForm()"
+            [moduleInfo]="moduleInfo"
+            [GenerateDocument]="isInquiryMode"
+          >
+          </cm-app-generate-documents>
             <sympl-tertiary-button
               *ngIf="hasDeletePermission()"
               icon="si-trash-2"
@@ -24,6 +31,13 @@
               class="mirror-sympl-tools-menu -mx-1"
               (click)="toggleCommentSidebar()"
               aria-label="Open Comments Panel"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button

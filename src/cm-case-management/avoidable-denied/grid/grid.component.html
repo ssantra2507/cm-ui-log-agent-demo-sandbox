@@ -131,9 +131,14 @@
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
               [tooltip]="grid?.get(control?.formControl)?.value?.Name || grid?.get(control?.formControl)?.value"
               [container]="pTableParam?.tooltipEnable ? 'body' : null"
-              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [isDisabled]="tooltipVar"
+              #rowgridvalue
+              (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(rowgridvalue) : ''"
             >
               @if(control?.isFile){
               <sympl-icon-button
@@ -240,14 +245,18 @@
                     ></sympl-icon>
                     }
                     <header class="padding-left-header heading-xsmall d-flex align-items-center">
-                      @if(expandedGrid?.get('isNew')?.value){
-                      {{ this.pTableParam?.addText }}
-                      }@else{
-                      {{ this.pTableParam?.editText }}
-                      }
+                      <span [ngClass]="pTableParam?.actionsButton ? 'text-wrap-document' : ''">
+                        @if(expandedGrid?.get('isNew')?.value){
+                        {{ this.pTableParam?.addText }}
+                        }@else{
+                        {{ this.pTableParam?.editText }}
+                        } @if(expandedGrid?.get('DocumentName')?.value) {
+                        {{ expandedGrid?.get('DocumentName')?.value }}
+                        }
+                      </span>
                     </header>
                   </div>
-                  <div class="col-md-6 text-end pe-3 custom-width">
+                  <div class="text-end pe-3 custom-width" [ngClass]="pTableParam?.tooltipEnable ? 'col-4' : 'col-md-6'">
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Delete"
@@ -299,6 +308,7 @@
         page-size="10"
         total="100"
         class="pt-2"
+        [ngClass]="isQualityManagementRoute() ? 'padding-adjust' : ''"
         [hidden]="!pTableParam?.pagination"
       ></sympl-paginator>
     </div>

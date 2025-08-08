@@ -40,7 +40,7 @@
         <div
           class="h-100 px-0"
           [hidden]="!authenticationService.getSideBarState()"
-          [ngClass]="documentEnabled ? 'side-bar-document' : 'side-bar'"
+          [ngClass]="[documentEnabled ? 'side-bar-document' : 'side-bar', isQualityManagementRoute() ? 'cm-h-91' : '']"
           *ngIf="isAuthenticated()"
         >
           <app-sidebar (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-sidebar>

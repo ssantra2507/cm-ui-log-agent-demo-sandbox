@@ -112,13 +112,14 @@
               <div
                 class="container-fluid pt-3 userfields-tab-overflow"
                 [ngClass]="
-                  patientService.expanded
-                    ? theData?.PatientOID && !theData?.EncounterOID
+                  !theData?.PatientOID
+                    ? 'form-section-nonmodal-process'
+                    : patientService.expanded
+                    ? !theData?.EncounterOID
                       ? 'form-section-nonmodal-expanded-patient'
                       : 'form-section-nonmodal-expanded-encounter'
                     : 'form-section-nonmodal-collapsed'
                 "
-                [ngClass]="!theData?.PatientOID ? 'form-section-nonmodal-process' : 'form-section-nonmodal-collapsed'"
               >
                 <cm-tab-user-fields
                   *ngIf="theData?.RootField"
@@ -134,7 +135,7 @@
     </div>
   </div>
   <!-- bottom bar (save) -->
-  <div class="container-fluid global-actions lower-button-bar">
+  <div class="container-fluid position-absolute global-actions lower-button-bar">
     <div class="row">
       <div class="col-md-12 lower-btn-row form-lower-button-row">
         <div class="button-section float-end lower-btn-section">
