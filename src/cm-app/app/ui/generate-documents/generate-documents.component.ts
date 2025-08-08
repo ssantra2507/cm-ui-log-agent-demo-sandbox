@@ -242,6 +242,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
       }
       setTimeout(() => {
         this.singleDocument.nativeElement.deselectItem();
+        this.toolsMenuSelected();
       }, 1000);
     } else if (selectedItem === 'groupDocument') {
       const issingleDocumentSelected = this.singleDocument.nativeElement.selected;
@@ -250,6 +251,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
       }
       setTimeout(() => {
         this.groupDocument.nativeElement.deselectItem();
+        this.toolsMenuSelected();
       }, 1000);
     }
   }
