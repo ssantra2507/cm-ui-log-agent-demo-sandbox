@@ -260,7 +260,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.tabUFLoadedForModule !== null && this.tabUFLoadedForModule !== undefined) {
         this.UfLoaded = true;
       }
-      if (this.tabUFLoadedForModule) {
+      if (this.tabUFLoadedForModule && !this.UFloadedReady) {
         this.finishInit(false);
         this.UFloadedReady = true;
       } else {
@@ -321,6 +321,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     if (this.formRawData) {
       this.fieldRulesService.buildRulesDisplay(this.formRawData);
       this.initForm(this.formRawData, false, isFromOnInit);
+      console.log('isFromOnInit',isFromOnInit);
     }
   }
      /** marking as hasrun as flag as for defer render we are retriggering finishit
