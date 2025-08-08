@@ -70,11 +70,9 @@
                     'si-arrow-down': sortField === item?.formControl && sortOrder === -1
                   }" i></i>
               </th>
-              <!-- @if(isSingle) { -->
               <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action">
                 Action
               </th>
-              <!-- } -->
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
@@ -82,23 +80,21 @@
               <td *ngFor="let col of columns" [style.width.px]="col.width" [ngClass]="'dictionary-lookup-data'">
                 {{ dict[col.field] }}
               </td>
-              <!-- @if(isSingle) { -->
               <td>
                 <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"
                   (click)="getDocumentDetails(dict.Name)"></sympl-icon-button>
               </td>
-              <!-- } -->
             </tr>
           </ng-template>
         </p-table>
         } @if(!isSingle){
         <p-table #lookupGrid dataKey="OID" [value]="rowData" [rows]="5" [resizableColumns]="true" [columns]="columnDefs"
-          [selectionMode]="selectionMode" [rowExpandMode]="'single'" [(expandedRows)]="expandedRows"
-          (onRowExpand)="onRowExpand($event)" (onRowCollapse)="onRowCollapse($event)">
+          [rowExpandMode]="'single'" [(expandedRows)]="expandedRows" (onRowExpand)="onRowExpand($event)"
+          class="expand-row-width" (onRowCollapse)="onRowCollapse($event)">
           <!-- Header -->
           <ng-template pTemplate="header" let-columns>
             <tr>
-              <th *ngIf="expandEnabled" style="width: 3rem"></th>
+              <th *ngIf="expandEnabled" style="width: 2rem"></th>
 
               <th *ngFor="let col of columns; let i = index" [pSortableColumn]="col.field" [style.width.px]="col.width"
                 pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
@@ -110,56 +106,41 @@
                     'si-arrow-down': sortField === item?.formControl && sortOrder === -1
                   }"></i>}
               </th>
-              <!-- <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action'">
-                Document in this group
-              </th> 
 
-              @if (isSingle) {
-              <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action'">
-                Action
-              </th>
-              }-->
             </tr>
           </ng-template>
 
           <!-- Body Rows -->
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex" let-expanded="expanded">
-            <tr [pSelectableRow]="dict" [pSelectableRowIndex]="rowIndex">
+            <tr [pSelectableRow]="dict" [pSelectableRowIndex]="rowIndex"
+              [ngClass]="expanded? 'background-color border-bottom-hide':''">
               <!-- Expand Button -->
               <td *ngIf="expandEnabled">
-                <a href="#" (click)="lookupGrid.toggleRow(dict); $event.preventDefault()">
-                  <i class="pi" [ngClass]="{
-                      'pi-chevron-down': expanded,
-                      'pi-chevron-right': !expanded
-                    }"></i>
-                </a>
+                <sympl-icon [name]="!expanded ? 'si-chevron-right' : 'si-chevron-down'" size="md" class="clickable pt-1"
+                  (click)="lookupGrid.toggleRow(dict);"></sympl-icon>
               </td>
 
-              <!-- Data Columns -->
-              <td *ngFor="let col of columns" [style.width.px]="col.width" [ngClass]="'dictionary-lookup-data'">
-                {{ dict[col.field] }}
+              <td [ngClass]="expanded?'expanded-text':'table-text'" class="'dictionary-lookup-data'">
+                {{ dict.Name }}
               </td>
               @if(expanded){
               <td>
-                <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Close"
+                <sympl-secondary-button icon="si-x" size="sm" type="button" class="float-end mr-2" text="Close"
                   (click)="close()"></sympl-secondary-button>
               </td>
-              }
-
-              <!-- Optional Action 
-              @if (isSingle) {
-              <td>
-                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"></sympl-icon-button>
+              }@else {
+              <td Class='dictionary-lookup-data table-text'>
+                {{ dict.docCount }}
               </td>
-              }-->
+              }
             </tr>
           </ng-template>
 
           <!-- Expansion Row -->
           <ng-template pTemplate="rowexpansion" let-rowData>
-            <tr>
-              <td [attr.colspan]="columnDefs.length + (isSingle ? 2 : 1)">
-                <div class="p-3">
+            <tr class="background-color">
+              <td [attr.colspan]="columnDefs.length + (isSingle ? 2 : 1)" id="expanded-padding">
+                <div class="pt-0 height-expand">
                   <ng-container *ngIf="loadingRow[rowData.OID]; else dataLoaded">
                     <p>Loading details...</p>
                   </ng-container>
@@ -169,15 +150,15 @@
                       <!-- inside row-->
                       <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true"
                         [columns]="this.columnDefs" [value]="rowData.expandedData.Items" (onRowSelect)="onRowSelect()"
-                        (onRowUnselect)="onRowUnselect()" [selectionMode]="this.selectionMode" [showHeader]="false">
+                        (onRowUnselect)="onRowUnselect()" [selectionMode]="this.selectionMode" [showHeader]="false"
+                        class="expanded-row">
                         <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
             <tr [pSelectableRow]="dict" [pSelectableRowDblClick]="dict" [pSelectableRowIndex]="rowIndex">
               <td [ngClass]="'dictionary-lookup-data'">
                 {{ dict.ReportName }}
               </td>
-              <td>
-                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"></sympl-icon-button>
-              </td>
+              <sympl-tertiary-button class="details-padd" icon="si-file-search" size="sm" text="Details"
+                (click)="getDocumentDetails(dict.ReportName)"></sympl-tertiary-button>
             </tr>
           </ng-template>
         </p-table>
