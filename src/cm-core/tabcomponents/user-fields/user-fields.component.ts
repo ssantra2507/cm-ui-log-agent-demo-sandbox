@@ -181,6 +181,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   public patchCompleted: boolean;
   private myEffect!: EffectRef;
   private finishInitTriggered = false;
+  private UFloadedReady: boolean = false;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -259,8 +260,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.tabUFLoadedForModule !== null && this.tabUFLoadedForModule !== undefined) {
         this.UfLoaded = true;
       }
-      if (this.tabUFLoadedForModule) {
+      if (this.tabUFLoadedForModule && !this.UFloadedReady) {
         this.finishInit(false);
+        this.UFloadedReady = true;
       } else {
         this.checkAndTriggerFinishInit();
       }
@@ -289,7 +291,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
       }
-      if (this.UfLoaded && this.tabUFLoadedForModule !== null && this.enteredTab && this.UFLoadedForModule) {
+      if (this.UfLoaded && this.tabUFLoadedForModule !== null && this.enteredTab && this.UFLoadedForModule && !this.UFloadedReady) {
         this.finishInit(false);
         this.enteredTab = false;
       }
@@ -301,12 +303,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted)  {
       this.finishInitTriggered = true;
       timer(500).subscribe(() => {
+        if(!this.UFloadedReady){
         this.finishInit(true);
         // Call these methods after finishInit completes when genericUF is true
         if (this.UFLoadedForModule) {
           this.assignVariablesOnChange();
           this.getFields(false);
         }
+      }
       });
     }
   }
@@ -390,7 +394,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
 
     if (this.theModel?.invalidMultiDictControls?.length) return false;
-    await this.rulesService.processOnSaveRules();
+
+    // Only process on save rules if not during initialization
+    if (!this.isLoading) {
+      await this.rulesService.processOnSaveRules();
+    }
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
     this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);

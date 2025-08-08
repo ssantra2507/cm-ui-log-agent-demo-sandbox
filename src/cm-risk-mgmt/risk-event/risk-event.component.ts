@@ -698,34 +698,45 @@ export class RiskEventComponent
   if (!this.renderedUF) {
     this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     this.renderedUF = true;
+
+    // Wait for user fields to complete initialization
+    await new Promise<void>((resolve) => {
+      const subscription = this.child?.loaded.subscribe((loaded) => {
+        if (loaded) {
+          subscription?.unsubscribe();
+          resolve();
+        }
+      });
+      this.subSink.sink = subscription;
+    });
   }
 
-    this.closeEvent = 'Save';
-    this.saveClicked = true;
-    this.rulesService.setValidationDisplayStatus(true);
-    this.rulesService.setclikedsaveformStatus(this.saveClicked);
-    // force a recheck on the Event Number.
-    this.duplicateEventNo = false;
+  this.closeEvent = 'Save';
+  this.saveClicked = true;
+  this.rulesService.setValidationDisplayStatus(true);
+  this.rulesService.setclikedsaveformStatus(this.saveClicked);
+  // force a recheck on the Event Number.
+  this.duplicateEventNo = false;
 
-    // Clear invalid tabs and fields prior to save attempt
-    this.invalidTabAndFields.clear();
+  // Clear invalid tabs and fields prior to save attempt
+  this.invalidTabAndFields.clear();
 
-    // Build the local risk event object.
-    this.buildRiskEvent();
+  // Build the local risk event object.
+  this.buildRiskEvent();
 
-    // Terrible hack needed.
-    // Must recurse through all entries in form to individually update validity
-    // before saving to make sure the form is not valid if any control needs validity updated.
-    updateFormValidity(this.riskEventForm);
+  // Terrible hack needed.
+  // Must recurse through all entries in form to individually update validity
+  // before saving to make sure the form is not valid if any control needs validity updated.
+  updateFormValidity(this.riskEventForm);
 
-    // If User Fields are disabled for any reason, do not validate them as part of a save.
-    let userFieldsValid = true;
-    if (!this.disableUserFieldsForm) {
-      const userFieldRulesPassed = await this.child?.processOnSaveRules();
-      if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
-        userFieldsValid = false;
-      }
+  // If User Fields are disabled for any reason, do not validate them as part of a save.
+  let userFieldsValid = true;
+  if (!this.disableUserFieldsForm) {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
+      userFieldsValid = false;
     }
+  }
 
     /**
      * isLoading becomes true as some endpoints are in progress for first attempt causing not to save the form.
@@ -767,7 +778,7 @@ export class RiskEventComponent
         })
       )
       .subscribe();
-    setTimeout(() => (this.saveClicked = false), 3500);
+  setTimeout(() => (this.saveClicked = false), 3500);
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
