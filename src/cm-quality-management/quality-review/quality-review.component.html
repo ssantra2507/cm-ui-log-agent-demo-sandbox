@@ -6,14 +6,14 @@
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end px-5 ipad-button-section">
-            <sympl-tertiary-button
-            icon="si-file-plus"
-            text="Generate document"
-            class="mirror-sympl-tools-menu"
-            (click)="onDocument()"
-              >
-              </sympl-tertiary-button>
+          <div class="button-section float-end px-5 ipad-button-section d-flex">
+            <cm-app-generate-documents
+            [Inquiry]="isInquiryMode"
+            (isFormValid)="saveForm()"
+            [moduleInfo]="moduleInfo"
+            [GenerateDocument]="isInquiryMode"
+          >
+          </cm-app-generate-documents>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
