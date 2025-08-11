@@ -30,6 +30,7 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
   ],
   imports: [
     CommonModule,
+    GenerateDocumentsComponent,
     QualityManagementRoutingModule,
     FormsModule,
     ReactiveFormsModule,
