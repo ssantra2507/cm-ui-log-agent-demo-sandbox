@@ -85,9 +85,10 @@ export class GenerateDocumentsComponent implements OnDestroy {
           const config = {
             dictionary: DictionaryEnum.ReporTrackGroups,
             lookuptitle: 'Document Groups',
-            fieldLabelText: 'ReporTrack Document Groups',
+            fieldLabelText: 'Generate document groups',
             isSingle: false,
           };
+
           this.showDictLookup(config);
         }),
         catchError((error) => {
