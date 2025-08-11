@@ -1103,6 +1103,8 @@ export class RulesService {
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) => (val[condition?.FieldID] !== '' ? true : false));
           isMet = dictFieldCondition ? true : false;
+          let dictFieldOIDCondition = value?.some((val) => ((val.OID !== 0 && val !== '') ? true : false));
+          isMet = dictFieldOIDCondition ? true : false;
         } else {
           isMet = value ? true : false;
         }
