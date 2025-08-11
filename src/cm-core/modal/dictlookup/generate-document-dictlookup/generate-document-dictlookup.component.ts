@@ -264,7 +264,7 @@ export class GenerateDocumentDictlookupComponent
             this.title = response.Title;
             this.columnDefs = this.columnDefs ?? this.buildColumns(['Description'], [9999]);
             if (!this.isSingle && !this.columnDefs.some((headers) => headers.field === 'docCount')) {
-              this.columnDefs.push({ header: 'Document in this group', field: 'docCount', width: 96 });
+              this.columnDefs.push({ header: 'Documents in this group', field: 'docCount', width: 96 });
             }
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
@@ -645,7 +645,7 @@ export class GenerateDocumentDictlookupComponent
       });
     }
   }
-  getDocumentDetails(documentName): void {
+  getDocumentDetails(documentName, isSingle: boolean): void {
     // This method is used to fetch document details data.
     const documentRequest: GetDocumentRequest = {
       Name: documentName,
@@ -656,20 +656,21 @@ export class GenerateDocumentDictlookupComponent
     this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
       if (document) {
         this.documentDetails = document; // Store the document details
-        this.loadDocDetail(this.documentDetails);
+        this.loadDocDetail(this.documentDetails, isSingle);
       } else {
         this.toastService.ErrorToast('No details found!');
       }
     });
   }
 
-  public loadDocDetail(documentDetails: extReporTrackDocument): void {
+  public loadDocDetail(documentDetails: extReporTrackDocument, doctype: boolean): void {
     documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
       {
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Document details',
         data: documentDetails,
+        reportType: doctype,
       },
       'dictionary-lookup-modal document-details',
       false

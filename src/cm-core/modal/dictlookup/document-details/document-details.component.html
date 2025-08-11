@@ -21,11 +21,11 @@
 
             <!-- Title & Tracer -->
             <div class="d-flex px-2">
-                <div class="col-lg-6 col-md-6 align-items-baseline mb-2 d-flex">
+                <div class="col-lg-8 col-md-8 align-items-baseline mb-2 d-flex">
                     <div class="card-subheading pe-2">Title:</div>
                     <div class="card-subheading-text">{{ data?.Report.FriendlyName }}</div>
                 </div>
-                <div class="col-lg-6 col-md-6 align-items-baseline mb-2 d-flex">
+                <div class="col-lg-4 col-md-4 align-items-baseline mb-2 d-flex">
                     <div class="card-subheading pe-2">Tracer:</div>
                     <div class="card-subheading-text">{{ data?.Report.Tracer }}</div>
                 </div>
@@ -40,12 +40,35 @@
                 </div>
                 <div class="d-flex align-items-baseline col-md-4 col-lg-4 me-3 mb-2">
                     <div class="card-subheading pe-2 text-nowrap">Created by:</div>
-                    <div class="card-subheading-text">{{data?.Report?.CreatedBy?.Name || '&lt;New Document&gt;'}}</div>
-
+                    <div class="card-subheading-text">
+                        @if (data?.Report?.OID > 0) {
+                        @if (data?.Report?.CreatedBy?.Name && data?.Report?.DateCreated) {
+                        {{ data?.Report?.CreatedBy?.Name }} on {{ data?.Report?.DateCreated }}
+                        } @else if (data?.Report?.CreatedBy?.Name) {
+                        {{ data?.Report?.CreatedBy?.Name }}
+                        } @else if (data?.Report?.DateCreated) {
+                        {{ data?.Report?.DateCreated }}
+                        }
+                        } @else {
+                        &lt;New Document&gt;
+                        }
+                    </div>
                 </div>
                 <div class="d-flex align-items-baseline col-md-5 col-lg-5 mb-2">
                     <div class="card-subheading pe-2 text-nowrap">Last Updated by:</div>
-                    <div class="card-subheading-text">{{data?.Report?.LastUpdate || '&lt;New Document&gt;'}}</div>
+                    <div class="card-subheading-text">
+                        @if (data?.Report?.OID > 0) {
+                        @if (data?.Report?.UpdatedBy?.Name && data?.Report?.DateUpdated) {
+                        {{ data?.Report?.UpdatedBy?.Name }} on {{ data?.Report?.DateUpdated }}
+                        } @else if (data?.Report?.UpdatedBy?.Name) {
+                        {{ data?.Report?.UpdatedBy?.Name }}
+                        } @else if (data?.Report?.DateUpdated) {
+                        {{ data?.Report?.DateUpdated }}
+                        }
+                        } @else {
+                        &lt;New Document&gt;
+                        }
+                    </div>
                 </div>
             </div>
         </div>
@@ -225,8 +248,10 @@
         <div class="col-12 p-0 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
             <div class="row pt-2 pb-2">
                 <div class="col m-2 pe-1">
+                    @if (reportType) {
                     <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
                         (click)="close()"></sympl-primary-button>
+                    }
                     <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
                         (click)="close()"></sympl-secondary-button>
                 </div>

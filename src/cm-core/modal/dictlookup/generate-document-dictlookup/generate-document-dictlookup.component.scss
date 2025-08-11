@@ -55,13 +55,17 @@
   /* your styles */
   border-top: 0.063rem solid var(--alloy-comp-color-table-border-default);
 }
+.expanded-row .p-selectable-row:hover {
+  background: transparent !important;
+  color: inherit !important;
+}
 
 .details-padd {
   padding-top: 6px;
   float: inline-end;
 }
 .height-expand {
-  max-height: 196px;
+  max-height: 12.313rem;
   overflow: auto;
 }
 .expanded-text {
