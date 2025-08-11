@@ -66,6 +66,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   public fieldLabelText: string;
 
   public data: extReporTrackDocument;
+  public reportType: boolean;
 
   formattedParameters: FormattedParameter[] = [];
   /** filter name */

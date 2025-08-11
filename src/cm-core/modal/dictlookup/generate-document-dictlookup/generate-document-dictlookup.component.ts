@@ -645,7 +645,7 @@ export class GenerateDocumentDictlookupComponent
       });
     }
   }
-  getDocumentDetails(documentName): void {
+  getDocumentDetails(documentName, isSingle: boolean): void {
     // This method is used to fetch document details data.
     const documentRequest: GetDocumentRequest = {
       Name: documentName,
@@ -656,20 +656,21 @@ export class GenerateDocumentDictlookupComponent
     this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
       if (document) {
         this.documentDetails = document; // Store the document details
-        this.loadDocDetail(this.documentDetails);
+        this.loadDocDetail(this.documentDetails, isSingle);
       } else {
         this.toastService.ErrorToast('No details found!');
       }
     });
   }
 
-  public loadDocDetail(documentDetails: extReporTrackDocument): void {
+  public loadDocDetail(documentDetails: extReporTrackDocument, doctype: boolean): void {
     documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
       {
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Document details',
         data: documentDetails,
+        reportType: doctype,
       },
       'dictionary-lookup-modal document-details',
       false

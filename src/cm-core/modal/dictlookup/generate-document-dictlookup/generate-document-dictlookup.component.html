@@ -57,8 +57,7 @@
         [ngClass]="!(paging.TotalBatches <= 1 || paging.TotalBatches === null)">
         @if(isSingle){
         <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
-          [value]="rowData" (onRowSelect)="onRowSelect()" (onRowUnselect)="onRowUnselect()"
-          [selectionMode]="this.selectionMode">
+          [value]="rowData">
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
@@ -82,7 +81,7 @@
               </td>
               <td>
                 <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"
-                  (click)="getDocumentDetails(dict.Name)"></sympl-icon-button>
+                  (click)="getDocumentDetails(dict.Name,true)"></sympl-icon-button>
               </td>
             </tr>
           </ng-template>
@@ -149,8 +148,7 @@
                     <ng-container *ngIf="rowData.expandedData?.Items?.length > 0; else noData">
                       <!-- inside row-->
                       <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true"
-                        [columns]="this.columnDefs" [value]="rowData.expandedData.Items" (onRowSelect)="onRowSelect()"
-                        (onRowUnselect)="onRowUnselect()" [selectionMode]="this.selectionMode" [showHeader]="false"
+                        [columns]="this.columnDefs" [value]="rowData.expandedData.Items" [showHeader]="false"
                         class="expanded-row">
                         <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
             <tr [pSelectableRow]="dict" [pSelectableRowDblClick]="dict" [pSelectableRowIndex]="rowIndex">
@@ -158,7 +156,7 @@
                 {{ dict.ReportName }}
               </td>
               <sympl-tertiary-button class="details-padd" icon="si-file-search" size="sm" text="Details"
-                (click)="getDocumentDetails(dict.ReportName)"></sympl-tertiary-button>
+                (click)="getDocumentDetails(dict.ReportName,false)"></sympl-tertiary-button>
             </tr>
           </ng-template>
         </p-table>
