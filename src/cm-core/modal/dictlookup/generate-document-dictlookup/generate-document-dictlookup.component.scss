@@ -1,5 +1,7 @@
 // Import Color Variables
 @import '../../../../../src/cm-app/variables.scss';
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
 .btn-add-term {
   border-radius: 20px;
   height: 28px;
@@ -33,4 +35,38 @@
 }
 .mt-20-per {
   margin: 26%;
+}
+
+.background-color {
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+}
+
+#expanded-padding {
+  padding-top: 0px !important;
+  padding-bottom: 1rem !important;
+  padding: 1.75rem;
+}
+
+.border-bottom-hide {
+  border-bottom: hidden !important;
+}
+
+.expanded-row tr:first-child {
+  /* your styles */
+  border-top: 0.063rem solid var(--alloy-comp-color-table-border-default);
+}
+
+.details-padd {
+  padding-top: 6px;
+  float: inline-end;
+}
+.height-expand {
+  max-height: 196px;
+  overflow: auto;
+}
+.expanded-text {
+  @include typography-content(headingxs, --alloy-alias-color-text-strong);
+}
+.table-text {
+  @include typography-content(bodymd, --alloy-alias-color-text-strong);
 }

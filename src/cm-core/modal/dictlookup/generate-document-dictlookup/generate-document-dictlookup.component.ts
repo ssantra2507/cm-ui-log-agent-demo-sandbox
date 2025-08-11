@@ -47,7 +47,7 @@ export enum ReportType {
   WordDocument = 2,
   WordEnvelope = 3,
   WordLabels = 4,
-  WordListing = 5
+  WordListing = 5,
 }
 /**
  * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
@@ -64,7 +64,8 @@ export enum ReportType {
 })
 export class GenerateDocumentDictlookupComponent
   extends CleanUpComponent
-  implements OnInit, AfterContentInit, AfterViewInit {
+  implements OnInit, AfterContentInit, AfterViewInit
+{
   /** seedValue */
   public seedValue: string;
   /** dictionary */
@@ -516,7 +517,6 @@ export class GenerateDocumentDictlookupComponent
     this.dictLookupRef.hide();
   }
 
-
   /**
    * Get scrollable grid height
    * @returns string scrollable div height
@@ -625,7 +625,6 @@ export class GenerateDocumentDictlookupComponent
   onRowExpand(event) {
     const row = event.data;
     const oid = row.OID;
-
     if (!row.expandedData) {
       this.loadingRow[oid] = true;
 
@@ -667,7 +666,6 @@ export class GenerateDocumentDictlookupComponent
   public loadDocDetail(documentDetails: extReporTrackDocument): void {
     documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
-
       {
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Document details',
@@ -701,7 +699,6 @@ export class GenerateDocumentDictlookupComponent
         return 'Unknown';
     }
   }
-
 }
 export interface extDictTerm extends DictTerm {
   docCount?: number;
@@ -709,5 +706,3 @@ export interface extDictTerm extends DictTerm {
 export interface extReporTrackDocument extends ReporTrackDocument {
   ReportType?: string;
 }
-
-
