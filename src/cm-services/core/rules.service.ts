@@ -1097,14 +1097,17 @@ export class RulesService {
 
     //Check for default value of control
     value = this.setNullForDefaultValue(value, condition.FieldID);
-
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
-          let dictFieldCondition = value?.some((val) => (val[condition?.FieldID] !== '' ? true : false));
+          let dictFieldCondition = value?.some((val) => {
+            if(val[condition?.FieldID] || (val?.OID !== 0 && val !== '')){
+              return  true;
+            } else {
+              return  false;
+            }
+          });
           isMet = dictFieldCondition ? true : false;
-          let dictFieldOIDCondition = value?.some((val) => ((val.OID !== 0 && val !== '') ? true : false));
-          isMet = dictFieldOIDCondition ? true : false;
         } else {
           isMet = value ? true : false;
         }
