@@ -15,7 +15,7 @@ import {
 import { BehaviorSubject, Observable } from 'rxjs';
 import { ReminderNote, UserSettings } from 'src/cm-model/public-api';
 import { xmlParse, xsltProcess } from 'xslt-processor';
-import { AuthenticationService, MenuService } from 'src/cm-services/public-api';
+import { AuthenticationService } from '../core/authentication.service';
 import { CommonPropertiesService } from '../core/common-properties.service';
 
 /** Injectable declarator for the home service */
@@ -29,8 +29,9 @@ export class HomeService {
   private workListLabel = '';
   /** private worklist button shown accessible via getters and setters */
   private showWorklistButton = false;
+  /** object containing message panel updates on home page */
+  private homePageUpdates: HomePageUpdate = null;
   public holdLatestRSSFeeds = new BehaviorSubject('<div class="happytext">Loading...</div>');
-  public holdLatestHomePage = new BehaviorSubject(null);
 
   /** Constructor for current instance
    */
@@ -40,8 +41,7 @@ export class HomeService {
     private http: HttpClient,
     private authenticationService: AuthenticationService,
     private sanitizer: DomSanitizer,
-    private commonProperties: CommonPropertiesService,
-    private menuService: MenuService
+    private commonProperties: CommonPropertiesService
   ) {}
 
   /** Get System Info
@@ -122,7 +122,7 @@ export class HomeService {
 
     const PrimaryFacility = midasUser.PrimaryFacility;
     const allPreferences = { ...midasUser.Preferences, PrimaryFacility };
-    this.setHomePageDetails(midasUser.Preferences.DefaultReviewer);
+    this.updateWorkListLabel();
 
     this.commonProperties.setMidasUser(midasUser);
 
@@ -209,30 +209,28 @@ export class HomeService {
     return this.showWorklistButton;
   }
 
-  /** Method to update service variables for Home and Menu services for syncing details across
-   *  Home Page, Header, and Side Bar components.
-   * @param DefaultReviewer is the user's default reviewer property
+  /** Method to update Work List Label on home page
+   * This method calls the 'getHomePageUpdate' service call to get all updates for home page
    */
-  setHomePageDetails(DefaultReviewer: DictTerm) {
-    this.getHomePageUpdate(DefaultReviewer?.OID).subscribe((response) => {
-      // Update HomePage Observable
-      this.holdLatestHomePage.next(response);
-      // Update Menu Service Notification Indicator
-      this.menuService.setNotificationIndicator(response);
-      // Update Worklist Message Label and Button
-      this.workListLabel = '';
-      this.showWorklistButton = false;
-      if (response.HasWorklistEntries?.HasDefaultReviewer) {
-        if (response.HasWorklistEntries?.HasEntries) {
+  updateWorkListLabel() {
+    this.workListLabel = '';
+    this.showWorklistButton = false;
+    const midasUser = this.authenticationService.getUser();
+    if (midasUser?.Preferences?.DefaultReviewer?.OID !== 0) {
+      // calls service to get reviewer's worklist entry details
+      this.workListLabel = 'Checking worklist entries...';
+      this.getHomePageUpdates(midasUser.Preferences.DefaultReviewer.OID).subscribe((response) => {
+        this.homePageUpdates = response;
+        if (this.homePageUpdates?.HasWorklistEntries?.HasEntries) {
           this.workListLabel = 'You have worklist entries.';
           this.showWorklistButton = true;
         } else {
           this.workListLabel = 'You do not have worklist entries.';
         }
-      } else {
-        this.workListLabel = 'No default reviewer assigned.';
-      }
-    });
+      });
+    } else {
+      this.workListLabel = 'No default reviewer assigned.';
+    }
   }
 
   /** Method to get homepage update
@@ -240,10 +238,7 @@ export class HomeService {
    * @param product - MidasPlusProduct - The Product to get updates for. Defaults to 'CareMgmt'
    * @return observable with homepage data
    */
-  public getHomePageUpdate(
-    reviewerOID: number = 0,
-    product: MidasPlusProduct = 'CareMgmt'
-  ): Observable<HomePageUpdate> {
+  private getHomePageUpdates(reviewerOID: number, product: MidasPlusProduct = 'CareMgmt'): Observable<HomePageUpdate> {
     return this.apiHomeService.getHomePage(reviewerOID, product);
   }
 
@@ -321,9 +316,5 @@ export class HomeService {
 
   updateLatestRSSFeeds(RSSFeeds) {
     this.holdLatestRSSFeeds.next(RSSFeeds);
-  }
-
-  updateLatestHomePage(HomePage) {
-    this.holdLatestHomePage.next(HomePage);
   }
 }

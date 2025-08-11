@@ -121,7 +121,7 @@ describe('HeaderComponent', () => {
     // localStorage.setItem('ShowReminderNotes', oldReminders);
   });
 
-  xit('Side Bar Enabled', () => {
+  it('Side Bar Enabled', () => {
     const oldFavorites = localStorage.getItem('ShowFavorites');
     const oldReminders = localStorage.getItem('ShowReminderNotes');
     localStorage.setItem('ShowFavorites', 'Y');
@@ -137,7 +137,7 @@ describe('HeaderComponent', () => {
     localStorage.setItem('ShowReminderNotes', oldReminders);
   });
 
-  xit('should create', () => {
+  it('should create', () => {
     expect(component).toBeTruthy();
   });
 });

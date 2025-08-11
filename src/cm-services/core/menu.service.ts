@@ -11,7 +11,7 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { FunctionListItem, HomePageUpdate, MidasFunctions } from 'projects/cm-midas-api';
+import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -29,17 +29,14 @@ type UICMFunction = FunctionListItem & CMFunction;
 export class MenuService {
   /** Care Management Functions class */
   private cmFunctions: CareManagementFunctions;
+  /** Stored Header Menu Bar Items List */
+  private storedHeaderMenuItems: MenuItem[];
   /** JSON Array for loading the Mega Menu and rendering through user security */
   private megaMenuArray: CMFunction[] = [];
   /** JSON Array for loading the Mega Menu (System Management) and rendering through user security */
   private megaMenuSMArray: CMFunction[] = [];
 
   private bsModalRef: BsModalRef;
-
-  /** Notifications Indicator */
-  public notificationIndicatorOn: boolean = false;
-  /** Active Header Icon - Defaults to Favorites if sidebar is active */
-  public activeIcon: string = this.authenticationService.getSideBarState() ? 'Favorites' : '';
 
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
@@ -309,6 +306,7 @@ export class MenuService {
   private clearMenuItems(): void {
     this.megaMenuArray = null;
     this.megaMenuSMArray = null;
+    this.storedHeaderMenuItems = null;
   }
 
   /** opens the patient lookup modal
@@ -434,20 +432,5 @@ export class MenuService {
       this.encounterService
     );
     nv.navigate(cmFunction?.FunctionCode, 0, 0, 0, '', null, null, null, 0);
-  }
-
-  /** setNotificationIndicator sets notification indicator for highlighting notification icon in header
-   * @param HomePageUpdate object
-   */
-  public setNotificationIndicator(homePageUpdate: HomePageUpdate): void {
-    this.notificationIndicatorOn =
-      homePageUpdate?.HasWorklistEntries?.HasEntries || homePageUpdate?.MessageBoardMessages?.Messages?.length > 0
-        ? true
-        : false;
-  }
-
-  /** getNotificationIndicator gets notification indicator for highlighting notification icon in header */
-  public getNotificationIndicator(): boolean {
-    return this.notificationIndicatorOn;
   }
 }

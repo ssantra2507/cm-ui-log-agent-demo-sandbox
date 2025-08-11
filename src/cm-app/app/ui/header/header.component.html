@@ -26,12 +26,8 @@
     <p-menubar
       [model]="menuItemsRight"
       [ngClass]="
-        !sidebarCommentOn && authenticationService?.getSideBarState() && this.menuService.activeIcon === 'Favorites'
-          ? 'mirror-sympl-utility-menu side-bar-active-icon-star'
-          : !sidebarCommentOn &&
-            authenticationService?.getSideBarState() &&
-            this.menuService.activeIcon === 'Notifications'
-          ? 'mirror-sympl-utility-menu side-bar-active-icon-bell'
+        !sidebarCommentOn && authenticationService?.getSideBarState()
+          ? 'mirror-sympl-utility-menu side-bar-star-green'
           : 'mirror-sympl-utility-menu'
       "
       [styleClass]="subRightAlignCss"
@@ -39,14 +35,6 @@
     </p-menubar>
   </div>
   <div class="right-containter pr-2" *ngIf="this.authenticationService.isAppModeCM()">
-    <!-- mirrors symplr utility menu notifcation count indicator -->
-    <!-- styling uses distance BACK from <sympl-account-menu> element since this distance is static based on where product wants notification (bell) icon to display -->
-    <div
-      *ngIf="this.menuService.getNotificationIndicator() && this.authenticationService.getEnvironmentLevel() > 0"
-      class="sympl-utility-bar__indicator"
-    >
-      <div class="sympl-utility-bar__indicator__inner"></div>
-    </div>
     <sympl-account-menu
       [name]="this.authenticationService.getUser()?.Name"
       autofocus="true"
