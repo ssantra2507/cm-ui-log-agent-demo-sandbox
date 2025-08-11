@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   EventEmitter,
@@ -21,9 +20,13 @@ import { DesktopIconService, HostOS } from 'src/cm-integration/service/desktop-i
 import { MidasUser } from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { LocalStorageService } from 'src/cm-services/core/local-storage.service';
-import { MenuService } from 'src/cm-services/core/menu.service';
-import { RdeService } from 'src/cm-services/core/rde.service';
-import { AuthenticationService, OpenitemsService, HomeService, LogoutReason } from 'src/cm-services/public-api';
+import {
+  AuthenticationService,
+  OpenitemsService,
+  HomeService,
+  MenuService,
+  LogoutReason,
+} from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { ToastrService } from 'ngx-toastr';
@@ -37,6 +40,7 @@ import {
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
@@ -46,7 +50,6 @@ import { SettingsComponent } from '../../settings/settings.component';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 
 /** header component class.  This component manages the top toolbar for the application */
@@ -89,6 +92,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public homePageMaintenanceAccess: boolean = false;
 
   public sidebarCommentOn: boolean = false;
+
   /** constructor for the header component
    */
   constructor(
@@ -119,13 +123,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.midasUser = this.authenticationService.getUser();
     this.indexDbService?.deleteAllDataBase();
 
-    // Get Menu Structure and Filter based on permissions
-    this.menuService.securityFilterMenus();
-    // Set Menus (standard)
+    // Get Menu Structure
     this.setMenuItems();
-    // Set Mega Menus
-    this.megaMenuItems = this.menuService.getMegaMenuItems();
-    this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
 
     // Check if Account Menu (if applicable) should grant access to Change Password modal
     this.authenticationService.getAuthType().subscribe((authType) => {
@@ -189,17 +188,23 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
-
     this.subSink.unsubscribe();
   }
 
-  /** sidebar toggler change event, fires when the sidebar is expanded or collapsed */
-  public sidebarTogglerChange(): void {
-    this.sidebarTogglerClicked.emit(true);
-    this.formDefinitionservice.triggerClassToggleFav();
-    if (Utilities.isIPadScreen()) {
-      this.tooltip?.hide();
+  /** sidebar toggler change event, fires when the sidebar is expanded or collapsed
+   * @param clickedIcon is the name of the icon clicked in header
+   */
+  public sidebarTogglerChange(clickedIcon: string): void {
+    // Do not toggle sidebar if user clicks between Favorites and Notifications display
+    if (this.menuService.activeIcon === '' || this.menuService.activeIcon === clickedIcon) {
+      this.sidebarTogglerClicked.emit(true);
+      this.formDefinitionservice.triggerClassToggleFav();
+      if (Utilities.isIPadScreen()) {
+        this.tooltip?.hide();
+      }
     }
+    // Update active icon
+    this.menuService.activeIcon = this.menuService.activeIcon === clickedIcon ? '' : clickedIcon;
   }
 
   /** opens the change password dialog
@@ -264,6 +269,12 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
 
+    // Mega Menus (standard)
+    //  Get Menu Structure and Filter based on permissions
+    this.menuService.securityFilterMenus();
+    this.megaMenuItems = this.menuService.getMegaMenuItems();
+    this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
+
     // Right HEADER Menu - Care Management
     this.menuItemsRight = [
       {
@@ -272,7 +283,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         icon: PrimeIcons.STAR,
         tooltip: 'Toggle Side Bar',
         command: () => {
-          this.sidebarTogglerChange();
+          this.sidebarTogglerChange('Favorites');
         },
       },
       {
@@ -282,6 +293,15 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.isWindows && !Utilities.isIPadScreen() && !this.authenticationService.Config.DisableDesktopIntegration,
         command: () => {
           this.openDesktopCM();
+        },
+      },
+      {
+        visible: this.sideBarEnabled() && this.authenticationService.getEnvironmentLevel() > 0,
+        label: '',
+        icon: PrimeIcons.BELL,
+        tooltip: 'Notifications',
+        command: () => {
+          this.sidebarTogglerChange('Notifications');
         },
       },
       {
