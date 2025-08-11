@@ -13,7 +13,13 @@
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="d-flex gap-0 pt-2">
         <sympl-tertiary-button icon="si-trash-2" text="Delete" size="sm"></sympl-tertiary-button>
-        <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments'" class="mirror-sympl-tools-menu">
+        <sympl-tertiary-button
+          icon="si-paperclip"
+          [text]="'Attachments(' + CountFiles() + ')'"
+          (click)="AttachFiles()"
+          size="sm"
+          class="mirror-sympl-tools-menu"
+        >
         </sympl-tertiary-button>
         <sympl-tertiary-button
           icon="si-folder-open"

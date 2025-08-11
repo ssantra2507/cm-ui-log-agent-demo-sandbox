@@ -25,6 +25,8 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -45,13 +47,16 @@ export class DocumentListComponent {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
+  /** attachModalRef is the BSModalRef for the Attachments dialog */
+  attachModalRef: BsModalRef;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
     private fb: FormBuilder,
     private el: ElementRef,
-    private renderer: Renderer2
+    private renderer: Renderer2,
+    private modalService: BsModalService
   ) {
     this.tableData = [
       {
@@ -162,5 +167,40 @@ export class DocumentListComponent {
       true,
       false
     );
+  }
+
+  /** attachFiles */
+  public AttachFiles() {
+    if (this.currentIndex >= 0 && this.theForm) {
+      const formArray = this.theForm as unknown as FormArray;
+      const currentRowForm = formArray?.at(this.currentIndex) as FormGroup;
+      if (currentRowForm) {
+        const f = new Filefunctions();
+        f.AttachFile(
+          currentRowForm,
+          this.attachModalRef,
+          false,
+          'Document List',
+          this.modalService,
+          [],
+          false,
+          false,
+          this.currentIndex
+        );
+      }
+    }
+  }
+
+  /** countFiles */
+  public CountFiles(): number {
+    if (this.currentIndex >= 0 && this.theForm) {
+      const formArray = this.theForm as unknown as FormArray;
+      const currentRowForm = formArray.at(this.currentIndex) as FormGroup;
+      if (currentRowForm) {
+        const f = new Filefunctions();
+        return f.CountFiles(currentRowForm, this.currentIndex);
+      }
+    }
+    return 0;
   }
 }
