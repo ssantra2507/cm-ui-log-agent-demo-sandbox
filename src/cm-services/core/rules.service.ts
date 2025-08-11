@@ -778,6 +778,7 @@ export class RulesService {
     let isMet = false;
     let isFound = false;
     value = this.getFieldValue(condition, index);
+    value = this.setNullForDefaultValue(value, condition.FieldID);
     if (value !== undefined) {
       if (condition && condition.Values && condition.Values[0]) {
         let checkValue = this.processValue(condition.Values[0]);
@@ -878,7 +879,7 @@ export class RulesService {
             case BaseFieldTypes.YesNoUnknownBlank: {
               //This is a grid-based value, have 'label' and 'value' fields
               if (value?.value !== null && value?.value !== undefined) {
-                value = value.value;
+                value = value?.value;
               }
               //replacing nulls and undefined with empty strings
               if (!value) {
@@ -1133,6 +1134,22 @@ export class RulesService {
         return null;
       }
     }
+    switch (this.context.userFields.get(fieldId)?.Type) {
+      case BaseFieldTypes.YesNo:
+      case BaseFieldTypes.YesNoBlank:
+      case BaseFieldTypes.YesNoUnknown:
+      case BaseFieldTypes.YesNoNABlank:
+      case BaseFieldTypes.YesNoUnknownBlank: {
+        if (fieldValue !== null && fieldValue !== undefined) {
+          return fieldValue;
+        }
+        //replacing nulls and undefined with empty strings
+        if (fieldValue === null || fieldValue === undefined) {
+          return '';
+        }
+      }
+    }
+
     return fieldValue;
   }
 
@@ -2216,7 +2233,17 @@ export class RulesService {
               fieldForm?.value === true || fieldForm?.value === 'true' || fieldForm?.value === 'True' ? true : false
             );
           } else {
-            fieldForm?.setValue(fieldForm?.value ?? null);
+            if (
+              !(
+                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNo ||
+                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoNABlank ||
+                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoBlank ||
+                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoUnknown ||
+                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoUnknownBlank
+              )
+            ) {
+              fieldForm?.setValue(fieldForm?.value ?? null);
+            }
           }
         }
       }
@@ -2230,7 +2257,7 @@ export class RulesService {
         });
       } else {
         action?.ApplicationVariableOIDs?.forEach((fieldID) => {
-          if (this.context.formRawData.AppVars.findIndex((value) => value.OID === +fieldID) !== -1) {
+          if (this.context.formRawData.AppVars.findIndex((value) => value.OID === +fieldID) > -1) {
             this.setCompleted(false);
           }
         });
