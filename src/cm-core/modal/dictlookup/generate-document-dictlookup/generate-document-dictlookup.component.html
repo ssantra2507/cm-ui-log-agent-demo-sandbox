@@ -70,7 +70,7 @@
                   }" i></i>
               </th>
               <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action">
-                Action
+                Actions
               </th>
             </tr>
           </ng-template>
@@ -80,7 +80,7 @@
                 {{ dict[col.field] }}
               </td>
               <td>
-                <sympl-icon-button icon="si-file-search" size="sm" text="Detail" type="button"
+                <sympl-icon-button icon="si-file-search" size="sm" text="Details" type="button"
                   (click)="getDocumentDetails(dict.Name,true)"></sympl-icon-button>
               </td>
             </tr>

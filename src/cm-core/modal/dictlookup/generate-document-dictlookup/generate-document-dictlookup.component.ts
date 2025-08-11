@@ -264,7 +264,7 @@ export class GenerateDocumentDictlookupComponent
             this.title = response.Title;
             this.columnDefs = this.columnDefs ?? this.buildColumns(['Description'], [9999]);
             if (!this.isSingle && !this.columnDefs.some((headers) => headers.field === 'docCount')) {
-              this.columnDefs.push({ header: 'Document in this group', field: 'docCount', width: 96 });
+              this.columnDefs.push({ header: 'Documents in this group', field: 'docCount', width: 96 });
             }
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
