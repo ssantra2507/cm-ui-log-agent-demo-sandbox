@@ -22,7 +22,7 @@
             ></sympl-icon-button>
           </div>
 
-          <div *ngFor="let BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages">
+          <div *ngFor="let BoardMessage of boardMessages?.Messages">
             <div class="card-text">
               <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
               <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>

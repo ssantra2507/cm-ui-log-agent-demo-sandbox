@@ -105,7 +105,7 @@ export class CommonPropertiesService {
     return this.sessionStorage.getItemAsValue<MidasUser>('MidasUser');
   }
 
-  /** setMidasUser - sets the value in sessionStorage */
+  /** getMidasUser - sets the value in sessionStorage */
   public setMidasUser(midasUser: MidasUser): void {
     this.sessionStorage.setItem<MidasUser>('MidasUser', midasUser);
   }

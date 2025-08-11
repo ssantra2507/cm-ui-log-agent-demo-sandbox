@@ -8,7 +8,6 @@ export * from './app/home.service';
 export * from './core/authentication.service';
 export * from './core/core.service';
 export * from './core/dictionary.service';
-export * from './core/menu.service';
 export * from './core/patient.service';
 export * from './core/report.service';
 export * from './core/locking.service';
