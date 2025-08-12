@@ -38,7 +38,7 @@
         </div>
       </div>
     </div>
-    <div #gridWrapper class="d-flex flex-column min-h-230-px">
+    <div #gridWrapper class="d-flex flex-column min-h-230-px" [ngClass]="isSingle? '':'group-Modal'">
       <div class="row pb-1 ms-1">
         <div class="col-6 col-form-label-span align-self-center ps-0" *ngIf="this.selectionMode === 'multiple'"
           [hidden]="!rowData || !(rowData.length > 0)">
@@ -213,8 +213,13 @@
     <div class="col-12 p-0 mt-3 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
       <div class="row pt-2 pb-2">
         <div class="col m-2 me-1">
+          @if (isSingle) {
           <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
             (click)="addToDictionaryModal()"></sympl-primary-button>
+          }@else{
+          <sympl-primary-button size="sm" type="button" class="float-end" text="Generate documents"
+            (click)="addToDictionaryModal()"></sympl-primary-button>
+          }
           <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
             (click)="save()"></sympl-secondary-button>
         </div>

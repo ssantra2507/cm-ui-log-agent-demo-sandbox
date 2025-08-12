@@ -86,15 +86,15 @@ export class GenerateDocumentsComponent implements OnDestroy {
           const config = {
             dictionary: DictionaryEnum.ReporTrackGroups,
             lookuptitle: 'Document Groups',
-            fieldLabelText: 'Generate document groups',
+            fieldLabelText: 'Generate document group',
             isSingle: false,
           };
 
-          this.showDictLookup(config);
+          this.showDictLookup(config, 4);
         }),
         catchError((error) => {
           console.error('Error in document group flow:', error);
-          this.toastService.ErrorToast('Failed to load document groups.');
+          this.toastService.ErrorToast('Failed to load document group.');
           return EMPTY;
         })
       )
@@ -133,7 +133,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
               fieldLabelText: 'Generate single document',
               isSingle: true,
             };
-            this.showDictLookup(config);
+            this.showDictLookup(config, 5);
           } else {
             this.toastService.ErrorToast(
               'No documents linked',
@@ -150,13 +150,13 @@ export class GenerateDocumentsComponent implements OnDestroy {
       .subscribe();
   }
 
-  protected addPayerAndContext(): DictLookupParameters {
+  protected addPayerAndContext(pagesize?: number): DictLookupParameters {
     const { EncounterOID, UserOID, functionCode, EpisodeOID } = this.moduleInfo;
 
     const addlParams: DictLookupParameters = {
       LookupPayerOID: 0,
       SearchColumn: '',
-      PageSize: 5,
+      PageSize: pagesize,
     };
 
     if (EncounterOID) {
@@ -178,7 +178,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
     return addlParams;
   }
 
-  public showDictLookup(dictionaryConfig): void {
+  public showDictLookup(dictionaryConfig, pagesize: number): void {
     this.subSink.sink = this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
       if (isAvailable) {
         const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
@@ -192,7 +192,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
             searchSelectors: ['Description'],
             functionCode: this.moduleInfo.functionCode as MidasFunctions,
             showDeactivate: false,
-            addlParams: this.addPayerAndContext(),
+            addlParams: this.addPayerAndContext(pagesize),
             isSingle: dictionaryConfig.isSingle,
             isInquiry: this.Inquiry,
           },
