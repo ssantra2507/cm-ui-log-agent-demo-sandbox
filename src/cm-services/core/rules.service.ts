@@ -1110,7 +1110,6 @@ export class RulesService {
               return false;
             }
         }
-            // typeof val === 'object' ? (val.OID !== 0 ? true : false) : val[condition?.FieldID] !== '' ? true : false
           );
           isMet = dictFieldCondition ? true : false;
         } else {
