@@ -114,7 +114,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
           }
 
           let requestObject: CareManagementDocsLUSetRequest;
-          if (this.moduleInfo.FocusName && this.moduleInfo.FocusOID) {
+          if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {
             requestObject = {
               FocusName: this.moduleInfo.FocusName,
               FocusOID: this.moduleInfo.FocusOID,
