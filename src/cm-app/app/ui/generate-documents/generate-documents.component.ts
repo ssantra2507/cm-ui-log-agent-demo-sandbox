@@ -123,7 +123,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
 
           requestObject.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
 
-          return this.documentReport.getCareManagementDocsLUSet(requestObject) as import('rxjs').Observable<unknown>;
+          return this.documentReport.getCareManagementDocsLUSet(requestObject) as Observable<unknown>;
         }),
         tap((status) => {
           if (status) {
