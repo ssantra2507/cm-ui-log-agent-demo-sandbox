@@ -548,6 +548,7 @@ export class FocusEntryComponent
       DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
       SentBy: [data?.SentBy || this.emptyDictEntry],
       SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
