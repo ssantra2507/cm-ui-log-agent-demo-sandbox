@@ -461,7 +461,7 @@ describe('SidebarComponent', () => {
       const accessProperties = getComputedStyle(el);
       const color = rgbCodeToHex(accessProperties?.color);
       expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize]).toEqual([
-        '#007793',
+        '#007b97',
         'Lato',
         '400',
         '14px',
