@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   EventEmitter,
@@ -46,7 +45,6 @@ import { SettingsComponent } from '../../settings/settings.component';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 
 /** header component class.  This component manages the top toolbar for the application */
@@ -119,13 +117,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.midasUser = this.authenticationService.getUser();
     this.indexDbService?.deleteAllDataBase();
 
-    // Get Menu Structure and Filter based on permissions
-    this.menuService.securityFilterMenus();
-    // Set Menus (standard)
+    // Get Menu Structure
     this.setMenuItems();
-    // Set Mega Menus
-    this.megaMenuItems = this.menuService.getMegaMenuItems();
-    this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
 
     // Check if Account Menu (if applicable) should grant access to Change Password modal
     this.authenticationService.getAuthType().subscribe((authType) => {
@@ -189,17 +182,23 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
-
     this.subSink.unsubscribe();
   }
 
-  /** sidebar toggler change event, fires when the sidebar is expanded or collapsed */
-  public sidebarTogglerChange(): void {
-    this.sidebarTogglerClicked.emit(true);
-    this.formDefinitionservice.triggerClassToggleFav();
-    if (Utilities.isIPadScreen()) {
-      this.tooltip?.hide();
+  /** sidebar toggler change event, fires when the sidebar is expanded or collapsed
+   * @param clickedIcon is the name of the icon clicked in header
+   */
+  public sidebarTogglerChange(clickedIcon: string): void {
+    // Do not toggle sidebar if user clicks between Favorites and Notifications display
+    if (this.homeService.activeIcon === '' || this.homeService.activeIcon === clickedIcon) {
+      this.sidebarTogglerClicked.emit(true);
+      this.formDefinitionservice.triggerClassToggleFav();
+      if (Utilities.isIPadScreen()) {
+        this.tooltip?.hide();
+      }
     }
+    // Update active icon
+    this.homeService.activeIcon = this.homeService.activeIcon === clickedIcon ? '' : clickedIcon;
   }
 
   /** opens the change password dialog
@@ -264,6 +263,12 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
 
+    // Mega Menus (standard)
+    //  Get Menu Structure and Filter based on permissions
+    this.menuService.securityFilterMenus();
+    this.megaMenuItems = this.menuService.getMegaMenuItems();
+    this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
+
     // Right HEADER Menu - Care Management
     this.menuItemsRight = [
       {
@@ -272,7 +277,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         icon: PrimeIcons.STAR,
         tooltip: 'Toggle Side Bar',
         command: () => {
-          this.sidebarTogglerChange();
+          this.sidebarTogglerChange('Favorites');
         },
       },
       {
@@ -282,6 +287,15 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.isWindows && !Utilities.isIPadScreen() && !this.authenticationService.Config.DisableDesktopIntegration,
         command: () => {
           this.openDesktopCM();
+        },
+      },
+      {
+        visible: this.sideBarEnabled() && this.authenticationService.getEnvironmentLevel() > 0,
+        label: '',
+        icon: PrimeIcons.BELL,
+        tooltip: 'Notifications',
+        command: () => {
+          this.sidebarTogglerChange('Notifications');
         },
       },
       {

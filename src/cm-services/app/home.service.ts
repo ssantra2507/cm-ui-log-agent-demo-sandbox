@@ -32,6 +32,11 @@ export class HomeService {
   /** object containing message panel updates on home page */
   private homePageUpdates: HomePageUpdate = null;
   public holdLatestRSSFeeds = new BehaviorSubject('<div class="happytext">Loading...</div>');
+  public holdLatestHomePage = new BehaviorSubject(null);
+  /** Notifications Indicator */
+  public notificationIndicatorOn: boolean = false;
+  /** Active Header Icon - Defaults to Favorites if sidebar is active */
+  public activeIcon: string = this.authenticationService.getSideBarState() ? 'Favorites' : '';
 
   /** Constructor for current instance
    */
@@ -122,7 +127,7 @@ export class HomeService {
 
     const PrimaryFacility = midasUser.PrimaryFacility;
     const allPreferences = { ...midasUser.Preferences, PrimaryFacility };
-    this.updateWorkListLabel();
+    this.setHomePageDetails(midasUser.Preferences.DefaultReviewer);
 
     this.commonProperties.setMidasUser(midasUser);
 
@@ -209,28 +214,30 @@ export class HomeService {
     return this.showWorklistButton;
   }
 
-  /** Method to update Work List Label on home page
-   * This method calls the 'getHomePageUpdate' service call to get all updates for home page
+  /** Method to update service variables for Home and Menu services for syncing details across
+   *  Home Page, Header, and Side Bar components.
+   * @param DefaultReviewer is the user's default reviewer property
    */
-  updateWorkListLabel() {
-    this.workListLabel = '';
-    this.showWorklistButton = false;
-    const midasUser = this.authenticationService.getUser();
-    if (midasUser?.Preferences?.DefaultReviewer?.OID !== 0) {
-      // calls service to get reviewer's worklist entry details
-      this.workListLabel = 'Checking worklist entries...';
-      this.getHomePageUpdates(midasUser.Preferences.DefaultReviewer.OID).subscribe((response) => {
-        this.homePageUpdates = response;
-        if (this.homePageUpdates?.HasWorklistEntries?.HasEntries) {
+  setHomePageDetails(DefaultReviewer: DictTerm) {
+    this.getHomePageUpdate(DefaultReviewer?.OID).subscribe((response) => {
+      // Update HomePage Observable
+      this.holdLatestHomePage.next(response);
+      // Update Menu Service Notification Indicator
+      this.setNotificationIndicator(response);
+      // Update Worklist Message Label and Button
+      this.workListLabel = '';
+      this.showWorklistButton = false;
+      if (response.HasWorklistEntries?.HasDefaultReviewer) {
+        if (response.HasWorklistEntries?.HasEntries) {
           this.workListLabel = 'You have worklist entries.';
           this.showWorklistButton = true;
         } else {
           this.workListLabel = 'You do not have worklist entries.';
         }
-      });
-    } else {
-      this.workListLabel = 'No default reviewer assigned.';
-    }
+      } else {
+        this.workListLabel = 'No default reviewer assigned.';
+      }
+    });
   }
 
   /** Method to get homepage update
@@ -238,7 +245,10 @@ export class HomeService {
    * @param product - MidasPlusProduct - The Product to get updates for. Defaults to 'CareMgmt'
    * @return observable with homepage data
    */
-  private getHomePageUpdates(reviewerOID: number, product: MidasPlusProduct = 'CareMgmt'): Observable<HomePageUpdate> {
+  public getHomePageUpdate(
+    reviewerOID: number = 0,
+    product: MidasPlusProduct = 'CareMgmt'
+  ): Observable<HomePageUpdate> {
     return this.apiHomeService.getHomePage(reviewerOID, product);
   }
 
@@ -316,5 +326,24 @@ export class HomeService {
 
   updateLatestRSSFeeds(RSSFeeds) {
     this.holdLatestRSSFeeds.next(RSSFeeds);
+  }
+
+  updateLatestHomePage(HomePage) {
+    this.holdLatestHomePage.next(HomePage);
+  }
+
+  /** setNotificationIndicator sets notification indicator for highlighting notification icon in header
+   * @param HomePageUpdate object
+   */
+  public setNotificationIndicator(homePageUpdate: HomePageUpdate): void {
+    this.notificationIndicatorOn =
+      homePageUpdate?.HasWorklistEntries?.HasEntries || homePageUpdate?.MessageBoardMessages?.Messages?.length > 0
+        ? true
+        : false;
+  }
+
+  /** getNotificationIndicator gets notification indicator for highlighting notification icon in header */
+  public getNotificationIndicator(): boolean {
+    return this.notificationIndicatorOn;
   }
 }
