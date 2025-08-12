@@ -541,12 +541,6 @@ export class FocusEntryComponent
    * @return Returns the default form
    */
   documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
-    const filesArray = this.fb.array(
-      data?.Files && data?.Files.length > 0
-        ? data.Files.map((file) => this.fb.control({ File: file }))
-        : [this.fb.control({ File: { OID: 0, Code: '', Name: '' } })]
-    );
-
     return this.fb.group({
       FieldID: ['' || index],
       DocumentOID: [data?.DocumentOID || 0],
@@ -554,7 +548,7 @@ export class FocusEntryComponent
       DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
       SentBy: [data?.SentBy || this.emptyDictEntry],
       SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
-      Files: filesArray ? filesArray : this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
   protected getDefaultFocusEntryForm(): UntypedFormGroup {

@@ -180,12 +180,11 @@ export class DocumentListComponent {
           currentRowForm,
           this.attachModalRef,
           false,
-          'Document List',
+          currentRowForm.controls.DocumentName.value,
           this.modalService,
           [],
           false,
-          false,
-          this.currentIndex
+          false
         );
       }
     }
@@ -198,7 +197,7 @@ export class DocumentListComponent {
       const currentRowForm = formArray.at(this.currentIndex) as FormGroup;
       if (currentRowForm) {
         const f = new Filefunctions();
-        return f.CountFiles(currentRowForm, this.currentIndex);
+        return f.CountFiles(currentRowForm);
       }
     }
     return 0;

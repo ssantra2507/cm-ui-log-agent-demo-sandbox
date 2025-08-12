@@ -70,8 +70,7 @@ export class Filefunctions {
     modalService: BsModalService,
     fileControlToRefresh?: Array<string>,
     isInquiry?: boolean,
-    disableFields?: boolean,
-    index?: number
+    disableFields?: boolean
   ) {
     if (item) {
       const currentFiles = new Array();
@@ -81,17 +80,7 @@ export class Filefunctions {
           if (filesArray.controls.length > 0) {
             let addFile = null;
             for (const control of filesArray.controls) {
-              if (index && filesArray?.controls.length > 1) {
-                const controlValue = control?.value.File;
-                if (controlValue?.File.OID > 0) {
-                  addFile = {
-                    Name: controlValue.File.Name,
-                    OID: controlValue.File.OID,
-                    Linked: true,
-                  };
-                  currentFiles.push(addFile);
-                }
-              } else if (control.value.File.OID > 0) {
+              if (control.value.File.OID > 0) {
                 addFile = {
                   Name: control.value.File.Name,
                   OID: control.value.File.OID,
@@ -135,17 +124,13 @@ export class Filefunctions {
    */
 
   /** countFiles */
-  CountFiles(item: UntypedFormGroup, documentlistFile?: number): number {
+  CountFiles(item: UntypedFormGroup): number {
     let count = 0;
     const filesArray = item.get('Files') as UntypedFormArray;
     if (filesArray) {
       if (filesArray.controls) {
         for (const control of filesArray.controls) {
-          if (documentlistFile && filesArray?.controls.length > 1) {
-            if (control.value?.File.File.OID > 0) {
-              count++;
-            }
-          } else if (control.value.File.OID > 0) {
+          if (control.value.File.OID > 0) {
             count++;
           }
         }
