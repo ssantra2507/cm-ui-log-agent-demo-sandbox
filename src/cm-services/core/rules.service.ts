@@ -1103,7 +1103,6 @@ export class RulesService {
           let dictFieldCondition = value?.every((val) =>
             typeof val === 'object' ? (val.OID !== 0 ? true : false) : val[condition?.FieldID] !== '' ? true : false
           );
-          console.log(dictFieldCondition);
           isMet = dictFieldCondition ? true : false;
         } else {
           isMet = value ? true : false;
