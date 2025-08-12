@@ -70,7 +70,7 @@ export class Filefunctions {
     modalService: BsModalService,
     fileControlToRefresh?: Array<string>,
     isInquiry?: boolean,
-    disableFields?:boolean,
+    disableFields?: boolean
   ) {
     if (item) {
       const currentFiles = new Array();
@@ -91,7 +91,7 @@ export class Filefunctions {
             }
           }
           const modalOptions = Utilities.getModalOptions<AttachfileComponent>(
-            { Files: currentFiles,isInquiry,disableFields, ViewOnly: isViewOnly, Title: 'Attachments - ' + title },
+            { Files: currentFiles, isInquiry, disableFields, ViewOnly: isViewOnly, Title: 'Attachments - ' + title },
             'core-attachfile-modal'
           );
           modalRef = modalService.show(AttachfileComponent, modalOptions);
@@ -123,6 +123,7 @@ export class Filefunctions {
    * @return the number of files
    */
 
+  /** countFiles */
   CountFiles(item: UntypedFormGroup): number {
     let count = 0;
     const filesArray = item.get('Files') as UntypedFormArray;
