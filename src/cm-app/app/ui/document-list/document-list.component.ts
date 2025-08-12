@@ -25,6 +25,8 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -45,13 +47,16 @@ export class DocumentListComponent {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
+  /** attachModalRef is the BSModalRef for the Attachments dialog */
+  attachModalRef: BsModalRef;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
     private fb: FormBuilder,
     private el: ElementRef,
-    private renderer: Renderer2
+    private renderer: Renderer2,
+    private modalService: BsModalService
   ) {
     this.tableData = [
       {
@@ -162,5 +167,35 @@ export class DocumentListComponent {
       true,
       false
     );
+  }
+
+  private getCurrentRowForm(): FormGroup | null {
+    return this.currentIndex >= 0 && this.theForm
+      ? ((this.theForm as unknown as FormArray).at(this.currentIndex) as FormGroup)
+      : null;
+  }
+
+  /** attachFiles */
+  public AttachFiles() {
+    const currentRowForm = this.getCurrentRowForm();
+    if (currentRowForm) {
+      const f = new Filefunctions();
+      f.AttachFile(
+        currentRowForm,
+        this.attachModalRef,
+        false,
+        currentRowForm?.controls?.DocumentName.value,
+        this.modalService,
+        [],
+        false,
+        false
+      );
+    }
+  }
+
+  /** countFiles */
+  public CountFiles(): number {
+    const currentRowForm = this.getCurrentRowForm();
+    return currentRowForm ? new Filefunctions().CountFiles(currentRowForm) : 0;
   }
 }
