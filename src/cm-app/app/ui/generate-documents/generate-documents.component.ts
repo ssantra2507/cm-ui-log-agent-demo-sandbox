@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
+  CareManagementDocsLUSetRequest,
   DictLookupParameters,
   DocumentViewerService,
   MidasFunctions,
@@ -112,10 +113,17 @@ export class GenerateDocumentsComponent implements OnDestroy {
             return EMPTY; // stops the chain if data is falsy
           }
 
-          const functionCode = this.moduleInfo.functionCode as MidasFunctions;
-          return this.documentReport.getCareManagementDocsLUSet({
-            FunctionCode: functionCode,
-          }) as import('rxjs').Observable<unknown>;
+          let requestObject: CareManagementDocsLUSetRequest;
+          if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {
+            requestObject = {
+              FocusName: this.moduleInfo.FocusName,
+              FocusOID: this.moduleInfo.FocusOID,
+            };
+          }
+
+          requestObject.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
+
+          return this.documentReport.getCareManagementDocsLUSet(requestObject) as Observable<unknown>;
         }),
         tap((status) => {
           if (status) {
@@ -210,11 +218,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
     }
     return this.dictionaryService.getDictionary(config.dictionary, additionalParameters).pipe(
       switchMap((response) => {
-        if (response && response.Results) {
-          return [true];
-        } else {
-          return [false];
-        }
+        return [response?.Results?.Dict?.length > 0];
       }),
       catchError(() => [false])
     );
