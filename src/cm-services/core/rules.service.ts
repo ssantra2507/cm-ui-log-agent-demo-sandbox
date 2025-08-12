@@ -1100,13 +1100,7 @@ export class RulesService {
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
-          let dictFieldCondition = value?.some((val) => {
-            if(val[condition?.FieldID] || (val?.OID !== 0 && val !== '')){
-              return  true;
-            } else {
-              return  false;
-            }
-          });
+          let dictFieldCondition = value?.some((val) => ((typeof val === 'object') ? (val.OID !== 0 ? true : false) : (val[condition?.FieldID] !== '' ? true : false)));
           isMet = dictFieldCondition ? true : false;
         } else {
           isMet = value ? true : false;
