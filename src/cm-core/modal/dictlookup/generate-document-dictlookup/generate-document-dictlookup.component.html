@@ -125,7 +125,7 @@
               @if(expanded){
               <td>
                 <sympl-secondary-button icon="si-x" size="sm" type="button" class="float-end mr-2" text="Close"
-                  (click)="close()"></sympl-secondary-button>
+                  (click)="lookupGrid.toggleRow(dict);"></sympl-secondary-button>
               </td>
               }@else {
               <td Class='dictionary-lookup-data table-text'>
