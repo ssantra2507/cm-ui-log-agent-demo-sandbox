@@ -184,7 +184,7 @@ export class DocumentListComponent {
         currentRowForm,
         this.attachModalRef,
         false,
-        currentRowForm.controls.DocumentName.value,
+        currentRowForm?.controls?.DocumentName.value,
         this.modalService,
         [],
         false,
