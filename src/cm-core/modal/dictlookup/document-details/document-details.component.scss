@@ -17,7 +17,7 @@
 }
 .min-h-230-px {
   min-height: 338px;
-  max-height: 59vh;
+  max-height: 53vh;
   overflow-y: auto;
   .page-content {
     overflow: auto;
@@ -74,21 +74,6 @@
     top: 0.7rem;
   }
 }
-/* --- iPad adjustments for Document List Popup --- */
-// @media only screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
-//   ::ng-deep .modal:has(#documentListPopupScreen) {
-//     display: flex !important;
-//     align-items: flex-start !important;
-//     padding-top: 15rem !important;
-//     overflow: hidden !important;
-//   }
-//   ::ng-deep .modal:has(#documentListPopupScreen) .modal-dialog {
-//     margin: auto !important;
-//   }
-// }
-// @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
-//   ::ng-deep .modal:has(#documentListPopupScreen) {
-//     padding-top: 8rem;
-//     overflow: hidden !important;
-//   }
-// }
+.margin-Tracer {
+  margin-right: 0.75rem;
+}
