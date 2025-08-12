@@ -169,37 +169,33 @@ export class DocumentListComponent {
     );
   }
 
+  private getCurrentRowForm(): FormGroup | null {
+    return this.currentIndex >= 0 && this.theForm
+      ? ((this.theForm as unknown as FormArray).at(this.currentIndex) as FormGroup)
+      : null;
+  }
+
   /** attachFiles */
   public AttachFiles() {
-    if (this.currentIndex >= 0 && this.theForm) {
-      const formArray = this.theForm as unknown as FormArray;
-      const currentRowForm = formArray?.at(this.currentIndex) as FormGroup;
-      if (currentRowForm) {
-        const f = new Filefunctions();
-        f.AttachFile(
-          currentRowForm,
-          this.attachModalRef,
-          false,
-          currentRowForm.controls.DocumentName.value,
-          this.modalService,
-          [],
-          false,
-          false
-        );
-      }
+    const currentRowForm = this.getCurrentRowForm();
+    if (currentRowForm) {
+      const f = new Filefunctions();
+      f.AttachFile(
+        currentRowForm,
+        this.attachModalRef,
+        false,
+        currentRowForm.controls.DocumentName.value,
+        this.modalService,
+        [],
+        false,
+        false
+      );
     }
   }
 
   /** countFiles */
   public CountFiles(): number {
-    if (this.currentIndex >= 0 && this.theForm) {
-      const formArray = this.theForm as unknown as FormArray;
-      const currentRowForm = formArray.at(this.currentIndex) as FormGroup;
-      if (currentRowForm) {
-        const f = new Filefunctions();
-        return f.CountFiles(currentRowForm);
-      }
-    }
-    return 0;
+    const currentRowForm = this.getCurrentRowForm();
+    return currentRowForm ? new Filefunctions().CountFiles(currentRowForm) : 0;
   }
 }
