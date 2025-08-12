@@ -778,7 +778,7 @@ export class RulesService {
     let isMet = false;
     let isFound = false;
     value = this.getFieldValue(condition, index);
-    value = this.setNullForDefaultValue(value, condition.FieldID);
+    value = this.setNullForDefaultValue(value, condition?.FieldID);
     if (value !== undefined) {
       if (condition && condition.Values && condition.Values[0]) {
         let checkValue = this.processValue(condition.Values[0]);
