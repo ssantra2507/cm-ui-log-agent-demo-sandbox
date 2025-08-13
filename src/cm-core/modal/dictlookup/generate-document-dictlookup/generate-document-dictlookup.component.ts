@@ -31,7 +31,7 @@ import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { fromEvent } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, take, tap } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, filter, tap } from 'rxjs/operators';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -549,26 +549,14 @@ export class GenerateDocumentDictlookupComponent
 
   addToDictionaryModal() {
     // this.close();
-    const modalOptions = Utilities.getModalOptions(
-      {
-        title: 'Add To Dictionary',
-        selectedDictionaryEntry: {
-          desc: '',
-          code: '',
-          OID: 0,
-        },
-        dictionaryType: this.dictionary,
-        dictionaryName: 'FocusSubcriteria',
-      },
-      'focus-restriction-inner-modal modal-dialog-centered center'
-    );
-    modalOptions.ignoreBackdropClick = true;
-    this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
-    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
-      if (this.modalRef?.content?.formSaved) {
-        this.rowData.concat(this.modalRef?.content?.updateDictionaryItem);
-      }
-    });
+    this.onDocument();
+  }
+  onDocument() {
+    window.open(this.generateRDEURL(), '_blank');
+  }
+  private generateRDEURL(): string {
+    let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    return baseHref + '#/qualitymanagement/document-viewer';
   }
 
   editDictionayEntry() {
