@@ -645,6 +645,22 @@ export class RiskEventComponent
       }
     });
 
+    // Subscribe to form value changes to update mandatory flags
+    this.formValueChangeSubscription.push(
+      this.riskEventForm.valueChanges.subscribe(() => {
+        this.updateMandatoryFlags();
+      })
+    );
+
+    // Subscribe to user fields changes if child component exists
+    if (this.child?.theForm) {
+      this.formValueChangeSubscription.push(
+        this.child.theForm.valueChanges.subscribe(() => {
+          this.updateMandatoryFlags();
+        })
+      );
+    }
+
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
     }
@@ -2153,6 +2169,22 @@ export class RiskEventComponent
           this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
           this.renderedUF = true;
         }
+      }
+    }
+  }
+
+  /** Update mandatory field flags when field values change */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.riskEventForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
       }
     }
   }
