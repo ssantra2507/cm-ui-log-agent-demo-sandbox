@@ -547,10 +547,6 @@ export class GenerateDocumentDictlookupComponent
     return selector;
   }
 
-  addToDictionaryModal() {
-    // this.close();
-    this.onDocument();
-  }
   onDocument() {
     window.open(this.generateRDEURL(), '_blank');
   }
