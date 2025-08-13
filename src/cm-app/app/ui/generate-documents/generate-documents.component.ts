@@ -121,7 +121,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
             };
           }
 
-          requestObject.FunctionCode = this.moduleInfo.functionCode as MidasFunctions;
+          requestObject = { FunctionCode: this.moduleInfo.functionCode as MidasFunctions };
 
           return this.documentReport.getCareManagementDocsLUSet(requestObject) as Observable<unknown>;
         }),
@@ -143,7 +143,7 @@ export class GenerateDocumentsComponent implements OnDestroy {
         }),
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         catchError((error) => {
-          this.toastService.ErrorToast();
+          this.toastService.ErrorToast('Something went wrong!');
           return EMPTY;
         })
       )
