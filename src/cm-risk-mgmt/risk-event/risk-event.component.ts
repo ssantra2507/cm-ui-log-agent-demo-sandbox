@@ -186,6 +186,7 @@ export class RiskEventComponent
   storedRenderedUf: boolean;
   hasMandatory: boolean;
   isInvalidUF: boolean = false;
+  hasMandatoryUserFields: boolean;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -739,7 +740,7 @@ export class RiskEventComponent
     }
 
     // Check for mandatory user fields based on rules - works even if user fields tab not visited
-    const hasMandatoryUserFields = this.extScreenData
+    this.hasMandatoryUserFields = this.extScreenData
       ? MandatoryFieldChecker.checkMandatoryFromRawData(this.extScreenData, this.riskEventForm)
       : false;
 
@@ -757,7 +758,7 @@ export class RiskEventComponent
             this.riskEventForm.valid &&
             userFieldsValid &&
             !this.hasMandatory &&
-            !hasMandatoryUserFields) {
+            !this.hasMandatoryUserFields) {
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
@@ -771,7 +772,7 @@ export class RiskEventComponent
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
             // If there are mandatory user fields, navigate to user fields tab
-            if (this.hasMandatory || hasMandatoryUserFields) {
+            if (this.hasMandatory || this.hasMandatoryUserFields) {
               this.isInvalidUF = true;
               this.navigateToUserFieldsTab();
             }
@@ -1244,6 +1245,12 @@ export class RiskEventComponent
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         this.storedRenderedUf = storedData.UserfieldsClicked;
         this.loadedUserFields = true;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if(this.hasMandatoryUserFields){
+          this.isInvalidUF = true;
+        }
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1311,7 +1318,10 @@ export class RiskEventComponent
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
-      UserfieldsClicked: this.renderedUF
+      UserfieldsClicked: this.renderedUF,
+      hasMandatoryField : this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
     };
   }
 

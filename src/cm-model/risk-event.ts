@@ -158,4 +158,7 @@ export interface RiskEventStorageEntity extends PillEntity {
   dataSentToComplainceToastMessage: string;
   hideSendtoCompliance: boolean;
   UserfieldsClicked:boolean;
+  hasMandatoryField:boolean;
+  isInvalidUf:boolean;
+  hasMandatoryUserFieldsRules:boolean;
 }
