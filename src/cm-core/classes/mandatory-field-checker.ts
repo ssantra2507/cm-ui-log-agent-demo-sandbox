@@ -63,12 +63,12 @@ export class MandatoryFieldChecker {
     return !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
   }
 
-  private static valuesMatch(value1: any, value2: any): boolean {
-    if (value1 === value2) return true;
-    if (typeof value1 === 'object' && typeof value2 === 'object') {
-      if (value1?.OID && value2?.OID) return value1.OID === value2.OID;
+  private static valuesMatch(FormValue: any, TriggerValue: any): boolean {
+    if (FormValue === TriggerValue) return true;
+    if (typeof FormValue === 'object' && typeof TriggerValue === 'object') {
+      if (FormValue?.OID && TriggerValue?.OID) return FormValue.OID === TriggerValue.OID;
     }
-    return String(value1) === String(value2);
+    return String(FormValue) === String(TriggerValue);
   }
 
 }
