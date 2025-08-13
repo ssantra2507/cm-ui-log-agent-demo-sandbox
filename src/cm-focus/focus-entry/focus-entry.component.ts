@@ -58,6 +58,7 @@ import {
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -116,6 +117,7 @@ export class FocusEntryComponent
 
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
+  moduleInfo: ModuleInfo;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -257,6 +259,15 @@ export class FocusEntryComponent
       }
       this.registerForSidebarDocument();
     }, 100);
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      FocusName: this.focusName,
+      FocusOID: this.formOID,
+      PageSize: 5,
+    };
   }
 
   ngOnDestroy(): void {
