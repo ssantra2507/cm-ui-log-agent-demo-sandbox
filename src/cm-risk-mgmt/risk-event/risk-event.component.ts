@@ -24,6 +24,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import {
   MessageAction,
   MessageButtonType,
@@ -180,9 +181,12 @@ export class RiskEventComponent
   respRequiredAfterSent: number;
   isNewForm: boolean;
   MidasUser: MidasUser;
-  loadedUserFields:boolean = false;
+  loadedUserFields: boolean = false;
   renderedUF: boolean = false;
   storedRenderedUf: boolean;
+  hasMandatory: boolean;
+  isInvalidUF: boolean = false;
+  hasMandatoryUserFields: boolean;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -393,6 +397,13 @@ export class RiskEventComponent
     );
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  hasMandatoryField(fields: any[]): boolean {
+    return fields.some(
+      (field) => field.Mandatory === true || (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields))
+    );
+  }
+
   /** Get Risk Event from Database */
   public getRiskEventFromDB(): void {
     this.riskEventService
@@ -402,6 +413,7 @@ export class RiskEventComponent
           this.riskEvent = response.Data;
           this.theData = this.riskEvent;
           const ext = response.ExtScreenData;
+          this.hasMandatory = this.hasMandatoryField(response.ExtScreenData?.RootField?.Fields || []);
           if (ext?.RootField) {
             // Force object reference change to trigger Angular detection
             this.extScreenData = { ...ext };
@@ -633,6 +645,22 @@ export class RiskEventComponent
       }
     });
 
+    // Subscribe to form value changes to update mandatory flags
+    this.formValueChangeSubscription.push(
+      this.riskEventForm.valueChanges.subscribe(() => {
+        this.updateMandatoryFlags();
+      })
+    );
+
+    // Subscribe to user fields changes if child component exists
+    if (this.child?.theForm) {
+      this.formValueChangeSubscription.push(
+        this.child.theForm.valueChanges.subscribe(() => {
+          this.updateMandatoryFlags();
+        })
+      );
+    }
+
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
     }
@@ -695,61 +723,58 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm() {
-  if (!this.renderedUF) {
-    this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
-    this.renderedUF = true;
+    this.closeEvent = 'Save';
+    this.saveClicked = true;
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
+    // force a recheck on the Event Number.
+    this.duplicateEventNo = false;
 
-    // Wait for user fields to complete initialization
-    await new Promise<void>((resolve) => {
-      const subscription = this.child?.loaded.subscribe((loaded) => {
-        if (loaded) {
-          subscription?.unsubscribe();
-          resolve();
-        }
-      });
-      this.subSink.sink = subscription;
-    });
-  }
+    // Clear invalid tabs and fields prior to save attempt
+    this.invalidTabAndFields.clear();
 
-  this.closeEvent = 'Save';
-  this.saveClicked = true;
-  this.rulesService.setValidationDisplayStatus(true);
-  this.rulesService.setclikedsaveformStatus(this.saveClicked);
-  // force a recheck on the Event Number.
-  this.duplicateEventNo = false;
+    // Build the local risk event object.
+    this.buildRiskEvent();
 
-  // Clear invalid tabs and fields prior to save attempt
-  this.invalidTabAndFields.clear();
+    // Terrible hack needed.
+    // Must recurse through all entries in form to individually update validity
+    // before saving to make sure the form is not valid if any control needs validity updated.
+    updateFormValidity(this.riskEventForm);
 
-  // Build the local risk event object.
-  this.buildRiskEvent();
-
-  // Terrible hack needed.
-  // Must recurse through all entries in form to individually update validity
-  // before saving to make sure the form is not valid if any control needs validity updated.
-  updateFormValidity(this.riskEventForm);
-
-  // If User Fields are disabled for any reason, do not validate them as part of a save.
-  let userFieldsValid = true;
-  if (!this.disableUserFieldsForm) {
-    const userFieldRulesPassed = await this.child?.processOnSaveRules();
-    if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
-      userFieldsValid = false;
+    // If User Fields are disabled for any reason, do not validate them as part of a save.
+    let userFieldsValid = true;
+    if (!this.disableUserFieldsForm) {
+      const userFieldRulesPassed = await this.child?.processOnSaveRules();
+      if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
+        userFieldsValid = false;
+      }
     }
-  }
+
+    // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
+    }
+
+    // Check for mandatory user fields based on rules - works even if user fields tab not visited
+    this.hasMandatoryUserFields = this.extScreenData
+      ? MandatoryFieldChecker.checkMandatoryFromRawData(this.extScreenData, this.riskEventForm)
+      : false;
 
     /**
      * isLoading becomes true as some endpoints are in progress for first attempt causing not to save the form.
      * Watching over the value and then saving the data when isLoading becomes false.
      */
-
     this.loaderService.isLoading
       .pipe(
         filter((loading: boolean) => !loading),
         take(1),
         mergeMap(() => {
           // Only save if valid
-          if (this.riskEventForm.valid && userFieldsValid) {
+          if (
+            this.riskEventForm.valid &&
+            userFieldsValid &&
+            !this.hasMandatory &&
+            !this.hasMandatoryUserFields) {
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
@@ -762,6 +787,11 @@ export class RiskEventComponent
           } else {
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
+            // If there are mandatory user fields, navigate to user fields tab
+            if (this.hasMandatory || this.hasMandatoryUserFields) {
+              this.isInvalidUF = true;
+              this.navigateToUserFieldsTab();
+            }
             return EMPTY;
           }
         }),
@@ -778,7 +808,7 @@ export class RiskEventComponent
         })
       )
       .subscribe();
-  setTimeout(() => (this.saveClicked = false), 3500);
+    setTimeout(() => (this.saveClicked = false), 3500);
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
@@ -1231,6 +1261,12 @@ export class RiskEventComponent
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         this.storedRenderedUf = storedData.UserfieldsClicked;
         this.loadedUserFields = true;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if(this.hasMandatoryUserFields){
+          this.isInvalidUF = true;
+        }
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1298,7 +1334,10 @@ export class RiskEventComponent
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
-      UserfieldsClicked : this.renderedUF
+      UserfieldsClicked: this.renderedUF,
+      hasMandatoryField : this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
     };
   }
 
@@ -1799,13 +1838,12 @@ export class RiskEventComponent
     }
   }
 
-   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-   loadUFOnSelect(e?:any){
-    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
-    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-    this.renderedUF = true;
-    }
-    else if(e && this.storedRenderedUf){
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    } else if (e && this.storedRenderedUf) {
       this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
   }
@@ -2117,5 +2155,37 @@ export class RiskEventComponent
           false
         ))
     );
+  }
+
+  /** Navigate to user fields tab when mandatory fields are detected */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === RiskTabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(RiskEventTabs.UserFields.toString(), new Set(['UserFields']));
+        // Force user fields to load when navigating to the tab
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
+        }
+      }
+    }
+  }
+
+  /** Update mandatory field flags when field values change */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.riskEventForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
   }
 }
