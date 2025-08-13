@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { UserFormForm, UserFormRule, RuleEvent, RuleAction } from 'projects/cm-midas-api';
 import { UntypedFormGroup } from '@angular/forms';
-import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 
 /**
  * Utility class to check for mandatory fields based on rules
@@ -41,30 +40,6 @@ export class MandatoryFieldChecker {
     return false;
   }
 
-  /**
-   * Check conditional mandatory fields using main form and user fields data
-   */
-  static hasConditionalMandatoryFromData(
-    mainForm: UntypedFormGroup,
-    userFieldsData: UserFormForm,
-    conditionFieldId: string,
-    conditionValue: any,
-    mandatoryFieldIds: string[]
-  ): boolean {
-    const mainFormControl = mainForm.get(conditionFieldId);
-    if (mainFormControl && this.valuesMatch(mainFormControl.value, conditionValue)) {
-      return mandatoryFieldIds.some(fieldId => this.isUserFieldEmpty(fieldId, userFieldsData));
-    }
-
-    const conditionFieldData = userFieldsData.Data?.find(d => d.FieldID === conditionFieldId);
-    if (conditionFieldData) {
-      const fieldValue = conditionFieldData.DisplayValue || conditionFieldData.LogicalValue;
-      if (this.valuesMatch(fieldValue, conditionValue)) {
-        return mandatoryFieldIds.some(fieldId => this.isUserFieldEmpty(fieldId, userFieldsData));
-      }
-    }
-    return false;
-  }
 
   private static evaluateRuleCondition(
     rule: UserFormRule,
@@ -96,56 +71,4 @@ export class MandatoryFieldChecker {
     return String(value1) === String(value2);
   }
 
-  // Legacy methods for backward compatibility
-  public static hasMandatoryUserFields(userFieldsComponent: UserFieldsComponent): boolean {
-    if (!userFieldsComponent?.theModel?.isMandatory) return false;
-
-    for (const [fieldId, isMandatory] of userFieldsComponent.theModel.isMandatory.entries()) {
-      if (isMandatory && userFieldsComponent.theModel.isVisible.get(fieldId) && !userFieldsComponent.theModel.isDisabled.get(fieldId)) {
-        const control = userFieldsComponent.theForm.get(fieldId);
-        if (control && this.isFieldEmpty(control.value, userFieldsComponent.theModel.fieldType.get(fieldId))) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  public static hasConditionalMandatoryFields(
-    userFieldsComponent: UserFieldsComponent,
-    conditionFieldId: string,
-    conditionValue: any,
-    mandatoryFieldIds: string[]
-  ): boolean {
-    if (!userFieldsComponent?.theForm) return false;
-
-    const form = userFieldsComponent.theForm;
-    const conditionControl = form.get(conditionFieldId);
-
-    if (!conditionControl || !this.valuesMatch(conditionControl.value, conditionValue)) {
-      return false;
-    }
-
-    return mandatoryFieldIds.some(fieldId => {
-      const control = form.get(fieldId);
-      return control && this.isFieldEmpty(control.value, userFieldsComponent.theModel?.fieldType.get(fieldId));
-    });
-  }
-
-  private static isFieldEmpty(value: any, fieldType: string): boolean {
-    if (value === null || value === undefined || value === '') return true;
-
-    switch (fieldType) {
-      case 'SelectSingleFromLookup':
-      case 'SelectSingleFromList':
-        return !value || (typeof value === 'object' && (!value.OID || value.OID === 0));
-      case 'SelectMultipleFromLookup':
-        return !Array.isArray(value) || value.length === 0 ||
-               value.every(item => !item || (typeof item === 'object' && (!item.OID || item.OID === 0)));
-      case 'CheckBox':
-        return value === false || value === 'false' || value === 'False';
-      default:
-        return !value || (typeof value === 'string' && value.trim() === '');
-    }
-  }
 }
