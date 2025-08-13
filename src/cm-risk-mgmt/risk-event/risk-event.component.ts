@@ -256,7 +256,7 @@ export class RiskEventComponent
 
   /** Initialize current instance */
   ngOnInit() {
-    this.uiControlComponentService.riskEventUF.next(true);
+    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -692,7 +692,7 @@ export class RiskEventComponent
   /** Save Risk Event */
   async saveForm() {
   if (!this.renderedUF) {
-    this.uiControlComponentService.saveOrTabDefer.next(true);
+    this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     this.renderedUF = true;
   }
 
@@ -1786,12 +1786,12 @@ export class RiskEventComponent
 
    // eslint-disable-next-line @typescript-eslint/no-explicit-any
    loadUFOnSelect(e?:any){
-    if(e &&  !this.renderedUF ){
-    this.uiControlComponentService.saveOrTabDefer.next(false);
+    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
+    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
     this.renderedUF = true;
     }
     else if(e && this.storedRenderedUf){
-      this.uiControlComponentService.saveOrTabDefer.next(true);
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
   }
 

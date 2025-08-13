@@ -1,6 +1,6 @@
 <section id="documentListPopupScreen" class="modal-container">
   <header class="popup-header d-flex justify-between align-center" appDraggable>
-    <p class="mainTitle">{{ popupTitle }}</p>
+    <p class="mainTitle">{{ modalData.popupTitle }}</p>
     <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
   </header>
 
@@ -71,7 +71,7 @@
   <footer class="popup-footer d-flex justify-end gap-3 mt-2">
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
-      text="Add to Download list"
+      [text]="modalData.actionBtnText"
       size="sm"
       [disabled]="selectedDocuments?.length === 0"
       (click)="addToDocumentList()"

@@ -203,33 +203,34 @@ export class FocusEntryComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-    this.valueData = {
-      ProviderOID: 0,
-      OrgOID: 0,
-      CommitteeOID: 0,
-      PatientOID: this.patientOID,
-      FunctionCode: this.functionCode,
-      EncounterOID: this.encounterOID,
-      FocusOID: this.formOID,
-    };
-    this.documentService?.documentCount(this.valueData).subscribe((res) => {
-      this.documentLength = res;
-    });
-
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCode,
+        EncounterOID: this.encounterOID,
+        FocusOID: this.formOID,
+      };
+      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
 
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-      if (response) {
-        this.theDocumentData = response;
-        for (let i = 0; i < this.theDocumentData.length; i++) {
-          (this.theForm.get('documentList') as UntypedFormArray).push(
-            this.documentListForm(this.theDocumentData[i], i)
-          );
+      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+        if (response) {
+          this.theDocumentData = response;
+          for (let i = 0; i < this.theDocumentData.length; i++) {
+            (this.theForm.get('documentList') as UntypedFormArray).push(
+              this.documentListForm(this.theDocumentData[i], i)
+            );
+          }
         }
-      }
-    });
+      });
+    }
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -543,10 +544,11 @@ export class FocusEntryComponent
     return this.fb.group({
       FieldID: ['' || index],
       DocumentOID: [data?.DocumentOID || 0],
-      DocumentName: [data?.Document.Name || this.emptyDictEntry],
-      Comment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      DocumentName: [data?.Document?.Name || this.emptyDictEntry],
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
       SentBy: [data?.SentBy || this.emptyDictEntry],
       SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
   protected getDefaultFocusEntryForm(): UntypedFormGroup {

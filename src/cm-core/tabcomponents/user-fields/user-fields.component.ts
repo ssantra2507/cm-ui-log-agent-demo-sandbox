@@ -26,7 +26,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, filter, firstValueFrom, Subscription } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -168,13 +168,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
     this.rulesService.processRuleByConditionalID(fieldID);
   };
-  tabUFLoadedForRisk: boolean;
+  tabUFLoadedForModule: boolean;
   subtabUFLoadedForRisk: Subscription;
   subRiskUF: Subscription;
-  onlyRiskUFLoaded: boolean;
+  UFLoadedForModule: boolean;
   hasRun = false;
   hasRunonLoad = false;
-
+  UfLoaded: boolean;
+  enteredTab: boolean = true;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -234,16 +235,23 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngOnInit() {
-    this.subRiskUF = this.uiControlService.riskEventUF.subscribe((resp) => {
-      if (resp) {
-        this.onlyRiskUFLoaded = resp;
+    // Use combineLatest to ensure both observables have initial values
+    this.subSink.sink = combineLatest([
+      this.uiControlService.GenericUF,
+      this.uiControlService.saveOrTabDeferGeneric,
+    ]).subscribe(([genericUF, tabDefer]) => {
+      if (genericUF) {
+        this.UFLoadedForModule = genericUF;
       }
-    });
-    this.subtabUFLoadedForRisk = this.uiControlService.saveOrTabDefer.subscribe((response) => {
-      this.tabUFLoadedForRisk = response;
-      if (this.tabUFLoadedForRisk ?? !this.tabUFLoadedForRisk) {
-        this.finishInit();
+      this.tabUFLoadedForModule = tabDefer;
+      // Set UfLoaded to true if tabUFLoadedForModule is not null or undefined
+      if (this.tabUFLoadedForModule !== null && this.tabUFLoadedForModule !== undefined) {
+        this.UfLoaded = true;
       }
+      if (this.tabUFLoadedForModule !== false && this.enteredTab) {
+        this.finishInit(true);
+      }
+
       this.cd.detectChanges();
     });
     /**assigning values to variables on ngonchanges , while enabling and disabling form */
@@ -265,16 +273,20 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
       }
+      if (this.UfLoaded && this.tabUFLoadedForModule !== null && this.enteredTab && this.UFLoadedForModule) {
+        this.finishInit();
+        this.enteredTab = false;
+      }
       this.cd.markForCheck();
     }
   }
 
-  private finishInit(): void {
+  private finishInit(isFromOnInit: boolean = false): void {
     this.establishContext();
     this.initModel();
     if (this.formRawData) {
       this.fieldRulesService.buildRulesDisplay(this.formRawData);
-      this.initForm(this.formRawData);
+      this.initForm(this.formRawData, false, isFromOnInit);
     }
   }
      /** marking as hasrun as flag as for defer render we are retriggering finishit
@@ -312,10 +324,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
-    this.subtabUFLoadedForRisk?.unsubscribe();
-    this.subRiskUF?.unsubscribe();
-    this.uiControlService.saveOrTabDefer.next(false);
-    this.uiControlService.riskEventUF.next(false);
+    this.uiControlService.GenericUF.next(null);
+    this.uiControlService.saveOrTabDeferGeneric.next(null);
+    this.deferRenderUntilSelected = null;
+    this.enteredTab = true;
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -407,7 +419,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * Goes trough response object, parses and extracts field data
    * @returns outputFields, an array of objects formatted for ngx-formly.
    */
-  public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false): void {
+  public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false, isFromOnInit: boolean = false): void {
+        // Only skip initialization when not from ngOnInit and tab is not selected
+        // This prevents unnecessary processing when the tab isn't visible
+        if (!isFromOnInit && this.deferRenderUntilSelected && !this.tabIsSelected && !this.tabUFLoadedForModule && this.UFLoadedForModule) {
+          return;
+        }
     if (this.shouldonLoad()) {
       this.rulesService.getConditionalFields(rawData.Rules);
     }
@@ -544,9 +561,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
           this.establishContext();
         }
-        if (this.shouldRunRules()) {
+        // Only show warning popup if this is the first run (from ngOnInit)
+        if (this.tabUFLoadedForModule) {
+          this.finishLoading();
+          return;
+        }
+        if (isFromOnInit || this.shouldRunRules()) {
           this.rulesService
-            .processOnLoadRules()
+            .processOnLoadRules(isFromOnInit) // Pass isFromOnInit to indicate if this is from ngOnInit
             .then(() => {
               console.log('user fields loaded');
               this.finishLoading();
@@ -554,6 +576,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
             .catch((error) => {
               console.log(error);
             });
+        } else {
+          // Skip warning popup for subsequent runs from ngOnChanges
+          this.finishLoading();
         }
         this.userFieldsTabSelected();
       }, 500);
