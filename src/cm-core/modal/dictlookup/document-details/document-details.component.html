@@ -58,12 +58,12 @@
                     <div class="card-subheading pe-2 text-nowrap">Last updated by:</div>
                     <div class="card-subheading-text">
                         @if (data?.Report?.OID > 0) {
-                        @if (data?.Report?.UpdatedBy?.Name && data?.Report?.DateUpdated) {
-                        {{ data?.Report?.UpdatedBy?.Name }} on {{ data?.Report?.DateUpdated }}
-                        } @else if (data?.Report?.UpdatedBy?.Name) {
-                        {{ data?.Report?.UpdatedBy?.Name }}
+                        @if (data?.Report?.UpdateBy?.Name && data?.Report?.LastUpdate) {
+                        {{ data?.Report?.UpdateBy?.Name }} on {{ data?.Report?.LastUpdate }}
+                        } @else if (data?.Report?.UpdateBy?.Name) {
+                        {{ data?.Report?.UpdateBy?.Name }}
                         } @else if (data?.Report?.DateUpdated) {
-                        {{ data?.Report?.DateUpdated }}
+                        {{ data?.Report?.LastUpdate }}
                         }
                         } @else {
                         &lt;New Document&gt;
@@ -252,7 +252,7 @@
                     <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
                         (click)="close()"></sympl-primary-button>
                     }
-                    <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
+                    <sympl-secondary-button size="sm" type="button" class="float-end mr-3" text="Cancel"
                         (click)="close()"></sympl-secondary-button>
                 </div>
             </div>
