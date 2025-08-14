@@ -1098,11 +1098,20 @@ export class RulesService {
 
     //Check for default value of control
     value = this.setNullForDefaultValue(value, condition.FieldID);
-
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
-          let dictFieldCondition = value?.some((val) => (val[condition?.FieldID] !== '' ? true : false));
+          let dictFieldCondition = value?.some((val) =>{
+            if (
+              (typeof val === 'object' && (val?.OID && val?.OID !== 0)) ||
+              (val[condition.FieldID] && val[condition.FieldID] !== '')
+            ) {
+              return true;
+            } else {
+              return false;
+            }
+        }
+          );
           isMet = dictFieldCondition ? true : false;
         } else {
           isMet = value ? true : false;
@@ -2642,6 +2651,60 @@ export class RulesService {
     }
     //in case it is not field of Grid last row, and other conditions
     return false;
+  }
+
+
+    /** Process setValue rules from user fields data and apply to main form */
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  processSetValueRules(userFieldsData: any, mainForm: any): void {
+    if (!userFieldsData?.Rules) return;
+
+    for (const rule of userFieldsData.Rules) {
+      if (rule.Active && rule.Actions && rule.RootCondition) {
+        // Use similar condition evaluation logic as rules service
+        const conditionsMet = this.evaluateRuleConditions(rule.RootCondition, userFieldsData, mainForm);
+
+        if (conditionsMet) {
+          for (const action of rule.Actions) {
+            if (action.Action === 'SetValue' && action.FieldIDs && action.Value) {
+              for (const fieldId of action.FieldIDs) {
+                let fieldData = userFieldsData.Data?.find(d => d.FieldID === fieldId);
+                if (fieldData) {
+                  fieldData.DisplayValue = action.Value;
+                  fieldData.LogicalValue = action.Value;
+                } else {
+                  // Create new field entry if not found
+                  if (!userFieldsData.Data) userFieldsData.Data = [];
+                  userFieldsData.Data.push({
+                    FieldID: fieldId,
+                    DisplayValue: action.Value,
+                    LogicalValue: action.Value
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /** Evaluate rule conditions similar to rules service */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
+  private evaluateRuleConditions(rootCondition: any, userFieldsData?: any, mainForm?: any): boolean {
+    let conditionMet = true;
+    if (rootCondition?.Conditions) {
+      for (let condition of rootCondition.Conditions) {
+        conditionMet = this.processCondition(condition, null);
+        if (conditionMet && rootCondition.LogicalOperator === 'Or') {
+          break;
+        }
+        if (!conditionMet && rootCondition.LogicalOperator === 'And') {
+          break;
+        }
+      }
+    }
+    return conditionMet;
   }
 
   /**
