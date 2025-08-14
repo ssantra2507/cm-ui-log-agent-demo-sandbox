@@ -46,8 +46,12 @@ export class AuthenticationGuard implements CanActivate {
       // Focus (Unauthenticated) pre-logs guest user in - do not authenticate with current user
       if (this.authenticationService?.getUser() && this.authenticationService?.getUser()?.Code !== 'FOCUSRDE') {
         const route = this.authenticationService?.authenticateWithCurrentUser();
-         if(state.url.toLowerCase().includes('/document-viewer')){
-        this.router.navigate([state.url]);
+        if (state.url.toLowerCase().includes('/document-viewer')) {
+          this.router.navigate([state.url]);
+          return true;
+        }
+        if (state.url.toLowerCase().includes('/pdf-viewer')) {
+          this.router.navigate([state.url]);
           return true;
         }
         if (route) {

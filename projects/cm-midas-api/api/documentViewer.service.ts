@@ -418,7 +418,9 @@ export class DocumentViewerService {
                  withCredentials: this.configuration.withCredentials,
                  headers: headers,
                  observe: observe,
-                 reportProgress: reportProgress
+                 reportProgress: reportProgress,
+                 responseType: 'blob' as 'json' // 👈 required to get Blob
+
              }
          );
      }

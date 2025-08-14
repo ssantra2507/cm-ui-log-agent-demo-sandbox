@@ -1875,4 +1875,8 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
       height: calc(100% - 0.4rem);
     }
   }
+
+  ngx-extended-pdf-viewer .html .toolbar * {
+    float: left !important;
+  }
 }

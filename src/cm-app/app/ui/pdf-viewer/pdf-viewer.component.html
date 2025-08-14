@@ -1,3 +1,6 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+@if (!loading) {
 <ngx-extended-pdf-viewer
   [src]="pdfSrc?.changingThisBreaksApplicationSecurity"
   useBrowserLocale="true"
@@ -13,3 +16,8 @@
   [showPagingButtons]="true"
   height="80vh"
 ></ngx-extended-pdf-viewer>
+}
+
+<div *ngIf="!pdfSrc">
+  <p>Loading PDF...</p>
+</div>
