@@ -34,6 +34,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public documentEnabled: boolean = false;
 
+  public isQualityManagementRoute: boolean = false;
+
+  public isQualityReviewRoute: boolean = false;
+
   /** constructor for the layout component
    * @param authenticationService is the authentication service used for user information and authentication
    * @param patientService is the patient service used for the Patient Header
@@ -113,10 +117,19 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         })
       )
       .subscribe();
+
+    this.updateRouteFlags();
+
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        this.updateRouteFlags();
+      }
+    });
   }
 
-  isQualityManagementRoute(): boolean {
-    return this.router.url.includes('qualitymanagement');
+  private updateRouteFlags(): void {
+    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    this.isQualityReviewRoute = this.router.url.includes('qualityreview');
   }
 
   /** used to unsubscribe listeners */

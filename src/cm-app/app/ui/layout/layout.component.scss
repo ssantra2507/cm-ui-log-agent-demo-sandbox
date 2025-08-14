@@ -275,6 +275,9 @@ body.no-fixed-header-padding {
 
 //target ipad devices
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .quality-review-active {
+    height: 92% !important;
+  }
   .sidebar-is-open {
     .sidebar-section-visible {
       .anchor {

@@ -1,4 +1,12 @@
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit, ViewEncapsulation } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  OnDestroy,
+  OnInit,
+  ViewEncapsulation,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -12,7 +20,11 @@ import {
   QualityMgmtReviewEvent,
   QualityMgmtReviewEventAction,
   QualityMgmtReviewReview,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -53,7 +65,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 })
 export class QualityReviewComponent
   extends ModuleComponent<QREvent, QREventStorageEntity>
-  implements OnInit, AfterViewInit, DoCheck
+  implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   moduleInfo: ModuleInfo;
 
@@ -109,6 +121,16 @@ export class QualityReviewComponent
   public reviewSeries: Array<QualityMgmtReviewReview>;
   /** midasFunctions ENUM */
   public midasFunctions = MidasFunctions;
+  /** Request parameters for retrieving document list from ReporTrack API */
+  public valueData: ReporTrackDocumentListQuery;
+  /** Number of documents retrieved from the API */
+  public documentLength: number = 0;
+  /** Reactive form group to hold document list form array for sidebar display */
+  public documentList: UntypedFormGroup = this.fb.group({});
+  /** Stores the document list data retrieved from the API */
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  /** Flag indicating whether the document sidebar is currently visible */
+  public sidebarEnabled: boolean = false;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
   /** Constructor for current instance
@@ -127,6 +149,8 @@ export class QualityReviewComponent
    * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
    */
   constructor(
+    private documentService: DocumentService,
+    private sidebarCommentService: SidebarCommentsService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -214,7 +238,82 @@ export class QualityReviewComponent
       this.getQMReviewFromDB();
     }
 
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCode,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+
+      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+
+      if (!this.qualityReviewForm.get('documentList')) {
+        this.qualityReviewForm.addControl('documentList', this.fb.array([]));
+      }
+
+      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+        if (response) {
+          this.theDocumentData = response;
+          for (let i = 0; i < this.theDocumentData.length; i++) {
+            (this.qualityReviewForm.get('documentList') as UntypedFormArray).push(
+              this.documentListForm(this.theDocumentData[i], i)
+            );
+          }
+        }
+      });
+    }
+
     this.setSecureComments();
+  }
+
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+    });
+  }
+
+  documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  toggleDocumentSidebar(): void {
+    this.sidebarCommentService.setDocumentDetails({
+      documentList: this.qualityReviewForm.get('documentList'),
+    });
+    this.sidebarCommentService.setDocumentSidebarStatus(true);
+    this.sidebarEnabled = true;
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.qualityReviewForm.get('documentList'),
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
   }
 
   onDocument() {
@@ -228,6 +327,12 @@ export class QualityReviewComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityReviewForm, this.qrEvent);
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
+      this.registerForSidebarDocument();
+    }, 100);
   }
 
   /** Check for dirty form */
@@ -236,6 +341,10 @@ export class QualityReviewComponent
       this.openItemsService.setItemIsDirty(this.footerItemIndex, this.qualityReviewForm.dirty);
     }
     this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
+  }
+
+  ngOnDestroy() {
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
   }
 
   /** gets all local dictionaries needed for this form. */
