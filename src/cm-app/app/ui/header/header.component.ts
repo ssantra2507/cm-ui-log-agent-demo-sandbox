@@ -189,6 +189,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    * @param clickedIcon is the name of the icon clicked in header
    */
   public sidebarTogglerChange(clickedIcon: string): void {
+    // Set Comment Sidebar Status to false
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     // Do not toggle sidebar if user clicks between Favorites and Notifications display
     if (this.homeService.activeIcon === '' || this.homeService.activeIcon === clickedIcon) {
       this.sidebarTogglerClicked.emit(true);
