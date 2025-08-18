@@ -249,7 +249,7 @@ export class QualityReviewComponent
         FocusOID: null,
       };
 
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
         this.documentLength = res;
       });
 
@@ -327,12 +327,11 @@ export class QualityReviewComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityReviewForm, this.qrEvent);
-    setTimeout(() => {
-      if (this.sidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      }
-      this.registerForSidebarDocument();
-    }, 100);
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
+    this.registerForSidebarDocument();
+    this.cd.detectChanges();
   }
 
   /** Check for dirty form */
@@ -345,6 +344,7 @@ export class QualityReviewComponent
 
   ngOnDestroy() {
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.subSink.unsubscribe();
   }
 
   /** gets all local dictionaries needed for this form. */

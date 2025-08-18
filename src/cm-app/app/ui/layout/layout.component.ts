@@ -120,11 +120,13 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
     this.updateRouteFlags();
 
-    this.router.events.subscribe((event) => {
-      if (event instanceof NavigationEnd) {
-        this.updateRouteFlags();
-      }
-    });
+    this.subSink.add(
+      this.router.events.subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.updateRouteFlags();
+        }
+      })
+    );
   }
 
   private updateRouteFlags(): void {
@@ -136,6 +138,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   ngOnDestroy() {
     this.rdeService.notifyFormHeader.unsubscribe();
     super.ngOnDestroy();
+    this.subSink.unsubscribe();
   }
 
   /** resize form is a dummy call, but causes the DOM to be updated when called. */

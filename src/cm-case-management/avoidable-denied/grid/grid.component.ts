@@ -8,6 +8,7 @@ import {
   HostListener,
   Input,
   OnChanges,
+  OnDestroy,
   OnInit,
   Output,
   Renderer2,
@@ -52,7 +53,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit, AfterViewInit, OnChanges {
+export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -105,11 +106,13 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   ngOnInit() {
     this.updateRouteFlags();
 
-    this.router.events.subscribe((event) => {
-      if (event instanceof NavigationEnd) {
-        this.updateRouteFlags();
-      }
-    });
+    this.subSink.add(
+      this.router.events.subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.updateRouteFlags();
+        }
+      })
+    );
   }
   private updateRouteFlags(): void {
     this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
@@ -150,6 +153,10 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
           this.triggerSearch(this.pTableParam?.searchData?.searchValue);
         }
       });
+  }
+
+  ngOnDestroy() {
+    this.subSink.unsubscribe();
   }
 
   searchValue(formGroup, searchVal) {
