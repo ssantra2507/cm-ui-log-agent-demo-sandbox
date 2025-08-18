@@ -10,6 +10,7 @@ import { RedirectionComponent } from './resetpassword/redirection/redirection.co
 import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
 import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
 import { HashLocationStrategy, LocationStrategy } from '@angular/common';
+import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
 export const routes: Routes = [
   {
     path: '',
@@ -133,9 +134,7 @@ export const routes: Routes = [
   },
   {
     path: 'document-viewer',
-    loadChildren: () =>
-      import('../app/ui/document-viewer/document-viewer.component').then((m) => m.DocumentViewerComponent),
-    canActivate: [AuthenticationGuard],
+    component: DocumentViewerComponent,
   },
   {
     path: 'pdf-viewer',

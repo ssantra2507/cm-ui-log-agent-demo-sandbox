@@ -1,4 +1,7 @@
-<div id="documentViewerScreen">
+
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div *ngIf="!loading" id="documentViewerScreen">
   <div class="row">
     <div class="col-md-12">
       <div

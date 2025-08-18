@@ -14,13 +14,16 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { timer } from 'rxjs';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 
 @Component({
   selector: 'cm-app-document-viewer',
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
+  providers: [ReporTrackService],
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentViewerComponent implements OnInit, AfterViewInit {
@@ -45,26 +48,43 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
     TotalBatches: 35,
   };
   private popupRef: BsModalRef;
+  loading: boolean;
 
   constructor(
     private cd: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
     private environmentService: EnvironmentService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private reportService: ReporTrackService,
+    private spinner: NgxSpinnerService
   ) {}
 
   ngOnInit(): void {
     document.body.classList.add('no-fixed-header-padding');
     this.loadDocumentName();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // hardcoded for time being.. will update once integrtae with api changes.
-    this.files = [
-      'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDEuZG9jeA==',
-      'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDIuZG9jeA==',
-    ];
-    this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-    if (this.iframeUrlDoc !== null) {
-      this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-    }
+    //hardcoded userid and jobid as report generation webapis are not availble
+    const jobId = '655fa200-8f7a-4626-b41f-f7ed5d208530';
+    const userId = '3333';
+    this.loading = true;
+    this.reportService.apiReporTrackReportrackdocumentJobIdGet(userId, jobId).subscribe((response) => {
+      if (response.length > 0) {
+        this.files = response;
+        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+        if (this.iframeUrlDoc !== null) {
+          this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+        }
+        this.loading = false;
+        this.spinner.hide();
+      }
+    });
+
+    // this.files = [
+    //   'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDEuZG9jeA==',
+    //   'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDIuZG9jeA==',
+    // ];
+
     window.addEventListener('blur', () => {
       this.showDownloadOptions = false;
       this.showDocumentListOptions = false;

@@ -552,7 +552,7 @@ export class GenerateDocumentDictlookupComponent
   }
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return baseHref + '#/qualitymanagement/document-viewer';
+    return baseHref + '#/document-viewer';
   }
 
   editDictionayEntry() {

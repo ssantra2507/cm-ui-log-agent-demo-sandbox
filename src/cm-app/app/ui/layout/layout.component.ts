@@ -141,6 +141,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     return this.router.url.includes('document-viewer');
   }
 
+  isPDFViewerActive(): boolean {
+    return this.router.url.includes('pdf-viewer');
+  }
+
   /** isPatientSelected tells whether or not a patient is currently selected
    * @return boolean flag which tells whether or not there's an active patient in the patient header
    */
