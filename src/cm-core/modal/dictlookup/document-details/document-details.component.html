@@ -40,7 +40,7 @@
                 </div>
                 <div class="d-flex align-items-baseline col-md-4 col-lg-4 me-3 mb-2">
                     <div class="card-subheading pe-2 text-nowrap">Created by:</div>
-                    <div class="card-subheading-text">
+                    <div class="card-subheading-text text-break">
                         @if (data?.Report?.OID > 0) {
                         @if (data?.Report?.CreatedBy?.Name && data?.Report?.DateCreated) {
                         {{ data?.Report?.CreatedBy?.Name }} on {{ data?.Report?.DateCreated }}
@@ -56,7 +56,7 @@
                 </div>
                 <div class="d-flex align-items-baseline col-md-5 col-lg-5 mb-2">
                     <div class="card-subheading pe-2 text-nowrap">Last updated by:</div>
-                    <div class="card-subheading-text">
+                    <div class="card-subheading-text text-break">
                         @if (data?.Report?.OID > 0) {
                         @if (data?.Report?.UpdateBy?.Name && data?.Report?.LastUpdate) {
                         {{ data?.Report?.UpdateBy?.Name }} on {{ data?.Report?.LastUpdate }}
@@ -91,7 +91,7 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
 
@@ -110,6 +110,11 @@
                         <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
                             <tr class="document-table-data-row border-top">
                                 <td>{{ document?.FunctionName }} ({{ document?.FunctionCode }})</td>
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td colspan="1">None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -134,7 +139,7 @@
                         </ng-template>
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td colspan="1">None Defined</td>
+                                <td colspan="1">None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -160,7 +165,7 @@
                         <!-- Empty message when no links -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>No Links Defined</td>
+                                <td>No links defined</td>
                             </tr>
                         </ng-template>
 
@@ -192,7 +197,7 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -214,7 +219,7 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -236,7 +241,7 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
