@@ -201,12 +201,6 @@ export class DocumentListComponent {
     return currentRowForm ? new Filefunctions().CountFiles(currentRowForm) : 0;
   }
 
-  openInNewTab(path: string, queryParams) {
-    const urlTree = this.router.createUrlTree([path], { queryParams });
-    const fullUrl = this.router.serializeUrl(urlTree);
-    window.open(fullUrl, '_blank');
-  }
-
   openPDF(grid) {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
 
