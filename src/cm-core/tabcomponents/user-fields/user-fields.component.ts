@@ -182,6 +182,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private myEffect!: EffectRef;
   private finishInitTriggered = false;
   private UFloadedReady: boolean = false;
+  private timerSubscription: Subscription;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -197,10 +198,15 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     public rdeService: RdeService
   ) {
     // React to formPatchCompleted signal changes
-    this.myEffect = effect(() => {
-      this.patchCompleted = this.uiControlService.formPatchCompleted();
+this.myEffect = effect(() => {
+  const newPatchCompleted = this.uiControlService.formPatchCompleted();
+  if (this.patchCompleted !== newPatchCompleted) {
+    this.patchCompleted = newPatchCompleted;
+    if (this.patchCompleted) {
       this.checkAndTriggerFinishInit();
-    });
+    }
+  }
+});
   }
 
   /** Function to create user fields */
@@ -302,7 +308,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private checkAndTriggerFinishInit(): void {
     if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted)  {
       this.finishInitTriggered = true;
-      timer(500).subscribe(() => {
+   this.timerSubscription = timer(500).subscribe(() => {
         if(!this.UFloadedReady){
         this.finishInit(true);
         // Call these methods after finishInit completes when genericUF is true
@@ -364,6 +370,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.deferRenderUntilSelected = null;
     this.myEffect?.destroy();
     this.enteredTab = true;
+    this.timerSubscription?.unsubscribe();
   }
 
   /** establishContext sets the context for this instance of the component. */

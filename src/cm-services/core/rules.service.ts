@@ -2666,19 +2666,43 @@ export class RulesService {
 
         if (conditionsMet) {
           for (const action of rule.Actions) {
+            action.Value = action.Value !== '' ? action.Value : action?.DictionaryTerm?.Name || action?.CategoricalValues?.[0]?.Display;
             if (action.Action === 'SetValue' && action.FieldIDs && action.Value) {
               for (const fieldId of action.FieldIDs) {
                 let fieldData = userFieldsData.Data?.find(d => d.FieldID === fieldId);
+
+                // Determine correct LogicalValue based on field type
+                let displayValue = action.Value;
+                let logicalValue = action.Value;
+                let FieldID;
+
+                // If action has DictionaryTerm, use OID for LogicalValue and Name for DisplayValue
+                if (action.DictionaryTerm) {
+                  displayValue = action.DictionaryTerm.Name || action.Value;
+                  FieldID = fieldId;
+                  logicalValue = String(action.DictionaryTerm.OID || action.Value);
+                }
+
+                // If action has CategoricalValues, use Coded for LogicalValue and Display for DisplayValue
+                if (action.CategoricalValues && action.CategoricalValues.length > 0) {
+                  const categoricalValue = action.CategoricalValues.find(cv => cv.Display === action.Value);
+                  if (categoricalValue) {
+                    displayValue = categoricalValue.Display || action.Value;
+                    logicalValue = String(categoricalValue.Coded || action.Value);
+                  }
+                }
+
                 if (fieldData) {
-                  fieldData.DisplayValue = action.Value;
-                  fieldData.LogicalValue = action.Value;
+                  fieldData.DisplayValue = displayValue;
+                  fieldData.LogicalValue = logicalValue;
+                  fieldData.FieldID = FieldID;
                 } else {
                   // Create new field entry if not found
                   if (!userFieldsData.Data) userFieldsData.Data = [];
                   userFieldsData.Data.push({
                     FieldID: fieldId,
-                    DisplayValue: action.Value,
-                    LogicalValue: action.Value
+                    DisplayValue: displayValue,
+                    LogicalValue: logicalValue
                   });
                 }
               }

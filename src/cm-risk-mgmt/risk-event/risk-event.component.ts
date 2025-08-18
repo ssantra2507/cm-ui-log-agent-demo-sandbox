@@ -187,6 +187,10 @@ export class RiskEventComponent
   hasMandatory: boolean;
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private mandatoryCheckThrottle: any;
+  private lastMandatoryCheck = 0;
+  private mandatoryCheckDelay = 200; // 200ms throttle
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -361,6 +365,17 @@ export class RiskEventComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.riskEventService.setCopyRiskToCompliance(false);
+
+    // Clear mandatory check throttle
+    if (this.mandatoryCheckThrottle) {
+      clearTimeout(this.mandatoryCheckThrottle);
+    }
+
+    // Clear mandatory field checker cache
+    MandatoryFieldChecker.clearCache();
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    this.formValueChangeSubscription.forEach(sub => sub?.unsubscribe());
+    this.formValueChangeSubscription = [];
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
@@ -645,10 +660,10 @@ export class RiskEventComponent
       }
     });
 
-    // Subscribe to form value changes to update mandatory flags
+    // Subscribe to form value changes to update mandatory flags with throttling
     this.formValueChangeSubscription.push(
       this.riskEventForm.valueChanges.subscribe(() => {
-        this.updateMandatoryFlags();
+        this.throttledUpdateMandatoryFlags();
       })
     );
 
@@ -656,7 +671,7 @@ export class RiskEventComponent
     if (this.child?.theForm) {
       this.formValueChangeSubscription.push(
         this.child.theForm.valueChanges.subscribe(() => {
-          this.updateMandatoryFlags();
+          this.throttledUpdateMandatoryFlags();
         })
       );
     }
@@ -723,6 +738,11 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm() {
+    if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields)) {
+      this.isInvalidUF = true;
+      this.navigateToUserFieldsTab();
+      return;
+    }
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -752,13 +772,8 @@ export class RiskEventComponent
 
     // Process setValue rules before validation - works even if user fields tab not visited
     if (this.extScreenData) {
-      this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
+    this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
     }
-
-    // Check for mandatory user fields based on rules - works even if user fields tab not visited
-    this.hasMandatoryUserFields = this.extScreenData
-      ? MandatoryFieldChecker.checkMandatoryFromRawData(this.extScreenData, this.riskEventForm)
-      : false;
 
     /**
      * isLoading becomes true as some endpoints are in progress for first attempt causing not to save the form.
@@ -772,9 +787,7 @@ export class RiskEventComponent
           // Only save if valid
           if (
             this.riskEventForm.valid &&
-            userFieldsValid &&
-            !this.hasMandatory &&
-            !this.hasMandatoryUserFields) {
+            userFieldsValid) {
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
@@ -787,11 +800,6 @@ export class RiskEventComponent
           } else {
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
-            // If there are mandatory user fields, navigate to user fields tab
-            if (this.hasMandatory || this.hasMandatoryUserFields) {
-              this.isInvalidUF = true;
-              this.navigateToUserFieldsTab();
-            }
             return EMPTY;
           }
         }),
@@ -2171,6 +2179,24 @@ export class RiskEventComponent
         }
       }
     }
+  }
+
+  /** Throttled version of updateMandatoryFlags to prevent excessive calls */
+  private throttledUpdateMandatoryFlags(): void {
+    const now = Date.now();
+    if (now - this.lastMandatoryCheck < this.mandatoryCheckDelay) {
+      // Clear existing timeout and set new one
+      if (this.mandatoryCheckThrottle) {
+        clearTimeout(this.mandatoryCheckThrottle);
+      }
+      this.mandatoryCheckThrottle = setTimeout(() => {
+        this.updateMandatoryFlags();
+      }, this.mandatoryCheckDelay);
+      return;
+    }
+
+    this.lastMandatoryCheck = now;
+    this.updateMandatoryFlags();
   }
 
   /** Update mandatory field flags when field values change */
