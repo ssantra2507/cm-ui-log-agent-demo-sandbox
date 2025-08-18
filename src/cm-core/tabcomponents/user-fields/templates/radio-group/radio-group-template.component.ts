@@ -127,6 +127,12 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
     return option?.label;
   }
 
+  public onChange(): void {
+    if (this.fieldData?.onChange && this.formControl?.value !== this.selectedValue) {
+      this.fieldData.onChange(this.field.key);
+    }
+  }
+
   protected getFormlyRadioCss(ruleServiceCheck: boolean, index: number): string {
     let cssStyleRadio = '';
     let checkRadioGroupMandatory = this.field?.data?.field?.Mandatory;
