@@ -13,9 +13,9 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { timer } from 'rxjs';
-import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
-import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -79,11 +79,6 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
         this.spinner.hide();
       }
     });
-
-    // this.files = [
-    //   'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDEuZG9jeA==',
-    //   'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDIuZG9jeA==',
-    // ];
 
     window.addEventListener('blur', () => {
       this.showDownloadOptions = false;

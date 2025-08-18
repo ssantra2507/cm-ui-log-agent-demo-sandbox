@@ -201,32 +201,13 @@ export class DocumentListComponent {
     return currentRowForm ? new Filefunctions().CountFiles(currentRowForm) : 0;
   }
 
-  // openPDF(grid) {
-  //   console.log(grid);
-  //   const queryParams = { id: grid.value.Document.OID };
-  //   const urlTree = this.router.createUrlTree(['/pdf-viewer'], { queryParams: { id: grid.value.Document.OID } });
-  //   const fullUrl = this.router.serializeUrl(urlTree);
-  //   window.open(fullUrl, '_blank');
-  // }
-
-  openInNewTab(path: string, queryParams?: any) {
+  openInNewTab(path: string, queryParams) {
     const urlTree = this.router.createUrlTree([path], { queryParams });
     const fullUrl = this.router.serializeUrl(urlTree);
     window.open(fullUrl, '_blank');
   }
 
-  // openPDF(grid) {
-  //   console.log(grid);
-  //   window.open(this.generateRDEURLPdf(), '_blank');
-  // }
-  // private generateRDEURLPdf(): string {
-  //   let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-
-  //   return `${baseHref}#/pdf-viewer?id=${encodeURIComponent(id)}`;
-  // }
-
   openPDF(grid) {
-    console.log(grid);
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
 
     const pdfViewerUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(grid.value.Document.OID)}`;

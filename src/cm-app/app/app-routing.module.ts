@@ -9,7 +9,6 @@ import { PageNotFoundComponent } from './page-not-found.component';
 import { RedirectionComponent } from './resetpassword/redirection/redirection.component';
 import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
 import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
-import { HashLocationStrategy, LocationStrategy } from '@angular/common';
 import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
 export const routes: Routes = [
   {
@@ -153,6 +152,6 @@ export const routes: Routes = [
 @NgModule({
   imports: [RouterModule.forRoot(routes, { useHash: true, onSameUrlNavigation: 'reload' })],
   exports: [RouterModule],
-  providers: [CanDeactivateGuard, { provide: LocationStrategy, useClass: HashLocationStrategy }],
+  providers: [CanDeactivateGuard],
 })
 export class AppRoutingModule {}
