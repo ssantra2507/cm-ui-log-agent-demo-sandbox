@@ -155,4 +155,21 @@ describe('DocumentListComponent', () => {
       false
     );
   });
+  it('should open a new tab with correct pdfViewerUrl', () => {
+    // Arrange
+    const mockGrid = {
+      value: {
+        Document: { OID: 123 },
+      },
+    };
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const expectedUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(123)}`;
+    spyOn(window, 'open');
+
+    // Act
+    component.openPDF(mockGrid);
+
+    // Assert
+    expect(window.open).toHaveBeenCalledWith(expectedUrl, '_blank');
+  });
 });

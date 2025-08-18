@@ -1,22 +1,66 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { DocumentViewerComponent } from './document-viewer.component';
 import { HttpClient } from '@angular/common/http';
 import { ModalModule, BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { of } from 'rxjs';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { DomSanitizer } from '@angular/platform-browser';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ActivatedRoute } from '@angular/router';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { ReportService } from 'src/cm-services/public-api';
+import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 
 describe('DocumentViewerComponent', () => {
   let component: DocumentViewerComponent;
   let fixture: ComponentFixture<DocumentViewerComponent>;
   let modalServiceSpy: jasmine.SpyObj<BsModalService>;
 
+  let mockSpinner: any;
+  let mockSanitizer: any;
+  let mockDocumentService: any;
+  let mockRoute: any;
+  let mockEnvService: any;
+
   beforeEach(async () => {
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
 
+    mockSpinner = {
+      show: jasmine.createSpy('show'),
+      hide: jasmine.createSpy('hide'),
+      getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})), // 👈 return observable
+    };
+
+    mockSanitizer = {
+      bypassSecurityTrustResourceUrl: jasmine.createSpy('bypassSecurityTrustResourceUrl').and.callFake((url) => url),
+    };
+
+    mockDocumentService = {
+      apiReporTrackReportrackdocumentJobIdGet: jasmine.createSpy('apiReporTrackReportrackdocumentJobIdGet'),
+    };
+    mockEnvService = {
+      DocViewerURL: 'http://dummy-doc-viewer',
+    };
+
+    mockRoute = {
+      queryParamMap: of({
+        get: (key: string) => (key === 'id' ? '123' : null),
+      }),
+    };
+
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, ModalModule.forRoot(), BrowserAnimationsModule],
-      providers: [{ provide: BsModalService, useValue: modalServiceSpy }],
+      imports: [HttpClientTestingModule, DocumentViewerComponent, ModalModule.forRoot(), BrowserAnimationsModule],
+      providers: [
+        { provide: BsModalService, useValue: modalServiceSpy },
+        { provide: NgxSpinnerService, useValue: mockSpinner },
+        { provide: DomSanitizer, useValue: mockSanitizer },
+        { provide: ReporTrackService, useValue: mockDocumentService },
+        { provide: ActivatedRoute, useValue: mockRoute },
+        { provide: EnvironmentService, useValue: mockEnvService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DocumentViewerComponent);
