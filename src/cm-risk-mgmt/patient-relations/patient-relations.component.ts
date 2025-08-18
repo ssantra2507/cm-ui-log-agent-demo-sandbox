@@ -1,12 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  MidasFunctions,
+  MultipleDictLookupResults,
+  PatientRelationsOutcome,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
+} from 'projects/cm-midas-api';
 import { EMPTY, Observable, of } from 'rxjs';
 import { filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -44,6 +51,8 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { formatDate } from '@angular/common';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -132,6 +141,13 @@ export class PatientRelationsComponent
 
   public isPatientDataLoaded: boolean = false;
 
+  /** Dcoument list  */
+
+  documentLength: number = 0;
+  public valueData: ReporTrackDocumentListQuery;
+  documentList: FormGroup = this.fb.group({});
+  theDocumentData: ReporTrackDocumentListItem[] = [];
+
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -173,7 +189,8 @@ export class PatientRelationsComponent
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
     public modalRef: BsModalRef,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    protected documentService: DocumentService
   ) {
     super(
       authenticationService,
@@ -220,6 +237,35 @@ export class PatientRelationsComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       NonPatientNameParam: this.route.snapshot.paramMap.get('NonPatientName'),
     });
+
+    if (!this.patientRelationsForm.get('documentList')) {
+      this.patientRelationsForm.addControl('documentList', this.fb.array([]));
+    }
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+        FunctionCode: this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions,
+        EncounterOID: this.encounterOID,
+      };
+
+      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+        if (response) {
+          this.theDocumentData = response;
+          for (let i = 0; i < this.theDocumentData.length; i++) {
+            (this.patientRelationsForm.get('documentList') as UntypedFormArray).push(
+              this.documentListForm(this.theDocumentData[i], i)
+            );
+          }
+        }
+      });
+    }
+
     // Get event information
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
@@ -250,11 +296,13 @@ export class PatientRelationsComponent
     this.afterViewInitPassed = true;
     setTimeout(() => {
       this.registerForSidebarComments();
+      this.registerForSidebarDocument();
     });
     if (this.sidebarEnabled) {
       this.sidebarCommentService?.setCommentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setCommentSidebarStatus(true);
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.patientRelationsForm?.get('_Abstract')?.setValue(this.patientRelationsEvent?._Abstract);
       }, 100);
     }
@@ -263,6 +311,7 @@ export class PatientRelationsComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService?.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
   }
 
@@ -1821,4 +1870,45 @@ export class PatientRelationsComponent
       }
     }
   }
+
+  /** Document list integration  */
+  documentListToast() {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar() {
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+  }
+
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+  documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: ['' || index],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: [data?.Document?.Name || this.emptyDictEntry],
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentBy: [data?.SentBy || this.emptyDictEntry],
+      SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    });
+  }
+  /** Ends   */
 }
