@@ -1,19 +1,8 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-
+<div class="doc-name-text">Report Viewer</div>
 @if (!loading) {
 <ngx-extended-pdf-viewer
   [src]="pdfSrc?.changingThisBreaksApplicationSecurity"
   useBrowserLocale="true"
-  [showRotateButton]="false"
-  [showOpenFileButton]="false"
-  [showSecondaryToolbarButton]="false"
-  [showSidebarButton]="false"
-  [sidebarVisible]="false"
-  [showSidebarOnLoad]="false"
-  [showZoomButtons]="false"
-  [showPrintButton]="false"
-  [showDownloadButton]="true"
-  [showPagingButtons]="true"
-  height="80vh"
 ></ngx-extended-pdf-viewer>
 }
