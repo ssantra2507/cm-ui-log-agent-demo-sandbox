@@ -92,7 +92,7 @@ export class Filefunctions {
                   };
                   currentFiles.push(addFile);
                 }
-              } else if ((control.value?.File?.OID || control.value?.File?.File?.OID) > 0) {
+              } else if (control.value?.File?.OID > 0) {
                 addFile = {
                   Name: control.value.File.Name,
                   OID: control.value.File.OID,
@@ -147,7 +147,7 @@ export class Filefunctions {
             if (fileOID > 0) {
               count++;
             }
-          } else if ((control.value?.File?.OID || control.value?.File?.File?.OID) > 0) {
+          } else if (control.value?.File?.OID > 0) {
             count++;
           }
         }
