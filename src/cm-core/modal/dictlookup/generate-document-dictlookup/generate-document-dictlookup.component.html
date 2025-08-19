@@ -38,7 +38,7 @@
         </div>
       </div>
     </div>
-    <div #gridWrapper class="d-flex flex-column min-h-230-px" [ngClass]="isSingle? '':'group-Modal'">
+    <div #gridWrapper class="d-flex flex-column min-h-230-px" [ngClass]="isSingle ? '' : 'group-Modal'">
       <div class="row pb-1 ms-1">
         <div class="col-6 col-form-label-span align-self-center ps-0" *ngIf="this.selectionMode === 'multiple'"
           [hidden]="!rowData || !(rowData.length > 0)">
@@ -81,7 +81,7 @@
               </td>
               <td>
                 <sympl-icon-button icon="si-file-search" size="sm" text="Details" type="button"
-                  (click)="getDocumentDetails(dict.Name,true)"></sympl-icon-button>
+                  (click)="getDocumentDetails(dict.Name, true)"></sympl-icon-button>
               </td>
             </tr>
           </ng-template>
@@ -105,30 +105,29 @@
                     'si-arrow-down': sortField === item?.formControl && sortOrder === -1
                   }"></i>}
               </th>
-
             </tr>
           </ng-template>
 
           <!-- Body Rows -->
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex" let-expanded="expanded">
             <tr [pSelectableRow]="dict" [pSelectableRowIndex]="rowIndex"
-              [ngClass]="expanded? 'background-color border-bottom-hide':''">
+              [ngClass]="expanded ? 'background-color border-bottom-hide' : ''">
               <!-- Expand Button -->
               <td *ngIf="expandEnabled">
                 <sympl-icon [name]="!expanded ? 'si-chevron-right' : 'si-chevron-down'" size="md" class="clickable pt-1"
-                  (click)="lookupGrid.toggleRow(dict);"></sympl-icon>
+                  (click)="lookupGrid.toggleRow(dict)"></sympl-icon>
               </td>
 
-              <td [ngClass]="expanded?'expanded-text':'table-text'" class="'dictionary-lookup-data'">
+              <td [ngClass]="expanded ? 'expanded-text' : 'table-text'" class="'dictionary-lookup-data'">
                 {{ dict.Name }}
               </td>
               @if(expanded){
               <td>
                 <sympl-secondary-button icon="si-x" size="sm" type="button" class="float-end mr-2" text="Close"
-                  (click)="lookupGrid.toggleRow(dict);"></sympl-secondary-button>
+                  (click)="lookupGrid.toggleRow(dict)"></sympl-secondary-button>
               </td>
               }@else {
-              <td Class='dictionary-lookup-data table-text'>
+              <td Class="dictionary-lookup-data table-text">
                 {{ dict.docCount }}
               </td>
               }
@@ -156,7 +155,7 @@
                 {{ dict.ReportName }}
               </td>
               <sympl-tertiary-button class="details-padd" icon="si-file-search" size="sm" text="Details"
-                (click)="getDocumentDetails(dict.ReportName,false)"></sympl-tertiary-button>
+                (click)="getDocumentDetails(dict.ReportName, false)"></sympl-tertiary-button>
             </tr>
           </ng-template>
         </p-table>
@@ -212,15 +211,15 @@
     </div>
     <div class="col-12 p-0 mt-3 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
       <div class="row pt-2 pb-2">
-        <div class="col m-2 me-1">
+        <div class="col m-2 me-0">
           @if (isSingle) {
           <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
-            (click)="addToDictionaryModal()"></sympl-primary-button>
+            (click)="onDocument()"></sympl-primary-button>
           }@else{
           <sympl-primary-button size="sm" type="button" class="float-end" text="Generate documents"
-            (click)="addToDictionaryModal()"></sympl-primary-button>
+            (click)="onDocument()"></sympl-primary-button>
           }
-          <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
+          <sympl-secondary-button size="sm" type="button" class="float-end mr-3" text="Cancel"
             (click)="save()"></sympl-secondary-button>
         </div>
       </div>

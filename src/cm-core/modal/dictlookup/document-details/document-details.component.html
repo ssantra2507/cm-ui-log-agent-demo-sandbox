@@ -40,7 +40,7 @@
                 </div>
                 <div class="d-flex align-items-baseline col-md-4 col-lg-4 me-3 mb-2">
                     <div class="card-subheading pe-2 text-nowrap">Created by:</div>
-                    <div class="card-subheading-text">
+                    <div class="card-subheading-text text-break">
                         @if (data?.Report?.OID > 0) {
                         @if (data?.Report?.CreatedBy?.Name && data?.Report?.DateCreated) {
                         {{ data?.Report?.CreatedBy?.Name }} on {{ data?.Report?.DateCreated }}
@@ -56,14 +56,14 @@
                 </div>
                 <div class="d-flex align-items-baseline col-md-5 col-lg-5 mb-2">
                     <div class="card-subheading pe-2 text-nowrap">Last updated by:</div>
-                    <div class="card-subheading-text">
+                    <div class="card-subheading-text text-break">
                         @if (data?.Report?.OID > 0) {
-                        @if (data?.Report?.UpdatedBy?.Name && data?.Report?.DateUpdated) {
-                        {{ data?.Report?.UpdatedBy?.Name }} on {{ data?.Report?.DateUpdated }}
-                        } @else if (data?.Report?.UpdatedBy?.Name) {
-                        {{ data?.Report?.UpdatedBy?.Name }}
+                        @if (data?.Report?.UpdateBy?.Name && data?.Report?.LastUpdate) {
+                        {{ data?.Report?.UpdateBy?.Name }} on {{ data?.Report?.LastUpdate }}
+                        } @else if (data?.Report?.UpdateBy?.Name) {
+                        {{ data?.Report?.UpdateBy?.Name }}
                         } @else if (data?.Report?.DateUpdated) {
-                        {{ data?.Report?.DateUpdated }}
+                        {{ data?.Report?.LastUpdate }}
                         }
                         } @else {
                         &lt;New Document&gt;
@@ -80,7 +80,8 @@
 
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="formattedParameters" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="formattedParameters" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
@@ -91,7 +92,7 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
 
@@ -106,10 +107,16 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="data?.Functions" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="data?.Functions" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
                             <tr class="document-table-data-row border-top">
                                 <td>{{ document?.FunctionName }} ({{ document?.FunctionCode }})</td>
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td colspan="1">None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -123,7 +130,8 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table [value]="data?.Report.DataSources" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" [value]="data?.Report.DataSources" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
@@ -134,7 +142,7 @@
                         </ng-template>
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td colspan="1">None Defined</td>
+                                <td colspan="1">None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -148,7 +156,8 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="data?.Report.LinkInfo" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="data?.Report.LinkInfo"
+                        [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
@@ -160,7 +169,7 @@
                         <!-- Empty message when no links -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>No Links Defined</td>
+                                <td>No links defined</td>
                             </tr>
                         </ng-template>
 
@@ -176,7 +185,8 @@
             </header>
             <div class="pe-2 pb-2">
                 <div>
-                    <p-table #documentsTable [value]="documentFields" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="documentFields" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -192,13 +202,14 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
                 </div>
                 <div>
-                    <p-table #documentsTable [value]="sendFormatFields" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="sendFormatFields" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -214,13 +225,14 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
                 </div>
                 <div>
-                    <p-table #documentsTable [value]="emailFields" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="emailFields" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -236,7 +248,7 @@
                         <!-- Show when no parameters available -->
                         <ng-template pTemplate="emptymessage">
                             <tr class="document-table-data-row border-top">
-                                <td>None Defined</td>
+                                <td>None defined</td>
                             </tr>
                         </ng-template>
                     </p-table>
@@ -252,7 +264,7 @@
                     <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
                         (click)="close()"></sympl-primary-button>
                     }
-                    <sympl-secondary-button size="sm" type="button" class="float-end mr-2" text="Cancel"
+                    <sympl-secondary-button size="sm" type="button" class="float-end mr-3" text="Cancel"
                         (click)="close()"></sympl-secondary-button>
                 </div>
             </div>
