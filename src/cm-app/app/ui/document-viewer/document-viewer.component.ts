@@ -15,6 +15,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { timer } from 'rxjs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { SubSink } from 'subsink';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
@@ -49,6 +50,7 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
   };
   private popupRef: BsModalRef;
   loading: boolean;
+  public subSink = new SubSink();
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -68,17 +70,19 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
     const jobId = '655fa200-8f7a-4626-b41f-f7ed5d208530';
     const userId = '3333';
     this.loading = true;
-    this.reportService.apiReporTrackReportrackdocumentJobIdGet(userId, jobId).subscribe((response) => {
-      if (response.length > 0) {
-        this.files = response;
-        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-        if (this.iframeUrlDoc !== null) {
-          this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.subSink.sink = this.reportService
+      .apiReporTrackReportrackdocumentJobIdGet(userId, jobId)
+      .subscribe((response) => {
+        if (response.length > 0) {
+          this.files = response;
+          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+          if (this.iframeUrlDoc !== null) {
+            this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+          }
+          this.loading = false;
+          this.spinner.hide();
         }
-        this.loading = false;
-        this.spinner.hide();
-      }
-    });
+      });
 
     window.addEventListener('blur', () => {
       this.showDownloadOptions = false;

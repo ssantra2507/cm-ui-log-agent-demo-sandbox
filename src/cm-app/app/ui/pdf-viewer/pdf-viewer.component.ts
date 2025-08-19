@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { SubSink } from 'subsink';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -18,6 +19,8 @@ export class PdfViewerComponent implements OnInit {
   pdfSrc;
   fileId;
   loading: boolean;
+  public subSink = new SubSink();
+
   constructor(
     private http: HttpClient,
     private spinner: NgxSpinnerService,
@@ -30,11 +33,10 @@ export class PdfViewerComponent implements OnInit {
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
       this.fileId = params.get('id');
-      console.log('File ID from URL:', this.fileId);
 
       if (this.fileId) {
         // Call your PDF load function here
-        this.documentService.getFileByOID(this.fileId).subscribe((blob) => {
+        this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob) => {
           if (blob) {
             const blobUrl = URL.createObjectURL(blob);
             this.pdfSrc = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
