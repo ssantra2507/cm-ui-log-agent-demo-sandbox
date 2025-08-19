@@ -17,6 +17,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -58,18 +59,21 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
     private environmentService: EnvironmentService,
     private modalService: BsModalService,
     private reportService: ReporTrackService,
-    private spinner: NgxSpinnerService
+    private spinner: NgxSpinnerService,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
     document.body.classList.add('no-fixed-header-padding');
-    this.loadDocumentName();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // hardcoded for time being.. will update once integrtae with api changes.
     //hardcoded userid and jobid as report generation webapis are not availble
     const jobId = '655fa200-8f7a-4626-b41f-f7ed5d208530';
     const userId = '3333';
     this.loading = true;
+    this.route.queryParamMap.subscribe((params) => {
+      this.documentName = params.get('name');
+    });
     this.subSink.sink = this.reportService
       .apiReporTrackReportrackdocumentJobIdGet(userId, jobId)
       .subscribe((response) => {
