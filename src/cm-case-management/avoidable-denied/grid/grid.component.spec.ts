@@ -262,16 +262,25 @@ describe('GridComponent', () => {
     expect(component.removeRow).toBeDefined();
   });
 
-  it('should scrollToTop', () => {
+  fit('should scrollToTop', () => {
+    const mockElement = jasmine.createSpyObj('HTMLElement', ['scrollIntoView']);
     component.elementRef = {
       nativeElement: {
-        querySelector: jasmine
-          .createSpy('querySelector')
-          .and.returnValue(jasmine.createSpyObj(['scrollIntoView'], { behavior: 'instant', block: 'start' })),
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
       },
     };
+    component.pTableParam = { id: 'testTable', expandViewGrid: false, lazy: false };
+    component.expandedRowIndex = { ID: 1, Status: true };
+
+    spyOn(window, 'requestAnimationFrame').and.callFake((callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+
     component.scrollToTop();
-    expect(component.scrollToTop).toBeDefined();
+
+    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.expandedBackground');
+    expect(mockElement.scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'start' });
   });
 
   it('should toggleContext', () => {

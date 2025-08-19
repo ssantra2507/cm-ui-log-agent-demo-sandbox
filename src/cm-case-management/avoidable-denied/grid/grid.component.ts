@@ -245,7 +245,6 @@ export class GridComponent implements AfterViewInit, OnChanges {
           (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
         }
       }
-      //  targetElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 
