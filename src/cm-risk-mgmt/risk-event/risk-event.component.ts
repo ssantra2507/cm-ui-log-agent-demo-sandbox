@@ -362,8 +362,6 @@ export class RiskEventComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.riskEventService.setCopyRiskToCompliance(false);
 
-    // Clear mandatory field checker cache
-    MandatoryFieldChecker.clearCache();
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
