@@ -138,9 +138,9 @@ export class PatientRelationsComponent
   public sidebarEnabled: boolean = false;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
-
+  public isDocumentSidebarEnabled: boolean = false;
   public isPatientDataLoaded: boolean = false;
-
+  public lastDocumentStatus: boolean = false;
   /** Dcoument list  */
 
   documentLength: number = 0;
@@ -298,18 +298,26 @@ export class PatientRelationsComponent
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
     });
+
     if (this.sidebarEnabled) {
       this.sidebarCommentService?.setCommentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setCommentSidebarStatus(true);
-        this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.patientRelationsForm?.get('_Abstract')?.setValue(this.patientRelationsEvent?._Abstract);
+      }, 100);
+    }
+
+    if (this.isDocumentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
       }, 100);
     }
   }
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService?.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
@@ -410,6 +418,10 @@ export class PatientRelationsComponent
       this.isInquiryMode
     ) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+      if (this.isDocumentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
+        this.isDocumentSidebarEnabled = false;
+      }
     }
   }
 
@@ -1366,6 +1378,7 @@ export class PatientRelationsComponent
         this.isInterviewsDependentFieldExpanded = storedData.isInterviewsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.isDocumentSidebarEnabled = storedData?.documentSidebarState ?? false;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1432,6 +1445,7 @@ export class PatientRelationsComponent
       isInterviewsDependentFieldExpanded: this.isInterviewsDependentFieldExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -1880,7 +1894,7 @@ export class PatientRelationsComponent
     }
   }
   toggleDocumentSidebar() {
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
   }
 
   public registerForSidebarDocument() {
@@ -1888,7 +1902,7 @@ export class PatientRelationsComponent
       .getDocumentSidebarStatus()
       .pipe(
         tap((status: boolean) => {
-          this.sidebarEnabled = status;
+          this.isDocumentSidebarEnabled = status;
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
@@ -1901,7 +1915,7 @@ export class PatientRelationsComponent
   }
   documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
+      FieldID: [index ?? ''],
       DocumentOID: [data?.DocumentOID || 0],
       DocumentName: [data?.Document?.Name || this.emptyDictEntry],
       DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
