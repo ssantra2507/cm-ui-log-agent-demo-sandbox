@@ -8,14 +8,7 @@ import {
   RendererStyleFlags2,
   ViewChild,
 } from '@angular/core';
-import {
-  FormArray,
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  UntypedFormArray,
-  UntypedFormGroup,
-} from '@angular/forms';
+import { FormArray, FormGroup, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -54,7 +47,6 @@ export class DocumentListComponent {
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    private fb: FormBuilder,
     private el: ElementRef,
     private renderer: Renderer2,
     private modalService: BsModalService,
@@ -190,7 +182,8 @@ export class DocumentListComponent {
         this.modalService,
         [],
         false,
-        false
+        false,
+        this.currentIndex
       );
     }
   }
@@ -198,7 +191,7 @@ export class DocumentListComponent {
   /** countFiles */
   public CountFiles(): number {
     const currentRowForm = this.getCurrentRowForm();
-    return currentRowForm ? new Filefunctions().CountFiles(currentRowForm) : 0;
+    return currentRowForm ? new Filefunctions().CountFiles(currentRowForm, this.currentIndex) : 0;
   }
 
   openPDF(grid) {
