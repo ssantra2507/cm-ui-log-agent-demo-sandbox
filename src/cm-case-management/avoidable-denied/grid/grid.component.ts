@@ -253,18 +253,19 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   }
 
   public scrollToTop() {
-    of({})
-      .pipe(delay(this.isTabDevice ? 500 : 50))
-      .subscribe(() => {
-        const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
-        if (InputField !== null) {
-          if (!this.pTableParam.expandViewGrid) {
-            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
-          } else {
-            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
-          }
+    requestAnimationFrame(() => {
+      const InputField =
+        this.expandedRowIndex?.ID === 0
+          ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
+          : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
+      if (InputField !== null) {
+        if (!this.pTableParam.expandViewGrid) {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+        } else {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
         }
-      });
+      }
+    });
   }
 
   public isAnObject(val: object | string | number): boolean {
