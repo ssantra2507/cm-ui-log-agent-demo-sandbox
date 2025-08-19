@@ -49,7 +49,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   public subSink = new SubSink();
   public documentDetails: ReporTrackDocument;
   public documentList: ReporTrackGroupItemList;
-  public enableGenerateDocument = false;
+  public enableGenerateDocument = true;
   constructor(
     protected modalService: BsModalService,
     public modalRef: BsModalRef,
