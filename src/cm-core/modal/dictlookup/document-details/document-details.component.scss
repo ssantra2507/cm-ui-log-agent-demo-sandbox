@@ -17,7 +17,7 @@
 }
 .min-h-230-px {
   min-height: 338px;
-  max-height: 53vh;
+  max-height: 49vh;
   overflow-y: auto;
   .page-content {
     overflow: auto;
@@ -38,7 +38,7 @@
 @media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .min-h-230-px {
     min-height: 300px;
-    max-height: 41vh;
+    max-height: 40vh;
   }
 }
 
