@@ -7,8 +7,6 @@ import { UntypedFormGroup } from '@angular/forms';
  * Works with raw data and doesn't require rendered user fields component
  */
 export class MandatoryFieldChecker {
-  private static cache = new Map<string, { result: boolean; timestamp: number }>();
-  static counter = 0;
 
   /**
    * Check mandatory fields using raw user fields data and main form
@@ -20,8 +18,6 @@ export class MandatoryFieldChecker {
     triggerFieldId?: string,
     triggerValue?: any
   ): boolean {
-MandatoryFieldChecker.counter++;
-console.log('checkMandatoryFromRawData', MandatoryFieldChecker.counter);
     if (!userFieldsData?.Rules?.length) return false;
     // Compute result
     const result = this.computeMandatoryFields(userFieldsData, mainForm, triggerFieldId, triggerValue);
