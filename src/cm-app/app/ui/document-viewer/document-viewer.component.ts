@@ -133,9 +133,9 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
   ];
   // Add Document to Document List Options
   documentListOptions = [
-    { key: 0, icon: 'si-file', text: 'Add current document to Documents list' },
-    { key: 1, icon: 'si-file-plus-2', text: 'Add selected document to Documents list' },
-    { key: 2, icon: 'si-file-stack', text: 'Add all documents to Document list' },
+    { key: 0, icon: 'si-file', text: 'Add current document to the document list' },
+    { key: 1, icon: 'si-file-plus-2', text: 'Add selected documents to the document list' },
+    { key: 2, icon: 'si-file-stack', text: 'Add all documents to the document list' },
   ];
 
   toggleDownloadDropdown(event: MouseEvent) {

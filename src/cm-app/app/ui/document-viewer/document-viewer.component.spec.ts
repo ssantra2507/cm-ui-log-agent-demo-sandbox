@@ -135,7 +135,7 @@ describe('DocumentViewerComponent', () => {
     expect(component.getEpisode.emit).toHaveBeenCalledWith({
       key: 1,
       icon: 'si-file-plus-2',
-      text: 'Add selected document to Documents list',
+      text: 'Add selected documents to the document list',
     });
     expect(component.showDocumentListOptions).toBeFalse();
     expect(component.listRenderKey).toBe(1);
