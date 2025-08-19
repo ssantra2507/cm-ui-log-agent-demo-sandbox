@@ -74,6 +74,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   documentFields: { field: string }[] = [];
   sendFormatFields: { field: string }[] = [];
   emailFields: { field: string }[] = [];
+  faxFields: { field: string }[] = [];
 
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
@@ -105,6 +106,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     this.documentFields = sections.documentFields.filter((item) => item.field && item.field.trim() !== '');
     this.sendFormatFields = sections.sendFormatFields.filter((item) => item.field && item.field.trim() !== '');
     this.emailFields = sections.emailFields.filter((item) => item.field && item.field.trim() !== '');
+    this.faxFields = sections.faxFields.filter((item) => item.field && item.field.trim() !== '');
   }
 
   public close(): void {
@@ -255,6 +257,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     const documentFields: { field: string }[] = [];
     const sendFormatFields: { field: string }[] = [];
     const emailFields: { field: string }[] = [];
+    const faxFields: { field: string }[] = [];
 
     const htFields = new Map<string, ReporTrackReportItem>();
     let riSendFormat: ReporTrackReportItem | null = null;
@@ -264,15 +267,17 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
 
       const isExcludedPrefix =
         name.startsWith('EMailSend_') ||
+        name.startsWith('FaxSend_') ||
+        name.startsWith('FaxSendTo_') ||
         name.startsWith('SendFormat_') ||
         name.startsWith('SendFormatEMail_') ||
         name.startsWith('SendFormatFax_') ||
         name.startsWith('SendFormatFaxTo_');
 
       if (!isExcludedPrefix) {
+        // ---------- Document Fields ----------
         if (!htFields.has(name)) {
           htFields.set(name, ri);
-
           let sS = '  ' + name;
 
           if (ri.Type === ReportItemType.FormulaField) {
@@ -300,6 +305,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
           }
         }
       } else if (name.startsWith('EMailSend_')) {
+        // ---------- Email Fields ----------
         let sS = '  ' + name.substring(10);
         if (ri.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
         emailFields.push({ field: sS });
@@ -308,11 +314,32 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
           const src = this.buildLegacySourceString(ri.SourceData);
           emailFields.push({ field: '     ' + src });
         }
+      } else if (name.startsWith('FaxSend_')) {
+        // ---------- Fax Number Fields ----------
+        let sS = '  Fax No.: ' + name.substring(8);
+        if (ri.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
+        faxFields.push({ field: sS });
+
+        if (ri.Type === ReportItemType.SQLDataField && ri.SourceData?.length) {
+          const src = this.buildLegacySourceString(ri.SourceData);
+          faxFields.push({ field: '     ' + src });
+        }
+      } else if (name.startsWith('FaxSendTo_')) {
+        // ---------- Fax To Fields ----------
+        let sS = '  To: ' + name.substring(10);
+        if (ri.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
+        faxFields.push({ field: sS });
+
+        if (ri.Type === ReportItemType.SQLDataField && ri.SourceData?.length) {
+          const src = this.buildLegacySourceString(ri.SourceData);
+          faxFields.push({ field: '     ' + src });
+        }
       } else if (name.startsWith('SendFormat_')) {
         riSendFormat = ri;
       }
     }
 
+    // ---------- Send Format ----------
     if (riSendFormat) {
       let sS = '  ' + riSendFormat.DisplayName.substring(11);
       if (riSendFormat.Type === ReportItemType.FormulaField) sS += ' (Formula Field)';
@@ -328,6 +355,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
       documentFields,
       sendFormatFields,
       emailFields,
+      faxFields,
     };
   }
 }
