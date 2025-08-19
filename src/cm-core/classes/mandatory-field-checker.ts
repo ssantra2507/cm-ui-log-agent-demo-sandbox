@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-type-assertion */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { UserFormForm, UserFormRule, RuleEvent, RuleAction } from 'projects/cm-midas-api';
 import { UntypedFormGroup } from '@angular/forms';
@@ -25,7 +24,7 @@ export class MandatoryFieldChecker {
     triggerValue?: any
   ): boolean {
 
-    if (!userFieldsData?.Rules || userFieldsData.Rules.length === 0) return false;
+    if (!userFieldsData?.Rules?.length) return false;
 
     // Generate lightweight hash for caching
     const formHash = this.generateFormHash(mainForm, userFieldsData);
@@ -75,8 +74,7 @@ export class MandatoryFieldChecker {
     triggerFieldId?: string,
     triggerValue?: any
   ): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const activeRules = userFieldsData.Rules!.filter(r => r.Active && r.EventType === RuleEvent.OnLoadChange);
+    const activeRules = userFieldsData?.Rules.filter(r => r.Active && r.EventType === RuleEvent.OnLoadChange);
 
     for (const rule of activeRules) {
       const conditionMet = this.evaluateRuleCondition(rule, userFieldsData, mainForm, triggerFieldId, triggerValue);

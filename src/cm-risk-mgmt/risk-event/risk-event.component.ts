@@ -187,10 +187,6 @@ export class RiskEventComponent
   hasMandatory: boolean;
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private mandatoryCheckThrottle: any;
-  private lastMandatoryCheck = 0;
-  private mandatoryCheckDelay = 200; // 200ms throttle
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -366,15 +362,10 @@ export class RiskEventComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.riskEventService.setCopyRiskToCompliance(false);
 
-    // Clear mandatory check throttle
-    if (this.mandatoryCheckThrottle) {
-      clearTimeout(this.mandatoryCheckThrottle);
-    }
-
     // Clear mandatory field checker cache
     MandatoryFieldChecker.clearCache();
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    this.formValueChangeSubscription.forEach(sub => sub?.unsubscribe());
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
@@ -414,9 +405,30 @@ export class RiskEventComponent
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   hasMandatoryField(fields: any[]): boolean {
-    return fields.some(
-      (field) => field.Mandatory === true || (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields))
-    );
+    if (!fields || !Array.isArray(fields)) return false;
+
+    return fields.some((field) => {
+      // Check if this field is mandatory and empty
+      if (field.Mandatory === true) {
+        // Check if field has a value in the user fields data
+        const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+        if (!fieldData) return true; // No data means it's empty
+
+        const value = fieldData.DisplayValue || fieldData.LogicalValue;
+        const isEmpty =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+
+        if (isEmpty) return true; // Mandatory field is empty
+      }
+
+      // Recursively check nested fields
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+        return true;
+      }
+
+      return false;
+    });
   }
 
   /** Get Risk Event from Database */
@@ -428,7 +440,6 @@ export class RiskEventComponent
           this.riskEvent = response.Data;
           this.theData = this.riskEvent;
           const ext = response.ExtScreenData;
-          this.hasMandatory = this.hasMandatoryField(response.ExtScreenData?.RootField?.Fields || []);
           if (ext?.RootField) {
             // Force object reference change to trigger Angular detection
             this.extScreenData = { ...ext };
@@ -660,22 +671,6 @@ export class RiskEventComponent
       }
     });
 
-    // Subscribe to form value changes to update mandatory flags with throttling
-    this.formValueChangeSubscription.push(
-      this.riskEventForm.valueChanges.subscribe(() => {
-        this.throttledUpdateMandatoryFlags();
-      })
-    );
-
-    // Subscribe to user fields changes if child component exists
-    if (this.child?.theForm) {
-      this.formValueChangeSubscription.push(
-        this.child.theForm.valueChanges.subscribe(() => {
-          this.throttledUpdateMandatoryFlags();
-        })
-      );
-    }
-
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
     }
@@ -738,11 +733,14 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm() {
-    if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields)) {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm) {
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
       return;
     }
+    this.isInvalidUF = false;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -772,7 +770,7 @@ export class RiskEventComponent
 
     // Process setValue rules before validation - works even if user fields tab not visited
     if (this.extScreenData) {
-    this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
+      this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
     }
 
     /**
@@ -785,9 +783,7 @@ export class RiskEventComponent
         take(1),
         mergeMap(() => {
           // Only save if valid
-          if (
-            this.riskEventForm.valid &&
-            userFieldsValid) {
+          if (this.riskEventForm.valid && userFieldsValid) {
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
@@ -1272,7 +1268,7 @@ export class RiskEventComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
-        if(this.hasMandatoryUserFields){
+        if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
         let desc = '';
@@ -1343,9 +1339,9 @@ export class RiskEventComponent
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
       UserfieldsClicked: this.renderedUF,
-      hasMandatoryField : this.hasMandatory,
+      hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
-      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 
@@ -2179,24 +2175,6 @@ export class RiskEventComponent
         }
       }
     }
-  }
-
-  /** Throttled version of updateMandatoryFlags to prevent excessive calls */
-  private throttledUpdateMandatoryFlags(): void {
-    const now = Date.now();
-    if (now - this.lastMandatoryCheck < this.mandatoryCheckDelay) {
-      // Clear existing timeout and set new one
-      if (this.mandatoryCheckThrottle) {
-        clearTimeout(this.mandatoryCheckThrottle);
-      }
-      this.mandatoryCheckThrottle = setTimeout(() => {
-        this.updateMandatoryFlags();
-      }, this.mandatoryCheckDelay);
-      return;
-    }
-
-    this.lastMandatoryCheck = now;
-    this.updateMandatoryFlags();
   }
 
   /** Update mandatory field flags when field values change */
