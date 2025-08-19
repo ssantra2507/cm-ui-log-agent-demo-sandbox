@@ -77,7 +77,6 @@ class TabFieldData {
 class GroupFieldData {
   className?: string;
   fieldGroupClassName: string;
-  hideExpression: string | formlyFunction;
   fieldGroup: FieldsGroupModel[];
   data: {
     fieldID: string;
@@ -291,7 +290,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
       }
-      if (this.UfLoaded && this.tabUFLoadedForModule !== null && this.enteredTab && this.UFLoadedForModule && !this.UFloadedReady) {
+      if (
+        this.UfLoaded &&
+        this.tabUFLoadedForModule !== null &&
+        this.enteredTab &&
+        this.UFLoadedForModule &&
+        !this.UFloadedReady
+      ) {
         this.finishInit(false);
         this.enteredTab = false;
       }
@@ -300,17 +305,17 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   private checkAndTriggerFinishInit(): void {
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted)  {
+    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted) {
       this.finishInitTriggered = true;
       timer(500).subscribe(() => {
-        if(!this.UFloadedReady){
-        this.finishInit(true);
-        // Call these methods after finishInit completes when genericUF is true
-        if (this.UFLoadedForModule) {
-          this.assignVariablesOnChange();
-          this.getFields(false);
+        if (!this.UFloadedReady) {
+          this.finishInit(true);
+          // Call these methods after finishInit completes when genericUF is true
+          if (this.UFLoadedForModule) {
+            this.assignVariablesOnChange();
+            this.getFields(false);
+          }
         }
-      }
       });
     }
   }
@@ -323,7 +328,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       this.initForm(this.formRawData, false, isFromOnInit);
     }
   }
-     /** marking as hasrun as flag as for defer render we are retriggering finishit
+  /** marking as hasrun as flag as for defer render we are retriggering finishit
       and won't effect other modules as it will run for the first time */
 
   shouldRunRules(): boolean {
@@ -1067,10 +1072,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         fieldName: field.Name,
         field,
       },
-      hideExpression: this.isFormlyFieldHidden,
       expressionProperties: {
         'templateOptions.disabled': this.isFormlyFieldDisabled,
         'templateOptions.required': this.isFormlyFieldRequired,
+        // eslint-disable-next-line @typescript-eslint/no-shadow
+        className: (model, formState, field) => {
+          return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+        },
       },
       type: this.translateFieldType(field.Type),
       wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
@@ -1175,10 +1183,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               fieldName: field.Name,
               field,
             },
-            hideExpression: this.isFormlyFieldHidden,
             expressionProperties: {
               'templateOptions.disabled': this.isFormlyFieldDisabled,
               'templateOptions.required': this.isFormlyFieldRequired,
+              // eslint-disable-next-line @typescript-eslint/no-shadow
+              className: (model, formState, field) => {
+                return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+              },
             },
             type: this.translateFieldType(inGrid ? BaseFieldTypes.SelectSingleFromList : field.Type),
             wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
@@ -1231,6 +1242,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         : {
             'templateOptions.disabled': this.isFormlyFieldDisabled,
             'templateOptions.dictionaryRequired': this.isFormlyFieldRequired,
+            // eslint-disable-next-line @typescript-eslint/no-shadow
+            className: (model, formState, field) => {
+              return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+            },
           };
 
       return {
@@ -1246,7 +1261,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           fieldName: field.Name,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties,
         defaultValue: inGrid
           ? null
@@ -1296,9 +1310,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           fieldName: field.Name,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field),
@@ -1333,11 +1350,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isDisplayValidation: true,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': (model, formState, fld) =>
             this.isFormlyFieldDisabled(model, formState, fld) || (fld.data.isComputed as boolean),
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field),
@@ -1378,10 +1398,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isDisplayValidation: true,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': this.isFormlyFieldDisabled,
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field),
@@ -1425,10 +1448,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isInquiry: this.isInquiry,
           rulesDisplayData: field.rulesDisplayData,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': this.isFormlyFieldDisabled,
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : defaultValue,
@@ -1588,10 +1614,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isDisplayValidation: !this.theModel.isSecureComments.get(field.FieldID),
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': this.isFormlyFieldDisabled,
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field) ?? '',
@@ -1641,11 +1670,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               : false,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': (model, formState, fld) =>
             this.isFormlyFieldDisabled(model, formState, fld) || (fld.data.isComputed as boolean),
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         id: field.FieldID,
         type: this.translateFieldType(field.Type),
@@ -2181,10 +2213,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         isInquiry: this.isInquiry,
         rulesDisplayData: srcGroupField.rulesDisplayData,
       },
-      hideExpression: this.isFormlyFieldHidden,
       expressionProperties: {
         'templateOptions.disabled': this.isFormlyFieldDisabled,
         'templateOptions.required': this.isFormlyFieldRequired,
+        className: (model, formState, field) => {
+          return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+        },
       },
       fieldGroup: [],
     };
@@ -2341,9 +2375,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         onChange: this.ruleControlFields.get(srcGridField.FieldID) ? this.onChange : null,
         field: srcGridField,
       },
-      hideExpression: this.isFormlyFieldHidden,
       expressionProperties: {
         'templateOptions.disabled': this.isFormlyFieldDisabled,
+        className: (model, formState, field) => {
+          return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+        },
       },
       templateOptions: {
         columns: [],

@@ -69,6 +69,10 @@ body {
   );
 }
 
+.hidden-field {
+  display: none;
+}
+
 @-ms-viewport {
   width: device-width;
 }
