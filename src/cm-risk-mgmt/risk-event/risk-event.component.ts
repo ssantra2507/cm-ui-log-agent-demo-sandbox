@@ -361,6 +361,10 @@ export class RiskEventComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.riskEventService.setCopyRiskToCompliance(false);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
+    this.formValueChangeSubscription = [];
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
@@ -399,9 +403,30 @@ export class RiskEventComponent
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   hasMandatoryField(fields: any[]): boolean {
-    return fields.some(
-      (field) => field.Mandatory === true || (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields))
-    );
+    if (!fields || !Array.isArray(fields)) return false;
+
+    return fields.some((field) => {
+      // Check if this field is mandatory and empty
+      if (field.Mandatory === true) {
+        // Check if field has a value in the user fields data
+        const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+        if (!fieldData) return true; // No data means it's empty
+
+        const value = fieldData.DisplayValue || fieldData.LogicalValue;
+        const isEmpty =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+
+        if (isEmpty) return true; // Mandatory field is empty
+      }
+
+      // Recursively check nested fields
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+        return true;
+      }
+
+      return false;
+    });
   }
 
   /** Get Risk Event from Database */
@@ -413,7 +438,6 @@ export class RiskEventComponent
           this.riskEvent = response.Data;
           this.theData = this.riskEvent;
           const ext = response.ExtScreenData;
-          this.hasMandatory = this.hasMandatoryField(response.ExtScreenData?.RootField?.Fields || []);
           if (ext?.RootField) {
             // Force object reference change to trigger Angular detection
             this.extScreenData = { ...ext };
@@ -645,22 +669,6 @@ export class RiskEventComponent
       }
     });
 
-    // Subscribe to form value changes to update mandatory flags
-    this.formValueChangeSubscription.push(
-      this.riskEventForm.valueChanges.subscribe(() => {
-        this.updateMandatoryFlags();
-      })
-    );
-
-    // Subscribe to user fields changes if child component exists
-    if (this.child?.theForm) {
-      this.formValueChangeSubscription.push(
-        this.child.theForm.valueChanges.subscribe(() => {
-          this.updateMandatoryFlags();
-        })
-      );
-    }
-
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
     }
@@ -723,6 +731,14 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm() {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm) {
+      this.isInvalidUF = true;
+      this.navigateToUserFieldsTab();
+      return;
+    }
+    this.isInvalidUF = false;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -755,11 +771,6 @@ export class RiskEventComponent
       this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
     }
 
-    // Check for mandatory user fields based on rules - works even if user fields tab not visited
-    this.hasMandatoryUserFields = this.extScreenData
-      ? MandatoryFieldChecker.checkMandatoryFromRawData(this.extScreenData, this.riskEventForm)
-      : false;
-
     /**
      * isLoading becomes true as some endpoints are in progress for first attempt causing not to save the form.
      * Watching over the value and then saving the data when isLoading becomes false.
@@ -770,11 +781,7 @@ export class RiskEventComponent
         take(1),
         mergeMap(() => {
           // Only save if valid
-          if (
-            this.riskEventForm.valid &&
-            userFieldsValid &&
-            !this.hasMandatory &&
-            !this.hasMandatoryUserFields) {
+          if (this.riskEventForm.valid && userFieldsValid) {
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
@@ -787,11 +794,6 @@ export class RiskEventComponent
           } else {
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
-            // If there are mandatory user fields, navigate to user fields tab
-            if (this.hasMandatory || this.hasMandatoryUserFields) {
-              this.isInvalidUF = true;
-              this.navigateToUserFieldsTab();
-            }
             return EMPTY;
           }
         }),
@@ -1264,7 +1266,7 @@ export class RiskEventComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
-        if(this.hasMandatoryUserFields){
+        if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
         let desc = '';
@@ -1335,9 +1337,9 @@ export class RiskEventComponent
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
       UserfieldsClicked: this.renderedUF,
-      hasMandatoryField : this.hasMandatory,
+      hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
-      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 

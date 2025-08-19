@@ -18,19 +18,29 @@ export class MandatoryFieldChecker {
     triggerFieldId?: string,
     triggerValue?: any
   ): boolean {
-    if (!userFieldsData?.Rules) return false;
+    if (!userFieldsData?.Rules?.length) return false;
+    // Compute result
+    const result = this.computeMandatoryFields(userFieldsData, mainForm, triggerFieldId, triggerValue);
+    return result;
+  }
 
-    for (const rule of userFieldsData.Rules) {
-      if (rule.Active && rule.EventType === RuleEvent.OnLoadChange) {
-        const conditionMet = this.evaluateRuleCondition(rule, userFieldsData, mainForm, triggerFieldId, triggerValue);
+  private static computeMandatoryFields(
+    userFieldsData: UserFormForm,
+    mainForm: UntypedFormGroup,
+    triggerFieldId?: string,
+    triggerValue?: any
+  ): boolean {
+    const activeRules = userFieldsData?.Rules.filter(r => r.Active && r.EventType === RuleEvent.OnLoadChange);
 
-        if (conditionMet && rule.Actions) {
-          for (const action of rule.Actions) {
-            if (action.Action === RuleAction.Mandatory && action.FieldIDs) {
-              for (const fieldId of action.FieldIDs) {
-                if (this.isUserFieldEmpty(fieldId, userFieldsData)) {
-                  return true;
-                }
+    for (const rule of activeRules) {
+      const conditionMet = this.evaluateRuleCondition(rule, userFieldsData, mainForm, triggerFieldId, triggerValue);
+
+      if (conditionMet && rule.Actions) {
+        for (const action of rule.Actions) {
+          if (action.Action === RuleAction.Mandatory && action.FieldIDs) {
+            for (const fieldId of action.FieldIDs) {
+              if (this.isUserFieldEmpty(fieldId, userFieldsData)) {
+                return true;
               }
             }
           }
