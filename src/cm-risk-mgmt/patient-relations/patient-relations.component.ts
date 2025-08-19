@@ -285,6 +285,7 @@ export class PatientRelationsComponent
       EncounterOID: String(this.encounterOID),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PermissionCode: this.functionCode === 'PRI' ? 'PRIDOC' : 'PREDOC',
       PageSize: 5,
     };
   }
