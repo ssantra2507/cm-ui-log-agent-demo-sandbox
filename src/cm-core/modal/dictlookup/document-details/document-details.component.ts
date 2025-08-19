@@ -334,7 +334,6 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
           const src = this.buildLegacySourceString(ri.SourceData);
           faxFields.push({ field: '     ' + src });
         }
-        // Add separator line like legacy VB.NET did
       } else if (name.startsWith('SendFormat_')) {
         riSendFormat = ri;
       }
