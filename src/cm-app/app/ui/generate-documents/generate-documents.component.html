@@ -1,4 +1,5 @@
 <div class="d-flex">
+  @if(enableGenerateDocument) {
   <sympl-tertiary-button
     icon="si-file-plus-2"
     [text]="'Generate documents'"
@@ -6,6 +7,7 @@
     (click)="toolsMenuSelected()"
   >
   </sympl-tertiary-button>
+  }
 </div>
 
 <sympl-overlay-panel #Overlay direction="bottom">

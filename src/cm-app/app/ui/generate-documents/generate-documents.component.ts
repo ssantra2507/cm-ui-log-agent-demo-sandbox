@@ -7,6 +7,7 @@ import {
   OnDestroy,
   Output,
   ViewChild,
+  AfterViewInit,
 } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -26,6 +27,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import { Observable } from 'rxjs';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 @Component({
   selector: 'cm-app-generate-documents',
   standalone: true,
@@ -34,7 +36,7 @@ import { Observable } from 'rxjs';
   templateUrl: './generate-documents.component.html',
   styleUrl: './generate-documents.component.scss',
 })
-export class GenerateDocumentsComponent implements OnDestroy {
+export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   @ViewChild('Overlay', { static: false }) Overlay!: ElementRef;
   @ViewChild('singleDocument', { static: true }) singleDocument!: ElementRef;
   @ViewChild('groupDocument', { static: true }) groupDocument!: ElementRef;
@@ -47,14 +49,24 @@ export class GenerateDocumentsComponent implements OnDestroy {
   public subSink = new SubSink();
   public documentDetails: ReporTrackDocument;
   public documentList: ReporTrackGroupItemList;
-
+  public enableGenerateDocument = true;
   constructor(
     protected modalService: BsModalService,
     public modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    private commonProperties: CommonPropertiesService
   ) {}
+
+  ngAfterViewInit() {
+    if (this.moduleInfo?.PermissionCode) {
+      let midasUser = this.commonProperties.getMidasUser();
+      this.enableGenerateDocument = midasUser?.AuthFunctions?.some(
+        (authFunctions) => authFunctions.FuncCode === this.moduleInfo.PermissionCode
+      );
+    }
+  }
 
   loadGroupDocument() {
     this.subSink.sink = this.documentReport
