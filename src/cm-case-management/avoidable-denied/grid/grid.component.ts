@@ -8,13 +8,15 @@ import {
   HostListener,
   Input,
   OnChanges,
+  OnDestroy,
+  OnInit,
   Output,
   Renderer2,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import {
   AbstractControl,
   FormArray,
@@ -51,7 +53,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements AfterViewInit, OnChanges {
+export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -73,6 +75,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
   public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
 
+  public isQualityManagementRoute: boolean = false;
+  public isQualityReviewRoute: boolean = false;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -97,6 +101,22 @@ export class GridComponent implements AfterViewInit, OnChanges {
     private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
+  }
+
+  ngOnInit() {
+    this.updateRouteFlags();
+
+    this.subSink.add(
+      this.router.events.subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.updateRouteFlags();
+        }
+      })
+    );
+  }
+  private updateRouteFlags(): void {
+    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    this.isQualityReviewRoute = this.router.url.includes('qualityreview');
   }
 
   @HostListener('document:mouseup')
@@ -135,8 +155,8 @@ export class GridComponent implements AfterViewInit, OnChanges {
       });
   }
 
-  isQualityManagementRoute(): boolean {
-    return this.router.url.includes('qualitymanagement');
+  ngOnDestroy() {
+    this.subSink.unsubscribe();
   }
 
   searchValue(formGroup, searchVal) {
@@ -233,18 +253,19 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public scrollToTop() {
-    of({})
-      .pipe(delay(this.isTabDevice ? 500 : 50))
-      .subscribe(() => {
-        const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
-        if (InputField !== null) {
-          if (!this.pTableParam.expandViewGrid) {
-            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
-          } else {
-            (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
-          }
+    requestAnimationFrame(() => {
+      const InputField =
+        this.expandedRowIndex?.ID === 0
+          ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
+          : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
+      if (InputField !== null) {
+        if (!this.pTableParam.expandViewGrid) {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+        } else {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
         }
-      });
+      }
+    });
   }
 
   public isAnObject(val: object | string | number): boolean {

@@ -80,7 +80,8 @@
 
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="formattedParameters" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="formattedParameters" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
@@ -106,7 +107,8 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="data?.Functions" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="data?.Functions" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
                             <tr class="document-table-data-row border-top">
                                 <td>{{ document?.FunctionName }} ({{ document?.FunctionCode }})</td>
@@ -128,7 +130,8 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table [value]="data?.Report.DataSources" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" [value]="data?.Report.DataSources" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
@@ -153,7 +156,8 @@
             </header>
             <div class="pe-2">
                 <div>
-                    <p-table #documentsTable [value]="data?.Report.LinkInfo" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="data?.Report.LinkInfo"
+                        [resizableColumns]="true" dataKey="id">
                         <ng-template pTemplate="body" let-document>
                             <tr class="document-table-data-row border-top">
                                 <td>
@@ -181,7 +185,8 @@
             </header>
             <div class="pe-2 pb-2">
                 <div>
-                    <p-table #documentsTable [value]="documentFields" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="documentFields" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -203,7 +208,8 @@
                     </p-table>
                 </div>
                 <div>
-                    <p-table #documentsTable [value]="sendFormatFields" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="sendFormatFields" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
@@ -225,7 +231,8 @@
                     </p-table>
                 </div>
                 <div>
-                    <p-table #documentsTable [value]="emailFields" [resizableColumns]="true" dataKey="id">
+                    <p-table class="wrap-table" #documentsTable [value]="emailFields" [resizableColumns]="true"
+                        dataKey="id">
                         <ng-template pTemplate="header" let-columns>
                             <tr class="document-table-header-row">
                                 <th style="width: 3rem">
