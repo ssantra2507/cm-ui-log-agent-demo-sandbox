@@ -1101,17 +1101,16 @@ export class RulesService {
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
-          let dictFieldCondition = value?.some((val) =>{
+          let dictFieldCondition = value?.some((val) => {
             if (
-              (typeof val === 'object' && (val?.OID && val?.OID !== 0)) ||
+              (typeof val === 'object' && val?.OID && val?.OID !== 0) ||
               (val[condition.FieldID] && val[condition.FieldID] !== '')
             ) {
               return true;
             } else {
               return false;
             }
-        }
-          );
+          });
           isMet = dictFieldCondition ? true : false;
         } else {
           isMet = value ? true : false;
@@ -2242,17 +2241,7 @@ export class RulesService {
               fieldForm?.value === true || fieldForm?.value === 'true' || fieldForm?.value === 'True' ? true : false
             );
           } else {
-            if (
-              !(
-                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNo ||
-                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoNABlank ||
-                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoBlank ||
-                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoUnknown ||
-                this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.YesNoUnknownBlank
-              )
-            ) {
-              fieldForm?.setValue(fieldForm?.value ?? null);
-            }
+            fieldForm?.setValue(fieldForm?.value ?? null);
           }
         }
       }
@@ -2653,9 +2642,8 @@ export class RulesService {
     return false;
   }
 
-
-    /** Process setValue rules from user fields data and apply to main form */
- // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /** Process setValue rules from user fields data and apply to main form */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   processSetValueRules(userFieldsData: any, mainForm: any): void {
     if (!userFieldsData?.Rules) return;
 
