@@ -31,7 +31,7 @@ describe('DocumentViewerComponent', () => {
     mockSpinner = {
       show: jasmine.createSpy('show'),
       hide: jasmine.createSpy('hide'),
-      getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})), // 👈 return observable
+      getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})),
     };
 
     mockSanitizer = {
