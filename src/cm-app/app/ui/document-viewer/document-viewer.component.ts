@@ -16,8 +16,8 @@ import { timer } from 'rxjs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
-import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { ActivatedRoute } from '@angular/router';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
