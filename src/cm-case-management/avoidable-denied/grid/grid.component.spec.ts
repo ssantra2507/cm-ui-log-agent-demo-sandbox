@@ -262,7 +262,7 @@ describe('GridComponent', () => {
     expect(component.removeRow).toBeDefined();
   });
 
-  fit('should scrollToTop', () => {
+  it('should scrollToTop', () => {
     const mockElement = jasmine.createSpyObj('HTMLElement', ['scrollIntoView']);
     component.elementRef = {
       nativeElement: {
