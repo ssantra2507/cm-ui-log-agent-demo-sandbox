@@ -6,4 +6,5 @@ export interface ModuleInfo {
   PageSize?: number;
   FocusOID?: number;
   FocusName?: string;
+  PermissionCode?: string;
 }
