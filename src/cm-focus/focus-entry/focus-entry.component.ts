@@ -542,7 +542,7 @@ export class FocusEntryComponent
    */
   documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
     const filesArray = this.fb.array(
-      data?.Files && data?.Files.length > 0
+      data?.Files && data.Files.length > 0
         ? data.Files.map((file) => this.fb.control({ File: file }))
         : [this.fb.control({ File: { OID: 0, Code: '', Name: '' } })]
     );

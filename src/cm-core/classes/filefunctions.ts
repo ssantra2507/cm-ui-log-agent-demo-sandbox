@@ -77,16 +77,16 @@ export class Filefunctions {
       const currentFiles = new Array();
       const filesArray = item.get('Files') as UntypedFormArray;
       if (filesArray) {
-        if (filesArray.controls) {
-          if (filesArray.controls.length > 0) {
+        if (filesArray?.controls) {
+          if (filesArray?.controls.length > 0) {
             let addFile = null;
             for (const control of filesArray.controls) {
-              if (index !== undefined && filesArray?.controls.length >= 1) {
+              if (index !== undefined && filesArray.controls.length >= 1) {
                 const controlValue = control?.value?.File;
                 const fileOID = controlValue?.File?.OID || controlValue?.OID;
                 if (fileOID > 0) {
                   addFile = {
-                    Name: controlValue?.File?.Name || controlValue?.Name,
+                    Name: controlValue.File.Name || controlValue.Name,
                     OID: fileOID,
                     Linked: true,
                   };
