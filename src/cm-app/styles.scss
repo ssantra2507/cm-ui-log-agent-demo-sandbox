@@ -12,6 +12,13 @@ $popover-arrow-outer-color: #000000;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/commonmixins.scss';
 
+/* DevExpress */
+@import 'devextreme/dist/css/dx.light.css';
+@import '@devexpress/analytics-core/dist/css/dx-analytics.common.css';
+@import '@devexpress/analytics-core/dist/css/dx-analytics.light.css';
+@import '@devexpress/analytics-core/dist/css/dx-querybuilder.css';
+@import 'devexpress-dashboard/dist/css/dx-dashboard.light.css';
+
 // Theme
 $theme-colors: (
   'conduentblue': $conduentblue,
@@ -1251,7 +1258,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 .card-area {
-  height: calc(100% - 3.3rem);
+  height: calc(100% - 6.3rem);
   width: 100%;
   padding-top: 1.563rem;
   padding-left: 3.25rem;

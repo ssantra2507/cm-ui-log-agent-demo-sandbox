@@ -49,9 +49,7 @@ import { SettingsComponent } from '../../settings/settings.component';
 
 /** header component class.  This component manages the top toolbar for the application */
 export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
-  /** sidebarTogglerClicked is an output method which is emitted so that the application can handle updated
-   * sidebar expanded behavior.
-   */
+  /** sidebarTogglerClicked is an output method which is emitted so that the application can handle updated sidebar expanded behavior. */
   @Output() sidebarTogglerClicked = new EventEmitter<boolean>();
   /** viewChild for hiding tooltip for ipad at resolution below 800px */
   @ViewChild('ipadToolTip', { static: false }) public tooltip: TooltipDirective;
@@ -70,8 +68,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** show Change Password in Account Menu */
   private showChangePassword: boolean;
   messageRef: BsModalRef;
-
-  public subRightAlignCss: string = 'd-flex flex-row-reverse sub-right-align';
 
   private isWindows: boolean =
     this.desktopIconService.getOS(window.navigator.userAgent, window.navigator.platform) === HostOS.Windows;
@@ -191,6 +187,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public sidebarTogglerChange(clickedIcon: string): void {
     // Set Comment Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.homeService.sidebarRSSFeedOn = false;
     // Do not toggle sidebar if user clicks between Favorites and Notifications display
     if (this.homeService.activeIcon === '' || this.homeService.activeIcon === clickedIcon) {
       this.sidebarTogglerClicked.emit(true);
@@ -277,7 +274,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         visible: this.sideBarEnabled(),
         label: '',
         icon: PrimeIcons.STAR,
-        tooltip: 'Toggle Side Bar',
+        tooltip: 'Favorites',
         command: () => {
           this.sidebarTogglerChange('Favorites');
         },

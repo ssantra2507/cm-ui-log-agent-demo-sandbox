@@ -14,7 +14,7 @@ import {
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, HomePageUpdate, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { EMPTY, Subscription, filter, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, EMPTY, Subscription, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -100,6 +100,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public homePageUpdate: HomePageUpdate;
 
+  public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
@@ -144,6 +146,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
+    });
+    this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
+      this.accessRSSList.next(latestRSSFeeds);
     });
   }
 
@@ -614,5 +619,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Determine whether the Notifications section in the side panel should be shown or not */
   checkNotificationsEnabled() {
     return this.homeService.activeIcon === 'Notifications';
+  }
+
+  /** Determine whether the RSS section in the side panel should be shown or not */
+  checkRSSFeedEnabled() {
+    return this.homeService.sidebarRSSFeedOn;
   }
 }

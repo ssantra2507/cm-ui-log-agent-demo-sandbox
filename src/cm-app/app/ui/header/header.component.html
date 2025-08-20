@@ -26,15 +26,19 @@
     <p-menubar
       [model]="menuItemsRight"
       [ngClass]="
-        !sidebarCommentOn && authenticationService?.getSideBarState() && this.homeService.activeIcon === 'Favorites'
-          ? 'mirror-sympl-utility-menu side-bar-active-icon-star'
+        !sidebarCommentOn &&
+        !this.homeService.sidebarRSSFeedOn &&
+        this.homeService.activeIcon === 'Favorites' &&
+        this.authenticationService.getSideBarState()
+          ? 'side-bar-active-icon-star'
           : !sidebarCommentOn &&
-            authenticationService?.getSideBarState() &&
-            this.homeService.activeIcon === 'Notifications'
-          ? 'mirror-sympl-utility-menu side-bar-active-icon-bell'
-          : 'mirror-sympl-utility-menu'
+            !this.homeService.sidebarRSSFeedOn &&
+            this.homeService.activeIcon === 'Notifications' &&
+            this.authenticationService.getSideBarState()
+          ? 'side-bar-active-icon-bell'
+          : ''
       "
-      [styleClass]="subRightAlignCss"
+      [styleClass]="'d-flex flex-row-reverse sub-right-align mirror-sympl-utility-menu'"
     >
     </p-menubar>
   </div>
