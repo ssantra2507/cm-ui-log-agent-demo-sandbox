@@ -202,10 +202,10 @@
     <div
       id="side-bar-section"
       class="side-bar-wrapper pe-0 ps-0"
-      [ngClass]="sidebarState ? 'PopoutWidth pt-2' : 'container'"
+      [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'"
     >
       @if(sidebarState){
-      <div class="row Popup-side-right d-flex justify-content-end my-3 close-btn">
+      <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
       </div>
       }@else{
