@@ -737,6 +737,7 @@ export class RiskEventComponent
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
     if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm && !this.renderedUF) {
+      await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
       return;
