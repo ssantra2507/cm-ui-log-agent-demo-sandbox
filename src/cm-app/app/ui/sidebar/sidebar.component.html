@@ -1,7 +1,8 @@
 @if (authenticationService?.isAppModeCM()) {
 <div class="sidenav-section py-0 pe-0 mb-2" id="sideBarSection">
+  <!-- Favorites and Reminder Notes sections-->
   <div
-    [hidden]="!checkFavoritesEnabled() || checkNotificationsEnabled() || showComments"
+    [hidden]="!checkFavoritesEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments"
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
   >
@@ -18,7 +19,13 @@
     </div>
   </div>
   <div
-    [hidden]="!checkFavoritesEnabled() || checkNotificationsEnabled() || isFavoritesCollapsed || showComments"
+    [hidden]="
+      !checkFavoritesEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      isFavoritesCollapsed ||
+      showComments
+    "
     id="collapseFavorites"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -55,7 +62,7 @@
     </div>
   </div>
   <div
-    [hidden]="!checkRemindersEnabled() || checkNotificationsEnabled() || showComments"
+    [hidden]="!checkRemindersEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments"
     class="sidebar-item"
     id="notesHeader"
   >
@@ -102,7 +109,13 @@
     </div>
   </div>
   <div
-    [hidden]="!checkRemindersEnabled() || checkNotificationsEnabled() || isNotesCollapsed || showComments"
+    [hidden]="
+      !checkRemindersEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      isNotesCollapsed ||
+      showComments
+    "
     id="collapseNotes"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -147,7 +160,8 @@
     }
   </div>
 
-  @if (checkNotificationsEnabled() && !showComments) {
+  <!-- Notifications section-->
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -176,7 +190,27 @@
       </div>
     </div>
   </div>
-  } @if (showComments) {
+  }
+
+  <!-- RSS Feed section-->
+  @if (checkRSSFeedEnabled()) {
+  <div class="sidenav-item mt-0">
+    <div>
+      <div class="card-body my-1">
+        <div class="card-title">
+          <span>News feed</span>
+        </div>
+        <!---->
+        <div class="card msg-box-left-padding full-height mt-3">
+          <div class="card-body rssfeedcontents my-1" [innerHTML]="accessRSSList | async"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Comments section-->
+  @if (showComments) {
   <div class="comments-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
     <div id="comments-section" class="comments-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">

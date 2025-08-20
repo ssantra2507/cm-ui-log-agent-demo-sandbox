@@ -1,0 +1,11 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.dashboard-name {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+}
+
+.dashboard-description {
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
+}

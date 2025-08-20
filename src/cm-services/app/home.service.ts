@@ -29,14 +29,15 @@ export class HomeService {
   private workListLabel = '';
   /** private worklist button shown accessible via getters and setters */
   private showWorklistButton = false;
-  /** object containing message panel updates on home page */
-  private homePageUpdates: HomePageUpdate = null;
   public holdLatestRSSFeeds = new BehaviorSubject('<div class="happytext">Loading...</div>');
   public holdLatestHomePage = new BehaviorSubject(null);
   /** Notifications Indicator */
   public notificationIndicatorOn: boolean = false;
   /** Active Header Icon - Defaults to Favorites if sidebar is active */
   public activeIcon: string = this.authenticationService.getSideBarState() ? 'Favorites' : '';
+  /** Flag indicating whether RSS info should be displayed */
+  public showRSSFeed: boolean;
+  public sidebarRSSFeedOn: boolean = false;
 
   /** Constructor for current instance
    */
@@ -326,6 +327,12 @@ export class HomeService {
 
   updateLatestRSSFeeds(RSSFeeds) {
     this.holdLatestRSSFeeds.next(RSSFeeds);
+  }
+
+  /** Show RSS Feed in sidebar */
+  sidebarToggleRSSFeed() {
+    this.sidebarRSSFeedOn = !this.sidebarRSSFeedOn;
+    this.authenticationService.setSideBarState(this.sidebarRSSFeedOn, true);
   }
 
   updateLatestHomePage(HomePage) {

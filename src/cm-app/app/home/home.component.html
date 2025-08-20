@@ -1,57 +1,92 @@
 <div class="home-container message-rssfeeds-outerlayout">
-  <div class="row card-area mx-0">
-    <div
-      class="full-height messages ps-0"
-      id="MessagePanel"
-      [ngClass]="showRSS ? 'col-lg-6 col-md-6 h-md-50 pe-2' : 'col-lg-12 col-md-12 pe-0'"
-    >
-      <div class="card">
-        <div class="card-body my-1">
-          <div class="card-title">
-            <span>Messages</span>
-          </div>
-          <div class="card-subtitle mb-2">
-            {{ this.homeService.getWorkListLabel() }}
-            <sympl-icon-button
-              icon="si-arrow-right-circle"
-              size="sm"
-              type="button"
-              routerLink="/worklist"
-              tooltip="Go to Worklist"
-              [hidden]="!this.homeService.worklistButtonShown()"
-            ></sympl-icon-button>
-          </div>
+  <div class="row form-top-bar py-4 px-7">
+    <div class="col">
+      <h1 class="page-title mt-0">Midas Care Management</h1>
+    </div>
+    <div class="col">
+      <sympl-secondary-button
+        [hidden]="!this.homeService.showRSSFeed || !hasDashboards"
+        icon="si-megaphone-2"
+        text="News feed"
+        class="float-end"
+        aria-label="News feeds"
+        (click)="this.homeService.sidebarToggleRSSFeed()"
+      >
+      </sympl-secondary-button>
+      <sympl-tertiary-button
+        text="Toggle User Dashboards"
+        class="float-end"
+        aria-label="Toggle User Dashboards"
+        (click)="this.toggleDashboardViewer()"
+      >
+      </sympl-tertiary-button>
+    </div>
+  </div>
+  @if (this.hasDashboards) {
+  <!-- Dashboard Viewer-->
+  <cm-dashboard-viewer></cm-dashboard-viewer>
+  } @else {
+  <!-- Default Home Page View-->
+  <div class="h-100">
+    <div class="row card-area mx-0">
+      <div
+        class="full-height messages ps-0"
+        id="MessagePanel"
+        [ngClass]="this.homeService.showRSSFeed ? 'col-lg-6 col-md-6 h-md-50 pe-2' : 'col-lg-12 col-md-12 pe-0'"
+      >
+        <div class="card">
+          <div class="card-body my-1">
+            <div class="card-title">
+              <span>Messages</span>
+            </div>
+            <div class="card-subtitle mb-2">
+              {{ this.homeService.getWorkListLabel() }}
+              <sympl-icon-button
+                icon="si-arrow-right-circle"
+                size="sm"
+                type="button"
+                routerLink="/worklist"
+                tooltip="Go to Worklist"
+                [hidden]="!this.homeService.worklistButtonShown()"
+              ></sympl-icon-button>
+            </div>
 
-          <div *ngFor="let BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages">
-            <div class="card-text">
-              <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
-              <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
-              <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
+            <div *ngFor="let BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages">
+              <div class="card-text">
+                <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
+                <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
+                <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
+      <div
+        class="col-lg-6 col-md-6 full-height rss h-md-50 ps-2"
+        id="RSSPanel"
+        [hidden]="!this.homeService.showRSSFeed"
+      >
+        <div class="card msg-box-left-padding full-height">
+          <div class="card-body rssfeedcontents my-1" [innerHTML]="accessRSSList | async"></div>
+        </div>
+      </div>
     </div>
-    <div class="col-lg-6 col-md-6 full-height rss h-md-50 ps-2" id="RSSPanel" [hidden]="!showRSS">
-      <div class="card msg-box-left-padding full-height">
-        <div class="card-body rssfeedcontents my-1" [innerHTML]="accessRSSList | async"></div>
+    <div class="row bottom-buttons mx-0">
+      <div>
+        <sympl-primary-button
+          type="button"
+          text="Clients Only Website"
+          class="m-2 text-nowrap button-pad float-end"
+          (click)="openCOW()"
+        ></sympl-primary-button>
+        <sympl-primary-button
+          type="button"
+          text="Remote Data Entry"
+          class="m-2 text-nowrap button-pad float-end"
+          (click)="openRDE()"
+        ></sympl-primary-button>
       </div>
     </div>
   </div>
-  <div class="row bottom-buttons mx-0">
-    <div>
-      <sympl-primary-button
-        type="button"
-        text="Clients Only Website"
-        class="m-2 text-nowrap button-pad float-end"
-        (click)="openCOW()"
-      ></sympl-primary-button>
-      <sympl-primary-button
-        type="button"
-        text="Remote Data Entry"
-        class="m-2 text-nowrap button-pad float-end"
-        (click)="openRDE()"
-      ></sympl-primary-button>
-    </div>
-  </div>
+  }
 </div>

@@ -29,6 +29,7 @@ import {
 } from 'src/cm-services/public-api';
 import { formatDate } from '@angular/common';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+
 /** Hyperlink Object Interface */
 interface HyperlinkObject {
   /** Hyperlink Object */
@@ -53,8 +54,6 @@ interface HyperlinkObject {
 export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, OnDestroy {
   /** User preferences object */
   midasUser: MidasUser;
-  /** Flag indicating whether RSS info should be displayed */
-  showRSS: boolean;
   /** object containing modal panel */
   private bsModalRef: BsModalRef;
   private isInEditMode: boolean = false;
@@ -67,6 +66,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   private clientOnlyURL: string;
 
   public homePageUpdate: HomePageUpdate;
+
+  /** Dashboard Properties */
+  public hasDashboards: boolean = false;
 
   /** Construct Home Page
    * @param authenticationService is the service that manages authentication
@@ -139,22 +141,23 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   public getUserPreferences() {
     this.midasUser = this.authenticationService.getUser();
     if (this.midasUser) {
-      this.setUserHomeDetails();
+      this.homeService.showRSSFeed = this.midasUser.Preferences.Feed.EnableFeed;
     } else {
       return this.homeService.getUserPreferences().subscribe(
         (response) => {
           this.midasUser.Preferences = response;
           if (this.midasUser) {
-            this.setUserHomeDetails();
+            this.homeService.showRSSFeed = this.midasUser.Preferences.Feed.EnableFeed;
           }
         },
         (err) => console.log(err)
       );
     }
   }
-  /** Store modified Home Page Details, reformat lay-out if needed */
-  setUserHomeDetails() {
-    this.showRSS = this.midasUser.Preferences.Feed.EnableFeed;
+
+  /** TEMPORARY - REMOVE ONCE DASHBOARD API AVAILABLE FOR CHECKING IF USER HAS DASHBOARDS ASSINGED */
+  toggleDashboardViewer() {
+    this.hasDashboards = !this.hasDashboards;
   }
 
   setHomePageUpdate(homePage: HomePageUpdate) {

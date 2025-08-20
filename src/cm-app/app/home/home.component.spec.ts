@@ -164,20 +164,6 @@ describe('HomeComponent', () => {
     });
   });
 
-  xdescribe(`getUserPreferences`, () => {
-    it(`should get user preferences`, () => {
-      // Arrange
-      // const getUserPreferencesSpy = spyOn(homeService, 'getUserPreferences').and.returnValue(
-      //   of(testData.midasUser.Preferences)
-      // );
-      // const setUserHomeDetailsSpy = spyOn(component, 'setUserHomeDetails').and.callThrough();
-      // Act
-      // component.getUserPreferences();
-      // Assert
-      // expect(setUserHomeDetailsSpy).toHaveBeenCalled();
-    });
-  });
-
   xdescribe(`getBoardMessages`, () => {
     it(`should get board messages`, () => {
       // Arrange
@@ -203,7 +189,6 @@ describe('HomeComponent', () => {
         ],
       };
       const getBoardMessagesSpy = spyOn(homeService, 'getBoardMessages').and.returnValue(of(boardMessages));
-      // const setUserHomeDetailsSpy = spyOn(component, 'setUserHomeDetails').and.callThrough();
       // Act
       homeService.getBoardMessages();
 
