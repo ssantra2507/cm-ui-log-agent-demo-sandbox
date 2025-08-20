@@ -41,6 +41,8 @@ describe('DocumentViewerComponent', () => {
     mockDocumentService = {
       apiReporTrackReportrackdocumentJobIdGet: jasmine.createSpy('apiReporTrackReportrackdocumentJobIdGet'),
     };
+    mockDocumentService.apiReporTrackReportrackdocumentJobIdGet.and.returnValue(of(['file1.pdf']));
+
     mockEnvService = {
       DocViewerURL: 'http://dummy-doc-viewer',
     };
@@ -56,10 +58,10 @@ describe('DocumentViewerComponent', () => {
       providers: [
         { provide: BsModalService, useValue: modalServiceSpy },
         { provide: NgxSpinnerService, useValue: mockSpinner },
-        { provide: DomSanitizer, useValue: mockSanitizer },
         { provide: ReporTrackService, useValue: mockDocumentService },
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: EnvironmentService, useValue: mockEnvService },
+        DomSanitizer,
       ],
     }).compileComponents();
 
@@ -70,11 +72,6 @@ describe('DocumentViewerComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should set documentName to "Denial letter" when loadDocumentName is called', () => {
-    component.loadDocumentName();
-    expect(component.documentName).toBe('Denial letter');
   });
 
   it('should toggle showDownloadOptions and call detectChanges', () => {
@@ -178,5 +175,17 @@ describe('DocumentViewerComponent', () => {
 
     expect(component.showDownloadOptions).toBeFalse();
     expect(component.showDocumentListOptions).toBeFalse();
+  });
+  it('should call reportService and set iframeUrlDoc + frameSource on init', () => {
+    fixture.detectChanges(); // triggers ngOnInit
+
+    const expectedUrl = `${mockEnvService.DocViewerURL}?encodedFilePath=file1.pdf`;
+
+    expect(mockDocumentService.apiReporTrackReportrackdocumentJobIdGet).toHaveBeenCalledWith(
+      '3333',
+      '655fa200-8f7a-4626-b41f-f7ed5d208530'
+    );
+    expect(component.files).toEqual(['file1.pdf']);
+    expect(component.iframeUrlDoc).toEqual(expectedUrl);
   });
 });

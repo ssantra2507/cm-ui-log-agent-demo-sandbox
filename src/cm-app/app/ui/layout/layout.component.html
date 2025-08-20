@@ -1,6 +1,6 @@
 <div class="layout-container-div" (click)="layoutTextFocusOut()">
   <app-header
-    *ngIf="isAuthenticated() && !isDocumentViewerActive() ||  (isAuthenticated() && !isPDFViewerActive())"
+    *ngIf="isAuthenticated() && (!isDocumentViewerActive() || !isPDFViewerActive())"
     (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"
   ></app-header>
 

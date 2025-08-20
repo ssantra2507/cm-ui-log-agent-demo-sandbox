@@ -23,7 +23,6 @@ import { DocumentListPopupComponent } from '../document-list-popup/document-list
   selector: 'cm-app-document-viewer',
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
-  providers: [ReporTrackService],
   standalone: true,
   imports: [CommonModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -55,7 +54,7 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
 
   constructor(
     private cd: ChangeDetectorRef,
-    private sanitizer: DomSanitizer,
+    public sanitizer: DomSanitizer,
     private environmentService: EnvironmentService,
     private modalService: BsModalService,
     private reportService: ReporTrackService,
@@ -80,7 +79,7 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
         if (response.length > 0) {
           this.files = response;
           this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-          if (this.iframeUrlDoc !== null) {
+          if (this.iframeUrlDoc !== null || this.iframeUrlDoc !== undefined) {
             this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
           }
           this.loading = false;
@@ -98,9 +97,7 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
   ngAfterViewInit() {
     timer(500).subscribe(() => {
       const inputElement = document.querySelector('.sympl-number-field');
-      if (inputElement) {
-        inputElement.removeAttribute('id');
-      }
+      inputElement?.removeAttribute('id');
     });
   }
 
