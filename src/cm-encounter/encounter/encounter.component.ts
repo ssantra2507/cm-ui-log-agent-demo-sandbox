@@ -59,7 +59,9 @@ import {
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { EncounterModel } from '../classes/encounter-model';
+
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
 @Component({
@@ -140,6 +142,7 @@ export class EncounterComponent
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
 
+  moduleInfo: ModuleInfo;
   /** the form object of encounter component */
   formObject = {
     GeneralTab: {
@@ -393,6 +396,13 @@ export class EncounterComponent
 
     this.getSecureComments();
     this.cd.markForCheck();
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+    };
   }
   ngOnChanges(changes: SimpleChanges) {
     if (changes && !this.submittedInvalid) {
