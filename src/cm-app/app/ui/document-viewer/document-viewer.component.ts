@@ -13,6 +13,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { timer } from 'rxjs';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
@@ -50,13 +51,18 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
     private cd: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
     private environmentService: EnvironmentService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private signalRNotificationService:SignalRNotificationService
   ) {}
 
   ngOnInit(): void {
     document.body.classList.add('no-fixed-header-padding');
     this.loadDocumentName();
     // hardcoded for time being.. will update once integrtae with api changes.
+    this.signalRNotificationService.startConnection('https://D97mdhidbcm08.midasnet.local/MidasWeb/D97MDHIDBCM08.MIDASNET.LOCAL/FDEV/WebAPI/notification');
+    this.signalRNotificationService.notifications$.subscribe((notification)=>{
+      console.log(notification);
+    })
     this.files = [
       'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDEuZG9jeA==',
       'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDIuZG9jeA==',
