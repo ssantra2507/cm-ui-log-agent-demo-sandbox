@@ -9,13 +9,40 @@
 }
 ::ng-deep .comments textarea {
   height: 158px !important;
+  max-width: 355px !important;
 }
-::ng-deep .sidebar-document-comment {
+::ng-deep .sidebar-document-comment,
+::ng-deep .sidebar-document-comment-popout {
   .anchor {
     position: relative;
     & + .error-section {
       position: relative;
       bottom: 55px !important;
     }
+  }
+}
+.sidebar-document-comment-popout {
+  height: 116px;
+}
+::ng-deep .comments-popout textarea {
+  height: 70px !important;
+  min-width: 755px !important;
+}
+/* Fixed width overrides for table headers */
+::ng-deep .p-datatable {
+  .document-width-fix {
+    width: 52% !important;
+    min-width: 210px !important;
+    max-width: 43% !important;
+  }
+
+  .width-fix {
+    width: 27% !important;
+    min-width: 120px !important;
+    max-width: 27% !important;
+  }
+
+  .p-datatable-table {
+    table-layout: fixed !important;
   }
 }
