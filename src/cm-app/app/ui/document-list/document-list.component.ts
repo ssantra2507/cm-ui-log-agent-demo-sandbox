@@ -195,9 +195,9 @@ export class DocumentListComponent {
   }
 
   openPDF(grid) {
-    let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    let baseHref = window.location?.href?.substring(0, window.location.href.indexOf('#'));
 
-    const pdfViewerUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(grid.value.Document.OID)}`;
+    const pdfViewerUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(grid.value.Document?.OID)}`;
 
     window.open(pdfViewerUrl, '_blank');
   }
