@@ -202,10 +202,10 @@
     <div
       id="side-bar-section"
       class="side-bar-wrapper pe-0 ps-0"
-      [ngClass]="sidebarState ? 'PopoutWidth' : 'container'"
+      [ngClass]="sidebarState ? 'PopoutWidth pt-2' : 'container'"
     >
       @if(sidebarState){
-      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+      <div class="row Popup-side-right d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
       </div>
       }@else{
@@ -213,7 +213,7 @@
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
       </div>
       }
-      <div class="mx-3 d-flex" [ngClass]="sidebarState ? '' : 'review-heading-border align-items-center'">
+      <div class="mx-3 d-flex" [ngClass]="sidebarState ? 'pb-1' : 'review-heading-border align-items-center'">
         <div class="col px-0 pb-1">
           <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Documents list</div>
         </div>
@@ -229,7 +229,7 @@
         </div>
       </div>
 
-      <div class="mx-3">
+      <div class="mx-3" [ngClass]="sidebarState ? 'pb-3' : ''">
         @if(documentDetails){
         <cm-app-document-list
           [theForm]="documentDetails.documentList"
