@@ -32,6 +32,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 export class DocumentListComponent {
   @Input() theForm: FormGroup;
   @Input() documentList;
+  @Input() popOutStatus: boolean;
   @ViewChild('documentComment') private documentComment: CommentComponent;
   public tableParam: pTableParameters;
   currentIndex: number = -1;

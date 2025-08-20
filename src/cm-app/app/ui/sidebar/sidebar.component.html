@@ -199,16 +199,21 @@
   } @if (showDocument) {
   <div class="document-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
-    <div id="side-bar-section" class="side-bar-wrapper container pe-0 ps-0">
+    <div
+      id="side-bar-section"
+      class="side-bar-wrapper pe-0 ps-0"
+      [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'"
+    >
       @if(sidebarState){
-      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+      <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
       </div>
-      }
+      }@else{
       <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn">
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
       </div>
-      <div class="mx-3 review-heading-border d-flex align-items-center">
+      }
+      <div class="mx-3 d-flex" [ngClass]="sidebarState ? 'pb-1' : 'review-heading-border align-items-center'">
         <div class="col px-0 pb-1">
           <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Documents list</div>
         </div>
@@ -224,13 +229,13 @@
         </div>
       </div>
 
-      <div class="mx-3">
+      <div class="mx-3" [ngClass]="sidebarState ? 'pb-3' : ''">
         @if(documentDetails){
-        <cm-app-document-list [theForm]="documentDetails.documentList"></cm-app-document-list>
+        <cm-app-document-list
+          [theForm]="documentDetails.documentList"
+          [popOutStatus]="sidebarState"
+        ></cm-app-document-list>
         }
-      </div>
-      <div class="popout-ok-btn">
-        <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeSideBar()"></sympl-primary-button>
       </div>
     </div>
   </div>

@@ -252,3 +252,9 @@
   @include typography-content(headingxssemibold, --alloy-alias-color-text-strong);
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
 }
+.popoutWidth {
+  width: 880px !important;
+}
+.popup-side-right {
+  padding-right: 11px;
+}
