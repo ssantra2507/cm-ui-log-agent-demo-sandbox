@@ -54,26 +54,6 @@ leaveGroup(groupName: string): void {
     .catch((err) => console.error(`Error leaving group ${groupName}:`, err));
 }
 
-// leaveGroup(groupName: string): Promise<void> {
-//   return new Promise((resolve, reject) => {
-//     if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
-//       this.hubConnection
-//         .invoke('RemoveFromGroup', groupName)
-//         .then(() => {
-//           console.log(`Left group: ${groupName}`);
-//           resolve();
-//         })
-//         .catch(err => {
-//           console.error(`Error leaving group ${groupName}:`, err);
-//           reject(err);
-//         });
-//     } else {
-//       console.warn(`Cannot leave group ${groupName} because the connection is not active.`);
-//       resolve(); // Resolve even if not connected to avoid blocking.
-//     }
-//   });
-//}
-
 stopConnection(): void {
   this.hubConnection
     .stop()

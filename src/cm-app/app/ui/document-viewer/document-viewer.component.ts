@@ -60,9 +60,7 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
     this.loadDocumentName();
     // hardcoded for time being.. will update once integrtae with api changes.
     this.signalRNotificationService.startConnection('https://D97mdhidbcm08.midasnet.local/MidasWeb/D97MDHIDBCM08.MIDASNET.LOCAL/FDEV/WebAPI/notification');
-    this.signalRNotificationService.notifications$.subscribe((notification)=>{
-      console.log(notification);
-    })
+    
     this.files = [
       'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDEuZG9jeA==',
       'QzpcUHJvZ3JhbURhdGFcTWlkYXNcQ2FyZU1hbmFnZW1lbnRcRDk3TURISURCQ00wOFxGREVWXEZpbGVSZXBvXDY1NWZhMjAwLThmN2EtNDYyNi1iNDFmLWY3ZWQ1ZDIwODUzMFwwMDIuZG9jeA==',
