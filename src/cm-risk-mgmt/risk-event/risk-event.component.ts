@@ -671,6 +671,9 @@ export class RiskEventComponent
 
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
+      if(this.hasMandatory || this.hasMandatoryUserFields){
+         this.rulesService.setValidationDisplayStatus(true);
+      }
     }
   }
 
@@ -733,7 +736,7 @@ export class RiskEventComponent
   async saveForm() {
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
-    if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm) {
+    if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm && !this.renderedUF) {
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
       return;
@@ -767,7 +770,7 @@ export class RiskEventComponent
     }
 
     // Process setValue rules before validation - works even if user fields tab not visited
-    if (this.extScreenData) {
+    if (this.extScreenData && !this.renderedUF) {
       this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
     }
 
