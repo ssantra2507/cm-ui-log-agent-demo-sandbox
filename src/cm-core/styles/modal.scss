@@ -105,7 +105,11 @@ modal-container .document-details {
     border-top: none;
   }
 }
-
+.generate-document .background-color {
+  .p-datatable .p-datatable-tbody > tr:first-child {
+    border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+  }
+}
 .expanded-row .p-datatable {
   width: 52dvh;
 }
