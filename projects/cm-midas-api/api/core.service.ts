@@ -711,6 +711,57 @@ export class CoreService {
     /**
      * 
      * 
+     * @param ItemOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentListDelete(ItemOID?: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentListDelete(ItemOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentListDelete(ItemOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentListDelete(ItemOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ItemOID !== undefined && ItemOID !== null) {
+            queryParameters = queryParameters.set('ItemOID', <any>ItemOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/Core/documentListDelete`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param fileOID 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -977,21 +1028,14 @@ export class CoreService {
      * 
      * 
      * @param body 
-     * @param SessionID 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getDocumentList(body?: ReporTrackDocumentListQuery, SessionID?: number, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackDocumentList>;
-    public getDocumentList(body?: ReporTrackDocumentListQuery, SessionID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackDocumentList>>;
-    public getDocumentList(body?: ReporTrackDocumentListQuery, SessionID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackDocumentList>>;
-    public getDocumentList(body?: ReporTrackDocumentListQuery, SessionID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackDocumentList>;
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackDocumentList>>;
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackDocumentList>>;
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
-
-
-        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
-        if (SessionID !== undefined && SessionID !== null) {
-            queryParameters = queryParameters.set('SessionID', <any>SessionID);
-        }
 
         let headers = this.defaultHeaders;
 
@@ -1026,7 +1070,6 @@ export class CoreService {
         return this.httpClient.request<ReporTrackDocumentList>('post',`${this.basePath}/api/Core/GetDocumentList`,
             {
                 body: body,
-                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
