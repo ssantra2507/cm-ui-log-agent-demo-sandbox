@@ -253,6 +253,29 @@
                         </ng-template>
                     </p-table>
                 </div>
+                <div>
+                    <p-table class="wrap-table" #documentsTable [value]="faxFields" [resizableColumns]="true"
+                        dataKey="id">
+                        <ng-template pTemplate="header" let-columns>
+                            <tr class="document-table-header-row">
+                                <th style="width: 3rem">
+                                    Fax Auto-Send Fields
+                                </th>
+                            </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
+                            <tr class="document-table-data-row">
+                                <td>{{ document.field }}</td>
+                            </tr>
+                        </ng-template>
+                        <!-- Show when no parameters available -->
+                        <ng-template pTemplate="emptymessage">
+                            <tr class="document-table-data-row border-top">
+                                <td>None defined</td>
+                            </tr>
+                        </ng-template>
+                    </p-table>
+                </div>
             </div>
         </div>
     </div>
@@ -261,10 +284,10 @@
             <div class="row pt-2 pb-2">
                 <div class="col m-2 pe-1">
                     @if (reportType) {
-                    <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
+                    <sympl-primary-button size="sm" type="button" class="float-end ms-3" text="Generate document"
                         (click)="close()"></sympl-primary-button>
                     }
-                    <sympl-secondary-button size="sm" type="button" class="float-end mr-3" text="Cancel"
+                    <sympl-secondary-button size="sm" type="button" class="float-end" text="Cancel"
                         (click)="close()"></sympl-secondary-button>
                 </div>
             </div>

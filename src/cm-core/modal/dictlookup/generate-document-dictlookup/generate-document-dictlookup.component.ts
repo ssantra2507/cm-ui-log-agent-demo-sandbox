@@ -27,6 +27,7 @@ import {
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SortEvent } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -41,6 +42,7 @@ import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
+
 export enum ReportType {
   Tabular = 0,
   Worksheet = 1,
@@ -130,7 +132,12 @@ export class GenerateDocumentDictlookupComponent
   public dataInput: DictTerm[];
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
+  public sortField: string | null = null;
+  public sortOrder: number | null = null;
 
+  // Single selection mode
+  public SelectedRow = null;
+  public SelectedRowGroup = null;
   isSingle: boolean = false;
   isInquiry: boolean = false;
   /** lookup Grid view child used for the grid control */
@@ -450,7 +457,7 @@ export class GenerateDocumentDictlookupComponent
     // Don't update without a batch number, user could be inputting data
     if (batchNumber && batchNumber !== this.currentPageView) {
       // Deselect all entries and reset selection keys
-      // this.deselectAll();
+      this.deselectAll();
       this.lookupGrid.selectionKeys = {};
       this.subSink.sink = this.dictionaryService
         .getBatch(action, this.paging.WorkID, batchNumber)
@@ -548,11 +555,12 @@ export class GenerateDocumentDictlookupComponent
   }
 
   onDocument() {
+    this.close();
     window.open(this.generateRDEURL(), '_blank');
   }
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return baseHref + '#/qualitymanagement/document-viewer';
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}`;
   }
 
   editDictionayEntry() {
@@ -579,6 +587,9 @@ export class GenerateDocumentDictlookupComponent
   /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
   public deselectAll(): void {
     this.selectedRows = [];
+    this.lookupGrid.expandedRowKeys = {};
+    this.SelectedRowGroup = null;
+    this.SelectedRow = null;
     this.lookupGrid.selection = null;
   }
   private updateLookupData(): void {
@@ -590,6 +601,29 @@ export class GenerateDocumentDictlookupComponent
       });
     }
   }
+  public onSortChange(event: SortEvent) {
+    this.sortField = event.field; // which column is sorted
+    this.sortOrder = event.order; // 1 = asc, -1 = desc
+  }
+  public collapseAndDeselect(row: unknown): void {
+    this.lookupGrid.toggleRow(row);
+    // 2. Clear the selection by setting the model to null
+    this.SelectedRowGroup = null;
+  }
+
+  public onIconClick(row, isExpanded: boolean, event): void {
+    event.stopPropagation();
+
+    if (isExpanded) {
+      // Row is expanded → collapse & deselect
+      this.collapseAndDeselect(row);
+    } else {
+      // Row is collapsed → expand & select
+      this.lookupGrid.toggleRow(row);
+      this.SelectedRowGroup = row;
+    }
+  }
+
   private extractAndTrim(input: string): { count: number; name: string } {
     const match = input.match(/^(\d+)~/);
 
