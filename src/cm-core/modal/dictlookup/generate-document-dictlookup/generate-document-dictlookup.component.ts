@@ -132,8 +132,8 @@ export class GenerateDocumentDictlookupComponent
   public dataInput: DictTerm[];
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
-  sortField: string | null = null;
-  sortOrder: number | null = null;
+  public sortField: string | null = null;
+  public sortOrder: number | null = null;
 
   // Single selection mode
   public SelectedRow = null;
