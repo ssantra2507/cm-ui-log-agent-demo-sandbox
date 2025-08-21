@@ -64,10 +64,10 @@
                 pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
                 {{ col.header }}
                 <i class="si-sm float-end" [ngClass]="{
-                    'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
-                    'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
-                    'si-arrow-down': sortField === item?.formControl && sortOrder === -1
-                  }" i></i>
+                'si-arrow-up-down': sortField !== col.field || sortOrder === null,
+                'si-arrow-up': sortField === col.field && sortOrder === 1,
+                'si-arrow-down': sortField === col.field && sortOrder === -1
+              }"></i>
               </th>
               <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action">
                 Actions
