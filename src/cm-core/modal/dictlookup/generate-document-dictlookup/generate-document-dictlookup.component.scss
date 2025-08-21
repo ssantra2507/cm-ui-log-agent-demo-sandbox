@@ -78,7 +78,8 @@
   @include typography-content(bodymd, --alloy-alias-color-text-strong);
 }
 
-::ng-deep .wrap-table td {
+.wrap-table td {
   white-space: normal !important;
   word-break: break-word;
+  word-wrap: break-word;
 }
