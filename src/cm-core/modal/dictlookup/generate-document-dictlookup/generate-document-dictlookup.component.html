@@ -148,9 +148,8 @@
                     <ng-container *ngIf="rowData.expandedData?.Items?.length > 0; else noData">
                       <!-- inside row-->
                       <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" selectionMode="single"
-                      [(selection)]="SelectedRow"
-                        [columns]="this.columnDefs" [value]="rowData.expandedData.Items" [showHeader]="false"
-                        class="expanded-row">
+                        [(selection)]="SelectedRow" [columns]="this.columnDefs" [value]="rowData.expandedData.Items"
+                        [showHeader]="false" class="expanded-row wrap-table">
                         <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
             <tr [pSelectableRow]="dict" [pSelectableRowDblClick]="dict" [pSelectableRowIndex]="rowIndex">
               <td [ngClass]="'dictionary-lookup-data'">
