@@ -131,6 +131,7 @@ export class GenerateDocumentDictlookupComponent
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
+  public SelectedRow = null;
   isSingle: boolean = false;
   isInquiry: boolean = false;
   /** lookup Grid view child used for the grid control */
@@ -548,11 +549,12 @@ export class GenerateDocumentDictlookupComponent
   }
 
   onDocument() {
+    this.close();
     window.open(this.generateRDEURL(), '_blank');
   }
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return baseHref + '#/qualitymanagement/document-viewer';
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}`;
   }
 
   editDictionayEntry() {

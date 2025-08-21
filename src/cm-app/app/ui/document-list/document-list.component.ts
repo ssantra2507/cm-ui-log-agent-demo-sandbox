@@ -20,6 +20,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -49,7 +50,8 @@ export class DocumentListComponent {
     public coreService: CoreService,
     private el: ElementRef,
     private renderer: Renderer2,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private router: Router
   ) {
     this.tableData = [
       {
@@ -191,5 +193,13 @@ export class DocumentListComponent {
   public CountFiles(): number {
     const currentRowForm = this.getCurrentRowForm();
     return currentRowForm ? new Filefunctions().CountFiles(currentRowForm, this.currentIndex) : 0;
+  }
+
+  openPDF(grid) {
+    let baseHref = window.location?.href?.substring(0, window.location.href.indexOf('#'));
+
+    const pdfViewerUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(grid.value.Document?.OID)}`;
+
+    window.open(pdfViewerUrl, '_blank');
   }
 }

@@ -6,7 +6,6 @@
   (selectedRowIndex)="getSelectedRowIndex($event)"
   (collapseAttempted)="collapseAttempted()"
 ></cm-app-grid>
-
 <ng-template #documentListExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
   <form [formGroup]="grid">
@@ -82,6 +81,7 @@
     icon="si-folder-open"
     text="Open"
     size="sm"
+    (click)="openPDF(grid)"
     class="mirror-sympl-tools-menu"
   ></sympl-tertiary-button>
 </ng-template>

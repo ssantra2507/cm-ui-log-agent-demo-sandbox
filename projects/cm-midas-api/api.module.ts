@@ -23,6 +23,7 @@ import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
 import { RegistrationService } from './api/registration.service';
 import { RiskService } from './api/risk.service';
 import { WorklistService } from './api/worklist.service';
+import { ReporTrackService } from './api/reporTrack.service';
 
 @NgModule({
   imports:      [],
@@ -34,6 +35,7 @@ import { WorklistService } from './api/worklist.service';
     CCMService,
     CoreService,
     DocumentViewerService,
+    ReporTrackService,
     EncounterService,
     FocusService,
     HCMService,

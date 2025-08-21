@@ -1,0 +1,8 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div class="doc-name-text">Report Viewer</div>
+@if (!loading) {
+<ngx-extended-pdf-viewer
+  [src]="pdfSrc?.changingThisBreaksApplicationSecurity"
+  useBrowserLocale="true"
+></ngx-extended-pdf-viewer>
+}

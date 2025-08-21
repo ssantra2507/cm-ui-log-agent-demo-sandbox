@@ -89,7 +89,8 @@
         } @if(!isSingle){
         <p-table #lookupGrid dataKey="OID" [value]="rowData" [rows]="5" [resizableColumns]="true" [columns]="columnDefs"
           [rowExpandMode]="'single'" [(expandedRows)]="expandedRows" (onRowExpand)="onRowExpand($event)"
-          class="expand-row-width" (onRowCollapse)="onRowCollapse($event)">
+          class="expand-row-width" (onRowCollapse)="onRowCollapse($event)" selectionMode="single"
+          [(selection)]="SelectedRow">
           <!-- Header -->
           <ng-template pTemplate="header" let-columns>
             <tr>
@@ -146,7 +147,8 @@
                   <ng-template #dataLoaded>
                     <ng-container *ngIf="rowData.expandedData?.Items?.length > 0; else noData">
                       <!-- inside row-->
-                      <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true"
+                      <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" selectionMode="single"
+                      [(selection)]="SelectedRow"
                         [columns]="this.columnDefs" [value]="rowData.expandedData.Items" [showHeader]="false"
                         class="expanded-row">
                         <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">

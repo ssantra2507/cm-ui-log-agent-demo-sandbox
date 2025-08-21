@@ -160,6 +160,23 @@ describe('DocumentListComponent', () => {
       false
     );
   });
+  it('should open a new tab with correct pdfViewerUrl', () => {
+    // Arrange
+    const mockGrid = {
+      value: {
+        Document: { OID: 123 },
+      },
+    };
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const expectedUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(123)}`;
+    spyOn(window, 'open');
+
+    // Act
+    component.openPDF(mockGrid);
+
+    // Assert
+    expect(window.open).toHaveBeenCalledWith(expectedUrl, '_blank');
+  });
 
   describe('getCurrentRowForm', () => {
     it('should return null when currentIndex is negative', () => {
@@ -207,9 +224,9 @@ describe('DocumentListComponent', () => {
 
     it('should call AttachFile with correct parameters when getCurrentRowForm returns FormGroup', () => {
       const fb = new FormBuilder();
-      const mockFormGroup = fb.group({ 
+      const mockFormGroup = fb.group({
         DocumentName: ['Test Document'],
-        Files: fb.array([])
+        Files: fb.array([]),
       });
       spyOn(component as any, 'getCurrentRowForm').and.returnValue(mockFormGroup);
       component.currentIndex = 1;
