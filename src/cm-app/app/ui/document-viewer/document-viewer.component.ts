@@ -97,9 +97,7 @@ export class DocumentViewerComponent implements OnInit, AfterViewInit {
   ngAfterViewInit() {
     timer(600).subscribe(() => {
       const inputElement = document.querySelector('.sympl-number-field');
-      if (inputElement) {
-        inputElement?.removeAttribute('id');
-      }
+      inputElement?.removeAttribute('id');
     });
   }
 
