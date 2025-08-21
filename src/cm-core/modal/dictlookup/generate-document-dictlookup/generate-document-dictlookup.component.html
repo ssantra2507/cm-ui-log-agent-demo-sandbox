@@ -57,17 +57,17 @@
         [ngClass]="!(paging.TotalBatches <= 1 || paging.TotalBatches === null)">
         @if(isSingle){
         <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
-          selectionMode="single" [(selection)]="SelectedRow" [value]="rowData">
+          selectionMode="single" [(selection)]="SelectedRow" [value]="rowData" (onSort)="onSortChange($event)">
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
                 pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
                 {{ col.header }}
                 <i class="si-sm float-end" [ngClass]="{
-                    'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
-                    'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
-                    'si-arrow-down': sortField === item?.formControl && sortOrder === -1
-                  }" i></i>
+                'si-arrow-up-down': sortField !== col.field || sortOrder === null,
+                'si-arrow-up': sortField === col.field && sortOrder === 1,
+                'si-arrow-down': sortField === col.field && sortOrder === -1
+              }"></i>
               </th>
               <th [style.width.px]="115" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text Action">
                 Actions
@@ -89,22 +89,23 @@
         } @if(!isSingle){
         <p-table #lookupGrid dataKey="OID" [value]="rowData" [rows]="5" [resizableColumns]="true" [columns]="columnDefs"
           [rowExpandMode]="'single'" [(expandedRows)]="expandedRows" (onRowExpand)="onRowExpand($event)"
-          class="expand-row-width" (onRowCollapse)="onRowCollapse($event)" selectionMode="single"
-          [(selection)]="SelectedRow">
+          (onRowSelect)="lookupGrid.toggleRow($event.data)" (onRowUnselect)="lookupGrid.toggleRow($event.data)"
+          class="expand-row-width" selectionMode="single" [(selection)]="SelectedRowGroup"
+          (onSort)="onSortChange($event)">
           <!-- Header -->
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngIf="expandEnabled" style="width: 2rem"></th>
 
-              <th *ngFor="let col of columns; let i = index" [pSortableColumn]="col.field" [style.width.px]="col.width"
-                pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+              <th *ngFor="let col of columns; let i = index" [pSortableColumn]="i !== 1 ? col.field : null"
+                [style.width.px]="col.width" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
                 {{ col.header }}
                 @if(i!==1){
                 <i class="si-sm float-end" [ngClass]="{
-                    'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
-                    'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
-                    'si-arrow-down': sortField === item?.formControl && sortOrder === -1
-                  }"></i>}
+                'si-arrow-up-down': sortField !== col.field || sortOrder === null,
+                'si-arrow-up': sortField === col.field && sortOrder === 1,
+                'si-arrow-down': sortField === col.field && sortOrder === -1
+              }"></i>}
               </th>
             </tr>
           </ng-template>
@@ -114,9 +115,11 @@
             <tr [pSelectableRow]="dict" [pSelectableRowIndex]="rowIndex"
               [ngClass]="expanded ? 'background-color border-bottom-hide' : ''">
               <!-- Expand Button -->
-              <td *ngIf="expandEnabled">
+              <td *ngIf="expandEnabled" (click)="onIconClick(dict, expanded, $event)">
                 <sympl-icon [name]="!expanded ? 'si-chevron-right' : 'si-chevron-down'" size="md" class="clickable pt-1"
-                  (click)="lookupGrid.toggleRow(dict)"></sympl-icon>
+                  (keydown.enter)="collapseAndDeselect(dict); $event.stopPropagation()"
+                  (keydown.space)="collapseAndDeselect(dict); $event.stopPropagation()"
+                  [attr.tabindex]="0"></sympl-icon>
               </td>
 
               <td [ngClass]="expanded ? 'expanded-text' : 'table-text'" class="'dictionary-lookup-data'">
@@ -125,7 +128,7 @@
               @if(expanded){
               <td>
                 <sympl-secondary-button icon="si-x" size="sm" type="button" class="float-end mr-2" text="Close"
-                  (click)="lookupGrid.toggleRow(dict)"></sympl-secondary-button>
+                  (click)="collapseAndDeselect(dict); $event.stopPropagation()"></sympl-secondary-button>
               </td>
               }@else {
               <td Class="dictionary-lookup-data table-text">
@@ -147,9 +150,9 @@
                   <ng-template #dataLoaded>
                     <ng-container *ngIf="rowData.expandedData?.Items?.length > 0; else noData">
                       <!-- inside row-->
-                      <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" selectionMode="single"
-                        [(selection)]="SelectedRow" [columns]="this.columnDefs" [value]="rowData.expandedData.Items"
-                        [showHeader]="false" class="expanded-row wrap-table">
+                      <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true"
+                        [columns]="this.columnDefs" [value]="rowData.expandedData.Items" [showHeader]="false"
+                        class="expanded-row wrap-table">
                         <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
             <tr [pSelectableRow]="dict" [pSelectableRowDblClick]="dict" [pSelectableRowIndex]="rowIndex">
               <td [ngClass]="'dictionary-lookup-data'">
@@ -218,7 +221,7 @@
             [disabled]="!SelectedRow" (click)="onDocument()"></sympl-primary-button>
           }@else{
           <sympl-primary-button size="sm" type="button" class="float-end" text="Generate documents"
-            (click)="onDocument()"></sympl-primary-button>
+            [disabled]="!SelectedRowGroup" (click)="onDocument()"></sympl-primary-button>
           }
           <sympl-secondary-button size="sm" type="button" class="float-end mr-3" text="Cancel"
             (click)="save()"></sympl-secondary-button>
