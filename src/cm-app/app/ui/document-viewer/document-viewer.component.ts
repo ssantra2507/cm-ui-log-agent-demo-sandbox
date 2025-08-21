@@ -6,13 +6,11 @@ import {
   EventEmitter,
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
-  AfterViewInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { timer } from 'rxjs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
@@ -27,7 +25,7 @@ import { DocumentListPopupComponent } from '../document-list-popup/document-list
   imports: [CommonModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentViewerComponent implements OnInit, AfterViewInit {
+export class DocumentViewerComponent implements OnInit {
   title = 'Document Viewer';
   documentName: string = '';
   isNewDocument: boolean = false;
