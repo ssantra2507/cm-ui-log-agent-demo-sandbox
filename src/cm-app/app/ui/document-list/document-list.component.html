@@ -13,8 +13,8 @@
       @if(!popOutStatus) {
       <div class="col-lg-12 col-md-12 col-sm-12 pt-2">
         <div class="d-flex gap-0">
-          <ng-container [ngTemplateOutlet]="actionButtons"></ng-container>
-        </div>
+          <ng-container [ngTemplateOutlet]="actionButtons"
+          [ngTemplateOutletContext]="{ grid: grid, index: index }" ></ng-container>        </div>
       </div>
       }
       <div class="col-12 pt-3 d-flex">
@@ -68,7 +68,7 @@
   </form>
   }
 </ng-template>
-<ng-template #actionButtons>
+<ng-template let-grid="grid"  #actionButtons>
   <sympl-tertiary-button icon="si-trash-2" text="Delete" size="sm"></sympl-tertiary-button>
   <sympl-tertiary-button
     icon="si-paperclip"
