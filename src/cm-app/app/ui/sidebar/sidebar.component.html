@@ -203,6 +203,7 @@
       id="side-bar-section"
       class="side-bar-wrapper pe-0 ps-0"
       [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'"
+      [style.margin-top]="sidebarState ? '50px' : '0'"
     >
       @if(sidebarState){
       <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
