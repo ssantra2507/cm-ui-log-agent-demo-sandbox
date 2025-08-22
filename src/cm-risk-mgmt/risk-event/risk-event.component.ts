@@ -672,7 +672,8 @@ export class RiskEventComponent
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
       if(this.hasMandatory || this.hasMandatoryUserFields){
-         this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(true);
       }
     }
   }

@@ -2662,7 +2662,7 @@ export class RulesService {
                 // Determine correct LogicalValue based on field type
                 let displayValue = action.Value;
                 let logicalValue = action.Value;
-                let FieldID;
+                let FieldID = fieldId;
 
                 // If action has DictionaryTerm, use OID for LogicalValue and Name for DisplayValue
                 if (action.DictionaryTerm) {
@@ -2677,6 +2677,7 @@ export class RulesService {
                   if (categoricalValue) {
                     displayValue = categoricalValue.Display || action.Value;
                     logicalValue = String(categoricalValue.Coded || action.Value);
+                    FieldID = fieldId;
                   }
                 }
 
