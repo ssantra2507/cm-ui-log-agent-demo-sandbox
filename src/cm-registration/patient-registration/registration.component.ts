@@ -468,33 +468,6 @@ export class RegistrationComponent
     );
   }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  hasMandatoryField(fields: any[]): boolean {
-    if (!fields || !Array.isArray(fields)) return false;
-
-    return fields.some((field) => {
-      // Check if this field is mandatory and empty
-      if (field.Mandatory === true) {
-        // Check if field has a value in the user fields data
-        const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
-        if (!fieldData) return true; // No data means it's empty
-
-        const value = fieldData.DisplayValue || fieldData.LogicalValue;
-        const isEmpty =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
-
-        if (isEmpty) return true; // Mandatory field is empty
-      }
-
-      // Recursively check nested fields
-      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
-        return true;
-      }
-
-      return false;
-    });
-  }
 
   private setPatReg(): void {
     this.patientData.AdvanceDirective = this.patientData.AdvanceDirective ?? [];
@@ -1027,7 +1000,7 @@ export class RegistrationComponent
   /** Save Registration Event */
   async saveForm() {
     this.updateMandatoryFlags();
-    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    this.hasMandatory = this.rulesService.hasMandatoryField(this.extScreenData?.RootField?.Fields || [],this.extScreenData);
     if (this.patRegForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
