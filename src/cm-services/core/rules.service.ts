@@ -2662,7 +2662,7 @@ export class RulesService {
                 // Determine correct LogicalValue based on field type
                 let displayValue = action.Value;
                 let logicalValue = action.Value;
-                let FieldID;
+                let FieldID = fieldId;
 
                 // If action has DictionaryTerm, use OID for LogicalValue and Name for DisplayValue
                 if (action.DictionaryTerm) {
@@ -2677,6 +2677,7 @@ export class RulesService {
                   if (categoricalValue) {
                     displayValue = categoricalValue.Display || action.Value;
                     logicalValue = String(categoricalValue.Coded || action.Value);
+                    FieldID = fieldId;
                   }
                 }
 
@@ -2717,6 +2718,34 @@ export class RulesService {
       }
     }
     return conditionMet;
+  }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  hasMandatoryField(fields: any[],extScreenData?:any): boolean {
+    if (!fields || !Array.isArray(fields)) return false;
+
+    return fields.some((field) => {
+      // Check if this field is mandatory and empty
+      if (field.Mandatory === true) {
+        // Check if field has a value in the user fields data
+        const fieldData = extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+        if (!fieldData) return true; // No data means it's empty
+
+        const value = fieldData.DisplayValue || fieldData.LogicalValue;
+        const isEmpty =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
+          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+
+        if (isEmpty) return true; // Mandatory field is empty
+      }
+
+      // Recursively check nested fields
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+        return true;
+      }
+
+      return false;
+    });
   }
 
   /**

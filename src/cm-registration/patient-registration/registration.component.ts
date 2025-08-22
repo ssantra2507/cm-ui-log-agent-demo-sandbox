@@ -20,7 +20,7 @@ import { updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { RegistrationStorageEntity } from 'src/cm-model/patient-registration';
-import { GetPatRegTabReference, MidasUser, PatReg, PatRegTabs } from 'src/cm-model/public-api';
+import { GetPatRegTabReference, MidasUser, PatReg, PatRegTabs, TabHeaders } from 'src/cm-model/public-api';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -38,6 +38,7 @@ import {
 } from 'src/cm-services/public-api';
 import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -101,7 +102,10 @@ export class RegistrationComponent
   public demographicsTabBtnClicked = false;
   /** contacts tab expand/collapse toggle */
   public isContactDependentGridExpanded = true;
-
+  renderedUF: boolean = false;
+  hasMandatory: boolean;
+  isInvalidUF: boolean = false;
+  hasMandatoryUserFields: boolean;
   /** Registration Form */
   patRegForm = this.fb.group(
     {
@@ -357,6 +361,7 @@ export class RegistrationComponent
 
   /** Initialization Function */
   ngOnInit() {
+    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.rulesService.setValidationDisplayStatus(false);
@@ -462,6 +467,7 @@ export class RegistrationComponent
       (err) => this.handleCriticalError('load', err)
     );
   }
+
 
   private setPatReg(): void {
     this.patientData.AdvanceDirective = this.patientData.AdvanceDirective ?? [];
@@ -612,6 +618,9 @@ export class RegistrationComponent
         .get('Name')
         .setValue((this.navParams?.lastName + ',' + this.navParams?.firstName).substring(0, 80));
     }
+    if (this.patRegForm && this.patRegForm.get('Name')?.value) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
     this.setFormStatus();
 
     setTimeout(() => {
@@ -627,6 +636,10 @@ export class RegistrationComponent
           this.patient?.Info || '',
           this.patRegForm.get('Name').value
         );
+    if (this.hasMandatory || this.hasMandatoryUserFields) {
+      this.rulesService.setValidationDisplayStatus(true);
+      this.rulesService.setclikedsaveformStatus(true);
+    }
       }
     });
   }
@@ -829,6 +842,12 @@ export class RegistrationComponent
         this.isContactDependentGridExpanded = storedData.isContactDependentGridExpanded;
         this.isInsuranceDependentGridExpanded = storedData.isInsuranceDependentGridExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if(this.hasMandatoryUserFields){
+          this.isInvalidUF = true;
+        }
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -898,6 +917,9 @@ export class RegistrationComponent
       isContactDependentGridExpanded: this.isContactDependentGridExpanded,
       isInsuranceDependentGridExpanded: this.isInsuranceDependentGridExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
+      hasMandatoryField : this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
     };
   }
 
@@ -967,8 +989,25 @@ export class RegistrationComponent
     return GetPatRegTabReference();
   }
 
+     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   loadUFOnSelect(e?:any){
+    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
+    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+    this.renderedUF = true;
+    }
+  }
+
   /** Save Registration Event */
   async saveForm() {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.rulesService.hasMandatoryField(this.extScreenData?.RootField?.Fields || [],this.extScreenData);
+    if (this.patRegForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.navigateToUserFieldsTab();
+      return;
+    }
+    this.isInvalidUF = false;
     this.closeEvent = 'Save';
 
     // Build the local risk event object.
@@ -986,6 +1025,10 @@ export class RegistrationComponent
     updateFormValidity(this.patRegForm);
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.patRegForm);
+    }
 
     let idnumbers = this.patRegForm.get('PatientIDNumbers').value as PatientPatientIDNumbers[];
 
@@ -1191,5 +1234,36 @@ export class RegistrationComponent
    */
   loadHelpDocument() {
     this.helpService.loadHelpDocument('PatientRegistration_PatReg');
+  }
+      /** Navigate to user fields tab when mandatory fields are detected */
+    private navigateToUserFieldsTab(): void {
+      if (this.formTabs) {
+        const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+        if (userFieldsTabIndex >= 0) {
+          this.formTabs.tabs[userFieldsTabIndex].active = true;
+          this.invalidTabAndFields.set(PatRegTabs.UserFields.toString(), new Set(['UserFields']));
+          // Force user fields to load when navigating to the tab
+          if (!this.renderedUF) {
+            this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+            this.renderedUF = true;
+          }
+        }
+      }
+    }
+
+      /** Update mandatory field flags when field values change */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.patRegForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
   }
 }

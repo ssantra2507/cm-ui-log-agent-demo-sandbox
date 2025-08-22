@@ -188,10 +188,8 @@
             </tab>
             <tab
               heading="User Fields"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
-              "
+                (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
+               [customClass]="(!isTabValid('UserFields')||this.isInvalidUF) ? 'midastab-invalid' : 'midastab'"
             >
               <div
                 class="container-fluid userfields-tab-overflow"
