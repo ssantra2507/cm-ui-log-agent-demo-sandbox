@@ -5,10 +5,13 @@
   }
 }
 .sidebar-document-comment {
-  height: 210px;
+  height: 25vh;
+  min-height: 180px;
+  max-height: 250px;
 }
 ::ng-deep .comments textarea {
-  height: 158px !important;
+  height: calc(25vh - 52px) !important;
+  min-height: 128px !important;
   max-width: 355px !important;
 }
 ::ng-deep .sidebar-document-comment,
@@ -22,10 +25,10 @@
   }
 }
 .sidebar-document-comment-popout {
-  height: 116px;
+  height: 15vh;
 }
 ::ng-deep .comments-popout textarea {
-  height: 70px !important;
+  height: calc(15vh - 46px) !important;
   min-width: 755px !important;
 }
 /* Fixed width overrides for table headers */
@@ -44,5 +47,8 @@
 
   .p-datatable-table {
     table-layout: fixed !important;
+  }
+  .date-generate {
+    width: clamp(120px, 15vw, 180px);
   }
 }

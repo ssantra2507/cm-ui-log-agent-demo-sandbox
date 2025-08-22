@@ -91,8 +91,8 @@ export class DocumentListComponent {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: '502px',
-      heightPro: '502px',
+      tableHeight: this.getTableHeight(),
+      heightPro: this.getTableHeight(),
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
@@ -193,6 +193,18 @@ export class DocumentListComponent {
   public CountFiles(): number {
     const currentRowForm = this.getCurrentRowForm();
     return currentRowForm ? new Filefunctions().CountFiles(currentRowForm, this.currentIndex) : 0;
+  }
+
+  private getTableHeight(): string {
+    const height = window.innerHeight;
+
+    if (height === 1080) {
+      return '62.4vw'; // For 1920x1080
+    } else if (height <= 768) {
+      return '26.66vw'; // For laptop resolutions
+    } else {
+      return '502px'; // Default for larger screens
+    }
   }
 
   openPDF(grid) {

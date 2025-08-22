@@ -144,7 +144,10 @@ body.no-fixed-header-padding {
 .side-bar-popout {
   div.document-template-section {
     .side-bar-wrapper {
-      height: calc(100% - 6.67rem) !important;
+      height: 619px !important;
+      @media screen and (width: 1920px) and (height: 1080px) {
+        height: 526px !important;
+      }
     }
   }
   div.comments-template-section,
@@ -205,7 +208,7 @@ body.no-fixed-header-padding {
     width: 0;
   }
   .text-wrap-document {
-    width: 490px !important;
+    width: 488px !important;
   }
 }
 

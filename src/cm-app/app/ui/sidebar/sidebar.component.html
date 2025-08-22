@@ -203,14 +203,27 @@
       id="side-bar-section"
       class="side-bar-wrapper pe-0 ps-0"
       [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'"
+      [style.margin-top]="sidebarState ? '50px' : '0'"
     >
       @if(sidebarState){
       <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
-        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
+        <sympl-icon
+          name="si-x"
+          class="col-auto cursorStyle"
+          size="md"
+          aria-label="Close"
+          (click)="closeSideBar()"
+        ></sympl-icon>
       </div>
       }@else{
       <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn">
-        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
+        <sympl-icon
+          name="si-x"
+          class="col-auto cursorStyle"
+          size="md"
+          aria-label="Close"
+          (click)="closeSideBar()"
+        ></sympl-icon>
       </div>
       }
       <div class="mx-3 d-flex" [ngClass]="sidebarState ? 'pb-1' : 'review-heading-border align-items-center'">
