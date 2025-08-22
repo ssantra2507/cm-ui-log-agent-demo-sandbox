@@ -1,10 +1,13 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { MidasUser } from 'src/cm-model/user';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { SymplBindingModule } from '@symplr-ux/alloy-ng';
+import { DxDashboardControlModule } from 'devexpress-dashboard-angular';
 
 export interface DashboardStorageEntity extends PillEntity {
   Title: string;
@@ -12,15 +15,26 @@ export interface DashboardStorageEntity extends PillEntity {
 
 /** Dashboard Editor Component */
 @Component({
-  selector: 'cm-dashboard-builder',
-  templateUrl: './builder.component.html',
-  styleUrls: ['./builder.component.scss'],
+  selector: 'cm-dashboard',
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.scss'],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  standalone: true,
+  imports: [SymplBindingModule, DxDashboardControlModule],
 })
-export class DashboardBuilderComponent extends OpenComponent<DashboardStorageEntity> implements OnInit, OnDestroy {
+export class DashboardComponent extends OpenComponent<DashboardStorageEntity> implements OnInit, OnDestroy {
   /** object containing user information and preferences */
   midasUser: MidasUser;
   // Dashboard Title
-  title: string = 'Dashboard Builder';
+  title: string = 'Dashboard Management';
+  /** Dashboard List */
+  dashboardList: ISymplDropdownOption[] = this.getDashboardList();
+  /** Selected Dashboard */
+  selectedDashboardOID: number = 0;
+
+  /** Properties for DevExpress components */
+  dashboardEndpoint: string = 'https://localhost:7283/api/dashboard';
+  workingMode: string = this.route.snapshot.paramMap.get('FunctionCode') === null ? 'Viewer' : '';
 
   /**
    * Creates an instance of TokenAuthenticationComponent.
@@ -48,7 +62,7 @@ export class DashboardBuilderComponent extends OpenComponent<DashboardStorageEnt
     // clear patient
     this.patientService.clearPatient();
     // Set up to properly call initializePageTracking
-    if (this.midasUser?.SessionID) {
+    if (this.workingMode !== 'Viewer' && this.midasUser?.SessionID) {
       this.initializePageTracking({ functionCode });
     }
   }
@@ -56,7 +70,7 @@ export class DashboardBuilderComponent extends OpenComponent<DashboardStorageEnt
   /** ngOnDestroy - Destroy current instance */
   ngOnDestroy() {
     // Store data in session to restore when coming back to this page, unless logging out.
-    if (this.authenticationService.getUser()) {
+    if (this.workingMode !== 'Viewer' && this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
     }
 
@@ -107,5 +121,28 @@ export class DashboardBuilderComponent extends OpenComponent<DashboardStorageEnt
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /** getDashboardList returns the list of dashboards the user has assigned
+   * @returns dashboardList
+   */
+  getDashboardList(): ISymplDropdownOption[] {
+    const list = [
+      {
+        key: '1',
+        text: 'Dashboard 1',
+      },
+      {
+        key: '2',
+        text: 'Dashboard 2',
+      },
+    ];
+    return list;
+  }
+
+  /**Load selected dashboard */
+  protected loadDashboard(event) {
+    const id = event.detail;
+    this.selectedDashboardOID = id - 1;
   }
 }

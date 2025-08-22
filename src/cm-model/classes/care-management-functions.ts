@@ -628,10 +628,6 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-
-  // Reporting Modules
-  //  NOTE: ReporTrack security used to build out dashboarding template until new Dashboard securities are defined
-  //        Once available, update throughout this component
   public static Dashboards: CMModuleFunction = {
     IDEdit: MidasFunctions.DBM,
     FeatureLevel: FeatureLevel.System,
@@ -646,6 +642,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
   public static FocusSearch: CMModuleFunction = {
     IDEdit: MidasFunctions.ANGFE,
     IDView: 'ANGFI' as MidasFunctions,
