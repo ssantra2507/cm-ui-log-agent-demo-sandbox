@@ -92,11 +92,18 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             this.toastService.genericToast('Error!', '', 'warning');
             return EMPTY;
           }
-
-          return this.documentReport.documentGroupFncLUSet({
+          let requestObject: CareManagementDocsLUSetRequest = {
             FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
             BWordDocsOnly: false,
-          });
+          };
+          if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {
+            requestObject = {
+              ...requestObject,
+              FocusName: this.moduleInfo.FocusName,
+              FocusOID: this.moduleInfo.FocusOID,
+            };
+          }
+          return this.documentReport.documentGroupFncLUSet(requestObject);
         }),
         tap(() => {
           const config = {
@@ -129,15 +136,17 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             return EMPTY; // stops the chain if data is falsy
           }
 
-          let requestObject: CareManagementDocsLUSetRequest;
+          let requestObject: CareManagementDocsLUSetRequest = {
+            FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
+            BWordDocsOnly: false,
+          };
           if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {
             requestObject = {
+              ...requestObject,
               FocusName: this.moduleInfo.FocusName,
               FocusOID: this.moduleInfo.FocusOID,
             };
           }
-
-          requestObject = { FunctionCode: this.moduleInfo.functionCode as MidasFunctions };
 
           return this.documentReport.getCareManagementDocsLUSet(requestObject) as Observable<unknown>;
         }),
