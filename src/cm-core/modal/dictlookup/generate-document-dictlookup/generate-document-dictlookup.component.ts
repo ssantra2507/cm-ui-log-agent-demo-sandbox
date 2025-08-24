@@ -175,18 +175,18 @@ export class GenerateDocumentDictlookupComponent
   ngAfterViewInit() {
     this.subSink.sink = fromEvent(this.containsSearch.inp.nativeElement, 'keyup')
       .pipe(
-        filter(Boolean),
         debounceTime(150),
         distinctUntilChanged(),
+        filter(() => !!this.dictContains?.trim()),
         tap(() => this.searchDictionary())
       )
       .subscribe();
 
     this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
       .pipe(
-        filter(Boolean),
         debounceTime(150),
         distinctUntilChanged(),
+        filter(() => !!this.dictBeginsWith?.trim()),
         tap(() => this.searchDictionary())
       )
       .subscribe();
@@ -357,7 +357,6 @@ export class GenerateDocumentDictlookupComponent
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
-    console.log(this.isSingle);
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -416,10 +415,10 @@ export class GenerateDocumentDictlookupComponent
     if (searchQuery) {
       additionalParameters.Input = searchQuery;
     }
-
     setTimeout(() => {
       this.loadDictionaryData(additionalParameters);
     }, 0);
+    this.deselectAll();
   }
 
   /** buildSearchQuery - Builds out the search query
@@ -587,10 +586,12 @@ export class GenerateDocumentDictlookupComponent
   /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
   public deselectAll(): void {
     this.selectedRows = [];
-    this.lookupGrid.expandedRowKeys = {};
+    if (this.lookupGrid) {
+      this.lookupGrid.expandedRowKeys = {};
+      this.lookupGrid.selection = null;
+    }
     this.SelectedRowGroup = null;
     this.SelectedRow = null;
-    this.lookupGrid.selection = null;
   }
   private updateLookupData(): void {
     if (!this.isSingle) {
@@ -607,21 +608,24 @@ export class GenerateDocumentDictlookupComponent
   }
   public collapseAndDeselect(row: unknown): void {
     this.lookupGrid.toggleRow(row);
-    // 2. Clear the selection by setting the model to null
-    this.SelectedRowGroup = null;
+    this.SelectedRowGroup = null; // keep for other cases, e.g. row close button
   }
 
-  public onIconClick(row, isExpanded: boolean, event): void {
-    event.stopPropagation();
-
+  private toggleRowWithSelection(row, isExpanded: boolean): void {
     if (isExpanded) {
-      // Row is expanded → collapse & deselect
-      this.collapseAndDeselect(row);
+      // collapse but keep selection
+      this.lookupGrid.toggleRow(row);
     } else {
-      // Row is collapsed → expand & select
+      // expand and select
       this.lookupGrid.toggleRow(row);
       this.SelectedRowGroup = row;
     }
+  }
+
+  public onIconClick(row, isExpanded: boolean, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.toggleRowWithSelection(row, isExpanded);
   }
 
   private extractAndTrim(input: string): { count: number; name: string } {
