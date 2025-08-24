@@ -1,12 +1,4 @@
-import {
-  AfterContentInit,
-  AfterViewInit,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  ElementRef,
-  OnInit,
-  ViewChild,
-} from '@angular/core';
+import { AfterContentInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
@@ -31,8 +23,6 @@ import { SortEvent } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { fromEvent } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, tap } from 'rxjs/operators';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -64,10 +54,7 @@ export enum ReportType {
   templateUrl: './generate-document-dictlookup.component.html',
   styleUrl: './generate-document-dictlookup.component.scss',
 })
-export class GenerateDocumentDictlookupComponent
-  extends CleanUpComponent
-  implements OnInit, AfterContentInit, AfterViewInit
-{
+export class GenerateDocumentDictlookupComponent extends CleanUpComponent implements OnInit, AfterContentInit {
   /** seedValue */
   public seedValue: string;
   /** dictionary */
@@ -170,26 +157,6 @@ export class GenerateDocumentDictlookupComponent
     protected toastService: ToastNotificationService
   ) {
     super();
-  }
-
-  ngAfterViewInit() {
-    this.subSink.sink = fromEvent(this.containsSearch.inp.nativeElement, 'keyup')
-      .pipe(
-        debounceTime(150),
-        distinctUntilChanged(),
-        filter(() => !!this.dictContains?.trim()),
-        tap(() => this.searchDictionary())
-      )
-      .subscribe();
-
-    this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
-      .pipe(
-        debounceTime(150),
-        distinctUntilChanged(),
-        filter(() => !!this.dictBeginsWith?.trim()),
-        tap(() => this.searchDictionary())
-      )
-      .subscribe();
   }
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
@@ -609,6 +576,15 @@ export class GenerateDocumentDictlookupComponent
   public collapseAndDeselect(row: unknown): void {
     this.lookupGrid.toggleRow(row);
     this.SelectedRowGroup = null; // keep for other cases, e.g. row close button
+  }
+  onBeginWithInput(event: Event) {
+    this.dictBeginsWith = (event.target as HTMLInputElement).value;
+    this.searchDictionary();
+  }
+
+  onContainsInput(event: Event) {
+    this.dictContains = (event.target as HTMLInputElement).value;
+    this.searchDictionary();
   }
 
   private toggleRowWithSelection(row, isExpanded: boolean): void {

@@ -21,8 +21,8 @@
         </div>
         <div class="row mx-0">
           <div class="col form-icon-wrapper p-0">
-            <cm-text #beginWithSearch (cleared)="searchDictionary()" [(ngModel)]="dictBeginsWith" autocorrect="off"
-              autocapitalize="off" spellcheck="false"></cm-text>
+            <cm-text #beginWithSearch (input)="onBeginWithInput($event)" (cleared)="searchDictionary()"
+              [(ngModel)]="dictBeginsWith" autocorrect="off" autocapitalize="off" spellcheck="false"></cm-text>
           </div>
         </div>
       </div>
@@ -33,7 +33,8 @@
         <div class="row mx-0">
           <div class="col form-icon-wrapper p-0">
             <cm-text #containsSearch [(ngModel)]="dictContains" (cleared)="searchDictionary()" autocomplete="off"
-              autocorrect="off" autocapitalize="off" autofocus="autofocus" spellcheck="false"></cm-text>
+              (input)="onContainsInput($event)" autocorrect="off" autocapitalize="off" autofocus="autofocus"
+              spellcheck="false"></cm-text>
           </div>
         </div>
       </div>
