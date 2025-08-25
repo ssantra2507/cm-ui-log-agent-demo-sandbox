@@ -1,4 +1,4 @@
-import { DictFilter, Dictionary, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { DictFilter, Dictionary, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 
 export interface CommentsObj {
   showTemplateSelection?: boolean;
@@ -20,5 +20,10 @@ export interface CommentsObj {
 
 export interface DocumentObj {
   documentList?: Array<ReporTrackDocumentListQuery>;
+  patientOID?: number;
+  encounterOID?: number;
+  formOID?: number;
+  documentLength?: number;
+  functionCode?: MidasFunctions;
   id?: string;
 }
