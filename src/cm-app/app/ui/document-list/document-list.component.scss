@@ -4,18 +4,28 @@
     overflow-x: hidden !important;
   }
 }
-.sidebar-document-comment {
+::ng-deep .sidebar-document-comment {
   height: 25vh;
   min-height: 180px;
   max-height: 250px;
+  .new-comment {
+    opacity: 1;
+    width: 100% !important;
+  }
+}
+::ng-deep .sidebar-document-comment-popout {
+  height: 15vh;
+  .new-comment {
+    opacity: 1;
+    width: 100% !important;
+  }
 }
 ::ng-deep .comments textarea {
   height: calc(25vh - 52px) !important;
   min-height: 128px !important;
   max-width: 355px !important;
 }
-::ng-deep .sidebar-document-comment,
-::ng-deep .sidebar-document-comment-popout {
+::ng-deep .sidebar-document-comment {
   .anchor {
     position: relative;
     & + .error-section {
@@ -23,24 +33,54 @@
       bottom: 55px !important;
     }
   }
+  .new-comment {
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+    iframe {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
+    }
+  }
 }
-.sidebar-document-comment-popout {
-  height: 15vh;
+::ng-deep .side-bar-popout {
+  .sidebar-document-comment-popout {
+    .anchor {
+      position: relative;
+      & + .error-section {
+        position: relative;
+        bottom: 55px !important;
+      }
+    }
+    .new-comment {
+      bottom: 12rem;
+      height: auto !important;
+      min-height: calc(50dvh - 21rem);
+    }
+  }
+  .comments-popout textarea {
+    opacity: 1;
+    height: calc(15vh - 46px) !important;
+    min-width: 748px !important;
+  }
 }
-::ng-deep .comments-popout textarea {
-  height: calc(15vh - 46px) !important;
-  min-width: 748px !important;
-}
+
 /* Fixed width overrides for table headers */
 ::ng-deep .p-datatable {
   .document-width-fix {
-    width: 52% !important;
+    width: 65% !important;
     min-width: 210px !important;
-    max-width: 43% !important;
+    max-width: 55% !important;
   }
 
   .width-fix {
-    width: 27% !important;
+    width: 22% !important;
+    min-width: 120px !important;
+    max-width: 27% !important;
+  }
+  .generated-by {
+    width: 19% !important;
     min-width: 120px !important;
     max-width: 27% !important;
   }
