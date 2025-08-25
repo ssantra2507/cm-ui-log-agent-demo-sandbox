@@ -253,8 +253,11 @@
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
 }
 .popoutWidth {
-  width: 880px !important;
+  width: 57vw !important;
 }
 .popup-side-right {
   padding-right: 11px;
+}
+.cursorStyle {
+  cursor: pointer;
 }

@@ -1,14 +1,24 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
+  EventEmitter,
   Input,
+  OnInit,
+  Output,
   Renderer2,
   RendererStyleFlags2,
   ViewChild,
 } from '@angular/core';
-import { FormArray, FormGroup, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import {
+  FormArray,
+  FormGroup,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -21,6 +31,9 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Router } from '@angular/router';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { SubSink } from 'subsink/dist/subsink';
+import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -30,10 +43,17 @@ import { Router } from '@angular/router';
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent {
+export class DocumentListComponent implements OnInit {
   @Input() theForm: FormGroup;
-  @Input() documentList;
   @Input() popOutStatus: boolean;
+  @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
+  @Input() patientOID: number;
+  @Input() encounterOID: number;
+  @Input() formOID: number;
+  @Input() documentLength: number;
+  @Input() functionCode;
+  currentPage: number;
+  public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
   public tableParam: pTableParameters;
   currentIndex: number = -1;
@@ -42,6 +62,7 @@ export class DocumentListComponent {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
+  public valueData: ReporTrackDocumentListQuery;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   attachModalRef: BsModalRef;
   constructor(
@@ -51,7 +72,9 @@ export class DocumentListComponent {
     private el: ElementRef,
     private renderer: Renderer2,
     private modalService: BsModalService,
-    private router: Router
+    protected documentService: DocumentService,
+    private router: Router,
+    protected fb: UntypedFormBuilder
   ) {
     this.tableData = [
       {
@@ -91,12 +114,29 @@ export class DocumentListComponent {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: '502px',
-      heightPro: '502px',
+      tableHeight: this.getTableHeight(),
+      heightPro: this.getTableHeight(),
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
       expandViewGrid: true,
+      documentTotalCount: 0,
+      currentPage: this.currentPage,
+    };
+  }
+  ngOnInit(): void {
+    this.tableParam.documentLength = this.documentLength;
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      FunctionCode: this.functionCode,
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
+      FocusOID: this.formOID,
+      CurPage: this.currentPage || 1,
+      PageSize: 10,
+      Product: 'Angular',
     };
   }
   private setCommentsTemplate(index) {
@@ -193,6 +233,54 @@ export class DocumentListComponent {
   public CountFiles(): number {
     const currentRowForm = this.getCurrentRowForm();
     return currentRowForm ? new Filefunctions().CountFiles(currentRowForm, this.currentIndex) : 0;
+  }
+
+  /** Handle page change event */
+  public onPageChange(event): void {
+    this.valueData.CurPage = event.page || 1;
+    this.valueData.PageSize = event.rows || this.valueData.PageSize;
+
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.tableParam.documentTotalCount = response.PageCount;
+        this.createFormArrayFromItems(response.Items);
+        this.pageChange.emit({ totalPages: response?.PageCount, currentPage: this.valueData.CurPage });
+      }
+    });
+  }
+
+  private createFormArrayFromItems(items): void {
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    formArray.clear();
+
+    items.forEach((item, index) => {
+      const filesArray = this.fb.array(
+        item?.Files && item.Files.length > 0
+          ? item.Files.map((file) => this.fb.group({ File: file }))
+          : [this.fb.group({ File: { OID: 0, Code: '', Name: '' } })]
+      );
+
+      const formGroup = this.fb.group({
+        FieldID: [index],
+        DocumentName: [item?.Document?.Name || ''],
+        SentDate: [formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
+        SentBy: [item.SentBy || ''],
+        DocumentComment: [item.Comment || ''],
+        Files: filesArray,
+      });
+      formArray.push(formGroup);
+    });
+  }
+  private getTableHeight(): string {
+    const height = window.innerHeight;
+
+    if (height === 1080) {
+      return '62.4vw'; // For 1920x1080
+    } else if (height <= 768) {
+      return '26.66vw'; // For laptop resolutions
+    } else {
+      return '502px'; // Default for larger screens
+    }
   }
 
   openPDF(grid) {

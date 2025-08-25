@@ -15,4 +15,5 @@ import { SeekerBatchLockConflicts } from './seekerBatchLockConflicts';
 export interface ReporTrackDocumentList { 
     Items?: Array<ReporTrackDocumentListItem>;
     LockMessages?: Array<SeekerBatchLockConflicts>;
+    PageCount?: number;
 }
