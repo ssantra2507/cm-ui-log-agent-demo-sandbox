@@ -58,6 +58,7 @@ import {
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -116,6 +117,7 @@ export class FocusEntryComponent
 
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
+  moduleInfo: ModuleInfo;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -256,6 +258,7 @@ export class FocusEntryComponent
         this.sidebarCommentService.setDocumentSidebarStatus(true);
       }
       this.registerForSidebarDocument();
+      this.generateModuleInfo();
     }, 100);
   }
 
@@ -405,6 +408,7 @@ export class FocusEntryComponent
             this.finishLoading();
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
+        this.generateModuleInfo();
       }
     } else {
       this.functionCode = parameters.FunctionCode;
@@ -734,6 +738,7 @@ export class FocusEntryComponent
         // Get Focus Files
         this.getFocusFiles();
         // assignFields and finishLoading is called in getFocusFiles
+        this.generateModuleInfo();
         this.cd.detectChanges();
       }
     } else {
@@ -972,5 +977,14 @@ export class FocusEntryComponent
         })
       )
       .subscribe();
+  }
+  generateModuleInfo(): void {
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      FocusName: this.focusName,
+      FocusOID: this.formOID,
+      PageSize: 5,
+    };
   }
 }
