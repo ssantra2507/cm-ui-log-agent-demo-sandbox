@@ -16,6 +16,7 @@ import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service'
 import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -50,6 +51,7 @@ export class DocumentViewerComponent implements OnInit {
   loading: boolean;
   public subSink = new SubSink();
   numOfDocuments;
+  filePath: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -58,7 +60,8 @@ export class DocumentViewerComponent implements OnInit {
     private modalService: BsModalService,
     private reportService: ReporTrackService,
     private spinner: NgxSpinnerService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private documentViewerService: DocumentViewerService
   ) {}
 
   ngOnInit(): void {
@@ -79,6 +82,7 @@ export class DocumentViewerComponent implements OnInit {
           this.files = response;
           this.numOfDocuments = response?.length;
           this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+          this.filePath = this.files[0];
           if (this.iframeUrlDoc !== null || this.iframeUrlDoc !== undefined) {
             this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
           }
@@ -103,6 +107,7 @@ export class DocumentViewerComponent implements OnInit {
 
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.filePath = this.files[page];
   }
   loadDocumentName(): void {
     this.documentName = 'Denial letter';
@@ -152,31 +157,38 @@ export class DocumentViewerComponent implements OnInit {
   }
 
   onDownloadOptionSelected(event) {
-    const selectedDownloadDropdown = this.downloadOptions?.find((f) => {
-      return f?.key === event?.detail;
-    });
-    if (selectedDownloadDropdown?.key === 1) {
-      this.openDocumentListPopup('Select documents to download', 'Download selected documents');
+    console.log(event.detail);
+    if (event.detail === 0) {
+      this.downloadCurrentDocx();
+    } else if (event.detail === 2) {
+      this.downloadAllDocs();
     }
-
-    this.getEpisode?.emit(selectedDownloadDropdown);
-    this.showDownloadOptions = false;
-    this.listRenderKey++;
-    this.cd.detectChanges();
   }
 
-  onDocumentOptionSelected(event) {
-    const selectedDocumentDropdown = this.documentListOptions?.find((f) => {
-      return f?.key === event?.detail;
+  downloadCurrentDocx() {
+    console.log(this.filePath);
+    this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
+      const a = document.createElement('a');
+      const objectUrl = URL.createObjectURL(blob);
+      a.href = objectUrl;
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      a.download = `Document_${timestamp}.docx`;
+      a.click();
+      URL.revokeObjectURL(objectUrl);
     });
-    if (selectedDocumentDropdown?.key === 1) {
-      this.openDocumentListPopup('Add documents to the document list', 'Add selected documents');
-    }
+  }
 
-    this.getEpisode?.emit(selectedDocumentDropdown);
-    this.showDocumentListOptions = false;
-    this.listRenderKey++;
-    this.cd.detectChanges();
+  downloadAllDocs() {
+    this.files.forEach((path, index) => {
+      this.documentViewerService.downloadDocumentViewer(path).subscribe((blob) => {
+        const a = document.createElement('a');
+        const objectUrl = URL.createObjectURL(blob);
+        a.href = objectUrl;
+        a.download = `Document_${index + 1}.docx`; // give unique names
+        a.click();
+        URL.revokeObjectURL(objectUrl);
+      });
+    });
   }
 
   openDocumentListPopup(title: string, buttonText: string) {
