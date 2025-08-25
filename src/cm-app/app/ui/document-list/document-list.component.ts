@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -237,14 +237,14 @@ export class DocumentListComponent implements OnInit {
 
   /** Handle page change event */
   public onPageChange(event): void {
-    this.valueData.CurPage = event.page || event.currentPage || 1;
+    this.valueData.CurPage = event.page || 1;
     this.valueData.PageSize = event.rows || this.valueData.PageSize;
 
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
-        this.tableParam.documentTotalCount = response.PageCount;
+        this.tableParam.documentTotalCount = response?.PageCount;
         this.createFormArrayFromItems(response.Items);
-        this.pageChange.emit({ totalPages: response?.PageCount, currentPage: this.valueData.CurPage });
+        this.pageChange.emit({ totalPages: response.PageCount, currentPage: this.valueData.CurPage });
       }
     });
   }
@@ -254,13 +254,19 @@ export class DocumentListComponent implements OnInit {
     formArray.clear();
 
     items.forEach((item, index) => {
+      const filesArray = this.fb.array(
+        item?.Files && item.Files.length > 0
+          ? item.Files.map((file) => this.fb.group({ File: file }))
+          : [this.fb.group({ File: { OID: 0, Code: '', Name: '' } })]
+      );
+
       const formGroup = this.fb.group({
         FieldID: [index],
         DocumentName: [item?.Document?.Name || ''],
-        SentDate: [item.SentDate || ''],
+        SentDate: [formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
         SentBy: [item.SentBy || ''],
         DocumentComment: [item.Comment || ''],
-        Files: [item.Files || this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }])],
+        Files: filesArray,
       });
       formArray.push(formGroup);
     });
