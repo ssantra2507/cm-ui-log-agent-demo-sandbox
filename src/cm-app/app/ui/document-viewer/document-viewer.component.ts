@@ -49,7 +49,7 @@ export class DocumentViewerComponent implements OnInit {
   private popupRef: BsModalRef;
   loading: boolean;
   public subSink = new SubSink();
-  numOfDocuments: any;
+  numOfDocuments;
 
   constructor(
     private cd: ChangeDetectorRef,
