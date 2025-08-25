@@ -10,10 +10,11 @@
 .doc-name-text {
   @extend .doc-name;
 }
-::ng-deep ngx-extended-pdf-viewer #toolbarViewerRight {
+
+ngx-extended-pdf-viewer #toolbarViewerRight {
   float: left !important;
 }
 
-::ng-deep ngx-extended-pdf-viewer #toolbarViewerLeft {
+ngx-extended-pdf-viewer #toolbarViewerLeft {
   margin-left: 4rem !important;
 }
