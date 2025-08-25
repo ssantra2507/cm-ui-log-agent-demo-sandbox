@@ -259,7 +259,7 @@ export class QualityReviewComponent
 
       this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
         if (response) {
-          this.theDocumentData = response;
+          this.theDocumentData = response.Items;
           for (let i = 0; i < this.theDocumentData.length; i++) {
             (this.qualityReviewForm.get('documentList') as UntypedFormArray).push(
               this.documentListForm(this.theDocumentData[i], i)

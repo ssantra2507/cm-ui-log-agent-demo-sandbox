@@ -224,7 +224,7 @@ export class FocusEntryComponent
 
       this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
         if (response) {
-          this.theDocumentData = response;
+          this.theDocumentData = response.Items;
           for (let i = 0; i < this.theDocumentData.length; i++) {
             (this.theForm.get('documentList') as UntypedFormArray).push(
               this.documentListForm(this.theDocumentData[i], i)
@@ -971,6 +971,11 @@ export class FocusEntryComponent
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: this.formOID,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
               id: 'sidebarDocument',
             });
           }
