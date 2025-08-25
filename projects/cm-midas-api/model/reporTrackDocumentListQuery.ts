@@ -25,4 +25,7 @@ export interface ReporTrackDocumentListQuery {
     StartDate?: string;
     EndDate?: string;
     Status?: string;
+    CurPage?: number;
+    PageSize?: number;
+    Product?: string;
 }

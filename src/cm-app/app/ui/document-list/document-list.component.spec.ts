@@ -8,6 +8,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CoreService } from 'src/cm-services/core/core.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { DocumentService } from 'src/cm-services/core/document.service';
 
 describe('DocumentListComponent', () => {
   let component: DocumentListComponent;
@@ -15,6 +16,7 @@ describe('DocumentListComponent', () => {
   let mockAuthService: any;
   let mockUIControlService: any;
   let mockCoreService: any;
+  let mockDocumentService: any;
   let mockModalService: jasmine.SpyObj<BsModalService>;
 
   beforeEach(async () => {
@@ -25,6 +27,7 @@ describe('DocumentListComponent', () => {
       setTemplateParams: jasmine.createSpy('setTemplateParams'),
     };
     mockCoreService = {};
+    mockDocumentService = {};
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
 
     await TestBed.configureTestingModule({
@@ -33,6 +36,7 @@ describe('DocumentListComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: UIControlComponentService, useValue: mockUIControlService },
         { provide: CoreService, useValue: mockCoreService },
+        { provide: DocumentService, useValue: mockDocumentService },
         { provide: BsModalService, useValue: mockModalService },
       ],
       schemas: [NO_ERRORS_SCHEMA],

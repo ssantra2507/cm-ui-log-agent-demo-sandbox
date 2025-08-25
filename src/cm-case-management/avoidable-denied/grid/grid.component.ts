@@ -41,6 +41,7 @@ import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -74,6 +75,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   visible = true;
   public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
+  @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
 
   public isQualityManagementRoute: boolean = false;
   public isQualityReviewRoute: boolean = false;
@@ -89,6 +91,9 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   formArray$;
   totalRows = 0;
   isSuTable;
+  pageEvent: SymplPaginationEvent;
+  currentPage: number;
+  pageSize: number;
   // Custom sorting icon variables
   sortField: string = '';
   sortOrder: number = 1;
@@ -623,5 +628,11 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     let cm_TooltipElement =
       typeof selector === 'string' ? this.elementRef?.nativeElement?.querySelector(selector) : selector;
     this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+  }
+  onPageChange(event?: CustomEvent<SymplPaginationEvent>): void {
+    this.pageEvent = event.detail;
+    this.pageSize = this.pageEvent.pageSize;
+    this.currentPage = this.pageEvent.page;
+    this.pageChange.emit({ page: this.currentPage, pageSize: this.pageSize });
   }
 }
