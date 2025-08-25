@@ -21,8 +21,8 @@
         </div>
         <div class="row mx-0">
           <div class="col form-icon-wrapper p-0">
-            <cm-text #beginWithSearch (cleared)="searchDictionary()" [(ngModel)]="dictBeginsWith" autocorrect="off"
-              autocapitalize="off" spellcheck="false"></cm-text>
+            <cm-text #beginWithSearch (input)="onBeginWithInput($event)" (cleared)="searchDictionary()"
+              [(ngModel)]="dictBeginsWith" autocorrect="off" autocapitalize="off" spellcheck="false"></cm-text>
           </div>
         </div>
       </div>
@@ -33,7 +33,8 @@
         <div class="row mx-0">
           <div class="col form-icon-wrapper p-0">
             <cm-text #containsSearch [(ngModel)]="dictContains" (cleared)="searchDictionary()" autocomplete="off"
-              autocorrect="off" autocapitalize="off" autofocus="autofocus" spellcheck="false"></cm-text>
+              (input)="onContainsInput($event)" autocorrect="off" autocapitalize="off" autofocus="autofocus"
+              spellcheck="false"></cm-text>
           </div>
         </div>
       </div>
@@ -57,11 +58,13 @@
         [ngClass]="!(paging.TotalBatches <= 1 || paging.TotalBatches === null)">
         @if(isSingle){
         <p-table #lookupGrid dataKey="OID" [rows]="5" [resizableColumns]="true" [columns]="this.columnDefs"
-          selectionMode="single" [(selection)]="SelectedRow" [value]="rowData" (onSort)="onSortChange($event)">
+          selectionMode="single" [(selection)]="SelectedRow" [value]="rowData" (onSort)="onSortChange($event)"
+          class="table-selector">
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngFor="let col of columns" [pSortableColumn]="col.field" [style.width.px]="col.width"
-                pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+                [attr.tabindex]="i === 0 ? 0 : -1" pResizableColumn
+                class="'dictionary-lookup-header px-2 th-head-text '">
                 {{ col.header }}
                 <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField !== col.field || sortOrder === null,
@@ -89,16 +92,15 @@
         } @if(!isSingle){
         <p-table #lookupGrid dataKey="OID" [value]="rowData" [rows]="5" [resizableColumns]="true" [columns]="columnDefs"
           [rowExpandMode]="'single'" [(expandedRows)]="expandedRows" (onRowExpand)="onRowExpand($event)"
-          (onRowSelect)="lookupGrid.toggleRow($event.data)" (onRowUnselect)="lookupGrid.toggleRow($event.data)"
-          class="expand-row-width" selectionMode="single" [(selection)]="SelectedRowGroup"
+          class="expand-row-width" selectionMode="single" [(selection)]="SelectedRowGroup" class="table-selector"
           (onSort)="onSortChange($event)">
           <!-- Header -->
           <ng-template pTemplate="header" let-columns>
             <tr>
               <th *ngIf="expandEnabled" style="width: 2rem"></th>
-
-              <th *ngFor="let col of columns; let i = index" [pSortableColumn]="i !== 1 ? col.field : null"
-                [style.width.px]="col.width" pResizableColumn class="'dictionary-lookup-header px-2 th-head-text '">
+              <th *ngFor="let col of columns; let i = index" [pSortableColumn]="i === 0 ? col.field : null"
+                [pSortableColumnDisabled]="i !== 0" [style.width.px]="col.width"
+                class="'dictionary-lookup-header px-2 th-head-text'">
                 {{ col.header }}
                 @if(i!==1){
                 <i class="si-sm float-end" [ngClass]="{
@@ -113,13 +115,13 @@
           <!-- Body Rows -->
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex" let-expanded="expanded">
             <tr [pSelectableRow]="dict" [pSelectableRowIndex]="rowIndex"
-              [ngClass]="expanded ? 'background-color border-bottom-hide' : ''">
+              [ngClass]="expanded ? 'background-color border-bottom-hide' : ''"
+              (click)="toggleRowWithSelection(dict, expanded)">
               <!-- Expand Button -->
               <td *ngIf="expandEnabled" (click)="onIconClick(dict, expanded, $event)">
-                <sympl-icon [name]="!expanded ? 'si-chevron-right' : 'si-chevron-down'" size="md" class="clickable pt-1"
-                  (keydown.enter)="collapseAndDeselect(dict); $event.stopPropagation()"
-                  (keydown.space)="collapseAndDeselect(dict); $event.stopPropagation()"
-                  [attr.tabindex]="0"></sympl-icon>
+                <sympl-icon [name]="!expanded ? 'si-chevron-right' : 'si-chevron-down'" size="md"
+                  class="clickable pt-1 cm-focus" (keydown.enter)="onIconClick(dict, expanded, $event)"
+                  (keydown.space)="onIconClick(dict, expanded, $event)" [attr.tabindex]="0"></sympl-icon>
               </td>
 
               <td [ngClass]="expanded ? 'expanded-text' : 'table-text'" class="'dictionary-lookup-data'">
@@ -128,7 +130,7 @@
               @if(expanded){
               <td>
                 <sympl-secondary-button icon="si-x" size="sm" type="button" class="float-end mr-2" text="Close"
-                  (click)="collapseAndDeselect(dict); $event.stopPropagation()"></sympl-secondary-button>
+                  (click)="onIconClick(dict, expanded, $event)"></sympl-secondary-button>
               </td>
               }@else {
               <td Class="dictionary-lookup-data table-text">
