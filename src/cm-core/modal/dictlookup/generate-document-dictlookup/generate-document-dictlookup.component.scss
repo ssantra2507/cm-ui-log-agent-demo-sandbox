@@ -83,3 +83,10 @@
   word-break: break-word;
   word-wrap: break-word;
 }
+.table-selector {
+  .cm-focus {
+    &:focus-visible {
+      border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+    }
+  }
+}

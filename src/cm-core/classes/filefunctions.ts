@@ -86,7 +86,7 @@ export class Filefunctions {
                 const fileOID = controlValue?.File?.OID || controlValue?.OID;
                 if (fileOID > 0) {
                   addFile = {
-                    Name: controlValue.File.Name || controlValue.Name,
+                    Name: controlValue?.File?.Name || controlValue?.Name,
                     OID: fileOID,
                     Linked: true,
                   };
