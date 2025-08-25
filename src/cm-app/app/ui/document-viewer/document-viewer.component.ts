@@ -49,6 +49,7 @@ export class DocumentViewerComponent implements OnInit {
   private popupRef: BsModalRef;
   loading: boolean;
   public subSink = new SubSink();
+  numOfDocuments: any;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -76,6 +77,7 @@ export class DocumentViewerComponent implements OnInit {
       .subscribe((response) => {
         if (response.length > 0) {
           this.files = response;
+          this.numOfDocuments = response?.length;
           this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
           if (this.iframeUrlDoc !== null || this.iframeUrlDoc !== undefined) {
             this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
