@@ -587,21 +587,24 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     this.searchDictionary();
   }
 
-  private toggleRowWithSelection(row, isExpanded: boolean): void {
-    if (isExpanded) {
-      // collapse but keep selection
-      this.lookupGrid.toggleRow(row);
-    } else {
-      // expand and select
-      this.lookupGrid.toggleRow(row);
+  private toggleRowWithSelection(row): void {
+    // Always toggle the row first
+    this.lookupGrid.toggleRow(row);
+
+    setTimeout(() => {
+      this.lookupGrid.selection = row;
       this.SelectedRowGroup = row;
-    }
+    }, 0);
   }
 
-  public onIconClick(row, isExpanded: boolean, event: Event): void {
+  public onIconClick(row, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.toggleRowWithSelection(row, isExpanded);
+    this.toggleRowWithSelection(row);
+  }
+  onrowpress() {
+    // this.lookupGrid.toggleRow(row);
+    this.lookupGrid.expandedRowKeys = {};
   }
 
   private extractAndTrim(input: string): { count: number; name: string } {
