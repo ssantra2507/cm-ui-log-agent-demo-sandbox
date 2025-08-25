@@ -1,0 +1,11 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.doc-name {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+  padding-bottom: 0.2rem;
+  padding-left: 0.15rem;
+}
+.doc-name-text {
+  @extend .doc-name;
+}

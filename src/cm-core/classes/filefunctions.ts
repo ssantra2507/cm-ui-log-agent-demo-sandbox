@@ -70,17 +70,29 @@ export class Filefunctions {
     modalService: BsModalService,
     fileControlToRefresh?: Array<string>,
     isInquiry?: boolean,
-    disableFields?: boolean
+    disableFields?: boolean,
+    index?: number
   ) {
     if (item) {
       const currentFiles = new Array();
       const filesArray = item.get('Files') as UntypedFormArray;
       if (filesArray) {
-        if (filesArray.controls) {
-          if (filesArray.controls.length > 0) {
+        if (filesArray?.controls) {
+          if (filesArray?.controls.length > 0) {
             let addFile = null;
             for (const control of filesArray.controls) {
-              if (control.value.File.OID > 0) {
+              if (index !== undefined && filesArray.controls.length >= 1) {
+                const controlValue = control?.value?.File;
+                const fileOID = controlValue?.File?.OID || controlValue?.OID;
+                if (fileOID > 0) {
+                  addFile = {
+                    Name: controlValue?.File?.Name || controlValue?.Name,
+                    OID: fileOID,
+                    Linked: true,
+                  };
+                  currentFiles.push(addFile);
+                }
+              } else if (control.value?.File?.OID > 0) {
                 addFile = {
                   Name: control.value.File.Name,
                   OID: control.value.File.OID,
@@ -124,13 +136,18 @@ export class Filefunctions {
    */
 
   /** countFiles */
-  CountFiles(item: UntypedFormGroup): number {
+  CountFiles(item: UntypedFormGroup, documentlistFile?: number): number {
     let count = 0;
     const filesArray = item.get('Files') as UntypedFormArray;
     if (filesArray) {
       if (filesArray.controls) {
         for (const control of filesArray.controls) {
-          if (control.value.File.OID > 0) {
+          if (documentlistFile !== undefined && filesArray?.controls.length >= 1) {
+            const fileOID = control.value?.File?.File?.OID || control.value?.File?.OID;
+            if (fileOID > 0) {
+              count++;
+            }
+          } else if (control.value?.File?.OID > 0) {
             count++;
           }
         }

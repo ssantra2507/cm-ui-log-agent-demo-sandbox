@@ -1,12 +1,4 @@
-import {
-  AfterContentInit,
-  AfterViewInit,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  ElementRef,
-  OnInit,
-  ViewChild,
-} from '@angular/core';
+import { AfterContentInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
@@ -27,11 +19,10 @@ import {
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SortEvent } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { fromEvent } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, tap } from 'rxjs/operators';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -41,6 +32,7 @@ import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
+
 export enum ReportType {
   Tabular = 0,
   Worksheet = 1,
@@ -62,10 +54,7 @@ export enum ReportType {
   templateUrl: './generate-document-dictlookup.component.html',
   styleUrl: './generate-document-dictlookup.component.scss',
 })
-export class GenerateDocumentDictlookupComponent
-  extends CleanUpComponent
-  implements OnInit, AfterContentInit, AfterViewInit
-{
+export class GenerateDocumentDictlookupComponent extends CleanUpComponent implements OnInit, AfterContentInit {
   /** seedValue */
   public seedValue: string;
   /** dictionary */
@@ -130,7 +119,12 @@ export class GenerateDocumentDictlookupComponent
   public dataInput: DictTerm[];
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
+  public sortField: string | null = null;
+  public sortOrder: number | null = null;
 
+  // Single selection mode
+  public SelectedRow = null;
+  public SelectedRowGroup = null;
   isSingle: boolean = false;
   isInquiry: boolean = false;
   /** lookup Grid view child used for the grid control */
@@ -163,26 +157,6 @@ export class GenerateDocumentDictlookupComponent
     protected toastService: ToastNotificationService
   ) {
     super();
-  }
-
-  ngAfterViewInit() {
-    this.subSink.sink = fromEvent(this.containsSearch.inp.nativeElement, 'keyup')
-      .pipe(
-        filter(Boolean),
-        debounceTime(150),
-        distinctUntilChanged(),
-        tap(() => this.searchDictionary())
-      )
-      .subscribe();
-
-    this.subSink.sink = fromEvent(this.beginWithSearch.inp.nativeElement, 'keyup')
-      .pipe(
-        filter(Boolean),
-        debounceTime(150),
-        distinctUntilChanged(),
-        tap(() => this.searchDictionary())
-      )
-      .subscribe();
   }
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
@@ -350,7 +324,6 @@ export class GenerateDocumentDictlookupComponent
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
-    console.log(this.isSingle);
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -409,10 +382,10 @@ export class GenerateDocumentDictlookupComponent
     if (searchQuery) {
       additionalParameters.Input = searchQuery;
     }
-
     setTimeout(() => {
       this.loadDictionaryData(additionalParameters);
     }, 0);
+    this.deselectAll();
   }
 
   /** buildSearchQuery - Builds out the search query
@@ -450,7 +423,7 @@ export class GenerateDocumentDictlookupComponent
     // Don't update without a batch number, user could be inputting data
     if (batchNumber && batchNumber !== this.currentPageView) {
       // Deselect all entries and reset selection keys
-      // this.deselectAll();
+      this.deselectAll();
       this.lookupGrid.selectionKeys = {};
       this.subSink.sink = this.dictionaryService
         .getBatch(action, this.paging.WorkID, batchNumber)
@@ -548,11 +521,12 @@ export class GenerateDocumentDictlookupComponent
   }
 
   onDocument() {
+    this.close();
     window.open(this.generateRDEURL(), '_blank');
   }
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return baseHref + '#/qualitymanagement/document-viewer';
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}`;
   }
 
   editDictionayEntry() {
@@ -579,7 +553,12 @@ export class GenerateDocumentDictlookupComponent
   /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
   public deselectAll(): void {
     this.selectedRows = [];
-    this.lookupGrid.selection = null;
+    if (this.lookupGrid) {
+      this.lookupGrid.expandedRowKeys = {};
+      this.lookupGrid.selection = null;
+    }
+    this.SelectedRowGroup = null;
+    this.SelectedRow = null;
   }
   private updateLookupData(): void {
     if (!this.isSingle) {
@@ -590,6 +569,41 @@ export class GenerateDocumentDictlookupComponent
       });
     }
   }
+  public onSortChange(event: SortEvent) {
+    this.sortField = event.field; // which column is sorted
+    this.sortOrder = event.order; // 1 = asc, -1 = desc
+  }
+  public collapseAndDeselect(row: unknown): void {
+    this.lookupGrid.toggleRow(row);
+    this.SelectedRowGroup = null; // keep for other cases, e.g. row close button
+  }
+  onBeginWithInput(event: Event) {
+    this.dictBeginsWith = (event.target as HTMLInputElement).value;
+    this.searchDictionary();
+  }
+
+  onContainsInput(event: Event) {
+    this.dictContains = (event.target as HTMLInputElement).value;
+    this.searchDictionary();
+  }
+
+  private toggleRowWithSelection(row, isExpanded: boolean): void {
+    if (isExpanded) {
+      // collapse but keep selection
+      this.lookupGrid.toggleRow(row);
+    } else {
+      // expand and select
+      this.lookupGrid.toggleRow(row);
+      this.SelectedRowGroup = row;
+    }
+  }
+
+  public onIconClick(row, isExpanded: boolean, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.toggleRowWithSelection(row, isExpanded);
+  }
+
   private extractAndTrim(input: string): { count: number; name: string } {
     const match = input.match(/^(\d+)~/);
 

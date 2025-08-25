@@ -49,7 +49,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   public subSink = new SubSink();
   public documentDetails: ReporTrackDocument;
   public documentList: ReporTrackGroupItemList;
-  public enableGenerateDocument = false;
+  public enableGenerateDocument = true;
   constructor(
     protected modalService: BsModalService,
     public modalRef: BsModalRef,
@@ -74,7 +74,11 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       .pipe(
         switchMap((exists) => {
           if (!exists) {
-            this.toastService.ErrorToast('No document groups found for the selected function code.');
+            this.toastService.genericToast(
+              'No document Linked',
+              'No document groups found for the selected function code.',
+              'warning'
+            );
             return EMPTY;
           }
 
@@ -85,14 +89,21 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
         }),
         switchMap((status) => {
           if (!status) {
-            this.toastService.ErrorToast('Error!');
+            this.toastService.genericToast('Error!', '', 'warning');
             return EMPTY;
           }
-
-          return this.documentReport.documentGroupFncLUSet({
+          let requestObject: CareManagementDocsLUSetRequest = {
             FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
             BWordDocsOnly: false,
-          });
+          };
+          if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {
+            requestObject = {
+              ...requestObject,
+              FocusName: this.moduleInfo.FocusName,
+              FocusOID: this.moduleInfo.FocusOID,
+            };
+          }
+          return this.documentReport.documentGroupFncLUSet(requestObject);
         }),
         tap(() => {
           const config = {
@@ -106,7 +117,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
         }),
         catchError((error) => {
           console.error('Error in document group flow:', error);
-          this.toastService.ErrorToast('Failed to load document group.');
+          this.toastService.genericToast('Failed to load document group.', 'Failed to load document group.', 'warning');
           return EMPTY;
         })
       )
@@ -125,15 +136,17 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             return EMPTY; // stops the chain if data is falsy
           }
 
-          let requestObject: CareManagementDocsLUSetRequest;
+          let requestObject: CareManagementDocsLUSetRequest = {
+            FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
+            BWordDocsOnly: false,
+          };
           if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {
             requestObject = {
+              ...requestObject,
               FocusName: this.moduleInfo.FocusName,
               FocusOID: this.moduleInfo.FocusOID,
             };
           }
-
-          requestObject = { FunctionCode: this.moduleInfo.functionCode as MidasFunctions };
 
           return this.documentReport.getCareManagementDocsLUSet(requestObject) as Observable<unknown>;
         }),
@@ -147,15 +160,16 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             };
             this.showDictLookup(config, 5);
           } else {
-            this.toastService.ErrorToast(
+            this.toastService.genericToast(
               'No documents linked',
-              'There are currently no documents associated with this function.'
+              'There are currently no documents associated with this function.',
+              'warning'
             );
           }
         }),
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         catchError((error) => {
-          this.toastService.ErrorToast('Something went wrong!');
+          this.toastService.genericToast('', 'Something went wrong!', 'warning');
           return EMPTY;
         })
       )
@@ -215,9 +229,10 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
 
         this.subSink.sink = this.modalService.onHide.subscribe();
       } else {
-        this.toastService.ErrorToast(
+        this.toastService.genericToast(
           'No documents linked',
-          'There are currently no documents associated with this function.'
+          'There are currently no documents associated with this function.',
+          'warning'
         );
       }
     });

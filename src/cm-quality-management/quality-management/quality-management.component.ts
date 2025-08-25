@@ -347,6 +347,7 @@ export class QualityManagementComponent
       SentDate: this.fb.control(data.SentDate),
       SentBy: this.fb.control(data.SentBy),
       Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
     });
   }
 

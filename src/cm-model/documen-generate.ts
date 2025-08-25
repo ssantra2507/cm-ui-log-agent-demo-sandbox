@@ -1,6 +1,6 @@
 export interface ModuleInfo {
   functionCode: string;
-  EncounterOID: string;
+  EncounterOID?: string;
   EpisodeOID?: string;
   UserOID?: number;
   PageSize?: number;

@@ -8,14 +8,7 @@ import {
   RendererStyleFlags2,
   ViewChild,
 } from '@angular/core';
-import {
-  FormArray,
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  UntypedFormArray,
-  UntypedFormGroup,
-} from '@angular/forms';
+import { FormArray, FormGroup, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -27,6 +20,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -39,6 +33,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 export class DocumentListComponent {
   @Input() theForm: FormGroup;
   @Input() documentList;
+  @Input() popOutStatus: boolean;
   @ViewChild('documentComment') private documentComment: CommentComponent;
   public tableParam: pTableParameters;
   currentIndex: number = -1;
@@ -53,10 +48,10 @@ export class DocumentListComponent {
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
     public coreService: CoreService,
-    private fb: FormBuilder,
     private el: ElementRef,
     private renderer: Renderer2,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private router: Router
   ) {
     this.tableData = [
       {
@@ -96,8 +91,8 @@ export class DocumentListComponent {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: '502px',
-      heightPro: '502px',
+      tableHeight: this.getTableHeight(),
+      heightPro: this.getTableHeight(),
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
@@ -188,7 +183,8 @@ export class DocumentListComponent {
         this.modalService,
         [],
         false,
-        false
+        false,
+        this.currentIndex
       );
     }
   }
@@ -196,6 +192,26 @@ export class DocumentListComponent {
   /** countFiles */
   public CountFiles(): number {
     const currentRowForm = this.getCurrentRowForm();
-    return currentRowForm ? new Filefunctions().CountFiles(currentRowForm) : 0;
+    return currentRowForm ? new Filefunctions().CountFiles(currentRowForm, this.currentIndex) : 0;
+  }
+
+  private getTableHeight(): string {
+    const height = window.innerHeight;
+
+    if (height === 1080) {
+      return '62.4vw'; // For 1920x1080
+    } else if (height <= 768) {
+      return '26.66vw'; // For laptop resolutions
+    } else {
+      return '502px'; // Default for larger screens
+    }
+  }
+
+  openPDF(grid) {
+    let baseHref = window.location?.href?.substring(0, window.location.href.indexOf('#'));
+
+    const pdfViewerUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(grid.value.Document?.OID)}`;
+
+    window.open(pdfViewerUrl, '_blank');
   }
 }

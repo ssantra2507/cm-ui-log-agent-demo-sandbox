@@ -5,17 +5,50 @@
   }
 }
 .sidebar-document-comment {
-  height: 210px;
+  height: 25vh;
+  min-height: 180px;
+  max-height: 250px;
 }
 ::ng-deep .comments textarea {
-  height: 158px !important;
+  height: calc(25vh - 52px) !important;
+  min-height: 128px !important;
+  max-width: 355px !important;
 }
-::ng-deep .sidebar-document-comment {
+::ng-deep .sidebar-document-comment,
+::ng-deep .sidebar-document-comment-popout {
   .anchor {
     position: relative;
     & + .error-section {
       position: relative;
       bottom: 55px !important;
     }
+  }
+}
+.sidebar-document-comment-popout {
+  height: 15vh;
+}
+::ng-deep .comments-popout textarea {
+  height: calc(15vh - 46px) !important;
+  min-width: 748px !important;
+}
+/* Fixed width overrides for table headers */
+::ng-deep .p-datatable {
+  .document-width-fix {
+    width: 52% !important;
+    min-width: 210px !important;
+    max-width: 43% !important;
+  }
+
+  .width-fix {
+    width: 27% !important;
+    min-width: 120px !important;
+    max-width: 27% !important;
+  }
+
+  .p-datatable-table {
+    table-layout: fixed !important;
+  }
+  .date-generate {
+    width: clamp(120px, 15vw, 180px);
   }
 }

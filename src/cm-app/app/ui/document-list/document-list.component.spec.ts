@@ -1,11 +1,13 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { NO_ERRORS_SCHEMA, RendererStyleFlags2 } from '@angular/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { DocumentListComponent } from './document-list.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 
 describe('DocumentListComponent', () => {
   let component: DocumentListComponent;
@@ -13,6 +15,7 @@ describe('DocumentListComponent', () => {
   let mockAuthService: any;
   let mockUIControlService: any;
   let mockCoreService: any;
+  let mockModalService: jasmine.SpyObj<BsModalService>;
 
   beforeEach(async () => {
     mockAuthService = {
@@ -22,6 +25,7 @@ describe('DocumentListComponent', () => {
       setTemplateParams: jasmine.createSpy('setTemplateParams'),
     };
     mockCoreService = {};
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
 
     await TestBed.configureTestingModule({
       imports: [DocumentListComponent],
@@ -29,6 +33,7 @@ describe('DocumentListComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: UIControlComponentService, useValue: mockUIControlService },
         { provide: CoreService, useValue: mockCoreService },
+        { provide: BsModalService, useValue: mockModalService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -126,7 +131,7 @@ describe('DocumentListComponent', () => {
     spyOn(Utilities, 'refreshKeyotiControls');
     spyOn(Utilities, 'updateCommentValue').and.returnValue('updated');
     component.spellCheckerInit = false;
-    component.theForm = new FormArray([new FormGroup({ DocumentComment: new FormControl() })]) as any;
+    component.theForm = new FormArray([new FormGroup({ DocumentComment: new FormControl() })]) as unknown as FormGroup;
     component.currentIndex = 0;
     (component as any).documentComment = {
       commentForm: {
@@ -154,5 +159,118 @@ describe('DocumentListComponent', () => {
       true,
       false
     );
+  });
+  it('should open a new tab with correct pdfViewerUrl', () => {
+    // Arrange
+    const mockGrid = {
+      value: {
+        Document: { OID: 123 },
+      },
+    };
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const expectedUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(123)}`;
+    spyOn(window, 'open');
+
+    // Act
+    component.openPDF(mockGrid);
+
+    // Assert
+    expect(window.open).toHaveBeenCalledWith(expectedUrl, '_blank');
+  });
+
+  describe('getCurrentRowForm', () => {
+    it('should return null when currentIndex is negative', () => {
+      component.currentIndex = -1;
+      component.theForm = new FormArray([]) as unknown as FormGroup;
+
+      const result = component['getCurrentRowForm']();
+
+      expect(result).toBeNull();
+    });
+
+    it('should return null when theForm is null', () => {
+      component.currentIndex = 0;
+      component.theForm = null;
+
+      const result = component['getCurrentRowForm']();
+
+      expect(result).toBeNull();
+    });
+
+    it('should return FormGroup when currentIndex is valid and theForm exists', () => {
+      const fb = new FormBuilder();
+      const mockFormGroup = fb.group({ DocumentName: ['Test'] });
+      component.theForm = new FormArray([mockFormGroup]) as unknown as FormGroup;
+      component.currentIndex = 0;
+
+      const result = component['getCurrentRowForm']();
+
+      expect(result).toBe(mockFormGroup);
+    });
+  });
+
+  describe('AttachFiles', () => {
+    beforeEach(() => {
+      spyOn(Filefunctions.prototype, 'AttachFile');
+    });
+
+    it('should not call AttachFile when getCurrentRowForm returns null', () => {
+      spyOn(component as any, 'getCurrentRowForm').and.returnValue(null);
+
+      component.AttachFiles();
+
+      expect(Filefunctions.prototype.AttachFile).not.toHaveBeenCalled();
+    });
+
+    it('should call AttachFile with correct parameters when getCurrentRowForm returns FormGroup', () => {
+      const fb = new FormBuilder();
+      const mockFormGroup = fb.group({
+        DocumentName: ['Test Document'],
+        Files: fb.array([]),
+      });
+      spyOn(component as any, 'getCurrentRowForm').and.returnValue(mockFormGroup);
+      component.currentIndex = 1;
+
+      component.AttachFiles();
+
+      expect(Filefunctions.prototype.AttachFile).toHaveBeenCalledWith(
+        jasmine.any(FormGroup),
+        component.attachModalRef,
+        false,
+        'Test Document',
+        jasmine.any(Object),
+        [],
+        false,
+        false,
+        1
+      );
+    });
+  });
+
+  describe('CountFiles', () => {
+    beforeEach(() => {
+      spyOn(Filefunctions.prototype, 'CountFiles').and.returnValue(3);
+    });
+
+    it('should return 0 when getCurrentRowForm returns null', () => {
+      spyOn(component as any, 'getCurrentRowForm').and.returnValue(null);
+
+      const result = component.CountFiles();
+
+      expect(result).toBe(0);
+      expect(Filefunctions.prototype.CountFiles).not.toHaveBeenCalled();
+    });
+
+    it('should return count from Filefunctions when getCurrentRowForm returns FormGroup', () => {
+      const fb = new FormBuilder();
+      const mockFormGroup = fb.group({ Files: [] });
+      spyOn(component as any, 'getCurrentRowForm').and.returnValue(mockFormGroup);
+      component.currentIndex = 2;
+
+      const result = component.CountFiles();
+
+      expect(result).toBe(3);
+      expect(Filefunctions.prototype.CountFiles).toHaveBeenCalledWith(mockFormGroup, 2);
+    });
   });
 });
