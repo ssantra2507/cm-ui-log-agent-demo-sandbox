@@ -201,7 +201,7 @@ export class RulesService {
     this._gridNewRowFields = value;
   }
   /** Behvaiour Subject to handle grid-type validations */
-  private isGridTypeValid = new Subject<boolean>();
+  private isGridTypeValid = new BehaviorSubject<boolean>(null);
 
   /**  Subject to handle grid-type visbility */
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
@@ -1206,6 +1206,13 @@ export class RulesService {
 
       if (!fieldValue && !this.context.theModel.isVisible.get(condition.FieldID)) {
         fieldValue = this.parseFieldValue(this.context.theModel[condition.FieldID]);
+      }
+      // Check user fields data directly if form control not available (lazy loading case)
+      if (!fieldValue && this.context.formRawData?.Data) {
+        const userFieldData = this.context.formRawData.Data.find(d => d.FieldID === condition.FieldID);
+        if (userFieldData) {
+          fieldValue = userFieldData.DisplayValue || userFieldData.LogicalValue;
+        }
       }
     } else if (condition.ApplicationVariableOID) {
       fieldValue = this.getAppVarData(condition.ApplicationVariableOID);
