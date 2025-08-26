@@ -108,7 +108,7 @@ export class DocumentListComponent implements OnInit {
       dataKey: 'value.FieldID',
       columnResizeMode: 'expand',
       lazy: true,
-      scrollHeight: 529,
+      scrollHeight: 518,
       selectionMode: 'single',
       compareSelectionBy: 'equals',
       reorderableColumns: true,

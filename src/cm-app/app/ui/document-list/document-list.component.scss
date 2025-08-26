@@ -46,7 +46,7 @@
   .sidebar-document-comment-popout {
     .anchor {
       position: static;
-      height: 46% !important;
+      height: 42% !important;
       & + .error-section {
         bottom: 55px !important;
         min-height: calc(50dvh - 21rem);
@@ -66,7 +66,7 @@
   .comments-popout textarea {
     height: calc(15vh - 46px) !important;
     min-width: 748px !important;
-    min-height: 70px;
+    min-height: 72px;
   }
 }
 :host ::ng-deep .p-datatable {
