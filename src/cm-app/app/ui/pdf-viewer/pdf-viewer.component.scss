@@ -18,3 +18,8 @@ ngx-extended-pdf-viewer #toolbarViewerRight {
 ngx-extended-pdf-viewer #toolbarViewerLeft {
   margin-left: 4rem !important;
 }
+
+ngx-extended-pdf-viewer button:focus {
+  outline: none !important;
+  border: none !important;
+}
