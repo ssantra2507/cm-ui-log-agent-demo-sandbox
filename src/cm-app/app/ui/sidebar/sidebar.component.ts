@@ -56,7 +56,6 @@ type UICMFunction = FunctionListItem & CMFunction;
 export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Indicator that shows whether the sidebar toggle has been clicked */
   @Output() sidebarTogglerClicked = new EventEmitter<boolean>();
-  @Output() getTableHeight = new EventEmitter<any>();
 
   /** Handle for modal panel */
   public bsModalRef: BsModalRef;
@@ -546,7 +545,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (commentPopOutElem) {
       this.renderer?.removeClass(commentPopOutElem, 'side-bar-popout');
       this.sidebarState = false;
-      this.getTableHeight.emit();
       setTimeout(() => {
         this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
         this.adjustCommentHeight();

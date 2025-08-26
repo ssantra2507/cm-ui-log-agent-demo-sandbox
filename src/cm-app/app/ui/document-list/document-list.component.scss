@@ -4,7 +4,7 @@
     overflow-x: hidden !important;
   }
 }
-::ng-deep .sidebar-document-comment {
+:host ::ng-deep .sidebar-document-comment {
   height: 25vh;
   min-height: 180px;
   max-height: 250px;
@@ -12,18 +12,18 @@
     width: 100% !important;
   }
 }
-::ng-deep .sidebar-document-comment-popout {
+:host ::ng-deep .sidebar-document-comment-popout {
   height: 15vh;
   .new-comment {
     width: 100% !important;
   }
 }
-::ng-deep .comments textarea {
+:host ::ng-deep .comments textarea {
   height: calc(25vh - 52px) !important;
   min-height: 128px !important;
   max-width: 355px !important;
 }
-::ng-deep .sidebar-document-comment {
+:host ::ng-deep .sidebar-document-comment {
   .anchor {
     position: relative;
     & + .error-section {
@@ -42,7 +42,7 @@
     }
   }
 }
-::ng-deep .side-bar-popout {
+:host ::ng-deep .side-bar-popout {
   .sidebar-document-comment-popout {
     .anchor {
       position: static;
@@ -69,12 +69,6 @@
     min-height: 70px;
   }
 }
-// :host ::ng-deep sympl-paginator {
-//   position: sticky;
-//   bottom: 0;
-//   z-index: 10;
-//   padding: 0.5rem 0;
-//}
 :host ::ng-deep .p-datatable {
   .document-width-fix {
     width: 65% !important;

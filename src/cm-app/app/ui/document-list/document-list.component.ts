@@ -5,7 +5,6 @@ import {
   ElementRef,
   EventEmitter,
   Input,
-  OnChanges,
   OnInit,
   Output,
   Renderer2,
@@ -44,7 +43,7 @@ import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent implements OnInit, OnChanges {
+export class DocumentListComponent implements OnInit {
   @Input() theForm: FormGroup;
   @Input() popOutStatus: boolean;
   @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
@@ -133,9 +132,6 @@ export class DocumentListComponent implements OnInit, OnChanges {
       ],
     };
   }
-  ngOnChanges(): void {
-    // this.tableParam.tableHeight = this.getTableHeight();
-  }
   ngOnInit(): void {
     this.tableParam.documentLength = this.documentLength;
     this.valueData = {
@@ -173,18 +169,15 @@ export class DocumentListComponent implements OnInit, OnChanges {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+      this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
     }
-    // Focus the comment component after row expansion
-    setTimeout(() => {
-      this.documentComment?.commentTextAreas?.first?.nativeElement?.focus();
-    }, 0);
   }
 
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
-      this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+      this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
     }
   }
   public checkSpelling(): void {
@@ -298,7 +291,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
     } else if (height <= 768) {
       return '26.66vw'; // For laptop resolutions
     } else {
-      return !this.popOutStatus ? '505px' : '521px'; // Default for larger screens
+      return '521px'; // Default for larger screens
     }
   }
 
