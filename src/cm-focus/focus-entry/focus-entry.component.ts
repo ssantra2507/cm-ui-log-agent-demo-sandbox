@@ -208,31 +208,7 @@ export class FocusEntryComponent
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
-        EncounterOID: this.encounterOID,
-        FocusOID: this.formOID,
-      };
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
-
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response?.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.theForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-        }
-      });
-    }
+    this.countAndList();
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -264,6 +240,35 @@ export class FocusEntryComponent
 
   ngOnDestroy(): void {
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+  }
+  public countAndList(fromSideBar: boolean = true) {
+    console.log('countAndList');
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCode,
+        EncounterOID: this.encounterOID,
+        FocusOID: this.formOID,
+      };
+      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+      if (fromSideBar) {
+        this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+          if (response) {
+            this.theDocumentData = response?.Items;
+            for (let i = 0; i < this.theDocumentData.length; i++) {
+              (this.theForm.get('documentList') as UntypedFormArray).push(
+                this.documentListForm(this.theDocumentData[i], i)
+              );
+            }
+          }
+        });
+      }
+    }
   }
 
   /** processes change from Focus Date field */
@@ -977,6 +982,7 @@ export class FocusEntryComponent
               documentLength: this.documentLength,
               functionCode: this.functionCode,
               id: 'sidebarDocument',
+              focusEntry: this,
             });
           }
         })

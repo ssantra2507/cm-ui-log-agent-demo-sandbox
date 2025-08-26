@@ -55,6 +55,15 @@ export class CoreService {
     }
   }
 
+    /** Delete Uploaded File
+   * @param itemOID File ID
+   * @returns Delete result
+   */
+  public documentListDelete(itemOID: number) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentListDelete(itemOID);
+  }
+
   public closePill = new BehaviorSubject<boolean>(null);
 
   /** loadPayerRequirement retrieves payer requirements.
