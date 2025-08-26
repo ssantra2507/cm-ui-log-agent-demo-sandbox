@@ -169,17 +169,15 @@ export class DocumentListComponent implements OnInit {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+      this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
     }
-    // Focus the comment component after row expansion
-    setTimeout(() => {
-      this.documentComment?.commentTextAreas?.first?.nativeElement?.focus();
-    }, 0);
   }
 
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
+      this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
     }
   }
   public checkSpelling(): void {
