@@ -169,7 +169,6 @@ export class DocumentViewerComponent implements OnInit {
       const a = document.createElement('a');
       const objectUrl = URL.createObjectURL(blob);
       a.href = objectUrl;
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
       a.download = `${this.documentName}.docx`;
       a.click();
       URL.revokeObjectURL(objectUrl);
