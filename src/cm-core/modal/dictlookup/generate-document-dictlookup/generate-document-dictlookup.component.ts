@@ -603,7 +603,6 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     this.toggleRowWithSelection(row);
   }
   onrowpress() {
-    // this.lookupGrid.toggleRow(row);
     this.lookupGrid.expandedRowKeys = {};
   }
 
