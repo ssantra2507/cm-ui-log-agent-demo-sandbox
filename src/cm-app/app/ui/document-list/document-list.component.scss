@@ -32,15 +32,20 @@
   min-width: 748px !important;
 }
 /* Fixed width overrides for table headers */
-::ng-deep .p-datatable {
+:host ::ng-deep .p-datatable {
   .document-width-fix {
-    width: 52% !important;
+    width: 65% !important;
     min-width: 210px !important;
-    max-width: 43% !important;
+    max-width: 55% !important;
   }
 
   .width-fix {
-    width: 27% !important;
+    width: 22% !important;
+    min-width: 120px !important;
+    max-width: 27% !important;
+  }
+  .generated-by {
+    width: 19% !important;
     min-width: 120px !important;
     max-width: 27% !important;
   }
