@@ -267,6 +267,7 @@ export class DocumentListComponent implements OnInit {
         SentBy: [item.SentBy || ''],
         DocumentComment: [item.Comment || ''],
         Files: filesArray,
+        Document: item.Document,
       });
       formArray.push(formGroup);
     });
