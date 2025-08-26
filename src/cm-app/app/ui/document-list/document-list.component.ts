@@ -146,13 +146,6 @@ export class DocumentListComponent implements OnInit {
       PageSize: 10,
       Product: 'Angular',
     };
-
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-      if (response) {
-        this.tableParam.documentTotalCount = response.PageCount;
-        this.createFormArrayFromItems(response.Items);
-      }
-    });
   }
   private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
@@ -259,7 +252,6 @@ export class DocumentListComponent implements OnInit {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.createFormArrayFromItems(response.Items);
-        // this.pageChange.emit({ totalPages: response?.PageCount, currentPage: this.valueData.CurPage });
       }
     });
   }
