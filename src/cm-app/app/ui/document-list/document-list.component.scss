@@ -4,7 +4,7 @@
     overflow-x: hidden !important;
   }
 }
-:host ::ng-deep .sidebar-document-comment {
+::ng-deep .sidebar-document-comment {
   height: 25vh;
   min-height: 180px;
   max-height: 250px;
@@ -12,7 +12,7 @@
     width: 100% !important;
   }
 }
-:host ::ng-deep .sidebar-document-comment-popout {
+::ng-deep .sidebar-document-comment-popout {
   height: 15vh;
   .new-comment {
     width: 100% !important;
@@ -42,7 +42,7 @@
     }
   }
 }
-:host ::ng-deep .side-bar-popout {
+::ng-deep .side-bar-popout {
   .sidebar-document-comment-popout {
     .anchor {
       position: static;
