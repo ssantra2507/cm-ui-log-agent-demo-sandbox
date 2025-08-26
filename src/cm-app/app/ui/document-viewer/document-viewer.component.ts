@@ -158,7 +158,6 @@ export class DocumentViewerComponent implements OnInit {
   }
 
   onDownloadOptionSelected(event) {
-    console.log(event.detail);
     if (event.detail === 0) {
       this.downloadCurrentDocx();
     }
