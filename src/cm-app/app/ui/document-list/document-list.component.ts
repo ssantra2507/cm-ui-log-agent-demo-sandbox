@@ -5,6 +5,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnInit,
   Output,
   Renderer2,
@@ -43,7 +44,7 @@ import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent implements OnInit {
+export class DocumentListComponent implements OnInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() popOutStatus: boolean;
   @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
@@ -108,7 +109,7 @@ export class DocumentListComponent implements OnInit {
       dataKey: 'value.FieldID',
       columnResizeMode: 'expand',
       lazy: true,
-      scrollHeight: 518,
+      scrollHeight: 529,
       selectionMode: 'single',
       compareSelectionBy: 'equals',
       reorderableColumns: true,
@@ -131,6 +132,9 @@ export class DocumentListComponent implements OnInit {
         { field: 'SentBy', dataType: 'string', isDictionary: true },
       ],
     };
+  }
+  ngOnChanges(): void {
+    // this.tableParam.tableHeight = this.getTableHeight();
   }
   ngOnInit(): void {
     this.tableParam.documentLength = this.documentLength;
@@ -180,6 +184,7 @@ export class DocumentListComponent implements OnInit {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
+      this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
     }
   }
   public checkSpelling(): void {
@@ -293,7 +298,7 @@ export class DocumentListComponent implements OnInit {
     } else if (height <= 768) {
       return '26.66vw'; // For laptop resolutions
     } else {
-      return '521px'; // Default for larger screens
+      return !this.popOutStatus ? '505px' : '521px'; // Default for larger screens
     }
   }
 
