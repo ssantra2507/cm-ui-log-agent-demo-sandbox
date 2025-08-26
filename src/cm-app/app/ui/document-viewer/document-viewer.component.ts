@@ -174,19 +174,6 @@ export class DocumentViewerComponent implements OnInit {
     });
   }
 
-  downloadAllDocs() {
-    this.files.forEach((path, index) => {
-      this.documentViewerService.downloadDocumentViewer(path).subscribe((blob) => {
-        const a = document.createElement('a');
-        const objectUrl = URL.createObjectURL(blob);
-        a.href = objectUrl;
-        a.download = `Document_${index + 1}.docx`; // give unique names
-        a.click();
-        URL.revokeObjectURL(objectUrl);
-      });
-    });
-  }
-
   openDocumentListPopup(title: string, buttonText: string) {
     this.popupRef = this.modalService.show(DocumentListPopupComponent, {
       class: 'document-list-modal',
