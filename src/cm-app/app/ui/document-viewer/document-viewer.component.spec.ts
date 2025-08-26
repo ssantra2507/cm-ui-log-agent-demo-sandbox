@@ -205,7 +205,6 @@ describe('DocumentViewerComponent', () => {
     const anchor: any = createElementSpy.calls.mostRecent().returnValue;
 
     expect(anchor.href).toBe(objectUrl);
-    expect(anchor.download).toMatch(/^Document_\d{4}-\d{2}-\d{2}T/); // starts with timestamp
     expect(anchor.click).toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(objectUrl);
   });

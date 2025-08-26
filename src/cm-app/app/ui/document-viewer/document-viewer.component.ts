@@ -15,8 +15,8 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
-import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -52,6 +52,7 @@ export class DocumentViewerComponent implements OnInit {
   public subSink = new SubSink();
   numOfDocuments;
   filePath: string;
+  decodedString: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -160,19 +161,16 @@ export class DocumentViewerComponent implements OnInit {
     console.log(event.detail);
     if (event.detail === 0) {
       this.downloadCurrentDocx();
-    } else if (event.detail === 2) {
-      this.downloadAllDocs();
     }
   }
 
   downloadCurrentDocx() {
-    console.log(this.filePath);
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       const a = document.createElement('a');
       const objectUrl = URL.createObjectURL(blob);
       a.href = objectUrl;
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      a.download = `Document_${timestamp}.docx`;
+      a.download = `${this.documentName}.docx`;
       a.click();
       URL.revokeObjectURL(objectUrl);
     });
