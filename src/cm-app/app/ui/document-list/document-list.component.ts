@@ -151,7 +151,6 @@ export class DocumentListComponent implements OnInit {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.createFormArrayFromItems(response.Items);
-        //this.pageChange.emit({ totalPages: response?.PageCount, currentPage: this.valueData.CurPage });
       }
     });
   }
