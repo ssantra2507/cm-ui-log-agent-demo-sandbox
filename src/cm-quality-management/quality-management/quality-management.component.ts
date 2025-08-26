@@ -375,6 +375,11 @@ export class QualityManagementComponent
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
               id: 'sidebarDocument',
             });
           }
