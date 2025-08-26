@@ -45,7 +45,8 @@
         @if(popOutStatus) {
         <div class="col-3 pt-2 pl-3">
           <div class="d-flex gap-0">
-            <ng-container [ngTemplateOutlet]="actionButtons"></ng-container>
+            <ng-container [ngTemplateOutlet]="actionButtons"
+            [ngTemplateOutletContext]="{ grid: grid, index: index }"></ng-container>
           </div>
         </div>
         }
