@@ -71,11 +71,9 @@ export class PdfViewerComponent implements OnInit {
       navigator
         .share({
           files: [file],
-          title: 'Download PDF',
         })
         .catch((err) => console.error('Share failed', err));
     } else {
-      // Normal browsers → force download
       const a = document.createElement('a');
       const objectUrl = URL?.createObjectURL(this.pdfBlob);
       a.href = objectUrl;
