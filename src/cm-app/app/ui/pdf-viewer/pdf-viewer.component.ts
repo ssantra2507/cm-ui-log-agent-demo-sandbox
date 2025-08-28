@@ -6,6 +6,8 @@ import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
+import { saveAs } from 'file-saver';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -21,6 +23,10 @@ export class PdfViewerComponent implements OnInit {
   fileId;
   loading: boolean;
   public subSink = new SubSink();
+  public numOfDocuments;
+  public page;
+  public pdfBlob;
+  public isTabDevice;
 
   constructor(
     private http: HttpClient,
@@ -28,7 +34,9 @@ export class PdfViewerComponent implements OnInit {
     private sanitizer: DomSanitizer,
     private documentService: DocumentViewerService,
     private route: ActivatedRoute
-  ) {}
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
   ngOnInit(): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
@@ -40,6 +48,7 @@ export class PdfViewerComponent implements OnInit {
         this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob) => {
           if (blob) {
             const blobUrl = URL.createObjectURL(blob);
+            this.pdfBlob = blob;
             this.pdfSrc = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
             this.loading = false;
             this.spinner.hide();
@@ -47,5 +56,27 @@ export class PdfViewerComponent implements OnInit {
         });
       }
     });
+  }
+  onPagesLoaded(event) {
+    this.numOfDocuments = event.pagesCount;
+  }
+
+  onPageChange(event) {
+    this.page = event.detail.page;
+  }
+
+  downloadPdf() {
+    // Detect iOS
+    if (this.isTabDevice) {
+      saveAs(this.pdfBlob, 'document.pdf');
+    } else {
+      // Normal browsers → force download
+      const a = document.createElement('a');
+      const objectUrl = URL?.createObjectURL(this.pdfBlob);
+      a.href = objectUrl;
+      a.download = `document.pdf`;
+      a.click();
+      URL.revokeObjectURL(objectUrl);
+    }
   }
 }
