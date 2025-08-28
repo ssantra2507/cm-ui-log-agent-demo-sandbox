@@ -10,7 +10,7 @@
 <ng-template #documentListExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
   <form [formGroup]="grid">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2" [ngClass]="{'last-row-expand': isLastRow(index)}">
       @if(!popOutStatus) {
       <div class="col-lg-12 col-md-12 col-sm-12 pt-2">
         <div class="d-flex gap-0">
