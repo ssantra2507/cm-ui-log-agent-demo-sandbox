@@ -150,11 +150,11 @@ describe('DocumentListComponent', () => {
     // Arrange
     const mockGrid = {
       value: {
-        Document: { OID: 123 },
+        Document: { OID: 123, Name: 'doc' },
       },
     };
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    const expectedUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(123)}`;
+    const expectedUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(123)}&name=${encodeURIComponent('doc')}`;
     spyOn(window, 'open');
 
     // Act
