@@ -72,7 +72,6 @@ export class PdfViewerComponent implements OnInit {
         .share({
           files: [file],
           title: 'Download PDF',
-          text: 'Save this PDF to Files',
         })
         .catch((err) => console.error('Share failed', err));
     } else {
