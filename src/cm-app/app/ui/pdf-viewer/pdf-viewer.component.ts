@@ -23,10 +23,10 @@ export class PdfViewerComponent implements OnInit {
   fileId;
   loading: boolean;
   public subSink = new SubSink();
-  numOfDocuments;
-  page;
-  pdfBlob;
-  isTabDevice;
+  public numOfDocuments;
+  public page;
+  public pdfBlob;
+  public isTabDevice;
 
   constructor(
     private http: HttpClient,
