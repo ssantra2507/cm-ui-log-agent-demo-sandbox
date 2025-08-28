@@ -38,8 +38,8 @@ import {
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { EncounterModel } from '../classes/encounter-model';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
