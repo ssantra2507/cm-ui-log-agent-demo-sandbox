@@ -23,6 +23,7 @@ export class PdfViewerComponent implements OnInit {
   public subSink = new SubSink();
   numOfDocuments;
   page;
+  pdfBlob;
 
   constructor(
     private http: HttpClient,
@@ -42,6 +43,7 @@ export class PdfViewerComponent implements OnInit {
         this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob) => {
           if (blob) {
             const blobUrl = URL.createObjectURL(blob);
+            this.pdfBlob = blob;
             this.pdfSrc = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
             this.loading = false;
             this.spinner.hide();
@@ -59,22 +61,26 @@ export class PdfViewerComponent implements OnInit {
   }
 
   downloadPdf() {
-    this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((data) => {
-      // Detect iOS
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-
-      if (isIOS) {
-        // iOS cannot download directly → open in new tab
-        window.open(data, '_blank');
-      } else {
-        // Normal browsers → force download
-        const a = document.createElement('a');
-        const objectUrl = URL.createObjectURL(data);
-        a.href = objectUrl;
-        a.download = `document.pdf`;
-        a.click();
-        URL.revokeObjectURL(objectUrl);
-      }
-    });
+    // Detect iOS
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS) {
+      // iOS cannot download directly → open in new tab
+      const file = new File([this.pdfBlob], 'document.pdf', { type: 'application/pdf' });
+      navigator
+        .share({
+          files: [file],
+          title: 'Download PDF',
+          text: 'Save this PDF to Files or open in another app',
+        })
+        .catch((err) => console.error('Share failed', err));
+    } else {
+      // Normal browsers → force download
+      const a = document.createElement('a');
+      const objectUrl = URL?.createObjectURL(this.pdfBlob);
+      a.href = objectUrl;
+      a.download = `document.pdf`;
+      a.click();
+      URL.revokeObjectURL(objectUrl);
+    }
   }
 }
