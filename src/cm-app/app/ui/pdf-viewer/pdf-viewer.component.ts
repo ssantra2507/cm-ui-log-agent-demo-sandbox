@@ -7,6 +7,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { saveAs } from 'file-saver';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -26,6 +27,7 @@ export class PdfViewerComponent implements OnInit {
   public page;
   public pdfBlob;
   public isTabDevice;
+  fileName: string;
 
   constructor(
     private http: HttpClient,
@@ -41,10 +43,11 @@ export class PdfViewerComponent implements OnInit {
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
       this.fileId = params.get('id');
+      this.fileName = params.get('name');
 
       if (this.fileId) {
         // Call your PDF load function here
-        this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob) => {
+        this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob: Blob) => {
           if (blob) {
             const blobUrl = URL.createObjectURL(blob);
             this.pdfBlob = blob;
@@ -67,17 +70,12 @@ export class PdfViewerComponent implements OnInit {
   downloadPdf() {
     // Detect iOS
     if (this.isTabDevice) {
-      const file = new File([this.pdfBlob], 'document.pdf', { type: 'application/pdf' });
-      navigator
-        .share({
-          files: [file],
-        })
-        .catch((err) => console.error('Share failed', err));
+      saveAs(this.pdfBlob, this.fileName);
     } else {
       const a = document.createElement('a');
       const objectUrl = URL?.createObjectURL(this.pdfBlob);
       a.href = objectUrl;
-      a.download = `document.pdf`;
+      a.download = `${this.fileName}.pdf`;
       a.click();
       URL.revokeObjectURL(objectUrl);
     }
