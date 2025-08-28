@@ -21,6 +21,8 @@ export class PdfViewerComponent implements OnInit {
   fileId;
   loading: boolean;
   public subSink = new SubSink();
+  numOfDocuments;
+  page;
 
   constructor(
     private http: HttpClient,
@@ -47,6 +49,13 @@ export class PdfViewerComponent implements OnInit {
         });
       }
     });
+  }
+  onPagesLoaded(event) {
+    this.numOfDocuments = event.pagesCount;
+  }
+
+  onPageChange(event) {
+    this.page = event.detail.page;
   }
 
   downloadPdf() {
