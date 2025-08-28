@@ -4,7 +4,7 @@
   <div class="d-flex">
   <sympl-paginator
   compact="true"
-  current="1"
+  [current]=page
   (paginate)="onPageChange($event)"
   page-size="1"
   [total]="numOfDocuments"
