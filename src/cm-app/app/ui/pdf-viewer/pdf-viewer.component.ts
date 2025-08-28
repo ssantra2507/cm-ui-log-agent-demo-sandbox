@@ -6,6 +6,8 @@ import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
+import { saveAs } from 'file-saver';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -24,6 +26,7 @@ export class PdfViewerComponent implements OnInit {
   numOfDocuments;
   page;
   pdfBlob;
+  isTabDevice;
 
   constructor(
     private http: HttpClient,
@@ -31,7 +34,9 @@ export class PdfViewerComponent implements OnInit {
     private sanitizer: DomSanitizer,
     private documentService: DocumentViewerService,
     private route: ActivatedRoute
-  ) {}
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
   ngOnInit(): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
@@ -62,17 +67,8 @@ export class PdfViewerComponent implements OnInit {
 
   downloadPdf() {
     // Detect iOS
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    if (isIOS) {
-      // iOS cannot download directly → open in new tab
-      const file = new File([this.pdfBlob], 'document.pdf', { type: 'application/pdf' });
-      navigator
-        .share({
-          files: [file],
-          title: 'Download PDF',
-          text: 'Save this PDF to Files or open in another app',
-        })
-        .catch((err) => console.error('Share failed', err));
+    if (this.isTabDevice) {
+      saveAs(this.pdfBlob, 'document.pdf');
     } else {
       // Normal browsers → force download
       const a = document.createElement('a');
