@@ -303,4 +303,8 @@ export class DocumentListComponent implements OnInit {
 
     window.open(pdfViewerUrl, '_blank');
   }
+  isLastRow(index: number): boolean {
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    return index === formArray.length - 1;
+  }
 }
