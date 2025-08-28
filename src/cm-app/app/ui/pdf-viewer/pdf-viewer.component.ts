@@ -48,4 +48,24 @@ export class PdfViewerComponent implements OnInit {
       }
     });
   }
+
+  downloadPdf() {
+    this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((data) => {
+      // Detect iOS
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+      if (isIOS) {
+        // iOS cannot download directly → open in new tab
+        window.open(data, '_blank');
+      } else {
+        // Normal browsers → force download
+        const a = document.createElement('a');
+        const objectUrl = URL.createObjectURL(data);
+        a.href = objectUrl;
+        a.download = `document.pdf`;
+        a.click();
+        URL.revokeObjectURL(objectUrl);
+      }
+    });
+  }
 }

@@ -1,6 +1,11 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="doc-name-text">Report viewer</div>
 @if (!loading) {
+  <sympl-tertiary-button
+  icon="si-file-down"
+  class="mirror-sympl-tools-menu"
+  (click)="downloadPdf()"
+  ></sympl-tertiary-button>
 <ngx-extended-pdf-viewer
   [src]="pdfSrc?.changingThisBreaksApplicationSecurity"
   useBrowserLocale="true"
@@ -12,7 +17,11 @@
   [showSidebarOnLoad]="false"
   [showZoomButtons]="false"
 [showPrintButton]="false"
-[showDownloadButton]="true"
+[showDownloadButton]="false"
 [showPagingButtons]="true"
-></ngx-extended-pdf-viewer>
+
+></ngx-extended-pdf-viewer> 
+
+
+
 }
