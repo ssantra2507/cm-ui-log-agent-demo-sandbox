@@ -68,7 +68,14 @@ export class PdfViewerComponent implements OnInit {
   downloadPdf() {
     // Detect iOS
     if (this.isTabDevice) {
-      saveAs(this.pdfBlob, 'document.pdf');
+      const file = new File([this.pdfBlob], 'document.pdf', { type: 'application/pdf' });
+      navigator
+        .share({
+          files: [file],
+          title: 'Download PDF',
+          text: 'Save this PDF to Files or open in another app',
+        })
+        .catch((err) => console.error('Share failed', err));
     } else {
       // Normal browsers → force download
       const a = document.createElement('a');
