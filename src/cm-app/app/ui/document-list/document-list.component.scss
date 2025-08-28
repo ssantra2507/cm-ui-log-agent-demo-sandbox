@@ -4,18 +4,26 @@
     overflow-x: hidden !important;
   }
 }
-.sidebar-document-comment {
+::ng-deep .sidebar-document-comment {
   height: 25vh;
   min-height: 180px;
   max-height: 250px;
+  .new-comment {
+    width: 100% !important;
+  }
 }
-::ng-deep .comments textarea {
+::ng-deep .sidebar-document-comment-popout {
+  height: 15vh;
+  .new-comment {
+    width: 100% !important;
+  }
+}
+:host ::ng-deep .comments textarea {
   height: calc(25vh - 52px) !important;
   min-height: 128px !important;
   max-width: 355px !important;
 }
-::ng-deep .sidebar-document-comment,
-::ng-deep .sidebar-document-comment-popout {
+:host ::ng-deep .sidebar-document-comment {
   .anchor {
     position: relative;
     & + .error-section {
@@ -23,15 +31,44 @@
       bottom: 55px !important;
     }
   }
+  .new-comment {
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+    iframe {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
+    }
+  }
 }
-.sidebar-document-comment-popout {
-  height: 15vh;
+::ng-deep .side-bar-popout {
+  .sidebar-document-comment-popout {
+    .anchor {
+      position: static;
+      height: 42% !important;
+      & + .error-section {
+        bottom: 55px !important;
+        min-height: calc(50dvh - 21rem);
+      }
+    }
+    .new-comment {
+      bottom: 12rem;
+      height: 70px !important;
+
+      iframe {
+        height: 100% !important;
+        width: 100% !important;
+        min-height: 100% !important;
+      }
+    }
+  }
+  .comments-popout textarea {
+    height: calc(15vh - 46px) !important;
+    min-width: 748px !important;
+    min-height: 72px;
+  }
 }
-::ng-deep .comments-popout textarea {
-  height: calc(15vh - 46px) !important;
-  min-width: 748px !important;
-}
-/* Fixed width overrides for table headers */
 :host ::ng-deep .p-datatable {
   .document-width-fix {
     width: 65% !important;
