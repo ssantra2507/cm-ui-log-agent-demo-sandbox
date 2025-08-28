@@ -39,6 +39,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterModel } from '../classes/encounter-model';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
@@ -113,6 +114,7 @@ export class DischargeComponent
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
+  moduleInfo: ModuleInfo;
   /** the form object of discharge component */
   formObject = {
     GeneralTab: {
@@ -331,6 +333,14 @@ export class DischargeComponent
           }
         });
     }
+
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+    };
   }
 
   /** Destroy current instance */
