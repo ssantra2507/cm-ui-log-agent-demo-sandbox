@@ -6,7 +6,6 @@ import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
-import { saveAs } from 'file-saver';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 @Component({
@@ -73,7 +72,7 @@ export class PdfViewerComponent implements OnInit {
         .share({
           files: [file],
           title: 'Download PDF',
-          text: 'Save this PDF to Files or open in another app',
+          text: 'Save this PDF to Files',
         })
         .catch((err) => console.error('Share failed', err));
     } else {
