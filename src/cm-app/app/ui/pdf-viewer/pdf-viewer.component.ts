@@ -6,6 +6,7 @@ import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -21,6 +22,11 @@ export class PdfViewerComponent implements OnInit {
   fileId;
   loading: boolean;
   public subSink = new SubSink();
+  public numOfDocuments;
+  public page;
+  public pdfBlob;
+  public isTabDevice;
+  fileName: string;
 
   constructor(
     private http: HttpClient,
@@ -28,18 +34,22 @@ export class PdfViewerComponent implements OnInit {
     private sanitizer: DomSanitizer,
     private documentService: DocumentViewerService,
     private route: ActivatedRoute
-  ) {}
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
   ngOnInit(): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
       this.fileId = params.get('id');
+      this.fileName = params.get('name');
 
       if (this.fileId) {
         // Call your PDF load function here
-        this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob) => {
+        this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob: Blob) => {
           if (blob) {
             const blobUrl = URL.createObjectURL(blob);
+            this.pdfBlob = blob;
             this.pdfSrc = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
             this.loading = false;
             this.spinner.hide();
@@ -47,5 +57,31 @@ export class PdfViewerComponent implements OnInit {
         });
       }
     });
+  }
+  onPagesLoaded(event) {
+    this.numOfDocuments = event.pagesCount;
+  }
+
+  onPageChange(event) {
+    this.page = event.detail.page;
+  }
+
+  downloadPdf() {
+    if (this.isTabDevice) {
+      const file = new File([this.pdfBlob], `${this.fileName}`, { type: 'application/pdf' });
+      navigator
+        .share({
+          files: [file],
+          title: ' ',
+        })
+        .catch((err) => console.error('Share failed', err));
+    } else {
+      const a = document.createElement('a');
+      const objectUrl = URL?.createObjectURL(this.pdfBlob);
+      a.href = objectUrl;
+      a.download = `${this.fileName}.pdf`;
+      a.click();
+      URL.revokeObjectURL(objectUrl);
+    }
   }
 }

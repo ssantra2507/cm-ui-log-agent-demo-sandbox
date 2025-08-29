@@ -5,7 +5,14 @@
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+          <div class="button-section float-end ipad-button-section d-flex">
+            <cm-app-generate-documents
+              [Inquiry]="true"
+              (isFormValid)="saveForm()"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="true"
+            >
+            </cm-app-generate-documents>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"

@@ -308,7 +308,9 @@ export class DocumentListComponent implements OnInit {
   openPDF(grid) {
     let baseHref = window.location?.href?.substring(0, window.location.href.indexOf('#'));
 
-    const pdfViewerUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(grid.value.Document?.OID)}`;
+    const pdfViewerUrl = `${baseHref}#/pdf-viewer?id=${encodeURIComponent(
+      grid.value.Document?.OID
+    )}&name=${encodeURIComponent(grid.value.Document?.Name)}`;
 
     window.open(pdfViewerUrl, '_blank');
   }
@@ -389,5 +391,10 @@ export class DocumentListComponent implements OnInit {
       ],
       documentOID
     );
+  }
+
+  isLastRow(index: number): boolean {
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    return index === formArray.length - 1;
   }
 }

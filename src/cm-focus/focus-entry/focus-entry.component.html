@@ -37,9 +37,8 @@
               </sympl-tertiary-button>
               <cm-app-generate-documents
                 [Inquiry]="isInquiryMode"
-                (isFormValid)="saveForm()"
+                (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
-                [GenerateDocument]="isInquiryMode"
               ></cm-app-generate-documents>
               <sympl-tertiary-button
                 icon="si-trash-2"

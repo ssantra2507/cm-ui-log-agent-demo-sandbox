@@ -11,11 +11,17 @@
           <div class="button-section float-end ipad-button-section d-flex">
             <cm-app-generate-documents
               [Inquiry]="isInquiryMode"
-              (isFormValid)="saveForm()"
+              (isFormValid)="validateForm($event)"
               [moduleInfo]="moduleInfo"
-              [GenerateDocument]="isInquiryMode"
             >
             </cm-app-generate-documents>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+            >
+            </sympl-tertiary-button>
             <cm-field-rules-icon></cm-field-rules-icon>
             <sympl-tertiary-button
               icon="si-paperclip"
@@ -225,7 +231,7 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar global-actions">
+<div class="container-fluid lower-button-bar global-actions position-absolute">
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row row">
       <div class="button-section float-end lower-btn-section">

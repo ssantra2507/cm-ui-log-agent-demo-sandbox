@@ -160,4 +160,5 @@ export interface PatientRelationsStorageEntity extends PillEntity {
   interviewsTabBtnClicked: boolean;
   isReferralsDependentFieldExpanded: boolean;
   isInterviewsDependentFieldExpanded: boolean;
+  documentSidebarState?: boolean;
 }
