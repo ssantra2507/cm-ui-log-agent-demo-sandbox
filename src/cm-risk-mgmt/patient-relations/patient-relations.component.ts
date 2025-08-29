@@ -51,10 +51,9 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
-import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { formatDate } from '@angular/common';
-
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 /** component declaration for the Patient Relations component */
 @Component({
   selector: 'cm-risk-mgmt-patient-relations',
@@ -261,7 +260,7 @@ export class PatientRelationsComponent
       });
       this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
         if (response) {
-          this.theDocumentData = response;
+          this.theDocumentData = response?.Items;
           for (let i = 0; i < this.theDocumentData.length; i++) {
             (this.patientRelationsForm.get('documentList') as UntypedFormArray).push(
               this.documentListForm(this.theDocumentData[i], i)
@@ -1914,15 +1913,6 @@ export class PatientRelationsComponent
     }
   }
 
-  /**
-   * Validates the form and emits the status to parent component
-   * @param event - The event emitted from child component
-   */
-  validateForm(event: string) {
-    this.documentGenerateSelectied = event;
-    this.saveForm();
-  }
-
   /** Document list integration  */
   documentListToast() {
     if (this.documentLength === 0) {
@@ -1963,4 +1953,12 @@ export class PatientRelationsComponent
     });
   }
   /** Ends   */
+  /**
+   * Validates the form and emits the status to parent component
+   * @param event - The event emitted from child component
+   */
+  validateForm(event: string) {
+    this.documentGenerateSelectied = event;
+    this.saveForm();
+  }
 }
