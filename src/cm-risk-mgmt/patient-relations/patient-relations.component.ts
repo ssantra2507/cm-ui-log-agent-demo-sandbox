@@ -58,8 +58,11 @@ export class PatientRelationsComponent
   extends ModuleComponent<PatientRelationsEvent, PatientRelationsStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy
 {
+  /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   moduleInfo: ModuleInfo;
+  documentGenerateSelectied: string = null;
+  /**End */
   /** Patient Relations Model */
   patientRelationsModel: PatientRelationsEvent;
   /** Patient Relations Form */
@@ -1848,7 +1851,6 @@ export class PatientRelationsComponent
     }
   }
 
-  documentGenerateSelectied: string = null;
   /**
    * Validates the form and emits the status to parent component
    * @param event - The event emitted from child component

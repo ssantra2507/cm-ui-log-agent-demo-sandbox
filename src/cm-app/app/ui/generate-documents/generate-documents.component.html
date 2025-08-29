@@ -1,5 +1,5 @@
 <div class="d-flex">
-  @if(enableGenerateDocument) {
+  @if(enableGenerateDocument && !Inquiry) {
   <sympl-tertiary-button
     icon="si-file-plus-2"
     [text]="'Generate documents'"
