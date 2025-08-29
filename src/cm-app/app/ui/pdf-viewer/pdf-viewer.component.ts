@@ -7,7 +7,6 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
-import { saveAs } from 'file-saver';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -68,9 +67,13 @@ export class PdfViewerComponent implements OnInit {
   }
 
   downloadPdf() {
-    // Detect iOS
     if (this.isTabDevice) {
-      saveAs(this.pdfBlob, this.fileName);
+      const file = new File([this.pdfBlob], `${this.fileName}`, { type: 'application/pdf' });
+      navigator
+        .share({
+          files: [file],
+        })
+        .catch((err) => console.error('Share failed', err));
     } else {
       const a = document.createElement('a');
       const objectUrl = URL?.createObjectURL(this.pdfBlob);
