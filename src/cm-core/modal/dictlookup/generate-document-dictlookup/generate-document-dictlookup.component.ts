@@ -16,8 +16,10 @@ import {
   GetDocumentRequest,
   MidasFunctions,
   ReporTrackDocument,
+  ReporTrackService,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
+import { EMPTY } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SortEvent } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
@@ -30,8 +32,11 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { concatMap } from 'rxjs/internal/operators/concatMap';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
+
 
 export enum ReportType {
   Tabular = 0,
@@ -154,7 +159,9 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     private modalService: BsModalService,
     protected modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    protected reporTrackService: ReporTrackService,
+    protected signalRNotificationService: SignalRNotificationService
   ) {
     super();
   }
@@ -521,9 +528,29 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   }
 
   onDocument() {
-    this.close();
-    window.open(this.generateRDEURL(), '_blank');
+    this.subSink.sink = this.documentReport
+      .getDocument({ Name: this.SelectedRow?.Name, InquiryMode: false })
+      .pipe(
+        concatMap((reporTrackDoc) => {
+          if (reporTrackDoc) {
+            return this.reporTrackService.apiReporTrackCompilePost({
+              FileName: this.SelectedRow?.Name,
+              Report: reporTrackDoc,
+            });
+          } else {
+            return EMPTY;
+          }
+        })
+      )
+      .subscribe((jobID) => {
+        if (jobID) {
+          this.signalRNotificationService.joinGroup(jobID);
+          this.close();
+          window.open(this.generateRDEURL(), '_blank');
+        }
+      });
   }
+
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}`;
