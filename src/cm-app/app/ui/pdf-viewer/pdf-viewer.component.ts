@@ -72,6 +72,7 @@ export class PdfViewerComponent implements OnInit {
       navigator
         .share({
           files: [file],
+          title: ' ',
         })
         .catch((err) => console.error('Share failed', err));
     } else {

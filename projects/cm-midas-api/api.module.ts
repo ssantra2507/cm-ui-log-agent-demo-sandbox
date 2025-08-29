@@ -21,9 +21,9 @@ import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
 import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
 import { RegistrationService } from './api/registration.service';
+import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
 import { WorklistService } from './api/worklist.service';
-import { ReporTrackService } from './api/reporTrack.service';
 
 @NgModule({
   imports:      [],
@@ -35,7 +35,6 @@ import { ReporTrackService } from './api/reporTrack.service';
     CCMService,
     CoreService,
     DocumentViewerService,
-    ReporTrackService,
     EncounterService,
     FocusService,
     HCMService,
@@ -49,6 +48,7 @@ import { ReporTrackService } from './api/reporTrack.service';
     RDEService,
     RapidSpellAPIService,
     RegistrationService,
+    ReporTrackService,
     RiskService,
     WorklistService ]
 })

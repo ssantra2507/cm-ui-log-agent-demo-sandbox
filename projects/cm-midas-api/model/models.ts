@@ -133,6 +133,7 @@ export * from './functionNavigateType';
 export * from './functionType';
 export * from './functionWithSecurity';
 export * from './getDocumentRequest';
+export * from './getReportRequest';
 export * from './hCMAvoidDeniedDays';
 export * from './hCMAvoidDeniedDaysAvoidableDeniedDays';
 export * from './hCMAvoidDeniedDaysAvoidableDeniedDaysAppealHistory';
