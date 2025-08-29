@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -44,6 +44,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -57,6 +58,7 @@ export class PatientRelationsComponent
   extends ModuleComponent<PatientRelationsEvent, PatientRelationsStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy
 {
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   moduleInfo: ModuleInfo;
   /** Patient Relations Model */
   patientRelationsModel: PatientRelationsEvent;
@@ -762,6 +764,7 @@ export class PatientRelationsComponent
       const userFieldRulesPassed = await this.child?.processOnSaveRules();
       if (!this.child?.theForm?.valid || !userFieldRulesPassed) {
         userFieldsValid = false;
+        this.documentGenerateSelectied = null; // reset document generation selection to null
       }
     }
 
@@ -798,6 +801,7 @@ export class PatientRelationsComponent
             );
           } else {
             this.processInvalidSave(PatientRelationsTabs);
+            this.documentGenerateSelectied = null; // reset document generation selection to null
             return EMPTY;
           }
         }),
@@ -807,6 +811,7 @@ export class PatientRelationsComponent
           if (!this.duplicateEventNo) {
             this.finishSave();
           } else {
+            this.documentGenerateSelectied = null; // reset document generation selection to null
             if (this.patientRelationsForm?.get('_Abstract')?.invalid) {
               this.addInvalidTab('Comments');
             }
@@ -837,6 +842,25 @@ export class PatientRelationsComponent
           .subscribe(
             (response) => {
               if (response) {
+                /** Generate document button click execution block */
+                if (this.documentGenerateSelectied !== null) {
+                  this.accessLogAdd(
+                    AccessLogAction.Modify,
+                    this.accessLog,
+                    this.functionCode,
+                    this.patientRelationsEvent
+                  );
+
+                  if (this.documentGenerateSelectied === 'singleDocument') {
+                    this.generateDocumentsComponent.loadSingleDocument();
+                  } else if (this.documentGenerateSelectied === 'groupDocument') {
+                    this.generateDocumentsComponent.loadGroupDocument();
+                  }
+                  this.documentGenerateSelectied = null; // reset document generation selection to null
+                  return;
+                }
+                /** End */
+
                 this.toastService.successToast();
                 this.cleanupPage(this.patientRelationsEvent.LockID);
 
@@ -852,6 +876,7 @@ export class PatientRelationsComponent
                 this.router.navigate([this.getReturnRoute()]);
               } else {
                 this.toastService.ErrorToast();
+                this.documentGenerateSelectied = null; // reset document generation selection to null
               }
             },
             () => this.toastService.ErrorToast()
@@ -1821,5 +1846,15 @@ export class PatientRelationsComponent
         this.formTabs.tabs.splice(npINdex, 1);
       }
     }
+  }
+
+  documentGenerateSelectied: string = null;
+  /**
+   * Validates the form and emits the status to parent component
+   * @param event - The event emitted from child component
+   */
+  validateForm(event: string) {
+    this.documentGenerateSelectied = event;
+    this.saveForm();
   }
 }
