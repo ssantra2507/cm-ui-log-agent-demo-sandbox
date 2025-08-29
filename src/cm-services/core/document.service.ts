@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import {
   CoreService as ApiCoreService,
-  ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
+  ReporTrackDocumentList,
 } from 'projects/cm-midas-api';
 import { EMPTY, map, Observable, switchMap } from 'rxjs';
 
@@ -11,7 +11,6 @@ import { EMPTY, map, Observable, switchMap } from 'rxjs';
 })
 export class DocumentService {
   documentLength: number;
-  documentList: ReporTrackDocumentListItem[] = [];
 
   constructor(private apiCoreService: ApiCoreService) {}
 
@@ -30,11 +29,10 @@ export class DocumentService {
       })
     );
   }
-  public documentGenerateList(Item: ReporTrackDocumentListQuery): Observable<ReporTrackDocumentListItem[]> {
+  public documentGenerateList(Item: ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
     return this.apiCoreService.getDocumentList(Item).pipe(
       map((response) => {
-        this.documentList = response.Items || [];
-        return this.documentList;
+        return response;
       })
     );
   }

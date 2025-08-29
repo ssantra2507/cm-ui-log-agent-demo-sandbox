@@ -302,12 +302,12 @@
         </ng-template>
       </p-table>
       <sympl-paginator
-        lang="en"
-        compact=""
-        current="1"
-        page-size="10"
-        total="100"
+        [current]="pTableParam?.currentPage"
+        (paginate)="onPageChange($event)"
+        [page-size]="pTableParam?.documentTotalCount"
+        [total]="pTableParam?.documentLength"
         class="pt-2"
+        compact=""
         [ngClass]="[isQualityManagementRoute ? 'padding-none' : '', isQualityReviewRoute ? 'padding-adjust' : '']"
         [hidden]="!pTableParam?.pagination"
       ></sympl-paginator>

@@ -24,7 +24,7 @@
               insert-text="Document"
               (paginate)="onPageChange($event)"
               page-size="1"
-              total="2"
+              [total]="numOfDocuments"
             ></sympl-paginator>
           </div>
 

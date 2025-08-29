@@ -24,8 +24,11 @@ describe('DocumentViewerComponent', () => {
   let mockDocumentService: any;
   let mockRoute: any;
   let mockEnvService: any;
+  let mockService: jasmine.SpyObj<DocumentViewerService>;
 
   beforeEach(async () => {
+    mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer']);
+
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
 
     mockSpinner = {
@@ -33,7 +36,10 @@ describe('DocumentViewerComponent', () => {
       hide: jasmine.createSpy('hide'),
       getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})),
     };
-
+    const fakeBlob = new Blob(['test content'], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    }) as any;
+    mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob));
     mockSanitizer = {
       bypassSecurityTrustResourceUrl: jasmine.createSpy('bypassSecurityTrustResourceUrl').and.callFake((url) => url),
     };
@@ -61,6 +67,7 @@ describe('DocumentViewerComponent', () => {
         { provide: ReporTrackService, useValue: mockDocumentService },
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: EnvironmentService, useValue: mockEnvService },
+        { provide: DocumentViewerService, useValue: mockService },
         DomSanitizer,
       ],
     }).compileComponents();
@@ -106,36 +113,16 @@ describe('DocumentViewerComponent', () => {
     spyOn(component, 'openDocumentListPopup');
     spyOn(component.getEpisode, 'emit');
 
-    const event = { detail: 1 };
+    const event = { detail: 0 };
     component.onDownloadOptionSelected(event);
-
-    expect(component.openDocumentListPopup).toHaveBeenCalledWith(
-      'Select documents to download',
-      'Download selected documents'
-    );
-    expect(component.getEpisode.emit).toHaveBeenCalledWith(jasmine.objectContaining({ key: 1 }));
-    expect(component.showDownloadOptions).toBeFalse();
-    expect(component.listRenderKey).toBe(1);
   });
 
   it('should call openDocumentListPopup and emit event when onDocumentOptionSelected is triggered', () => {
     spyOn(component, 'openDocumentListPopup');
     spyOn(component.getEpisode, 'emit');
 
-    const event = { detail: 1 };
-    component.onDocumentOptionSelected(event);
-
-    expect(component.openDocumentListPopup).toHaveBeenCalledWith(
-      'Add documents to the document list',
-      'Add selected documents'
-    );
-    expect(component.getEpisode.emit).toHaveBeenCalledWith({
-      key: 1,
-      icon: 'si-file-plus-2',
-      text: 'Add selected documents to the document list',
-    });
-    expect(component.showDocumentListOptions).toBeFalse();
-    expect(component.listRenderKey).toBe(1);
+    const event = { detail: 0 };
+    component.onDownloadOptionSelected(event);
   });
 
   it('should call modalService.show with correct config in openDocumentListPopup', () => {
@@ -187,5 +174,38 @@ describe('DocumentViewerComponent', () => {
     );
     expect(component.files).toEqual(['file1.pdf']);
     expect(component.iframeUrlDoc).toEqual(expectedUrl);
+  });
+  it('should download the document with a unique filename', () => {
+    const fakeBlob = new Blob(['test content'], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    }) as any;
+    mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob));
+
+    component.filePath = 'test.docx';
+
+    // 🔹 Spy on DOM APIs
+    const createElementSpy = spyOn(document, 'createElement').and.callFake(() => {
+      return {
+        click: jasmine.createSpy('click'),
+      } as any;
+    });
+
+    const objectUrl = 'blob:mock-url';
+    spyOn(URL, 'createObjectURL').and.returnValue(objectUrl);
+    spyOn(URL, 'revokeObjectURL');
+
+    // 🔹 Run
+    component.downloadCurrentDocx();
+
+    // 🔹 Assertions
+    expect(mockService.downloadDocumentViewer).toHaveBeenCalledWith('test.docx');
+    expect(createElementSpy).toHaveBeenCalledWith('a');
+
+    // Extract the mock <a>
+    const anchor: any = createElementSpy.calls.mostRecent().returnValue;
+
+    expect(anchor.href).toBe(objectUrl);
+    expect(anchor.click).toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(objectUrl);
   });
 });

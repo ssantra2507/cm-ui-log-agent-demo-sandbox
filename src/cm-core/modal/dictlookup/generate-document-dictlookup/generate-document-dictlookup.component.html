@@ -115,13 +115,13 @@
           <!-- Body Rows -->
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex" let-expanded="expanded">
             <tr [pSelectableRow]="dict" [pSelectableRowIndex]="rowIndex"
-              [ngClass]="expanded ? 'background-color border-bottom-hide' : ''"
-              (click)="toggleRowWithSelection(dict, expanded)">
+              [ngClass]="expanded ? 'background-color border-bottom-hide' : ''" (click)="onIconClick(dict, $event)"
+              (keydown.space)="onrowpress(dict,$event)" (keydown.enter)="onrowpress()">
               <!-- Expand Button -->
               <td *ngIf="expandEnabled" (click)="onIconClick(dict, expanded, $event)">
                 <sympl-icon [name]="!expanded ? 'si-chevron-right' : 'si-chevron-down'" size="md"
-                  class="clickable pt-1 cm-focus" (keydown.enter)="onIconClick(dict, expanded, $event)"
-                  (keydown.space)="onIconClick(dict, expanded, $event)" [attr.tabindex]="0"></sympl-icon>
+                  class="clickable pt-1 cm-focus" (keydown.enter)="onIconClick(dict, $event)"
+                  (keydown.space)="onIconClick(dict, $event)" [attr.tabindex]="0"></sympl-icon>
               </td>
 
               <td [ngClass]="expanded ? 'expanded-text' : 'table-text'" class="'dictionary-lookup-data'">
@@ -130,7 +130,7 @@
               @if(expanded){
               <td>
                 <sympl-secondary-button icon="si-x" size="sm" type="button" class="float-end mr-2" text="Close"
-                  (click)="onIconClick(dict, expanded, $event)"></sympl-secondary-button>
+                  (click)="onIconClick(dict, $event)"></sympl-secondary-button>
               </td>
               }@else {
               <td Class="dictionary-lookup-data table-text">

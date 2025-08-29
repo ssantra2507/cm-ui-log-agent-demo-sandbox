@@ -59,7 +59,6 @@ export class DocumentViewerService {
         return false;
     }
 
-
     /**
      * 
      * 
@@ -212,6 +211,55 @@ export class DocumentViewerService {
                 headers: headers,
                 observe: observe,
                 reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param filePath 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public downloadDocumentViewer(filePath?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public downloadDocumentViewer(filePath?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public downloadDocumentViewer(filePath?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public downloadDocumentViewer(filePath?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (filePath !== undefined && filePath !== null) {
+            queryParameters = queryParameters.set('filePath', <any>filePath);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/DocumentViewer/DownloadDocumentViewer`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress,
+                responseType: 'blob' as any
             }
         );
     }
