@@ -46,9 +46,9 @@ describe('GenerateComponentDictlookupComponent', () => {
   let signalRNotificationService: jasmine.SpyObj<SignalRNotificationService>;
 
   beforeEach(async () => {
-    let documentReportSpy = jasmine.createSpyObj('documentViewerService', ['getDocument']);
-    let reporTrackSpy = jasmine.createSpyObj('ReporTrackService', ['apiReporTrackCompilePost']);
-    let signalRSpy = jasmine.createSpyObj('SignalRNotificationService', ['joinGroup']);
+    const documentViewerSpy = jasmine.createSpyObj('documentViewerService', ['getDocument']);
+    const reporTrackSpy = jasmine.createSpyObj('ReporTrackService', ['apiReporTrackCompilePost']);
+    const signalRSpy = jasmine.createSpyObj('SignalRNotificationService', ['joinGroup']);
     await TestBed.configureTestingModule({
       imports: [GenerateDocumentDictlookupComponent, HttpClientTestingModule, ToastrModule.forRoot({})],
       providers: [
@@ -60,7 +60,7 @@ describe('GenerateComponentDictlookupComponent', () => {
         AuthService,
         HomeService,
         HelpService,
-        { provide: DocumentViewerService, useValue: documentReportSpy },
+        { provide: DocumentViewerService, useValue: documentViewerSpy },
         { provide: ReporTrackService, useValue: reporTrackSpy },
         { provide: SignalRNotificationService, useValue: signalRSpy },
       ],
@@ -83,16 +83,16 @@ describe('GenerateComponentDictlookupComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call services and open a new window when document exists', () => {
+  it('should call getdocument api and compile the document when document is returned', () => {
     const mockReport = {
       Report: {
         AssociatedViewName: 'abc',
-        Comments: 'iutiuo',
-        DataFont: 'yioyoi',
+        Comments: 'test',
+        DataFont: 'Times Roman',
         DataFontSize: 20,
         DataFontStyle: 67,
         DataFontColor: 10,
-        LabelFont: '890',
+        LabelFont: '8',
         LabelFontSize: 29,
         LabelFontStyle: 20,
         LabelFontColor: 20,
@@ -111,12 +111,12 @@ describe('GenerateComponentDictlookupComponent', () => {
       Report: {
         Report: {
           AssociatedViewName: 'abc',
-          Comments: 'iutiuo',
-          DataFont: 'yioyoi',
+          Comments: 'test',
+          DataFont: 'Times Roman',
           DataFontSize: 20,
           DataFontStyle: 67,
           DataFontColor: 10,
-          LabelFont: '890',
+          LabelFont: '8',
           LabelFontSize: 29,
           LabelFontStyle: 20,
           LabelFontColor: 20,
@@ -128,7 +128,7 @@ describe('GenerateComponentDictlookupComponent', () => {
     expect(window.open).toHaveBeenCalledWith('#/document-viewer?name=TestDoc', '_blank');
   });
 
-  it('should not call compile service if no document returned', () => {
+  it('should not call compile method if getdocument method returns null', () => {
     documentViewerService.getDocument.and.returnValue(of(null));
 
     component.onDocument();
