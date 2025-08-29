@@ -1,6 +1,6 @@
-import { formatDate, Location } from '@angular/common';
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, EffectRef, OnDestroy, OnInit } from '@angular/core';
 import {
   AbstractControl,
   AsyncValidatorFn,
@@ -118,6 +118,7 @@ export class FocusEntryComponent
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   moduleInfo: ModuleInfo;
+  countEffect: EffectRef;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -190,6 +191,12 @@ export class FocusEntryComponent
       toastService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(()=>{
+          const triggerCount = this.coreService.countOfDocument();
+          if(triggerCount){
+              this.countOfList(this.valueData);
+          }
+    })
   }
 
   /** Initialize current instance */
@@ -208,7 +215,16 @@ export class FocusEntryComponent
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
-    this.countAndList();
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCode,
+        EncounterOID: this.encounterOID,
+        FocusOID: this.formOID,
+      };
+    this.countOfList(this.valueData);
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -240,35 +256,15 @@ export class FocusEntryComponent
 
   ngOnDestroy(): void {
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
   }
-  public countAndList(fromSideBar: boolean = true) {
-    console.log('countAndList');
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
-        EncounterOID: this.encounterOID,
-        FocusOID: this.formOID,
-      };
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+
+  public countOfList(valueOfData?){
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
         this.documentLength = res;
+        this.coreService.countOfDocument?.set(false);
       });
-      if (fromSideBar) {
-        this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-          if (response) {
-            this.theDocumentData = response?.Items;
-            for (let i = 0; i < this.theDocumentData.length; i++) {
-              (this.theForm.get('documentList') as UntypedFormArray).push(
-                this.documentListForm(this.theDocumentData[i], i)
-              );
-            }
-          }
-        });
-      }
-    }
   }
 
   /** processes change from Focus Date field */
@@ -546,26 +542,6 @@ export class FocusEntryComponent
     }
   }
 
-  /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
-   * @return Returns the default form
-   */
-  documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
-    const filesArray = this.fb.array(
-      data?.Files && data.Files.length > 0
-        ? data.Files.map((file) => this.fb.control({ File: file }))
-        : [this.fb.control({ File: { OID: 0, Code: '', Name: '' } })]
-    );
-
-    return this.fb.group({
-      FieldID: ['' || index],
-      DocumentOID: [data?.DocumentOID || 0],
-      DocumentName: [data?.Document?.Name || this.emptyDictEntry],
-      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
-      SentBy: [data?.SentBy || this.emptyDictEntry],
-      SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
-      Files: filesArray ? filesArray : this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
-    });
-  }
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
     return this.fb.group({
       focusDate: new UntypedFormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),
@@ -982,7 +958,6 @@ export class FocusEntryComponent
               documentLength: this.documentLength,
               functionCode: this.functionCode,
               id: 'sidebarDocument',
-              focusEntry: this,
             });
           }
         })

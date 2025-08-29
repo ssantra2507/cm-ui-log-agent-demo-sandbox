@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import _remove from 'lodash/remove';
 import {
@@ -54,6 +54,8 @@ export class CoreService {
       );
     }
   }
+
+public countOfDocument = signal<boolean>(null);
 
     /** Delete Uploaded File
    * @param itemOID File ID

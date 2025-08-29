@@ -34,7 +34,6 @@ import { Router } from '@angular/router';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SubSink } from 'subsink/dist/subsink';
 import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
-import { FocusEntryComponent } from 'src/cm-focus/focus-entry/focus-entry.component';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 @Component({
@@ -54,7 +53,6 @@ export class DocumentListComponent implements OnInit {
   @Input() formOID: number;
   @Input() documentLength: number;
   @Input() functionCode;
-  @Input() focusEntry: FocusEntryComponent;
   currentPage: number;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
@@ -154,12 +152,12 @@ export class DocumentListComponent implements OnInit {
       Product: 'Angular',
     };
 
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.tableParam.documentTotalCount = response.PageCount;
-          this.createFormArrayFromItems(response.Items);
-        }
-      });
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.tableParam.documentTotalCount = response.PageCount;
+        this.createFormArrayFromItems(response.Items);
+      }
+    });
   }
   private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
@@ -259,21 +257,23 @@ export class DocumentListComponent implements OnInit {
 
   /** Handle page change event */
   public onPageChange(event?): void {
-    this.valueData.CurPage = event?.page || 1;
-    this.valueData.PageSize = event?.rows || this.valueData?.PageSize;
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.tableParam.documentTotalCount = response.PageCount;
-          this.createFormArrayFromItems(response.Items);
-        }
-      });
+    this.currentPage = event?.page || 1;
+    this.valueData.CurPage = this.currentPage;
+    this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 10;
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.tableParam.documentTotalCount = response?.PageCount;
+        this.tableParam.currentPage = this.currentPage;
+        this.createFormArrayFromItems(response.Items);
+      }
+    });
   }
 
   private createFormArrayFromItems(items): void {
     const formArray = this.theForm as unknown as UntypedFormArray;
     formArray.clear();
 
-    items.forEach((item, index) => {
+    items?.forEach((item, index) => {
       const filesArray = this.fb.array(
         item?.Files && item.Files.length > 0
           ? item.Files.map((file) => this.fb.group({ File: file }))
@@ -349,9 +349,26 @@ export class DocumentListComponent implements OnInit {
                   this.gridComponent.closeRowExpansion(this.currentIndex);
                 }
                 this.currentIndex = -1;
-                this.collapseAttempted();
-                this.focusEntry?.countAndList(false);
-                this.onPageChange({ page: 1, pageSize: 10 });
+                // Refresh data to get updated pagination
+                this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+                  if (response) {
+                    this.tableParam.documentTotalCount = response.PageCount;
+                    const newTotalPages = response.PageCount;
+                    const targetPage = this.currentPage >  newTotalPages  ? Math.max(1,  newTotalPages ) : this.currentPage;
+
+                    // Always update tableParam first
+                    this.tableParam = { ...this.tableParam, documentTotalCount: response.PageCount, currentPage: targetPage, documentLength: this.documentLength-1 };
+                    this.documentLength = this.tableParam?.documentLength;
+                    if (targetPage !== this.currentPage) {
+                      this.currentPage = targetPage;
+                      this.valueData.CurPage = targetPage;
+                      this.onPageChange({ page: targetPage, rows: 10 });
+                    } else {
+                      this.createFormArrayFromItems(response.Items);
+                    }
+                  }
+                });
+                this.coreService.countOfDocument.set(true);
               }
             });
           }
@@ -363,12 +380,12 @@ export class DocumentListComponent implements OnInit {
   deleteFile(grid) {
     const documentOID = grid?.value?.DocumentOID;
     this.openMessage(
-      'Confirm Delete',
-      'Are you sure you want to delete?',
+      'Delete Document',
+      `This will delete <b>${grid?.value?.DocumentName}</b>. Would you like to proceed ?`,
       MessageIcon.warning,
       [
         { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        { text: 'OK', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        { text: 'Delete document', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
       ],
       documentOID
     );
