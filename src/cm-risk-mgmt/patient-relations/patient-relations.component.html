@@ -11,9 +11,8 @@
           <div class="button-section float-end ipad-button-section d-flex">
             <cm-app-generate-documents
               [Inquiry]="isInquiryMode"
-              (isFormValid)="saveForm()"
+              (isFormValid)="validateForm($event)"
               [moduleInfo]="moduleInfo"
-              [GenerateDocument]="isInquiryMode"
             >
             </cm-app-generate-documents>
             <cm-field-rules-icon></cm-field-rules-icon>

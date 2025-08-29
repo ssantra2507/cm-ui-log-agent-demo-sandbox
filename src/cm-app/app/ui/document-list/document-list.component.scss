@@ -77,9 +77,9 @@
   }
 
   .width-fix {
-    width: 22% !important;
+    width: 24% !important;
     min-width: 120px !important;
-    max-width: 27% !important;
+    max-width: 30% !important;
   }
   .generated-by {
     width: 19% !important;
@@ -93,4 +93,9 @@
   .date-generate {
     width: clamp(120px, 15vw, 180px);
   }
+}
+::ng-deep .side-bar-popout .p-datatable .last-row-expand {
+  max-height: 250px !important;
+  overflow: hidden !important;
+  clip-path: inset(0 0 0 0) !important;
 }
