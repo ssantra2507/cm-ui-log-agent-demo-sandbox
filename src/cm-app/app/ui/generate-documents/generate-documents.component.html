@@ -17,7 +17,8 @@
     data-key="50"
     expanded="true"
     #singleDocument
-    (select)="onItemSelect('singleDocument'); loadSingleDocument()"
+    (select)="onItemSelect('singleDocument')"
+    [disabled]="!Inquiry"
   ></sympl-list-item>
   <sympl-separator type="horizontal"></sympl-separator>
   <sympl-list-item
@@ -26,6 +27,7 @@
     data-key="50"
     expanded="true"
     #groupDocument
-    (select)="onItemSelect('groupDocument'); loadGroupDocument()"
+    (select)="onItemSelect('groupDocument')"
+    [disabled]="!Inquiry"
   ></sympl-list-item>
 </sympl-overlay-panel>

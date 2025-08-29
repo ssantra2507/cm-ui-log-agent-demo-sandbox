@@ -42,9 +42,8 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   @ViewChild('groupDocument', { static: true }) groupDocument!: ElementRef;
 
   @Input() Inquiry: boolean;
-  @Input() GenerateDocument: boolean;
   @Input() moduleInfo!: ModuleInfo;
-  @Output() isFormValid = new EventEmitter<void>();
+  @Output() isFormValid = new EventEmitter<string>();
   @Output() modalClick = new EventEmitter<void>();
   public subSink = new SubSink();
   public documentDetails: ReporTrackDocument;
@@ -276,6 +275,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
         this.singleDocument.nativeElement.deselectItem();
         this.toolsMenuSelected();
       }, 1000);
+      this.isFormValid.emit('singleDocument');
     } else if (selectedItem === 'groupDocument') {
       const issingleDocumentSelected = this.singleDocument.nativeElement.selected;
       if (issingleDocumentSelected) {
@@ -285,6 +285,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
         this.groupDocument.nativeElement.deselectItem();
         this.toolsMenuSelected();
       }, 1000);
+      this.isFormValid.emit('groupDocument');
     }
   }
 }

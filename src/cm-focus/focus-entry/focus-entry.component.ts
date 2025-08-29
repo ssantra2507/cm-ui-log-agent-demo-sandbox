@@ -1,6 +1,14 @@
 import { formatDate, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import {
   AbstractControl,
   AsyncValidatorFn,
@@ -59,6 +67,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -79,6 +88,11 @@ export class FocusEntryComponent
   extends ModuleComponent<UserFormForm, FocusStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  /**Generate Document button related  */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  moduleInfo: ModuleInfo;
+  documentGenerateSelectied: string = null;
+  /*end */
   /** Focus Entry Form */
   theForm = this.getDefaultFocusEntryForm();
   /** Form OID */
@@ -117,7 +131,6 @@ export class FocusEntryComponent
 
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
-  moduleInfo: ModuleInfo;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -224,7 +237,7 @@ export class FocusEntryComponent
 
       this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
         if (response) {
-          this.theDocumentData = response;
+          this.theDocumentData = response?.Items;
           for (let i = 0; i < this.theDocumentData.length; i++) {
             (this.theForm.get('documentList') as UntypedFormArray).push(
               this.documentListForm(this.theDocumentData[i], i)
@@ -464,6 +477,19 @@ export class FocusEntryComponent
             this.episodeOID = response;
             this.theData.EpisodeOID = response;
 
+            /** Generate document button click execution block */
+            if (this.documentGenerateSelectied !== null) {
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+
+              if (this.documentGenerateSelectied === 'singleDocument') {
+                this.generateDocumentsComponent.loadSingleDocument();
+              } else if (this.documentGenerateSelectied === 'groupDocument') {
+                this.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelectied = null; // reset document generation selection to null
+              return;
+            }
+            /** End */
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
@@ -492,6 +518,7 @@ export class FocusEntryComponent
       } else {
         this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
+      this.documentGenerateSelectied = null; // reset document generation selection to null
     }
   }
 
@@ -971,6 +998,11 @@ export class FocusEntryComponent
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: this.formOID,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
               id: 'sidebarDocument',
             });
           }
@@ -986,5 +1018,14 @@ export class FocusEntryComponent
       FocusOID: this.formOID,
       PageSize: 5,
     };
+  }
+
+  /**
+   * Validates the form and emits the status to parent component
+   * @param event - The event emitted from child component
+   */
+  validateForm(event: string) {
+    this.documentGenerateSelectied = event;
+    this.saveForm();
   }
 }
