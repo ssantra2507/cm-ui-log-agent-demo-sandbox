@@ -1122,15 +1122,13 @@ export class RulesService {
 
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) =>{
-            if (
-              (typeof val === 'object' && (val?.OID && val?.OID !== 0)) ||
-              (val[condition.FieldID] && val[condition.FieldID] !== '')
-            ) {
-              return true;
-            } else {
-              return false;
+              if ((typeof val === 'object' && (val?.OID === 0 || val?.OID === '0') ||
+              (val[condition.FieldID] && val[condition.FieldID] !== ''))) {
+                return true;
+              } else {
+                return false;
+              }
             }
-        }
           );
           isMet = dictFieldCondition ? true : false;
         } else {
