@@ -568,7 +568,7 @@ export class FocusEntryComponent
       this.handleCriticalError('load', { message: 'Focus Form failed to attach' });
     }
   }
-/** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
+  /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
   documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
@@ -588,7 +588,6 @@ export class FocusEntryComponent
       Files: filesArray ? filesArray : this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
-
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
     return this.fb.group({
       focusDate: new UntypedFormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),

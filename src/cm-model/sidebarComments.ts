@@ -26,5 +26,4 @@ export interface DocumentObj {
   documentLength?: number;
   functionCode?: MidasFunctions;
   id?: string;
-  focusEntry?: any;
 }
