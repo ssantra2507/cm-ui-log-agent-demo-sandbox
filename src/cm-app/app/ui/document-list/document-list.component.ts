@@ -35,6 +35,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { SubSink } from 'subsink/dist/subsink';
 import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { filter, switchMap } from 'rxjs';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -67,8 +68,8 @@ export class DocumentListComponent implements OnInit {
   public valueData: ReporTrackDocumentListQuery;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   attachModalRef: BsModalRef;
-  messageRef: BsModalRef<MessageComponent>;
-  Closed: boolean;
+  public messageRef: BsModalRef<MessageComponent>;
+  public Closed: boolean;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -344,35 +345,46 @@ export class DocumentListComponent implements OnInit {
             this.close();
           }
           if (this.messageRef.content.value === 'Delete') {
-            this.coreService.documentListDelete(index).subscribe((res) => {
-              if (res) {
-                // Force collapse any expanded rows
+            this.subSink.sink = this.coreService
+            .documentListDelete(index)
+            .pipe(
+              filter(Boolean),
+              switchMap(() => this.documentService.documentGenerateList(this.valueData))
+            )
+            .subscribe({
+              next: (response) => {
+                if (!response) return;
+
+                const newTotalPages = response.PageCount;
+                const targetPage = this.currentPage > newTotalPages ? Math.max(1, newTotalPages) : this.currentPage;
+
                 if (this.gridComponent && this.currentIndex >= 0) {
                   this.gridComponent.closeRowExpansion(this.currentIndex);
                 }
                 this.currentIndex = -1;
-                // Refresh data to get updated pagination
-                this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-                  if (response) {
-                    this.tableParam.documentTotalCount = response.PageCount;
-                    const newTotalPages = response.PageCount;
-                    const targetPage = this.currentPage >  newTotalPages  ? Math.max(1,  newTotalPages ) : this.currentPage;
 
-                    // Always update tableParam first
-                    this.tableParam = { ...this.tableParam, documentTotalCount: response.PageCount, currentPage: targetPage, documentLength: this.documentLength-1 };
-                    this.documentLength = this.tableParam?.documentLength;
-                    if (targetPage !== this.currentPage) {
-                      this.currentPage = targetPage;
-                      this.valueData.CurPage = targetPage;
-                      this.onPageChange({ page: targetPage, rows: 10 });
-                    } else {
-                      this.createFormArrayFromItems(response.Items);
-                    }
-                  }
-                });
+                // update params
+                this.tableParam = {
+                  ...this.tableParam,
+                  documentTotalCount: response.PageCount,
+                  currentPage: targetPage,
+                  documentLength: this.documentLength - 1,
+                };
+                this.documentLength = this.tableParam.documentLength;
+
+                if (targetPage !== this.currentPage) {
+                  this.currentPage = targetPage;
+                  this.valueData.CurPage = targetPage;
+                  this.onPageChange({ page: targetPage, rows: 10 });
+                } else {
+                  this.createFormArrayFromItems(response.Items);
+                }
+
                 this.coreService.countOfDocument.set(true);
-              }
+              },
+              error: (err) => console.error('failed', err),
             });
+
           }
         }
       }

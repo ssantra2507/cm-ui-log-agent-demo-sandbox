@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { formatDate, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   AfterViewInit,
@@ -567,6 +567,26 @@ export class FocusEntryComponent
     } else {
       this.handleCriticalError('load', { message: 'Focus Form failed to attach' });
     }
+  }
+/** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
+   * @return Returns the default form
+   */
+  documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
+    const filesArray = this.fb.array(
+      data?.Files && data.Files.length > 0
+        ? data.Files.map((file) => this.fb.control({ File: file }))
+        : [this.fb.control({ File: { OID: 0, Code: '', Name: '' } })]
+    );
+
+    return this.fb.group({
+      FieldID: ['' || index],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: [data?.Document?.Name || this.emptyDictEntry],
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentBy: [data?.SentBy || this.emptyDictEntry],
+      SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
+      Files: filesArray ? filesArray : this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    });
   }
 
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
