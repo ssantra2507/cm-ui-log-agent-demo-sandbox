@@ -68,11 +68,10 @@ export class PdfViewerComponent implements OnInit {
 
   downloadPdf() {
     if (this.isTabDevice) {
-      const file = new File([this.pdfBlob], `${this.fileName}`, { type: 'application/pdf' });
+      const file = new File([this.pdfBlob], `${this.fileName}.pdf`, { type: 'application/pdf' });
       navigator
         .share({
           files: [file],
-          title: ' ',
         })
         .catch((err) => console.error('Share failed', err));
     } else {
