@@ -433,9 +433,9 @@ export class DocumentViewerService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-     public getFileByOID(fileOID: number, observe?: 'body', reportProgress?: boolean): Observable<any>;
-     public getFileByOID(fileOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-     public getFileByOID(fileOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+     public getFileByOID(fileOID: number, observe?: 'body', reportProgress?: boolean): Observable<Blob>;
+     public getFileByOID(fileOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Blob>>;
+     public getFileByOID(fileOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Blob>>;
      public getFileByOID(fileOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
  
          if (fileOID === null || fileOID === undefined) {
@@ -461,13 +461,13 @@ export class DocumentViewerService {
          const consumes: string[] = [
          ];
  
-         return this.httpClient.request<any>('get',`${this.basePath}/api/DocumentViewer/GetFileByOID/${encodeURIComponent(String(fileOID))}`,
+         return this.httpClient.request('get',`${this.basePath}/api/DocumentViewer/GetFileByOID/${encodeURIComponent(String(fileOID))}`,
              {
                  withCredentials: this.configuration.withCredentials,
                  headers: headers,
                  observe: observe,
                  reportProgress: reportProgress,
-                 responseType: 'blob' as 'json' //  required to get Blob
+                 responseType: 'blob' //  required to get Blob
 
              }
          );
