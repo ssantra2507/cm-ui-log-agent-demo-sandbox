@@ -37,7 +37,6 @@ import { concatMap } from 'rxjs/internal/operators/concatMap';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
-
 export enum ReportType {
   Tabular = 0,
   Worksheet = 1,

@@ -17,6 +17,7 @@ import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { saveAs } from 'file-saver';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -160,17 +161,22 @@ export class DocumentViewerComponent implements OnInit {
   onDownloadOptionSelected(event) {
     if (event.detail === 0) {
       this.downloadCurrentDocx();
+    } else if (event.detail === 2) {
+      this.downloadAllDocx();
     }
   }
 
   downloadCurrentDocx() {
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
-      const a = document.createElement('a');
-      const objectUrl = URL.createObjectURL(blob);
-      a.href = objectUrl;
-      a.download = `${this.documentName}.docx`;
-      a.click();
-      URL.revokeObjectURL(objectUrl);
+      saveAs(blob, `${this.documentName}.docx`);
+    });
+  }
+
+  downloadAllDocx() {
+    this.files.forEach((filePath) => {
+      this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
+        saveAs(blob, `${this.documentName}.docx`);
+      });
     });
   }
 
