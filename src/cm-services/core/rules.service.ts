@@ -1117,9 +1117,6 @@ export class RulesService {
         }
         break;
       case RuleOperator.HasNoValue:
-        // isMet = !value || (Array.isArray(value) && value.length === 0);
-        // break;
-
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) =>{
               if ((typeof val === 'object' && (val?.OID === 0 || val?.OID === '0') ||
