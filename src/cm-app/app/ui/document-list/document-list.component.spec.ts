@@ -222,7 +222,7 @@ describe('DocumentListComponent', () => {
       expect(Filefunctions.prototype.AttachFile).toHaveBeenCalledWith(
         jasmine.any(FormGroup),
         component.attachModalRef,
-        false,
+        component.isInquiryMode,
         'Test Document',
         jasmine.any(Object),
         [],
