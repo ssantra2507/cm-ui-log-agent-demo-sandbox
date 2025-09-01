@@ -29,6 +29,10 @@
     & + .error-section {
       position: relative;
       bottom: 55px !important;
+
+      &:has(.text-invalid) {
+        bottom: 77px !important;
+      }
     }
   }
   .new-comment {
