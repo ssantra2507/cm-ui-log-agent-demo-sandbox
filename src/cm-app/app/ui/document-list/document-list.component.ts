@@ -34,7 +34,12 @@ import { Router } from '@angular/router';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SubSink } from 'subsink/dist/subsink';
 import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
-import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { filter, switchMap } from 'rxjs';
 
 @Component({
@@ -54,6 +59,7 @@ export class DocumentListComponent implements OnInit {
   @Input() formOID: number;
   @Input() documentLength: number;
   @Input() functionCode;
+  @Input() isInquiryMode: boolean;
   currentPage: number;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
@@ -80,8 +86,7 @@ export class DocumentListComponent implements OnInit {
     protected documentService: DocumentService,
     private router: Router,
     protected fb: UntypedFormBuilder
-  )
-  {
+  ) {
     this.tableData = [
       {
         tableHeader: {
@@ -239,7 +244,7 @@ export class DocumentListComponent implements OnInit {
       f.AttachFile(
         currentRowForm,
         this.attachModalRef,
-        false,
+        this.isInquiryMode,
         currentRowForm?.controls?.DocumentName.value,
         this.modalService,
         [],
@@ -346,45 +351,44 @@ export class DocumentListComponent implements OnInit {
           }
           if (this.messageRef.content.value === 'Delete') {
             this.subSink.sink = this.coreService
-            .documentListDelete(index)
-            .pipe(
-              filter(Boolean),
-              switchMap(() => this.documentService.documentGenerateList(this.valueData))
-            )
-            .subscribe({
-              next: (response) => {
-                if (!response) return;
+              .documentListDelete(index)
+              .pipe(
+                filter(Boolean),
+                switchMap(() => this.documentService.documentGenerateList(this.valueData))
+              )
+              .subscribe({
+                next: (response) => {
+                  if (!response) return;
 
-                const newTotalPages = response.PageCount;
-                const targetPage = this.currentPage > newTotalPages ? Math.max(1, newTotalPages) : this.currentPage;
+                  const newTotalPages = response.PageCount;
+                  const targetPage = this.currentPage > newTotalPages ? Math.max(1, newTotalPages) : this.currentPage;
 
-                if (this.gridComponent && this.currentIndex >= 0) {
-                  this.gridComponent.closeRowExpansion(this.currentIndex);
-                }
-                this.currentIndex = -1;
+                  if (this.gridComponent && this.currentIndex >= 0) {
+                    this.gridComponent.closeRowExpansion(this.currentIndex);
+                  }
+                  this.currentIndex = -1;
 
-                // update params
-                this.tableParam = {
-                  ...this.tableParam,
-                  documentTotalCount: response.PageCount,
-                  currentPage: targetPage,
-                  documentLength: this.documentLength - 1,
-                };
-                this.documentLength = this.tableParam.documentLength;
+                  // update params
+                  this.tableParam = {
+                    ...this.tableParam,
+                    documentTotalCount: response.PageCount,
+                    currentPage: targetPage,
+                    documentLength: this.documentLength - 1,
+                  };
+                  this.documentLength = this.tableParam.documentLength;
 
-                if (targetPage !== this.currentPage) {
-                  this.currentPage = targetPage;
-                  this.valueData.CurPage = targetPage;
-                  this.onPageChange({ page: targetPage, rows: 10 });
-                } else {
-                  this.createFormArrayFromItems(response.Items);
-                }
+                  if (targetPage !== this.currentPage) {
+                    this.currentPage = targetPage;
+                    this.valueData.CurPage = targetPage;
+                    this.onPageChange({ page: targetPage, rows: 10 });
+                  } else {
+                    this.createFormArrayFromItems(response.Items);
+                  }
 
-                this.coreService.countOfDocument.set(true);
-              },
-              error: (err) => console.error('failed', err),
-            });
-
+                  this.coreService.countOfDocument.set(true);
+                },
+                error: (err) => console.error('failed', err),
+              });
           }
         }
       }
