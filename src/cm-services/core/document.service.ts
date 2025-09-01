@@ -4,7 +4,7 @@ import {
   ReporTrackDocumentListQuery,
   ReporTrackDocumentList,
 } from 'projects/cm-midas-api';
-import { EMPTY, map, Observable, switchMap } from 'rxjs';
+import { EMPTY, map, Observable, startWith, switchMap } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -25,7 +25,7 @@ export class DocumentService {
             })
           );
         }
-        return EMPTY;
+        return EMPTY.pipe(startWith(0));
       })
     );
   }

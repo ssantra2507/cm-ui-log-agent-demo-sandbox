@@ -4,7 +4,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
-  Component,
+  Component, effect, EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -131,6 +131,7 @@ export class FocusEntryComponent
 
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
+  countEffect: EffectRef;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -203,6 +204,12 @@ export class FocusEntryComponent
       toastService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(()=>{
+          const triggerCount = this.coreService.countOfDocument();
+          if(triggerCount){
+              this.countOfList(this.valueData);
+          }
+    })
   }
 
   /** Initialize current instance */
@@ -221,7 +228,6 @@ export class FocusEntryComponent
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
-    if (this.patientOID !== undefined) {
       this.valueData = {
         ProviderOID: 0,
         OrgOID: 0,
@@ -231,21 +237,7 @@ export class FocusEntryComponent
         EncounterOID: this.encounterOID,
         FocusOID: this.formOID,
       };
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
-
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response?.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.theForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-        }
-      });
-    }
+    this.countOfList(this.valueData);
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -277,6 +269,15 @@ export class FocusEntryComponent
 
   ngOnDestroy(): void {
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
+  }
+
+  public countOfList(valueOfData?){
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+        this.documentLength = res;
+        this.coreService.countOfDocument?.set(false);
+      });
   }
 
   /** processes change from Focus Date field */
@@ -567,7 +568,6 @@ export class FocusEntryComponent
       this.handleCriticalError('load', { message: 'Focus Form failed to attach' });
     }
   }
-
   /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */

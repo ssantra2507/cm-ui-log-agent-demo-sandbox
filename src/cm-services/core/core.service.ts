@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import _remove from 'lodash/remove';
 import {
@@ -53,6 +53,17 @@ export class CoreService {
         })
       );
     }
+  }
+
+public countOfDocument = signal<boolean>(null);
+
+    /** Delete Uploaded File
+   * @param itemOID File ID
+   * @returns Delete result
+   */
+  public documentListDelete(itemOID: number) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentListDelete(itemOID);
   }
 
   public closePill = new BehaviorSubject<boolean>(null);

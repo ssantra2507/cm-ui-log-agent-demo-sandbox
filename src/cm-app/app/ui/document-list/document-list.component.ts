@@ -26,7 +26,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -34,6 +34,8 @@ import { Router } from '@angular/router';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SubSink } from 'subsink/dist/subsink';
 import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { filter, switchMap } from 'rxjs';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -55,6 +57,7 @@ export class DocumentListComponent implements OnInit {
   currentPage: number;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
+  @ViewChild(GridComponent) private gridComponent: GridComponent;
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   expandedRowIndex = {};
@@ -65,6 +68,8 @@ export class DocumentListComponent implements OnInit {
   public valueData: ReporTrackDocumentListQuery;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   attachModalRef: BsModalRef;
+  public messageRef: BsModalRef<MessageComponent>;
+  public Closed: boolean;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -75,7 +80,8 @@ export class DocumentListComponent implements OnInit {
     protected documentService: DocumentService,
     private router: Router,
     protected fb: UntypedFormBuilder
-  ) {
+  )
+  {
     this.tableData = [
       {
         tableHeader: {
@@ -165,7 +171,9 @@ export class DocumentListComponent implements OnInit {
   }
   public getSelectedRowIndex(event: number) {
     this.currentIndex = event;
-    this.setCommentsTemplate(this.currentIndex);
+    if (this.currentIndex >= 0) {
+      this.setCommentsTemplate(this.currentIndex);
+    }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0) {
       this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
@@ -249,13 +257,14 @@ export class DocumentListComponent implements OnInit {
   }
 
   /** Handle page change event */
-  public onPageChange(event): void {
-    this.valueData.CurPage = event.page || 1;
-    this.valueData.PageSize = event.rows || this.valueData.PageSize;
-
+  public onPageChange(event?): void {
+    this.currentPage = event?.page || 1;
+    this.valueData.CurPage = this.currentPage;
+    this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 10;
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
-        this.tableParam.documentTotalCount = response.PageCount;
+        this.tableParam.documentTotalCount = response?.PageCount;
+        this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
       }
     });
@@ -265,7 +274,7 @@ export class DocumentListComponent implements OnInit {
     const formArray = this.theForm as unknown as UntypedFormArray;
     formArray.clear();
 
-    items.forEach((item, index) => {
+    items?.forEach((item, index) => {
       const filesArray = this.fb.array(
         item?.Files && item.Files.length > 0
           ? item.Files.map((file) => this.fb.group({ File: file }))
@@ -278,6 +287,7 @@ export class DocumentListComponent implements OnInit {
         SentDate: [formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
         SentBy: [item.SentBy || ''],
         DocumentComment: [item.Comment || ''],
+        DocumentOID: [item?.OID || 0],
         Files: filesArray,
         Document: item.Document,
       });
@@ -305,6 +315,96 @@ export class DocumentListComponent implements OnInit {
 
     window.open(pdfViewerUrl, '_blank');
   }
+  private close(): void {
+    this.attachModalRef.hide();
+  }
+
+  private openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    buttons: ModalResponseButton[],
+    index: number
+  ): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: buttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef.content.formclosed) {
+        finishedSubscriber.unsubscribe();
+        if (this.messageRef.content.formsaved) {
+          if (this.messageRef.content.value === 'Cancel') {
+            this.Closed = true;
+            this.close();
+          }
+          if (this.messageRef.content.value === 'Delete') {
+            this.subSink.sink = this.coreService
+            .documentListDelete(index)
+            .pipe(
+              filter(Boolean),
+              switchMap(() => this.documentService.documentGenerateList(this.valueData))
+            )
+            .subscribe({
+              next: (response) => {
+                if (!response) return;
+
+                const newTotalPages = response.PageCount;
+                const targetPage = this.currentPage > newTotalPages ? Math.max(1, newTotalPages) : this.currentPage;
+
+                if (this.gridComponent && this.currentIndex >= 0) {
+                  this.gridComponent.closeRowExpansion(this.currentIndex);
+                }
+                this.currentIndex = -1;
+
+                // update params
+                this.tableParam = {
+                  ...this.tableParam,
+                  documentTotalCount: response.PageCount,
+                  currentPage: targetPage,
+                  documentLength: this.documentLength - 1,
+                };
+                this.documentLength = this.tableParam.documentLength;
+
+                if (targetPage !== this.currentPage) {
+                  this.currentPage = targetPage;
+                  this.valueData.CurPage = targetPage;
+                  this.onPageChange({ page: targetPage, rows: 10 });
+                } else {
+                  this.createFormArrayFromItems(response.Items);
+                }
+
+                this.coreService.countOfDocument.set(true);
+              },
+              error: (err) => console.error('failed', err),
+            });
+
+          }
+        }
+      }
+    });
+  }
+
+  deleteFile(grid) {
+    const documentOID = grid?.value?.DocumentOID;
+    this.openMessage(
+      'Delete Document',
+      `This will delete <b>${grid?.value?.DocumentName}</b>. Would you like to proceed ?`,
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Delete document', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ],
+      documentOID
+    );
+  }
+
   isLastRow(index: number): boolean {
     const formArray = this.theForm as unknown as UntypedFormArray;
     return index === formArray.length - 1;

@@ -344,7 +344,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
                       if (
                         inquiryResponse.reason === 3 ||
                         inquiryResponse.reason === 4 ||
-                        (typeCodeFun.trim() === 'FPE' && inquiryResponse.reason === 1)
+                        (typeCodeFun?.trim() === 'FPE' && inquiryResponse.reason === 1)
                       ) {
                         this.actionAfterLookUpByFunction(newResponses, response, typeCodeFun);
                       } else {
