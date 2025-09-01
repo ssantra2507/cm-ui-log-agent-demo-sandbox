@@ -513,10 +513,21 @@ export class FocusEntryComponent
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
-    }else{
-      this.toastService.ErrorToast();
-    }
+    }else {
+      // Invalid Form Message
+      const invalidFieldCount =
+        this.coreService.getInvalidControlNames(this.child.theForm).length +
+        this.coreService.getInvalidControlNames(this.theForm).length;
+      if (!invalidFieldCount) {
+        this.toastService.ErrorToast();
+      } else if (invalidFieldCount === 1) {
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
+      } else {
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
+      this.documentGenerateSelectied = null; // reset document generation selection to null
   }
+}
 
   protected getDataToStore() {
     if (this.child) {
