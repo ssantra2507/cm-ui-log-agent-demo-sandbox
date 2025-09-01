@@ -650,7 +650,6 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(
       (response) => {
         if (response) {
-          this.toastService.successToast();
           /** Generate document button click execution block */
           if (this.documentGenerateSelectied !== null) {
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
@@ -665,6 +664,7 @@ export class QualityReviewComponent
             return;
           }
           /** End */
+          this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
           this.AccessLogSaved = true;
