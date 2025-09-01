@@ -11,7 +11,7 @@
           <div class="button-section float-end qm-icon-align ipad-button-section">
             <cm-app-generate-documents
             [Inquiry]="isInquiryMode"
-            (isFormValid)="saveForm()"
+            (isFormValid)="validateForm($event)"
             [moduleInfo]="moduleInfo"
             [GenerateDocument]="isInquiryMode"
           >
