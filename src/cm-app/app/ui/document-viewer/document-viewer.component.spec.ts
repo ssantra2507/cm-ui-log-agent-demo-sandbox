@@ -11,9 +11,27 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ActivatedRoute } from '@angular/router';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
-import { ReportService } from 'src/cm-services/public-api';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
-
+import { Directive } from '@angular/core';
+import * as testData from 'src/cm-app/app/test-data/variables';
+import {
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  HomeService as ApiHomeService,
+  PatientService as ApiPatientService,
+} from 'projects/cm-midas-api';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ToastrModule } from 'ngx-toastr';
+import { MidasUser } from 'src/cm-model/user';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+@Directive()
+class MockAuthenticationService extends AuthenticationService {
+  getUser() {
+    return {
+      OID: 1,
+    } as MidasUser;
+  }
+}
 describe('DocumentViewerComponent', () => {
   let component: DocumentViewerComponent;
   let fixture: ComponentFixture<DocumentViewerComponent>;
@@ -55,19 +73,43 @@ describe('DocumentViewerComponent', () => {
 
     mockRoute = {
       queryParamMap: of({
-        get: (key: string) => (key === 'id' ? '123' : null),
+        get: (key: string) => {
+          if (key === 'jobId') return '655fa200-8f7a-4626-b41f-f7ed5d208530';
+          return null;
+        },
       }),
     };
 
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, DocumentViewerComponent, ModalModule.forRoot(), BrowserAnimationsModule],
+      imports: [
+        HttpClientTestingModule,
+        DocumentViewerComponent,
+        ModalModule.forRoot(),
+        NgIdleKeepaliveModule.forRoot(),
+        BrowserAnimationsModule,
+        ToastrModule.forRoot({
+          positionClass: 'toast-bottom-center',
+          preventDuplicates: true,
+          timeOut: 4000,
+          closeButton: true,
+          tapToDismiss: true,
+        }),
+      ],
       providers: [
+        ApiCoreService,
+        ApiAuthService,
         { provide: BsModalService, useValue: modalServiceSpy },
         { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: ReporTrackService, useValue: mockDocumentService },
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: EnvironmentService, useValue: mockEnvService },
         { provide: DocumentViewerService, useValue: mockService },
+        {
+          provide: AuthenticationService,
+          useClass: MockAuthenticationService,
+        },
+        AuthenticationService,
+
         DomSanitizer,
       ],
     }).compileComponents();
@@ -169,7 +211,7 @@ describe('DocumentViewerComponent', () => {
     const expectedUrl = `${mockEnvService.DocViewerURL}?encodedFilePath=file1.pdf`;
 
     expect(mockDocumentService.apiReporTrackReportrackdocumentJobIdGet).toHaveBeenCalledWith(
-      '3333',
+      '1',
       '655fa200-8f7a-4626-b41f-f7ed5d208530'
     );
     expect(component.files).toEqual(['file1.pdf']);
