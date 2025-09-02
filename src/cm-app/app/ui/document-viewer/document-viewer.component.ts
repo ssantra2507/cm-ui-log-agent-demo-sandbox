@@ -6,7 +6,6 @@ import {
   EventEmitter,
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
-  AfterViewInit,
   Input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,7 +16,6 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
-import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentRequest';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
@@ -28,6 +26,7 @@ import {
   extReporTrackDocument,
 } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
