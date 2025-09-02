@@ -5,6 +5,7 @@ import {
   DoCheck,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -25,7 +26,7 @@ import {
 } from 'projects/cm-midas-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { tap } from 'rxjs';
+import { tap, EMPTY } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -56,6 +57,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 @Component({
   selector: 'cm-quality-review',
@@ -67,6 +69,8 @@ export class QualityReviewComponent
   extends ModuleComponent<QREvent, QREventStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
 
   /** Used to hide/display the tabset component to reset the tab children */
@@ -641,6 +645,8 @@ export class QualityReviewComponent
       this.finishSave();
     } else {
       this.processInvalidSave(QREventTabs);
+      this.documentGenerateSelected = null; // reset document generation selection to null
+      return EMPTY;
     }
   }
 
@@ -649,6 +655,20 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(
       (response) => {
         if (response) {
+          /** Generate document button click execution block */
+          if (this.documentGenerateSelected !== null) {
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+            this.AccessLogSaved = true;
+
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null; // reset document generation selection to null
+            return;
+          }
+          /** End */
           this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
@@ -982,5 +1002,9 @@ export class QualityReviewComponent
    */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('QMReview_QMReview');
+  }
+  validateForm(event: string) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
 }
