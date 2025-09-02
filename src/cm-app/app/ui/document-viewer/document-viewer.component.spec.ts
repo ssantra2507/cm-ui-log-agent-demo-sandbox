@@ -74,12 +74,17 @@ describe('DocumentViewerComponent', () => {
     mockRoute = {
       queryParamMap: of({
         get: (key: string) => {
-          if (key === 'jobId') return '655fa200-8f7a-4626-b41f-f7ed5d208530';
+          if (key === 'id') return '655fa200-8f7a-4626-b41f-f7ed5d208530';
+          if (key === 'name') return 'Test-document';
+
           return null;
         },
       }),
     };
 
+    let mockAuthService = {
+      getUser: jasmine.createSpy().and.returnValue({ OID: 1 }),
+    };
     await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
@@ -106,10 +111,8 @@ describe('DocumentViewerComponent', () => {
         { provide: DocumentViewerService, useValue: mockService },
         {
           provide: AuthenticationService,
-          useClass: MockAuthenticationService,
+          useValue: mockAuthService,
         },
-        AuthenticationService,
-
         DomSanitizer,
       ],
     }).compileComponents();

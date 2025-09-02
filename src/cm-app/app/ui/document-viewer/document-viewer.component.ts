@@ -16,6 +16,7 @@ import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service'
 import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
@@ -53,6 +54,7 @@ export class DocumentViewerComponent implements OnInit {
   numOfDocuments;
   filePath: string;
   decodedString: string;
+  jobID: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -62,22 +64,23 @@ export class DocumentViewerComponent implements OnInit {
     private reportService: ReporTrackService,
     private spinner: NgxSpinnerService,
     private route: ActivatedRoute,
-    private documentViewerService: DocumentViewerService
+    private documentViewerService: DocumentViewerService,
+    private authenticationService: AuthenticationService
   ) {}
 
   ngOnInit(): void {
     document.body.classList.add('no-fixed-header-padding');
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    // hardcoded for time being.. will update once integrtae with api changes.
-    //hardcoded userid and jobid as report generation webapis are not availble
-    const jobId = '655fa200-8f7a-4626-b41f-f7ed5d208530';
-    const userId = '3333';
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
       this.documentName = params.get('name');
+      this.jobID = params.get('id');
     });
+
+    const userId = this.authenticationService.getUser().OID;
+
     this.subSink.sink = this.reportService
-      .apiReporTrackReportrackdocumentJobIdGet(userId, jobId)
+      .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
       .subscribe((response) => {
         if (response.length > 0) {
           this.files = response;
