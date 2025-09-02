@@ -4,6 +4,7 @@ export interface NotificationMessage {
   publish: boolean;
   subject: string;
   jobId: string;
+  status: string;
 }
 
 export enum NotificationType {
