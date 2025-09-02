@@ -1200,7 +1200,7 @@ export class RulesService {
       }
     }
 
-    // Case: Field is inside a grid (not directly on the form)
+    // To address the fields inside a grid and not directly available in this.context.theForm
     else if (condition?.FieldID && !this.context?.theForm?.get(condition.FieldID)) {
       const rawValue = this.getGridFieldValue(condition.FieldID, index);
 
