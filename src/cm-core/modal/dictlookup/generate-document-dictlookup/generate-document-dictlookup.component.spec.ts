@@ -125,7 +125,7 @@ describe('GenerateComponentDictlookupComponent', () => {
     });
     expect(signalRNotificationService.joinGroup).toHaveBeenCalledWith('12345');
     expect(component.close).toHaveBeenCalled();
-    expect(window.open).toHaveBeenCalledWith('#/document-viewer?name=TestDoc', '_blank');
+    expect(window.open).toHaveBeenCalledWith('#/document-viewer?name=TestDoc&id=12345', '_blank');
   });
 
   it('should not call compile method if getdocument method returns null', () => {

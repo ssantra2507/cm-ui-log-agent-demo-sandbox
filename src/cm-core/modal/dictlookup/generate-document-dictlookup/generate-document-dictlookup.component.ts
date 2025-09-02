@@ -37,7 +37,6 @@ import { concatMap } from 'rxjs/internal/operators/concatMap';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
-
 export enum ReportType {
   Tabular = 0,
   Worksheet = 1,
@@ -143,6 +142,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   /** Boolean used to enable add To Dictionary feature.*/
   public addToDictionary = false;
   public documentDetails: ReporTrackDocument;
+  jobID: string;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -544,6 +544,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
       )
       .subscribe((jobID) => {
         if (jobID) {
+          this.jobID = jobID;
           this.signalRNotificationService.joinGroup(jobID);
           this.close();
           window.open(this.generateRDEURL(), '_blank');
@@ -553,7 +554,9 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}`;
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}&id=${encodeURIComponent(
+      this.jobID
+    )}`;
   }
 
   editDictionayEntry() {
