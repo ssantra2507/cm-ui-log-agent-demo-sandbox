@@ -4,7 +4,9 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
-  Component, effect, EffectRef,
+  Component,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -132,6 +134,7 @@ export class FocusEntryComponent
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
+  functionCodeDocumentList: MidasFunctions;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -204,12 +207,12 @@ export class FocusEntryComponent
       toastService
     );
     this.navStartEventSubscribe();
-    this.countEffect = effect(()=>{
-          const triggerCount = this.coreService.countOfDocument();
-          if(triggerCount){
-              this.countOfList(this.valueData);
-          }
-    })
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   /** Initialize current instance */
@@ -228,15 +231,22 @@ export class FocusEntryComponent
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
-        EncounterOID: this.encounterOID,
-        FocusOID: this.formOID,
-      };
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I') && this.functionCodeDocumentList === 'FCI') {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+      this.functionCodeDocumentList = !this.encounterOID ? 'FPE' : 'FEE';
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: this.formOID,
+    };
     this.countOfList(this.valueData);
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
@@ -273,11 +283,11 @@ export class FocusEntryComponent
     this.countEffect.destroy();
   }
 
-  public countOfList(valueOfData?){
+  public countOfList(valueOfData?) {
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
-        this.documentLength = res;
-        this.coreService.countOfDocument?.set(false);
-      });
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+    });
   }
 
   /** processes change from Focus Date field */
@@ -1002,7 +1012,8 @@ export class FocusEntryComponent
               encounterOID: this.encounterOID,
               formOID: this.formOID,
               documentLength: this.documentLength,
-              functionCode: this.functionCode,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
           }

@@ -25,5 +25,6 @@ export interface DocumentObj {
   formOID?: number;
   documentLength?: number;
   functionCode?: MidasFunctions;
+  isInquiryMode?: Boolean;
   id?: string;
 }
