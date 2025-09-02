@@ -70,7 +70,7 @@ export class QualityReviewComponent
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
-  documentGenerateSelectied: string = null;
+  documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
 
   /** Used to hide/display the tabset component to reset the tab children */
@@ -640,7 +640,7 @@ export class QualityReviewComponent
       this.finishSave();
     } else {
       this.processInvalidSave(QREventTabs);
-      this.documentGenerateSelectied = null; // reset document generation selection to null
+      this.documentGenerateSelected = null; // reset document generation selection to null
       return EMPTY;
     }
   }
@@ -651,16 +651,16 @@ export class QualityReviewComponent
       (response) => {
         if (response) {
           /** Generate document button click execution block */
-          if (this.documentGenerateSelectied !== null) {
+          if (this.documentGenerateSelected !== null) {
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
             this.AccessLogSaved = true;
 
-            if (this.documentGenerateSelectied === 'singleDocument') {
+            if (this.documentGenerateSelected === 'singleDocument') {
               this.generateDocumentsComponent.loadSingleDocument();
-            } else if (this.documentGenerateSelectied === 'groupDocument') {
+            } else if (this.documentGenerateSelected === 'groupDocument') {
               this.generateDocumentsComponent.loadGroupDocument();
             }
-            this.documentGenerateSelectied = null; // reset document generation selection to null
+            this.documentGenerateSelected = null; // reset document generation selection to null
             return;
           }
           /** End */
@@ -999,7 +999,7 @@ export class QualityReviewComponent
     this.helpService.loadHelpDocument('QMReview_QMReview');
   }
   validateForm(event: string) {
-    this.documentGenerateSelectied = event;
+    this.documentGenerateSelected = event;
     this.saveForm();
   }
 }
