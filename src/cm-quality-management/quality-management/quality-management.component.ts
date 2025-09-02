@@ -172,7 +172,7 @@ export class QualityManagementComponent
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
   moduleInfo: ModuleInfo;
-  documentGenerateSelectied: string = null;
+  documentGenerateSelected: string = null;
 
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
@@ -751,7 +751,7 @@ export class QualityManagementComponent
       const userFieldRulesPassed = await this.child?.processOnSaveRules();
       if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
         userFieldsValid = false;
-        this.documentGenerateSelectied = null; // reset document generation selection to null
+        this.documentGenerateSelected = null; // reset document generation selection to null
       }
     }
     if (this.qualityManagementForm.valid && userFieldsValid) {
@@ -769,7 +769,7 @@ export class QualityManagementComponent
           if (!this.duplicateQMNo) {
             this.finishSave(qualityReview);
           } else {
-            this.documentGenerateSelectied = null; // reset document generation selection to null
+            this.documentGenerateSelected = null; // reset document generation selection to null
             this.processInvalidSave();
           }
         });
@@ -778,7 +778,7 @@ export class QualityManagementComponent
         this.addInvalidTab('Comments');
       }
       this.processInvalidSave();
-      this.documentGenerateSelectied = null; // reset document generation selection to null
+      this.documentGenerateSelected = null; // reset document generation selection to null
       return EMPTY;
     }
   }
@@ -951,16 +951,16 @@ export class QualityManagementComponent
             if (response > 0) {
               this.updatedEpisodeOID = response;
               /** Generate document button click execution block */
-              if (this.documentGenerateSelectied !== null) {
+              if (this.documentGenerateSelected !== null) {
                 this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);
                 this.AccessLogSaved = true;
 
-                if (this.documentGenerateSelectied === 'singleDocument') {
+                if (this.documentGenerateSelected === 'singleDocument') {
                   this.generateDocumentsComponent.loadSingleDocument();
-                } else if (this.documentGenerateSelectied === 'groupDocument') {
+                } else if (this.documentGenerateSelected === 'groupDocument') {
                   this.generateDocumentsComponent.loadGroupDocument();
                 }
-                this.documentGenerateSelectied = null; // reset document generation selection to null
+                this.documentGenerateSelected = null; // reset document generation selection to null
                 return;
               }
               /** End */
@@ -1644,7 +1644,7 @@ export class QualityManagementComponent
     this.helpService.loadHelpDocument('QualityManagement_QM');
   }
   validateForm(event: string) {
-    this.documentGenerateSelectied = event;
+    this.documentGenerateSelected = event;
     this.saveForm();
   }
 }
