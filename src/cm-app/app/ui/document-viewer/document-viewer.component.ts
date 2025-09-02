@@ -6,6 +6,8 @@ import {
   EventEmitter,
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
+  AfterViewInit,
+  Input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -15,8 +17,17 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
-import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentRequest';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  ReportType,
+  extReporTrackDocument,
+} from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -34,6 +45,8 @@ export class DocumentViewerComponent implements OnInit {
   showDocumentListOptions = false;
   selectedOptionKey: number | null = null;
   listRenderKey = 0;
+  @Input() isInquiry;
+  isSingle;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
   files: string[];
 
@@ -53,6 +66,7 @@ export class DocumentViewerComponent implements OnInit {
   numOfDocuments;
   filePath: string;
   decodedString: string;
+  public documentDetails: ReporTrackDocument;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -62,7 +76,10 @@ export class DocumentViewerComponent implements OnInit {
     private reportService: ReporTrackService,
     private spinner: NgxSpinnerService,
     private route: ActivatedRoute,
-    private documentViewerService: DocumentViewerService
+    private documentViewerService: DocumentViewerService,
+    private documentReport: DocumentViewerService,
+    protected toastService: ToastNotificationService,
+    protected modalRef: BsModalRef
   ) {}
 
   ngOnInit(): void {
@@ -75,6 +92,7 @@ export class DocumentViewerComponent implements OnInit {
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
       this.documentName = params.get('name');
+      this.isSingle = params.get('isSingle');
     });
     this.subSink.sink = this.reportService
       .apiReporTrackReportrackdocumentJobIdGet(userId, jobId)
@@ -188,6 +206,61 @@ export class DocumentViewerComponent implements OnInit {
     });
   }
 
+  getDocumentDetails(): void {
+    // This method is used to fetch document details data.
+    const documentRequest: GetDocumentRequest = {
+      Name: this.documentName,
+      InquiryMode: this.isInquiry,
+      IncludeReport: true,
+      ReportDisplayed: false,
+    };
+    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
+      if (document) {
+        this.documentDetails = document; // Store the document details
+        this.loadDocDetail(this.documentDetails, this.isSingle);
+      } else {
+        this.toastService.ErrorToast('No details found!');
+      }
+    });
+  }
+
+  public loadDocDetail(documentDetails: extReporTrackDocument, doctype: boolean): void {
+    documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
+    const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
+      {
+        lookuptitle: 'Single Document List',
+        fieldLabelText: 'Document details',
+        data: documentDetails,
+        reportType: doctype,
+      },
+      'dictionary-lookup-modal document-details',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
+  }
+
+  getReportTypeName(reportType: ReportType): string {
+    switch (reportType) {
+      case ReportType.Tabular:
+        return 'Tabular';
+      case ReportType.Worksheet:
+        return 'Work Sheet';
+      case ReportType.WordDocument:
+        return 'Word Document';
+      case ReportType.WordEnvelope:
+        return 'Word Envelope';
+      case ReportType.WordLabels:
+        return 'Word Label';
+      case ReportType.WordListing:
+        return 'Word Listing (Directory)';
+      default:
+        return 'Unknown';
+    }
+  }
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     const target = event.target as HTMLElement;
