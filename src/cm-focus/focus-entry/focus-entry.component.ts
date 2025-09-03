@@ -4,7 +4,9 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
-  Component, effect, EffectRef,
+  Component,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -68,6 +70,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -90,6 +93,7 @@ export class FocusEntryComponent
 {
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   moduleInfo: ModuleInfo;
   documentGenerateSelectied: string = null;
   /*end */
@@ -132,6 +136,7 @@ export class FocusEntryComponent
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
+  functionCodeDocumentList: MidasFunctions;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -204,12 +209,12 @@ export class FocusEntryComponent
       toastService
     );
     this.navStartEventSubscribe();
-    this.countEffect = effect(()=>{
-          const triggerCount = this.coreService.countOfDocument();
-          if(triggerCount){
-              this.countOfList(this.valueData);
-          }
-    })
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   /** Initialize current instance */
@@ -228,15 +233,22 @@ export class FocusEntryComponent
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
-        EncounterOID: this.encounterOID,
-        FocusOID: this.formOID,
-      };
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I') && this.functionCodeDocumentList === 'FCI') {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+      this.functionCodeDocumentList = !this.encounterOID ? 'FPE' : 'FEE';
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: this.formOID,
+    };
     this.countOfList(this.valueData);
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
@@ -273,11 +285,11 @@ export class FocusEntryComponent
     this.countEffect.destroy();
   }
 
-  public countOfList(valueOfData?){
+  public countOfList(valueOfData?) {
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
-        this.documentLength = res;
-        this.coreService.countOfDocument?.set(false);
-      });
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+    });
   }
 
   /** processes change from Focus Date field */
@@ -461,11 +473,15 @@ export class FocusEntryComponent
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || { hasError: false, firstErrorIndex: -1 };
+    const hasDocumentCommentError = documentValidation.hasError;
+
     if ((!this.child.theForm.valid || !userFieldRulesPassed) && !this.child.theForm.disabled) {
       userFieldsValid = false;
     }
 
-    if (this.theForm.valid && userFieldsValid && !this.isLoading) {
+    if (this.theForm.valid && userFieldsValid && !this.isLoading && !hasDocumentCommentError) {
       this.submittedInvalid = false;
 
       // Build the focus event object. theData is now current
@@ -505,9 +521,9 @@ export class FocusEntryComponent
             this.toastService.ErrorToast();
           }
         },
-        () => this.toastService.ErrorToast()
+        (err) => this.handleError(err, 'Unable to save the form')
       );
-    } else {
+    }else {
       // Invalid Form Message
       const invalidFieldCount =
         this.coreService.getInvalidControlNames(this.child.theForm).length +
@@ -520,8 +536,8 @@ export class FocusEntryComponent
         this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
       this.documentGenerateSelectied = null; // reset document generation selection to null
-    }
   }
+}
 
   protected getDataToStore() {
     if (this.child) {
@@ -981,7 +997,7 @@ export class FocusEntryComponent
 
   documentListToast() {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast('No document linked','No document has been added to the document list', 'warning');
     } else {
       this.toggleDocumentSidebar();
     }
@@ -1002,7 +1018,8 @@ export class FocusEntryComponent
               encounterOID: this.encounterOID,
               formOID: this.formOID,
               documentLength: this.documentLength,
-              functionCode: this.functionCode,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
           }

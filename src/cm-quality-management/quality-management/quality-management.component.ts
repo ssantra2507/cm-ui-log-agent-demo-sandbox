@@ -8,6 +8,7 @@ import {
   DoCheck,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -25,7 +26,7 @@ import {
   ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
-import { Observable, of, Subscription } from 'rxjs';
+import { Observable, of, Subscription, EMPTY } from 'rxjs';
 import { filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -69,6 +70,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 @Component({
   selector: 'cm-quality-management',
@@ -170,6 +172,10 @@ export class QualityManagementComponent
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
   moduleInfo: ModuleInfo;
+  documentGenerateSelected: string = null;
+
+  /**Generate Document button related  */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -745,6 +751,7 @@ export class QualityManagementComponent
       const userFieldRulesPassed = await this.child?.processOnSaveRules();
       if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
         userFieldsValid = false;
+        this.documentGenerateSelected = null; // reset document generation selection to null
       }
     }
     if (this.qualityManagementForm.valid && userFieldsValid) {
@@ -762,6 +769,7 @@ export class QualityManagementComponent
           if (!this.duplicateQMNo) {
             this.finishSave(qualityReview);
           } else {
+            this.documentGenerateSelected = null; // reset document generation selection to null
             this.processInvalidSave();
           }
         });
@@ -770,7 +778,18 @@ export class QualityManagementComponent
         this.addInvalidTab('Comments');
       }
       this.processInvalidSave();
+      this.documentGenerateSelected = null; // reset document generation selection to null
+      return EMPTY;
     }
+  }
+
+  onFormValidationCheck() {
+    this.rulesService.setValidationDisplayStatus(true);
+    updateFormValidity(this.qualityManagementForm);
+    if (this.child) {
+      updateFormValidity(this.child?.theForm);
+    }
+    this.processInvalidSave();
   }
 
   /** Direct navigation to Quality Review where no save to Quality Management is needed
@@ -940,6 +959,20 @@ export class QualityManagementComponent
           (response) => {
             if (response > 0) {
               this.updatedEpisodeOID = response;
+              /** Generate document button click execution block */
+              if (this.documentGenerateSelected !== null) {
+                this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);
+                this.AccessLogSaved = true;
+
+                if (this.documentGenerateSelected === 'singleDocument') {
+                  this.generateDocumentsComponent.loadSingleDocument();
+                } else if (this.documentGenerateSelected === 'groupDocument') {
+                  this.generateDocumentsComponent.loadGroupDocument();
+                }
+                this.documentGenerateSelected = null; // reset document generation selection to null
+                return;
+              }
+              /** End */
               // audit logs
               this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);
               this.AccessLogSaved = true;
@@ -1618,5 +1651,9 @@ export class QualityManagementComponent
    */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('QualityManagement_QM');
+  }
+  validateForm(event: string) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
 }

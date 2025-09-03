@@ -10,12 +10,14 @@
         <div class="col-md-12">
           <div class="button-section float-end qm-icon-align ipad-button-section">
             <cm-app-generate-documents
-            [Inquiry]="isInquiryMode"
-            (isFormValid)="saveForm()"
-            [moduleInfo]="moduleInfo"
-            [GenerateDocument]="isInquiryMode"
-          >
-          </cm-app-generate-documents>
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              (formValidationCheck)="onFormValidationCheck()"
+              [formValid]="qualityManagementForm.valid && child?.theForm?.valid"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="isInquiryMode"
+            >
+            </cm-app-generate-documents>
             <sympl-tertiary-button
               *ngIf="hasDeletePermission()"
               icon="si-trash-2"

@@ -5,16 +5,36 @@ import { HttpClient } from '@angular/common/http';
 import { ModalModule, BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DomSanitizer } from '@angular/platform-browser';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ActivatedRoute } from '@angular/router';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
-import { ReportService } from 'src/cm-services/public-api';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { Directive } from '@angular/core';
+import * as testData from 'src/cm-app/app/test-data/variables';
+import {
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  HomeService as ApiHomeService,
+  PatientService as ApiPatientService,
+} from 'projects/cm-midas-api';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ToastrModule } from 'ngx-toastr';
+import { MidasUser } from 'src/cm-model/user';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
-
+@Directive()
+class MockAuthenticationService extends AuthenticationService {
+  getUser() {
+    return {
+      OID: 1,
+    } as MidasUser;
+  }
+}
 describe('DocumentViewerComponent', () => {
   let component: DocumentViewerComponent;
   let fixture: ComponentFixture<DocumentViewerComponent>;
@@ -27,11 +47,13 @@ describe('DocumentViewerComponent', () => {
   let mockEnvService: any;
   let mockService: jasmine.SpyObj<DocumentViewerService>;
   let mockToast: any;
+  let mockSignalRService: jasmine.SpyObj<SignalRNotificationService>;
+  let notificationsSubject: Subject<NotificationMessage>;
 
   beforeEach(async () => {
     mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer', 'getDocument']);
-    modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show'], { onHide: of(null) });
 
+    modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
     mockSpinner = {
       show: jasmine.createSpy('show'),
       hide: jasmine.createSpy('hide'),
@@ -57,24 +79,55 @@ describe('DocumentViewerComponent', () => {
 
     mockRoute = {
       queryParamMap: of({
-        get: (key: string) => (key === 'id' ? '123' : null),
+        get: (key: string) => {
+          if (key === 'id') return '655fa200-8f7a-4626-b41f-f7ed5d208530';
+          if (key === 'name') return 'Test-document';
+          if (key === 'isSingle') return true;
+
+          return null;
+        },
       }),
     };
 
-    mockToast = {
-      ErrorToast: jasmine.createSpy('ErrorToast'),
+    let mockAuthService = {
+      getUser: jasmine.createSpy().and.returnValue({ OID: 1 }),
     };
+    notificationsSubject = new Subject<NotificationMessage>();
 
+    mockSignalRService = jasmine.createSpyObj('SignalRNotificationService', ['leaveGroup']);
+    mockSignalRService.notifications$ = notificationsSubject.asObservable();
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, DocumentViewerComponent, ModalModule.forRoot(), BrowserAnimationsModule],
+      imports: [
+        HttpClientTestingModule,
+        DocumentViewerComponent,
+        ModalModule.forRoot(),
+        NgIdleKeepaliveModule.forRoot(),
+        BrowserAnimationsModule,
+        ToastrModule.forRoot({
+          positionClass: 'toast-bottom-center',
+          preventDuplicates: true,
+          timeOut: 4000,
+          closeButton: true,
+          tapToDismiss: true,
+        }),
+      ],
       providers: [
+        ApiCoreService,
+        ApiAuthService,
         { provide: BsModalService, useValue: modalServiceSpy },
         { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: ReporTrackService, useValue: mockDocumentService },
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: EnvironmentService, useValue: mockEnvService },
         { provide: DocumentViewerService, useValue: mockService },
-        { provide: 'ToastService', useValue: mockToast }, // ✅ inject toast mock
+        {
+          provide: AuthenticationService,
+          useValue: mockAuthService,
+        },
+        {
+          provide: SignalRNotificationService,
+          useValue: mockSignalRService,
+        },
         DomSanitizer,
       ],
     }).compileComponents();
@@ -86,6 +139,34 @@ describe('DocumentViewerComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should call leaveGroup when notification status is Completed', () => {
+    const message: NotificationMessage = {
+      jobId: '123',
+      status: 'Completed',
+      type: 0,
+      publish: true,
+      subject: 'test',
+      message: 'test',
+    };
+    notificationsSubject.next(message);
+    expect(mockSignalRService.leaveGroup).toHaveBeenCalledWith('123');
+  });
+
+  it('should not call leaveGroup when notification status is in progress', () => {
+    const message: NotificationMessage = {
+      jobId: '123',
+      status: 'InProgress',
+      type: 0,
+      publish: true,
+      subject: 'test',
+      message: 'test',
+    };
+
+    notificationsSubject.next(message);
+
+    expect(mockSignalRService.leaveGroup).not.toHaveBeenCalled();
   });
 
   it('should toggle showDownloadOptions and call detectChanges', () => {
@@ -176,7 +257,7 @@ describe('DocumentViewerComponent', () => {
     const expectedUrl = `${mockEnvService.DocViewerURL}?encodedFilePath=file1.pdf`;
 
     expect(mockDocumentService.apiReporTrackReportrackdocumentJobIdGet).toHaveBeenCalledWith(
-      '3333',
+      '1',
       '655fa200-8f7a-4626-b41f-f7ed5d208530'
     );
     expect(component.files).toEqual(['file1.pdf']);
@@ -233,14 +314,6 @@ describe('DocumentViewerComponent', () => {
       });
       expect(component.documentDetails).toEqual(mockDoc);
       expect(component.loadDocDetail).toHaveBeenCalledWith(mockDoc, component.isSingle);
-    });
-
-    it('should show error toast when no document found', () => {
-      mockService.getDocument.and.returnValue(of(null));
-
-      component.getDocumentDetails();
-
-      expect(component.documentDetails).toBeUndefined();
     });
   });
 

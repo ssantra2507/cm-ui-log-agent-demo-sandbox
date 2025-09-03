@@ -26,6 +26,9 @@ import {
   extReporTrackDocument,
 } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
@@ -66,6 +69,7 @@ export class DocumentViewerComponent implements OnInit {
   filePath: string;
   decodedString: string;
   public documentDetails: ReporTrackDocument;
+  jobID: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -78,23 +82,30 @@ export class DocumentViewerComponent implements OnInit {
     private documentViewerService: DocumentViewerService,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
-    protected modalRef: BsModalRef
+    protected modalRef: BsModalRef,
+    private authenticationService: AuthenticationService,
+    private signalRService: SignalRNotificationService
   ) {}
 
   ngOnInit(): void {
+    this.subSink.sink = this.signalRService.notifications$.subscribe((notificationMessage: NotificationMessage) => {
+      if (notificationMessage.status === 'Completed') {
+        this.signalRService.leaveGroup(notificationMessage.jobId);
+      }
+    });
     document.body.classList.add('no-fixed-header-padding');
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    // hardcoded for time being.. will update once integrtae with api changes.
-    //hardcoded userid and jobid as report generation webapis are not availble
-    const jobId = '655fa200-8f7a-4626-b41f-f7ed5d208530';
-    const userId = '3333';
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
       this.documentName = params.get('name');
+      this.jobID = params.get('id');
       this.isSingle = params.get('isSingle');
     });
+
+    const userId = this.authenticationService.getUser().OID;
+
     this.subSink.sink = this.reportService
-      .apiReporTrackReportrackdocumentJobIdGet(userId, jobId)
+      .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
       .subscribe((response) => {
         if (response.length > 0) {
           this.files = response;
