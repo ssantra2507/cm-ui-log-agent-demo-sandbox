@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ModalModule, BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DomSanitizer } from '@angular/platform-browser';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
@@ -24,6 +24,8 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { MidasUser } from 'src/cm-model/user';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
@@ -43,12 +45,13 @@ describe('DocumentViewerComponent', () => {
   let mockRoute: any;
   let mockEnvService: any;
   let mockService: jasmine.SpyObj<DocumentViewerService>;
+  let mockSignalRService: jasmine.SpyObj<SignalRNotificationService>;
+  let notificationsSubject: Subject<NotificationMessage>;
 
   beforeEach(async () => {
     mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer']);
 
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
-
     mockSpinner = {
       show: jasmine.createSpy('show'),
       hide: jasmine.createSpy('hide'),
@@ -85,6 +88,10 @@ describe('DocumentViewerComponent', () => {
     let mockAuthService = {
       getUser: jasmine.createSpy().and.returnValue({ OID: 1 }),
     };
+    notificationsSubject = new Subject<NotificationMessage>();
+
+    mockSignalRService = jasmine.createSpyObj('SignalRNotificationService', ['leaveGroup']);
+    mockSignalRService.notifications$ = notificationsSubject.asObservable();
     await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
@@ -113,6 +120,10 @@ describe('DocumentViewerComponent', () => {
           provide: AuthenticationService,
           useValue: mockAuthService,
         },
+        {
+          provide: SignalRNotificationService,
+          useValue: mockSignalRService,
+        },
         DomSanitizer,
       ],
     }).compileComponents();
@@ -124,6 +135,34 @@ describe('DocumentViewerComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should call leaveGroup when notification status is Completed', () => {
+    const message: NotificationMessage = {
+      jobId: '123',
+      status: 'Completed',
+      type: 0,
+      publish: true,
+      subject: 'test',
+      message: 'test',
+    };
+    notificationsSubject.next(message);
+    expect(mockSignalRService.leaveGroup).toHaveBeenCalledWith('123');
+  });
+
+  it('should not call leaveGroup when notification status is in progress', () => {
+    const message: NotificationMessage = {
+      jobId: '123',
+      status: 'InProgress',
+      type: 0,
+      publish: true,
+      subject: 'test',
+      message: 'test',
+    };
+
+    notificationsSubject.next(message);
+
+    expect(mockSignalRService.leaveGroup).not.toHaveBeenCalled();
   });
 
   it('should toggle showDownloadOptions and call detectChanges', () => {
