@@ -783,15 +783,6 @@ export class QualityManagementComponent
     }
   }
 
-  onFormValidationCheck() {
-    this.rulesService.setValidationDisplayStatus(true);
-    updateFormValidity(this.qualityManagementForm);
-    if (this.child) {
-      updateFormValidity(this.child?.theForm);
-    }
-    this.processInvalidSave();
-  }
-
   /** Direct navigation to Quality Review where no save to Quality Management is needed
    * @param qualityReview contains navigation properties of the review being launched
    */
