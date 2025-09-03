@@ -9,7 +9,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { DocumentService } from 'src/cm-services/core/document.service';
-
+import { CMValidators } from 'src/cm-core/classes/validators';
 describe('DocumentListComponent', () => {
   let component: DocumentListComponent;
   let fixture: ComponentFixture<DocumentListComponent>;
@@ -38,7 +38,8 @@ describe('DocumentListComponent', () => {
         { provide: CoreService, useValue: mockCoreService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: BsModalService, useValue: mockModalService },
-      ],
+        CMValidators,
+      ], 
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
