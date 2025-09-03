@@ -1118,19 +1118,19 @@ export class RulesService {
         break;
       case RuleOperator.HasNoValue:
         if (Array.isArray(value)) {
-          let dictFieldCondition = value?.some((val) =>{
-              if ((typeof val === 'object' && (val?.OID === 0 || val?.OID === '0') ||
-              (val[condition.FieldID] && val[condition.FieldID] !== ''))) {
-                return true;
-              } else {
-                return false;
-              }
+          // true if all values are empty or OID=0
+          let dictFieldCondition = value.every((val) => {
+            if (typeof val === 'object') {
+              return (val?.OID === 0 || val?.OID === '0') && (!val[condition.FieldID] || val[condition.FieldID] === '');
             }
-          );
-          isMet = dictFieldCondition ? true : false;
+            return !val; // for primitives in array
+          });
+          isMet = dictFieldCondition;
         } else {
-          isMet = value ? true : false;
+          // true if falsy scalar
+          isMet = !value;
         }
+        break;
     }
     return isMet;
   }
