@@ -41,6 +41,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { filter, switchMap } from 'rxjs';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -85,8 +86,10 @@ export class DocumentListComponent implements OnInit {
     private modalService: BsModalService,
     protected documentService: DocumentService,
     private router: Router,
-    protected fb: UntypedFormBuilder
-  ) {
+    protected fb: UntypedFormBuilder,
+    private customValidators:  CMValidators
+  )
+  {
     this.tableData = [
       {
         tableHeader: {
@@ -291,7 +294,7 @@ export class DocumentListComponent implements OnInit {
         DocumentName: [item?.Document?.Name || ''],
         SentDate: [formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
         SentBy: [item.SentBy || ''],
-        DocumentComment: [item.Comment || ''],
+        DocumentComment: [item.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
         DocumentOID: [item?.OID || 0],
         Files: filesArray,
         Document: item.Document,
@@ -412,5 +415,26 @@ export class DocumentListComponent implements OnInit {
   isLastRow(index: number): boolean {
     const formArray = this.theForm as unknown as UntypedFormArray;
     return index === formArray.length - 1;
+  }
+
+  validateDocumentComments(): { hasError: boolean; firstErrorIndex: number } {
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    let hasError = false;
+    let firstErrorIndex = -1;
+
+    for (let i = 0; i < formArray.length; i++) {
+      const documentCommentControl = formArray.at(i).get('DocumentComment');
+      if (documentCommentControl) {
+        documentCommentControl.updateValueAndValidity();
+        if (documentCommentControl.invalid) {
+          hasError = true;
+          if (firstErrorIndex === -1) {
+            firstErrorIndex = i;
+          }
+        }
+      }
+    }
+
+    return { hasError, firstErrorIndex };
   }
 }

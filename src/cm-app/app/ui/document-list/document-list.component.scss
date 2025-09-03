@@ -30,6 +30,10 @@
     & + .error-section {
       position: relative;
       bottom: 55px !important;
+
+      &:has(.text-invalid) {
+        bottom: 77px !important;
+      }
     }
   }
   .new-comment {
@@ -102,4 +106,9 @@
   max-height: 250px !important;
   overflow: hidden !important;
   clip-path: inset(0 0 0 0) !important;
+}
+::ng-deep .sidebar-section-visible .error-section .text-invalid {
+    display: block;
+    top: 4px;
+    position: relative;
 }

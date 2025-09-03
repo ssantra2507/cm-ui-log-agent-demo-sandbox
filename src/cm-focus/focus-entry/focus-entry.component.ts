@@ -70,6 +70,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -92,6 +93,7 @@ export class FocusEntryComponent
 {
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   moduleInfo: ModuleInfo;
   documentGenerateSelectied: string = null;
   /*end */
@@ -471,11 +473,15 @@ export class FocusEntryComponent
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || { hasError: false, firstErrorIndex: -1 };
+    const hasDocumentCommentError = documentValidation.hasError;
+
     if ((!this.child.theForm.valid || !userFieldRulesPassed) && !this.child.theForm.disabled) {
       userFieldsValid = false;
     }
 
-    if (this.theForm.valid && userFieldsValid && !this.isLoading) {
+    if (this.theForm.valid && userFieldsValid && !this.isLoading && !hasDocumentCommentError) {
       this.submittedInvalid = false;
 
       // Build the focus event object. theData is now current
@@ -515,9 +521,9 @@ export class FocusEntryComponent
             this.toastService.ErrorToast();
           }
         },
-        () => this.toastService.ErrorToast()
+        (err) => this.handleError(err, 'Unable to save the form')
       );
-    } else {
+    }else {
       // Invalid Form Message
       const invalidFieldCount =
         this.coreService.getInvalidControlNames(this.child.theForm).length +
@@ -530,8 +536,8 @@ export class FocusEntryComponent
         this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
       this.documentGenerateSelectied = null; // reset document generation selection to null
-    }
   }
+}
 
   protected getDataToStore() {
     if (this.child) {
@@ -991,7 +997,7 @@ export class FocusEntryComponent
 
   documentListToast() {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast('No document linked','No document has been added to the document list', 'warning');
     } else {
       this.toggleDocumentSidebar();
     }
