@@ -13,7 +13,10 @@ import {
   PatientService as ApiPatientService,
   RDEService as ApiRDEService,
   HomeService as ApiHomeService,
+  CoreService,
 } from 'projects/cm-midas-api';
+import { of } from 'rxjs';
+import { HttpEvent } from '@angular/common/http';
 
 describe('LayoutComponent', () => {
   let component: LayoutComponent;
@@ -35,7 +38,7 @@ describe('LayoutComponent', () => {
         }),
       ],
       declarations: [LayoutComponent],
-      providers: [ApiCoreService, ApiAuthService, ApiPatientService, ApiRDEService, ApiHomeService],
+      providers: [ApiCoreService, ApiAuthService, ApiPatientService, ApiRDEService, ApiHomeService, CoreService],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
@@ -48,5 +51,15 @@ describe('LayoutComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should call PROTOCOL URL site parameter in ngOnInit to start signalR connection', () => {
+    let url = 'https://d97mdhidbcm08.midasnet.local/MidasWeb/D97MDHIDBCM08.MIDASNET.LOCAL/FDEV/CMAngular';
+    const coreServ = fixture.debugElement.injector.get(CoreService);
+    const getSiteParameterSpy = spyOn(coreServ, 'getSiteParameter').and.returnValue(
+      of(url as unknown as HttpEvent<string>)
+    );
+    component.ngOnInit();
+    expect(getSiteParameterSpy).toHaveBeenCalled();
   });
 });

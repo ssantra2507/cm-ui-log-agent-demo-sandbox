@@ -1,10 +1,12 @@
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { CoreService } from 'projects/cm-midas-api';
 import { Subscription, map } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { AuthenticationService, DictionaryService, PatientService } from 'src/cm-services/public-api';
 
 /** component selector for the layout component */
@@ -51,7 +53,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     private commonProperties: CommonPropertiesService,
     private router: Router,
     private dictService: DictionaryService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    private coreService: CoreService,
+    private signalRService: SignalRNotificationService
   ) {
     super();
   }
@@ -127,6 +131,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         }
       })
     );
+
+    this.subSink.sink = this.coreService.getSiteParameter('PROTOCOL URL').subscribe((value) => {
+      this.signalRService.startConnection(value.replace('CMAngular', 'WebAPI/notification'));
+    });
   }
 
   private updateRouteFlags(): void {

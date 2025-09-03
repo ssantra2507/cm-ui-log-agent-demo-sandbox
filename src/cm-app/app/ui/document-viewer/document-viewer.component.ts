@@ -17,6 +17,8 @@ import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 
 @Component({
@@ -65,10 +67,16 @@ export class DocumentViewerComponent implements OnInit {
     private spinner: NgxSpinnerService,
     private route: ActivatedRoute,
     private documentViewerService: DocumentViewerService,
-    private authenticationService: AuthenticationService
+    private authenticationService: AuthenticationService,
+    private signalRService: SignalRNotificationService
   ) {}
 
   ngOnInit(): void {
+    this.subSink.sink = this.signalRService.notifications$.subscribe((notificationMessage: NotificationMessage) => {
+      if (notificationMessage.status === 'Completed') {
+        this.signalRService.leaveGroup(notificationMessage.jobId);
+      }
+    });
     document.body.classList.add('no-fixed-header-padding');
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
