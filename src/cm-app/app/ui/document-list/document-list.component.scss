@@ -103,3 +103,8 @@
   overflow: hidden !important;
   clip-path: inset(0 0 0 0) !important;
 }
+::ng-deep .sidebar-section-visible .error-section .text-invalid {
+    display: block;
+    top: 4px;
+    position: relative;
+}
