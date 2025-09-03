@@ -527,7 +527,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     return selector;
   }
 
-  onDocument() {
+  onDocument(type: string) {
     this.subSink.sink = this.documentReport
       .getDocument({ Name: this.SelectedRow?.Name, InquiryMode: false })
       .pipe(
@@ -547,14 +547,25 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
           this.jobID = jobID;
           this.signalRNotificationService.joinGroup(jobID);
           this.close();
-          window.open(this.generateRDEURL(), '_blank');
+          this.generateDocument(type);
         }
       });
   }
+  generateDocument(type: string) {
+    this.close();
+    if (type === 'single') {
+      window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
+    } else {
+      this.SelectedRowGroup.expandedData?.Items?.forEach((report) => {
+        console.log(report);
+        window.open(this.generateRDEURL(report.ReportName), '_blank');
+      });
+    }
+  }
 
-  private generateRDEURL(): string {
+  private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}&id=${encodeURIComponent(
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}&id=${encodeURIComponent(
       this.jobID
     )}&isSingle=${encodeURIComponent(this.isSingle)}`;
   }

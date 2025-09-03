@@ -104,7 +104,7 @@ describe('GenerateComponentDictlookupComponent', () => {
     documentViewerService.getDocument.and.returnValue(of(mockReport as unknown as HttpEvent<ReporTrackDocument>));
     reporTrackService.apiReporTrackCompilePost.and.returnValue(of(mockJobId as unknown as HttpEvent<string>));
 
-    component.onDocument();
+    component.onDocument('single');
 
     expect(documentViewerService.getDocument).toHaveBeenCalledWith({ Name: 'TestDoc', InquiryMode: false });
     expect(reporTrackService.apiReporTrackCompilePost).toHaveBeenCalledWith({
@@ -132,7 +132,7 @@ describe('GenerateComponentDictlookupComponent', () => {
   it('should not call compile method if getdocument method returns null', () => {
     documentViewerService.getDocument.and.returnValue(of(null));
 
-    component.onDocument();
+    component.onDocument('single');
 
     expect(reporTrackService.apiReporTrackCompilePost).not.toHaveBeenCalled();
     expect(signalRNotificationService.joinGroup).not.toHaveBeenCalled();
