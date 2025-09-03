@@ -1118,19 +1118,19 @@ export class RulesService {
         break;
       case RuleOperator.HasNoValue:
         if (Array.isArray(value)) {
-          let dictFieldCondition = value?.some((val) =>{
-              if ((typeof val === 'object' && (val?.OID === 0 || val?.OID === '0') ||
-              (val[condition.FieldID] && val[condition.FieldID] !== ''))) {
-                return true;
-              } else {
-                return false;
-              }
+          // true if all values are empty or OID=0
+          let dictFieldCondition = value.every((val) => {
+            if (typeof val === 'object') {
+              return (val?.OID === 0 || val?.OID === '0') && (!val[condition.FieldID] || val[condition.FieldID] === '');
             }
-          );
-          isMet = dictFieldCondition ? true : false;
+            return !val; // for primitives in array
+          });
+          isMet = dictFieldCondition;
         } else {
-          isMet = value ? true : false;
+          // true if falsy scalar
+          isMet = !value;
         }
+        break;
     }
     return isMet;
   }
@@ -1214,16 +1214,25 @@ export class RulesService {
 
     // To address the fields inside a grid and not directly available in this.context.theForm
     else if (condition?.FieldID && !this.context?.theForm?.get(condition.FieldID)) {
-      fieldValue = this.parseFieldValue(this.getGridFieldValue(condition.FieldID, index));
+      const rawValue = this.getGridFieldValue(condition.FieldID, index);
 
-      if (!fieldValue && !this.context.theModel.isVisible.get(condition.FieldID)) {
+      // Keep 0, "", false as valid values — only null/undefined become null
+      if (rawValue !== null && rawValue !== undefined) {
+        fieldValue = this.parseFieldValue(rawValue);
+      } else {
+        fieldValue = null;
+      }
+
+      // Fallback: model visibility
+      if (fieldValue === null && !this.context.theModel.isVisible.get(condition.FieldID)) {
         fieldValue = this.parseFieldValue(this.context.theModel[condition.FieldID]);
       }
-      // Check user fields data directly if form control not available (lazy loading case)
-      if (!fieldValue && this.context.formRawData?.Data) {
-        const userFieldData = this.context.formRawData.Data.find(d => d.FieldID === condition.FieldID);
+
+      // Fallback: raw data (lazy loading case)
+      if (fieldValue === null && this.context.formRawData?.Data) {
+        const userFieldData = this.context.formRawData.Data.find((d) => d.FieldID === condition.FieldID);
         if (userFieldData) {
-          fieldValue = userFieldData.DisplayValue || userFieldData.LogicalValue;
+          fieldValue = userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
         }
       }
     } else if (condition.ApplicationVariableOID) {
@@ -2673,10 +2682,13 @@ export class RulesService {
 
         if (conditionsMet) {
           for (const action of rule.Actions) {
-            action.Value = action.Value !== '' ? action.Value : action?.DictionaryTerm?.Name || action?.CategoricalValues?.[0]?.Display;
+            action.Value =
+              action.Value !== ''
+                ? action.Value
+                : action?.DictionaryTerm?.Name || action?.CategoricalValues?.[0]?.Display;
             if (action.Action === 'SetValue' && action.FieldIDs && action.Value) {
               for (const fieldId of action.FieldIDs) {
-                let fieldData = userFieldsData.Data?.find(d => d.FieldID === fieldId);
+                let fieldData = userFieldsData.Data?.find((d) => d.FieldID === fieldId);
 
                 // Determine correct LogicalValue based on field type
                 let displayValue = action.Value;
@@ -2692,7 +2704,7 @@ export class RulesService {
 
                 // If action has CategoricalValues, use Coded for LogicalValue and Display for DisplayValue
                 if (action.CategoricalValues && action.CategoricalValues.length > 0) {
-                  const categoricalValue = action.CategoricalValues.find(cv => cv.Display === action.Value);
+                  const categoricalValue = action.CategoricalValues.find((cv) => cv.Display === action.Value);
                   if (categoricalValue) {
                     displayValue = categoricalValue.Display || action.Value;
                     logicalValue = String(categoricalValue.Coded || action.Value);
@@ -2710,7 +2722,7 @@ export class RulesService {
                   userFieldsData.Data.push({
                     FieldID: fieldId,
                     DisplayValue: displayValue,
-                    LogicalValue: logicalValue
+                    LogicalValue: logicalValue,
                   });
                 }
               }
@@ -2739,8 +2751,8 @@ export class RulesService {
     return conditionMet;
   }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  hasMandatoryField(fields: any[],extScreenData?:any): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  hasMandatoryField(fields: any[], extScreenData?: any): boolean {
     if (!fields || !Array.isArray(fields)) return false;
 
     return fields.some((field) => {
