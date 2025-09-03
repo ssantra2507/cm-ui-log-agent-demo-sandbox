@@ -72,7 +72,7 @@ export class DocumentViewerComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.signalRService.notifications$.subscribe((notificationMessage: NotificationMessage) => {
+    this.subSink.sink = this.signalRService.notifications$.subscribe((notificationMessage: NotificationMessage) => {
       if (notificationMessage.status === 'Completed') {
         this.signalRService.leaveGroup(notificationMessage.jobId);
       }
