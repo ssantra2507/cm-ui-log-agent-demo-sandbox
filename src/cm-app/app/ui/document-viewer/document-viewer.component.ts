@@ -241,7 +241,7 @@ export class DocumentViewerComponent implements OnInit {
         lookuptitle: 'Single Document List',
         fieldLabelText: 'Document details',
         data: documentDetails,
-        reportType: doctype,
+        reportType: false,
       },
       'dictionary-lookup-modal document-details',
       false
