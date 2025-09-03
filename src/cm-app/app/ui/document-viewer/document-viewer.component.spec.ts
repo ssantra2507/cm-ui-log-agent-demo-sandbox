@@ -313,7 +313,7 @@ describe('DocumentViewerComponent', () => {
         ReportDisplayed: false,
       });
       expect(component.documentDetails).toEqual(mockDoc);
-      expect(component.loadDocDetail).toHaveBeenCalledWith(mockDoc, component.isSingle);
+      expect(component.loadDocDetail).toHaveBeenCalledWith(mockDoc);
     });
   });
 

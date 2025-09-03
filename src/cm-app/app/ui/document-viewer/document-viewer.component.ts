@@ -227,14 +227,14 @@ export class DocumentViewerComponent implements OnInit {
     this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
       if (document) {
         this.documentDetails = document; // Store the document details
-        this.loadDocDetail(this.documentDetails, this.isSingle);
+        this.loadDocDetail(this.documentDetails);
       } else {
         this.toastService.ErrorToast('No details found!');
       }
     });
   }
 
-  public loadDocDetail(documentDetails: extReporTrackDocument, doctype: boolean): void {
+  public loadDocDetail(documentDetails: extReporTrackDocument): void {
     documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
     const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
       {
