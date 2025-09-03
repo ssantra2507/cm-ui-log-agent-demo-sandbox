@@ -6,11 +6,12 @@
 }
 ::ng-deep .sidebar-document-comment {
   height: 25vh;
-  min-height: 180px;
-  max-height: 250px;
   .new-comment {
     width: 100% !important;
   }
+}
+.sidebar-comment-Inquiry {
+  height: 19vh !important;
 }
 ::ng-deep .sidebar-document-comment-popout {
   height: 15vh;
@@ -71,6 +72,9 @@
     height: calc(15vh - 46px) !important;
     min-width: 748px !important;
     min-height: 72px;
+  }
+  .sidebar-comment-Inquiry {
+    height: 9.5vh !important;
   }
 }
 :host ::ng-deep .p-datatable {

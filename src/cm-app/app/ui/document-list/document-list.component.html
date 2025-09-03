@@ -10,7 +10,7 @@
 <ng-template #documentListExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
   <form [formGroup]="grid">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2" [ngClass]="{'last-row-expand': isLastRow(index)}">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2" [ngClass]="{ 'last-row-expand': isLastRow(index) }">
       @if(!popOutStatus) {
       <div class="col-lg-12 col-md-12 col-sm-12 pt-2">
         <div class="d-flex gap-0">
@@ -45,8 +45,10 @@
         @if(popOutStatus) {
         <div class="col-3 pt-2 pl-3">
           <div class="d-flex gap-0">
-            <ng-container [ngTemplateOutlet]="actionButtons"
-            [ngTemplateOutletContext]="{ grid: grid, index: index }"></ng-container>
+            <ng-container
+              [ngTemplateOutlet]="actionButtons"
+              [ngTemplateOutletContext]="{ grid: grid, index: index }"
+            ></ng-container>
           </div>
         </div>
         }
@@ -54,7 +56,11 @@
       <div class="col-lg-12 col-md-12 col-sm-12 pt-3">
         <div
           class="position-relative"
-          [ngClass]="popOutStatus ? 'sidebar-document-comment-popout' : 'sidebar-document-comment'"
+          [ngClass]="{
+            'sidebar-document-comment-popout': popOutStatus,
+            'sidebar-document-comment': !popOutStatus,
+            'sidebar-comment-Inquiry': isInquiryMode
+          }"
         >
           <cm-comment
             #documentComment
@@ -62,6 +68,7 @@
             formControlName="DocumentComment"
             [override]="commentOverride ?? false"
             [id]="'DocumentComment' + index"
+            [viewonly]="isInquiryMode"
             (changed)="checkSpelling()"
           ></cm-comment>
         </div>
@@ -71,7 +78,13 @@
   }
 </ng-template>
 <ng-template let-grid="grid" #actionButtons>
-  <sympl-tertiary-button icon="si-trash-2" text="Delete" (click)="deleteFile(grid)" size="sm"></sympl-tertiary-button>
+  <sympl-tertiary-button
+    icon="si-trash-2"
+    text="Delete"
+    (click)="deleteFile(grid)"
+    size="sm"
+    [disabled]="isInquiryMode"
+  ></sympl-tertiary-button>
   <sympl-tertiary-button
     icon="si-paperclip"
     text="Attachments ({{ CountFiles() }})"
@@ -84,6 +97,7 @@
     icon="si-folder-open"
     text="Open"
     size="sm"
+    [disabled]="isInquiryMode"
     (click)="openPDF(grid)"
     class="mirror-sympl-tools-menu"
   ></sympl-tertiary-button>

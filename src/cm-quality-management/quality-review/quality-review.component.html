@@ -9,7 +9,9 @@
           <div class="button-section float-end px-5 ipad-button-section d-flex">
             <cm-app-generate-documents
               [Inquiry]="isInquiryMode"
-              (isFormValid)="saveForm()"
+              (isFormValid)="validateForm($event)"
+              (formValidationCheck)="onFormValidationCheck()"
+              [formValid]="qualityReviewForm.valid"
               [moduleInfo]="moduleInfo"
               [GenerateDocument]="isInquiryMode"
             >
