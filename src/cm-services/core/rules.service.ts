@@ -1239,8 +1239,24 @@ export class RulesService {
       fieldValue = this.getAppVarData(condition.ApplicationVariableOID);
     }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return fieldValue;
+    return this.GenericValue(fieldValue);
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private GenericValue(value: any): any {
+    if (typeof value === 'string') {
+      switch (value) {
+        case 'F': return 'Female';
+        case 'M': return 'Male';
+        case 'U': return 'Unknown';
+        case 'Female': return 'Female';
+        case 'Male': return 'Male';
+        case 'Unknown': return 'Unknown';
+        default: return value;
+      }
+    }
+    return value;
+  }
+
   private parseFieldValue(rawValue) {
     if (rawValue?.value || typeof rawValue?.value === 'boolean') {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
@@ -1272,7 +1288,7 @@ export class RulesService {
     // Adding this special check to return the AppVar value (even if it is empty string)
     // for Focus Date based Appvars to meet some of the rules conditions (hasAnyvalue)
     if (this.context.formRawData?.DateOfFocusAppVarOID === applicationVariableOID) {
-      return fieldVarData.DisplayValue;
+      return fieldVarData?.DisplayValue;
     }
 
     let formAppVarValue = this.context.formRawData.Data.find(
@@ -1308,7 +1324,8 @@ export class RulesService {
         } else if (value.UserEntered === 'False') {
           return false;
         }
-        return value.UserEntered;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return this.GenericValue(value.UserEntered);
       case 'DictionaryTerm':
         return value.DictionaryTerm.OID;
       case 'FieldID':
