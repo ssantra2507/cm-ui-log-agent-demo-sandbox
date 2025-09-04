@@ -7,6 +7,8 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  effect,
+  EffectRef,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -73,6 +75,8 @@ export class QualityReviewComponent
   documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
 
+  countEffect: EffectRef;
+  functionCodeDocumentList: MidasFunctions;
   /** Used to hide/display the tabset component to reset the tab children */
   public displayTabs = false;
   /** Quality Review Form */
@@ -201,6 +205,12 @@ export class QualityReviewComponent
       toastService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   /** Initialize current instance */
@@ -241,18 +251,24 @@ export class QualityReviewComponent
     if (!this.qrEvent) {
       this.getQMReviewFromDB();
     }
-
+    this.functionCodeDocumentList = this.functionCode;
+    console.log(this.functionCode);
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
     if (this.patientOID !== undefined) {
       this.valueData = {
         ProviderOID: 0,
         OrgOID: 0,
         CommitteeOID: 0,
         PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
+        FunctionCode: this.functionCodeDocumentList,
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-
+      this.countOfList(this.valueData);
       this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
         this.documentLength = res;
       });
@@ -274,6 +290,13 @@ export class QualityReviewComponent
     }
 
     this.setSecureComments();
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+    });
   }
 
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
@@ -316,7 +339,8 @@ export class QualityReviewComponent
               encounterOID: this.encounterOID,
               formOID: null,
               documentLength: this.documentLength,
-              functionCode: this.functionCode,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
           }
@@ -354,6 +378,8 @@ export class QualityReviewComponent
   ngOnDestroy() {
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.subSink.unsubscribe();
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
   }
 
   /** gets all local dictionaries needed for this form. */

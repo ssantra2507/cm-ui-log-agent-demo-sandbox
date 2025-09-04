@@ -6,6 +6,8 @@ import {
   ChangeDetectorRef,
   Component,
   DoCheck,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -83,6 +85,8 @@ export class QualityManagementComponent
   extends ModuleComponent<QMEvent, QMEventStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
+  countEffect: EffectRef;
+  functionCodeDocumentList: MidasFunctions;
   /** Used to hide/display the tabset component to reset the tab children */
   public displayTabs = false;
   /** Quality Management Form */
@@ -254,6 +258,12 @@ export class QualityManagementComponent
     );
 
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   ngAfterViewChecked() {
@@ -312,17 +322,24 @@ export class QualityManagementComponent
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
     });
+    this.functionCodeDocumentList = this.functionCode;
+    console.log(this.functionCode);
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
     if (this.patientOID !== undefined) {
       this.valueData = {
         ProviderOID: 0,
         OrgOID: 0,
         CommitteeOID: 0,
         PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
+        FunctionCode: this.functionCodeDocumentList,
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-
+      this.countOfList(this.valueData);
       this.documentService?.documentCount(this.valueData).subscribe((res) => {
         this.documentLength = res;
       });
@@ -342,6 +359,13 @@ export class QualityManagementComponent
         }
       });
     }
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+    });
   }
 
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
@@ -385,7 +409,8 @@ export class QualityManagementComponent
               encounterOID: this.encounterOID,
               formOID: null,
               documentLength: this.documentLength,
-              functionCode: this.functionCode,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
           }
@@ -431,6 +456,8 @@ export class QualityManagementComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
     super.ngOnDestroy();
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
   }
 
   /** get URL Query and QMNo site parameter values */
