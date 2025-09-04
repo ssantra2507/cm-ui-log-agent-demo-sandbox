@@ -557,7 +557,6 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
       window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
     } else {
       this.SelectedRowGroup.expandedData?.Items?.forEach((report) => {
-        console.log(report);
         window.open(this.generateRDEURL(report.ReportName), '_blank');
       });
     }

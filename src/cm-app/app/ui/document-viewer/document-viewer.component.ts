@@ -48,7 +48,7 @@ export class DocumentViewerComponent implements OnInit {
   selectedOptionKey: number | null = null;
   listRenderKey = 0;
   @Input() isInquiry;
-  isSingle;
+  public isSingle;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
   files: string[];
 
