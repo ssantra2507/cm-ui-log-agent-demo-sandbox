@@ -650,16 +650,6 @@ export class QualityReviewComponent
     }
   }
 
-  onFormValidationCheck() {
-    updateFormValidity(this.qualityReviewForm);
-    if (this.invalidTabAndFields?.clear) {
-      this.invalidTabAndFields.clear();
-    }
-    if (!this.qualityReviewForm.valid || this.isLoading) {
-      this.processInvalidSave(QREventTabs);
-    }
-  }
-
   private finishSave(): void {
     this.coreService.cleanupSecureCommentsFrom(this.qrEvent);
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(

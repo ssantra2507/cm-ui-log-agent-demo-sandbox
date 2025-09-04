@@ -12,8 +12,6 @@
             <cm-app-generate-documents
               [Inquiry]="isInquiryMode"
               (isFormValid)="validateForm($event)"
-              (formValidationCheck)="onFormValidationCheck()"
-              [formValid]="qualityManagementForm.valid && child?.theForm?.valid"
               [moduleInfo]="moduleInfo"
               [GenerateDocument]="isInquiryMode"
             >

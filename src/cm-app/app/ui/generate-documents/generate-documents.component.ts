@@ -43,8 +43,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
 
   @Input() Inquiry: boolean;
   @Input() moduleInfo!: ModuleInfo;
-  @Input() formValid: boolean = false;
-  @Output() formValidationCheck = new EventEmitter<void>();
   @Output() isFormValid = new EventEmitter<string>();
   @Output() modalClick = new EventEmitter<void>();
   public subSink = new SubSink();
@@ -70,10 +68,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   }
 
   loadGroupDocument() {
-    if (!this.formValid) {
-      this.showFieldMandatoryWarning();
-      return;
-    }
     this.subSink.sink = this.documentReport
       .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
       .pipe(
@@ -131,10 +125,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
 
   public loadSingleDocument(): void {
     // TODO: Add form validation here before proceeding
-    if (!this.formValid) {
-      this.showFieldMandatoryWarning();
-      return;
-    }
     this.subSink.sink = this.documentReport
       .reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true })
       .pipe(
@@ -182,10 +172,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
         })
       )
       .subscribe();
-  }
-
-  private showFieldMandatoryWarning() {
-    this.formValidationCheck.emit();
   }
 
   protected addPayerAndContext(pagesize?: number): DictLookupParameters {
