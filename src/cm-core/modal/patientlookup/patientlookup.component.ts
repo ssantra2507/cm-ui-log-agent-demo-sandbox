@@ -1199,6 +1199,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         };
         this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
           this.results = this.cleanPatientResults(results);
+          this.searchStatusMessage = !this.results?.Patients ? 'No results found.': '';
         });
       }
     }
