@@ -252,7 +252,6 @@ export class QualityReviewComponent
       this.getQMReviewFromDB();
     }
     this.functionCodeDocumentList = this.functionCode;
-    console.log(this.functionCode);
     if (this.functionCode.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
         this.functionCode

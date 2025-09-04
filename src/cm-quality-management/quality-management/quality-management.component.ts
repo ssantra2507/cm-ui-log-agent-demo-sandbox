@@ -323,7 +323,6 @@ export class QualityManagementComponent
       }
     });
     this.functionCodeDocumentList = this.functionCode;
-    console.log(this.functionCode);
     if (this.functionCode.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
         this.functionCode
