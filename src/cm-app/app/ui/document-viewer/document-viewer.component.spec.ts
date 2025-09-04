@@ -147,8 +147,9 @@ describe('DocumentViewerComponent', () => {
       status: 'Completed',
       type: 0,
       publish: true,
-      subject: 'test',
       message: 'test',
+      filename: 'test filename',
+      userId: '35'
     };
     notificationsSubject.next(message);
     expect(mockSignalRService.leaveGroup).toHaveBeenCalledWith('123');
@@ -160,8 +161,9 @@ describe('DocumentViewerComponent', () => {
       status: 'InProgress',
       type: 0,
       publish: true,
-      subject: 'test',
       message: 'test',
+      filename: 'test filename',
+      userId: '35'
     };
 
     notificationsSubject.next(message);
