@@ -220,10 +220,10 @@
         <div class="col m-2 me-0">
           @if (isSingle) {
           <sympl-primary-button size="sm" type="button" class="float-end" text="Generate document"
-            [disabled]="!SelectedRow" (click)="onDocument()"></sympl-primary-button>
+            [disabled]="!SelectedRow" (click)="onDocument('single')"></sympl-primary-button>
           }@else{
           <sympl-primary-button size="sm" type="button" class="float-end" text="Generate documents"
-            [disabled]="!SelectedRowGroup" (click)="onDocument()"></sympl-primary-button>
+            [disabled]="!SelectedRowGroup" (click)="onDocument('group')"></sympl-primary-button>
           }
           <sympl-secondary-button size="sm" type="button" class="float-end mr-3" text="Cancel"
             (click)="save()"></sympl-secondary-button>
