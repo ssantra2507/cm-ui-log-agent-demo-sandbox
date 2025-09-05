@@ -451,9 +451,11 @@ export class QualityManagementComponent
     if (this.qrLockSubscription) {
       this.qrLockSubscription.unsubscribe();
     }
+    this.sidebarEnabled = false;
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.lastCommentStatus = false;
     super.ngOnDestroy();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
@@ -1662,6 +1664,9 @@ export class QualityManagementComponent
     } else {
       this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog);
     }
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setCommentSidebarStatus(false);
   }
   /**
    * Loads Help Documentation
