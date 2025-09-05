@@ -165,10 +165,12 @@ export class DocumentListComponent implements OnInit, OnChanges {
     });
   }
   ngOnChanges(): void {
-    this.tableParam = {
-      ...this.tableParam,
-      tableHeight: this.getTableHeight(),
-    };
+    if (this.isTabDevice && this.theForm.valid) {
+      this.tableParam = {
+        ...this.tableParam,
+        tableHeight: this.getTableHeight(),
+      };
+    }
   }
   ngOnInit(): void {
     this.tableParam.documentLength = this.documentLength;
@@ -208,7 +210,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
       this.setCommentsTemplate(this.currentIndex);
     }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper && this.currentIndex >= 0) {
+    if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
       if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
@@ -224,7 +226,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
 
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper) {
+    if (wrapper && this.theForm.valid) {
       if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
