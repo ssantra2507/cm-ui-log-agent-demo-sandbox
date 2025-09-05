@@ -27,11 +27,13 @@
       [model]="menuItemsRight"
       [ngClass]="
         !sidebarCommentOn &&
+        !sidebarDashboardsOn &&
         !this.homeService.sidebarRSSFeedOn &&
         this.homeService.activeIcon === 'Favorites' &&
         this.authenticationService.getSideBarState()
           ? 'side-bar-active-icon-star'
           : !sidebarCommentOn &&
+            !sidebarDashboardsOn &&
             !this.homeService.sidebarRSSFeedOn &&
             this.homeService.activeIcon === 'Notifications' &&
             this.authenticationService.getSideBarState()
