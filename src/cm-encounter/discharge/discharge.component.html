@@ -7,7 +7,8 @@
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section d-flex">
             <cm-app-generate-documents
-              [Inquiry]="true"
+              [Inquiry]="false"
+              (isFormValid)="validateForm($event)"
               (isFormValid)="saveForm()"
               [moduleInfo]="moduleInfo"
               [GenerateDocument]="true"

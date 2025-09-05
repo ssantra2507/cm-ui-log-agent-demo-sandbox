@@ -160,8 +160,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     protected modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
-    protected reporTrackService: ReporTrackService,
-    protected signalRNotificationService: SignalRNotificationService
+    protected reporTrackService: ReporTrackService
   ) {
     super();
   }
@@ -527,53 +526,18 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     return selector;
   }
 
-  onDocument(type: string) {
-    if (type === 'single') {
-      this.getDocument(this.SelectedRow.Name);
-    } else {
-      const Items = this.SelectedRowGroup?.expandedData?.Items;
-      for (const item of Items) {
-        if (item?.ReportName) {
-          this.getDocument(item.ReportName);
-        }
-      }
-    }
-  }
-
-  getDocument(name: string) {
-    this.subSink.sink = this.documentReport
-      .getDocument({ Name: name, InquiryMode: false })
-      .pipe(
-        concatMap((reporTrackDoc) => {
-          if (reporTrackDoc) {
-            return this.reporTrackService.apiReporTrackCompilePost({
-              FileName: name,
-              Report: reporTrackDoc,
-            });
-          } else {
-            return EMPTY;
-          }
-        })
-      )
-      .subscribe((jobID) => {
-        if (jobID) {
-          this.jobID = jobID;
-          this.signalRNotificationService.joinGroup(jobID);
-          this.close();
-          this.generateDocument(name);
-        }
-      });
-  }
-  generateDocument(name: string) {
+  onDocument() {
     this.close();
-    window.open(this.generateRDEURL(name), '_blank');
+    window.open(this.generateRDEURL(), '_blank');
   }
+  // generateDocument(name: string) {
+  //   this.close();
+  //   window.open(this.generateRDEURL(name), '_blank');
+  // }
 
-  private generateRDEURL(name: string): string {
+  private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}&id=${encodeURIComponent(
-      this.jobID
-    )}&isSingle=${encodeURIComponent(this.isSingle)}`;
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}`;
   }
 
   editDictionayEntry() {

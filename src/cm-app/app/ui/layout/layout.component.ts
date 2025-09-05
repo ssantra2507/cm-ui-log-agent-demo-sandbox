@@ -54,8 +54,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     private router: Router,
     private dictService: DictionaryService,
     private sidebarCommentService: SidebarCommentsService,
-    private coreService: CoreService,
-    private signalRService: SignalRNotificationService
+    private coreService: CoreService
   ) {
     super();
   }
@@ -131,10 +130,6 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         }
       })
     );
-
-    this.subSink.sink = this.coreService.getSiteParameter('PROTOCOL URL').subscribe((value) => {
-      this.signalRService.startConnection(value.replace('CMAngular', 'WebAPI/notification'));
-    });
   }
 
   private updateRouteFlags(): void {

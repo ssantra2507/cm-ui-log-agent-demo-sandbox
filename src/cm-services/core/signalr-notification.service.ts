@@ -28,16 +28,23 @@ export class SignalRNotificationService {
     .start()
     .then(() => {
       console.log(`Connection started`);
+      this.listenForNotifications();
     })
     .catch(err => console.log('Error while starting connection: ' + err));
-
-    this.listenForNotifications();
   }
 
   private listenForNotifications(): void {
     this.hubConnection.on('broadcastnotification', (notification: NotificationMessage) => {
+      console.log("broadcastnotification");
       this.notificationSubject.next(notification);
     });
+  }
+  getConnectionState(): signalR.HubConnectionState {
+    return this.hubConnection.state;
+  }
+
+  isConnected(): boolean {
+    return this.hubConnection.state === signalR.HubConnectionState.Connected;
   }
 
 joinGroup(groupName: string): void {

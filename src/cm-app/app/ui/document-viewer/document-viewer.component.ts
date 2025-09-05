@@ -15,7 +15,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute,ParamMap } from '@angular/router';
 import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentRequest';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
@@ -30,13 +30,15 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { of, switchMap } from 'rxjs';
+import { LoaderComponent } from '../spinner/loader.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule],
+  imports: [CommonModule, NgxSpinnerModule,LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentViewerComponent implements OnInit {
@@ -63,13 +65,15 @@ export class DocumentViewerComponent implements OnInit {
     TotalBatches: 35,
   };
   private popupRef: BsModalRef;
-  loading: boolean;
+  loading: boolean = true;
   public subSink = new SubSink();
   numOfDocuments;
   filePath: string;
   decodedString: string;
   public documentDetails: ReporTrackDocument;
   jobID: string;
+  coreService: any;
+  statusMessage: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -84,15 +88,83 @@ export class DocumentViewerComponent implements OnInit {
     protected toastService: ToastNotificationService,
     protected modalRef: BsModalRef,
     private authenticationService: AuthenticationService,
+    protected reporTrackService: ReporTrackService,
     private signalRService: SignalRNotificationService
   ) {}
 
   ngOnInit(): void {
-    this.subSink.sink = this.signalRService.notifications$.subscribe((notificationMessage: NotificationMessage) => {
-      if (notificationMessage.status === 'Completed') {
-        this.signalRService.leaveGroup(notificationMessage.jobId);
-      }
-    });
+    this.loading = true;
+    //this.subSink.sink = this.coreService.getSiteParameter('PROTOCOL URL').subscribe((value) => {
+      this.signalRService.startConnection('https://D97mdhidbcm08.midasnet.local/MidasWeb/D97MDHIDBCM08.MIDASNET.LOCAL/FDEV/WebAPI/notification');
+    //});
+    
+    this.route.queryParamMap
+      .pipe(
+        switchMap((params) => {
+          this.documentName = params.get('name');
+          return this.documentReport.getDocument({
+            Name: this.documentName,
+            InquiryMode: false,
+            IncludeReport: true,
+            ReportDisplayed: true,
+          });
+        }),
+        switchMap((val) => {
+          if (val) {
+            this.statusMessage = 'Report generation started...';
+            return this.reporTrackService.apiReporTrackCompilePost({
+              FileName: this.documentName,
+              Report: val,
+            });
+          }
+          return of(null);
+        })
+      )
+      .subscribe((jobId) => {
+        if (jobId) {
+          this.jobID = jobId;
+          console.log('JobId ->', this.jobID);
+
+          // Join SignalR group for this jobId
+          this.signalRService.joinGroup(this.jobID);
+
+          // Listen for SignalR notifications
+          this.signalRService.notifications$.subscribe((notif) => {
+            if (!notif) return;
+
+            console.log('SignalR notif received:', notif);
+
+            if (notif.jobId === this.jobID) {
+              if (notif.message.includes('compiled successfully')) {
+                this.statusMessage = 'Report generation completed! Loading document...';
+                setTimeout(() => {
+                  this.reportService
+                    .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
+                    .subscribe((response) => {
+                      if (response && response.length > 0) {
+                        this.files = response;
+                        this.numOfDocuments = response?.length;
+
+                        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+                        this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                        this.statusMessage = 'Report loaded successfully ✅';
+                      } else {
+                        this.statusMessage = 'Report not available yet, please try again in a moment.';
+                      }
+                      this.loading = false;
+                    });
+                }, 5000); // wait 1s
+              }
+
+              if (notif.message.includes('generation failed')) {
+                this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.loading = false;
+              }
+            }
+          });
+        }
+      });
+
     document.body.classList.add('no-fixed-header-padding');
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
@@ -103,22 +175,6 @@ export class DocumentViewerComponent implements OnInit {
     });
 
     const userId = this.authenticationService.getUser().OID;
-
-    this.subSink.sink = this.reportService
-      .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
-      .subscribe((response) => {
-        if (response.length > 0) {
-          this.files = response;
-          this.numOfDocuments = response?.length;
-          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-          this.filePath = this.files[0];
-          if (this.iframeUrlDoc !== null || this.iframeUrlDoc !== undefined) {
-            this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-          }
-          this.loading = false;
-          this.spinner.hide();
-        }
-      });
 
     window.addEventListener('blur', () => {
       this.showDownloadOptions = false;
