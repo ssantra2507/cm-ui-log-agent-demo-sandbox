@@ -6,7 +6,7 @@ import {
   OnDestroy,
   OnInit,
   SimpleChanges,
-  ViewChild
+  ViewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -61,9 +61,8 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
-import { EncounterModel } from '../classes/encounter-model';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-
+import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
 @Component({
@@ -332,7 +331,7 @@ export class EncounterComponent
     protected rulesService: RulesService,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -880,7 +879,7 @@ export class EncounterComponent
             this.addInvalidTab('Comments');
           }
           this.processInvalidSave(EncounterTabs);
-           this.documentGenerateSelected = null; // reset document generation selection to null
+          this.documentGenerateSelected = null; // reset document generation selection to null
         }
       });
   }
@@ -922,13 +921,13 @@ export class EncounterComponent
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
-            this.cleanupPage(this.encounter.LockID);
-            this.router.navigate([this.getReturnRoute()]);
+          this.cleanupPage(this.encounter.LockID);
+          this.router.navigate([this.getReturnRoute()]);
         } else {
           this.toastService.ErrorToast();
         }
       },
-      () =>this.toastService.ErrorToast()
+      () => this.toastService.ErrorToast()
     );
     // });
   }
@@ -1649,11 +1648,10 @@ export class EncounterComponent
     }
   }
 
-   validateForm(event: string) {
+  validateForm(event: string) {
     this.documentGenerateSelected = event;
     this.saveForm();
   }
-  
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);

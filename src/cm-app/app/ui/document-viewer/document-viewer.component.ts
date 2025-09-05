@@ -15,7 +15,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
-import { ActivatedRoute,ParamMap } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentRequest';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
@@ -28,9 +28,8 @@ import {
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { NotificationMessage } from 'src/cm-model/notification-message.model';
-import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { of, switchMap } from 'rxjs';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 
 @Component({
@@ -38,7 +37,7 @@ import { LoaderComponent } from '../spinner/loader.component';
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule,LoaderComponent],
+  imports: [CommonModule, NgxSpinnerModule, LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentViewerComponent implements OnInit {
@@ -72,7 +71,6 @@ export class DocumentViewerComponent implements OnInit {
   decodedString: string;
   public documentDetails: ReporTrackDocument;
   jobID: string;
-  coreService: any;
   statusMessage: string;
 
   constructor(
@@ -89,15 +87,21 @@ export class DocumentViewerComponent implements OnInit {
     protected modalRef: BsModalRef,
     private authenticationService: AuthenticationService,
     protected reporTrackService: ReporTrackService,
-    private signalRService: SignalRNotificationService
+    private signalRService: SignalRNotificationService,
+    private envService: EnvironmentService
   ) {}
 
   ngOnInit(): void {
     this.loading = true;
-    //this.subSink.sink = this.coreService.getSiteParameter('PROTOCOL URL').subscribe((value) => {
-      this.signalRService.startConnection('https://D97mdhidbcm08.midasnet.local/MidasWeb/D97MDHIDBCM08.MIDASNET.LOCAL/FDEV/WebAPI/notification');
-    //});
-    
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.loading = true;
+    this.route.queryParamMap.subscribe((params) => {
+      this.isSingle = params.get('isSingle');
+    });
+
+    const userId = this.authenticationService.getUser().OID;
+
+    this.signalRService.startConnection(`${this.envService.HubURL})`);
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
@@ -123,7 +127,6 @@ export class DocumentViewerComponent implements OnInit {
       .subscribe((jobId) => {
         if (jobId) {
           this.jobID = jobId;
-          console.log('JobId ->', this.jobID);
 
           // Join SignalR group for this jobId
           this.signalRService.joinGroup(this.jobID);
@@ -131,8 +134,6 @@ export class DocumentViewerComponent implements OnInit {
           // Listen for SignalR notifications
           this.signalRService.notifications$.subscribe((notif) => {
             if (!notif) return;
-
-            console.log('SignalR notif received:', notif);
 
             if (notif.jobId === this.jobID) {
               if (notif.message.includes('compiled successfully')) {
@@ -144,13 +145,13 @@ export class DocumentViewerComponent implements OnInit {
                       if (response && response.length > 0) {
                         this.files = response;
                         this.numOfDocuments = response?.length;
-
                         this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
                         this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
                         this.statusMessage = 'Report loaded successfully ✅';
                       } else {
                         this.statusMessage = 'Report not available yet, please try again in a moment.';
                       }
+                      this.signalRService.leaveGroup(this.jobID);
                       this.loading = false;
                     });
                 }, 5000); // wait 1s
@@ -166,15 +167,6 @@ export class DocumentViewerComponent implements OnInit {
       });
 
     document.body.classList.add('no-fixed-header-padding');
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.loading = true;
-    this.route.queryParamMap.subscribe((params) => {
-      this.documentName = params.get('name');
-      this.jobID = params.get('id');
-      this.isSingle = params.get('isSingle');
-    });
-
-    const userId = this.authenticationService.getUser().OID;
 
     window.addEventListener('blur', () => {
       this.showDownloadOptions = false;

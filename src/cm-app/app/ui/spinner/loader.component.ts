@@ -9,14 +9,19 @@ import { Component, Input } from '@angular/core';
 export class LoaderComponent {
   /** Show/hide overlay */
   @Input() open;
-  
   /** Progress 0–100 (optional) */
-  private _progress:any = '';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private _progress: any = '';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   @Input() set progress(v: any | null) {
     const n = typeof v === 'number' ? Math.max(0, Math.min(100, Math.round(v))) : '';
-    this._progress = n+'%';
+    this._progress = n + '%';
   }
-  get progress() { return this._progress; }
+  /* eslint-disable @typescript-eslint/no-unsafe-return */
+
+  get progress() {
+    return this._progress;
+  }
 
   /** Title (right side) */
   @Input() title = 'Compiling report';

@@ -6,7 +6,6 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { AuthenticationService, DictionaryService, PatientService } from 'src/cm-services/public-api';
 
 /** component selector for the layout component */

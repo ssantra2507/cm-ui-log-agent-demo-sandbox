@@ -39,8 +39,8 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
-import { EncounterModel } from '../classes/encounter-model';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
@@ -248,7 +248,7 @@ export class DischargeComponent
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
-    protected toastService:ToastNotificationService
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -677,8 +677,8 @@ export class DischargeComponent
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-            this.cleanupPage(this.theData.LockID);
-            this.router.navigate([this.getReturnRoute()]);
+          this.cleanupPage(this.theData.LockID);
+          this.router.navigate([this.getReturnRoute()]);
         } else {
           this.toastService.ErrorToast();
         }
@@ -929,7 +929,6 @@ export class DischargeComponent
   private proceduresDependentGridClicked(twistyIconClicked: boolean): void {
     this.isProcedureDependentGridExpanded = twistyIconClicked;
   }
-  
   validateForm(event: string) {
     this.documentGenerateSelected = event;
     this.saveForm();
