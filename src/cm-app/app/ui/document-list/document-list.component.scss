@@ -234,7 +234,7 @@
   }
 }
 
-@media only screen and (max-device-width: 991px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .sidebar-document-comment {
     height: 23vh !important;
   }
@@ -244,5 +244,26 @@
   }
   .comments textarea {
     max-width: 418px !important;
+  }
+  ::ng-deep .side-bar-popout {
+    .sidebar-document-comment-popout {
+      height: 15vh !important;
+    }
+    .text-wrap-document {
+      width: 465px !important;
+    }
+    .comments-popout textarea {
+      height: calc(15vh - 46px) !important;
+      min-width: 715px !important;
+      min-height: 72px;
+    }
+    .sidebar-document-comment-popout {
+      .anchor + .error-section {
+        min-height: calc(50dvh - 20.5rem) !important;
+      }
+      .new-comment {
+        height: 158px !important;
+      }
+    }
   }
 }

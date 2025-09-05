@@ -94,22 +94,21 @@ describe('DocumentListComponent', () => {
       spyOn(component['renderer'], 'setStyle');
     });
 
-    it('should set overflow-y to auto and max-height to 278px when isPortrait is true and popOutStatus is false', () => {
-      component.isPortrait = true;
-      component.popOutStatus = false;
+    it('should set overflow-y to hidden and max-height to 521px when isTabDevice is false', () => {
+      component.isTabDevice = false;
       
       component.collapseAttempted();
 
       expect(component['renderer'].setStyle).toHaveBeenCalledWith(
         mockWrapper,
         'overflow-y',
-        'auto',
+        'hidden',
         RendererStyleFlags2.Important
       );
       expect(component['renderer'].setStyle).toHaveBeenCalledWith(
         mockWrapper,
         'max-height',
-        '278px',
+        '521px',
         RendererStyleFlags2.Important
       );
     });

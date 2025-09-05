@@ -143,6 +143,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
       tooltipEnable: true,
       expandViewGrid: true,
       documentTotalCount: 0,
+      documentList: true,
       currentPage: this.currentPage,
       headerConfigSort: [
         { field: 'DocumentName', dataType: 'string' },
@@ -211,7 +212,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
       if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
-      } else if (this.isTabDevice && !this.isPortrait) {
+      } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
       } else {
@@ -227,7 +228,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
       if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
-      } else if (this.isTabDevice && !this.isPortrait) {
+      } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '546px', RendererStyleFlags2.Important);
       } else {
@@ -349,7 +350,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
       return '62.4vw'; // For 1920x1080
     } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
       return '278px';
-    } else if (this.isTabDevice && !this.isPortrait) {
+    } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
       return '546px';
     } else {
       return '521px'; // Default for larger screens

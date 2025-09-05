@@ -71,6 +71,7 @@ export interface pTableParameters {
   documentTotalCount?: number;
   currentPage?: number;
   documentLength?: number;
+  documentList?: boolean;
 }
 export interface expandRowDetail {
   ID: number;

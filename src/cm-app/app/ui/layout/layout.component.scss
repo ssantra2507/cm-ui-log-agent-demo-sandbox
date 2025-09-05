@@ -381,3 +381,21 @@ body.no-fixed-header-padding {
     }
   }
 }
+@media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .sidebar-is-open {
+    .side-bar-document {
+      width: 40%;
+    }
+    .left-container-document {
+      width: 60%;
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
+    }
+  }
+}
