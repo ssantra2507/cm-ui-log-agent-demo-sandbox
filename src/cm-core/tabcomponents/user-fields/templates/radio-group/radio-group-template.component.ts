@@ -128,7 +128,7 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
   }
 
   public onChange(): void {
-    if (this.fieldData?.onChange && this.formControl?.value !== this.selectedValue) {
+    if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key);
     }
   }
