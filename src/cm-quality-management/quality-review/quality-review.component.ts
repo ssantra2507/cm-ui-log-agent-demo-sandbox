@@ -155,6 +155,7 @@ export class QualityReviewComponent
    * @param helpService is the instance of Help Service.
    * @param FieldRulesService is the instance of FieldRulesService
    * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
+   * @param cdRef
    */
   constructor(
     private documentService: DocumentService,
@@ -179,6 +180,7 @@ export class QualityReviewComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     protected qrEventService: QMService,
+    private cdRef: ChangeDetectorRef,
     protected riskEventService: RiskEventService,
     protected toastService: ToastNotificationService
   ) {
@@ -284,6 +286,9 @@ export class QualityReviewComponent
               this.documentListForm(this.theDocumentData[i], i)
             );
           }
+          this.documentLength = this.theDocumentData.length;
+          this.cdRef.markForCheck();
+          this.cdRef.detectChanges();
         }
       });
     }
@@ -295,6 +300,8 @@ export class QualityReviewComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 
@@ -310,7 +317,20 @@ export class QualityReviewComponent
     });
   }
 
+  private refreshDocumentCount(): void {
+    const currentDocumentList = this.qualityReviewForm.get('documentList') as UntypedFormArray;
+    if (currentDocumentList) {
+      this.documentLength = currentDocumentList.length;
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    }
+    if (this.valueData) {
+      this.countOfList(this.valueData);
+    }
+  }
+
   documentListToast(): void {
+    this.refreshDocumentCount();
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -342,6 +362,8 @@ export class QualityReviewComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
+          } else {
+            this.refreshDocumentCount();
           }
         })
       )
@@ -379,6 +401,7 @@ export class QualityReviewComponent
     this.subSink.unsubscribe();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    this.cdRef.detach();
   }
 
   /** gets all local dictionaries needed for this form. */

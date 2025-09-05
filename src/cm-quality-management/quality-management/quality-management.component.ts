@@ -355,6 +355,9 @@ export class QualityManagementComponent
               this.documentListForm(this.theDocumentData[i], i)
             );
           }
+          this.documentLength = this.theDocumentData.length;
+          this.cdRef.markForCheck();
+          this.cdRef.detectChanges();
         }
       });
     }
@@ -364,6 +367,8 @@ export class QualityManagementComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 
@@ -380,7 +385,20 @@ export class QualityManagementComponent
     });
   }
 
+  private refreshDocumentCount(): void {
+    const currentDocumentList = this.qualityManagementForm.get('documentList') as UntypedFormArray;
+    if (currentDocumentList) {
+      this.documentLength = currentDocumentList.length;
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    }
+    if (this.valueData) {
+      this.countOfList(this.valueData);
+    }
+  }
+
   documentListToast(): void {
+    this.refreshDocumentCount();
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -412,6 +430,8 @@ export class QualityManagementComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
+          } else {
+            this.refreshDocumentCount();
           }
         })
       )
@@ -457,6 +477,7 @@ export class QualityManagementComponent
     super.ngOnDestroy();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    this.cdRef.detach();
   }
 
   /** get URL Query and QMNo site parameter values */
