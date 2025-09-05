@@ -300,12 +300,6 @@ body.no-fixed-header-padding {
     height: 55.6rem !important;
   }
   .sidebar-is-open {
-    .side-bar-document {
-      width: 35%;
-    }
-    .left-container-document {
-      width: 64%;
-    }
     .sidebar-section-visible {
       .anchor {
         position: static;
@@ -343,10 +337,10 @@ body.no-fixed-header-padding {
   }
   .sidebar-is-open {
     .side-bar-document {
-      width: 40%;
+      width: 36%;
     }
     .left-container-document {
-      width: 60%;
+      width: 64%;
     }
   }
   .side-bar-popout {

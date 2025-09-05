@@ -99,7 +99,7 @@
   }
 }
 ::ng-deep .p-datatable .last-row-expand {
-  max-height: 357px !important;
+  max-height: 423px !important;
   overflow: hidden !important;
   clip-path: inset(0 0 0 0) !important;
 }
@@ -124,14 +124,14 @@
     overflow-x: hidden !important;
     overflow-y: auto !important;
   }
-  ::ng-deep .sidebar-document-comment {
+  :host ::ng-deep .sidebar-document-comment {
     height: 10vh !important;
     .anchor {
       position: static !important;
       height: 20% !important;
       & + .error-section {
         bottom: 55px !important;
-        min-height: calc(50dvh - 28.6rem) !important;
+        min-height: calc(50dvh - 23.6rem) !important;
       }
     }
     .new-comment {
@@ -156,7 +156,7 @@
     .sidebar-document-comment-popout {
       height: 10vh !important;
       .error-section {
-        min-height: calc(50dvh - 37.4rem) !important;
+        min-height: calc(50dvh - 34.4rem) !important;
       }
     }
   }
@@ -175,19 +175,25 @@
     .text-wrap-document {
       width: 465px !important;
     }
-    ::ng-deep .sidebar-document-comment .anchor {
-      position: static;
-      height: 50% !important;
-    }
+
     .sidebar-document-comment-popout {
-      height: 12vh;
+      height: 13vh !important;
     }
-    .sidebar-document-comment-popout .anchor + .error-section {
-      min-height: calc(50dvh - 27rem);
+    ::ng-deep .sidebar-document-comment-popout .anchor + .error-section {
+      min-height: calc(50dvh - 25rem);
     }
   }
   ::ng-deep .comments textarea {
     max-width: 418px !important;
+  }
+  .sidebar-document-comment {
+    height: 23vh !important;
+  }
+  ::ng-deep .sidebar-document-comment .anchor + .error-section {
+    min-height: calc(50dvh - 22.5rem) !important;
+  }
+  ::ng-deep.sidebar-document-comment .new-comment {
+    min-height: calc(50dvh - 22.5rem) !important;
   }
 }
 
