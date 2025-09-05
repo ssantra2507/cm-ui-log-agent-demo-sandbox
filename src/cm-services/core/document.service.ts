@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { ChangeDetectorRef, Injectable } from '@angular/core';
+import { UntypedFormArray } from '@angular/forms';
 import {
   CoreService as ApiCoreService,
   ReporTrackDocumentListQuery,
@@ -35,5 +36,23 @@ export class DocumentService {
         return response;
       })
     );
+  }
+
+  public refreshDocumentCount(
+    formArray: UntypedFormArray,
+    cdRef: ChangeDetectorRef,
+    valueData?: ReporTrackDocumentListQuery,
+    countOfList?: (value: ReporTrackDocumentListQuery) => void
+  ): number {
+    let documentLength = 0;
+    if (formArray) {
+      documentLength = formArray.length;
+      cdRef.markForCheck();
+      cdRef.detectChanges();
+    }
+    if (valueData && countOfList) {
+      countOfList(valueData);
+    }
+    return documentLength;
   }
 }
