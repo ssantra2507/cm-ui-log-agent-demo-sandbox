@@ -528,8 +528,18 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   }
 
   onDocument(type: string) {
+    if (type === 'single') {
+      this.getDocument(this.SelectedRow.Name, type);
+    } else {
+      this.SelectedRowGroup.expandedData?.Items?.forEach((report) => {
+        this.getDocument(report.ReportName, type);
+      });
+    }
+  }
+
+  getDocument(name: string, type: string) {
     this.subSink.sink = this.documentReport
-      .getDocument({ Name: this.SelectedRow?.Name, InquiryMode: false })
+      .getDocument({ Name: name, InquiryMode: false })
       .pipe(
         concatMap((reporTrackDoc) => {
           if (reporTrackDoc) {
