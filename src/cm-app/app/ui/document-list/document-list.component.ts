@@ -208,10 +208,10 @@ export class DocumentListComponent implements OnInit, OnChanges {
     }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0) {
-      if (this.isPortrait && !this.popOutStatus) {
+      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
-      } else if (!this.isPortrait) {
+      } else if (this.isTabDevice && !this.isPortrait) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
       } else {
@@ -224,10 +224,10 @@ export class DocumentListComponent implements OnInit, OnChanges {
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper) {
-      if (this.isPortrait && !this.popOutStatus) {
+      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
-      } else if (!this.isPortrait) {
+      } else if (this.isTabDevice && !this.isPortrait) {
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '546px', RendererStyleFlags2.Important);
       } else {
@@ -347,9 +347,9 @@ export class DocumentListComponent implements OnInit, OnChanges {
 
     if (height === 1080) {
       return '62.4vw'; // For 1920x1080
-    } else if (this.isPortrait && !this.popOutStatus) {
+    } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
       return '278px';
-    } else if (!this.isPortrait) {
+    } else if (this.isTabDevice && !this.isPortrait) {
       return '546px';
     } else {
       return '521px'; // Default for larger screens

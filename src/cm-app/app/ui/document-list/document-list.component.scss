@@ -27,7 +27,7 @@
 :host ::ng-deep .sidebar-document-comment {
   .anchor {
     position: static;
-    height: 60% !important;
+    height: 58% !important;
     & + .error-section {
       bottom: 55px;
       min-height: calc(50dvh - 21rem);
@@ -35,7 +35,7 @@
   }
   .new-comment {
     bottom: 12rem;
-    min-height: calc(50dvh - 23.6rem);
+    min-height: calc(50dvh - 16.6rem);
     iframe {
       height: 100% !important;
       width: 100% !important;
@@ -98,6 +98,11 @@
     width: clamp(120px, 15vw, 180px);
   }
 }
+::ng-deep .p-datatable .last-row-expand {
+  max-height: 357px !important;
+  overflow: hidden !important;
+  clip-path: inset(0 0 0 0) !important;
+}
 ::ng-deep .side-bar-popout .p-datatable .last-row-expand {
   max-height: 250px !important;
   overflow: hidden !important;
@@ -108,7 +113,7 @@
   top: 4px;
   position: relative;
 }
-
+//Ipad pro
 @media screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
   ::ng-deep .comments textarea {
     height: calc(25vh - 278px) !important;
@@ -123,7 +128,7 @@
     height: 10vh !important;
     .anchor {
       position: static !important;
-      height: 40% !important;
+      height: 20% !important;
       & + .error-section {
         bottom: 55px !important;
         min-height: calc(50dvh - 28.6rem) !important;
@@ -170,8 +175,22 @@
     .text-wrap-document {
       width: 465px !important;
     }
+    ::ng-deep .sidebar-document-comment .anchor {
+      position: static;
+      height: 50% !important;
+    }
+    .sidebar-document-comment-popout {
+      height: 12vh;
+    }
+    .sidebar-document-comment-popout .anchor + .error-section {
+      min-height: calc(50dvh - 27rem);
+    }
+  }
+  ::ng-deep .comments textarea {
+    max-width: 418px !important;
   }
 }
+
 //iPad Air
 @media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
   ::ng-deep .side-bar-popout {
@@ -210,4 +229,14 @@
 }
 
 @media only screen and (max-device-width: 991px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .sidebar-document-comment {
+    height: 23vh !important;
+  }
+  .sidebar-document-comment .anchor {
+    position: static;
+    height: 55% !important;
+  }
+  .comments textarea {
+    max-width: 418px !important;
+  }
 }
