@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
@@ -8,6 +8,9 @@ import { MidasUser } from 'src/cm-model/user';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { SymplBindingModule } from '@symplr-ux/alloy-ng';
 import { DxDashboardControlModule } from 'devexpress-dashboard-angular';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { map, Subscription } from 'rxjs';
+import { HeaderComponent } from '../header/header.component';
 
 export interface DashboardStorageEntity extends PillEntity {
   Title: string;
@@ -20,21 +23,30 @@ export interface DashboardStorageEntity extends PillEntity {
   styleUrls: ['./dashboard.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [SymplBindingModule, DxDashboardControlModule],
+  imports: [SymplBindingModule, DxDashboardControlModule, HeaderComponent],
 })
-export class DashboardComponent extends OpenComponent<DashboardStorageEntity> implements OnInit, OnDestroy {
+export class DashboardComponent
+  extends OpenComponent<DashboardStorageEntity>
+  implements OnInit, OnDestroy, AfterViewInit
+{
   /** object containing user information and preferences */
   midasUser: MidasUser;
   // Dashboard Title
   title: string = 'Dashboard Management';
-  /** Dashboard List */
-  dashboardList: ISymplDropdownOption[] = this.getDashboardList();
+  /** Dashboard User List */
+  listUserDashboards: ISymplDropdownOption[] = this.dashboardService.getDashboardListUser();
   /** Selected Dashboard */
   selectedDashboardOID: number = 0;
+  /** Dashboard check */
+  hasDashboards: boolean = false;
 
   /** Properties for DevExpress components */
   dashboardEndpoint: string = 'https://localhost:7283/api/dashboard';
   workingMode: string = this.route.snapshot.paramMap.get('FunctionCode') === null ? 'Viewer' : '';
+
+  public sidebarEnabled: boolean = false;
+
+  private subscription: Subscription;
 
   /**
    * Creates an instance of TokenAuthenticationComponent.
@@ -44,6 +56,7 @@ export class DashboardComponent extends OpenComponent<DashboardStorageEntity> im
    * @param authenticationService service to control the business logic for the token validation.
    * @param patientService is the patient service
    * @param openItemsService is the Open Items service
+   * @param dasboardService is the Dashboard service
    */
   constructor(
     protected modalService: BsModalService,
@@ -51,7 +64,8 @@ export class DashboardComponent extends OpenComponent<DashboardStorageEntity> im
     private route: ActivatedRoute,
     private authenticationService: AuthenticationService,
     protected patientService: PatientService,
-    protected openItemsService: OpenitemsService
+    protected openItemsService: OpenitemsService,
+    public dashboardService: DashboardService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -67,8 +81,20 @@ export class DashboardComponent extends OpenComponent<DashboardStorageEntity> im
     }
   }
 
+  ngAfterViewInit() {
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.dashboardService.setDashboardSidebarStatus(true);
+      }
+      this.registerForSidebarDashboard();
+    }, 0);
+  }
+
   /** ngOnDestroy - Destroy current instance */
-  ngOnDestroy() {
+  ngOnDestroy(): void {
+    this.subscription?.unsubscribe();
+    this.dashboardService.setDashboardSidebarStatus(false);
+
     // Store data in session to restore when coming back to this page, unless logging out.
     if (this.workingMode !== 'Viewer' && this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
@@ -81,6 +107,17 @@ export class DashboardComponent extends OpenComponent<DashboardStorageEntity> im
     this.closeAllModals();
 
     super.ngOnDestroy();
+  }
+
+  public registerForSidebarDashboard() {
+    this.subSink.sink = this.dashboardService
+      .getDashboardSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+        })
+      )
+      .subscribe();
   }
 
   protected getDataToStore(): string | DashboardStorageEntity {
@@ -123,26 +160,13 @@ export class DashboardComponent extends OpenComponent<DashboardStorageEntity> im
     this.router.navigate([this.getReturnRoute()]);
   }
 
-  /** getDashboardList returns the list of dashboards the user has assigned
-   * @returns dashboardList
-   */
-  getDashboardList(): ISymplDropdownOption[] {
-    const list = [
-      {
-        key: '1',
-        text: 'Dashboard 1',
-      },
-      {
-        key: '2',
-        text: 'Dashboard 2',
-      },
-    ];
-    return list;
-  }
-
   /**Load selected dashboard */
   protected loadDashboard(event) {
-    const id = event.detail;
-    this.selectedDashboardOID = id - 1;
+    this.selectedDashboardOID = event.detail;
+  }
+
+  toggleDashboardSidebar() {
+    this.dashboardService.setDashboardSidebarStatus(!this.sidebarEnabled);
+    this.authenticationService.setSideBarState(this.sidebarEnabled, true);
   }
 }

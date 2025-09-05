@@ -36,6 +36,7 @@ import {
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
@@ -83,6 +84,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public homePageMaintenanceAccess: boolean = false;
 
   public sidebarCommentOn: boolean = false;
+
+  public sidebarDashboardsOn: boolean = false;
+
   /** constructor for the header component
    */
   constructor(
@@ -103,7 +107,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private indexDbService: IndexDbService,
     public reminderService: RemindernoteService,
     private toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    public dashboardService: DashboardService
   ) {}
 
   /** initialization routine for the header
@@ -124,6 +129,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarCommentOn = state;
+      this.changeDetector.detectChanges();
+    });
+
+    this.subSink.sink = this.dashboardService.getDashboardSidebarStatus().subscribe((state: boolean) => {
+      this.sidebarDashboardsOn = state;
       this.changeDetector.detectChanges();
     });
 
@@ -185,8 +195,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    * @param clickedIcon is the name of the icon clicked in header
    */
   public sidebarTogglerChange(clickedIcon: string): void {
-    // Set Comment Sidebar Status to false
+    // Set Other Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.dashboardService.setDashboardSidebarStatus(false);
     this.homeService.sidebarRSSFeedOn = false;
     // Do not toggle sidebar if user clicks between Favorites and Notifications display
     if (this.homeService.activeIcon === '' || this.homeService.activeIcon === clickedIcon) {

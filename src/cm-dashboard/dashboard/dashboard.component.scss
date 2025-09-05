@@ -8,4 +8,16 @@
 
 .dashboard-description {
   @include typography-content('bodylg', --alloy-alias-color-text-default);
+  height: 52px !important;
+  overflow: auto;
+}
+
+.no-dashboard-container {
+  background-color: var(--alloy-alias-color-background-light);
+  height: 88%;
+  border-radius: 0.125rem !important;
+}
+
+.unhappy-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-midtone);
 }

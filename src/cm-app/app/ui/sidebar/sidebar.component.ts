@@ -41,6 +41,7 @@ import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -86,6 +87,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /** Variable to toggle between favorites or comments */
   public showComments: boolean = true;
+  public showDashboards: boolean = true;
 
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
@@ -111,6 +113,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * @param menuService the menu serivce
    * @param commonProperties is the instance of CommonPropertiesService
    * @param homeService is the Home Page service
+   * @param dashboardService is the Dashboard service
    */
   constructor(
     public authenticationService: AuthenticationService,
@@ -129,6 +132,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private uiControlService: UIControlComponentService,
     private dictionaryService: DictionaryService,
     public homeService: HomeService,
+    public dashboardService: DashboardService,
     @Inject(DOCUMENT) private document: Document
   ) {}
 
@@ -142,6 +146,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
     this.registerSidebarComments();
+    this.registerSidebarDashboards();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -610,6 +615,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
     }, 100);
+  }
+
+  public registerSidebarDashboards() {
+    this.subSink.sink = this.dashboardService
+      .getDashboardSidebarStatus()
+      .pipe(
+        switchMap((status: boolean) => {
+          this.showDashboards = status;
+          return EMPTY;
+        })
+      )
+      .subscribe();
+  }
+
+  closeDashboards() {
+    this.dashboardService?.setDashboardSidebarStatus(false);
   }
 
   setHomePageUpdate(homePage: HomePageUpdate) {

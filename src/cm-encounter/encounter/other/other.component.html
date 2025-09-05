@@ -33,6 +33,7 @@
               [disabled]="!hasValue(theForm.get('PrincipalPayer'))"
               tooltip="Principal Payer Information"
               container="body"
+              aria-label="Payer Info"
               [adaptivePosition]="false"
               (click)="
                 ShowPayerInfo(
@@ -82,6 +83,7 @@
               [disabled]="!hasValue(theForm.get('SecondaryPayer'))"
               tooltip="Secondary Payer Information"
               container="body"
+              aria-label="Payer Info"
               [adaptivePosition]="false"
               (click)="
                 ShowPayerInfo(
