@@ -101,7 +101,8 @@ export class DocumentViewerComponent implements OnInit {
 
     const userId = this.authenticationService.getUser().OID;
 
-    this.signalRService.startConnection(`${this.envService.HubURL})`);
+    this.signalRService.startConnection(`${this.envService.HubURL}`);
+    console.log(this.envService.HubURL);
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
@@ -151,7 +152,6 @@ export class DocumentViewerComponent implements OnInit {
                       } else {
                         this.statusMessage = 'Report not available yet, please try again in a moment.';
                       }
-                      this.signalRService.leaveGroup(this.jobID);
                       this.loading = false;
                     });
                 }, 5000); // wait 1s
