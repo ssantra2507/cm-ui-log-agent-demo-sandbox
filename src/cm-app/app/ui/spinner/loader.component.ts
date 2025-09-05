@@ -1,5 +1,4 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
-import { SymplSpinner } from '@symplr-ux/alloy-ng';
 @Component({
   selector: 'app-loader',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
