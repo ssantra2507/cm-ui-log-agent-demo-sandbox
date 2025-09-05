@@ -76,6 +76,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
   @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
+  @Output() sortChange = new EventEmitter<SortEvent>();
 
   public isQualityManagementRoute: boolean = false;
   public isQualityReviewRoute: boolean = false;
@@ -97,6 +98,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   // Custom sorting icon variables
   sortField: string = '';
   sortOrder: number = 1;
+  PaginateFieldSort: string;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -350,12 +352,31 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
       });
   }
 
-  customSort(event: SortEvent) {
-    this.sortField = event.field;
-    this.sortOrder = event.order;
+  customSort(event?: SortEvent) {
+    if (event) {
+      this.sortField = event.field;
+      this.sortOrder = event.order;
+    }
+
+    // For paginated grids, emit sort event to parent component
+    if (this.pTableParam?.pagination) {
+      const sortEvents : SortEvent = {
+        field: this.sortField,
+        order: this.sortOrder
+      };
+      this.sortChange.emit(sortEvents);
+      return;
+    }
+
+    // For non-paginated grids, handle sorting locally
     let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
+    const sortEvent: SortEvent = event || {
+      field: this.PaginateFieldSort,
+      order: this.sortOrder
+    } as SortEvent;
+
     const sortedObject = Utilities.customSort(
-      event,
+      sortEvent,
       this.theForm?.controls,
       this.pTableParam?.headerConfigSort
     ) as unknown;

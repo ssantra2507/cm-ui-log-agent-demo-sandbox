@@ -5,6 +5,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnDestroy,
   OnInit,
   Output,
   Renderer2,
@@ -51,7 +52,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent implements OnInit {
+export class DocumentListComponent implements OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() popOutStatus: boolean;
   @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
@@ -77,6 +78,9 @@ export class DocumentListComponent implements OnInit {
   attachModalRef: BsModalRef;
   public messageRef: BsModalRef<MessageComponent>;
   public Closed: boolean;
+  private storageKey: string;
+  public sortField: string = '';
+  public sortOrder: number = 1;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -147,6 +151,7 @@ export class DocumentListComponent implements OnInit {
     };
   }
   ngOnInit(): void {
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.valueData = {
       ProviderOID: 0,
@@ -165,6 +170,7 @@ export class DocumentListComponent implements OnInit {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.createFormArrayFromItems(response.Items);
+        this.restorePageData();
       }
     });
   }
@@ -266,16 +272,39 @@ export class DocumentListComponent implements OnInit {
 
   /** Handle page change event */
   public onPageChange(event?): void {
+    this.saveCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
     this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 10;
+    this.loadPageData();
+  }
+
+  /** Handle sort change event */
+  public onSortChange(event): void {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
+    this.applySorting();
+    this.restorePageData();
+  }
+
+  private loadPageData(): void {
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response?.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
+        this.applySorting();
+        this.restorePageData();
       }
     });
+  }
+
+  private applySorting(): void {
+    if (this.sortField && this.sortOrder) {
+      const formArray = this.theForm as unknown as UntypedFormArray;
+      const sortEvent = { field: this.sortField, order: this.sortOrder };
+      Utilities.customSort(sortEvent, formArray.controls, this.tableParam.headerConfigSort);
+    }
   }
 
   private createFormArrayFromItems(items): void {
@@ -436,5 +465,58 @@ export class DocumentListComponent implements OnInit {
     }
 
     return { hasError, firstErrorIndex };
+  }
+
+  private saveCurrentPageData(): void {
+    if (!this.storageKey) return;
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    const pageData = {};
+    formArray.controls.forEach(control => {
+      const docOID = control.get('DocumentOID')?.value;
+      if (docOID) {
+        pageData[docOID] = {
+          DocumentComment: control.get('DocumentComment')?.value,
+          Files: control.get('Files')?.value
+        };
+      }
+    });
+    if(this.currentPage === undefined){
+      this.currentPage = 1;
+    }
+    sessionStorage.setItem(`${this.storageKey}_page_${this.currentPage}`, JSON.stringify(pageData));
+  }
+
+  private restorePageData(): void {
+    if (!this.storageKey) return;
+    const savedData = sessionStorage.getItem(`${this.storageKey}_page_${this.currentPage}`);
+    if (savedData) {
+      const pageData = JSON.parse(savedData);
+      const formArray = this.theForm as unknown as UntypedFormArray;
+      formArray.controls.forEach(control => {
+        const docOID = control.get('DocumentOID')?.value;
+        const data = pageData[docOID];
+        if (data) {
+          if (data.DocumentComment) control.get('DocumentComment')?.setValue(data.DocumentComment);
+          if (data.Files) {
+            const filesArray = control.get('Files') as UntypedFormArray;
+            filesArray.clear();
+            data.Files.forEach(file => {
+              filesArray.push(this.fb.group({ File: file.File || file }));
+            });
+          }
+        }
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+    if (this.storageKey) {
+      Object.keys(sessionStorage).forEach(key => {
+        if (key.startsWith(this.storageKey)) {
+          sessionStorage.removeItem(key);
+        }
+      });
+    }
   }
 }

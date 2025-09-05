@@ -997,7 +997,7 @@ export class FocusEntryComponent
 
   documentListToast() {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document linked','No document has been added to the document list', 'warning');
+      this.toastService.genericToast('No document to display','No documents have been added to the document list', 'warning');
     } else {
       this.toggleDocumentSidebar();
     }
