@@ -17,7 +17,7 @@
   padding: 8px 8px 8px 0;
   width: 100%;
   height: calc(100% - 3px);
-  overflow-y: auto;
+  overflow-y: hidden;
 }
 
 .tri-state-checkboxRemainder {
@@ -253,11 +253,34 @@
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
 }
 .popoutWidth {
-  width: 57vw !important;
+  width: 57vw;
 }
 .popup-side-right {
   padding-right: 11px;
 }
 .cursorStyle {
   cursor: pointer;
+}
+@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .popoutWidth {
+    width: 64vw !important;
+  }
+}
+@media screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+  .popoutWidth {
+    width: 80vw !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+  .popoutWidth {
+    width: 92vw !important;
+  }
+  .side-bar-wrapper {
+    max-width: 760px !important;
+  }
+}
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .popoutWidth {
+    width: 71vw !important;
+  }
 }

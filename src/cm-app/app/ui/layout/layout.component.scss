@@ -208,7 +208,7 @@ body.no-fixed-header-padding {
     width: 0;
   }
   .text-wrap-document {
-    width: 488px !important;
+    width: 488px;
   }
 }
 
@@ -225,6 +225,14 @@ body.no-fixed-header-padding {
         width: 100%;
         height: calc(50% - 3.59rem) !important;
         overflow: auto;
+      }
+      .left-container-document,
+      .side-bar-document {
+        position: static;
+        width: 100%;
+        height: calc(56% - 1.59rem) !important;
+        overflow-y: auto;
+        overflow-x: hidden;
       }
       .patientdetails-collapsed,
       .patientdetails-expanded {
@@ -292,6 +300,12 @@ body.no-fixed-header-padding {
     height: 55.6rem !important;
   }
   .sidebar-is-open {
+    .side-bar-document {
+      width: 35%;
+    }
+    .left-container-document {
+      width: 64%;
+    }
     .sidebar-section-visible {
       .anchor {
         position: static;
@@ -302,6 +316,14 @@ body.no-fixed-header-padding {
       div.new-comment {
         bottom: 12rem;
       }
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
     }
   }
 }
@@ -317,6 +339,22 @@ body.no-fixed-header-padding {
   .content-wrapper-sidebar-closed {
     .global-actions.position-absolute.risk-page {
       bottom: -42px;
+    }
+  }
+  .sidebar-is-open {
+    .side-bar-document {
+      width: 40%;
+    }
+    .left-container-document {
+      width: 60%;
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
     }
   }
 }

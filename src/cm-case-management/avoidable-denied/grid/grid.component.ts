@@ -147,6 +147,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   }
 
   ngOnChanges() {
+    this.tableHeight = this.pTableParam.tableHeight;
     of({})
       .pipe(delay(100))
       .subscribe(() => {
