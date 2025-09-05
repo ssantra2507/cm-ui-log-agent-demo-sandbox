@@ -528,13 +528,26 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   }
 
   onDocument(type: string) {
+    if (type === 'single') {
+      this.getDocument(this.SelectedRow.Name);
+    } else {
+      const Items = this.SelectedRowGroup?.expandedData?.Items;
+      for (const item of Items) {
+        if (item?.ReportName) {
+          this.getDocument(item.ReportName);
+        }
+      }
+    }
+  }
+
+  getDocument(name: string) {
     this.subSink.sink = this.documentReport
-      .getDocument({ Name: this.SelectedRow?.Name, InquiryMode: false })
+      .getDocument({ Name: name, InquiryMode: false })
       .pipe(
         concatMap((reporTrackDoc) => {
           if (reporTrackDoc) {
             return this.reporTrackService.apiReporTrackCompilePost({
-              FileName: this.SelectedRow?.Name,
+              FileName: name,
               Report: reporTrackDoc,
             });
           } else {
@@ -547,19 +560,13 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
           this.jobID = jobID;
           this.signalRNotificationService.joinGroup(jobID);
           this.close();
-          this.generateDocument(type);
+          this.generateDocument(name);
         }
       });
   }
-  generateDocument(type: string) {
+  generateDocument(name: string) {
     this.close();
-    if (type === 'single') {
-      window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
-    } else {
-      this.SelectedRowGroup.expandedData?.Items?.forEach((report) => {
-        window.open(this.generateRDEURL(report.ReportName), '_blank');
-      });
-    }
+    window.open(this.generateRDEURL(name), '_blank');
   }
 
   private generateRDEURL(name: string): string {
