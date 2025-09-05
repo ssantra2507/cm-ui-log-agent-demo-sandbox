@@ -19,7 +19,6 @@ import {
   ReporTrackService,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
-import { EMPTY } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SortEvent } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
@@ -32,8 +31,6 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { concatMap } from 'rxjs/internal/operators/concatMap';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
@@ -160,8 +157,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     protected modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
-    protected reporTrackService: ReporTrackService,
-    protected signalRNotificationService: SignalRNotificationService
+    protected reporTrackService: ReporTrackService
   ) {
     super();
   }
@@ -528,52 +524,22 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   }
 
   onDocument(type: string) {
+    this.close();
     if (type === 'single') {
-      this.getDocument(this.SelectedRow.Name);
+      window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
     } else {
       const Items = this.SelectedRowGroup?.expandedData?.Items;
       for (const item of Items) {
         if (item?.ReportName) {
-          this.getDocument(item.ReportName);
+          window.open(this.generateRDEURL(item.ReportName), '_blank');
         }
       }
     }
   }
 
-  getDocument(name: string) {
-    this.subSink.sink = this.documentReport
-      .getDocument({ Name: name, InquiryMode: false })
-      .pipe(
-        concatMap((reporTrackDoc) => {
-          if (reporTrackDoc) {
-            return this.reporTrackService.apiReporTrackCompilePost({
-              FileName: name,
-              Report: reporTrackDoc,
-            });
-          } else {
-            return EMPTY;
-          }
-        })
-      )
-      .subscribe((jobID) => {
-        if (jobID) {
-          this.jobID = jobID;
-          this.signalRNotificationService.joinGroup(jobID);
-          this.close();
-          this.generateDocument(name);
-        }
-      });
-  }
-  generateDocument(name: string) {
-    this.close();
-    window.open(this.generateRDEURL(name), '_blank');
-  }
-
   private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}&id=${encodeURIComponent(
-      this.jobID
-    )}&isSingle=${encodeURIComponent(this.isSingle)}`;
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}`;
   }
 
   editDictionayEntry() {

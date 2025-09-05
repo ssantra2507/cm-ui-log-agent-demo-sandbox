@@ -5,7 +5,8 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
-  SimpleChanges
+  SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -60,8 +61,8 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { EncounterModel } from '../classes/encounter-model';
-
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
 @Component({
@@ -75,6 +76,7 @@ export class EncounterComponent
   extends ModuleComponent<Encounter, EncounterStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   /** Encounter Model */
   theModel: EncounterModel;
   /** Risk Event */
@@ -279,6 +281,7 @@ export class EncounterComponent
   encounterIdValidation: PatientPatientIDNumbers[] = [];
 
   idNoCheckDuplicate: IDNoCheckDuplicateEncounter = {};
+  documentGenerateSelected: string = null;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -328,7 +331,7 @@ export class EncounterComponent
     protected rulesService: RulesService,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -876,6 +879,7 @@ export class EncounterComponent
             this.addInvalidTab('Comments');
           }
           this.processInvalidSave(EncounterTabs);
+          this.documentGenerateSelected = null; // reset document generation selection to null
         }
       });
   }
@@ -899,17 +903,31 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter).subscribe(
       (response) => {
         if (response !== -1) {
+          /** Generate document button click execution block */
+          if (this.documentGenerateSelected !== null) {
+            //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+            this.AccessLogSaved = true;
+
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null; // reset document generation selection to null
+            return;
+          }
+          /** End */
           this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
           this.AccessLogSaved = true;
-            this.cleanupPage(this.encounter.LockID);
-            this.router.navigate([this.getReturnRoute()]);
+          this.cleanupPage(this.encounter.LockID);
+          this.router.navigate([this.getReturnRoute()]);
         } else {
           this.toastService.ErrorToast();
         }
       },
-      () =>this.toastService.ErrorToast()
+      () => this.toastService.ErrorToast()
     );
     // });
   }
@@ -1630,6 +1648,10 @@ export class EncounterComponent
     }
   }
 
+  validateForm(event: string) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
+  }
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);

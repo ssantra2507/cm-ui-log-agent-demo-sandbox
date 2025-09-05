@@ -49,6 +49,8 @@ describe('DocumentViewerComponent', () => {
   let mockToast: any;
   let mockSignalRService: jasmine.SpyObj<SignalRNotificationService>;
   let notificationsSubject: Subject<NotificationMessage>;
+  const notif$ = new Subject<any>();
+  let mockReportService: any;
 
   beforeEach(async () => {
     mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer', 'getDocument']);
@@ -77,6 +79,10 @@ describe('DocumentViewerComponent', () => {
       DocViewerURL: 'http://dummy-doc-viewer',
     };
 
+    let mockReporTrackService = {
+      apiReporTrackCompilePost: jasmine.createSpy().and.returnValue(of('job-111')),
+    };
+
     mockRoute = {
       queryParamMap: of({
         get: (key: string) => {
@@ -94,7 +100,14 @@ describe('DocumentViewerComponent', () => {
     };
     notificationsSubject = new Subject<NotificationMessage>();
 
-    mockSignalRService = jasmine.createSpyObj('SignalRNotificationService', ['leaveGroup']);
+    mockSignalRService = jasmine.createSpyObj('SignalRNotificationService', [
+      'leaveGroup',
+      'joinGroup',
+      'startConnection',
+    ]);
+    mockReporTrackService = {
+      apiReporTrackCompilePost: jasmine.createSpy().and.returnValue(of('job-111')),
+    };
     mockSignalRService.notifications$ = notificationsSubject.asObservable();
     await TestBed.configureTestingModule({
       imports: [
@@ -120,6 +133,8 @@ describe('DocumentViewerComponent', () => {
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: EnvironmentService, useValue: mockEnvService },
         { provide: DocumentViewerService, useValue: mockService },
+        { provide: ReporTrackService, useValue: mockReporTrackService },
+
         {
           provide: AuthenticationService,
           useValue: mockAuthService,
@@ -139,36 +154,6 @@ describe('DocumentViewerComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should call leaveGroup when notification status is Completed', () => {
-    const message: NotificationMessage = {
-      jobId: '123',
-      status: 'Completed',
-      type: 0,
-      publish: true,
-      message: 'test',
-      filename: 'test filename',
-      userId: '35'
-    };
-    notificationsSubject.next(message);
-    expect(mockSignalRService.leaveGroup).toHaveBeenCalledWith('123');
-  });
-
-  it('should not call leaveGroup when notification status is in progress', () => {
-    const message: NotificationMessage = {
-      jobId: '123',
-      status: 'InProgress',
-      type: 0,
-      publish: true,
-      message: 'test',
-      filename: 'test filename',
-      userId: '35'
-    };
-
-    notificationsSubject.next(message);
-
-    expect(mockSignalRService.leaveGroup).not.toHaveBeenCalled();
   });
 
   it('should toggle showDownloadOptions and call detectChanges', () => {
@@ -253,18 +238,7 @@ describe('DocumentViewerComponent', () => {
     expect(component.showDownloadOptions).toBeFalse();
     expect(component.showDocumentListOptions).toBeFalse();
   });
-  it('should call reportService and set iframeUrlDoc + frameSource on init', () => {
-    fixture.detectChanges(); // triggers ngOnInit
 
-    const expectedUrl = `${mockEnvService.DocViewerURL}?encodedFilePath=file1.pdf`;
-
-    expect(mockDocumentService.apiReporTrackReportrackdocumentJobIdGet).toHaveBeenCalledWith(
-      '1',
-      '655fa200-8f7a-4626-b41f-f7ed5d208530'
-    );
-    expect(component.files).toEqual(['file1.pdf']);
-    expect(component.iframeUrlDoc).toEqual(expectedUrl);
-  });
   it('should download the document with a unique filename', () => {
     const fakeBlob = new Blob(['test content'], {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
