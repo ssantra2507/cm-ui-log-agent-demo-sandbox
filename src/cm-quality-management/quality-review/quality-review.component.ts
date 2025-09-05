@@ -155,6 +155,7 @@ export class QualityReviewComponent
    * @param helpService is the instance of Help Service.
    * @param FieldRulesService is the instance of FieldRulesService
    * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
+   * @param cdRef
    */
   constructor(
     private documentService: DocumentService,
@@ -179,6 +180,7 @@ export class QualityReviewComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     protected qrEventService: QMService,
+    private cdRef: ChangeDetectorRef,
     protected riskEventService: RiskEventService,
     protected toastService: ToastNotificationService
   ) {
@@ -284,6 +286,9 @@ export class QualityReviewComponent
               this.documentListForm(this.theDocumentData[i], i)
             );
           }
+          this.documentLength = this.theDocumentData.length;
+          this.cdRef.markForCheck();
+          this.cdRef.detectChanges();
         }
       });
     }
@@ -295,6 +300,8 @@ export class QualityReviewComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 
@@ -311,6 +318,12 @@ export class QualityReviewComponent
   }
 
   documentListToast(): void {
+    this.documentLength = this.documentService.refreshDocumentCount(
+      this.qualityReviewForm.get('documentList') as UntypedFormArray,
+      this.cdRef,
+      this.valueData,
+      this.countOfList.bind(this)
+    );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -342,6 +355,13 @@ export class QualityReviewComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
+          } else {
+            this.documentLength = this.documentService.refreshDocumentCount(
+              this.qualityReviewForm.get('documentList') as UntypedFormArray,
+              this.cdRef,
+              this.valueData,
+              this.countOfList.bind(this)
+            );
           }
         })
       )
@@ -379,6 +399,7 @@ export class QualityReviewComponent
     this.subSink.unsubscribe();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    this.cdRef.detach();
   }
 
   /** gets all local dictionaries needed for this form. */
