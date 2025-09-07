@@ -207,9 +207,6 @@ body.no-fixed-header-padding {
   .side-bar-document {
     width: 0;
   }
-  .text-wrap-document {
-    width: 488px;
-  }
 }
 
 .layout-container-div.sidebar-section-visible {
@@ -335,22 +332,6 @@ body.no-fixed-header-padding {
       bottom: -42px;
     }
   }
-  .sidebar-is-open {
-    .side-bar-document {
-      width: 36%;
-    }
-    .left-container-document {
-      width: 64%;
-    }
-  }
-  .side-bar-popout {
-    .side-bar-document {
-      width: 0;
-    }
-    .left-container-document {
-      width: 100%;
-    }
-  }
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
@@ -381,7 +362,25 @@ body.no-fixed-header-padding {
     }
   }
 }
-@media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+@media only screen and (device-width: 1366px) and (device-height: 1024px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
+  .sidebar-is-open {
+    .side-bar-document {
+      width: 36%;
+    }
+    .left-container-document {
+      width: 64%;
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
+    }
+  }
+}
+@media only screen and (device-width: 1180px) and (device-height: 820px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
   .sidebar-is-open {
     .side-bar-document {
       width: 40%;

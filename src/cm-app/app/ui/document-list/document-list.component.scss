@@ -43,6 +43,9 @@
     }
   }
 }
+.side-bar-popout .text-wrap-document {
+  width: 488px;
+}
 ::ng-deep .side-bar-popout {
   .sidebar-document-comment-popout {
     .anchor {
@@ -113,8 +116,8 @@
   top: 4px;
   position: relative;
 }
-//Ipad pro
-@media screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+//Ipad pro - portrait
+@media only screen and (device-width: 1024px) and (device-height: 1366px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
   ::ng-deep .comments textarea {
     height: calc(25vh - 278px) !important;
     min-height: 72px !important;
@@ -156,7 +159,7 @@
     .sidebar-document-comment-popout {
       height: 10vh !important;
       .error-section {
-        min-height: calc(50dvh - 34.4rem) !important;
+        min-height: calc(50dvh - 36.4rem) !important;
       }
     }
   }
@@ -166,7 +169,9 @@
     clip-path: inset(0 0 0 0) !important;
   }
 }
-@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+
+//Ipad pro - landscape
+@media only screen and (device-width: 1366px) and (device-height: 1024px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
   ::ng-deep .side-bar-popout {
     .comments-popout textarea {
       height: calc(15vh - 133px) !important;
@@ -197,8 +202,8 @@
   }
 }
 
-//iPad Air
-@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+//iPad Air - portrait
+@media only screen and (device-width: 820px) and (device-height: 1180px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
   ::ng-deep .side-bar-popout {
     .text-wrap-document {
       width: 225px !important;
@@ -207,13 +212,21 @@
       min-width: 630px !important;
     }
   }
-  ::ng-deep .sidebar-document-comment {
-    height: 10vh !important;
+  ::ng-deep .comments textarea {
+    min-width: 630px !important;
+    height: calc(25vh - 223px) !important;
+    min-height: 72px !important;
+  }
+  :host ::ng-deep .sidebar-document-comment {
+    height: 11vh !important;
     .anchor {
       position: static !important;
-      height: 40% !important;
+      height: 19% !important;
       & + .error-section {
-        min-height: calc(50dvh - 22.6rem) !important;
+        min-height: calc(50dvh - 32.6rem) !important;
+      }
+      .new-comment {
+        min-height: calc(50dvh - 20.5rem) !important;
       }
     }
   }
@@ -234,10 +247,8 @@
   }
 }
 
-@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
-  .sidebar-document-comment {
-    height: 23vh !important;
-  }
+//Ipad Air 5 - landscape
+@media only screen and (device-width: 1180px) and (device-height: 820px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
   .sidebar-document-comment .anchor {
     position: static;
     height: 55% !important;
@@ -245,24 +256,28 @@
   .comments textarea {
     max-width: 418px !important;
   }
+  ::ng-deep .side-bar-popout .text-wrap-document {
+    width: 465px !important;
+  }
   ::ng-deep .side-bar-popout {
     .sidebar-document-comment-popout {
-      height: 15vh !important;
+      height: 16vh !important;
     }
-    .text-wrap-document {
-      width: 465px !important;
-    }
+
     .comments-popout textarea {
       height: calc(15vh - 46px) !important;
       min-width: 715px !important;
       min-height: 72px;
     }
     .sidebar-document-comment-popout {
-      .anchor + .error-section {
-        min-height: calc(50dvh - 20.5rem) !important;
+      .anchor {
+        height: 42% !important;
+        + .error-section {
+          min-height: calc(50dvh - 20.5rem) !important;
+        }
       }
       .new-comment {
-        height: 158px !important;
+        height: 70px !important;
       }
     }
   }

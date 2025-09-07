@@ -261,17 +261,17 @@
 .cursorStyle {
   cursor: pointer;
 }
-@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+@media only screen and (device-width: 1366px) and (device-height: 1024px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
   .popoutWidth {
     width: 64vw !important;
   }
 }
-@media screen and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+@media only screen and (device-width: 1024px) and (device-height: 1366px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
   .popoutWidth {
     width: 80vw !important;
   }
 }
-@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+@media only screen and (device-width: 820px) and (device-height: 1180px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
   .popoutWidth {
     width: 92vw !important;
   }
@@ -279,7 +279,7 @@
     max-width: 760px !important;
   }
 }
-@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+@media only screen and (device-width: 1180px) and (device-height: 820px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
   .popoutWidth {
     width: 71vw !important;
   }
