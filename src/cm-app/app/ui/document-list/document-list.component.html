@@ -6,6 +6,9 @@
   (selectedRowIndex)="getSelectedRowIndex($event)"
   (collapseAttempted)="collapseAttempted()"
   (pageChange)="onPageChange($event)"
+  (sortChange)="onSortChange($event)"
+  [sortFieldDocument]="this.sortField"
+  [sortOrderDocument]="this.sortOrder"
 ></cm-app-grid>
 <ng-template #documentListExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
