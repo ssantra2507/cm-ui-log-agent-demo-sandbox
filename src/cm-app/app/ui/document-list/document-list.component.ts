@@ -4,7 +4,9 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   EventEmitter,
+  HostListener,
   Input,
+  OnChanges,
   OnInit,
   Output,
   Renderer2,
@@ -26,7 +28,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
-import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -42,6 +44,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { filter, switchMap } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -51,7 +54,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent implements OnInit {
+export class DocumentListComponent implements OnInit, OnChanges {
   @Input() theForm: FormGroup;
   @Input() popOutStatus: boolean;
   @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
@@ -61,6 +64,7 @@ export class DocumentListComponent implements OnInit {
   @Input() documentLength: number;
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
+  isTabDevice: boolean;
   currentPage: number;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
@@ -68,6 +72,7 @@ export class DocumentListComponent implements OnInit {
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   expandedRowIndex = {};
+  expandedRow: boolean;
   public commentOverride: boolean = false;
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
@@ -77,6 +82,7 @@ export class DocumentListComponent implements OnInit {
   attachModalRef: BsModalRef;
   public messageRef: BsModalRef<MessageComponent>;
   public Closed: boolean;
+  public isPortrait: boolean = true;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -87,9 +93,10 @@ export class DocumentListComponent implements OnInit {
     protected documentService: DocumentService,
     private router: Router,
     protected fb: UntypedFormBuilder,
-    private customValidators:  CMValidators
-  )
-  {
+    private customValidators: CMValidators,
+    public breakpointObserver: BreakpointObserver
+  ) {
+    this.isTabDevice = isIOSDevice();
     this.tableData = [
       {
         tableHeader: {
@@ -131,13 +138,13 @@ export class DocumentListComponent implements OnInit {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: this.getTableHeight(),
       heightPro: this.getTableHeight(),
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
       expandViewGrid: true,
       documentTotalCount: 0,
+      documentList: true,
       currentPage: this.currentPage,
       headerConfigSort: [
         { field: 'DocumentName', dataType: 'string' },
@@ -146,8 +153,29 @@ export class DocumentListComponent implements OnInit {
       ],
     };
   }
+
+  @HostListener('window:resize', ['$event'])
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onResize() {
+    this.breakpointObserver.observe(['(max-width: 1024px)']).subscribe((state: BreakpointState) => {
+      this.isPortrait = state.matches ? true : false;
+      this.tableParam = {
+        ...this.tableParam,
+        tableHeight: this.getTableHeight(),
+      };
+    });
+  }
+  ngOnChanges(): void {
+    if (this.isTabDevice && this.theForm.valid) {
+      this.tableParam = {
+        ...this.tableParam,
+        tableHeight: this.getTableHeight(),
+      };
+    }
+  }
   ngOnInit(): void {
     this.tableParam.documentLength = this.documentLength;
+    this.onResize();
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
@@ -183,17 +211,35 @@ export class DocumentListComponent implements OnInit {
       this.setCommentsTemplate(this.currentIndex);
     }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper && this.currentIndex >= 0) {
-      this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
-      this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+    if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
+      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
+      } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+        this.expandedRow = true;
+        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+      } else {
+        this.expandedRow = true;
+        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+      }
     }
   }
 
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper) {
-      this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
-      this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
+    if (wrapper && this.theForm.valid) {
+      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
+      } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '546px', RendererStyleFlags2.Important);
+      } else {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
+      }
     }
   }
   public checkSpelling(): void {
@@ -304,13 +350,18 @@ export class DocumentListComponent implements OnInit {
   }
   private getTableHeight(): string {
     const height = window.innerHeight;
+    switch (true) {
+      case height === 1080:
+        return '62.4vw';
+      case this.isTabDevice && this.isPortrait && !this.popOutStatus:
+        return '278px';
+      case this.isTabDevice && this.expandedRow:
+        return '505px';
+      case this.isTabDevice && !this.isPortrait && !this.popOutStatus:
+        return '546px';
 
-    if (height === 1080) {
-      return '62.4vw'; // For 1920x1080
-    } else if (height <= 768) {
-      return '26.66vw'; // For laptop resolutions
-    } else {
-      return '521px'; // Default for larger screens
+      default:
+        return '521px';
     }
   }
 
@@ -414,7 +465,7 @@ export class DocumentListComponent implements OnInit {
 
   isLastRow(index: number): boolean {
     const formArray = this.theForm as unknown as UntypedFormArray;
-    return index === formArray.length - 1;
+    return index >= formArray.length - 4 && formArray.length > 0;
   }
 
   validateDocumentComments(): { hasError: boolean; firstErrorIndex: number } {
