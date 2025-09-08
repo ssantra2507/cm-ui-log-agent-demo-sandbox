@@ -432,7 +432,7 @@ export class PatientRelationsComponent
     ) {
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
       if (this.isDocumentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
         this.isDocumentSidebarEnabled = false;
       }
     }
@@ -1930,6 +1930,8 @@ export class PatientRelationsComponent
     }
   }
   toggleDocumentSidebar() {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
   }
 
