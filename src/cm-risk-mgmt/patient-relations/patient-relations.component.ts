@@ -430,11 +430,11 @@ export class PatientRelationsComponent
       (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
       this.isInquiryMode
     ) {
-      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
       if (this.isDocumentSidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(false);
         this.isDocumentSidebarEnabled = false;
       }
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
 
