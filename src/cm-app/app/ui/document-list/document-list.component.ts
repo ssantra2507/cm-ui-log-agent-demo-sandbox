@@ -72,6 +72,7 @@ export class DocumentListComponent implements OnInit, OnChanges {
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   expandedRowIndex = {};
+  expandedRow: boolean;
   public commentOverride: boolean = false;
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
@@ -215,9 +216,11 @@ export class DocumentListComponent implements OnInit, OnChanges {
         this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+        this.expandedRow = true;
         this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
       } else {
+        this.expandedRow = true;
         this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
         this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
       }
@@ -347,15 +350,18 @@ export class DocumentListComponent implements OnInit, OnChanges {
   }
   private getTableHeight(): string {
     const height = window.innerHeight;
+    switch (true) {
+      case height === 1080:
+        return '62.4vw';
+      case this.isTabDevice && this.isPortrait && !this.popOutStatus:
+        return '278px';
+      case this.isTabDevice && this.expandedRow:
+        return '505px';
+      case this.isTabDevice && !this.isPortrait && !this.popOutStatus:
+        return '546px';
 
-    if (height === 1080) {
-      return '62.4vw'; // For 1920x1080
-    } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-      return '278px';
-    } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-      return '546px';
-    } else {
-      return '521px'; // Default for larger screens
+      default:
+        return '521px';
     }
   }
 
