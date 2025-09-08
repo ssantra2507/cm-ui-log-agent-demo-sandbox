@@ -69,6 +69,9 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
 
   /** uid of radio group template component. Assigned to Date.now */
   uid: number;
+  /** Debounce timer to prevent rapid recursion */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private changeTimeout: any;
 
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
@@ -129,7 +132,16 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
 
   public onChange(): void {
     if (this.fieldData?.onChange) {
-      this.fieldData.onChange(this.field.key);
+      // Clear existing timeout to debounce rapid changes
+      if (this.changeTimeout) {
+        clearTimeout(this.changeTimeout);
+      }
+
+      // Set a short delay to allow the rule to execute but prevent infinite loops
+      this.changeTimeout = setTimeout(() => {
+        this.fieldData.onChange(this.field.key);
+        this.changeTimeout = null;
+      }, 10);
     }
   }
 
