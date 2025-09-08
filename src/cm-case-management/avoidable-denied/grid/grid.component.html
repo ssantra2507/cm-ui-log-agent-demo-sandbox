@@ -78,9 +78,9 @@
               <i
                 class="si-sm float-end"
                 [ngClass]="{
-                  'si-arrow-up-down': sortField !== item?.formControl || sortOrder === null,
-                  'si-arrow-up': sortField === item?.formControl && sortOrder === 1,
-                  'si-arrow-down': sortField === item?.formControl && sortOrder === -1
+                  'si-arrow-up-down': (sortFieldDocument || sortField) !== item?.formControl || (sortOrderDocument || sortOrder) === null,
+                  'si-arrow-up': (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === 1,
+                  'si-arrow-down': (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === -1
                 }"
                 [hidden]="!item?.tableHeader?.isSortEnabled"
               ></i>

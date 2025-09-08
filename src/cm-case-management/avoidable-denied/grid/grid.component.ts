@@ -66,6 +66,8 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   @Input() entrySelectedRow;
   @Input() requiredExpandRowValidation: boolean = false;
   @Input() enableSearch: boolean = false;
+  @Input() sortFieldDocument: string;
+  @Input() sortOrderDocument: number;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -654,6 +656,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     this.pageEvent = event.detail;
     this.pageSize = this.pageEvent.pageSize;
     this.currentPage = this.pageEvent.page;
+    this.sortOrder = 1;
     this.pageChange.emit({ page: this.currentPage, pageSize: this.pageSize });
   }
 }

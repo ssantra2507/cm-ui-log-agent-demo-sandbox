@@ -170,6 +170,7 @@ export class DocumentListComponent implements OnInit, OnDestroy {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.createFormArrayFromItems(response.Items);
+        this.sortOrder = undefined;
         this.restorePageData();
       }
     });
@@ -276,13 +277,14 @@ export class DocumentListComponent implements OnInit, OnDestroy {
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
     this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 10;
+    this.sortOrder = 1;
     this.loadPageData();
   }
 
   /** Handle sort change event */
   public onSortChange(event): void {
     this.sortField = event.field;
-    this.sortOrder = event.order;
+    this.sortOrder = this.sortOrder === 1 ? -1 : 1;
     this.applySorting();
     this.restorePageData();
   }
@@ -293,13 +295,17 @@ export class DocumentListComponent implements OnInit, OnDestroy {
         this.tableParam.documentTotalCount = response?.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
-        this.applySorting();
+        let onPageSort = 1;
+        this.applySorting(onPageSort);
         this.restorePageData();
       }
     });
   }
 
-  private applySorting(): void {
+  private applySorting(sortOrder?): void {
+    if (sortOrder) {
+      this.sortOrder = sortOrder;
+    }
     if (this.sortField && this.sortOrder) {
       const formArray = this.theForm as unknown as UntypedFormArray;
       const sortEvent = { field: this.sortField, order: this.sortOrder };
