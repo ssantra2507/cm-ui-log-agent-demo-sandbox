@@ -85,6 +85,8 @@ export class QualityManagementComponent
   extends ModuleComponent<QMEvent, QMEventStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
+  public commentSidebarEnabled: boolean = false;
+  public documentSidebarEnabled: boolean = false;
   countEffect: EffectRef;
   functionCodeDocumentList: MidasFunctions;
   /** Used to hide/display the tabset component to reset the tab children */
@@ -166,7 +168,6 @@ export class QualityManagementComponent
   public qrPillIndex: number;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-  public sidebarEnabled: boolean = false;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public documentLength: number = 0;
@@ -355,6 +356,9 @@ export class QualityManagementComponent
               this.documentListForm(this.theDocumentData[i], i)
             );
           }
+          this.documentLength = this.theDocumentData.length;
+          this.cdRef.markForCheck();
+          this.cdRef.detectChanges();
         }
       });
     }
@@ -364,6 +368,8 @@ export class QualityManagementComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 
@@ -381,6 +387,12 @@ export class QualityManagementComponent
   }
 
   documentListToast(): void {
+    this.documentLength = this.documentService.refreshDocumentCount(
+      this.qualityManagementForm.get('documentList') as UntypedFormArray,
+      this.cdRef,
+      this.valueData,
+      this.countOfList.bind(this)
+    );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -389,18 +401,42 @@ export class QualityManagementComponent
   }
 
   toggleDocumentSidebar(): void {
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
+      return;
+    }
+    if (this.commentSidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.commentSidebarEnabled = false;
+    }
     this.sidebarCommentService.setDocumentDetails({
       documentList: this.qualityManagementForm.get('documentList'),
     });
     this.sidebarCommentService.setDocumentSidebarStatus(true);
-    this.sidebarEnabled = true;
+    this.documentSidebarEnabled = true;
   }
+
+  toggleCommentSidebar() {
+    if (this.commentSidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.commentSidebarEnabled = false;
+      return;
+    }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
+    }
+    this.sidebarCommentService.setCommentSidebarStatus(true);
+    this.commentSidebarEnabled = true;
+  }
+
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
         tap((status: boolean) => {
-          this.sidebarEnabled = status;
+          this.documentSidebarEnabled = status;
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
@@ -412,6 +448,13 @@ export class QualityManagementComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
+          } else {
+            this.documentLength = this.documentService.refreshDocumentCount(
+              this.qualityManagementForm.get('documentList') as UntypedFormArray,
+              this.cdRef,
+              this.valueData,
+              this.countOfList.bind(this)
+            );
           }
         })
       )
@@ -424,7 +467,7 @@ export class QualityManagementComponent
     setTimeout(() => {
       this.registerForSidebarComments();
     });
-    if (this.sidebarEnabled) {
+    if (this.commentSidebarEnabled) {
       this.sidebarCommentService?.setCommentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setCommentSidebarStatus(true);
@@ -451,12 +494,15 @@ export class QualityManagementComponent
     if (this.qrLockSubscription) {
       this.qrLockSubscription.unsubscribe();
     }
-    this.lastCommentStatus = this.sidebarEnabled;
+    this.lastCommentStatus = this.commentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.commentSidebarEnabled = false;
+    this.documentSidebarEnabled = false;
     super.ngOnDestroy();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    this.cdRef.detach();
   }
 
   /** get URL Query and QMNo site parameter values */
@@ -518,24 +564,14 @@ export class QualityManagementComponent
       .subscribe();
   }
 
-  toggleCommentSidebar() {
-    if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.qualityManagementForm?.get('_Abstract')?.valid) ||
-      this.isInquiryMode
-    ) {
-      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
-    }
-  }
-
   public registerForSidebarComments() {
     if (this.qualityManagementForm?.get('_Abstract').value) this.hasOldComments = true;
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
         map((status: boolean) => {
-          this.sidebarEnabled = status;
-          if (this.sidebarEnabled) {
+          this.commentSidebarEnabled = status;
+          if (this.commentSidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
               isSecure: this.secureAbstract,
               commentsData: this.qualityManagementForm?.get('_Abstract').value,
@@ -606,7 +642,8 @@ export class QualityManagementComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.isNavigateToQR = storedData.isNavigateToQR;
         this.qrRoute = storedData.qrRoute;
-        this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.commentSidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
         let desc = '';
         if (this.patient) {
           this.patientService.setPatient(this.patient);
@@ -1140,6 +1177,7 @@ export class QualityManagementComponent
       isNavigateToQR: this.isNavigateToQR,
       qrRoute: this.qrRoute,
       commentSidebarState: this.lastCommentStatus,
+      documentSidebarState: this.documentSidebarEnabled,
     };
   }
 
@@ -1662,6 +1700,10 @@ export class QualityManagementComponent
     } else {
       this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog);
     }
+    this.commentSidebarEnabled = false;
+    this.documentSidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setCommentSidebarStatus(false);
   }
   /**
    * Loads Help Documentation

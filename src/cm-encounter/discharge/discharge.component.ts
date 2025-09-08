@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -39,6 +39,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
@@ -55,6 +56,7 @@ export class DischargeComponent
   extends ModuleComponent<Encounter, DischargeStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   /** Encounter Model */
   encounterModel: EncounterModel;
   /** activeTabHeading is the heading value of the active tab in the RiskEvent tabset */
@@ -203,7 +205,7 @@ export class DischargeComponent
 
   /** procedures tab expand/collapse toggle */
   public isProcedureDependentGridExpanded = true;
-
+  documentGenerateSelected: string = null;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -246,7 +248,7 @@ export class DischargeComponent
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
-    protected toastService:ToastNotificationService
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -641,6 +643,7 @@ export class DischargeComponent
         this.checkDRGValid(true);
       } else {
         this.processInvalidSave();
+        this.documentGenerateSelected = null; // reset document generation selection to null
       }
     }, 10);
   }
@@ -656,12 +659,26 @@ export class DischargeComponent
     this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
       (response) => {
         if (response === 1) {
+          /** Generate document button click execution block */
+          if (this.documentGenerateSelected !== null) {
+            //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+            this.AccessLogSaved = true;
+
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null; // reset document generation selection to null
+            return;
+          }
+          /** End */
           this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-            this.cleanupPage(this.theData.LockID);
-            this.router.navigate([this.getReturnRoute()]);
+          this.cleanupPage(this.theData.LockID);
+          this.router.navigate([this.getReturnRoute()]);
         } else {
           this.toastService.ErrorToast();
         }
@@ -911,5 +928,9 @@ export class DischargeComponent
   /** take the twisty icon status from procedures grid expand/collapse status */
   private proceduresDependentGridClicked(twistyIconClicked: boolean): void {
     this.isProcedureDependentGridExpanded = twistyIconClicked;
+  }
+  validateForm(event: string) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
 }

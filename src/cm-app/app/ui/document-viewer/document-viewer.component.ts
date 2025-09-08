@@ -28,15 +28,16 @@ import {
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { NotificationMessage } from 'src/cm-model/notification-message.model';
+import { of, switchMap } from 'rxjs';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { LoaderComponent } from '../spinner/loader.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule],
+  imports: [CommonModule, NgxSpinnerModule, LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentViewerComponent implements OnInit {
@@ -63,13 +64,14 @@ export class DocumentViewerComponent implements OnInit {
     TotalBatches: 35,
   };
   private popupRef: BsModalRef;
-  loading: boolean;
+  loading: boolean = true;
   public subSink = new SubSink();
   numOfDocuments;
   filePath: string;
   decodedString: string;
   public documentDetails: ReporTrackDocument;
   jobID: string;
+  statusMessage: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -84,41 +86,87 @@ export class DocumentViewerComponent implements OnInit {
     protected toastService: ToastNotificationService,
     protected modalRef: BsModalRef,
     private authenticationService: AuthenticationService,
-    private signalRService: SignalRNotificationService
+    protected reporTrackService: ReporTrackService,
+    private signalRService: SignalRNotificationService,
+    private envService: EnvironmentService
   ) {}
 
   ngOnInit(): void {
-    this.subSink.sink = this.signalRService.notifications$.subscribe((notificationMessage: NotificationMessage) => {
-      if (notificationMessage.status === 'Completed') {
-        this.signalRService.leaveGroup(notificationMessage.jobId);
-      }
-    });
-    document.body.classList.add('no-fixed-header-padding');
+    this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
-      this.documentName = params.get('name');
-      this.jobID = params.get('id');
       this.isSingle = params.get('isSingle');
     });
 
     const userId = this.authenticationService.getUser().OID;
 
-    this.subSink.sink = this.reportService
-      .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
-      .subscribe((response) => {
-        if (response.length > 0) {
-          this.files = response;
-          this.numOfDocuments = response?.length;
-          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-          this.filePath = this.files[0];
-          if (this.iframeUrlDoc !== null || this.iframeUrlDoc !== undefined) {
-            this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.signalRService.startConnection(`${this.envService.HubURL}`);
+    console.log(this.envService.HubURL);
+    this.route.queryParamMap
+      .pipe(
+        switchMap((params) => {
+          this.documentName = params.get('name');
+          return this.documentReport.getDocument({
+            Name: this.documentName,
+            InquiryMode: false,
+            IncludeReport: true,
+            ReportDisplayed: true,
+          });
+        }),
+        switchMap((val) => {
+          if (val) {
+            this.statusMessage = 'Report generation started...';
+            return this.reporTrackService.apiReporTrackCompilePost({
+              FileName: this.documentName,
+              Report: val,
+            });
           }
-          this.loading = false;
-          this.spinner.hide();
+          return of(null);
+        })
+      )
+      .subscribe((jobId) => {
+        if (jobId) {
+          this.jobID = jobId;
+
+          // Join SignalR group for this jobId
+          this.signalRService.joinGroup(this.jobID);
+
+          // Listen for SignalR notifications
+          this.signalRService.notifications$.subscribe((notif) => {
+            if (!notif) return;
+
+            if (notif.jobId === this.jobID) {
+              if (notif.message.includes('compiled successfully')) {
+                this.statusMessage = 'Report generation completed! Loading document...';
+                setTimeout(() => {
+                  this.reportService
+                    .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
+                    .subscribe((response) => {
+                      if (response && response.length > 0) {
+                        this.files = response;
+                        this.numOfDocuments = response?.length;
+                        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+                        this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                        this.statusMessage = 'Report loaded successfully ✅';
+                      } else {
+                        this.statusMessage = 'Report not available yet, please try again in a moment.';
+                      }
+                      this.loading = false;
+                    });
+                }, 5000); // wait 1s
+              }
+
+              if (notif.message.includes('generation failed')) {
+                this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.loading = false;
+              }
+            }
+          });
         }
       });
+
+    document.body.classList.add('no-fixed-header-padding');
 
     window.addEventListener('blur', () => {
       this.showDownloadOptions = false;
