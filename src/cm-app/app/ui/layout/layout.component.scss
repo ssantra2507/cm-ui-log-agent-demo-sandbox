@@ -64,6 +64,10 @@ body.no-fixed-header-padding {
   height: calc(100vh - 133px);
 }
 
+.left-container:has(cm-quality-management) + .side-bar {
+  height: 91% !important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .rdeFormHeaderIpad {
     margin-left: -5px;
