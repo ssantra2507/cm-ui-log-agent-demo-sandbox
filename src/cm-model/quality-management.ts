@@ -96,6 +96,7 @@ export interface OpenButtonDetails {
 }
 
 export interface QMEventStorageEntity extends PillEntity {
+  documentSidebarState?: boolean;
   functionCode: MidasFunctions;
   isInquiryMode: boolean;
   encounterOID: number;
