@@ -245,6 +245,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   newestFlag: boolean;
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
+  functionCode: MidasFunctions;
   /**
    * class constructor
    *
@@ -289,13 +290,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const muser = this.authservice.getUser();
     this.blockEncDisForPat = muser?.PrivacyProfile?.BlockEncDispPatLevelFunc;
     this.currentPatient = this.patientservice.getLastPatient();
-    let functionCode = this.cmFunction.FunctionCode;
-    if (this.cmFunction.FunctionCode.endsWith('I')) {
-      functionCode = this.authservice.cmFunctions.getEditFromView(this.cmFunction.FunctionCode) as MidasFunctions;
-      this.cmFunction.FunctionCode = functionCode;
-    }
+    this.functionCodeInquiryAccess();
 
-    const accessRights = this.checkFunctionAccess(functionCode);
+    const accessRights = this.checkFunctionAccess(this.functionCode);
     this.entryFunctionCode = accessRights.entryFunctionCode;
     this.inquiryFunctionCode = accessRights.inquiryFunctionCode;
     this.hasEntryAccess = accessRights.hasEntryAccess;
@@ -1720,6 +1717,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
 
+  functionCodeInquiryAccess() {
+    this.functionCode = this.cmFunction.FunctionCode;
+    if (this.cmFunction.FunctionCode.endsWith('I')) {
+      this.functionCode = this.authservice.cmFunctions.getEditFromView(this.cmFunction.FunctionCode) as MidasFunctions;
+      this.cmFunction.FunctionCode = this.functionCode;
+    }
+  }
   /**
    * setCurrentPatient - sets the current patient on click.
    *
@@ -1727,6 +1731,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   setCurrentPatient(event, isSelectedEncounter: boolean = false): void {
     this.closeAllToasts();
+    this.functionCodeInquiryAccess();
     this.hasSetCurrentPatient = false;
     const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
     this.hasEntryAccess = accessRights.hasEntryAccess;
