@@ -6,6 +6,7 @@ import {
   EventEmitter,
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
+  Input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -15,8 +16,21 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { SubSink } from 'subsink';
 import { ActivatedRoute } from '@angular/router';
+import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentRequest';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  ReportType,
+  extReporTrackDocument,
+} from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { of, switchMap } from 'rxjs';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { LoaderComponent } from '../spinner/loader.component';
 import { saveAs } from 'file-saver';
 
 @Component({
@@ -24,7 +38,7 @@ import { saveAs } from 'file-saver';
   templateUrl: './document-viewer.component.html',
   styleUrl: './document-viewer.component.scss',
   standalone: true,
-  imports: [CommonModule, NgxSpinnerModule],
+  imports: [CommonModule, NgxSpinnerModule, LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentViewerComponent implements OnInit {
@@ -35,6 +49,8 @@ export class DocumentViewerComponent implements OnInit {
   showDocumentListOptions = false;
   selectedOptionKey: number | null = null;
   listRenderKey = 0;
+  @Input() isInquiry;
+  public isSingle;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
   files: string[];
 
@@ -49,11 +65,14 @@ export class DocumentViewerComponent implements OnInit {
     TotalBatches: 35,
   };
   private popupRef: BsModalRef;
-  loading: boolean;
+  loading: boolean = true;
   public subSink = new SubSink();
   numOfDocuments;
   filePath: string;
   decodedString: string;
+  public documentDetails: ReporTrackDocument;
+  jobID: string;
+  statusMessage: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -63,35 +82,93 @@ export class DocumentViewerComponent implements OnInit {
     private reportService: ReporTrackService,
     private spinner: NgxSpinnerService,
     private route: ActivatedRoute,
-    private documentViewerService: DocumentViewerService
+    private documentViewerService: DocumentViewerService,
+    private documentReport: DocumentViewerService,
+    protected toastService: ToastNotificationService,
+    protected modalRef: BsModalRef,
+    private authenticationService: AuthenticationService,
+    protected reporTrackService: ReporTrackService,
+    private signalRService: SignalRNotificationService,
+    private envService: EnvironmentService
   ) {}
 
   ngOnInit(): void {
-    document.body.classList.add('no-fixed-header-padding');
+    this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    // hardcoded for time being.. will update once integrtae with api changes.
-    //hardcoded userid and jobid as report generation webapis are not availble
-    const jobId = '655fa200-8f7a-4626-b41f-f7ed5d208530';
-    const userId = '3333';
     this.loading = true;
     this.route.queryParamMap.subscribe((params) => {
-      this.documentName = params.get('name');
+      this.isSingle = params.get('isSingle');
     });
-    this.subSink.sink = this.reportService
-      .apiReporTrackReportrackdocumentJobIdGet(userId, jobId)
-      .subscribe((response) => {
-        if (response.length > 0) {
-          this.files = response;
-          this.numOfDocuments = response?.length;
-          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-          this.filePath = this.files[0];
-          if (this.iframeUrlDoc !== null || this.iframeUrlDoc !== undefined) {
-            this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+
+    const userId = this.authenticationService.getUser().OID;
+
+    this.signalRService.startConnection(`${this.envService.HubURL}`);
+    this.route.queryParamMap
+      .pipe(
+        switchMap((params) => {
+          this.documentName = params.get('name');
+          return this.documentReport.getDocument({
+            Name: this.documentName,
+            InquiryMode: false,
+            IncludeReport: true,
+            ReportDisplayed: true,
+          });
+        }),
+        switchMap((val) => {
+          if (val) {
+            this.statusMessage = 'Report generation started...';
+            return this.reporTrackService.apiReporTrackCompilePost({
+              FileName: this.documentName,
+              Report: val,
+            });
           }
-          this.loading = false;
-          this.spinner.hide();
+          return of(null);
+        })
+      )
+      .subscribe((jobId) => {
+        if (jobId) {
+          this.jobID = jobId;
+
+          // Join SignalR group for this jobId
+          this.signalRService.joinGroup(this.jobID);
+
+          // Listen for SignalR notifications
+          this.signalRService.notifications$.subscribe((notif) => {
+            if (!notif) return;
+
+            if (notif.jobId === this.jobID) {
+              if (notif.message.includes('compiled successfully')) {
+                this.statusMessage = 'Report generation completed! Loading document...';
+                setTimeout(() => {
+                  this.reportService
+                    .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
+                    .subscribe((response) => {
+                      if (response && response.length > 0) {
+                        this.files = response;
+                        this.filePath = this.files[0];
+                        this.numOfDocuments = response?.length;
+                        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+
+                        this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                        this.statusMessage = 'Report loaded successfully ✅';
+                      } else {
+                        this.statusMessage = 'Report not available yet, please try again in a moment.';
+                      }
+                      this.loading = false;
+                    });
+                }, 5000); // wait 1s
+              }
+
+              if (notif.message.includes('generation failed')) {
+                this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.loading = false;
+              }
+            }
+          });
         }
       });
+
+    document.body.classList.add('no-fixed-header-padding');
 
     window.addEventListener('blur', () => {
       this.showDownloadOptions = false;
@@ -163,9 +240,16 @@ export class DocumentViewerComponent implements OnInit {
       this.downloadCurrentDocx();
     } else if (event.detail === 2) {
       this.downloadAllDocx();
+    } else if (event.detail === 1) {
+      this.openDocumentListPopup('Select documents to download', 'Download selected documents');
     }
   }
 
+  onDocumentOptionSelected(event) {
+    if (event.detail === 1) {
+      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+    }
+  }
   downloadCurrentDocx() {
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
@@ -194,6 +278,61 @@ export class DocumentViewerComponent implements OnInit {
     });
   }
 
+  getDocumentDetails(): void {
+    // This method is used to fetch document details data.
+    const documentRequest: GetDocumentRequest = {
+      Name: this.documentName,
+      InquiryMode: this.isInquiry,
+      IncludeReport: true,
+      ReportDisplayed: false,
+    };
+    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
+      if (document) {
+        this.documentDetails = document; // Store the document details
+        this.loadDocDetail(this.documentDetails);
+      } else {
+        this.toastService.ErrorToast('No details found!');
+      }
+    });
+  }
+
+  public loadDocDetail(documentDetails: extReporTrackDocument): void {
+    documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
+    const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
+      {
+        lookuptitle: 'Single Document List',
+        fieldLabelText: 'Document details',
+        data: documentDetails,
+        reportType: false,
+      },
+      'dictionary-lookup-modal document-details',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
+  }
+
+  getReportTypeName(reportType: ReportType): string {
+    switch (reportType) {
+      case ReportType.Tabular:
+        return 'Tabular';
+      case ReportType.Worksheet:
+        return 'Work Sheet';
+      case ReportType.WordDocument:
+        return 'Word Document';
+      case ReportType.WordEnvelope:
+        return 'Word Envelope';
+      case ReportType.WordLabels:
+        return 'Word Label';
+      case ReportType.WordListing:
+        return 'Word Listing (Directory)';
+      default:
+        return 'Unknown';
+    }
+  }
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     const target = event.target as HTMLElement;
