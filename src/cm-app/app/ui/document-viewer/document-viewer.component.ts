@@ -29,9 +29,9 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { of, switchMap } from 'rxjs';
+import { saveAs } from 'file-saver';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
-import { saveAs } from 'file-saver';
 
 @Component({
   selector: 'cm-app-document-viewer',
