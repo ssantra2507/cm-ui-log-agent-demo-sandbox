@@ -62,10 +62,10 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { formatDate } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
-import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 /** Component declarator for the risk event component. */
 @Component({
   selector: 'app-risk-event',
@@ -2107,7 +2107,6 @@ export class RiskEventComponent
     this.documentGenerateSelected = event;
     this.saveForm();
   }
-  
   public hasSecurityEnabled(): boolean {
     let traverseFromWorkList = this.cameFromWorklist;
     return (
