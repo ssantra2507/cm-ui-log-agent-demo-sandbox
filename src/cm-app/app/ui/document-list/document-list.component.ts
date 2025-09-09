@@ -319,10 +319,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle page change event */
   public onPageChange(event?): void {
-    if (this.gridComponent && this.currentIndex >= 0) {
-      this.gridComponent.closeRowExpansion(this.currentIndex);
-    }
-    this.currentIndex = -1;
     this.saveCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
