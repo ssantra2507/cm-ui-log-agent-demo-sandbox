@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { CoreService } from 'projects/cm-midas-api';
 import { Subscription, map } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -51,7 +52,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     private commonProperties: CommonPropertiesService,
     private router: Router,
     private dictService: DictionaryService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    private coreService: CoreService
   ) {
     super();
   }

@@ -71,6 +71,7 @@ export class PatientRelationsComponent
   moduleInfo: ModuleInfo;
   documentGenerateSelectied: string = null;
   /**End */
+  functionCodeDocumentList: MidasFunctions;
   /** Patient Relations Model */
   patientRelationsModel: PatientRelationsEvent;
   /** Patient Relations Form */
@@ -194,7 +195,8 @@ export class PatientRelationsComponent
     protected toastService: ToastNotificationService,
     public modalRef: BsModalRef,
     private sidebarCommentService: SidebarCommentsService,
-    protected documentService: DocumentService
+    protected documentService: DocumentService,
+    private cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -245,14 +247,20 @@ export class PatientRelationsComponent
     if (!this.patientRelationsForm.get('documentList')) {
       this.patientRelationsForm.addControl('documentList', this.fb.array([]));
     }
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
     if (this.patientOID !== undefined) {
       this.valueData = {
         ProviderOID: 0,
         OrgOID: 0,
         CommitteeOID: 0,
-        PatientOID: Number(this.route.snapshot.paramMap.get('UserOID')),
-        FunctionCode: this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions,
-        EncounterOID: this.encounterOID,
+        PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
       };
 
       this.documentService?.documentCount(this.valueData).subscribe((res) => {
@@ -422,11 +430,11 @@ export class PatientRelationsComponent
       (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
       this.isInquiryMode
     ) {
-      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
       if (this.isDocumentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
         this.isDocumentSidebarEnabled = false;
       }
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
 
@@ -1922,6 +1930,8 @@ export class PatientRelationsComponent
     }
   }
   toggleDocumentSidebar() {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
   }
 
@@ -1931,15 +1941,38 @@ export class PatientRelationsComponent
       .pipe(
         tap((status: boolean) => {
           this.isDocumentSidebarEnabled = status;
+
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
+          } else {
+            this.documentLength = this.documentService.refreshDocumentCount(
+              this.theForm.get('documentList') as UntypedFormArray,
+              this.cdRef,
+              this.valueData,
+              this.countOfList.bind(this)
+            );
           }
         })
       )
       .subscribe();
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
   }
   documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
     return this.fb.group({

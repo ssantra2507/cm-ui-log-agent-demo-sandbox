@@ -19,7 +19,6 @@ import {
   ReporTrackService,
 } from 'projects/cm-midas-api';
 import { Paging } from 'src/cm-model/public-api';
-import { EMPTY } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SortEvent } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
@@ -32,8 +31,6 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { concatMap } from 'rxjs/internal/operators/concatMap';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
@@ -142,6 +139,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   /** Boolean used to enable add To Dictionary feature.*/
   public addToDictionary = false;
   public documentDetails: ReporTrackDocument;
+  jobID: string;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -159,8 +157,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     protected modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
-    protected reporTrackService: ReporTrackService,
-    protected signalRNotificationService: SignalRNotificationService
+    protected reporTrackService: ReporTrackService
   ) {
     super();
   }
@@ -526,33 +523,23 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     return selector;
   }
 
-  onDocument() {
-    this.subSink.sink = this.documentReport
-      .getDocument({ Name: this.SelectedRow?.Name, InquiryMode: false })
-      .pipe(
-        concatMap((reporTrackDoc) => {
-          if (reporTrackDoc) {
-            return this.reporTrackService.apiReporTrackCompilePost({
-              FileName: this.SelectedRow?.Name,
-              Report: reporTrackDoc,
-            });
-          } else {
-            return EMPTY;
-          }
-        })
-      )
-      .subscribe((jobID) => {
-        if (jobID) {
-          this.signalRNotificationService.joinGroup(jobID);
-          this.close();
-          window.open(this.generateRDEURL(), '_blank');
+  onDocument(type: string) {
+    this.close();
+    if (type === 'single') {
+      window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
+    } else {
+      const Items = this.SelectedRowGroup?.expandedData?.Items;
+      for (const item of Items) {
+        if (item?.ReportName) {
+          window.open(this.generateRDEURL(item.ReportName), '_blank');
         }
-      });
+      }
+    }
   }
 
-  private generateRDEURL(): string {
+  private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return `${baseHref}#/document-viewer?name=${encodeURIComponent(this.SelectedRow.Name)}`;
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}`;
   }
 
   editDictionayEntry() {

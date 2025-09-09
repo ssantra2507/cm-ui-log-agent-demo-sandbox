@@ -125,7 +125,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
 
   public loadSingleDocument(): void {
     // TODO: Add form validation here before proceeding
-
     this.subSink.sink = this.documentReport
       .reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true })
       .pipe(

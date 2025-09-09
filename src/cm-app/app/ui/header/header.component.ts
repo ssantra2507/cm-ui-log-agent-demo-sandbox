@@ -136,11 +136,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarCommentOn = state;
+      this.sidebarDocument =  this.sidebarCommentOn ?  this.sidebarCommentOn :  this.sidebarDocument;
       this.changeDetector.detectChanges();
     });
 
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarDocument = state;
+      this.sidebarCommentOn =  this.sidebarDocument ?  this.sidebarDocument :  this.sidebarCommentOn;
       this.changeDetector.detectChanges();
     });
 

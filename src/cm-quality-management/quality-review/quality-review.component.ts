@@ -5,7 +5,10 @@ import {
   DoCheck,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
+  effect,
+  EffectRef,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -25,7 +28,7 @@ import {
 } from 'projects/cm-midas-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { tap } from 'rxjs';
+import { tap, EMPTY } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -56,6 +59,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 @Component({
   selector: 'cm-quality-review',
@@ -67,8 +71,12 @@ export class QualityReviewComponent
   extends ModuleComponent<QREvent, QREventStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
 
+  countEffect: EffectRef;
+  functionCodeDocumentList: MidasFunctions;
   /** Used to hide/display the tabset component to reset the tab children */
   public displayTabs = false;
   /** Quality Review Form */
@@ -147,6 +155,7 @@ export class QualityReviewComponent
    * @param helpService is the instance of Help Service.
    * @param FieldRulesService is the instance of FieldRulesService
    * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
+   * @param cdRef
    */
   constructor(
     private documentService: DocumentService,
@@ -171,6 +180,7 @@ export class QualityReviewComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     protected qrEventService: QMService,
+    private cdRef: ChangeDetectorRef,
     protected riskEventService: RiskEventService,
     protected toastService: ToastNotificationService
   ) {
@@ -197,6 +207,12 @@ export class QualityReviewComponent
       toastService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   /** Initialize current instance */
@@ -237,18 +253,23 @@ export class QualityReviewComponent
     if (!this.qrEvent) {
       this.getQMReviewFromDB();
     }
-
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
     if (this.patientOID !== undefined) {
       this.valueData = {
         ProviderOID: 0,
         OrgOID: 0,
         CommitteeOID: 0,
         PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
+        FunctionCode: this.functionCodeDocumentList,
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-
+      this.countOfList(this.valueData);
       this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
         this.documentLength = res;
       });
@@ -265,11 +286,23 @@ export class QualityReviewComponent
               this.documentListForm(this.theDocumentData[i], i)
             );
           }
+          this.documentLength = this.theDocumentData.length;
+          this.cdRef.markForCheck();
+          this.cdRef.detectChanges();
         }
       });
     }
 
     this.setSecureComments();
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
   }
 
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
@@ -285,6 +318,12 @@ export class QualityReviewComponent
   }
 
   documentListToast(): void {
+    this.documentLength = this.documentService.refreshDocumentCount(
+      this.qualityReviewForm.get('documentList') as UntypedFormArray,
+      this.cdRef,
+      this.valueData,
+      this.countOfList.bind(this)
+    );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -308,8 +347,21 @@ export class QualityReviewComponent
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.qualityReviewForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
+          } else {
+            this.documentLength = this.documentService.refreshDocumentCount(
+              this.qualityReviewForm.get('documentList') as UntypedFormArray,
+              this.cdRef,
+              this.valueData,
+              this.countOfList.bind(this)
+            );
           }
         })
       )
@@ -345,6 +397,9 @@ export class QualityReviewComponent
   ngOnDestroy() {
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.subSink.unsubscribe();
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
+    this.cdRef.detach();
   }
 
   /** gets all local dictionaries needed for this form. */
@@ -636,6 +691,8 @@ export class QualityReviewComponent
       this.finishSave();
     } else {
       this.processInvalidSave(QREventTabs);
+      this.documentGenerateSelected = null; // reset document generation selection to null
+      return EMPTY;
     }
   }
 
@@ -644,6 +701,20 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(
       (response) => {
         if (response) {
+          /** Generate document button click execution block */
+          if (this.documentGenerateSelected !== null) {
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+            this.AccessLogSaved = true;
+
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null; // reset document generation selection to null
+            return;
+          }
+          /** End */
           this.toastService.successToast();
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
@@ -977,5 +1048,9 @@ export class QualityReviewComponent
    */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('QMReview_QMReview');
+  }
+  validateForm(event: string) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
 }

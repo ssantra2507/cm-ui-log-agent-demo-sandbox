@@ -5,15 +5,36 @@ import { HttpClient } from '@angular/common/http';
 import { ModalModule, BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DomSanitizer } from '@angular/platform-browser';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ActivatedRoute } from '@angular/router';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
-import { ReportService } from 'src/cm-services/public-api';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
-
+import { Directive } from '@angular/core';
+import * as testData from 'src/cm-app/app/test-data/variables';
+import {
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  HomeService as ApiHomeService,
+  PatientService as ApiPatientService,
+} from 'projects/cm-midas-api';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ToastrModule } from 'ngx-toastr';
+import { MidasUser } from 'src/cm-model/user';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
+import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+@Directive()
+class MockAuthenticationService extends AuthenticationService {
+  getUser() {
+    return {
+      OID: 1,
+    } as MidasUser;
+  }
+}
 describe('DocumentViewerComponent', () => {
   let component: DocumentViewerComponent;
   let fixture: ComponentFixture<DocumentViewerComponent>;
@@ -25,12 +46,16 @@ describe('DocumentViewerComponent', () => {
   let mockRoute: any;
   let mockEnvService: any;
   let mockService: jasmine.SpyObj<DocumentViewerService>;
+  let mockToast: any;
+  let mockSignalRService: jasmine.SpyObj<SignalRNotificationService>;
+  let notificationsSubject: Subject<NotificationMessage>;
+  const notif$ = new Subject<any>();
+  let mockReportService: any;
 
   beforeEach(async () => {
-    mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer']);
+    mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer', 'getDocument']);
 
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
-
     mockSpinner = {
       show: jasmine.createSpy('show'),
       hide: jasmine.createSpy('hide'),
@@ -40,6 +65,7 @@ describe('DocumentViewerComponent', () => {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     }) as any;
     mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob));
+
     mockSanitizer = {
       bypassSecurityTrustResourceUrl: jasmine.createSpy('bypassSecurityTrustResourceUrl').and.callFake((url) => url),
     };
@@ -53,21 +79,70 @@ describe('DocumentViewerComponent', () => {
       DocViewerURL: 'http://dummy-doc-viewer',
     };
 
+    let mockReporTrackService = {
+      apiReporTrackCompilePost: jasmine.createSpy().and.returnValue(of('job-111')),
+    };
+
     mockRoute = {
       queryParamMap: of({
-        get: (key: string) => (key === 'id' ? '123' : null),
+        get: (key: string) => {
+          if (key === 'id') return '655fa200-8f7a-4626-b41f-f7ed5d208530';
+          if (key === 'name') return 'Test-document';
+          if (key === 'isSingle') return true;
+
+          return null;
+        },
       }),
     };
 
+    let mockAuthService = {
+      getUser: jasmine.createSpy().and.returnValue({ OID: 1 }),
+    };
+    notificationsSubject = new Subject<NotificationMessage>();
+
+    mockSignalRService = jasmine.createSpyObj('SignalRNotificationService', [
+      'leaveGroup',
+      'joinGroup',
+      'startConnection',
+    ]);
+    mockReporTrackService = {
+      apiReporTrackCompilePost: jasmine.createSpy().and.returnValue(of('job-111')),
+    };
+    mockSignalRService.notifications$ = notificationsSubject.asObservable();
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, DocumentViewerComponent, ModalModule.forRoot(), BrowserAnimationsModule],
+      imports: [
+        HttpClientTestingModule,
+        DocumentViewerComponent,
+        ModalModule.forRoot(),
+        NgIdleKeepaliveModule.forRoot(),
+        BrowserAnimationsModule,
+        ToastrModule.forRoot({
+          positionClass: 'toast-bottom-center',
+          preventDuplicates: true,
+          timeOut: 4000,
+          closeButton: true,
+          tapToDismiss: true,
+        }),
+      ],
       providers: [
+        ApiCoreService,
+        ApiAuthService,
         { provide: BsModalService, useValue: modalServiceSpy },
         { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: ReporTrackService, useValue: mockDocumentService },
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: EnvironmentService, useValue: mockEnvService },
         { provide: DocumentViewerService, useValue: mockService },
+        { provide: ReporTrackService, useValue: mockReporTrackService },
+
+        {
+          provide: AuthenticationService,
+          useValue: mockAuthService,
+        },
+        {
+          provide: SignalRNotificationService,
+          useValue: mockSignalRService,
+        },
         DomSanitizer,
       ],
     }).compileComponents();
@@ -163,18 +238,7 @@ describe('DocumentViewerComponent', () => {
     expect(component.showDownloadOptions).toBeFalse();
     expect(component.showDocumentListOptions).toBeFalse();
   });
-  it('should call reportService and set iframeUrlDoc + frameSource on init', () => {
-    fixture.detectChanges(); // triggers ngOnInit
 
-    const expectedUrl = `${mockEnvService.DocViewerURL}?encodedFilePath=file1.pdf`;
-
-    expect(mockDocumentService.apiReporTrackReportrackdocumentJobIdGet).toHaveBeenCalledWith(
-      '3333',
-      '655fa200-8f7a-4626-b41f-f7ed5d208530'
-    );
-    expect(component.files).toEqual(['file1.pdf']);
-    expect(component.iframeUrlDoc).toEqual(expectedUrl);
-  });
   it('should download the document with a unique filename', () => {
     const fakeBlob = new Blob(['test content'], {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -207,5 +271,40 @@ describe('DocumentViewerComponent', () => {
     expect(anchor.href).toBe(objectUrl);
     expect(anchor.click).toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(objectUrl);
+  });
+  describe('getDocumentDetails', () => {
+    it('should call service and set documentDetails when document exists', () => {
+      const mockDoc: any = { Report: { ReportStyle: ReportType.Tabular } };
+      mockService.getDocument.and.returnValue(of(mockDoc));
+      spyOn(component, 'loadDocDetail');
+
+      component.documentName = 'MyDoc';
+      component.isInquiry = true;
+      component.getDocumentDetails();
+
+      expect(mockService.getDocument).toHaveBeenCalledWith({
+        Name: 'MyDoc',
+        InquiryMode: true,
+        IncludeReport: true,
+        ReportDisplayed: false,
+      });
+      expect(component.documentDetails).toEqual(mockDoc);
+      expect(component.loadDocDetail).toHaveBeenCalledWith(mockDoc);
+    });
+  });
+
+  describe('getReportTypeName', () => {
+    it('should return correct names for known report types', () => {
+      expect(component.getReportTypeName(ReportType.Tabular)).toBe('Tabular');
+      expect(component.getReportTypeName(ReportType.Worksheet)).toBe('Work Sheet');
+      expect(component.getReportTypeName(ReportType.WordDocument)).toBe('Word Document');
+      expect(component.getReportTypeName(ReportType.WordEnvelope)).toBe('Word Envelope');
+      expect(component.getReportTypeName(ReportType.WordLabels)).toBe('Word Label');
+      expect(component.getReportTypeName(ReportType.WordListing)).toBe('Word Listing (Directory)');
+    });
+
+    it('should return "Unknown" for unsupported type', () => {
+      expect(component.getReportTypeName(999 as ReportType)).toBe('Unknown');
+    });
   });
 });

@@ -9,7 +9,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { DocumentService } from 'src/cm-services/core/document.service';
-
+import { CMValidators } from 'src/cm-core/classes/validators';
 describe('DocumentListComponent', () => {
   let component: DocumentListComponent;
   let fixture: ComponentFixture<DocumentListComponent>;
@@ -38,7 +38,8 @@ describe('DocumentListComponent', () => {
         { provide: CoreService, useValue: mockCoreService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: BsModalService, useValue: mockModalService },
-      ],
+        CMValidators,
+      ], 
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
@@ -93,13 +94,22 @@ describe('DocumentListComponent', () => {
       spyOn(component['renderer'], 'setStyle');
     });
 
-    it('should set overflow-y to hidden when wrapper exists and scollBarNOtVisiable is false', () => {
+    it('should set overflow-y to hidden and max-height to 521px when isTabDevice is false', () => {
+      component.isTabDevice = false;
+      component.theForm = { valid: true } as FormGroup;
+      
       component.collapseAttempted();
 
       expect(component['renderer'].setStyle).toHaveBeenCalledWith(
         mockWrapper,
         'overflow-y',
         'hidden',
+        RendererStyleFlags2.Important
+      );
+      expect(component['renderer'].setStyle).toHaveBeenCalledWith(
+        mockWrapper,
+        'max-height',
+        '521px',
         RendererStyleFlags2.Important
       );
     });
@@ -222,7 +232,7 @@ describe('DocumentListComponent', () => {
       expect(Filefunctions.prototype.AttachFile).toHaveBeenCalledWith(
         jasmine.any(FormGroup),
         component.attachModalRef,
-        false,
+        component.isInquiryMode,
         'Test Document',
         jasmine.any(Object),
         [],

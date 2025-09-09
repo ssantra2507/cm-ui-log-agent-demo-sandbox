@@ -64,6 +64,10 @@ body.no-fixed-header-padding {
   height: calc(100vh - 133px);
 }
 
+.left-container:has(cm-quality-management) + .side-bar {
+  height: 91% !important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .rdeFormHeaderIpad {
     margin-left: -5px;
@@ -207,9 +211,6 @@ body.no-fixed-header-padding {
   .side-bar-document {
     width: 0;
   }
-  .text-wrap-document {
-    width: 488px !important;
-  }
 }
 
 .layout-container-div.sidebar-section-visible {
@@ -225,6 +226,14 @@ body.no-fixed-header-padding {
         width: 100%;
         height: calc(50% - 3.59rem) !important;
         overflow: auto;
+      }
+      .left-container-document,
+      .side-bar-document {
+        position: static;
+        width: 100%;
+        height: calc(56% - 1.59rem) !important;
+        overflow-y: auto;
+        overflow-x: hidden;
       }
       .patientdetails-collapsed,
       .patientdetails-expanded {
@@ -304,6 +313,14 @@ body.no-fixed-header-padding {
       }
     }
   }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
+    }
+  }
 }
 
 @media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
@@ -346,6 +363,42 @@ body.no-fixed-header-padding {
           background: var(--alloy-alias-color-background-default);
         }
       }
+    }
+  }
+}
+@media only screen and (device-width: 1366px) and (device-height: 1024px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
+  .sidebar-is-open {
+    .side-bar-document {
+      width: 36%;
+    }
+    .left-container-document {
+      width: 64%;
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
+    }
+  }
+}
+@media only screen and (device-width: 1180px) and (device-height: 820px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
+  .sidebar-is-open {
+    .side-bar-document {
+      width: 40%;
+    }
+    .left-container-document {
+      width: 60%;
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
     }
   }
 }

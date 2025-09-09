@@ -75,6 +75,7 @@ describe('GenerateComponentDictlookupComponent', () => {
       SignalRNotificationService
     ) as jasmine.SpyObj<SignalRNotificationService>;
     component.SelectedRow = { Name: 'TestDoc' } as any;
+    component.isSingle = false;
     spyOn(window, 'open');
     spyOn(component, 'close');
   });
@@ -103,7 +104,7 @@ describe('GenerateComponentDictlookupComponent', () => {
     documentViewerService.getDocument.and.returnValue(of(mockReport as unknown as HttpEvent<ReporTrackDocument>));
     reporTrackService.apiReporTrackCompilePost.and.returnValue(of(mockJobId as unknown as HttpEvent<string>));
 
-    component.onDocument();
+    component.onDocument('single');
 
     expect(documentViewerService.getDocument).toHaveBeenCalledWith({ Name: 'TestDoc', InquiryMode: false });
     expect(reporTrackService.apiReporTrackCompilePost).toHaveBeenCalledWith({
@@ -125,13 +126,13 @@ describe('GenerateComponentDictlookupComponent', () => {
     });
     expect(signalRNotificationService.joinGroup).toHaveBeenCalledWith('12345');
     expect(component.close).toHaveBeenCalled();
-    expect(window.open).toHaveBeenCalledWith('#/document-viewer?name=TestDoc', '_blank');
+    expect(window.open).toHaveBeenCalledWith('#/document-viewer?name=TestDoc&id=12345&isSingle=false', '_blank');
   });
 
   it('should not call compile method if getdocument method returns null', () => {
     documentViewerService.getDocument.and.returnValue(of(null));
 
-    component.onDocument();
+    component.onDocument('single');
 
     expect(reporTrackService.apiReporTrackCompilePost).not.toHaveBeenCalled();
     expect(signalRNotificationService.joinGroup).not.toHaveBeenCalled();

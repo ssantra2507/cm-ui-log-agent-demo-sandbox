@@ -4,7 +4,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   EventEmitter,
+  HostListener,
   Input,
+  OnDestroy,
+  OnChanges,
   OnInit,
   Output,
   Renderer2,
@@ -26,7 +29,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
-import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -34,8 +37,15 @@ import { Router } from '@angular/router';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SubSink } from 'subsink/dist/subsink';
 import { ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
-import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { filter, switchMap } from 'rxjs';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -45,7 +55,7 @@ import { filter, switchMap } from 'rxjs';
   styleUrl: './document-list.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListComponent implements OnInit {
+export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() popOutStatus: boolean;
   @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
@@ -54,6 +64,8 @@ export class DocumentListComponent implements OnInit {
   @Input() formOID: number;
   @Input() documentLength: number;
   @Input() functionCode;
+  @Input() isInquiryMode: boolean;
+  isTabDevice: boolean;
   currentPage: number;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
@@ -61,6 +73,7 @@ export class DocumentListComponent implements OnInit {
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   expandedRowIndex = {};
+  expandedRow: boolean;
   public commentOverride: boolean = false;
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
@@ -70,6 +83,10 @@ export class DocumentListComponent implements OnInit {
   attachModalRef: BsModalRef;
   public messageRef: BsModalRef<MessageComponent>;
   public Closed: boolean;
+  private storageKey: string;
+  public sortField: string = '';
+  public sortOrder: number = 1;
+  public isPortrait: boolean = true;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -79,9 +96,11 @@ export class DocumentListComponent implements OnInit {
     private modalService: BsModalService,
     protected documentService: DocumentService,
     private router: Router,
-    protected fb: UntypedFormBuilder
-  )
-  {
+    protected fb: UntypedFormBuilder,
+    private customValidators: CMValidators,
+    public breakpointObserver: BreakpointObserver
+  ) {
+    this.isTabDevice = isIOSDevice();
     this.tableData = [
       {
         tableHeader: {
@@ -123,13 +142,13 @@ export class DocumentListComponent implements OnInit {
       expandableRows: true,
       emptyGridMessage: 'No data has been added.',
       SelectionRequired: false,
-      tableHeight: this.getTableHeight(),
       heightPro: this.getTableHeight(),
       actionsButton: true,
       pagination: true,
       tooltipEnable: true,
       expandViewGrid: true,
       documentTotalCount: 0,
+      documentList: true,
       currentPage: this.currentPage,
       headerConfigSort: [
         { field: 'DocumentName', dataType: 'string' },
@@ -138,8 +157,30 @@ export class DocumentListComponent implements OnInit {
       ],
     };
   }
+
+  @HostListener('window:resize', ['$event'])
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onResize() {
+    this.breakpointObserver.observe(['(max-width: 1024px)']).subscribe((state: BreakpointState) => {
+      this.isPortrait = state.matches ? true : false;
+      this.tableParam = {
+        ...this.tableParam,
+        tableHeight: this.getTableHeight(),
+      };
+    });
+  }
+  ngOnChanges(): void {
+    if (this.isTabDevice && this.theForm.valid) {
+      this.tableParam = {
+        ...this.tableParam,
+        tableHeight: this.getTableHeight(),
+      };
+    }
+  }
   ngOnInit(): void {
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
     this.tableParam.documentLength = this.documentLength;
+    this.onResize();
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
@@ -157,6 +198,8 @@ export class DocumentListComponent implements OnInit {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.createFormArrayFromItems(response.Items);
+        this.sortOrder = undefined;
+        this.restorePageData();
       }
     });
   }
@@ -175,17 +218,35 @@ export class DocumentListComponent implements OnInit {
       this.setCommentsTemplate(this.currentIndex);
     }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper && this.currentIndex >= 0) {
-      this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
-      this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+    if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
+      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
+      } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+        this.expandedRow = true;
+        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+      } else {
+        this.expandedRow = true;
+        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+      }
     }
   }
 
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper) {
-      this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
-      this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
+    if (wrapper && this.theForm.valid) {
+      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
+      } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '546px', RendererStyleFlags2.Important);
+      } else {
+        this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
+        this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
+      }
     }
   }
   public checkSpelling(): void {
@@ -239,7 +300,7 @@ export class DocumentListComponent implements OnInit {
       f.AttachFile(
         currentRowForm,
         this.attachModalRef,
-        false,
+        this.isInquiryMode,
         currentRowForm?.controls?.DocumentName.value,
         this.modalService,
         [],
@@ -258,16 +319,44 @@ export class DocumentListComponent implements OnInit {
 
   /** Handle page change event */
   public onPageChange(event?): void {
+    this.saveCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
     this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 10;
+    this.sortOrder = 1;
+    this.loadPageData();
+  }
+
+  /** Handle sort change event */
+  public onSortChange(event): void {
+    this.sortField = event.field;
+    this.sortOrder = this.sortOrder === 1 ? -1 : 1;
+    this.applySorting();
+    this.restorePageData();
+  }
+
+  private loadPageData(): void {
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response?.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
+        let onPageSort = 1;
+        this.applySorting(onPageSort);
+        this.restorePageData();
       }
     });
+  }
+
+  private applySorting(sortOrder?): void {
+    if (sortOrder) {
+      this.sortOrder = sortOrder;
+    }
+    if (this.sortField && this.sortOrder) {
+      const formArray = this.theForm as unknown as UntypedFormArray;
+      const sortEvent = { field: this.sortField, order: this.sortOrder };
+      Utilities.customSort(sortEvent, formArray.controls, this.tableParam.headerConfigSort);
+    }
   }
 
   private createFormArrayFromItems(items): void {
@@ -286,7 +375,7 @@ export class DocumentListComponent implements OnInit {
         DocumentName: [item?.Document?.Name || ''],
         SentDate: [formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
         SentBy: [item.SentBy || ''],
-        DocumentComment: [item.Comment || ''],
+        DocumentComment: [item.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
         DocumentOID: [item?.OID || 0],
         Files: filesArray,
         Document: item.Document,
@@ -296,13 +385,18 @@ export class DocumentListComponent implements OnInit {
   }
   private getTableHeight(): string {
     const height = window.innerHeight;
+    switch (true) {
+      case height === 1080:
+        return '62.4vw';
+      case this.isTabDevice && this.isPortrait && !this.popOutStatus:
+        return '278px';
+      case this.isTabDevice && this.expandedRow:
+        return '505px';
+      case this.isTabDevice && !this.isPortrait && !this.popOutStatus:
+        return '546px';
 
-    if (height === 1080) {
-      return '62.4vw'; // For 1920x1080
-    } else if (height <= 768) {
-      return '26.66vw'; // For laptop resolutions
-    } else {
-      return '521px'; // Default for larger screens
+      default:
+        return '521px';
     }
   }
 
@@ -346,45 +440,44 @@ export class DocumentListComponent implements OnInit {
           }
           if (this.messageRef.content.value === 'Delete') {
             this.subSink.sink = this.coreService
-            .documentListDelete(index)
-            .pipe(
-              filter(Boolean),
-              switchMap(() => this.documentService.documentGenerateList(this.valueData))
-            )
-            .subscribe({
-              next: (response) => {
-                if (!response) return;
+              .documentListDelete(index)
+              .pipe(
+                filter(Boolean),
+                switchMap(() => this.documentService.documentGenerateList(this.valueData))
+              )
+              .subscribe({
+                next: (response) => {
+                  if (!response) return;
 
-                const newTotalPages = response.PageCount;
-                const targetPage = this.currentPage > newTotalPages ? Math.max(1, newTotalPages) : this.currentPage;
+                  const newTotalPages = response.PageCount;
+                  const targetPage = this.currentPage > newTotalPages ? Math.max(1, newTotalPages) : this.currentPage;
 
-                if (this.gridComponent && this.currentIndex >= 0) {
-                  this.gridComponent.closeRowExpansion(this.currentIndex);
-                }
-                this.currentIndex = -1;
+                  if (this.gridComponent && this.currentIndex >= 0) {
+                    this.gridComponent.closeRowExpansion(this.currentIndex);
+                  }
+                  this.currentIndex = -1;
 
-                // update params
-                this.tableParam = {
-                  ...this.tableParam,
-                  documentTotalCount: response.PageCount,
-                  currentPage: targetPage,
-                  documentLength: this.documentLength - 1,
-                };
-                this.documentLength = this.tableParam.documentLength;
+                  // update params
+                  this.tableParam = {
+                    ...this.tableParam,
+                    documentTotalCount: response.PageCount,
+                    currentPage: targetPage,
+                    documentLength: this.documentLength - 1,
+                  };
+                  this.documentLength = this.tableParam.documentLength;
 
-                if (targetPage !== this.currentPage) {
-                  this.currentPage = targetPage;
-                  this.valueData.CurPage = targetPage;
-                  this.onPageChange({ page: targetPage, rows: 10 });
-                } else {
-                  this.createFormArrayFromItems(response.Items);
-                }
+                  if (targetPage !== this.currentPage) {
+                    this.currentPage = targetPage;
+                    this.valueData.CurPage = targetPage;
+                    this.onPageChange({ page: targetPage, rows: 10 });
+                  } else {
+                    this.createFormArrayFromItems(response.Items);
+                  }
 
-                this.coreService.countOfDocument.set(true);
-              },
-              error: (err) => console.error('failed', err),
-            });
-
+                  this.coreService.countOfDocument.set(true);
+                },
+                error: (err) => console.error('failed', err),
+              });
           }
         }
       }
@@ -407,6 +500,80 @@ export class DocumentListComponent implements OnInit {
 
   isLastRow(index: number): boolean {
     const formArray = this.theForm as unknown as UntypedFormArray;
-    return index === formArray.length - 1;
+    return index >= formArray.length - 4 && formArray.length > 0;
+  }
+
+  validateDocumentComments(): { hasError: boolean; firstErrorIndex: number } {
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    let hasError = false;
+    let firstErrorIndex = -1;
+
+    for (let i = 0; i < formArray.length; i++) {
+      const documentCommentControl = formArray.at(i).get('DocumentComment');
+      if (documentCommentControl) {
+        documentCommentControl.updateValueAndValidity();
+        if (documentCommentControl.invalid) {
+          hasError = true;
+          if (firstErrorIndex === -1) {
+            firstErrorIndex = i;
+          }
+        }
+      }
+    }
+
+    return { hasError, firstErrorIndex };
+  }
+
+  private saveCurrentPageData(): void {
+    if (!this.storageKey) return;
+    const formArray = this.theForm as unknown as UntypedFormArray;
+    const pageData = {};
+    formArray.controls.forEach(control => {
+      const docOID = control.get('DocumentOID')?.value;
+      if (docOID) {
+        pageData[docOID] = {
+          DocumentComment: control.get('DocumentComment')?.value,
+          Files: control.get('Files')?.value
+        };
+      }
+    });
+    if(this.currentPage === undefined){
+      this.currentPage = 1;
+    }
+    sessionStorage.setItem(`${this.storageKey}_page_${this.currentPage}`, JSON.stringify(pageData));
+  }
+
+  private restorePageData(): void {
+    if (!this.storageKey) return;
+    const savedData = sessionStorage.getItem(`${this.storageKey}_page_${this.currentPage}`);
+    if (savedData) {
+      const pageData = JSON.parse(savedData);
+      const formArray = this.theForm as unknown as UntypedFormArray;
+      formArray.controls.forEach(control => {
+        const docOID = control.get('DocumentOID')?.value;
+        const data = pageData[docOID];
+        if (data) {
+          if (data.DocumentComment) control.get('DocumentComment')?.setValue(data.DocumentComment);
+          if (data.Files) {
+            const filesArray = control.get('Files') as UntypedFormArray;
+            filesArray.clear();
+            data.Files.forEach(file => {
+              filesArray.push(this.fb.group({ File: file.File || file }));
+            });
+          }
+        }
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+    if (this.storageKey) {
+      Object.keys(sessionStorage).forEach(key => {
+        if (key.startsWith(this.storageKey)) {
+          sessionStorage.removeItem(key);
+        }
+      });
+    }
   }
 }

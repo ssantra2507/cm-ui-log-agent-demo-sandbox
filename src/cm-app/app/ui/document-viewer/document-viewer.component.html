@@ -1,6 +1,9 @@
 
-<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-
+<!-- <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner> -->
+<app-loader 
+  *ngIf="loading"
+  title="Compiling report"
+  subtitle="This may take some time. Please wait a while."></app-loader>
 <div *ngIf="!loading" id="documentViewerScreen">
   <div class="row">
     <div class="col-md-12">
@@ -35,8 +38,7 @@
               icon="si-file-search"
               text="Details"
               class="mirror-sympl-tools-menu"
-              (click)="viewDetails()"
-            ></sympl-tertiary-button>
+              (click)="getDocumentDetails()"></sympl-tertiary-button>
 
             <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
               <sympl-tertiary-button

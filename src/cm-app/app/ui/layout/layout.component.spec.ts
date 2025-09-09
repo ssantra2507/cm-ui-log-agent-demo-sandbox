@@ -13,7 +13,10 @@ import {
   PatientService as ApiPatientService,
   RDEService as ApiRDEService,
   HomeService as ApiHomeService,
+  CoreService,
 } from 'projects/cm-midas-api';
+import { of } from 'rxjs';
+import { HttpEvent } from '@angular/common/http';
 
 describe('LayoutComponent', () => {
   let component: LayoutComponent;
@@ -35,7 +38,7 @@ describe('LayoutComponent', () => {
         }),
       ],
       declarations: [LayoutComponent],
-      providers: [ApiCoreService, ApiAuthService, ApiPatientService, ApiRDEService, ApiHomeService],
+      providers: [ApiCoreService, ApiAuthService, ApiPatientService, ApiRDEService, ApiHomeService, CoreService],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
