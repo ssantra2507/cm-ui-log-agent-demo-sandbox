@@ -114,6 +114,7 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  saveOnly: number;
   public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
@@ -327,6 +328,7 @@ export class CertificationComponent
   }
 
   public assignDataFromStorage(storedData: HCMCertificationStorageEntity) {
+    this.isInquiryModeForm();
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -354,7 +356,9 @@ export class CertificationComponent
   }
 
   public onAssignedField(fromStorage?: boolean): void {
-    super.onAssignedField(fromStorage);
+    if ((this.theData?.OID !== 0 && this.theData?.OID !== undefined) || fromStorage) {
+      super.onAssignedField(fromStorage);
+    }
     if (fromStorage) {
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
       this.generatePayerList();
@@ -373,6 +377,7 @@ export class CertificationComponent
   }
 
   public loadTheData() {
+    this.isInquiryModeForm();
     this.subSink.sink = this.hcmApiService
       ?.getHCMCert(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -402,8 +407,17 @@ export class CertificationComponent
         complete: () => {
           if (!this.theData?.Certification?.length) this.payerSelected(-1);
           this.generatePayerList();
+          this.isFormDirty();
         },
       });
+  }
+
+  isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
+    }
   }
 
   /**check for duplicate Principal/Secondary Payer*/
@@ -509,7 +523,7 @@ export class CertificationComponent
         if (cert?.CertificationHistory?.length)
           cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID']);
       });
-      this.saveData();
+      this.saveData(saveAndClose);
     } else {
       this.checkInvalidSave();
     }
@@ -567,9 +581,10 @@ export class CertificationComponent
     if (!this.isTabValid('Certifications')) this.selectTab(0);
     this.selectInvalidField = true;
   }
-  private saveData() {
+  private saveData(saveAndClose?: boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
-      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData })
+      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
         (response) => {
           if (response !== -1) {

@@ -55,7 +55,7 @@
 
 .rde-content-wrapper {
   width: (100vw - 0) !important;
-  height: calc(100vh - 133px);
+  height: calc(100vh - 9.2rem);
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -127,6 +127,12 @@
     .text-invalid {
       display: block;
     }
+  }
+}
+
+.comment-section-visible {
+  .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
+    height: calc(100dvh - 6.4rem) !important;
   }
 }
 .comment-popout {
@@ -287,16 +293,6 @@
   .content-wrapper-sidebar-closed {
     .global-actions.position-absolute.risk-page {
       bottom: -42px;
-    }
-  }
-}
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .sidebar-is-open {
-    .comment-section-visible {
-      .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
-        + .side-bar {
-        height: calc(50% - 1.75rem) !important;
-      }
     }
   }
 }

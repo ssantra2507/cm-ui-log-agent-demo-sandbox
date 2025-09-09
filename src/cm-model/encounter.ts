@@ -16,7 +16,6 @@ export enum EncounterTabs {
   History,
   Diagnoses,
   ProceduresDRGs,
-  Comments,
   UserFields,
 }
 

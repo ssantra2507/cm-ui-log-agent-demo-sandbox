@@ -230,6 +230,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** flag to indicate if the User profile has access to Encounters based on the Privacy profile */
   public blockEncDisForPat: boolean = false;
 
+  firstPatientEncounter: boolean = false;
+
   // tooltipcontent
   tooltipData = {
     tooltipText: `Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key.`,
@@ -857,7 +859,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.results = this.cleanPatientResults(response[0]);
           this.isEncounterLoaded = true;
           this.selectedPatient = this.results.Patients[0];
-          this.setCurrentPatient({ data: this.selectedPatient });
+          this.setCurrentPatient({ data: this.selectedPatient }, selEncounter);
 
           this.setCurrentEncounters();
 
@@ -1196,15 +1198,97 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           IncorrectEncounterOID: 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
+          PatientOID: 0,
         };
-        this.patientservice.apiPatientService.getPatientInfoByParamsWithoutEnc(this.params).subscribe((results) => {
-          this.results = this.cleanPatientResults(results);
-          this.searchStatusMessage = !this.results?.Patients ? 'No results found.': '';
-        });
+        // to display first patient encounters by default on initial load of patient lookup
+        const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
+        this.hasEntryAccess = accessRights.hasEntryAccess;
+        this.hasInquiryAccess = accessRights.hasInquiryAccess;
+        if (this.hasInquiryAccess && !this.hasEntryAccess) {
+          this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+        }
+        const viewFunction = this.inquiryFunctionCode;
+        let inquiryParams = Object.assign({}, this.params);
+        inquiryParams.FunctionCode = viewFunction;
+        this.patientservice.apiPatientService
+          .getPatientInfoByParamsWithoutEnc(this.params)
+          .pipe(
+            switchMap((firstRes) => {
+              if (firstRes?.Patients) {
+                this.params.PatientOID = firstRes.Patients[0]?.OID;
+                inquiryParams.PatientOID = firstRes.Patients[0]?.OID;
+              }
+              return forkJoin([
+                this.patientservice.lookUp(this.params),
+                this.patientservice.lookUp(inquiryParams),
+              ]).pipe(
+                switchMap((secondRes) =>
+                  this.coreService
+                    ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
+                    .pipe(
+                      map((security) => ({
+                        patientWithoutEncounterValue: firstRes,
+                        firstPatientEncounterValue: secondRes,
+                        UserSecurity: security,
+                      }))
+                    )
+                )
+              );
+            })
+          )
+          .subscribe(({ patientWithoutEncounterValue, firstPatientEncounterValue, UserSecurity }) => {
+            this.results = this.cleanPatientResults(patientWithoutEncounterValue);
+            if (!patientWithoutEncounterValue?.Patients) {
+              this.searchStatusMessage = 'No results found.';
+              this.results = {};
+            } else {
+              this.firstPatientEncounter = true;
+              this.selectedPatient = this.results.Patients[0];
+              if (UserSecurity !== '') {
+                this.hasSecurityForPatient = false;
+                // There is a message regarding Security For Patient
+                this.securityModalOptions.initialState.title = UserSecurity;
+                this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+              } else {
+                for (let i = 0; i < firstPatientEncounterValue[0]?.Patients?.length; i++) {
+                  if (this.hasEntryAccess || this.hasInquiryAccess) {
+                    // ... and inquiry response has Encounters, merge them
+                    if (firstPatientEncounterValue[0]?.Patients[i]?.Encounters) {
+                      if (firstPatientEncounterValue[1]?.Patients[i]?.Encounters) {
+                        let combinedEncounters = [
+                          ...firstPatientEncounterValue[0].Patients[i].Encounters,
+                          ...firstPatientEncounterValue[1].Patients[i].Encounters,
+                        ];
+                        const uniqueEncounters = combinedEncounters.filter(
+                          (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
+                        );
+                        firstPatientEncounterValue[0].Patients[i].Encounters = uniqueEncounters;
+                      }
+                    } else {
+                      firstPatientEncounterValue[0].Patients[i].Encounters =
+                        firstPatientEncounterValue[1].Patients[i].Encounters;
+                    }
+                  }
+                }
+                this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
+                if (firstPatientEncounterValue[0].Patients[0].Encounters) {
+                  this.hasSecurityForPatient = true;
+                  this.setCurrentEncounters(firstPatientEncounterValue[0].Patients[0].Encounters);
+                } else {
+                  this.hasSetCurrentPatient = true;
+                  this.hasSecurityForPatient =
+                    this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters ? true : false;
+                  this.setCurrentEncounters();
+                }
+                // to display first patient encounters by default on initial load of patient lookup
+              }
+              this.hasSetCurrentPatient = true;
+            }
+          });
       }
     }
   }
-  public getRecentEncounterWithFacilityRestriction(params) {
+  public getRecentEncounterWithFacilityRestriction(params, curentPatient?) {
     const viewFunction = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
 
@@ -1232,8 +1316,26 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
         }
         this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
-        this.results = this.cleanPatientResults(response[0]);
-        this.selectedPatient = this.results.Patients[0];
+        if (curentPatient) {
+          const patientDetails = this.cleanPatientResults(response[0]);
+          const patientMap = new Map();
+          let selectedPatientEncounter = null;
+
+          this.results.Patients.forEach((p) => {
+            patientMap.set(p.Name + p.OID, p);
+          });
+          patientDetails.Patients.forEach((sourcePatient) => {
+            const patientWithEncounter = patientMap.get(curentPatient + sourcePatient.OID);
+            if (patientWithEncounter) {
+              patientWithEncounter.Encounters = sourcePatient.Encounters;
+              selectedPatientEncounter = patientWithEncounter;
+            }
+          });
+          this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
+        } else {
+          this.results = this.cleanPatientResults(response[0]);
+          this.selectedPatient = this.results.Patients[0];
+        }
         this.hasSetCurrentPatient = true;
         this.setCurrentEncounters();
 
@@ -1262,7 +1364,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     );
   }
 
-  public getEncounterWithFacilityRestriction(params) {
+  public getEncounterWithFacilityRestriction(params, currentPatient?) {
     const viewFunctions = this.inquiryFunctionCode;
     let inquiryParams = Object.assign({}, params);
     inquiryParams.FunctionCode = viewFunctions;
@@ -1301,7 +1403,22 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
         }
 
-        this.results = this.cleanPatientResults(response[0]);
+        const patientDetails = this.cleanPatientResults(response[0]);
+        const patientMap = new Map();
+        let selectedPatientEncounter = null;
+
+        this.results.Patients.forEach((p) => {
+          patientMap.set(p.Name + p.OID, p);
+        });
+
+        patientDetails.Patients.forEach((sourcePatient) => {
+          const patientWithEncounter = patientMap.get(currentPatient + sourcePatient.OID);
+          if (patientWithEncounter) {
+            patientWithEncounter.Encounters = sourcePatient.Encounters;
+            selectedPatientEncounter = patientWithEncounter;
+          }
+        });
+        this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
         if (!this.results.Patients) {
           this.searchStatusMessage = 'No results found.';
         }
@@ -1608,9 +1725,15 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    *
    * @param event - the Event identifier for setting the current patient (from PrimeNg on Select)
    */
-  setCurrentPatient(event): void {
+  setCurrentPatient(event, isSelectedEncounter: boolean = false): void {
     this.closeAllToasts();
     this.hasSetCurrentPatient = false;
+    const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
+    this.hasEntryAccess = accessRights.hasEntryAccess;
+    this.hasInquiryAccess = accessRights.hasInquiryAccess;
+    if (this.hasInquiryAccess && !this.hasEntryAccess) {
+      this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    }
     if (this.isPatientLevel()) {
       // Check Security for Registration
       this.subSink.sink = this.coreService
@@ -1623,11 +1746,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
           } else {
             this.hasSecurityForPatient = true;
+            this.params = this.params || ({} as PatLUParams);
             this.params.PatientOID = event.data.OID;
-            this.getRecentEncounterWithFacilityRestriction(this.params);
-            this.setCurrentEncounters(event.data.Encounters);
+            this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           }
           this.hasSetCurrentPatient = true;
+          this.setCurrentEncounters();
         });
     } else {
       // Not Registration
@@ -1635,10 +1759,23 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          this.params.PatientOID = event.data.OID;
+          this.params = this.params || ({} as PatLUParams);
+          this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
-          this.getRecentEncounterWithFacilityRestriction(this.params);
-          this.setCurrentEncounters(event.data.Encounters);
+          if (response === '') {
+            this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+          } else {
+            this.isEncounterLoaded = false;
+            this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          }
+          // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
+          if (isSelectedEncounter) {
+            for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
+              if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
+                this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
+              }
+            }
+          }
           this.hasSetCurrentPatient = true;
         });
     }
@@ -1673,6 +1810,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** resets current encounters */
   resetCurrentEncounters(): void {
     this.isEncounterLoaded = false;
+    this.firstPatientEncounter = false;
     this.currentEncounters = [];
   }
 
@@ -1682,8 +1820,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   selectRecentPatient(event): void {
     // Set selected recent patient
+    //fix for bug 1186414 - need to reset the inquiry and entry response to undefined for recent patient
+    this.inquiryResponse = undefined;
+    this.entryResponse = undefined;
     this.selectedRecent = event.data ?? event;
-
+    const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
+    this.hasEntryAccess = accessRights.hasEntryAccess;
+    this.hasInquiryAccess = accessRights.hasInquiryAccess;
+    if (this.hasInquiryAccess && !this.hasEntryAccess) {
+      this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
+    }
     // Check security for Registration
     if (this.isPatientLevel()) {
       this.subSink.sink = this.coreService
@@ -2003,20 +2149,55 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.cmFunction.FunctionCode.endsWith('I') ||
                   this.cmFunction.LookupOptions?.RequireEpisode)
               ) {
-                this.closeAllToasts();
-                // Need to give closeAllToasts time to finish.
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                let text = this.functionDefn?.FunctionText
-                  ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
-                  : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
-                      .map((word) => word[0].toLowerCase() + word.slice(1))
-                      // eslint-disable-next-line @typescript-eslint/quotes
-                      .join(' ');
-                setTimeout(
-                  () =>
-                    this.toastService.genericToast('No Items to Display', 'No ' + text + ' entries found.', 'warning'),
-                  100
-                );
+                if (this.cmFunction.FunctionCode === 'URSI') {
+                  let Newepisode;
+                  this.subSink.sink = this.hcmApiService
+                    .getHCMSupport(encounterOID, this.episodeOID, true)
+                    .subscribe((responses) => {
+                      if (responses?.Data?.PatientSupportServices) {
+                        Newepisode = responses.Data.PatientSupportServices.sort((a, b) => a.OID - b.OID).reverse();
+                        this.openModuleForm(encounterOID, this.selectedPatient?.OID, Newepisode[0]?.OID, '');
+                      } else {
+                        this.closeAllToasts();
+                        // Need to give closeAllToasts time to finish.
+                        setTimeout(
+                          () =>
+                            this.toastr.warning(
+                              'No ' +
+                                this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() +
+                                ' entries found.',
+                              'No Items to Display',
+                              {
+                                positionClass: 'toast-top-center',
+                                disableTimeOut: true,
+                                tapToDismiss: false,
+                                closeButton: true,
+                              }
+                            ),
+                          100
+                        );
+                      }
+                    });
+                } else {
+                  this.closeAllToasts();
+                  // Need to give closeAllToasts time to finish.
+                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                  let text = this.functionDefn?.FunctionText
+                    ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
+                    : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
+                        .map((word) => word[0].toLowerCase() + word.slice(1))
+                        // eslint-disable-next-line @typescript-eslint/quotes
+                        .join(' ');
+                  setTimeout(
+                    () =>
+                      this.toastService.genericToast(
+                        'No Items to Display',
+                        'No ' + text + ' entries found.',
+                        'warning'
+                      ),
+                    100
+                  );
+                }
               } else {
                 let Newepisode;
                 if (this.cmFunction.FunctionCode === 'URSI' && this.hasInquiryAccess && !this.hasEntryAccess) {

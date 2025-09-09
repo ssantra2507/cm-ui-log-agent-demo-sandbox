@@ -138,6 +138,7 @@ export class AvoidableDeniedComponent
   public isEntryInValidFlag: boolean = false;
 
   public avoiddeniedaccesslogID: number;
+  saveOnly: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -556,6 +557,7 @@ export class AvoidableDeniedComponent
   }
 
   protected assignDataFromStorage(storedData: HCMAvoidableDeniedStorageEntity) {
+    this.isInquiryModeForm();
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
@@ -588,6 +590,10 @@ export class AvoidableDeniedComponent
   }
 
   public loadTheData() {
+    this.isInquiryModeForm();
+    if (this.functionCode.endsWith('I')) {
+      this.isFormDirty();
+    }
     this.subSink.sink = this.hcmApiService
       ?.getHCMAvoidDenyDays(this.patientOID, this.encounterOID, this.isInquiryMode)
       .subscribe({
@@ -619,6 +625,14 @@ export class AvoidableDeniedComponent
       .subscribe((payersCount) => {
         this.payersDataCount = payersCount;
       });
+  }
+
+  isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
+    }
   }
   public addAdditionalControls() {
     if (this.theData?.AvoidableDeniedDays) {
@@ -779,7 +793,7 @@ export class AvoidableDeniedComponent
         } else {
           this.logUpdates();
           this.filterCausesData();
-          this.saveData();
+          this.saveData(saveAndClose);
         }
       }
     } else {
@@ -856,9 +870,10 @@ export class AvoidableDeniedComponent
     }
   }
 
-  public saveData() {
+  public saveData(saveAndClose?: boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
-      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
+      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
         (response) => {
           if (response !== -1) {

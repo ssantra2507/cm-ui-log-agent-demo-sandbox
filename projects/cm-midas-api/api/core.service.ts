@@ -2254,19 +2254,24 @@ export class CoreService {
      * 
      * @param body 
      * @param updateOnly 
+     * @param saveOnly 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe?: 'body', reportProgress?: boolean): Observable<number>;
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
 
 
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (updateOnly !== undefined && updateOnly !== null) {
             queryParameters = queryParameters.set('updateOnly', <any>updateOnly);
+        }
+        if (saveOnly !== undefined && saveOnly !== null) {
+            queryParameters = queryParameters.set('saveOnly', <any>saveOnly);
         }
 
         let headers = this.defaultHeaders;

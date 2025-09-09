@@ -84,6 +84,7 @@ import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
@@ -214,12 +215,13 @@ export class ConcurrentReviewEntryComponent
 
   public concurrentaccesslogID: number;
   focusInvalidInEntry = false;
-
+  saveOnly: number;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
     private datePipe: DatePipe,
     patientService: PatientService,
+    private scriptLoader: ScriptLoaderService,
     fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
@@ -336,8 +338,9 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    super.onAssignedField(fromStorage);
+    if ((this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) || fromStorage) {
+      super.onAssignedField(fromStorage);
+    }
   }
 
   /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
@@ -388,6 +391,9 @@ export class ConcurrentReviewEntryComponent
           res[1] === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
             ? true
             : false;
+        if (this.showInterQualMRSTab) {
+          this.scriptLoader.loadScript('./assets/scripts/interqual-api.js', false, true);
+        }
       });
   }
 
@@ -464,10 +470,6 @@ export class ConcurrentReviewEntryComponent
             this.theForm.disable();
           }
         }
-        if (this.status !== 'New') {
-          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          this.theForm?.markAsPristine();
-        }
         if (this.retriggerUF) {
           this.uiControlService?.setRetrigger('episodeUserFields');
           this.retriggerUF = false;
@@ -476,7 +478,11 @@ export class ConcurrentReviewEntryComponent
         setTimeout(() => {
           const scrollContainer = document.getElementsByClassName('scrollbar')[0];
           scrollContainer.setAttribute('style', 'overflow-y:auto;');
-        }, 500);
+          if (this.status !== 'New') {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+          }
+        }, 700);
       });
     this.patientData = this.patient;
   }
@@ -666,11 +672,13 @@ export class ConcurrentReviewEntryComponent
 
   private async saveConcurrentReviewData() {
     this.resetStatusControls(true);
+    this.saveOnly = this.closeEvent === 'Save' ? 1 : null;
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SaveOnly: this.saveOnly,
     };
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
@@ -800,6 +808,7 @@ export class ConcurrentReviewEntryComponent
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
+    this.rulesService.setclikedsaveformStatus(true);
     this.spinner?.hide();
 
     if (this.theForm?.valid && !this.validateMultiplUserFields()) {
@@ -1255,11 +1264,11 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
-  navigateToRoute() {
+  navigateToRoute(discardChangesTriggered = false) {
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
       this.clearValidation();
     }
-    if (this.theForm?.dirty && this.episodeOID !== 0) {
+    if (this.theForm?.dirty && this.episodeOID !== 0 && !discardChangesTriggered) {
       this.closeOption();
     } else {
       this.unlockReviewHistory();
@@ -1344,6 +1353,11 @@ export class ConcurrentReviewEntryComponent
           this.isReviewHistroyEpisode = true;
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
+        } else if (this.saveWarningRef?.content?.value === 'Discard') {
+          this.edit = false;
+          this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.navigateToRoute(true);
         } else {
           this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);

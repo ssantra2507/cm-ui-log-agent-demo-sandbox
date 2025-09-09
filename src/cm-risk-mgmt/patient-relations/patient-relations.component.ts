@@ -27,6 +27,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { Location } from '@angular/common';
 import {
   AccessLogService,
   AuthenticationService,
@@ -105,6 +106,7 @@ export class PatientRelationsComponent
   disableUserFieldsForm = false;
   /** Non Patient Parameter from router request */
   nonPatientNameParam = null as string;
+  saveOnly: number = 0;
   /** Tab const length of risk event form */
   TAB_LENGTH = 8;
   /** information about dependant grids for this form */
@@ -169,6 +171,7 @@ export class PatientRelationsComponent
     protected accessLogSerice: AccessLogService,
     protected spinner: NgxSpinnerService,
     protected helpService: HelpService,
+    private location: Location,
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
@@ -244,15 +247,12 @@ export class PatientRelationsComponent
     super.ngAfterViewInit(this.patientRelationsForm, this.patientRelationsEvent);
     this.afterViewInitPassed = true;
     setTimeout(() => {
-      this.registerForSidebarComments();
-    });
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService?.setCommentSidebarStatus(false);
-      setTimeout(() => {
+      if (this.sidebarEnabled) {
         this.sidebarCommentService?.setCommentSidebarStatus(true);
         this.patientRelationsForm?.get('_Abstract')?.setValue(this.patientRelationsEvent?._Abstract);
-      }, 100);
-    }
+      }
+      this.registerForSidebarComments();
+    }, 100);
   }
 
   ngOnDestroy(): void {
@@ -352,6 +352,19 @@ export class PatientRelationsComponent
         (err) => this.handleCriticalError('load', err)
       );
   }
+  private rewriteURL(episodeOID: number) {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    this.episodeOID = episodeOID;
+
+    segments[segments.length - 2].path = episodeOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + episodeOID + '|' + 0;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
 
   toggleCommentSidebar() {
     if (
@@ -378,7 +391,7 @@ export class PatientRelationsComponent
               id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode,
+              isInquiryMode: this.isInquiryMode || this.disableCommentsForm,
               hasOldComments: this.hasOldComments,
               label: 'Comments',
             });
@@ -649,7 +662,7 @@ export class PatientRelationsComponent
         }
       }
     });
-    if (!fromStorage) {
+    if (!fromStorage && this.patientRelationsEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.patientRelationsEvent);
       if (this.hasMandatory || this.hasMandatoryUserFields) {
       this.rulesService.setValidationDisplayStatus(true);
@@ -678,19 +691,9 @@ export class PatientRelationsComponent
       // Non-Patient tab is always shown for Non-Patients even if user has no access
       this.disableNonpatientForm = this.isTabReadOnly(mUser, '', 'PETN', 'PITN');
       // Comments tab is shown in ENTRY mode even if user has no access
-      this.disableCommentsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'PRE' ? '' : TabHeaders.Comments,
-        'PEFC',
-        'PITC'
-      );
+      this.disableCommentsForm = this.isTabReadOnly(mUser, '', 'PEFC', 'PITC');
       // User Fields tab is shown in ENTRY mode even if user has no access
-      this.disableUserFieldsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'PRE' ? '' : TabHeaders.UserFields,
-        'PEFU',
-        'PITU'
-      );
+      this.disableUserFieldsForm = this.isTabReadOnly(mUser, '', 'PEFU', 'PITU');
 
       if (
         this.disableGeneralForm &&
@@ -770,7 +773,8 @@ export class PatientRelationsComponent
   }
 
   /** Save Patient Relations */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false) {
+      this.saveOnly = !saveAndClose ? 1 : 0;
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
     if (this.patientRelationsForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm && !this.renderedUF) {
@@ -780,6 +784,7 @@ export class PatientRelationsComponent
       return;
     }
     this.isInvalidUF = false;
+  
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -851,7 +856,7 @@ export class PatientRelationsComponent
           this.duplicateEventNo = !res;
           this.patientRelationsForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo) {
-            this.finishSave();
+            this.finishSave(saveAndClose);
           } else {
             if (this.patientRelationsForm?.get('_Abstract')?.invalid) {
               this.addInvalidTab('Comments');
@@ -865,13 +870,15 @@ export class PatientRelationsComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  finishSave() {
+  finishSave(saveAndClose: boolean = false) {
     this.referralSubscription = this.checkReferralsInterviews().subscribe((continueSaving) => {
       // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
       if (this.referralSubscription) {
         this.referralSubscription.unsubscribe();
       }
       if (continueSaving) {
+        this.patientRelationsEvent.OID = this.episodeOID;
+
         // Here we substitute the old User Fields for the updated object.
         this.extScreenData = this.child.userFieldsData();
         // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
@@ -879,23 +886,36 @@ export class PatientRelationsComponent
         this.coreService.cleanupSecureCommentsFrom(this.patientRelationsEvent.ExtScreen);
         // setTimeout(() => {
         this.subSink.sink = this.patientRelationsService
-          .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen)
+          .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen, this.saveOnly)
           .subscribe(
             (response) => {
               if (response) {
+                this.patientRelationsForm.get('OID')?.setValue(response);
                 this.toastService.successToast();
-                this.cleanupPage(this.patientRelationsEvent.LockID);
-
                 // audit logs
-                this.accessLogAdd(
-                  AccessLogAction.Modify,
-                  this.accessLog,
-                  this.functionCode,
-                  this.patientRelationsEvent
-                );
-                this.AccessLogSaved = true;
+                if (this.patientRelationsEvent.OID === 0) {
+                  this.accessLogAdd(
+                    AccessLogAction.Create,
+                    this.accessLog,
+                    this.functionCode,
+                    this.patientRelationsEvent
+                  );
+                  this.AccessLogSaved = true;
+                } else {
+                  this.accessLogApi(AccessLogAction.Modify);
+                  this.AccessLogSaved = true;
+                }
 
-                this.router.navigate([this.getReturnRoute()]);
+                if (saveAndClose) {
+                  this.cleanupPage(this.patientRelationsEvent.LockID);
+                  this.router.navigate([this.getReturnRoute()]);
+                } else {
+                  this.rewriteURL(response);
+                  this.AccessLogSaved = true;
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.theForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
+                }
               } else {
                 this.toastService.ErrorToast();
               }
@@ -914,6 +934,13 @@ export class PatientRelationsComponent
     this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
     this.renderedUF = true;
     }
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** checkReferralsInterviews checks the Referral and Interview multiples to see

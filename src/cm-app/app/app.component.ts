@@ -8,6 +8,8 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { setTheme } from 'ngx-bootstrap/utils';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AuthService } from 'projects/cm-midas-api';
 
 /** application component, this is the main component for the Care Management Angular application */
 @Component({
@@ -36,15 +38,16 @@ export class AppComponent implements OnInit {
     private rulesService: RulesService,
     private fieldRulesService: FieldRulesService,
     tooltipConfig: TooltipConfig,
-    private environmentService: EnvironmentService
+    private environmentService: EnvironmentService,
+    private sessionStorage: SessionStorageService,
+    private authService: AuthService
   ) {
     tooltipConfig.delay = 750;
-    setTheme('bs5')
+    setTheme('bs5');
   }
 
   /** Initialization */
   ngOnInit() {
-
     /** Changes Browser Tab Title based on current URL */
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
       this.fieldRulesService.setHasRules(false);

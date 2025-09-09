@@ -841,7 +841,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Concurrent Review Inquiry',
@@ -853,7 +852,6 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Certification Entry',
@@ -864,7 +862,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Certification Inquiry',
@@ -876,7 +873,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Avoidable/Denied Days Entry',
@@ -887,7 +883,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Avoidable/Denied Days Inquiry',
@@ -899,7 +894,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Discharge Planning Entry',
@@ -931,7 +925,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Support Services Inquiry',
@@ -943,7 +936,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Focus Entry - Encounter Level',

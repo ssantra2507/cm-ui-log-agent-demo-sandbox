@@ -143,6 +143,7 @@ export class DischargePlanningComponent
 
   /** Patient Care Grid */
   public patientCareDataDict: DictLookupAndLookupResults;
+  saveOnly: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -597,7 +598,7 @@ export class DischargePlanningComponent
     ) {
       this.formatCommentsFormControls();
       this.theData.DischargePlanningComments = this.theForm.get('DischargePlanningComments')?.value;
-      this.saveData();
+      this.saveData(saveAndClose);
     } else {
       if (
         this.child?.theModel?.invalidGrids?.length ||
@@ -622,10 +623,11 @@ export class DischargePlanningComponent
     this.selectedTabIndex = event?.detail.index + 1;
   }
 
-  private saveData() {
+  private saveData(saveAndClose? :boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
     this.updateAccessLog();
     this.subSink.sink = this.hcmApiService
-      ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData })
+    ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData,SaveOnly:this.saveOnly })
       .subscribe((response) => {
         if (response !== -1) {
           if (response > 0) {

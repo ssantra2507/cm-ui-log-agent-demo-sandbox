@@ -330,18 +330,35 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ngDoCheck(): void {
     if (this.theForm?.dirty) {
       this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      this.isFormDirty();
     }
     if (this.multipleUserfields?.length) {
       for (let field of this.multipleUserfields) {
+        let childctrlDirty = false;
+        const keyList = Object.keys(field?.theForm?.controls);
+        for (let key of keyList) {
+          const childControl = field?.theForm?.controls[key];
+          if (childControl?.dirty) {
+            childctrlDirty = true;
+            break;
+          }
+        }
         if (
-          field.theForm.dirty &&
+          (childctrlDirty || field.theForm.dirty) &&
           !field.isLoading &&
           !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
         ) {
           this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+          this.isFormDirty();
         }
       }
     }
+  }
+  /** set form as pristine after save
+     triggering the ngdocheck after save, and making property isdirty false->true
+    */
+  isFormDirty() {
+    //method overridden in support service savemethod
   }
 
   /** Clean Up Page */
@@ -494,6 +511,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     } else {
       this.isInquiryMode = false;
       theForm.enable();
+    }
+  }
+
+  isInquiryModeForm() {
+    let fc = this.route?.snapshot?.paramMap?.get('FunctionCode');
+    if (fc.endsWith('I')) {
+      this.theForm.disable();
+      this.isInquiryMode = true;
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     }
   }
 
@@ -898,7 +924,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     ) {
       action = AccessLogAction.Create;
     } else if (theData?.OID === 0 && this.functionCode === MidasFunctions.EE && this.closeEvent === 'Save') {
-      action = AccessLogAction.Create;
+      if (accessLog.Action !== AccessLogAction.Modify) {
+        action = AccessLogAction.Create;
+      }
     }
     // when openning a registration record for a patient OID is always 0
     if (functionCode === MidasFunctions.REG) {
@@ -920,7 +948,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     /* Default AccessLog Configuration */
     accessLog.GenericID = theData?.EventNo;
     accessLog.EncounterOID = theData?.EncounterOID || theData?.OID;
-    accessLog.PatientOID = theData?.PatientOID;
+    if (this.functionCode === MidasFunctions.REG) {
+      //Assign only if PatientOID is empty, for Pat REG new entry ID will be 0
+      if (accessLog.PatientOID === 0) {
+        accessLog.PatientOID = theData?.PatientOID;
+      }
+    } else {
+      accessLog.PatientOID = theData?.PatientOID;
+    }
     accessLog.FunctionCode = functionCode;
     accessLog.NonPatientName = theData?.NonPTName;
     accessLog.FocusName = theData?.Name;
@@ -956,11 +991,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // When user logged out automatically, its happening before page leave, so we cannot add a log
     if (this.authenticationService.isUserLoggedIn) {
       //To check adding logs without Action and details
-      if (accessLog.Action !== null && accessLog.PatientOID) {
+      if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-
             if (!this.AccessLogID) {
               this.AccessLogID = response;
             }
@@ -1620,7 +1654,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (!this.theData) {
       this.loadTheData();
-      this.assignFields(false);
+      if (this.theData?.OID !== 0 || this.theData?.OID !== undefined) {
+        this.assignFields(false);
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="position-relative">
-  <div class="d-flex flex-column">
+  <div class="d-flex flex-column fill-available">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
       <div
@@ -71,7 +71,7 @@
         </div>
       </div>
       <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
+      <div #mainform class="container-fluid no-padding fill-available alloybody risk-background ipad-container-padding">
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
@@ -247,36 +247,42 @@
 </div>
 <!-- bottom bar (save) -->
 <div
-  class="container-fluid global-actions position-absolute"
+  class="container-fluid bottom-buttons lower-button-bar global-actions"
   [ngClass]="
     isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
       ? 'risk-page risk-footer'
       : ''
   "
 >
-  <div class="col-md-12 lower-btn-row form-lower-button-row row">
-    <div class="button-section float-end lower-btn-section">
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="button-section float-end lower-btn-section padding-right">
       <sympl-primary-button
         type="button"
-        text="Save"
+        text="Save & close"
         class="text-nowrap button-pad float-end"
-        [hidden]="functionCode === 'RI'"
-        [disabled]="isLoading || saveClicked"
-        (click)="saveForm()"
+        (click)="saveForm(true, 'SaveAndClose')"
+        [hidden]="isInquiryMode"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
-        text="Cancel"
+        text="Save"
         class="text-nowrap button-pad float-end"
-        [hidden]="functionCode === 'RI'"
-        (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
+        (click)="saveForm(false, 'Save')"
+        [hidden]="isInquiryMode"
       ></sympl-secondary-button>
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        (click)="cancelForm(this.riskEventForm, this.riskEvent, this.accessLog)"
+        class="text-nowrap button-pad float-end"
+        [hidden]="isInquiryMode"
+      ></sympl-tertiary-button>
       <sympl-secondary-button
         type="button"
         text="Close"
+        (click)="cancelForm(this.riskEventForm, this.riskEvent, this.accessLog)"
         class="text-nowrap button-pad float-end"
-        [hidden]="functionCode !== 'RI'"
-        (click)="cancelForm(riskEventForm, riskEvent, accessLog)"
+        [hidden]="!isInquiryMode"
       ></sympl-secondary-button>
     </div>
   </div>

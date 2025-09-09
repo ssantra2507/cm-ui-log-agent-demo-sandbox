@@ -105,7 +105,9 @@ export class RegistrationComponent
   renderedUF: boolean = false;
   hasMandatory: boolean;
   isInvalidUF: boolean = false;
-  hasMandatoryUserFields: boolean;
+  hasMandatoryUserFields: boolean;  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
+
   /** Registration Form */
   patRegForm = this.fb.group(
     {
@@ -998,7 +1000,7 @@ export class RegistrationComponent
   }
 
   /** Save Registration Event */
-  async saveForm() {
+  async saveForm(saveAndCloseStatus: boolean = false) {
     this.updateMandatoryFlags();
     this.hasMandatory = this.rulesService.hasMandatoryField(this.extScreenData?.RootField?.Fields || [],this.extScreenData);
     if (this.patRegForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
@@ -1009,6 +1011,7 @@ export class RegistrationComponent
     }
     this.isInvalidUF = false;
     this.closeEvent = 'Save';
+    this.saveOnly = !saveAndCloseStatus ? 1 : null;
 
     // Build the local risk event object.
     this.buildPatientData();
@@ -1053,7 +1056,7 @@ export class RegistrationComponent
           !this.invalidIDs(excludeBlockedSSN) &&
           !this.isLoading
         ) {
-          this.finishSave();
+          this.finishSave(saveAndCloseStatus);
         } else {
           this.processInvalidSave(PatRegTabs);
         }
@@ -1110,14 +1113,17 @@ export class RegistrationComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  finishSave() {
+  finishSave(saveAndCloseStatus: boolean = false) {
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
       this.patientData.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.patientData.ExtScreen);
     }
+    if (this.patient?.Info?.PatientOID !== 0) {
+      this.patientData.OID = this.patient?.Info?.PatientOID;
+    }
     this.subSink.sink = this.registrationService
-      .savePatientRegistration(this.patientData, this.patientData.ExtScreen)
+      .savePatientRegistration(this.patientData, this.patientData.ExtScreen, this.saveOnly)
       .subscribe(
         (response) => {
           if (response) {
@@ -1130,14 +1136,50 @@ export class RegistrationComponent
             this.cleanupPage(this.patientData.LockID);
 
             // audit logs
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
-            this.AccessLogSaved = true;
-
-            this.router.navigate([this.getReturnRoute()]);
+            if (this.patientData?.OID === 0) {
+              this.accessLog.PatientOID = response;
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.patient.Info);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
+            if (saveAndCloseStatus) {
+              this.cleanupPage(this.patientData.LockID);
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              this.patientData.OID = response;
+              this.loadTheData();
+              this.rewriteURL();
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            }
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.patientOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID;
+    this.updateMyFooter({ componentKey });
+
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** isAlreadyExistingUNVID is a sync call that will update the UNVIDAlreadyExists asynchronously.  */

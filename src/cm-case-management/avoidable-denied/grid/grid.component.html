@@ -205,7 +205,7 @@
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index)"
-                (menuOpen)="toggleContext(index); setDefaultMenuItems()"
+                (menuOpen)="toggleContext(index)"
               ></sympl-quick-menu>
             </td>
           </tr>

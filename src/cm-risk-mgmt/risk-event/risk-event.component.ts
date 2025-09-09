@@ -60,7 +60,7 @@ import {
 } from 'src/cm-services/public-api';
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { formatDate } from '@angular/common';
+import { formatDate, Location } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -188,6 +188,10 @@ export class RiskEventComponent
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean;
 
+  //This property is used to identify whether copy to QM button is disabled or not - mainly for tab switch scenarios
+  isCopyToQmDisabled: boolean = false;
+  saveOnly: number;
+
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -229,7 +233,8 @@ export class RiskEventComponent
     protected uiControlComponentService: UIControlComponentService,
     private apiBEEIntegrationService: BEEIntegrationService,
     private sidebarCommentService: SidebarCommentsService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private locationurl: Location
   ) {
     super(
       authenticationService,
@@ -300,6 +305,7 @@ export class RiskEventComponent
         filter((val) => val)
       )
       .subscribe(() => {
+        this.isCopyToQmDisabled = true;
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
     this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
@@ -339,9 +345,10 @@ export class RiskEventComponent
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.riskEventForm?.get('_Abstract')?.setValue(this.riskEvent?._Abstract);
       }
       this.registerForSidebarComments();
-    }, 50);
+    }, 100);
   }
 
   /** Check for dirty form */
@@ -482,19 +489,9 @@ export class RiskEventComponent
       // Non-Patient tab is always shown for Non-Patients even if user has no access
       this.disableNonpatientForm = this.isTabReadOnly(mUser, '', 'RETN', 'RITN');
       // Comments tab is shown in ENTRY mode even if user has no access
-      this.disableCommentsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'RE' ? '' : RiskTabHeaders.Comments,
-        'REFC',
-        'RITC'
-      );
+      this.disableCommentsForm = this.isTabReadOnly(mUser, '', 'REFC', 'RITC');
       // User Fields tab is shown in ENTRY mode even if user has no access
-      this.disableUserFieldsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'RE' ? '' : RiskTabHeaders.UserFields,
-        'REFU',
-        'RITU'
-      );
+      this.disableUserFieldsForm = this.isTabReadOnly(mUser, '', 'REFU', 'RITU');
 
       if (
         this.disableGeneralForm &&
@@ -520,7 +517,12 @@ export class RiskEventComponent
     this.riskEventModel.Employees = this.riskEventModel.Employees ?? [];
     this.riskEventModel.EmployeeWitnesses = this.riskEventModel.EmployeeWitnesses ?? [];
     this.riskEventModel.Interventions = this.riskEventModel.Interventions ?? [];
-    this.riskEventModel.OtherWitnesses = this.riskEventModel.OtherWitnesses ?? [];
+    this.riskEventModel.OtherWitnesses =
+      this.riskEvent?.OtherWitnesses?.length === 1 &&
+      !Object.values(this.riskEvent?.OtherWitnesses[0] || {}).some((v) => !!v) //checking if otherwitnesses array contains any key as truthy value
+        ? [{ OtherWitnesses: '' }]
+        : this.riskEvent?.OtherWitnesses;
+
     this.riskEventModel.Outcomes = this.riskEventModel.Outcomes ?? [];
     this.riskEventModel.PhysicianWitnesses = this.riskEventModel.PhysicianWitnesses ?? [];
     this.riskEventModel.Referrals = this.riskEventModel.Referrals ?? [];
@@ -669,11 +671,11 @@ export class RiskEventComponent
       }
     });
 
-    if (!fromStorage) {
+    if (!fromStorage && this.theData?.OID) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
-      if(this.hasMandatory || this.hasMandatoryUserFields){
-    this.rulesService.setValidationDisplayStatus(true);
-    this.rulesService.setclikedsaveformStatus(true);
+      if (this.hasMandatory || this.hasMandatoryUserFields) {
+        this.rulesService.setValidationDisplayStatus(true);
+        this.rulesService.setclikedsaveformStatus(true);
       }
     }
   }
@@ -734,10 +736,15 @@ export class RiskEventComponent
   }
 
   /** Save Risk Event */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false, buttonName?: string) {
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
-    if (this.riskEventForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm && !this.renderedUF) {
+    if (
+      this.riskEventForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.disableUserFieldsForm &&
+      !this.renderedUF
+    ) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
@@ -746,6 +753,12 @@ export class RiskEventComponent
     this.isInvalidUF = false;
     this.closeEvent = 'Save';
     this.saveClicked = true;
+    if (buttonName === 'SaveAndClose') {
+      this.saveWarningRef = null;
+    }
+    if (buttonName === 'Save') {
+      this.byPassEventDuplicate = false;
+    }
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
     // force a recheck on the Event Number.
@@ -804,9 +817,11 @@ export class RiskEventComponent
         }),
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          this.byPassEventDuplicate = true;
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
-            this.finishSave();
+            this.finishSave(saveAndClose);
           } else {
             this.spinner.hide();
             this.CopytoComplianceClicked = false;
@@ -818,10 +833,26 @@ export class RiskEventComponent
     setTimeout(() => (this.saveClicked = false), 3500);
   }
 
-  /** after Event number is validated, continue the save process.  Otherwise bail. */
-  public finishSave(): void {
-    this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
 
+    segments[segments.length - 1].path = this.nonPatientNameParam?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.locationurl.go(newUrl);
+  }
+
+  /** after Event number is validated, continue the save process.  Otherwise bail. */
+  public finishSave(saveAndClose: boolean = false): void {
+    this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
+    this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
+    if (this.respRequiredAfterSent === undefined || this.respRequiredAfterSent === null) {
+      this.respRequiredAfterSent = this.riskEventForm.get('OID').value;
+    }
     if (this.byPassEventDuplicate) {
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
@@ -831,29 +862,49 @@ export class RiskEventComponent
         take(1),
         filter((continueSaving) => continueSaving),
         tap(() => this.cleanUpSecureCommentBeforeSave()),
-        switchMap(() => this.riskEventService.saveRiskEvent(this.riskEvent, this.extScreenData).pipe(take(1)))
+        switchMap(() =>
+          this.riskEventService.saveRiskEvent(this.riskEvent, this.extScreenData, this.saveOnly).pipe(take(1))
+        )
       )
       .subscribe(
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
-            // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
-            this.AccessLogSaved = true;
+            if (this.riskEvent?.OID === 0) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.riskEvent);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
             this.newRiskEvent = this.riskEvent;
-            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-            this.CopytoComplianceClicked
-              ? this.sendData()
-              : (this.toastService.successToast(),
-                (this.byPassEventDuplicate = false),
-                this.cleanupPage(),
-                this.router.navigate([this.getReturnRoute()]));
+            if (this.saveOnly === 0) {
+              this.cleanupPage();
+              this.router.navigate([this.getReturnRoute()]);
+              this.toastr.success('Save Success!', 'Form Saved Successfully');
+            } else {
+              // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+              this.CopytoComplianceClicked
+                ? this.sendData()
+                : (this.toastService.successToast(), (this.byPassEventDuplicate = true));
+              this.rewriteURL();
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            }
           } else {
             this.toastService.ErrorToast();
           }
         },
         () => this.toastService.ErrorToast()
       );
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /**clean Up SecureComment Before Save */
@@ -1274,6 +1325,7 @@ export class RiskEventComponent
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
+        this.isCopyToQmDisabled = storedData?.isCopyToQmDisabled;
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1286,8 +1338,10 @@ export class RiskEventComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           this.assignFields(fromStorage);
-          this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
         }, 10); // JT 20200313 allow isLoading to propagate down.
+        if (this.isCopyToQmDisabled) {
+          this.riskEventService.notifyQM(true);
+        }
       }
     } else {
       this.functionCode = parameters.FunctionCode;
@@ -1314,6 +1368,10 @@ export class RiskEventComponent
       this.extScreenData = this.child.userFieldsData();
     }
     this.updateMyFooter({ isDirty: this.riskEventForm.dirty });
+    if (this.btnCopytoQMClicked ?? !this.btnCopytoQMClicked) {
+      document.querySelector<HTMLButtonElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
+      this.isCopyToQmDisabled = true;
+    }
     return {
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
@@ -1345,6 +1403,7 @@ export class RiskEventComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      isCopyToQmDisabled: this.isCopyToQmDisabled,
     };
   }
 
@@ -2013,7 +2072,7 @@ export class RiskEventComponent
               id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode,
+              isInquiryMode: this.isInquiryMode || this.disableCommentsForm,
               hasOldComments: this.hasOldComments,
               label: 'Comments',
             });
@@ -2027,7 +2086,7 @@ export class RiskEventComponent
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
         this.riskEventForm?.get('_Abstract')?.patchValue(commentsData);
-        this.theForm?.updateValueAndValidity();
+        this.riskEventForm?.updateValueAndValidity();
         this.riskEventForm?.get('_Abstract')?.markAsDirty();
       });
   }
@@ -2045,6 +2104,8 @@ export class RiskEventComponent
   /**actionsAfterSetQM - peform actions after QM is set like Navigation and show success/error message */
   private actionsAfterSetQM(res: number): Observable<unknown> {
     if (res) {
+      document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
+      this.isCopyToQmDisabled = true;
       this.navigateToQM(res);
 
       return timer(500).pipe(
@@ -2071,6 +2132,8 @@ export class RiskEventComponent
 
   /**navigate from risk to QM */
   private navigateToQM(res: number): void {
+    this.riskEventService.setQmEventFromRiskCreated(true);
+
     this.episodeOID = res;
     this.traverseFromRisk = true;
     this.qmEventFromRiskCreated = true;

@@ -51,6 +51,9 @@ export class RaceEthnicityComponent implements OnInit {
     const currentFormGroup = fa[this.selectedIndex] as UntypedFormGroup;
 
     const removeEthnicities = currentFormGroup?.get('RaceEthnicities') as UntypedFormArray;
+    this.hasraceEthnicities = currentFormGroup
+      ?.get('RaceEthnicities')
+      ?.value?.filter((item) => item.RaceEthnicityName !== '').length;
     if (this.hasraceEthnicities !== '') {
       removeEthnicities.enable();
       this.disableEthnicity = false;

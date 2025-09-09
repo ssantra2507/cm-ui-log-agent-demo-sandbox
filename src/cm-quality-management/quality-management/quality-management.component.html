@@ -1,8 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div
-  class="d-flex flex-column scrollbar"
-  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
->
+<div class="d-flex flex-column scrollbar fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
@@ -40,7 +37,7 @@
     <!-- main form pane -->
     <div
       #mainform
-      class="container-fluid no-padding alloybody form-background quality-mgmt-form ipad-container-padding"
+      class="container-fluid no-padding fill-available alloybody form-background quality-mgmt-form ipad-container-padding"
     >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -79,7 +76,7 @@
                       [currentDateError]="
                         validationError(qualityManagementForm.get('DateOfReference'), 'Date of Reference')
                       "
-                      (onblur)="qmNoAutoAssign()"
+                      (changed)="qmNoAutoAssign()"
                       ngDefaultControl
                       [readonly]="isInquiryMode"
                     ></cm-date>
@@ -211,36 +208,44 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar global-actions">
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
     </div>
-    <div class="col cm-padding-right">
-      <div class="col-md-12 lower-btn-row form-lower-button-row row">
-        <div class="button-section float-end lower-btn-section">
-          <sympl-primary-button
-            type="button"
-            text="Save"
-            class="text-nowrap button-pad float-end"
-            (click)="saveForm({ savedStatus: true })"
-            [hidden]="functionCode === 'QAI' || isNavigateToQR"
-            [disabled]="isLoading || saveClicked"
-          ></sympl-primary-button>
-          <sympl-secondary-button
-            type="button"
-            text="Cancel"
-            class="text-nowrap button-pad float-end"
-            [hidden]="functionCode === 'QAI' || isNavigateToQR"
-            (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
-          ></sympl-secondary-button>
-          <sympl-secondary-button
-            type="button"
-            text="Close"
-            class="text-nowrap button-pad float-end"
-            [hidden]="!isInquiryMode"
-            (click)="closeForm(); disableCopyQMBtn()"
-          ></sympl-secondary-button>
+    <div class="col">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section padding-right">
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              class="text-nowrap button-pad float-end"
+              (click)="saveForm({ savedStatus: false })"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+            ></sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              (click)="saveForm({ savedStatus: true })"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+            ></sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
+            ></sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad float-end"
+              [hidden]="!isInquiryMode"
+              (click)="closeForm()"
+            ></sympl-secondary-button>
+          </div>
         </div>
       </div>
     </div>

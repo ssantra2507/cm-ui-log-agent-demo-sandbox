@@ -15,4 +15,5 @@ import { UserFormForm } from './userFormForm';
 export interface HCMDischPlanningExtendedScreenTuple { 
     Data?: HCMDischPlanning;
     ExtScreenData?: UserFormForm;
+    SaveOnly?: number;
 }
