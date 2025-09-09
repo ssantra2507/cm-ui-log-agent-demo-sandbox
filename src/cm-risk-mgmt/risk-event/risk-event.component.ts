@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -62,7 +62,9 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { formatDate } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 /** Component declarator for the risk event component. */
 @Component({
@@ -76,6 +78,7 @@ export class RiskEventComponent
   extends ModuleComponent<RiskEvent, RiskEventStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   /** Risk Event Model */
   riskEventModel: RiskEvent;
   /** Risk Event Form */
@@ -183,7 +186,8 @@ export class RiskEventComponent
   loadedUserFields:boolean = false;
   renderedUF: boolean = false;
   storedRenderedUf: boolean;
-
+  public documentGenerateSelected: string = null;
+  public moduleInfo: ModuleInfo;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -274,6 +278,13 @@ export class RiskEventComponent
       NonPatientNameParam: this.route.snapshot.paramMap.get('NonPatientName'),
     });
     // Get event information
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+    };
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -747,6 +758,7 @@ export class RiskEventComponent
           } else {
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
+            this.documentGenerateSelected = null; // reset document generation selection to null
             return EMPTY;
           }
         }),
@@ -759,6 +771,7 @@ export class RiskEventComponent
             this.spinner.hide();
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
+            this.documentGenerateSelected = null; // reset document generation selection to null
           }
         })
       )
@@ -785,6 +798,20 @@ export class RiskEventComponent
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
+            /** Generate document button click execution block */
+            if (this.documentGenerateSelected !== null) {
+              //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+              this.AccessLogSaved = true;
+
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.generateDocumentsComponent.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null; // reset document generation selection to null
+              return;
+            }
+            /** End */
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
             this.AccessLogSaved = true;
@@ -2074,6 +2101,11 @@ export class RiskEventComponent
         this.formTabs.tabs.splice(npINdex, 1);
       }
     }
+  }
+
+  validateForm(event: string) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
   public hasSecurityEnabled(): boolean {
     let traverseFromWorkList = this.cameFromWorklist;
