@@ -7,6 +7,7 @@ import { AuthService } from './api/auth.service';
 import { BEEIntegrationService } from './api/bEEIntegration.service';
 import { CCMService } from './api/cCM.service';
 import { CoreService } from './api/core.service';
+import { DashboardService } from './api/dashboard.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
@@ -32,6 +33,7 @@ import { WorklistService } from './api/worklist.service';
     BEEIntegrationService,
     CCMService,
     CoreService,
+    DashboardService,
     EncounterService,
     FocusService,
     HCMService,
