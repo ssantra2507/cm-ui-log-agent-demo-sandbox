@@ -96,6 +96,7 @@ describe('DocumentListComponent', () => {
 
     it('should set overflow-y to hidden and max-height to 521px when isTabDevice is false', () => {
       component.isTabDevice = false;
+      component.theForm = { valid: true } as FormGroup;
       
       component.collapseAttempted();
 
