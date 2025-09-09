@@ -261,9 +261,9 @@
 .cursorStyle {
   cursor: pointer;
 }
-@media only screen and (device-width: 1366px) and (device-height: 1024px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .popoutWidth {
-    width: 64vw !important;
+    width: 71vw !important;
   }
 }
 @media only screen and (device-width: 1024px) and (device-height: 1366px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
