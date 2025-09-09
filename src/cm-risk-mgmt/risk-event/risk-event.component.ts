@@ -187,7 +187,7 @@ export class RiskEventComponent
   renderedUF: boolean = false;
   storedRenderedUf: boolean;
   public documentGenerateSelected: string = null;
-  moduleInfo: ModuleInfo;
+  public moduleInfo: ModuleInfo;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
