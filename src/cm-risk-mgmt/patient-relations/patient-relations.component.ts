@@ -260,8 +260,8 @@ export class PatientRelationsComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    this.formValueChangeSubscription.forEach(sub => sub?.unsubscribe());
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
   }
 
@@ -643,7 +643,10 @@ export class PatientRelationsComponent
     } else {
       this.patientRelationsForm.controls.riskmanagement.setValue(false);
     }
-        if (this.patientRelationsEvent && this.patientRelationsForm.get('Facility')?.value === this.patientRelationsEvent.Facility) {
+    if (
+      this.patientRelationsEvent &&
+      this.patientRelationsForm.get('Facility')?.value === this.patientRelationsEvent.Facility
+    ) {
       this.uiControlComponentService.formPatchCompleted.set(true);
     }
 
@@ -665,8 +668,8 @@ export class PatientRelationsComponent
     if (!fromStorage && this.patientRelationsEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.patientRelationsEvent);
       if (this.hasMandatory || this.hasMandatoryUserFields) {
-      this.rulesService.setValidationDisplayStatus(true);
-      this.rulesService.setclikedsaveformStatus(true);
+        this.rulesService.setValidationDisplayStatus(true);
+        this.rulesService.setclikedsaveformStatus(true);
       }
     }
   }
@@ -774,17 +777,21 @@ export class PatientRelationsComponent
 
   /** Save Patient Relations */
   async saveForm(saveAndClose: boolean = false) {
-      this.saveOnly = !saveAndClose ? 1 : 0;
+    this.saveOnly = !saveAndClose ? 1 : 0;
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
-    if (this.patientRelationsForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.disableUserFieldsForm && !this.renderedUF) {
+    if (
+      this.patientRelationsForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.disableUserFieldsForm &&
+      !this.renderedUF
+    ) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
       return;
     }
     this.isInvalidUF = false;
-  
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -811,10 +818,10 @@ export class PatientRelationsComponent
         userFieldsValid = false;
       }
     }
-        // Process setValue rules before validation - works even if user fields tab not visited
-        if (this.extScreenData && !this.renderedUF) {
-            this.rulesService.processSetValueRules(this.extScreenData, this.patientRelationsForm);
-        }
+    // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.patientRelationsForm);
+    }
 
     // Only save if valid
     this.loaderService.isLoading
@@ -928,11 +935,11 @@ export class PatientRelationsComponent
     });
   }
 
-     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-   loadUFOnSelect(e?:any){
-    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
-    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-    this.renderedUF = true;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
     }
   }
 
@@ -1402,7 +1409,7 @@ export class PatientRelationsComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
-        if(this.hasMandatoryUserFields){
+        if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
         let desc = '';
@@ -1471,9 +1478,9 @@ export class PatientRelationsComponent
       isInterviewsDependentFieldExpanded: this.isInterviewsDependentFieldExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
-      hasMandatoryField : this.hasMandatory,
+      hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
-      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 
@@ -1912,23 +1919,23 @@ export class PatientRelationsComponent
       }
     }
   }
-    /** Navigate to user fields tab when mandatory fields are detected */
-    private navigateToUserFieldsTab(): void {
-      if (this.formTabs) {
-        const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
-        if (userFieldsTabIndex >= 0) {
-          this.formTabs.tabs[userFieldsTabIndex].active = true;
-          this.invalidTabAndFields.set(PatientRelationsTabs.UserFields.toString(), new Set(['UserFields']));
-          // Force user fields to load when navigating to the tab
-          if (!this.renderedUF) {
-            this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-            this.renderedUF = true;
-          }
+  /** Navigate to user fields tab when mandatory fields are detected */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(PatientRelationsTabs.UserFields.toString(), new Set(['UserFields']));
+        // Force user fields to load when navigating to the tab
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
         }
       }
     }
+  }
 
-      /** Update mandatory field flags when field values change */
+  /** Update mandatory field flags when field values change */
   private updateMandatoryFlags(): void {
     if (this.extScreenData && this.child) {
       // Get current user field data from child component

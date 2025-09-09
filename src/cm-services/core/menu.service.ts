@@ -10,13 +10,13 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { AuthService, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
+import { AuthService, FunctionListItem } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { ToastNotificationService } from './toast-notification.service';
 import { MidasUser } from 'src/cm-model/public-api';
+import { ToastNotificationService } from './toast-notification.service';
 import { SessionStorageService } from './session-storage.service';
 
 type UICMFunction = FunctionListItem & CMFunction;

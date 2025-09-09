@@ -202,7 +202,6 @@ export class RulesService {
   }
   /** Behvaiour Subject to handle grid-type validations */
   private isGridTypeValid = new BehaviorSubject<boolean>(null);
-  private isGridTypeValid = new BehaviorSubject<boolean>(null);
 
   /**  Subject to handle grid-type visbility */
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
@@ -973,6 +972,7 @@ export class RulesService {
             break;
         }
       }
+    }
     return isMet;
   }
 
@@ -1245,13 +1245,20 @@ export class RulesService {
   private GenericValue(value: any): any {
     if (typeof value === 'string') {
       switch (value) {
-        case 'F': return 'Female';
-        case 'M': return 'Male';
-        case 'U': return 'Unknown';
-        case 'Female': return 'Female';
-        case 'Male': return 'Male';
-        case 'Unknown': return 'Unknown';
-        default: return value;
+        case 'F':
+          return 'Female';
+        case 'M':
+          return 'Male';
+        case 'U':
+          return 'Unknown';
+        case 'Female':
+          return 'Female';
+        case 'Male':
+          return 'Male';
+        case 'Unknown':
+          return 'Unknown';
+        default:
+          return value;
       }
     }
     return value;
