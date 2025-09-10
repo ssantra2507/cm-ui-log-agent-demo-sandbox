@@ -128,7 +128,7 @@
     overflow-y: auto !important;
   }
   :host ::ng-deep .sidebar-document-comment {
-    height: 10vh !important;
+    height: 12vh !important;
     .anchor {
       position: static !important;
       height: 20% !important;
@@ -171,7 +171,7 @@
 }
 
 //Ipad pro - landscape
-@media only screen and (device-width: 1366px) and (device-height: 1024px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   ::ng-deep .side-bar-popout {
     .comments-popout textarea {
       height: calc(15vh - 133px) !important;
@@ -216,6 +216,10 @@
     min-width: 630px !important;
     height: calc(25vh - 223px) !important;
     min-height: 72px !important;
+  }
+  .ipadAir-width {
+    width: 130px;
+    padding-right: 12px;
   }
   :host ::ng-deep .sidebar-document-comment {
     height: 11vh !important;

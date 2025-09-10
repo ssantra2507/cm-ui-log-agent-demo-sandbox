@@ -73,7 +73,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   expandedRowIndex = {};
-  expandedRow: boolean;
+  expandedRow: boolean = false;
   public commentOverride: boolean = false;
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
@@ -532,16 +532,16 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
     const pageData = {};
-    formArray.controls.forEach(control => {
+    formArray.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
       if (docOID) {
         pageData[docOID] = {
           DocumentComment: control.get('DocumentComment')?.value,
-          Files: control.get('Files')?.value
+          Files: control.get('Files')?.value,
         };
       }
     });
-    if(this.currentPage === undefined){
+    if (this.currentPage === undefined) {
       this.currentPage = 1;
     }
     sessionStorage.setItem(`${this.storageKey}_page_${this.currentPage}`, JSON.stringify(pageData));
@@ -553,7 +553,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (savedData) {
       const pageData = JSON.parse(savedData);
       const formArray = this.theForm as unknown as UntypedFormArray;
-      formArray.controls.forEach(control => {
+      formArray.controls.forEach((control) => {
         const docOID = control.get('DocumentOID')?.value;
         const data = pageData[docOID];
         if (data) {
@@ -561,7 +561,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           if (data.Files) {
             const filesArray = control.get('Files') as UntypedFormArray;
             filesArray.clear();
-            data.Files.forEach(file => {
+            data.Files.forEach((file) => {
               filesArray.push(this.fb.group({ File: file.File || file }));
             });
           }
@@ -573,7 +573,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
     if (this.storageKey) {
-      Object.keys(sessionStorage).forEach(key => {
+      Object.keys(sessionStorage).forEach((key) => {
         if (key.startsWith(this.storageKey)) {
           sessionStorage.removeItem(key);
         }

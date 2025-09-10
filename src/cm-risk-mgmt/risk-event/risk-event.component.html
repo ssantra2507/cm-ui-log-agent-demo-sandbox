@@ -13,7 +13,7 @@
       >
         <div class="row">
           <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section">
+            <div class="button-section float-end ipad-button-section d-flex">
               <cm-field-rules-icon></cm-field-rules-icon>
               <sympl-tertiary-button
                 icon="si-paperclip"
@@ -22,6 +22,13 @@
                 class="mirror-sympl-tools-menu"
               >
               </sympl-tertiary-button>
+              <cm-app-generate-documents
+                [Inquiry]="false"
+                (isFormValid)="validateForm($event)"
+                [moduleInfo]="moduleInfo"
+                [GenerateDocument]="true"
+              >
+              </cm-app-generate-documents>
               <sympl-tertiary-button
                 icon="si-trash-2"
                 text="Delete"
