@@ -17,8 +17,14 @@
   ></p-menubar>
 
   <!-- MegaMenu Templates -->
-  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuItems"></p-megaMenu>
-  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuSMItems"></p-megaMenu>
+  <p-megaMenu
+    *ngIf="this.authenticationService.isAppModeCM() && megaMenuItems[0]?.items?.length"
+    [model]="megaMenuItems"
+  ></p-megaMenu>
+  <p-megaMenu
+    *ngIf="this.authenticationService.isAppModeCM() && megaMenuSMItems[0]?.items?.length"
+    [model]="megaMenuSMItems"
+  ></p-megaMenu>
 
   <!-- Menu Bar Items (Right) -->
   <!--  Care Management -->

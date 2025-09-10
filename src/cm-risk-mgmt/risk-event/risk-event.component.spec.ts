@@ -406,7 +406,7 @@ xdescribe('RiskEventComponent', () => {
       const processInvalidSaveSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
 
       // Act
-      component.saveForm();
+      component.saveForm(true,'save');
 
       // Assert
       expect(processInvalidSaveSpy).toHaveBeenCalled();

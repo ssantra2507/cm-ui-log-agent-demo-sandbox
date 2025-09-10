@@ -31,10 +31,11 @@ export class PatientRelationsService {
    *  serviceURL/patient/sessionID
    *  @param patientRelation is the patientRelation JSON object containing all data for the Patient Relation to be saved.
    */
-  public setPatientRelations(patientRelations: PatientRelations, extScreenData: UserFormForm) {
+  public setPatientRelations(patientRelations: PatientRelations, extScreenData: UserFormForm, saveOnly: number = 0) {
     return this.apiRiskService.setPatientRelations({
       Data: patientRelations,
       ExtScreenData: extScreenData,
+      SaveOnly: saveOnly,
     });
   }
 

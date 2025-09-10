@@ -63,9 +63,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** array of menuitemsCenter for the menubar  */
   private menuItemsCenter: MenuItem[];
   /** array of items for the megaMenu */
-  private megaMenuItems: MegaMenuItem[];
+  megaMenuItems: MegaMenuItem[];
   /** array of items for the megaMenu - System Management */
-  private megaMenuSMItems: MegaMenuItem[];
+  megaMenuSMItems: MegaMenuItem[];
   /** show Change Password in Account Menu */
   private showChangePassword: boolean;
   messageRef: BsModalRef;

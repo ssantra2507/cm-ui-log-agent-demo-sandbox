@@ -31,7 +31,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
+import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
@@ -2627,12 +2627,18 @@ this.myEffect = effect(() => {
   };
   /** Function to check if the FormlyGrid's member field is mandatory or required */
   private isFormlyGridFieldRequired: formlyFunction = (_model, _formState, field): boolean => {
-    return !hasValue(_model)
-      ? this.rulesService?.getGridFieldsState(
-          field.templateOptions.gridId,
-          field.templateOptions.rowIndex,
-          field.key as string
-        )?.mandatory
+    let isEmptyObject = true;
+    if (_model == null || _model === undefined) {
+      isEmptyObject = true;
+    } else {
+      Object.keys(_model).forEach((key) => {
+        if (_model[key] != null && _model[key] !== '' && _model[key] !== undefined) {
+          isEmptyObject = isEmptyObject && false;
+        }
+      });
+    }
+    return !isEmptyObject
+      ? this.rulesService?.getGridFieldsState(field.templateOptions.gridId, 0, field.key as string)?.mandatory
       : false;
   };
 

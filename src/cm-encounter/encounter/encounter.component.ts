@@ -7,6 +7,7 @@ import {
   OnInit,
   SimpleChanges
 } from '@angular/core';
+import { Location } from '@angular/common';
 import {
   AbstractControl,
   UntypedFormArray,
@@ -29,7 +30,7 @@ import {
   MultipleDictLookupResults,
   PatientPatientIDNumbers,
 } from 'projects/cm-midas-api';
-import { filter, map, Subscription, tap } from 'rxjs';
+import { filter, map, Observable, of, Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -139,6 +140,7 @@ export class EncounterComponent
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
   public sidebarEnabled: boolean = false;
+  public saveOnly: number;
 
   /** the form object of encounter component */
   formObject = {
@@ -323,6 +325,7 @@ export class EncounterComponent
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
+    private locationcur: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     protected toastService:ToastNotificationService,
@@ -724,7 +727,7 @@ export class EncounterComponent
     }
     this.isLoading = false;
 
-    if (!fromStorage) {
+    if (!fromStorage && this.encounterOID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.encounter);
     }
 
@@ -822,11 +825,16 @@ export class EncounterComponent
     }
     return { ByField: tabsRef };
   }
+  // saveOnly - 1
+  // save&close - 0
 
   /** Save Form */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false, buttonName?: string) {
     this.closeEvent = 'Save';
-    this.saveClicked = true;
+    if (buttonName === 'SaveAndClose') {
+      this.saveWarningRef = null;
+    }
+    this.saveOnly = saveAndClose || this?.saveWarningRef?.content?.value === 'Save' ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
@@ -855,12 +863,13 @@ export class EncounterComponent
           !this.isLoading
         ) {
           this.submittedInvalid = false;
-          this.checkDRGValid(true);
-          this.validateAccountNumber();
-          this.checkProcedures();
-          if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
-            this.finishSave();
-          }
+          this.subSink.sink = this.checkDRGValid(true)?.subscribe(() => {
+            this.validateAccountNumber();
+            this.checkProcedures();
+            if (this.canFinishSave.DRG || this.canFinishSave.AccountNumber || this.canFinishSave.ProceduresCleared) {
+              this.finishSave();
+            }
+          });
         } else {
           if (this.theForm?.get('CommentsTab')?.get('EncounterComments')?.invalid) {
             this.addInvalidTab('Comments');
@@ -885,16 +894,33 @@ export class EncounterComponent
       this.encounter.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.encounter.ExtScreen);
     }
+    if (this.encounterOID !== 0) {
+      this.encounter.OID = this.encounterOID;
+    }
     // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
-    this.subSink.sink = this.encounterService.setEncounter(this.encounter).subscribe(
+    this.subSink.sink = this.encounterService.setEncounter(this.encounter, this.saveOnly).subscribe(
       (response) => {
         if (response !== -1) {
           this.toastService.successToast();
           // audit logs
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.encounter);
-          this.AccessLogSaved = true;
+          if (this.encounter?.OID === 0) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.encounter);
+            this.AccessLogSaved = true;
+          } else {
+            this.accessLogApi(AccessLogAction.Modify);
+            this.AccessLogSaved = true;
+          }
+          this.encounterOID = response;
+          if (!this.saveOnly) {
             this.cleanupPage(this.encounter.LockID);
             this.router.navigate([this.getReturnRoute()]);
+          } else {
+            this.loadTheData();
+            this.rewriteURL();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
+          }
         } else {
           this.toastService.ErrorToast();
         }
@@ -902,6 +928,26 @@ export class EncounterComponent
       () =>this.toastService.ErrorToast()
     );
     // });
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.encounterOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.locationcur.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** Build Data
@@ -1310,26 +1356,30 @@ export class EncounterComponent
   }
 
   /** check to see if the DRG is valid asynchronously */
-  checkDRGValid(saving: boolean = false) {
+  checkDRGValid(saving: boolean = false): Observable<boolean> {
     if (this.isInpatient) {
       this.canFinishSave.DRG = true;
+      return of(true);
     } else {
       const contextDate = this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         ? this.theForm?.get('ProceduresDRGsTab')?.get('EndDate')?.value
         : moment().format('MM/DD/YYYY');
-      this.subSink.sink = this.dictionaryService
+      return this.dictionaryService
         ?.isDictionaryVersionOK(this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.value?.OID, contextDate)
-        ?.subscribe((res) => {
-          this.DRGValid = res === 1;
-          this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
-          if (saving) {
-            if (this.DRGValid) {
-              this.canFinishSave.DRG = true;
-            } else {
-              this.processInvalidSave(EncounterTabs, false);
+        ?.pipe(
+          map((res: number) => res === 1),
+          tap((isValid: boolean) => {
+            this.DRGValid = isValid;
+            this.theForm?.get('ProceduresDRGsTab')?.get('DRG')?.updateValueAndValidity();
+            if (saving) {
+              if (this.DRGValid) {
+                this.canFinishSave.DRG = true;
+              } else {
+                this.processInvalidSave(EncounterTabs, false);
+              }
             }
-          }
-        });
+          })
+        );
     }
   }
 

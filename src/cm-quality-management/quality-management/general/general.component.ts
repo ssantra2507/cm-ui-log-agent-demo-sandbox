@@ -37,7 +37,6 @@ import { CoreService, QMService } from 'src/cm-services/public-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
-
 @Component({
   selector: 'cm-quality-management-general',
   templateUrl: './general.component.html',

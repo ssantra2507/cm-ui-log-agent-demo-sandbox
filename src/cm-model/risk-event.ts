@@ -16,7 +16,6 @@ export enum RiskEventTabs {
   Attribution,
   Referrals,
   NonPatient,
-  Comments,
   UserFields,
 }
 
@@ -79,7 +78,6 @@ export function GetRiskEventTabReference() {
       // Outcomes Tab
       Outcomes: RiskEventTabs.Outcomes,
       Treatment: RiskEventTabs.Outcomes,
-      Comment: RiskEventTabs.Comments,
       // Attribution Tab
       Interventions: RiskEventTabs.Outcomes,
       Departments: RiskEventTabs.Attribution,
@@ -90,6 +88,7 @@ export function GetRiskEventTabReference() {
       // NonPatient Tab
       NonPTID: RiskEventTabs.NonPatient,
       NonPTName: RiskEventTabs.NonPatient,
+      NonPTDOB: RiskEventTabs.NonPatient,
       NonPTHomePhone: RiskEventTabs.NonPatient,
       NonPTOccupation: RiskEventTabs.NonPatient,
       NonPTSex: RiskEventTabs.NonPatient,
@@ -161,4 +160,5 @@ export interface RiskEventStorageEntity extends PillEntity {
   hasMandatoryField:boolean;
   isInvalidUf:boolean;
   hasMandatoryUserFieldsRules:boolean;
+  isCopyToQmDisabled?: boolean;
 }

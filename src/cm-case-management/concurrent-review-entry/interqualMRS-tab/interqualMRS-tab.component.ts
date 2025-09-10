@@ -76,7 +76,7 @@ export class InterqualMRSTabComponent
     private interQualMRSService: InterQualIntegrationService,
     public modalRef: BsModalRef,
     public fb: FormBuilder,
-    private rulesService:RulesService
+    private rulesService: RulesService
   ) {
     super(modalService, cdRef);
   }
@@ -196,7 +196,7 @@ export class InterqualMRSTabComponent
         patientInfo: this.patientInfo,
         reviewMode: this.reviewMode,
       },
-      'patient-lookup-modal'
+      'hcm-book-view-modal'
     );
     this.modalRef = this.modalService.show(ReviewComponent, modalOptions);
 
@@ -242,14 +242,14 @@ export class InterqualMRSTabComponent
           formArray.push(this.fb.group(this.interQualMRSTemplate));
           formArray.updateValueAndValidity();
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
-          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
+          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow], 'InterqualCriteriaStatus');
         } else if (reviewData.ReviewID !== '') {
           // Edit Mode
           this.currentFormGroup.markAsTouched();
           this.currentFormGroup.markAsDirty();
           this.interQualMRSData[this.currentRow] = { ...interQualData };
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
-          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow],'InterqualCriteriaStatus');
+          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow], 'InterqualCriteriaStatus');
           this.currentFormGroup.patchValue(interQualData);
           this.currentFormGroup.updateValueAndValidity();
         }
