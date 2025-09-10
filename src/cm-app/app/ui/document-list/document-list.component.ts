@@ -333,6 +333,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle sort change event */
   public onSortChange(event): void {
+    if (this.gridComponent && this.currentIndex >= 0) {
+      this.gridComponent.closeRowExpansion(this.currentIndex);
+    }
+    this.currentIndex = -1;
     this.sortField = event.field;
     this.sortOrder = this.sortOrder === 1 ? -1 : 1;
     this.applySorting();
