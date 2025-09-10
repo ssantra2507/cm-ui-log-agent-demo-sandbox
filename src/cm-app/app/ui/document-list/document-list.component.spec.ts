@@ -39,7 +39,7 @@ describe('DocumentListComponent', () => {
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: BsModalService, useValue: mockModalService },
         CMValidators,
-      ],
+      ], 
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
@@ -95,16 +95,22 @@ describe('DocumentListComponent', () => {
     });
 
     it('should set overflow-y to hidden and max-height to 521px when isTabDevice is false', () => {
-      component.theForm = { valid: true } as FormGroup;
       component.isTabDevice = false;
-      spyOn(component['renderer'], 'setAttribute');
-
+      component.theForm = { valid: true } as FormGroup;
+      
       component.collapseAttempted();
 
-      expect(component['renderer'].setAttribute).toHaveBeenCalledWith(
+      expect(component['renderer'].setStyle).toHaveBeenCalledWith(
         mockWrapper,
-        'style',
-        'overflow-y: hidden !important; max-height: 521px !important'
+        'overflow-y',
+        'hidden',
+        RendererStyleFlags2.Important
+      );
+      expect(component['renderer'].setStyle).toHaveBeenCalledWith(
+        mockWrapper,
+        'max-height',
+        '521px',
+        RendererStyleFlags2.Important
       );
     });
 
