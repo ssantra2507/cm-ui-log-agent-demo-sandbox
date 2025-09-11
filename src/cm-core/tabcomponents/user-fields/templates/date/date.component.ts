@@ -26,7 +26,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
               {{ validationError(formControl, '', false) }}
             </span>
           </div>
-          <div class="col-3 pt-2">
+          <div class="col-3">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
         </div>

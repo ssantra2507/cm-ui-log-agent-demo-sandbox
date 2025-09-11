@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration for Fomly Checkbox */
@@ -48,8 +49,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
 })
 
 /** Export Class for FormlyCheckbox Component */
-export class FormlyCheckboxComponent extends FormlyBaseComponent implements OnInit {
+export class FormlyCheckboxComponent extends FormlyBaseComponent implements OnInit, OnDestroy {
   gridName: string = '';
+  private valueChangesSub?: Subscription;
   /** defaultOptions - A JSON object of options to provide to the checkbox */
   defaultOptions = {
     templateOptions: {
@@ -62,6 +64,15 @@ export class FormlyCheckboxComponent extends FormlyBaseComponent implements OnIn
   /** OnInit  */
   ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
+
+    // Subscribe to value changes to detect both UI and programmatic updates
+    this.valueChangesSub = this.formControl.valueChanges.subscribe(() => {
+      this.onChange();
+    });
+  }
+
+  ngOnDestroy() {
+    this.valueChangesSub?.unsubscribe();
   }
 
   /** triggers a rule action if field has a change watch on it. */

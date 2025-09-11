@@ -7,6 +7,7 @@ import { LockingService, OpenitemsService, EncounterService, AuthenticationServi
 import { ToastrService } from 'ngx-toastr';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SessionStorageService } from '../core/session-storage.service';
+import { ToastNotificationService } from '../core/toast-notification.service';
 
 @Injectable({
   providedIn: 'root',
@@ -25,7 +26,8 @@ export class NavigatePillsService {
     private lockingService: LockingService,
     private encounterService: EncounterService,
     private authService: AuthenticationService,
-    private storageService: SessionStorageService
+    private storageService: SessionStorageService,
+    private toastService: ToastNotificationService
   ) {}
 
   public openReviewInNewPill(
@@ -116,6 +118,7 @@ export class NavigatePillsService {
   public navigateRoute(functionCode, patientOID, encounterOID, episodeOID, messageRef) {
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authService,
       this.modalService,

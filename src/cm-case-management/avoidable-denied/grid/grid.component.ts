@@ -83,6 +83,9 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   formArray$;
   totalRows = 0;
   isSuTable;
+  // Custom sorting icon variables
+  sortField: string = '';
+  sortOrder: number = 1;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -314,6 +317,8 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   }
 
   customSort(event: SortEvent) {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
     let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
     const sortedObject = Utilities.customSort(
       event,

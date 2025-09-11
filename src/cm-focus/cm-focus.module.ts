@@ -8,6 +8,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FocusEntryComponent } from './focus-entry/focus-entry.component';
 import { FocusRoutingModule } from './cm-focus-routing.module';
+import { FocusSearchComponent } from './focus-search/focus-search.component';
+import { FocusStudyLandingComponent } from './focus-study-landing/focus-study-landing.component';
 
 @NgModule({
   declarations: [FocusEntryComponent],
@@ -21,6 +23,8 @@ import { FocusRoutingModule } from './cm-focus-routing.module';
     BsDatepickerModule.forRoot(),
     TooltipModule.forRoot(),
     CmCoreModule,
+    FocusSearchComponent,
+    FocusStudyLandingComponent,
   ],
   exports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

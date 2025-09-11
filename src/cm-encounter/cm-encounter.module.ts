@@ -8,6 +8,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { DischargeComponent } from './discharge/discharge.component';
 import { EncounterComponent } from './encounter/encounter.component';
 import { EncounterRoutingModule } from './cm-encounter-routing.module';
@@ -49,6 +50,7 @@ import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-
     TooltipModule.forRoot(),
     CmCoreModule,
     NgxSpinnerModule,
+    ToastComponent,
   ],
   providers: [CMValidators],
   exports: [],

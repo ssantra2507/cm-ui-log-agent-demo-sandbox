@@ -15,7 +15,7 @@ import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.compon
     TableModule,
     TooltipModule.forRoot(),
     CommonModule,
-    ModalModule.forRoot(),
+    ModalModule.forRoot()
   ],
   exports: [PtExplorerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

@@ -66,6 +66,7 @@ import {
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getAvoidableTabReferences } from 'src/cm-model/hcm-model';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { customGridStateManagement } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
@@ -163,7 +164,8 @@ export class AvoidableDeniedComponent
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
     private location: Location,
-    public cmcasemanagement: CmCaseManagementService
+    public cmcasemanagement: CmCaseManagementService,
+    protected toastService:ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -184,7 +186,8 @@ export class AvoidableDeniedComponent
       rulesService,
       spinner,
       CMFunctionsTree.AvoidableDeniedDays,
-      helpService
+      helpService,
+      toastService
     );
 
     this.formName = 'Avoidable Denied Days';
@@ -878,10 +881,10 @@ export class AvoidableDeniedComponent
                 this.updateFormIsNewStatus();
               });
           } else {
-            this.toastr.error('Unable to save the form');
+            this.toastService.ErrorToast();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => this.toastService.ErrorToast()
       );
   }
 

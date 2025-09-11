@@ -102,9 +102,9 @@
           <div class="patientLastName sympl-col" [hidden]="!isNameShown()">
             <div class="ControlLabel">
               <p class="labelwithinfo">
-                Patient last name
-                <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
-                  <sympl-icon name="si-info-outline" size="sm" class="clickable"
+                Last name
+                <span [hidden]="this.isContainsNameSearch()">
+                  <sympl-icon name="si-info-square" size="sm" class="clickable"
                     ><sympl-tooltip [text]="tooltipData?.tooltipText"></sympl-tooltip
                   ></sympl-icon>
                 </span>
@@ -180,7 +180,7 @@
           </div>
           <div class="patientLastNameContains sympl-col" [hidden]="!this.isContainsNameSearch()">
             <div class="ControlLabel">
-              <p>Patient last name</p>
+              <p>Last name</p>
               <p class="helperLabel">Contains</p>
             </div>
             <div class="form-icon-wrapper">

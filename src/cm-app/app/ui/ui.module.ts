@@ -12,6 +12,7 @@ import { CollapseModule } from 'ngx-bootstrap/collapse';
 import { CmIntegrationModule } from 'src/cm-integration/cm-integration.module';
 import { MenubarModule } from 'primeng/menubar';
 import { MegaMenuModule } from 'primeng/megamenu';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { ProgressSpinnerComponent } from './progress-spinner/progress-spinner.component';
 import { CriticalErrorComponent } from './pages/criticalerror/criticalerror.component';
 import { FooterRdeComponent } from './footer-rde/footer-rde.component';
@@ -34,6 +35,7 @@ import { FooterComponent } from './footer/footer.component';
     FooterRdeComponent,
   ],
   imports: [
+    ToastComponent,
     CommonModule,
     BrowserAnimationsModule,
     RouterModule,

@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   EventEmitter,
@@ -36,6 +35,8 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { AboutComponent } from '../../about/about.component';
 import { ChangepasswordComponent } from '../../changepassword/changepassword.component';
 import { SettingsComponent } from '../../settings/settings.component';
@@ -45,14 +46,11 @@ import { SettingsComponent } from '../../settings/settings.component';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 
 /** header component class.  This component manages the top toolbar for the application */
 export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
-  /** sidebarTogglerClicked is an output method which is emitted so that the application can handle updated
-   * sidebar expanded behavior.
-   */
+  /** sidebarTogglerClicked is an output method which is emitted so that the application can handle updated sidebar expanded behavior. */
   @Output() sidebarTogglerClicked = new EventEmitter<boolean>();
   /** viewChild for hiding tooltip for ipad at resolution below 800px */
   @ViewChild('ipadToolTip', { static: false }) public tooltip: TooltipDirective;
@@ -72,8 +70,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private showChangePassword: boolean;
   messageRef: BsModalRef;
 
-  public subRightAlignCss: string = 'd-flex flex-row-reverse sub-right-align';
-
   private isWindows: boolean =
     this.desktopIconService.getOS(window.navigator.userAgent, window.navigator.platform) === HostOS.Windows;
 
@@ -88,6 +84,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public homePageMaintenanceAccess: boolean = false;
 
   public sidebarCommentOn: boolean = false;
+
+  public sidebarDashboardsOn: boolean = false;
 
   /** constructor for the header component
    */
@@ -108,7 +106,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     public formDefinitionservice: FormDefinitionService,
     private indexDbService: IndexDbService,
     public reminderService: RemindernoteService,
-    private sidebarCommentService: SidebarCommentsService
+    private toastService: ToastNotificationService,
+    private sidebarCommentService: SidebarCommentsService,
+    public dashboardService: DashboardService
   ) {}
 
   /** initialization routine for the header
@@ -118,13 +118,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.midasUser = this.authenticationService.getUser();
     this.indexDbService?.deleteAllDataBase();
 
-    // Get Menu Structure and Filter based on permissions
-    this.menuService.securityFilterMenus();
-    // Set Menus (standard)
+    // Get Menu Structure
     this.setMenuItems();
-    // Set Mega Menus
-    this.megaMenuItems = this.menuService.getMegaMenuItems();
-    this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
 
     // Check if Account Menu (if applicable) should grant access to Change Password modal
     this.authenticationService.getAuthType().subscribe((authType) => {
@@ -134,6 +129,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarCommentOn = state;
+      this.changeDetector.detectChanges();
+    });
+
+    this.subSink.sink = this.dashboardService.getDashboardSidebarStatus().subscribe((state: boolean) => {
+      this.sidebarDashboardsOn = state;
       this.changeDetector.detectChanges();
     });
 
@@ -148,9 +148,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
-        this.toastr.success('The Care Management desktop application is being opened', 'Opening CM desktop', {
-          positionClass: 'toast-top-center',
-        });
+        this.toastService.genericToast(
+          'Opening CM desktop',
+          'The Care Management desktop application is being opened',
+          'success'
+        );
         //// To fix the Custom Protocol issue with latest Browser versions of Edge and chrome Version 130 #Bug:1087213
         const urlTokenFixed = this.urlWithToken.replace('//', '');
         window.location.assign(urlTokenFixed);
@@ -186,17 +188,27 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
-
     this.subSink.unsubscribe();
   }
 
-  /** sidebar toggler change event, fires when the sidebar is expanded or collapsed */
-  public sidebarTogglerChange(): void {
-    this.sidebarTogglerClicked.emit(true);
-    this.formDefinitionservice.triggerClassToggleFav();
-    if (Utilities.isIPadScreen()) {
-      this.tooltip?.hide();
+  /** sidebar toggler change event, fires when the sidebar is expanded or collapsed
+   * @param clickedIcon is the name of the icon clicked in header
+   */
+  public sidebarTogglerChange(clickedIcon: string): void {
+    // Set Other Sidebar Status to false
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.dashboardService.setDashboardSidebarStatus(false);
+    this.homeService.sidebarRSSFeedOn = false;
+    // Do not toggle sidebar if user clicks between Favorites and Notifications display
+    if (this.homeService.activeIcon === '' || this.homeService.activeIcon === clickedIcon) {
+      this.sidebarTogglerClicked.emit(true);
+      this.formDefinitionservice.triggerClassToggleFav();
+      if (Utilities.isIPadScreen()) {
+        this.tooltip?.hide();
+      }
     }
+    // Update active icon
+    this.homeService.activeIcon = this.homeService.activeIcon === clickedIcon ? '' : clickedIcon;
   }
 
   /** opens the change password dialog
@@ -261,15 +273,21 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
 
+    // Mega Menus (standard)
+    //  Get Menu Structure and Filter based on permissions
+    this.menuService.securityFilterMenus();
+    this.megaMenuItems = this.menuService.getMegaMenuItems();
+    this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
+
     // Right HEADER Menu - Care Management
     this.menuItemsRight = [
       {
         visible: this.sideBarEnabled(),
         label: '',
         icon: PrimeIcons.STAR,
-        tooltip: 'Toggle Side Bar',
+        tooltip: 'Favorites',
         command: () => {
-          this.sidebarTogglerChange();
+          this.sidebarTogglerChange('Favorites');
         },
       },
       {
@@ -279,6 +297,15 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.isWindows && !Utilities.isIPadScreen() && !this.authenticationService.Config.DisableDesktopIntegration,
         command: () => {
           this.openDesktopCM();
+        },
+      },
+      {
+        visible: this.sideBarEnabled() && this.authenticationService.getEnvironmentLevel() > 0,
+        label: '',
+        icon: PrimeIcons.BELL,
+        tooltip: 'Notifications',
+        command: () => {
+          this.sidebarTogglerChange('Notifications');
         },
       },
       {
@@ -400,6 +427,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       case 'sign-out':
         this.authenticationService.logoutCheck();
+        if (this.authenticationService.loggingOut === false) {
+          if (this.openItemsService.getDirtyItemsCount() === 1) {
+            this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
+          } else if (this.openItemsService.getDirtyItemsCount() > 1) {
+            this.toastService.genericToast('Unsaved Changes', 'Multiple pages have unsaved changes.', 'warning');
+          }
+        }
         return;
     }
   }

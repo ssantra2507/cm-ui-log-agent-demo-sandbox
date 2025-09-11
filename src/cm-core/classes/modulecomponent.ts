@@ -53,12 +53,12 @@ import { forkJoin, iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
-
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   selector: 'module-component',
@@ -120,6 +120,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Submitted Invalid flag */
   submittedInvalid = false;
 
+  private thresholdValue: number = 5;
   /** Function Code determines what function is being performed */
   public functionCode: MidasFunctions;
 
@@ -209,6 +210,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Storage to keep state of view more / less button clicked for grids */
   public moreOrLessButtonStateFlags = new Map<string, boolean>();
+  timeProcess: Date;
+  timeTab: Date;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -303,6 +306,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     protected spinner: NgxSpinnerService = null,
     protected moduleFunction: CMModuleFunction = null,
     protected helpService: HelpService = null,
+    protected toastService: ToastNotificationService,
     @Optional() protected commonPropertiesService?: CommonPropertiesService,
     @Optional() protected uiControlComponentService?: UIControlComponentService
   ) {
@@ -387,7 +391,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (!errorMessage) {
       errorMessage = error.message ?? 'Unknown Error';
     }
-    this.toastr.error(errorMessage);
+    this.toastService.genericToast(errorMessage, '', 'error');
   }
 
   public removeWarning() {
@@ -1424,7 +1428,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     if (displayMessage && this.invalidTabAndFields.size > 1) {
-      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      this.timeProcess = new Date();
+      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
     }
     //enable the save button
     this.saveClicked = false;
@@ -1481,7 +1486,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         });
     }
     if (this.invalidTabAndFields?.size > 1) {
-      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+      this.timeTab = new Date();
+      if (this.timeTab.getTime() - this.timeProcess.getTime() > this.thresholdValue) {
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
     }
     //enable the save button
     this.saveClicked = false;
@@ -1558,7 +1566,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
-      this.toastr.success('Save Success!', 'Form Saved Successfully');
+      this.toastService.successToast();
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);

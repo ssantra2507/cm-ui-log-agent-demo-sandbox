@@ -30,7 +30,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     >
       <label
         [attr.for]="id !== '' ? id + '_formField' : _formField"
-        class="column-label"
+        class="col-form-label"
         *ngIf="to.label || fieldData.fieldType === 'CheckBox'"
         [style.min-width]="fieldData.fieldType !== 'CheckBox' ? calcWidth(fieldData.promptWidth) : ''"
         [ngClass]="{
@@ -57,7 +57,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         ></div>
         <sympl-icon
           *ngIf="to?.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
-          name="si-info-outline"
+          name="si-info-square"
           size="sm"
           class="clickable ml-2 mt-1"
           [tooltip]="to?.helpText !== '' ? labelTooltip : ''"
@@ -79,7 +79,6 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         *ngIf="!field.formControl.valid && !to.disabled && (field.formControl.errors?.required || !['WordProcessing', 'Comments'].includes(fieldData.fieldType))"
         class="col-12 ps-4 invalid-feedback formly-text-invalid d-block"
       >
-
         <formly-validation-message [field]="field"></formly-validation-message>
 
         <div *ngIf="!field.formControl.errors">This field is invalid</div>
@@ -170,7 +169,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
 })
 
 /** Export class for HorizontalWrapper Component */
-export class HorizontalWrapperComponent extends FieldWrapper implements OnInit{
+export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    * @param fieldRulesService is the instance of Field Rules Service
@@ -330,5 +329,4 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit{
       ? this.fieldData.promptWidth
       : `${Math.min(280, parseInt(elementWidth))}px`;
   }
-
 }

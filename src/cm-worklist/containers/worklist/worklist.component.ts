@@ -79,6 +79,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { BatchPayload, WorklistStorageEntity } from 'src/cm-model/worklist';
 import { delay, filter, switchMap, take, takeWhile, tap } from 'rxjs/operators';
 import { SupportSiteEpisodeselectComponent } from 'src/cm-core/modal/support-site-episode/supportSiteEpisode.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReadmissionhistoryComponent } from '../readmissionhistory/readmissionhistory.component';
 import { SpecialinstructionsComponent } from '../specialinstructions/specialinstructions.component';
 import { WorklistConfigComponent } from '../worklist-config/worklist-config.component';
@@ -313,7 +314,8 @@ export class WorklistComponent
     private cdr: ChangeDetectorRef,
     private utils: Utilities,
     private commonPropertiesService: CommonPropertiesService,
-    private hcmApiService: HCMService
+    private hcmApiService: HCMService,
+    protected toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -670,9 +672,7 @@ export class WorklistComponent
       this.previousRow = 0;
       this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
       if (fromOptions) {
-        this.toastr.warning('No worklist information to display', '', {
-          positionClass: 'toast-top-center',
-        });
+        this.toastService.genericToast('No worklist information to display', '', 'warning');
       } else {
         this.worklistloaderror = 'No results found.';
       }
@@ -1476,7 +1476,7 @@ export class WorklistComponent
         },
         (err) => {
           console.log(err);
-          this.toastr.warning('Unable to get episode information.');
+          this.toastService.genericToast('Unable to get episode information.', '', 'warning');
         }
       );
   }
@@ -1523,7 +1523,7 @@ export class WorklistComponent
         },
         (err) => {
           console.log(err);
-          this.toastr.error('Could Not Load Entry');
+          this.toastService.genericToast('Could Not Load Entry', '', 'error');
         }
       );
     } else if (loadEpisode && hasWorklistAccess) {
@@ -2008,6 +2008,7 @@ export class WorklistComponent
     this.markTraversal();
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,
@@ -2362,18 +2363,12 @@ export class WorklistComponent
     // Generic Config
     if (successful) {
       // eslint-disable-next-line @typescript-eslint/quotes
-      this.toastr.success('Worklist saved for ' + this.selectedReviewer.Name, null, {
-        positionClass: 'toast-top-center',
-        timeOut: 3000,
-      });
+      this.toastService.genericToast('Worklist saved for ' + this.selectedReviewer.Name, '', 'success');
       // Set dirty state of footer pill
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     } else {
+      this.toastService.genericToast('Worklist could not be saved for ' + this.selectedReviewer.Name, '', 'error');
       // eslint-disable-next-line @typescript-eslint/quotes
-      this.toastr.error('Worklist could not be saved for ' + this.selectedReviewer.Name, null, {
-        positionClass: 'toast-top-center',
-        timeOut: 3000,
-      });
     }
   }
 

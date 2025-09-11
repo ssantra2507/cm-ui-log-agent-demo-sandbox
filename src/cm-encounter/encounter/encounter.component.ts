@@ -5,7 +5,7 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
-  SimpleChanges,
+  SimpleChanges
 } from '@angular/core';
 import { Location } from '@angular/common';
 import {
@@ -59,6 +59,7 @@ import {
 } from 'src/cm-services/public-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
@@ -327,6 +328,7 @@ export class EncounterComponent
     private locationcur: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
+    protected toastService:ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -349,6 +351,7 @@ export class EncounterComponent
       spinner,
       null,
       null,
+      toastService,
       null,
       uiControlComponentService
     );
@@ -898,7 +901,7 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter, this.saveOnly).subscribe(
       (response) => {
         if (response !== -1) {
-          this.toastr.success('Save Success!', 'Form Saved Successfully');
+          this.toastService.successToast();
           // audit logs
           if (this.encounter?.OID === 0) {
             this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.encounter);
@@ -919,10 +922,10 @@ export class EncounterComponent
             this.child?.theForm.markAsPristine();
           }
         } else {
-          this.toastr.error('Unable to save the form');
+          this.toastService.ErrorToast();
         }
       },
-      (err) => this.handleError(err, 'Unable to save the form')
+      () =>this.toastService.ErrorToast()
     );
     // });
   }

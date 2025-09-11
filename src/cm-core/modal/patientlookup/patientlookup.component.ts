@@ -46,6 +46,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -74,7 +75,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   @ViewChild('patientsTable') patientsTableWrapper: Table;
 
   /** the title of the form */
-  title = 'Patient Lookup';
+  title = 'Patient lookup';
   /** the subtitle of the form. Used for Focus (only, for now) */
   subtitle = '';
   /** function code is an input parameter used to identify what form we connect to.  */
@@ -133,7 +134,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** selectedRecent is the selected recent patient. */
   selectedRecent: RecentPatient = null;
   /** search status message will be the happy text message. */
-  searchStatusMessage = 'Search for a Patient Using the Search Criteria Above';
+  searchStatusMessage = 'Search for a patient using the search criteria above';
   /** Error Message Text for when date has invalid format */
   dobDateErrorText = '';
   /** object containing message panel */
@@ -275,7 +276,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private navigationPillsService: NavigatePillsService,
     protected route: ActivatedRoute,
     private dictService: DictionaryService,
-    private hcmApiService: HCMService
+    private hcmApiService: HCMService,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -300,7 +302,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       .subscribe((response) => {
         this.functionDefn = response;
       });
-    this.title = 'Patient Lookup - ';
+    this.title = 'Patient lookup - ';
     if (this.enteringPatientOID) {
       this.selectCurrentPatient();
       this.title = 'Select Encounter - ';
@@ -359,14 +361,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.newPatientButtonEnabledByDefault = true;
         break;
       case 'FEE':
-        this.title = 'Patient Lookup - Focus Encounter';
+        this.title = 'Patient lookup - Focus Encounter';
         this.hideFieldsWithDataOnlyFieldDisplayed = true;
         this.hideEventNumberField = true;
         this.isFacilitySearchShown = true;
         this.setFormLevel('Encounter');
         break;
       case 'FPE':
-        this.title = 'Patient Lookup - Focus Patient';
+        this.title = 'Patient lookup - Focus Patient';
         this.setFormLevel('Patient');
         this.hideFieldsWithDataOnlyFieldDisplayed = true;
         break;
@@ -982,7 +984,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       let title = null;
       let message = null;
       if (violatedContains) {
-        message = 'Contains search is not supported with your privacy settings.';
+        title = 'Contains search is not supported with your privacy settings.';
       } else if (violatedFirstNameMinChars && violatedLastNameMinChars) {
         title =
           'Last Name must be at least ' +
@@ -998,10 +1000,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         title = 'Last Name must be at least ' + mUser?.PrivacyProfile?.MinCharsLastName + ' characters.';
         message = 'If the name is less than the minimum, then enter the entire Last Name and First Name.';
       }
-      this.validationToast = this.toastr.warning(message, title, {
-        positionClass: 'toast-top-center',
-        disableTimeOut: true,
-      });
+      this.toastService.genericToast(title, message, 'warning');
       return false;
     }
     return true;
@@ -1114,6 +1113,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.nonpatientName = finalResponse.NonPatientName ? finalResponse.NonPatientName : '';
                   const nv = new Navigation(
                     this.toastr,
+                    this.toastService,
                     this.router,
                     this.authservice,
                     this.modalService,
@@ -1273,8 +1273,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.setCurrentEncounters(firstPatientEncounterValue[0].Patients[0].Encounters);
                 } else {
                   this.hasSetCurrentPatient = true;
-                  this.hasSecurityForPatient =
-                    this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters ? true : false;
                   this.hasSecurityForPatient =
                     this.selectedPatient && !firstPatientEncounterValue[0].Patients[0].Encounters ? true : false;
                   this.setCurrentEncounters();
@@ -2019,7 +2017,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     // eslint-disable-next-line @typescript-eslint/naming-convention
     this.facility = { OID: 0, Name: '', Code: '' };
     this.results = {};
-    this.searchStatusMessage = 'Search for a Patient Using the Search Criteria Above';
+    this.searchStatusMessage = 'Search for a patient using the search criteria above';
     this.moreclicked = false;
     this.existingdataonly = false;
   }
@@ -2197,12 +2195,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                         .join(' ');
                   setTimeout(
                     () =>
-                      this.toastr.warning('No ' + text + ' entries found.', 'No Items to Display', {
-                        positionClass: 'toast-top-center',
-                        disableTimeOut: true,
-                        tapToDismiss: false,
-                        closeButton: true,
-                      }),
+                      this.toastService.genericToast(
+                        'No Items to Display',
+                        'No ' + text + ' entries found.',
+                        'warning'
+                      ),
                     100
                   );
                 }
@@ -2218,17 +2215,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                       // Need to give closeAllToasts time to finish.
                       setTimeout(
                         () =>
-                          this.toastr.warning(
+                          this.toastService.genericToast(
+                            'No Items to Display',
                             'No ' +
                               this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim() +
-                              ' entries found.',
-                            'No Items to Display',
-                            {
-                              positionClass: 'toast-top-center',
-                              disableTimeOut: true,
-                              tapToDismiss: false,
-                              closeButton: true,
-                            }
+                              'entries found.',
+                            'warning'
                           ),
                         100
                       );
@@ -2245,7 +2237,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             },
             (err) => {
               console.log(err);
-              this.toastr.warning('Unable to get episode information.', '', { positionClass: 'toast-top-center' });
+              this.toastService.genericToast('Unable to get episode information.', '', 'warning');
               if (closeRecents) {
                 this.closeRecents();
               }
@@ -2421,6 +2413,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authservice,
       this.modalService,
@@ -2686,9 +2679,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }),
           catchError((err) => {
             console.log(err);
-            this.toastr.warning('Unable to get episode information.', '', {
-              positionClass: 'toast-top-center',
-            });
+            this.toastService.genericToast('Unable to get episode information.', '', 'warning');
             return throwError(err);
           })
         );
@@ -2743,6 +2734,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         finishedSubscriber.unsubscribe();
         const nv = new Navigation(
           this.toastr,
+          this.toastService,
           this.router,
           this.authservice,
           this.modalService,

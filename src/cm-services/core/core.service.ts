@@ -21,11 +21,10 @@ import {
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
-import { Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
-
 /** Injectable declarator */
 @Injectable({
   providedIn: 'root',
@@ -55,6 +54,8 @@ export class CoreService {
       );
     }
   }
+
+  public closePill = new BehaviorSubject<boolean>(null);
 
   /** loadPayerRequirement retrieves payer requirements.
    * @param patientOID is the database OID for the patient
@@ -362,7 +363,7 @@ export class CoreService {
     _remove(data, (field) => {
       return field.FieldID === fieldID;
     });
-    for (let i = 0; i < array.length; i++) {
+    for (let i = 0; i < array?.length; i++) {
       const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
       this.buildField(theField, data, fieldID, theForm, fieldTypes, i, null, true);
     }
@@ -572,7 +573,7 @@ export class CoreService {
             }
             break;
           default:
-            newDisplayValue = baseForm.value;
+            newDisplayValue = baseForm?.value;
             break;
         }
 

@@ -382,7 +382,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     // DisplayFields as "Name"(instead of DefaultValue) to the DictLookupExecute will return only "Description" Column
     // Refer to the Bug 368865: UI / UX Angular: In Focus Entry and Inquiry Search by Code Option does not work
     if (this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
-      additionalParameters.DisplayFields = DictDisplayFields.Name;
+      additionalParameters.DisplayFields = DictDisplayFields.TypeName;
     }
     const searchQuery = this.buildSearchQuery(additionalParameters);
     if (searchQuery) {

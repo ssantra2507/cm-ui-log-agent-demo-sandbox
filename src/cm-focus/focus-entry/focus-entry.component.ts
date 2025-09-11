@@ -52,6 +52,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -144,6 +145,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
+    protected toastService: ToastNotificationService,
     private location: Location,
     private menuservice: MenuService
   ) {
@@ -164,7 +166,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       fieldRulesService,
       loaderService,
       null,
-      spinner
+      spinner,
+      null,
+      null,
+      toastService
     );
     this.navStartEventSubscribe();
   }
@@ -273,7 +278,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     }
 
     if (!this.theData.RootField) {
-      this.toastr.error('Unable to load user fields in the form');
+      this.toastService.genericToast('Unable to load user fields in the form', '', 'error');
     }
 
     if (!fromStorage && this.episodeOID) {
@@ -369,6 +374,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+    this.coreService.closePill.next(true);
   }
 
   /** Save Focus Entry */
@@ -406,7 +412,13 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
             }
             this.episodeOID = response;
             this.theData.EpisodeOID = response;
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
+
+            // auditLog
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+            this.AccessLogSaved = true;
+            this.toastService.successToast();
+            this.cleanupPage();
+
             // Set Focus Files
             this.setFocusFiles();
             if (saveAndClose) {
@@ -420,10 +432,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
               this.child?.theForm.markAsPristine();
             }
           } else {
-            this.toastr.error('Unable to save the form');
+            this.toastService.ErrorToast();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        () => this.toastService.ErrorToast()
       );
     } else {
       // Invalid Form Message
@@ -431,11 +443,11 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.coreService.getInvalidControlNames(this.child.theForm).length +
         this.coreService.getInvalidControlNames(this.theForm).length;
       if (!invalidFieldCount) {
-        this.toastr.error('Unable to save the form');
+        this.toastService.ErrorToast();
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
     }
   }
@@ -587,7 +599,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         return this.focusService.deleteFocusProcessEntry(this.formOID, this.episodeOID).pipe(
           tap((deleteResp) => {
             if (deleteResp) {
-              this.toastr.success('Focus Process event deleted');
+              this.toastService.genericToast('Focus Process event deleted', '', 'success');
               this.cleanupPage();
               // audit logs
               this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.theData);

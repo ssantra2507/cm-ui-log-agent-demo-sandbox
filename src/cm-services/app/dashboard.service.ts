@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
-// import { UIUXDashboardsDashboard, UIUXDashboardsDashboardWidget } from 'projects/cm-midas-api';
-import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
-import { LocalStorageService } from '../core/local-storage.service';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { ISymplListOption } from 'src/cm-case-management/concurrent-review-history/concurrent-review-history.component';
+import { AuthenticationService } from 'src/cm-services/public-api';
 
 export type WidgetType =
   | 'WhitespaceWidgetComponent'
@@ -34,15 +35,13 @@ export class MidasGridsterItem implements GridsterItem {
 })
 /** Export class for the service */
 export class DashboardService {
+  showDashboardSidebar = new BehaviorSubject<boolean>(false);
+  listDashboards: ISymplListOption[] = this.getDashboardList();
+
   /** Constructor for current instance
    * @param authenticationService is the service that manages authentication
-   * @param homeService is the service that handles HTTP calls for the home page
    */
-  constructor(
-    private authenticationService: AuthenticationService,
-    private homeService: HomeService,
-    private storageService: LocalStorageService
-  ) {}
+  constructor(private authenticationService: AuthenticationService) {}
 
   /** getDashboardOptions - Returns list of dashboard options for UI
    * @returns GridsterConfig instance
@@ -71,5 +70,62 @@ export class DashboardService {
     let result = new Array<WidgetOption>();
     result.push({ title: 'Rss Feed', type: 'RssWidgetComponent' });
     return result;
+  }
+
+  getDashboardSidebarStatus(): Observable<boolean> {
+    return this.showDashboardSidebar.asObservable();
+  }
+
+  setDashboardSidebarStatus(state: boolean): void {
+    this.showDashboardSidebar.next(state);
+  }
+
+  addDashboard() {
+    console.log('addDashboard');
+  }
+
+  /** getDashboardList returns the list of all dashboards
+   * @returns dashboardList
+   */
+  getDashboardList(): ISymplListOption[] {
+    const list = [
+      {
+        key: 0,
+        text: 'Test Dashboard 1',
+        secondaryText: 'Single line description',
+        icon: '',
+      },
+      {
+        key: 1,
+        text: 'Test Dashboard 2',
+        secondaryText:
+          'A much longer description to show how the various screens may wrap text (e.g. Monitors key quality metrics such as patient outcomes, safety incidents, and compliance rates to ensure high standards of care are maintained across healthcare services.)',
+        icon: '',
+      },
+      {
+        key: 3,
+        text: 'Test Dashboard 3',
+        secondaryText: 'This should not be shown in user list.',
+        icon: '',
+      },
+    ];
+    return list;
+  }
+
+  /** getDashboardList returns the list of dashboards the user has assigned
+   * @returns dashboardList
+   */
+  getDashboardListUser(): ISymplDropdownOption[] {
+    const list = [
+      {
+        key: '0',
+        text: 'Test Dashboard 1',
+      },
+      {
+        key: '1',
+        text: 'Test Dashboard 2',
+      },
+    ];
+    return list;
   }
 }

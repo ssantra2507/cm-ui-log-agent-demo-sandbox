@@ -1,6 +1,13 @@
 @if (authenticationService?.isAppModeCM()) {
 <div class="sidenav-section py-0 pe-0 mb-2" id="sideBarSection">
-  <div [hidden]="!checkFavoritesEnabled() || showComments" class="sidebar-item me-0 ms-0" id="favoritesHeader">
+  <!-- Favorites and Reminder Notes sections-->
+  <div
+    [hidden]="
+      !checkFavoritesEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments || showDashboards
+    "
+    class="sidebar-item me-0 ms-0"
+    id="favoritesHeader"
+  >
     <div
       class="sidebar-item-header expander align-self-center"
       (click)="toggleFavorites()"
@@ -10,11 +17,24 @@
       Favorites
     </div>
     <div class="sidebar-item-add pt-1">
-      <sympl-icon-button icon="si-edit" size="sm" type="button" (click)="openModal()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-edit"
+        size="sm"
+        type="button"
+        aria-label="Edit Favorites"
+        (click)="openModal()"
+      ></sympl-icon-button>
     </div>
   </div>
   <div
-    [hidden]="!checkFavoritesEnabled() || isFavoritesCollapsed || showComments"
+    [hidden]="
+      !checkFavoritesEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      isFavoritesCollapsed ||
+      showComments ||
+      showDashboards
+    "
     id="collapseFavorites"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -50,7 +70,13 @@
       </div>
     </div>
   </div>
-  <div [hidden]="!checkRemindersEnabled() || showComments" class="sidebar-item" id="notesHeader">
+  <div
+    [hidden]="
+      !checkRemindersEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments || showDashboards
+    "
+    class="sidebar-item"
+    id="notesHeader"
+  >
     <label class="checkboxControl" [hidden]="!editReminderNotes">
       <input
         class="form-check-input"
@@ -73,28 +99,56 @@
     </div>
 
     <div class="sidebar-item-add pt-1" [hidden]="editReminderNotes">
-      <sympl-icon-button icon="si-edit" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-edit"
+        size="sm"
+        aria-label="Edit Reminders"
+        (click)="toggleReminderNotesMode()"
+      ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
       <sympl-icon-button
         icon="si-trash-2"
         size="sm"
+        aria-label="Delete Reminder"
         [disabled]="deleteNoteDisabled()"
         (click)="deleteReminder()"
       ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
-      <sympl-icon-button icon="si-plus" size="sm" (click)="AddEditReminderNote(-1)"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-plus"
+        size="sm"
+        aria-label="Add Reminder"
+        (click)="AddEditReminderNote(-1)"
+      ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
-      <sympl-icon-button icon="si-x" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-x"
+        size="sm"
+        aria-label="Edit Reminder"
+        (click)="toggleReminderNotesMode()"
+      ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="false">
-      <sympl-icon-button icon="si-help-circle" size="sm" (click)="loadHelpDocument()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-help-circle"
+        size="sm"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon-button>
     </div>
   </div>
   <div
-    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments"
+    [hidden]="
+      !checkRemindersEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      isNotesCollapsed ||
+      showComments ||
+      showDashboards
+    "
     id="collapseNotes"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -139,6 +193,57 @@
     }
   </div>
 
+  <!-- Notifications section-->
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards) {
+  <div class="sidenav-item mt-0">
+    <div>
+      <div class="card-body my-1">
+        <div class="card-title">
+          <span>Messages</span>
+        </div>
+        <div class="card-subtitle mb-2">
+          {{ this.homeService.getWorkListLabel() }}
+          <sympl-icon-button
+            icon="si-arrow-right-circle"
+            size="sm"
+            type="button"
+            routerLink="/worklist"
+            tooltip="Go to Worklist"
+            aria-label="Go to Worklist"
+            [hidden]="!this.homeService.worklistButtonShown()"
+          ></sympl-icon-button>
+        </div>
+
+        <div *ngFor="let BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages">
+          <div class="card-text">
+            <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
+            <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
+            <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- RSS Feed section-->
+  @if (checkRSSFeedEnabled()) {
+  <div class="sidenav-item mt-0">
+    <div>
+      <div class="card-body my-1">
+        <div class="card-title">
+          <span>News feed</span>
+        </div>
+        <!---->
+        <div class="card msg-box-left-padding full-height mt-3">
+          <div class="card-body rssfeedcontents my-1" [innerHTML]="accessRSSList | async"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Comments section-->
   @if (showComments) {
   <div class="comments-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
@@ -176,12 +281,55 @@
           (changed)="commentValueChange($event)"
           [id]="'sidebarComment'"
           [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
-          [commentsCSS]="!commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields) ? 'non-secure-readonly' : ''"
+          [commentsCSS]="
+            !commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields)
+              ? 'non-secure-readonly'
+              : ''
+          "
         ></cm-comment>
       </div>
       <div class="popout-ok-btn">
         <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeComments()"></sympl-primary-button>
       </div>
+    </div>
+  </div>
+  }
+
+  <!-- Dashboards section-->
+  @if (showDashboards) {
+  <div class="container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+    <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+      <div class="col px-0 pb-1">
+        <div class="body-lg--bold mb-0">Dashboards</div>
+      </div>
+      <div class="col-auto pe-0 pb-1">
+        <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeDashboards()">
+        </sympl-tertiary-button>
+      </div>
+    </div>
+    <div class="row ms-1 me-3 mb-1">
+      <div class="col px-0 py-1">
+        <span class="float-end">
+          <sympl-secondary-button
+            icon="si-plus"
+            text="Add new dashboard"
+            (click)="this.dashboardService.addDashboard()"
+            aria-label="Add new dashboard"
+          >
+          </sympl-secondary-button>
+        </span>
+      </div>
+    </div>
+    <div class="row ms-1 me-3 mb-1 align-items-center">
+      <sympl-list
+        class="px-0"
+        has-separator=""
+        searchable=""
+        search-on-header=""
+        search-placeholder="Search dashboards"
+        aria-label="List label"
+        [options]="this.dashboardService.listDashboards"
+      ></sympl-list>
     </div>
   </div>
   }
