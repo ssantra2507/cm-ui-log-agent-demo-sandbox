@@ -87,6 +87,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public sortField: string = '';
   public sortOrder: number = 1;
   public isPortrait: boolean = true;
+  public isIpadAir: boolean = false;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -101,6 +102,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     public breakpointObserver: BreakpointObserver
   ) {
     this.isTabDevice = isIOSDevice();
+    if (this.isTabDevice && window.screen.width === 820 && window.screen.height === 1180) {
+      this.isIpadAir = true;
+    }
     this.tableData = [
       {
         tableHeader: {
@@ -150,6 +154,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       documentTotalCount: 0,
       documentList: true,
       currentPage: this.currentPage,
+      isIpadAir: this.isIpadAir && !this.isPortrait,
       headerConfigSort: [
         { field: 'DocumentName', dataType: 'string' },
         { field: 'SentDate', dataType: 'date' },
@@ -219,17 +224,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
+      this.expandedRow = true;
       if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
+      } else if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 240px !important');
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.expandedRow = true;
-        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 505px !important');
       } else {
-        this.expandedRow = true;
-        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 505px !important');
       }
     }
   }
@@ -238,14 +241,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.theForm.valid) {
       if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
+      } else if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 240px !important');
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '546px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: hidden !important; max-height: 546px !important');
       } else {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: hidden !important; max-height: 521px !important');
       }
     }
   }
@@ -319,10 +321,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle page change event */
   public onPageChange(event?): void {
-     if (this.gridComponent && this.currentIndex >= 0) {
-       this.gridComponent.closeRowExpansion(this.currentIndex);
-     }
-     this.currentIndex = -1;
+    if (this.gridComponent && this.currentIndex >= 0) {
+      this.gridComponent.closeRowExpansion(this.currentIndex);
+    }
+    this.currentIndex = -1;
     this.saveCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
@@ -396,6 +398,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     switch (true) {
       case height === 1080:
         return '62.4vw';
+      case this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus:
+        return '240px';
       case this.isTabDevice && this.isPortrait && !this.popOutStatus:
         return '278px';
       case this.isTabDevice && this.expandedRow:

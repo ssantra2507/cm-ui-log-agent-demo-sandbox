@@ -72,6 +72,7 @@ export interface pTableParameters {
   currentPage?: number;
   documentLength?: number;
   documentList?: boolean;
+  isIpadAir?: boolean;
 }
 export interface expandRowDetail {
   ID: number;

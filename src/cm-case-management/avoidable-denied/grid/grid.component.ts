@@ -79,7 +79,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
   @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
   @Output() sortChange = new EventEmitter<SortEvent>();
-
+  public isIpadAir: boolean = false;
   public isQualityManagementRoute: boolean = false;
   public isQualityReviewRoute: boolean = false;
   isExpanded = false;
@@ -136,6 +136,9 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
 
   ngAfterViewInit() {
     this.tableHeight = this.pTableParam.tableHeight;
+    if (this.isTabDevice && window.screen.width === 820 && window.screen.height === 1180) {
+      this.isIpadAir = true;
+    }
     of({})
       .pipe(delay(100))
       .subscribe(() => {
@@ -365,9 +368,9 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
 
     // For paginated grids, emit sort event to parent component
     if (this.pTableParam?.pagination) {
-      const sortEvents : SortEvent = {
+      const sortEvents: SortEvent = {
         field: this.sortField,
-        order: this.sortOrder
+        order: this.sortOrder,
       };
       this.sortChange.emit(sortEvents);
       return;
@@ -375,10 +378,12 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
 
     // For non-paginated grids, handle sorting locally
     let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
-    const sortEvent: SortEvent = event || {
-      field: this.PaginateFieldSort,
-      order: this.sortOrder
-    } as SortEvent;
+    const sortEvent: SortEvent =
+      event ||
+      ({
+        field: this.PaginateFieldSort,
+        order: this.sortOrder,
+      } as SortEvent);
 
     const sortedObject = Utilities.customSort(
       sortEvent,
