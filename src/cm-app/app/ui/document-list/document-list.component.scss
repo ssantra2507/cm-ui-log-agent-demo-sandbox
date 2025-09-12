@@ -276,8 +276,10 @@
       position: static !important;
       height: 20% !important;
       & + .error-section {
-        bottom: 55px !important;
+        // bottom: 55px !important;
         min-height: calc(50dvh - 19rem) !important;
+        top: 8px;
+        position: relative;
       }
     }
     .new-comment {
@@ -325,11 +327,49 @@
         height: 42% !important;
         + .error-section {
           min-height: calc(50dvh - 22.6rem) !important;
+          top: 15px !important;
+          position: relative;
         }
         .new-comment {
           min-height: calc(50dvh - 21rem) !important;
         }
       }
     }
+  }
+}
+@media only screen and (device-width: 1180px) and (device-height: 820px) and (orientation: landscape) {
+  ::ng-deep {
+    .sidebar-document-comment .anchor+.error-section {
+      padding: 10px 0 0 0 !important;
+    }
+
+    .sidebar-section-visible .error-section .text-invalid {
+      display: block;
+      top: 2px !important;
+      position: relative;
+    }
+  }
+
+  #wrapActions {
+    margin-left: -27px !important;
+  }
+
+   .newone {
+    width: clamp(120px, 10vw, 180px) !important;
+    padding-right: .5rem !important;
+  }
+
+  ::ng-deep .side-bar-popout .text-end {
+    text-align: right !important;
+    left: 25rem;
+    position: relative;
+    bottom: 2rem;
+  }
+
+  .someClass {
+    padding-left: 0 !important;
+    right: 1rem;
+    position: relative;
+    top: 5px;
   }
 }
