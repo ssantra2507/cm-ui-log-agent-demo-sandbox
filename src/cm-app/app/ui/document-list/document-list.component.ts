@@ -11,7 +11,6 @@ import {
   OnInit,
   Output,
   Renderer2,
-  RendererStyleFlags2,
   ViewChild,
 } from '@angular/core';
 import {
@@ -225,10 +224,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
       this.expandedRow = true;
-      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
-      } else if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+      if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 240px !important');
+      } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 505px !important');
       } else {
@@ -240,10 +239,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.theForm.valid) {
-      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
-      } else if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+      if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 240px !important');
+      } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: hidden !important; max-height: 546px !important');
       } else {
