@@ -234,7 +234,10 @@ export class FocusEntryComponent
       this.theForm.addControl('documentList', this.fb.array([]));
     }
     this.functionCodeDocumentList = this.functionCode;
-    if (this.functionCode.endsWith('I') && this.functionCodeDocumentList === 'FCI') {
+    if (
+      this.functionCode?.endsWith('I') &&
+      (this.functionCodeDocumentList === 'FCI' || this.functionCodeDocumentList === 'FPRI')
+    ) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
         this.functionCode
       ) as MidasFunctions;
@@ -283,6 +286,7 @@ export class FocusEntryComponent
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    super.ngOnDestroy();
   }
 
   public countOfList(valueOfData?) {
@@ -474,7 +478,10 @@ export class FocusEntryComponent
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     // Check for DocumentComment validation errors using document-list component
-    const documentValidation = this.documentListComponent?.validateDocumentComments() || { hasError: false, firstErrorIndex: -1 };
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
     const hasDocumentCommentError = documentValidation.hasError;
 
     if ((!this.child.theForm.valid || !userFieldRulesPassed) && !this.child.theForm.disabled) {
@@ -523,7 +530,7 @@ export class FocusEntryComponent
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
-    }else {
+    } else {
       // Invalid Form Message
       const invalidFieldCount =
         this.coreService.getInvalidControlNames(this.child.theForm).length +
@@ -536,8 +543,8 @@ export class FocusEntryComponent
         this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
       this.documentGenerateSelectied = null; // reset document generation selection to null
+    }
   }
-}
 
   protected getDataToStore() {
     if (this.child) {
@@ -997,7 +1004,11 @@ export class FocusEntryComponent
 
   documentListToast() {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No documents to display','No documents have been added to the document list.', 'warning');
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
     } else {
       this.toggleDocumentSidebar();
     }
