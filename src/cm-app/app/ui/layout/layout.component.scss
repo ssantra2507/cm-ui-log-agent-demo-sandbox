@@ -374,7 +374,7 @@ body.no-fixed-header-padding {
     }
   }
 }
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) and (-webkit-min-device-pixel-ratio: 2) {
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
   .sidebar-is-open {
     .side-bar-document {
       width: 42%;
