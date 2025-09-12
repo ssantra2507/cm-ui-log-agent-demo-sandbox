@@ -278,7 +278,7 @@
       & + .error-section {
         // bottom: 55px !important;
         min-height: calc(50dvh - 19rem) !important;
-        top: 20px;
+        top: 20px !important;
         position: relative;
       }
     }
