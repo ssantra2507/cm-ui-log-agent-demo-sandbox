@@ -78,9 +78,12 @@
               <i
                 class="si-sm float-end"
                 [ngClass]="{
-                  'si-arrow-up-down': (sortFieldDocument || sortField) !== item?.formControl || (sortOrderDocument || sortOrder) === null,
-                  'si-arrow-up': (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === 1,
-                  'si-arrow-down': (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === -1
+                  'si-arrow-up-down':
+                    (sortFieldDocument || sortField) !== item?.formControl || (sortOrderDocument || sortOrder) === null,
+                  'si-arrow-up':
+                    (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === 1,
+                  'si-arrow-down':
+                    (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === -1
                 }"
                 [hidden]="!item?.tableHeader?.isSortEnabled"
               ></i>
@@ -108,7 +111,7 @@
             class="align-top"
           >
             <td
-              class="p-2"
+              [ngClass]="isTabDevice && pTableParam.documentList && isIpadAir ? 'p-1' : 'p-2'"
               [id]="'cm_Action' + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
             >
@@ -127,7 +130,7 @@
             </td>
             @for (control of tableInfo; track $index) {
             <td
-              class="p-2"
+              [ngClass]="isTabDevice && pTableParam.documentList && isIpadAir ? 'p-1' : 'p-2'"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
@@ -205,6 +208,7 @@
             </td>
             }
             <td
+              [ngClass]="isTabDevice && pTableParam.documentList && isIpadAir ? 'p-1' : 'p-2'"
               class="quick-menu-align p-2 text-center"
               pFrozenColumn
               alignFrozen="right"

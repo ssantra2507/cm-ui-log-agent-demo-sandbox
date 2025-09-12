@@ -117,7 +117,7 @@
   position: relative;
 }
 //Ipad pro - portrait
-@media only screen and (device-width: 1024px) and (device-height: 1366px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
+@media only screen and (min-device-width: 1024px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
   ::ng-deep .comments textarea {
     height: calc(25vh - 278px) !important;
     min-height: 72px !important;
@@ -150,16 +150,20 @@
   ::ng-deep .side-bar-popout {
     .comments-popout textarea {
       height: calc(15vh - 133px) !important;
+      height: 72px !important;
       min-width: 691px !important;
     }
     .text-wrap-document {
       width: 250px !important;
     }
+    .sidebar-comment-Inquiry {
+      height: 9.5vh !important;
+    }
 
-    .sidebar-document-comment-popout {
+    ::ng-deep .sidebar-document-comment-popout {
       height: 10vh !important;
       .error-section {
-        min-height: calc(50dvh - 36.4rem) !important;
+        min-height: calc(50dvh - 21rem) !important;
       }
     }
   }
@@ -171,7 +175,7 @@
 }
 
 //Ipad pro - landscape
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   ::ng-deep .side-bar-popout {
     .comments-popout textarea {
       height: calc(15vh - 133px) !important;
@@ -180,7 +184,9 @@
     .text-wrap-document {
       width: 465px !important;
     }
-
+    .sidebar-comment-Inquiry {
+      height: 9.5vh !important;
+    }
     .sidebar-document-comment-popout {
       height: 13vh !important;
     }
@@ -190,6 +196,9 @@
   }
   ::ng-deep .comments textarea {
     max-width: 418px !important;
+  }
+  .sidebar-comment-Inquiry {
+    height: 19vh !important;
   }
   .sidebar-document-comment {
     height: 23vh !important;
@@ -203,7 +212,7 @@
 }
 
 //iPad Air - portrait
-@media only screen and (device-width: 820px) and (device-height: 1180px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
   ::ng-deep .side-bar-popout {
     .text-wrap-document {
       width: 225px !important;
@@ -214,7 +223,7 @@
   }
   ::ng-deep .comments textarea {
     min-width: 630px !important;
-    height: calc(25vh - 223px) !important;
+    height: calc(25vh - 231px) !important;
     min-height: 72px !important;
   }
   .ipadAir-width {
@@ -222,16 +231,17 @@
     padding-right: 12px;
   }
   :host ::ng-deep .sidebar-document-comment {
-    height: 11vh !important;
+    height: 12vh !important;
     .anchor {
       position: static !important;
-      height: 19% !important;
+      height: 20% !important;
       & + .error-section {
-        min-height: calc(50dvh - 32.6rem) !important;
+        bottom: 55px !important;
+        min-height: calc(50dvh - 19rem) !important;
       }
-      .new-comment {
-        min-height: calc(50dvh - 20.5rem) !important;
-      }
+    }
+    .new-comment {
+      min-height: calc(50dvh - 30.6rem) !important;
     }
   }
   ::ng-deep .sidebar-document-comment-popout {
@@ -240,10 +250,14 @@
       position: static;
       height: 42% !important;
       + .error-section {
-        min-height: calc(50dvh - 32.4rem) !important;
+        min-height: calc(50dvh - 29.5rem) !important;
+      }
+      .new-comment {
+        min-height: calc(50dvh - 33.6rem) !important;
       }
     }
   }
+
   ::ng-deep .p-datatable .last-row-expand {
     max-height: 250px !important;
     overflow: hidden !important;
@@ -252,10 +266,47 @@
 }
 
 //Ipad Air 5 - landscape
-@media only screen and (device-width: 1180px) and (device-height: 820px) and (orientation: landscape) and (-webkit-device-pixel-ratio: 2) {
-  .sidebar-document-comment .anchor {
-    position: static;
-    height: 55% !important;
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .sidebar-document-comment {
+    height: 25vh !important;
+  }
+  :host ::ng-deep .sidebar-document-comment {
+    height: 25vh !important;
+    .anchor {
+      position: static !important;
+      height: 20% !important;
+      & + .error-section {
+        // bottom: 55px !important;
+        min-height: calc(50dvh - 19rem) !important;
+        top: 8px;
+        position: relative;
+      }
+    }
+    .new-comment {
+      min-height: calc(50dvh - 30.6rem) !important;
+    }
+  }
+  .sidebar-comment-Inquiry {
+    height: 9.5vh !important;
+  }
+  :host ::ng-deep .sidebar-document-comment {
+    .anchor {
+      position: static;
+      height: 42% !important;
+      & + .error-section {
+        bottom: 55px;
+        min-height: calc(50dvh - 16rem);
+      }
+    }
+    .new-comment {
+      bottom: 12rem;
+      min-height: calc(50dvh - 21.6rem);
+      iframe {
+        height: 100% !important;
+        width: 100% !important;
+        min-height: 100% !important;
+      }
+    }
   }
   .comments textarea {
     max-width: 418px !important;
@@ -264,25 +315,61 @@
     width: 465px !important;
   }
   ::ng-deep .side-bar-popout {
-    .sidebar-document-comment-popout {
-      height: 16vh !important;
-    }
-
     .comments-popout textarea {
       height: calc(15vh - 46px) !important;
       min-width: 715px !important;
       min-height: 72px;
     }
-    .sidebar-document-comment-popout {
+    ::ng-deep .sidebar-document-comment-popout {
+      height: 16vh !important;
       .anchor {
+        position: static;
         height: 42% !important;
         + .error-section {
-          min-height: calc(50dvh - 20.5rem) !important;
+          min-height: calc(50dvh - 22.6rem) !important;
+          top: 15px !important;
+          position: relative;
+        }
+        .new-comment {
+          min-height: calc(50dvh - 21rem) !important;
         }
       }
-      .new-comment {
-        height: 70px !important;
-      }
     }
+  }
+}
+@media only screen and (device-width: 1180px) and (device-height: 820px) and (orientation: landscape) {
+  ::ng-deep {
+    .sidebar-document-comment .anchor+.error-section {
+      padding: 10px 0 0 0 !important;
+    }
+
+    .sidebar-section-visible .error-section .text-invalid {
+      display: block;
+      top: 2px !important;
+      position: relative;
+    }
+  }
+
+  #wrapActions {
+    margin-left: -27px !important;
+  }
+
+   .date-field-landscape {
+    width: clamp(120px, 10vw, 180px) !important;
+    padding-right: .5rem !important;
+  }
+
+  ::ng-deep .side-bar-popout .text-end {
+    text-align: right !important;
+    left: 25rem;
+    position: relative;
+    bottom: 2rem;
+  }
+
+  .action-buttons-container {
+    padding-left: 0 !important;
+    right: 1rem;
+    position: relative;
+    top: 5px;
   }
 }
