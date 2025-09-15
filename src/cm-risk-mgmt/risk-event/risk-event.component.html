@@ -23,10 +23,10 @@
               >
               </sympl-tertiary-button>
               <cm-app-generate-documents
-                [Inquiry]="false"
+                [Inquiry]="isInquiryMode"
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
-                [GenerateDocument]="true"
+                [GenerateDocument]="!isInquiryMode"
               >
               </cm-app-generate-documents>
               <sympl-tertiary-button
@@ -226,28 +226,26 @@
                 </div>
               </tab>
               <tab
-              heading="User Fields"
-              (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
-              [customClass]="
-                (isTabValid('UserFields') && child?.isprocessOnSaveRules | async)
-                  ? 'midastab'
-                  : 'midastab-invalid'
-              "
-            >
-              <div
-                class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                heading="User Fields"
+                (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+                [customClass]="
+                  (isTabValid('UserFields') && child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
+                "
               >
-                <ng-container *ngIf="loadedUserFields">
-                  <cm-tab-user-fields
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode || disableUserFieldsForm"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                </ng-container>
-              </div>
-            </tab>
+                <div
+                  class="container-fluid userfields-tab-overflow"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <ng-container *ngIf="loadedUserFields">
+                    <cm-tab-user-fields
+                      [formRawData]="extScreenData"
+                      [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                      [deferRenderUntilSelected]="true"
+                      [tabIsSelected]="activeTabHeading === 'User Fields'"
+                    ></cm-tab-user-fields>
+                  </ng-container>
+                </div>
+              </tab>
             </tabset>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
