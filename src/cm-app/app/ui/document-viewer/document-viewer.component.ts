@@ -73,6 +73,7 @@ export class DocumentViewerComponent implements OnInit {
   public documentDetails: ReporTrackDocument;
   jobID: string;
   statusMessage: string;
+  error: boolean = false;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -152,7 +153,9 @@ export class DocumentViewerComponent implements OnInit {
                         this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
                         this.statusMessage = 'Report loaded successfully ✅';
                       } else {
+                        this.error = true;
                         this.statusMessage = 'Report not available yet, please try again in a moment.';
+                        this.toastService.ErrorToast(this.statusMessage);
                       }
                       this.loading = false;
                     });
@@ -161,6 +164,8 @@ export class DocumentViewerComponent implements OnInit {
 
               if (notif.message.includes('generation failed')) {
                 this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.error = true;
+                this.toastService.ErrorToast(this.statusMessage);
                 this.loading = false;
               }
             }
