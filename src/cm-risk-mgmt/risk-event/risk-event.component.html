@@ -30,6 +30,13 @@
               >
               </cm-app-generate-documents>
               <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
                 icon="si-trash-2"
                 text="Delete"
                 class="mirror-sympl-tools-menu"
@@ -226,28 +233,26 @@
                 </div>
               </tab>
               <tab
-              heading="User Fields"
-              (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
-              [customClass]="
-                (isTabValid('UserFields') && child?.isprocessOnSaveRules | async)
-                  ? 'midastab'
-                  : 'midastab-invalid'
-              "
-            >
-              <div
-                class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                heading="User Fields"
+                (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+                [customClass]="
+                  (isTabValid('UserFields') && child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
+                "
               >
-                <ng-container *ngIf="loadedUserFields">
-                  <cm-tab-user-fields
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode || disableUserFieldsForm"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                </ng-container>
-              </div>
-            </tab>
+                <div
+                  class="container-fluid userfields-tab-overflow"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <ng-container *ngIf="loadedUserFields">
+                    <cm-tab-user-fields
+                      [formRawData]="extScreenData"
+                      [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                      [deferRenderUntilSelected]="true"
+                      [tabIsSelected]="activeTabHeading === 'User Fields'"
+                    ></cm-tab-user-fields>
+                  </ng-container>
+                </div>
+              </tab>
             </tabset>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -265,7 +270,10 @@
       : ''
   "
 >
-  <div class="col-md-12 lower-btn-row form-lower-button-row row">
+  <div
+    class="col-md-12 lower-btn-row form-lower-button-row row"
+    [ngClass]="documentSidebarEnabled ? 'document-sidebar-active' : ''"
+  >
     <div class="button-section float-end lower-btn-section">
       <sympl-primary-button
         type="button"
