@@ -2,6 +2,19 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
+:host ::ng-deep .sympl-modal__content {
+  overflow-x: hidden;
+}
+
+.dashboard-border {
+  border: 1px solid var(--alloy-alias-color-border-midtone);
+}
+
+.dashboard-header {
+  background-color: var(--alloy-alias-color-background-default);
+  border: 1px solid var(--alloy-alias-color-border-midtone);
+}
+
 .dashboard-name {
   @include typography-content('headingsm', --alloy-alias-color-text-default);
 }

@@ -25,6 +25,7 @@ import {
   FunctionListItem,
   Dictionary,
   DictFilter,
+  DashboardService as ApiDashboardService,
 } from 'projects/cm-midas-api';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -85,6 +86,7 @@ describe('SidebarComponent', () => {
         ApiEncounterService,
         RDEService,
         FocusService,
+        ApiDashboardService,
       ],
     }).compileComponents();
   });

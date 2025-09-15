@@ -1,23 +1,34 @@
 <div class="container-fluid form-top-bar">
-  <div class="col-md-12 main-title-container">
-    <div class="title title-container review-header">
-      <h1 class="page-title mt-1 mb-0">Dashboard Configuration</h1>
+  <div class="col-md-12">
+    <span class="page-title mt-1 mb-0">Dashboard Configuration</span>
+    <span class="mx-3 float-end">
+      <sympl-secondary-button
+        id="addDashboardButton"
+        icon="si-plus"
+        text="Add new dashboard"
+        (click)="openModalAddDashboard()"
+        aria-label="Add new dashboard"
+      >
+      </sympl-secondary-button>
+    </span>
+    <span class="float-end">
       <sympl-tools-menu
         class="ms-2"
         aria-label="Dashboards"
-        (click)="emitSidebarChange()"
+        (selected)="toolsMenuSelected($event)"
         [items]="items"
       ></sympl-tools-menu>
-    </div>
-    <div>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu -mx-1"
-        aria-label="Open Help Document"
-        (click)="loadHelpDocument()"
-      >
-      </sympl-tertiary-button>
-    </div>
+    </span>
   </div>
 </div>
+
+<sympl-modal #modalAddDashboard lang="en" draggable="false" closable="" header="New Dashboard">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <sympl-text-field label="Dashboard name" required=""></sympl-text-field>
+    <sympl-text-area label="Dashboard description" rows="2"></sympl-text-area>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="cancelModalAddDashboard()"></sympl-secondary-button>
+    <sympl-primary-button text="Create" (click)="confirmModalAddDashboard()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>

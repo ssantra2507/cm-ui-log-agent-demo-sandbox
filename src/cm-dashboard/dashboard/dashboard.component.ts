@@ -1,15 +1,23 @@
-import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { MidasUser } from 'src/cm-model/user';
-import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { SymplBindingModule } from '@symplr-ux/alloy-ng';
-import { DxDashboardControlModule } from 'devexpress-dashboard-angular';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { map, Subscription } from 'rxjs';
+import { GridsterConfig, GridsterComponent, GridsterItemComponent, GridsterItem } from 'angular-gridster2';
+import { AppComponent } from 'src/cm-app/app/app.component';
 import { HeaderComponent } from '../header/header.component';
 
 export interface DashboardStorageEntity extends PillEntity {
@@ -23,7 +31,7 @@ export interface DashboardStorageEntity extends PillEntity {
   styleUrls: ['./dashboard.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [SymplBindingModule, DxDashboardControlModule, HeaderComponent],
+  imports: [SymplBindingModule, HeaderComponent, GridsterComponent, GridsterItemComponent],
 })
 export class DashboardComponent
   extends OpenComponent<DashboardStorageEntity>
@@ -33,20 +41,37 @@ export class DashboardComponent
   midasUser: MidasUser;
   // Dashboard Title
   title: string = 'Dashboard Management';
-  /** Dashboard User List */
-  listUserDashboards: ISymplDropdownOption[] = this.dashboardService.getDashboardListUser();
-  /** Selected Dashboard */
-  selectedDashboardOID: number = 0;
-  /** Dashboard check */
-  hasDashboards: boolean = false;
 
-  /** Properties for DevExpress components */
-  dashboardEndpoint: string = 'https://localhost:7283/api/dashboard';
-  workingMode: string = this.route.snapshot.paramMap.get('FunctionCode') === null ? 'Viewer' : '';
+  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
+  isInquiryMode: boolean = this.route.snapshot.paramMap.get('FunctionCode') === null ? true : false;
 
   public sidebarEnabled: boolean = false;
 
   private subscription: Subscription;
+
+  /** Gridster Properties */
+  public options: GridsterConfig;
+  public dashboard: Array<GridsterItem>;
+
+  static itemChange(item, itemComponent) {
+    console.info('itemChanged', item, itemComponent);
+  }
+
+  static itemResize(item, itemComponent) {
+    console.info('itemResized', item, itemComponent);
+  }
+
+  @ViewChild('modalEditDashboard', { static: false })
+  // eslint-disable-next-line no-undef
+  modalRefEditDashboard!: ElementRef<HTMLSymplModalElement>;
+
+  @ViewChild('modalRemoveDashboard', { static: false })
+  // eslint-disable-next-line no-undef
+  modalRefRemoveDashboard!: ElementRef<HTMLSymplModalElement>;
+
+  @ViewChild('modalAddWidget', { static: false })
+  // eslint-disable-next-line no-undef
+  modalRefAddWidget!: ElementRef<HTMLSymplModalElement>;
 
   /**
    * Creates an instance of TokenAuthenticationComponent.
@@ -76,9 +101,19 @@ export class DashboardComponent
     // clear patient
     this.patientService.clearPatient();
     // Set up to properly call initializePageTracking
-    if (this.workingMode !== 'Viewer' && this.midasUser?.SessionID) {
+    if (!this.isInquiryMode && this.midasUser?.SessionID) {
       this.initializePageTracking({ functionCode });
     }
+
+    this.options = {
+      itemChangeCallback: AppComponent.itemChange,
+      itemResizeCallback: AppComponent.itemResize,
+    };
+
+    this.dashboard = [
+      { cols: 2, rows: 1, y: 0, x: 0 },
+      { cols: 2, rows: 2, y: 0, x: 2 },
+    ];
   }
 
   ngAfterViewInit() {
@@ -96,7 +131,7 @@ export class DashboardComponent
     this.dashboardService.setDashboardSidebarStatus(false);
 
     // Store data in session to restore when coming back to this page, unless logging out.
-    if (this.workingMode !== 'Viewer' && this.authenticationService.getUser()) {
+    if (!this.isInquiryMode && this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
     }
 
@@ -160,13 +195,70 @@ export class DashboardComponent
     this.router.navigate([this.getReturnRoute()]);
   }
 
-  /**Load selected dashboard */
-  protected loadDashboard(event) {
-    this.selectedDashboardOID = event.detail;
-  }
-
   toggleDashboardSidebar() {
     this.dashboardService.setDashboardSidebarStatus(!this.sidebarEnabled);
     this.authenticationService.setSideBarState(this.sidebarEnabled, true);
+  }
+
+  changedOptions() {
+    this.options.api.optionsChanged();
+  }
+
+  removeItem(item) {
+    this.dashboard.splice(this.dashboard.indexOf(item), 1);
+  }
+
+  addItem() {
+    this.dashboard.push({
+      x: 0,
+      y: 0,
+      rows: 0,
+      cols: 0,
+    });
+  }
+
+  /** Edit Dashboard Modal Methods */
+  openModalEditDashboard() {
+    console.log('openModalEditDashboard: ' + this.dashboardService.selectedDashboard?.Name);
+    this.modalRefEditDashboard.nativeElement.open();
+  }
+
+  cancelModalEditDashboard() {
+    console.log('cancelModalEditDashboard');
+    this.modalRefEditDashboard.nativeElement.close();
+  }
+
+  confirmModalEditDashboard() {
+    console.log('confirmModalEditDashboard');
+  }
+
+  /** Remove Dashboard Modal Methods */
+  openModalRemoveDashboard() {
+    console.log('openModalRemoveDashboard');
+    this.modalRefRemoveDashboard.nativeElement.open();
+  }
+
+  cancelModalRemoveDashboard() {
+    console.log('cancelModalRemoveDashboard');
+    this.modalRefRemoveDashboard.nativeElement.close();
+  }
+
+  confirmModalRemoveDashboard() {
+    console.log('confirmModalRemoveDashboard');
+  }
+
+  /** Add Widget Modal Methods */
+  openModalAddWidget() {
+    console.log('openModalAddWidget');
+    this.modalRefAddWidget.nativeElement.open();
+  }
+
+  cancelModalAddWidget() {
+    console.log('cancelModalAddWidget');
+    this.modalRefAddWidget.nativeElement.close();
+  }
+
+  confirmModalAddWidget() {
+    console.log('confirmModalAddWidget');
   }
 }

@@ -1,11 +1,11 @@
-<div class="home-container message-rssfeeds-outerlayout">
+<div *ngIf="this.dashboardService.isLoaded" class="home-container message-rssfeeds-outerlayout">
   <div class="row form-top-bar py-4 px-7">
     <div class="col">
       <h1 class="page-title mt-0">Midas Care Management</h1>
     </div>
     <div class="col">
       <sympl-secondary-button
-        [hidden]="!this.homeService.showRSSFeed || !hasDashboards"
+        [hidden]="!this.homeService.showRSSFeed || !this.dashboardService.hasDashboards"
         icon="si-megaphone-2"
         text="News feed"
         class="float-end"
@@ -13,16 +13,9 @@
         (click)="this.homeService.sidebarToggleRSSFeed()"
       >
       </sympl-secondary-button>
-      <sympl-tertiary-button
-        text="Toggle User Dashboards"
-        class="float-end"
-        aria-label="Toggle User Dashboards"
-        (click)="this.toggleDashboardViewer()"
-      >
-      </sympl-tertiary-button>
     </div>
   </div>
-  @if (this.hasDashboards) {
+  @if (this.dashboardService.hasDashboards) {
   <!-- Dashboard Component-->
   <cm-dashboard></cm-dashboard>
   } @else {

@@ -307,28 +307,16 @@
         </sympl-tertiary-button>
       </div>
     </div>
-    <div class="row ms-1 me-3 mb-1">
-      <div class="col px-0 py-1">
-        <span class="float-end">
-          <sympl-secondary-button
-            icon="si-plus"
-            text="Add new dashboard"
-            (click)="this.dashboardService.addDashboard()"
-            aria-label="Add new dashboard"
-          >
-          </sympl-secondary-button>
-        </span>
-      </div>
-    </div>
+    <div class="row m-2 body-sm">Select a dashboard to edit.</div>
     <div class="row ms-1 me-3 mb-1 align-items-center">
       <sympl-list
         class="px-0"
         has-separator=""
         searchable=""
-        search-on-header=""
         search-placeholder="Search dashboards"
-        aria-label="List label"
-        [options]="this.dashboardService.listDashboards"
+        aria-label="search"
+        (change)="this.dashboardService.loadDashboard($event.detail)"
+        [options]="this.dashboardService.dashboardList"
       ></sympl-list>
     </div>
   </div>
