@@ -225,7 +225,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
       this.expandedRow = true;
       if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 240px !important');
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 250px !important');
       } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
@@ -240,7 +240,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.theForm.valid) {
       if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 240px !important');
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 250px !important');
       } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
@@ -398,7 +398,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       case height === 1080:
         return '62.4vw';
       case this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus:
-        return '240px';
+        return '250px';
       case this.isTabDevice && this.isPortrait && !this.popOutStatus:
         return '278px';
       case this.isTabDevice && this.expandedRow:

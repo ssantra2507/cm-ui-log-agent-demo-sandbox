@@ -44,6 +44,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
+import { DeviceDetectorService } from 'ngx-device-detector';
 
 @Component({
   selector: 'cm-app-grid',
@@ -107,7 +108,8 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     private renderer: Renderer2,
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    private router: Router
+    private router: Router,
+    public deviceService: DeviceDetectorService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -135,8 +137,9 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   }
 
   ngAfterViewInit() {
+    const deviceInfo = this.deviceService.getDeviceInfo();
     this.tableHeight = this.pTableParam.tableHeight;
-    if (this.isTabDevice && window.screen.width === 820 && window.screen.height === 1180) {
+    if ((this.isTabDevice && deviceInfo.os_version.startsWith('15')) || navigator.userAgent.includes('iPad Air')) {
       this.isIpadAir = true;
     }
     of({})
