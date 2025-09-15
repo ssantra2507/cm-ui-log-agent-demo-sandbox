@@ -42,9 +42,9 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import { DeviceDetectorService } from 'ngx-device-detector';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
-import { DeviceDetectorService } from 'ngx-device-detector';
 
 @Component({
   selector: 'cm-app-grid',
