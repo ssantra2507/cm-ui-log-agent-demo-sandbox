@@ -219,27 +219,24 @@
                 </div>
               </tab>
               <tab
-                heading="User Fields"
-                (selectTab)="this.onTabSelect($event)"
-                [customClass]="
-                  (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
-                    ? 'midastab'
-                    : 'midastab-invalid'
-                "
+              heading="User Fields"
+              (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
+              [customClass]="(!isTabValid('UserFields')||this.isInvalidUF) ? 'midastab-invalid' : 'midastab'"
+            >
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
-                <div
-                  class="container-fluid userfields-tab-overflow"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <ng-container *ngIf="loadedUserFields">
                   <cm-tab-user-fields
-                    *ngIf="extScreenData?.RootField"
                     [formRawData]="extScreenData"
                     [isInquiry]="isInquiryMode || disableUserFieldsForm"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'User Fields'"
                   ></cm-tab-user-fields>
-                </div>
-              </tab>
+                </ng-container>
+              </div>
+            </tab>
             </tabset>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>

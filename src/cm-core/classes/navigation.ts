@@ -5,6 +5,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 
 /** Navigation class used for centralizing navigation functionality. */
@@ -42,6 +43,7 @@ export class Navigation {
    */
   constructor(
     private toastr: ToastrService,
+    private toastService: ToastNotificationService,
     private router: Router,
     public authservice: AuthenticationService,
     private modalService: BsModalService,
@@ -192,9 +194,7 @@ export class Navigation {
       (globref === null || !this.authservice.isFunctionSupported(this.functioncode)) &&
       this.functioncode !== MidasFunctions.NAV
     ) {
-      this.toastr.warning('Available in desktop application only', '', {
-        positionClass: 'toast-top-center',
-      });
+      this.toastService.genericToast('Available in desktop application only', '', 'warning');
       return;
     }
     if (globref === 'MIDMR') {
@@ -333,9 +333,7 @@ export class Navigation {
           const inquiryCode = this.cmFunctions.getViewFromEdit(this.functioncode);
           if (!inquiryCode) {
             // TODO: Implement other Forms.
-            this.toastr.warning('Available in desktop application only', '', {
-              positionClass: 'toast-top-center',
-            });
+            this.toastService.genericToast('Available in desktop application only', '', 'warning');
             return false;
           } else {
             this.functioncode = inquiryCode;

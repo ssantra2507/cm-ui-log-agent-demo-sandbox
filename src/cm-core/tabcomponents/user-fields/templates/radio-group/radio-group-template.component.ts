@@ -21,9 +21,12 @@ interface fieldObject {
         <div class="col pe-0 d-flex flex-wrap">
           <div class="dynamicRadioControl">
             <div
-              class="eachRadioControlfield"
-              *ngFor="let option of to.options | formlySelectOptions : field | async;
-                trackBy: uniqueIdentifer; let i = index"
+              class="mirror-sympl-radio-group"
+              *ngFor="
+                let option of to.options | formlySelectOptions : field | async;
+                trackBy: uniqueIdentifer;
+                let i = index
+              "
             >
               <input
                 class="p-2"
@@ -39,7 +42,7 @@ interface fieldObject {
               <label class="pt-0">{{ option?.label }}</label>
             </div>
           </div>
-          <div *ngIf="!fieldData.inGrid" class="mt-1" style="display: inline-block;">
+          <div *ngIf="!fieldData.inGrid" style="display: inline-block;">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
         </div>
@@ -50,7 +53,6 @@ interface fieldObject {
     `
       .dynamicRadioControl {
         display: flex;
-        align-items: center;
         gap: 1rem;
         white-space: normal;
       }
@@ -67,11 +69,14 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
 
   /** uid of radio group template component. Assigned to Date.now */
   uid: number;
+  /** Debounce timer to prevent rapid recursion */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private changeTimeout: any;
 
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    */
-  constructor(public rulesService: RulesService,private elemRef: ElementRef) {
+  constructor(public rulesService: RulesService, private elemRef: ElementRef) {
     super();
   }
 
@@ -125,11 +130,30 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
     return option?.label;
   }
 
-  protected getFormlyRadioCss(ruleServiceCheck: boolean,index:number): string {
+  public onChange(): void {
+    if (this.fieldData?.onChange) {
+      // Clear existing timeout to debounce rapid changes
+      if (this.changeTimeout) {
+        clearTimeout(this.changeTimeout);
+      }
+
+      // Set a short delay to allow the rule to execute but prevent infinite loops
+      this.changeTimeout = setTimeout(() => {
+        this.fieldData.onChange(this.field.key);
+        this.changeTimeout = null;
+      }, 10);
+    }
+  }
+
+  protected getFormlyRadioCss(ruleServiceCheck: boolean, index: number): string {
     let cssStyleRadio = '';
     let checkRadioGroupMandatory = this.field?.data?.field?.Mandatory;
     if (ruleServiceCheck && checkRadioGroupMandatory) {
-      if ((this.formControl?.value?.length === 0 || !this.formControl?.value) && this.formControl?.status === 'INVALID' && index === 0) {
+      if (
+        (this.formControl?.value?.length === 0 || !this.formControl?.value) &&
+        this.formControl?.status === 'INVALID' &&
+        index === 0
+      ) {
         cssStyleRadio = 'radio-invalid form-icon-field-invalid';
       }
     }

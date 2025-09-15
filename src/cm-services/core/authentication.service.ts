@@ -23,12 +23,7 @@ import {
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, expand, first, lastValueFrom, of, switchMap, timer } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import {
-  MessageAction,
-  MessageButtonType,
-  MessageComponent,
-  MessageIcon,
-} from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser } from 'src/cm-model/public-api';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
@@ -216,17 +211,16 @@ export class AuthenticationService {
 
   /** Opens Idle Warning Modal */
   idleModal(): void {
-    const message = 'For security purposes you will be logged out in ' + this.idleTimeoutWarning + ' seconds.';
+    const message = 'For security purposes you will be signed out in ' + this.idleTimeoutWarning + ' seconds.';
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Session About to End',
         message,
-        icon: MessageIcon.exit,
         idle: true,
         timeoutWarning: this.idleTimeoutWarning,
         responseButtons: [
-          { text: 'Log Out', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'Stay Logged In', value: 'stay', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Sign Out', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Stay Signed In', value: 'stay', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
       'message-dialog'
@@ -1104,9 +1098,7 @@ export class AuthenticationService {
     // Check for unsaved items.
     const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
     if (dirtyItemsCount > 1) {
-      this.toastr.warning('Multiple pages have unsaved changes.', 'Unsaved Changes', {
-        positionClass: 'toast-top-center',
-      });
+      return;
     } else if (dirtyItemsCount === 1) {
       const dirtyIndex = this.openItemsService.getIndexOfDirty();
       if (dirtyIndex && dirtyIndex >= 0) {
@@ -1116,9 +1108,7 @@ export class AuthenticationService {
           // Navigate home, which will also save the worklist.
           this.router.navigate(['/home']);
         } else {
-          this.toastr.warning('A page has unsaved changes.', 'Unsaved Changes', {
-            positionClass: 'toast-top-center',
-          });
+          return;
         }
       }
     } else {

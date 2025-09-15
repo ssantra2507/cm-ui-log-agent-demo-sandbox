@@ -65,6 +65,7 @@ import {
   QMService,
   RiskEventService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-quality-management',
@@ -156,7 +157,6 @@ export class QualityManagementComponent
   public qrPillIndex: number;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-
   public sidebarEnabled: boolean = false;
   private hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
@@ -212,6 +212,7 @@ export class QualityManagementComponent
     protected riskEventService: RiskEventService,
     protected rulesService: RulesService,
     public utils: Utilities,
+    protected toastService: ToastNotificationService,
     private locationcur: Location,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
@@ -234,7 +235,10 @@ export class QualityManagementComponent
       fieldRulesService,
       loaderService,
       rulesService,
-      spinner
+      spinner,
+      null,
+      null,
+      toastService
     );
 
     this.navStartEventSubscribe();
@@ -907,7 +911,7 @@ export class QualityManagementComponent
                   });
               } else {
                 this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-                this.toastr.success('Save Success!', 'Form Saved Successfully');
+                this.toastService.successToast();
                 this.episodeOID = response;
                 if (!saveAndCloseStatus) {
                   this.cleanupPage(this.qmEvent?.LockID);
@@ -919,10 +923,10 @@ export class QualityManagementComponent
                 this.child?.theForm.markAsPristine();
               }
             } else {
-              this.toastr.error('Unable to save the form');
+              this.toastService.ErrorToast();
             }
           },
-          (err) => this.handleError(err, 'Unable to save the form')
+          () => this.toastService.ErrorToast()
         );
       }
     });
@@ -1345,10 +1349,10 @@ export class QualityManagementComponent
       //sideeffect function of delete
       tap((deleteResp) => {
         if (deleteResp === '') {
-          this.toastr.success('QM Event Deleted');
-          this.cleanupPage();
+          this.toastService.genericToast('QM Event Deleted', '', 'success');
           // audit logs
           this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.qmEvent);
+          this.cleanupPage();
           this.router.navigate([this.getReturnRoute()]);
         } else {
           this.showDeleteError(deleteResp);

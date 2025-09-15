@@ -9,47 +9,21 @@
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section">
               <cm-field-rules-icon></cm-field-rules-icon>
-              <sympl-tertiary-button
-                icon="si-refresh-cw"
-                (click)="loadLastValues()"
-                text="Load Last Values"
-                type="button"
-                class="mirror-sympl-tools-menu"
-                [disabled]="!lastEntryEpisodeOID || isInquiryMode"
-                *ngIf="displayLoadLastValues"
-              >
+              <sympl-tertiary-button icon="si-refresh-cw" (click)="loadLastValues()" text="Load Last Values"
+                type="button" class="mirror-sympl-tools-menu" [disabled]="!lastEntryEpisodeOID || isInquiryMode"
+                *ngIf="displayLoadLastValues">
               </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-map"
-                (click)="OpenQualifyingCriteria()"
-                text="Qualifying Criteria"
-                type="button"
-                class="mirror-sympl-tools-menu"
-                *ngIf="this.qualifyingCriteria?.length > 0"
-              >
+              <sympl-tertiary-button icon="si-map" (click)="OpenQualifyingCriteria()" text="Qualifying Criteria"
+                type="button" class="mirror-sympl-tools-menu" *ngIf="this.qualifyingCriteria?.length > 0">
               </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-paperclip"
-                [text]="'Attachments (' + CountFiles() + ')'"
-                (click)="AttachFiles()"
-                class="mirror-sympl-tools-menu"
-              >
+              <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + CountFiles() + ')'"
+                (click)="AttachFiles()" class="mirror-sympl-tools-menu">
               </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-trash-2"
-                text="Delete"
-                class="mirror-sympl-tools-menu"
-                *ngIf="hasFocusDeletePermission()"
-                (click)="deleteFocusEntry()"
-                [hidden]="isInquiryMode"
-              >
+              <sympl-tertiary-button icon="si-trash-2" text="Delete" class="mirror-sympl-tools-menu"
+                *ngIf="hasFocusDeletePermission()" (click)="deleteFocusEntry()" [hidden]="isInquiryMode">
               </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu"
-                (click)="loadHelpDocument()"
-              >
+              <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()">
               </sympl-tertiary-button>
             </div>
           </div>
@@ -68,34 +42,26 @@
                 <div class="row">
                   <div class="col-2 focus-label required pt-1 mt-2">Date &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
-                    <cm-date
-                      formControlName="focusDate"
+                    <cm-date formControlName="focusDate"
                       [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                      [readonly]="isInquiryMode"
-                      [disabled]="isInquiryMode"
+                      [readonly]="isInquiryMode" [disabled]="isInquiryMode"
                       [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
                       (onblur)="focusIDAutoAssign()"
                       (changed)="theData.DateOfFocusAppVarOID ? onChangeDateOfFocus() : null"
-                      ngDefaultControl
-                    ></cm-date>
+                      ngDefaultControl></cm-date>
                     <span *ngIf="hasError(theForm.get('focusDate'))" class="text-invalid">{{
                       validationError(theForm.get('focusDate'), 'Date')
-                    }}</span>
+                      }}</span>
                     <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
                   </div>
                   <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
-                    <cm-text
-                      name="focusID"
-                      formControlName="focusID"
-                      [disabled]="isInquiryMode"
+                    <cm-text name="focusID" formControlName="focusID" [disabled]="isInquiryMode"
                       [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                      ngDefaultControl
-                      maxlength="30"
-                    ></cm-text>
+                      ngDefaultControl maxlength="30"></cm-text>
                     <span *ngIf="hasError(theForm.get('focusID'))" class="text-invalid">{{
                       validationError(theForm.get('focusID'), 'Focus ID')
-                    }}</span>
+                      }}</span>
                     <span *ngIf="!hasError(theForm.get('focusID'))">&nbsp;</span>
                   </div>
                 </div>
@@ -134,16 +100,9 @@
         <div class="button-section float-end lower-btn-section padding-right">
           <section class="completed-section">
             <div class="custom-control custom-switch completed-margin">
-              <sympl-toggle
-                [disabled]="isInquiryMode"
-                name=""
-                class="toggleLabel"
-                read-only="false"
-                [value]="this.getCompletedStatus()"
-                text-on="Completed"
-                text-off="Completed"
-                (symplvalue)="this.toggleValue($event)"
-              ></sympl-toggle>
+              <sympl-toggle [disabled]="isInquiryMode" name="" class="mirror-sympl-toggle" read-only="false"
+                [value]="this.getCompletedStatus()" text-on="Completed" text-off="Completed"
+                (symplvalue)="this.toggleValue($event)"></sympl-toggle>
             </div>
           </section>
           <sympl-secondary-button

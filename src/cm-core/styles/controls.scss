@@ -303,12 +303,27 @@ div > .required-grid-control::before {
 .cm-listbox .p-listbox-item {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
   @include border(--alloy-comp-color-table-border-default, 'top');
-  padding-top: 12px !important;
-  padding-bottom: 12px !important;
+
   display: block !important;
+  padding: 0.25rem 1rem !important;
+  line-height: 1.125rem !important;
 
   &:first-child {
     border-top: 0;
+  }
+  &:last-child {
+    @include border(--alloy-comp-color-table-border-default, 'bottom');
+  }
+
+  .text-emphesis {
+    font-weight: 700;
+  }
+
+  .secondary-text {
+    color: var(--alloy-alias-color-text-midtone);
+    i {
+      font-style: normal;
+    }
   }
 }
 
@@ -448,7 +463,6 @@ p-dropdown.ng-invalid.p-inputwrapper-focus {
 }
 
 .form-icon-field {
-  padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
   border-top-right-radius: 0.375rem !important;
   border-bottom-right-radius: 0.375rem !important;
 }
@@ -870,16 +884,6 @@ select {
   padding-right: 0.625rem;
 }
 
-.ipad-icon-wrapper .form-icon.fa-times {
-  padding-right: 0.938rem !important;
-  top: 0.813rem;
-}
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .ipad-icon-wrapper .form-icon.fa-times {
-    top: 0.875rem !important;
-  }
-}
-
 .w-fit-content {
   width: fit-content;
 }
@@ -1037,11 +1041,17 @@ input[type='radio']:not(:checked).radio-invalid {
     box-shadow: 0 0 0 0.05rem var(--alloy-alias-color-status-critical-default);
   }
 }
-.eachRadioControlfield {
+
+.mirror-sympl-radio-group {
   display: flex;
-  align-items: center;
   gap: 0.25rem;
+
+  label {
+    font-weight: normal;
+    font-size: 14px;
+  }
 }
+
 //ng-dropdown select styles
 .ng-select {
   .ng-select-container {

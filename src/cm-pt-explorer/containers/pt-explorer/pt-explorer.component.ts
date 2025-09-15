@@ -23,7 +23,7 @@ import {
   PatExplorerDetailsRecord,
   PatExplorerNode,
 } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
@@ -41,6 +41,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 interface PtExplorerCol {
   index?: number;
@@ -150,6 +151,8 @@ export class PtExplorerComponent
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
 
+  toastSubscribe: Subscription;
+
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -186,7 +189,8 @@ export class PtExplorerComponent
     private encounterService: EncounterService,
     private accessLogService: AccessLogService,
     protected helpService: HelpService,
-    protected coreService: CoreService
+    protected coreService: CoreService,
+    private toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = route.queryParams.subscribe((params) => (this.fromPatHeader = Boolean(params.fromPatHeader)));
@@ -234,6 +238,12 @@ export class PtExplorerComponent
     setTimeout(() => {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     }, 100); // RR audit logs are added once per patient
+    this.toastSubscribe = this.encounterService.newToastTrigger.subscribe((resp) => {
+      if (resp) {
+        this.toastService.genericToast('Warning!', 'Available in desktop application only', 'warning');
+        this.encounterService.newToastTrigger.next(false);
+      }
+    });
   }
 
   /**ngAfterViewChecked - called after view checked in angular life cycle
@@ -245,6 +255,8 @@ export class PtExplorerComponent
 
   /** Destroy current instance */
   ngOnDestroy() {
+    this.encounterService.newToastTrigger.next(null);
+    this.toastSubscribe?.unsubscribe();
     // Store data in session to restore when coming back to this page, unless logging out.
     if (this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
@@ -1018,6 +1030,7 @@ export class PtExplorerComponent
 
       const nv = new Navigation(
         this.toastr,
+        this.toastService,
         this.router,
         this.authenticationService,
         this.modalService,
@@ -1137,6 +1150,7 @@ export class PtExplorerComponent
           if (initResponse) {
             const nv = new Navigation(
               this.toastr,
+              this.toastService,
               this.router,
               this.authenticationService,
               this.modalService,
@@ -1161,7 +1175,7 @@ export class PtExplorerComponent
           }
         },
         () => {
-          this.toastr.error('Focus ID lookup failed');
+          this.toastService.ErrorToast('Focus ID lookup failed');
         }
       );
     }

@@ -98,13 +98,13 @@
             <span *ngSwitchDefault> Unexpected Login Status. Notify your Midas System manager.</span>
           </div>
           <div *ngIf="this.authenticationService.timedOut" class="error-message">
-            <span>Logged out due to inactivity.</span>
+            <span>Signed out due to inactivity.</span>
           </div>
           <div *ngIf="this.authenticationService.sessionExpired" class="error-message">
             <span>Your Midas session has expired.</span>
           </div>
           <div *ngIf="this.authenticationService.unauthorizedCall" class="error-message">
-            <span>Logged out due to unauthorized call to a server.</span>
+            <span>Signed out due to unauthorized call to a server.</span>
           </div>
         </div>
         }@else{

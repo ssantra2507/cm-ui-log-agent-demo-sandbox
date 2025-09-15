@@ -71,21 +71,6 @@
 .text-invalid {
   display: inline;
 }
-:host ::ng-deep .ng-select .ng-select-container,
-:host ::ng-deep cm-text input,
-:host ::ng-deep cm-dictionary input,
-:host ::ng-deep cm-dictionarylocal input,
-:host ::ng-deep cm-dictionarymultr input {
-  min-width: 150px;
-}
-
-:host ::ng-deep datatable-body-cell .ng-select .ng-select-container,
-:host ::ng-deep datatable-body-cell cm-text input,
-:host ::ng-deep datatable-body-cell cm-dictionary input,
-:host ::ng-deep datatable-body-cell cm-dictionarylocal input,
-:host ::ng-deep datatable-body-cell cm-dictionarymultr input {
-  min-width: 100px;
-}
 
 .custom-switch .custom-control-label:after {
   margin-top: 1.5px;

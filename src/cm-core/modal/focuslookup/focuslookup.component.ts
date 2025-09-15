@@ -14,7 +14,6 @@ import {
 } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
-import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FocusService } from 'src/cm-services/core/focus.service';
@@ -28,6 +27,8 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { MidasUser } from 'src/cm-model/user';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Navigation } from '../../classes/navigation';
 import { Utilities } from '../../classes/utilities';
 import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
@@ -102,7 +103,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   hasInquiryAccess: boolean;
   newInquiryResponse: number;
   newFocusId: number;
-
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param patientservice - Patient Service
@@ -126,11 +126,13 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     private coreService: CoreService,
     private encounterService: EncounterService,
     protected helpService: HelpService,
-    private dictService: DictionaryService
+    private dictService: DictionaryService,
+    protected toastService: ToastNotificationService
   ) {
     super();
     this.nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authservice,
       this.modalService,
@@ -139,7 +141,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       this.encounterService
     );
   }
-
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
@@ -147,7 +148,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
       ? (this.title = `${this.cmFunction?.DisplayName}`)
-      : (this.title = 'Focus Lookup');
+      : (this.title = 'Focus lookup');
     // Handle Permissions
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
@@ -615,15 +616,10 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
             }
           } else {
             if (focusParams.functioncode === 'FCI') {
-              this.toastr.warning(
-                'No focuses for the Patient found for ' + focusParams.focusDefn.Name,
+              this.toastService.genericToast(
                 'No Items to Display',
-                {
-                  positionClass: 'toast-top-center',
-                  disableTimeOut: true,
-                  tapToDismiss: false,
-                  closeButton: true,
-                }
+                `No focuses for the Patient found for ${focusParams.focusDefn.Name}`,
+                'warning'
               );
             } else {
               const initParams = {
@@ -637,7 +633,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
           }
         },
         () => {
-          this.toastr.warning('Unable to get episode information.', '', { positionClass: 'toast-top-center' });
+          this.toastService.genericToast('Unable to get episode information.', '', 'warning');
         }
       );
   }

@@ -68,6 +68,7 @@
               type="button"
               [disabled]="!hasValue(item.get('Payer'))"
               tooltip="Payer Info"
+              aria-label="Payer Info"
               container="body"
               [adaptivePosition]="false"
               (click)="ShowPayerInfo(item.get('Payer')); setCurrentRow(i)"

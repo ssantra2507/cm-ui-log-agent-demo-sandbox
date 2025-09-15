@@ -13,8 +13,8 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { EMPTY, Subscription, filter, switchMap, tap } from 'rxjs';
+import { DictTerm, FunctionListItem, HomePageUpdate, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { BehaviorSubject, EMPTY, Subscription, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -31,6 +31,7 @@ import {
   DictionaryService,
   FavoritesService,
   OpenitemsService,
+  HomeService,
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -40,6 +41,7 @@ import { SubSink } from 'subsink';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -85,6 +87,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /** Variable to toggle between favorites or comments */
   public showComments: boolean = true;
+  public showDashboards: boolean = true;
 
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
@@ -97,6 +100,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   private subSink = new SubSink();
   public elemDetails;
 
+  public homePageUpdate: HomePageUpdate;
+
+  public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
@@ -105,6 +112,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * @param reminderNoteService is the service for Reminder Notes
    * @param menuService the menu serivce
    * @param commonProperties is the instance of CommonPropertiesService
+   * @param homeService is the Home Page service
+   * @param dashboardService is the Dashboard service
    */
   constructor(
     public authenticationService: AuthenticationService,
@@ -122,6 +131,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private renderer: Renderer2,
     private uiControlService: UIControlComponentService,
     private dictionaryService: DictionaryService,
+    public homeService: HomeService,
+    public dashboardService: DashboardService,
     @Inject(DOCUMENT) private document: Document
   ) {}
 
@@ -135,9 +146,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
     this.registerSidebarComments();
+    this.registerSidebarDashboards();
+    this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
+    });
+    this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
+      this.accessRSSList.next(latestRSSFeeds);
     });
   }
 
@@ -599,5 +615,35 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
     }, 100);
+  }
+
+  public registerSidebarDashboards() {
+    this.subSink.sink = this.dashboardService
+      .getDashboardSidebarStatus()
+      .pipe(
+        switchMap((status: boolean) => {
+          this.showDashboards = status;
+          return EMPTY;
+        })
+      )
+      .subscribe();
+  }
+
+  closeDashboards() {
+    this.dashboardService?.setDashboardSidebarStatus(false);
+  }
+
+  setHomePageUpdate(homePage: HomePageUpdate) {
+    this.homePageUpdate = homePage;
+  }
+
+  /** Determine whether the Notifications section in the side panel should be shown or not */
+  checkNotificationsEnabled() {
+    return this.homeService.activeIcon === 'Notifications';
+  }
+
+  /** Determine whether the RSS section in the side panel should be shown or not */
+  checkRSSFeedEnabled() {
+    return this.homeService.sidebarRSSFeedOn;
   }
 }

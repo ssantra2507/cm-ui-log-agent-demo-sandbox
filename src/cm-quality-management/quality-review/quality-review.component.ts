@@ -42,6 +42,7 @@ import {
   QMService,
   RiskEventService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-quality-review',
@@ -109,7 +110,6 @@ export class QualityReviewComponent
   public midasFunctions = MidasFunctions;
   /** isIOSDevice being imported from utilities and used as a local function in the html */
   public isIOSDevice = isIOSDevice;
-
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -146,7 +146,8 @@ export class QualityReviewComponent
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
     protected qrEventService: QMService,
-    protected riskEventService: RiskEventService
+    protected riskEventService: RiskEventService,
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -165,7 +166,10 @@ export class QualityReviewComponent
       fieldRulesService,
       loaderService,
       rulesService,
-      spinner
+      spinner,
+      null,
+      null,
+      toastService
     );
     this.navStartEventSubscribe();
   }
@@ -515,7 +519,7 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent, this.saveOnly).subscribe(
       (response) => {
         if (response) {
-          this.toastr.success('Save Success!', 'Form Saved Successfully');
+           this.toastService.successToast();
 
           if (saveAndCloseStatus) {
             this.cleanupPage(this.qrEvent?.LockID);
@@ -531,10 +535,10 @@ export class QualityReviewComponent
           this.theForm?.markAsPristine();
           this.child?.theForm.markAsPristine();
         } else {
-          this.toastr.error('Unable to save the form');
+          this.toastService.ErrorToast();
         }
       },
-      (err) => this.handleError(err, 'Unable to save the form')
+      () => this.toastService.ErrorToast()
     );
   }
 

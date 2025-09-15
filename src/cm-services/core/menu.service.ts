@@ -10,12 +10,13 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { AuthService, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
+import { AuthService, FunctionListItem } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
+import { ToastNotificationService } from './toast-notification.service';
 import { SessionStorageService } from './session-storage.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -53,7 +54,8 @@ export class MenuService {
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private helpservice: HelpService,
+    private helpservice:  HelpService,
+    protected toastService: ToastNotificationService,
     private authService: AuthService,
     private sessionStorage: SessionStorageService
   ) {
@@ -95,13 +97,6 @@ export class MenuService {
         // The below lines of code required for Focus Entry/Inquiry access because for Focus
         // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
         for (const sub of cmFunction.SubMenus) {
-          if (sub?.FunctionCode === MidasFunctions.ANGFE || sub?.FunctionCode === MidasFunctions.ANGFI) {
-            const focEntry = mnuArray.find((itm) => itm.DisplayName === sub?.DisplayName);
-            if (!focEntry || focEntry === undefined) {
-              mnuArray.push(sub);
-              i.items.push(this.buildMenuItem(sub, true));
-            }
-          }
           // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
           const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
           if (editItem) {
@@ -225,7 +220,7 @@ export class MenuService {
           delete jsonArray[i].SubMenus;
         }
       }
-      // If user does not have access to function...
+      // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
@@ -235,8 +230,9 @@ export class MenuService {
           true
         )
       ) {
-        // Remove this entry from the array and subtract 1 from i to avoid skipping an entry
+        // And sub-menu is empty altogether...
         if (!jsonArray[i].SubMenus) {
+          // Remove primary menu entry from the array and subtract 1 from i to avoid skipping an entry
           jsonArray.splice(i, 1);
           i--;
         }
@@ -286,7 +282,7 @@ export class MenuService {
               if (this[item.ClickAction]) {
                 this[item.ClickAction](item, event);
               } else {
-                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+                this.toastService.genericToast(`${item.ClickAction} is not a valid function.`, '', 'warning');
               }
             }
           }
@@ -377,6 +373,7 @@ export class MenuService {
         event.preventDefault();
       }
     }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const modalOptions = Utilities.getModalOptions<FocuslookupComponent>(
       {
         uiFunctionCode: cmFunction.FunctionCode,
@@ -384,7 +381,18 @@ export class MenuService {
       },
       'focus-lookup-modal'
     );
-    this.modalService.show(FocuslookupComponent, modalOptions);
+
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openitemsService,
+      this.lockingService,
+      this.encounterService
+    );
+    nv.navigate(cmFunction.FunctionCode, 0, 0, 0, '', null, null, null, 0);
   }
 
   /** opens the form definition lookup modal
@@ -437,6 +445,7 @@ export class MenuService {
   public openSysMgmtFunction(cmFunction: CMFunction): void {
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,

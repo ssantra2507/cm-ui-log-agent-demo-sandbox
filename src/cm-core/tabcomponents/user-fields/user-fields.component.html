@@ -1,17 +1,39 @@
 <div class="row ipad-form-mb position-relative word-wrap-normal" id="formly-container">
+  <ngx-spinner [fullScreen]="true" name="UFLoading" type="ball-clip-rotate" size="medium"></ngx-spinner>
   <div class="col-12 flex-grow-1">
-    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm" class="position-relative form-horizontal">
-      <formly-form
-        lazy
-        id="formly-body"
-        *ngIf="fields"
-        [model]="theModel"
-        [options]="options"
-        [fields]="fields"
-        [form]="theForm"
-        class="container"
-      >
+    @if(UFLoadedForModule){
+    @defer(on viewport){
+    @if(!tabUFLoadedForModule){
+    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
+      class="position-relative form-horizontal">
+      <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
+        [form]="theForm" class="container">
       </formly-form>
     </form>
+    }
+    }@placeholder {
+    <div class="loading-placeholder"></div>
+    }
+
+    @defer(when tabUFLoadedForModule){
+    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
+      class="position-relative form-horizontal">
+      <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
+        [form]="theForm" class="container">
+      </formly-form>
+    </form>
+    }@placeholder {
+    @if(tabUFLoadedForModule){
+    <div class="loading-placeholder"></div>
+    }
+    }
+    }@else{
+    <form #content [id]="userFieldsID ?? 'formly-wrapper'" [formGroup]="theForm"
+      class="position-relative form-horizontal">
+      <formly-form lazy id="formly-body" *ngIf="fields" [model]="theModel" [options]="options" [fields]="fields"
+        [form]="theForm" class="container">
+      </formly-form>
+    </form>
+    }
   </div>
 </div>

@@ -43,6 +43,7 @@ import { mergeMap, takeUntil } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Feature component for user-defined forms */
 @Component({
@@ -200,7 +201,8 @@ export class FormEntryComponent
     protected changeDetectorRef: ChangeDetectorRef,
     public modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    private typeAh: TypeaheadService
+    private typeAh: TypeaheadService,
+    protected toastService: ToastNotificationService
   ) {
     super();
     // app-footer-rde events
@@ -454,11 +456,11 @@ export class FormEntryComponent
       // Invalid Form Message
       const invalidFieldCount = this.coreService.getInvalidControlNames(this.child.theForm).length;
       if (!invalidFieldCount) {
-        this.toastr.error('Unable to save the form');
+        this.toastService.ErrorToast();
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
     }
   }

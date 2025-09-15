@@ -95,7 +95,7 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
       } else {
         return `${Defaultwidth}px`;
       }
-    } else if (fieldType && !dynamicWidthValue?.inGrid && (fieldWidthDefined < Defaultwidth || !fieldWidthDefined)) {
+    } else if (fieldType && (fieldWidthDefined < Defaultwidth || !fieldWidthDefined)) {
       //accessing the default width for ecah type
       Defaultwidth = (defaultminWidth as unknown)[fieldType];
       return `${Defaultwidth}px`;

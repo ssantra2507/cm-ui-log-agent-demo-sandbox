@@ -386,7 +386,7 @@ export class CMFunctionsTree {
     },
   };
 
-  // SYSTEM MANAGEMENT
+  // Form Definition
   public static FocusDefinitionDef: CMModuleFunction = {
     IDEdit: MidasFunctions.FD,
     IDView: 'FDI' as MidasFunctions,
@@ -527,6 +527,8 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
+
+  // System Management Functions
   public static ReviewCriteriaAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.CSA,
     FeatureLevel: FeatureLevel.System,
@@ -619,6 +621,36 @@ export class CMFunctionsTree {
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.URPR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  public static Dashboards: CMModuleFunction = {
+    IDEdit: MidasFunctions.DBM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/dashboards/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DBM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static FocusSearch: CMModuleFunction = {
+    IDEdit: MidasFunctions.ANGFE,
+    IDView: 'ANGFI' as MidasFunctions,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/focusstudy/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ANGFE],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1058,6 +1090,12 @@ export class CareManagementFunctions {
       ClickAction: 'openSysMgmtFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
+    {
+      DisplayName: 'Dashboard Management',
+      FunctionCode: MidasFunctions.DBM,
+      ClickAction: 'openSysMgmtFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1331,7 +1369,7 @@ export class CareManagementFunctions {
         ],
       },
       {
-        FunctionCode: MidasFunctions.URE,
+        FunctionCode: MidasFunctions.CSA,
         DisplayName: 'Hospital Case Management',
         icon: 'si-briefcase',
         SubMenus: [
@@ -1355,6 +1393,16 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.URPR,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.DBM,
+        DisplayName: 'Reporting',
+        icon: 'si-file-spreadsheet',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.DBM,
           },
         ],
       },
