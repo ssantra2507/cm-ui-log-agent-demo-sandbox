@@ -23,10 +23,10 @@
               >
               </sympl-tertiary-button>
               <cm-app-generate-documents
-                [Inquiry]="false"
+                [Inquiry]="isInquiryMode"
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
-                [GenerateDocument]="true"
+                [GenerateDocument]="!isInquiryMode"
               >
               </cm-app-generate-documents>
               <sympl-tertiary-button
