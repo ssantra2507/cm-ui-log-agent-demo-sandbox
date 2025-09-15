@@ -1,29 +1,44 @@
-@if(workingMode === 'Viewer') {
+@if(isInquiryMode) {
 <!-- Home Page Dashboard Viewer -->
 <div class="row pt-4 pb-3 px-7">
   <!-- Header -->
   <div class="col">
-    <div class="pt-1 dashboard-name">{{ this.dashboardService.listDashboards[selectedDashboardOID].text }}</div>
+    <div class="pt-1 dashboard-name">{{ this.dashboardService.selectedDashboard?.Name }}</div>
     <div class="pt-1 dashboard-description">
-      {{ this.dashboardService.listDashboards[selectedDashboardOID].secondaryText }}
+      {{ this.dashboardService.selectedDashboard?.Title }}
     </div>
   </div>
   <div class="col-3 pr-3 form-icon-wrapper">
     <sympl-dropdown
       lang="en"
       label="Select dashboard to show"
-      [options]="listUserDashboards"
-      (symplvalue)="loadDashboard($event)"
-      [value]="listUserDashboards[selectedDashboardOID].key"
+      [options]="this.dashboardService.userDashboardList"
+      (symplvalue)="this.dashboardService.loadDashboard($event.detail)"
+      [value]="this.dashboardService.selectedDashboardOID"
     ></sympl-dropdown>
   </div>
   <!-- Dashboard Control -->
   <div class="py-3" style="overflow: auto; height: calc(100dvh - 14.9rem)">
-    <dx-dashboard-control
-      style="display: block; width: 100%; height: 100dvh"
-      [workingMode]="workingMode"
-      endpoint="{{ dashboardEndpoint }}"
-    ></dx-dashboard-control>
+    <div style="display: block; width: 100%; height: 100dvh">
+      <!-- Gridster Control -->
+      <gridster [options]="options">
+        @for (item of dashboard; track item) {
+        <gridster-item [item]="item">
+          <div (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
+            Some content to click without dragging the widget
+          </div>
+          <div class="item-buttons">
+            <button class="drag-handler">
+              <md-icon>open_with</md-icon>
+            </button>
+            <button class="remove-button" (click)="removeItem($event, item)" (touchstart)="removeItem($event, item)">
+              <md-icon>clear</md-icon>
+            </button>
+          </div>
+        </gridster-item>
+        }
+      </gridster>
+    </div>
   </div>
 </div>
 } @else {
@@ -37,46 +52,83 @@
       style="overflow: auto; height: calc(100dvh - 9.9rem)"
     >
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordian-border mt-2">
-        <div class="pt-3 pb-3 px-3">
-          <!-- No Dashboard Alert -->
+        <div class="pt-3 pb-3 px-3 dashboard-border">
+          @if(this.dashboardService.hasDashboards) {
+          <!-- Dashboard Details -->
           <div class="row">
-            <sympl-message-bar
-              lang="en"
-              action-btn="Add new dashboard"
-              header="No Dashboards"
-              icon-style="standard"
-              message-bar-type="information"
-              overlay=""
-              persistent=""
-              life=""
-              icon=""
-            ></sympl-message-bar>
-          </div>
-          <!-- Dashboard List -->
-          <div class="row">
-            <div class="col mb-2">
-              <span class="pl-1 modal-title">Dashboards</span>
-              <span class="float-end">
+            <div class="col-10 mx-2 mb-2 px-0 dashboard-header">
+              <div class="row pt-2">
+                <div class="col">
+                  <span class="pl-2 heading-sm">{{ this.dashboardService.selectedDashboard?.Name }}</span>
+                  <span class="float-end">
+                    <sympl-tertiary-button
+                      type="button"
+                      size="xs"
+                      icon="si-edit"
+                      text="Edit dashboard details"
+                      (click)="openModalEditDashboard()"
+                    ></sympl-tertiary-button>
+                    <sympl-tertiary-button
+                      type="button"
+                      size="xs"
+                      icon="si-trash-2"
+                      text="Remove dashboard"
+                      (click)="openModalRemoveDashboard()"
+                    ></sympl-tertiary-button>
+                  </span>
+                </div>
+              </div>
+              <div class="pl-2 pb-1 body-md">{{ this.dashboardService.selectedDashboard?.Title }}</div>
+            </div>
+            <div class="col mb-2" style="align-content: end">
+              <span>
                 <sympl-secondary-button
-                  icon="si-plus"
-                  text="Add new dashboard"
-                  (click)="this.dashboardService.addDashboard()"
-                  aria-label="Add new dashboard"
+                  icon="si-plus-circle"
+                  text="Add widget"
+                  (click)="openModalAddWidget()"
+                  aria-label="Add widget"
                 >
                 </sympl-secondary-button>
               </span>
             </div>
           </div>
-          <!-- Dashboard Control -->
-          @if(hasDashboards) {
-          <dx-dashboard-control
-            style="display: block; width: 100%; height: 100dvh"
-            [workingMode]="workingMode"
-            endpoint="{{ dashboardEndpoint }}"
-          ></dx-dashboard-control>
-
+          <!-- Gridster Component-->
+          @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
+          <div style="display: block; width: 100%; height: 100dvh">
+            <gridster [options]="options">
+              @for (item of dashboard; track item) {
+              <gridster-item [item]="item">
+                <div (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
+                  Some content to click without dragging the widget
+                </div>
+                <div class="item-buttons">
+                  <button class="drag-handler">
+                    <md-icon>open_with</md-icon>
+                  </button>
+                  <button
+                    class="remove-button"
+                    (click)="removeItem($event, item)"
+                    (touchstart)="removeItem($event, item)"
+                  >
+                    <md-icon>clear</md-icon>
+                  </button>
+                </div>
+              </gridster-item>
+              }
+            </gridster>
+          </div>
           } @else {
-          <div class="no-dashboard-container border border-secondary d-flex align-items-center justify-content-center">
+          <!-- No Widgets Defined-->
+          <div class="no-dashboard-container dashboard-border d-flex align-items-center justify-content-center">
+            <div class="col-md-12 form-icon-wrapper">
+              <p class="unhappy-text text-center p-3">
+                No widgets have been added. To start adding widgets, select "Add new widget"
+              </p>
+            </div>
+          </div>
+          } } @else {
+          <!-- No Dashboards Defined -->
+          <div class="no-dashboard-container dashboard-border d-flex align-items-center justify-content-center">
             <div class="col-md-12 form-icon-wrapper">
               <p class="unhappy-text text-center p-3">
                 No dashboard has been added. To start adding dashboards, select "Add new dashboard"
@@ -90,3 +142,86 @@
   </div>
 </div>
 }
+
+<sympl-modal #modalEditDashboard lang="en" draggable="false" closable="" header="Edit Dashboard Details">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <sympl-text-field
+      label="Dashboard name"
+      required=""
+      [value]="this.dashboardService.selectedDashboard?.Name"
+    ></sympl-text-field>
+    <sympl-text-area
+      label="Dashboard description"
+      rows="2"
+      [value]="this.dashboardService.selectedDashboard?.Title"
+    ></sympl-text-area>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="cancelModalEditDashboard()"></sympl-secondary-button>
+    <sympl-primary-button text="Update" (click)="confirmModalEditDashboard()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
+
+<sympl-modal #modalRemoveDashboard lang="en" draggable="false" closable="" header="Remove Dashboard">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="body-md">Are you sure you want to delete this dashboard?</div>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="cancelModalRemoveDashboard()"></sympl-secondary-button>
+    <sympl-primary-button text="Delete" (click)="confirmModalRemoveDashboard()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
+
+<sympl-modal #modalAddWidget lang="en" draggable="false" closable="" header="Add Widget">
+  <storybook-slot-placeholder slot="content" name="Content slot" style="overflow-x: hidden">
+    <sympl-text-field label="Title" required=""></sympl-text-field>
+    <div class="row">
+      <div class="col">
+        <!--Multi-select Dictionary-->
+      </div>
+      <div class="col">
+        <!--Multi-select Dictionary-->
+      </div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <sympl-dropdown
+          lang="en"
+          label="Chart type"
+          required=""
+          [options]="this.dashboardService.getChartTypes()"
+        ></sympl-dropdown>
+      </div>
+      <div class="col">
+        <sympl-dropdown
+          lang="en"
+          label="Chart theme"
+          required=""
+          [options]="this.dashboardService.getChartThemes()"
+        ></sympl-dropdown>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <sympl-dropdown
+          lang="en"
+          label="Trend"
+          required=""
+          [options]="this.dashboardService.getChartTrends()"
+        ></sympl-dropdown>
+      </div>
+      <div class="col">
+        <sympl-dropdown
+          lang="en"
+          label="Predefined period"
+          required=""
+          [options]="this.dashboardService.getChartPredefinedPeriods()"
+        ></sympl-dropdown>
+      </div>
+    </div>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="cancelModalAddWidget()"></sympl-secondary-button>
+    <sympl-primary-button text="Create" (click)="confirmModalAddWidget()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>

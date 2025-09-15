@@ -10,6 +10,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { setTheme } from 'ngx-bootstrap/utils';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { AuthService } from 'projects/cm-midas-api';
+import { GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2';
 
 /** application component, this is the main component for the Care Management Angular application */
 @Component({
@@ -23,6 +24,8 @@ import { AuthService } from 'projects/cm-midas-api';
 export class AppComponent implements OnInit {
   /** title is the application title */
   title = 'cm-app';
+  static itemChange: (item: GridsterItem, itemComponent: GridsterItemComponentInterface) => void;
+  static itemResize: (item: GridsterItem, itemComponent: GridsterItemComponentInterface) => void;
 
   /** constructor for the AppComponent
    * @param authenticationService the authentication service manages the application authentication.
