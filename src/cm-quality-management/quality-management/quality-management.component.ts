@@ -78,6 +78,8 @@ export class QualityManagementComponent
   extends ModuleComponent<QMEvent, QMEventStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private qmFormRestore: any = null;
   /** Used to hide/display the tabset component to reset the tab children */
   public displayTabs = false;
   /** Quality Management Form */
@@ -304,6 +306,10 @@ export class QualityManagementComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityManagementForm, this.qmEvent);
+    if (this.qmFormRestore) {
+      this.restoreFormState(this.qmFormRestore);
+      this.qmFormRestore = null;
+    }
     setTimeout(() => {
       this.registerForSidebarComments();
     });
@@ -494,6 +500,9 @@ export class QualityManagementComponent
         this.updateMyFooter({ description: desc });
         this.isDirty = storedData.isDirty;
         this.assignFields(fromStorage);
+        if (storedData.formValue) {
+          this.qmFormRestore = storedData;
+        }
         this.qualityManagementForm?.get('_Abstract')?.patchValue(this.qmEvent?._Abstract);
       } else {
         this.encounterOID = parameters.EncounterOID;
@@ -509,6 +518,28 @@ export class QualityManagementComponent
     this.updateMyFooter({
       componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
     });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private restoreFormState(storedData: any): void {
+    try {
+      if (storedData.formValue) {
+        this.qualityManagementForm.patchValue(storedData.formValue);
+      }
+      if (storedData.formDirtyState) {
+        this.qualityManagementForm.markAsDirty();
+      } else {
+        this.qualityManagementForm.markAsPristine();
+      }
+      if (storedData.formTouchedState) {
+        this.qualityManagementForm.markAsTouched();
+      } else {
+        this.qualityManagementForm.markAsUntouched();
+      }
+      this.cdRef.detectChanges();
+    } catch (error) {
+      console.error('Error restoring form state:', error);
+    }
   }
 
   /** Get patient from Database
@@ -765,39 +796,39 @@ export class QualityManagementComponent
    */
   public openButtonClicked(qualityReviewDetails: OpenButtonDetails): void {
     let qualityReviewPageStatus = this.helpService.qualityInquiry();
-    if(!qualityReviewPageStatus) {
+    if (!qualityReviewPageStatus) {
       this.reveiwPopup();
     } else {
       this.isFormValid = qualityReviewDetails.isOpenFlagExists;
-    if (this.isInquiryMode) {
-      let qualityReview = {
-        savedStatus: false,
-        eventIndex: qualityReviewDetails.eventIndex,
-        physicianIndex: qualityReviewDetails.physicianIndex,
-        inquiryMode: true,
-      };
-      this.navigateToQR(qualityReview);
-    } else {
-      if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
-        // QM form is dirty
-        this.openUnsavedChangesModal(
-          qualityReviewDetails.physicianIndex,
-          this.isFormValid,
-          qualityReviewDetails.eventIndex
-        );
-      } else {
-        // QM form is not dirty
+      if (this.isInquiryMode) {
         let qualityReview = {
           savedStatus: false,
           eventIndex: qualityReviewDetails.eventIndex,
           physicianIndex: qualityReviewDetails.physicianIndex,
-          inquiryMode: false,
+          inquiryMode: true,
         };
         this.navigateToQR(qualityReview);
+      } else {
+        if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
+          // QM form is dirty
+          this.openUnsavedChangesModal(
+            qualityReviewDetails.physicianIndex,
+            this.isFormValid,
+            qualityReviewDetails.eventIndex
+          );
+        } else {
+          // QM form is not dirty
+          let qualityReview = {
+            savedStatus: false,
+            eventIndex: qualityReviewDetails.eventIndex,
+            physicianIndex: qualityReviewDetails.physicianIndex,
+            inquiryMode: false,
+          };
+          this.navigateToQR(qualityReview);
+        }
       }
-    }
-    this.qualityManagementForm.markAsPristine();
-    this.child?.theForm?.markAsPristine();
+      this.qualityManagementForm.markAsPristine();
+      this.child?.theForm?.markAsPristine();
     }
   }
 
@@ -836,11 +867,10 @@ export class QualityManagementComponent
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'No Security Entry',
-        message:
-          'No Security for Quality Review Entry',
+        message: 'No Security for Quality Review Entry',
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action:  MessageAction.close },
+          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.close },
         ],
       },
       'message-dialog'
@@ -1015,8 +1045,10 @@ export class QualityManagementComponent
 
   // building QMData form
   public buildQMData(): void {
-    this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
-    this.cleanUpForm();
+    if (this.qualityManagementForm.valid || this.qualityManagementForm.dirty) {
+      this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
+      this.cleanUpForm();
+    }
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
@@ -1032,7 +1064,11 @@ export class QualityManagementComponent
   public resetFormArrays(): void {}
 
   protected getDataToStore(): QMEventStorageEntity {
-    this.buildQMData();
+    if (this.qualityManagementForm.dirty || this.qualityManagementForm.touched) {
+      this.buildQMData();
+    }
+    const currentFormValue = this.qualityManagementForm.value;
+
     if (this.child) {
       // Get the User Fields Data
       this.extScreenData = this.child.userFieldsData();
@@ -1063,6 +1099,9 @@ export class QualityManagementComponent
       qrRoute: this.qrRoute,
       qmEventCreatedFromRisk: this.qmEventCreatedFromRisk,
       commentSidebarState: this.lastCommentStatus,
+      formValue: currentFormValue,
+      formDirtyState: this.qualityManagementForm.dirty,
+      formTouchedState: this.qualityManagementForm.touched,
     };
   }
 
@@ -1087,6 +1126,9 @@ export class QualityManagementComponent
     const ref = this.qualityManagementForm.get('Events') as UntypedFormArray;
     if (this.qmEvent.Events) {
       this.clearEmptyEvents(false);
+      while (ref.length !== 0) {
+        ref.removeAt(0);
+      }
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         ref.push(
@@ -1123,7 +1165,10 @@ export class QualityManagementComponent
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         const thePhyRef = ref.controls[i];
         const thePhysiciansGrid = thePhyRef.get('Physicians') as UntypedFormArray;
-        for (let j = thePhysiciansGrid?.length; j < this.qmEvent.Events[i].Physicians?.length + 1; j++) {
+        while (thePhysiciansGrid.length !== 0) {
+          thePhysiciansGrid.removeAt(0);
+        }
+        for (let j = 0; j < (this.qmEvent.Events[i].Physicians?.length || 0) + 1; j++) {
           thePhysiciansGrid.push(
             this.fb.group({
               ActionDate: [''],
@@ -1143,11 +1188,13 @@ export class QualityManagementComponent
         }
       }
 
-      /** Need to make sure that the array for files on each Events contains the right number of entries.  We will not add an extra blank entry for this. */
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         const theref = ref.controls[i];
         const thefiles = theref.get('Files') as UntypedFormArray;
-        for (let i2 = thefiles?.length; i2 < this.qmEvent.Events[i].Files?.length; i2++) {
+        while (thefiles.length !== 0) {
+          thefiles.removeAt(0);
+        }
+        for (let i2 = 0; i2 < (this.qmEvent.Events[i].Files?.length || 0); i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
         }
       }
@@ -1174,6 +1221,7 @@ export class QualityManagementComponent
     if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
     }
+    this.cdRef.detectChanges();
   }
 
   /** qmNoAutoAssign automatically generates a new QM No if the form does not have one. Called on blur of date. */
