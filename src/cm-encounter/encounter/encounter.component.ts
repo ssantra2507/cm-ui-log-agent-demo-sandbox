@@ -1800,6 +1800,7 @@ export class EncounterComponent
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.documentSidebarEnabled = false;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.countEffect.destroy();
     super.ngOnDestroy();
   }
 }
