@@ -163,7 +163,7 @@
     ::ng-deep .sidebar-document-comment-popout {
       height: 10vh !important;
       .error-section {
-        min-height: calc(50dvh - 21rem) !important;
+        min-height: calc(50dvh - 36rem) !important;
       }
     }
   }
@@ -172,10 +172,16 @@
     overflow: hidden !important;
     clip-path: inset(0 0 0 0) !important;
   }
+  .sidebar-comment-Inquiry {
+    height: 6vh !important;
+  }
 }
 
 //Ipad pro - landscape
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .sidebar-comment-Inquiry {
+    height: 17vh !important;
+  }
   :host ::ng-deep .side-bar-popout {
     .comments-popout textarea {
       height: calc(15vh - 133px) !important;
@@ -184,27 +190,22 @@
     .text-wrap-document {
       width: 465px !important;
     }
-    .sidebar-comment-Inquiry {
-      height: 9.5vh !important;
-    }
-    ::ng-deep .sidebar-document-comment-popout {
-      height: 13vh !important;
-    }
-    ::ng-deep .sidebar-document-comment-popout .anchor {
+  }
+  ::ng-deep .side-bar-popout .sidebar-document-comment-popout {
+    height: 13vh !important;
+    .anchor {
       height: 42% !important;
       position: static !important;
-    }
-    & + .error-section {
-      min-height: calc(50dvh - 25rem);
+      & + .error-section {
+        min-height: calc(50dvh - 25.3rem) !important;
+      }
     }
   }
+
   :host ::ng-deep .comments textarea {
     height: calc(25vh - 85px) !important;
     min-height: 85px !important;
     max-width: 365px !important;
-  }
-  .sidebar-comment-Inquiry {
-    height: 19vh !important;
   }
   :host ::ng-deep .sidebar-document-comment {
     height: 23vh !important;
@@ -220,10 +221,16 @@
       }
     }
   }
+  ::ng-deep .side-bar-popout .sidebar-comment-Inquiry {
+    height: 11vh !important;
+  }
 }
 
 //iPad Air - portrait
 @media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .sidebar-comment-Inquiry {
+    height: 6.5vh !important;
+  }
   ::ng-deep .side-bar-popout {
     .text-wrap-document {
       width: 225px !important;
@@ -268,56 +275,34 @@
       }
     }
   }
-
   ::ng-deep .p-datatable .last-row-expand {
     max-height: 250px !important;
     overflow: hidden !important;
     clip-path: inset(0 0 0 0) !important;
   }
+  ::ng-deep .side-bar-popout .sidebar-comment-Inquiry {
+    height: 11vh !important;
+  }
 }
 
 //Ipad Air 5 - landscape
 @media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
-  .sidebar-document-comment {
-    height: 25vh !important;
-  }
   :host ::ng-deep .sidebar-document-comment {
-    height: 25vh !important;
+    height: 23vh !important;
     .anchor {
       position: static !important;
-      height: 20% !important;
+      height: 42% !important;
       & + .error-section {
         // bottom: 55px !important;
-        min-height: calc(50dvh - 19rem) !important;
-        top: 2.5rem !important;
-        position: relative;
+        min-height: calc(50dvh - 16rem) !important;
       }
     }
     .new-comment {
-      min-height: calc(50dvh - 30.6rem) !important;
+      min-height: calc(50dvh - 18.5rem) !important;
     }
   }
   .sidebar-comment-Inquiry {
-    height: 9.5vh !important;
-  }
-  :host ::ng-deep .sidebar-document-comment {
-    .anchor {
-      position: static;
-      height: 42% !important;
-      & + .error-section {
-        bottom: 55px;
-        min-height: calc(50dvh - 16rem);
-      }
-    }
-    .new-comment {
-      bottom: 12rem;
-      min-height: calc(50dvh - 21.6rem);
-      iframe {
-        height: 100% !important;
-        width: 100% !important;
-        min-height: 100% !important;
-      }
-    }
+    height: 14.5vh !important;
   }
   .comments textarea {
     max-width: 418px !important;
@@ -326,6 +311,9 @@
     width: 465px !important;
   }
   ::ng-deep .side-bar-popout {
+    .sidebar-comment-Inquiry {
+      height: 9.5vh !important;
+    }
     .comments-popout textarea {
       height: calc(15vh - 46px) !important;
       min-width: 715px !important;
