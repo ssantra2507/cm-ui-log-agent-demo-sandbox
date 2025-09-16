@@ -1873,7 +1873,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 
 .left-container:has(cm-encounter-encounter) + .side-bar {
   .sidenav-section {
-    height: calc(100% - 33px) !important;
+    height: calc(100% - 1px) !important;
   }
 }
 
