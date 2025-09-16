@@ -139,7 +139,7 @@ export class DocumentViewerComponent implements OnInit {
             console.log(notif);
             this.progress = notif.percent;
             if (notif.jobId === this.jobID) {
-              if (notif.message.includes('compiled successfully')) {
+              if (notif.status=="Completed") {
                 this.statusMessage = 'Report generation completed! Loading document...';
                 setTimeout(() => {
                   this.reportService
