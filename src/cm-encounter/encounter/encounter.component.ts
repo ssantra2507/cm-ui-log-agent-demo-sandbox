@@ -7,6 +7,8 @@ import {
   OnInit,
   SimpleChanges,
   ViewChild,
+  effect,
+  EffectRef,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -27,9 +29,13 @@ import {
   DictLookupResults,
   DictTerm,
   IDNoCheckDuplicateEncounter,
+  MidasFunctions,
   MultipleDictLookupResults,
   PatientPatientIDNumbers,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { filter, map, Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -76,6 +82,13 @@ export class EncounterComponent
   extends ModuleComponent<Encounter, EncounterStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
+  public documentSidebarEnabled: boolean = false;
+  public documentLength: number = 0;
+  public documentList: UntypedFormGroup = this.fb.group({});
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public valueData: ReporTrackDocumentListQuery;
+  functionCodeDocumentList: MidasFunctions;
+  countEffect: EffectRef;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   /** Encounter Model */
   theModel: EncounterModel;
@@ -307,6 +320,7 @@ export class EncounterComponent
    * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
   constructor(
+    private documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -359,6 +373,12 @@ export class EncounterComponent
       uiControlComponentService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   /** Initialize current instance */
@@ -396,8 +416,45 @@ export class EncounterComponent
     if (!this.encounter) {
       this.getEncounterFromDB();
     }
-
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
     this.getSecureComments();
+    // Initialize document list sidebar
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+      this.countOfList(this.valueData);
+      this.documentService.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+      if (!this.theForm.get('documentList')) {
+        this.theForm.addControl('documentList', this.fb.array([]));
+      }
+      this.subSink.sink = this.documentService.documentGenerateList(this.valueData).subscribe((response) => {
+        if (response) {
+          this.theDocumentData = response.Items;
+          for (let i = 0; i < this.theDocumentData.length; i++) {
+            (this.theForm.get('documentList') as UntypedFormArray).push(
+              this.documentListForm(this.theDocumentData[i], i)
+            );
+          }
+          this.documentLength = this.theDocumentData.length;
+          this.cd.markForCheck();
+          this.cd.detectChanges();
+        }
+      });
+    }
     this.cd.markForCheck();
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
@@ -433,6 +490,7 @@ export class EncounterComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
+      this.registerForSidebarDocument();
     }, 100);
   }
 
@@ -550,6 +608,7 @@ export class EncounterComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
         let desc = '';
         if (this.patient?.Info?.Name) {
           desc += this.patient?.Info?.Name?.replace(',', ', ');
@@ -779,6 +838,7 @@ export class EncounterComponent
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
+      documentSidebarState: this.documentSidebarEnabled,
     };
   }
 
@@ -1652,8 +1712,93 @@ export class EncounterComponent
     this.documentGenerateSelected = event;
     this.saveForm();
   }
+
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
+    });
+  }
+
+  documentListToast(): void {
+    this.documentLength = this.documentService.refreshDocumentCount(
+      this.theForm.get('documentList') as UntypedFormArray,
+      this.cd,
+      this.valueData,
+      this.countOfList.bind(this)
+    );
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  toggleDocumentSidebar(): void {
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
+      return;
+    }
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarEnabled = false;
+    }
+    this.sidebarCommentService.setDocumentDetails({
+      documentList: this.theForm.get('documentList'),
+    });
+    this.sidebarCommentService.setDocumentSidebarStatus(true);
+    this.documentSidebarEnabled = true;
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.cd.markForCheck();
+      this.cd.detectChanges();
+    });
+  }
+
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          } else {
+            this.documentLength = this.documentService.refreshDocumentCount(
+              this.theForm.get('documentList') as UntypedFormArray,
+              this.cd,
+              this.valueData,
+              this.countOfList.bind(this)
+            );
+          }
+        })
+      )
+      .subscribe();
+  }
+
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.documentSidebarEnabled = false;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
   }
