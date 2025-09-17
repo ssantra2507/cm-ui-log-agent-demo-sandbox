@@ -6,6 +6,7 @@ export interface NotificationMessage {
   status: string;
   filename: string;
   userId: string;
+  percent:number
 }
 
 export enum NotificationType {
