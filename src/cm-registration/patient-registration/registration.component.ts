@@ -105,7 +105,7 @@ export class RegistrationComponent
   renderedUF: boolean = false;
   hasMandatory: boolean;
   isInvalidUF: boolean = false;
-  hasMandatoryUserFields: boolean;  //**to check weather user click on save or saveAndClose */
+  hasMandatoryUserFields: boolean; //**to check weather user click on save or saveAndClose */
   public saveOnly: number;
 
   /** Registration Form */
@@ -409,7 +409,7 @@ export class RegistrationComponent
         this.patientData = response.Data;
         this.theData = this.patientData;
         //Hispanic related rules are excepting 'Y' and 'N' values. so the below condition was added ....
-        this.theData.Hispanic = this.theData?.Hispanic === 'Yes' ? 'Y' :'N';
+        this.theData.Hispanic = this.theData?.Hispanic === 'Yes' ? 'Y' : 'N';
         if (this.patientData && this.patientData.Name) {
           this.patientName = this.patientData.Name;
         }
@@ -469,7 +469,6 @@ export class RegistrationComponent
       (err) => this.handleCriticalError('load', err)
     );
   }
-
 
   private setPatReg(): void {
     this.patientData.AdvanceDirective = this.patientData.AdvanceDirective ?? [];
@@ -638,10 +637,10 @@ export class RegistrationComponent
           this.patient?.Info || '',
           this.patRegForm.get('Name').value
         );
-    if (this.hasMandatory || this.hasMandatoryUserFields) {
-      this.rulesService.setValidationDisplayStatus(true);
-      this.rulesService.setclikedsaveformStatus(true);
-    }
+        if (this.hasMandatory || this.hasMandatoryUserFields) {
+          this.rulesService.setValidationDisplayStatus(true);
+          this.rulesService.setclikedsaveformStatus(true);
+        }
       }
     });
   }
@@ -847,7 +846,7 @@ export class RegistrationComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
-        if(this.hasMandatoryUserFields){
+        if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
         let desc = '';
@@ -919,9 +918,9 @@ export class RegistrationComponent
       isContactDependentGridExpanded: this.isContactDependentGridExpanded,
       isInsuranceDependentGridExpanded: this.isInsuranceDependentGridExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
-      hasMandatoryField : this.hasMandatory,
+      hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
-      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 
@@ -991,18 +990,21 @@ export class RegistrationComponent
     return GetPatRegTabReference();
   }
 
-     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-   loadUFOnSelect(e?:any){
-    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
-    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-    this.renderedUF = true;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
     }
   }
 
   /** Save Registration Event */
   async saveForm(saveAndCloseStatus: boolean = false) {
     this.updateMandatoryFlags();
-    this.hasMandatory = this.rulesService.hasMandatoryField(this.extScreenData?.RootField?.Fields || [],this.extScreenData);
+    this.hasMandatory = this.rulesService.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields || [],
+      this.extScreenData
+    );
     if (this.patRegForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
@@ -1133,7 +1135,6 @@ export class RegistrationComponent
             this.encounterOID = 0;
             this.getPatientFromDB(true);
             this.toastService.successToast();
-            this.cleanupPage(this.patientData.LockID);
 
             // audit logs
             if (this.patientData?.OID === 0) {
@@ -1277,23 +1278,23 @@ export class RegistrationComponent
   loadHelpDocument() {
     this.helpService.loadHelpDocument('PatientRegistration_PatReg');
   }
-      /** Navigate to user fields tab when mandatory fields are detected */
-    private navigateToUserFieldsTab(): void {
-      if (this.formTabs) {
-        const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
-        if (userFieldsTabIndex >= 0) {
-          this.formTabs.tabs[userFieldsTabIndex].active = true;
-          this.invalidTabAndFields.set(PatRegTabs.UserFields.toString(), new Set(['UserFields']));
-          // Force user fields to load when navigating to the tab
-          if (!this.renderedUF) {
-            this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-            this.renderedUF = true;
-          }
+  /** Navigate to user fields tab when mandatory fields are detected */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(PatRegTabs.UserFields.toString(), new Set(['UserFields']));
+        // Force user fields to load when navigating to the tab
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
         }
       }
     }
+  }
 
-      /** Update mandatory field flags when field values change */
+  /** Update mandatory field flags when field values change */
   private updateMandatoryFlags(): void {
     if (this.extScreenData && this.child) {
       // Get current user field data from child component
