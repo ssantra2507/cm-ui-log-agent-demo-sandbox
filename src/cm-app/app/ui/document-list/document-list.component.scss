@@ -182,6 +182,10 @@
   .sidebar-comment-Inquiry {
     height: 17vh !important;
   }
+  ::ng-deep .p-datatable .p-datatable-wrapper {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
   :host ::ng-deep .side-bar-popout {
     .comments-popout textarea {
       height: calc(15vh - 133px) !important;
@@ -230,6 +234,10 @@
 @media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
   .sidebar-comment-Inquiry {
     height: 6.5vh !important;
+  }
+  ::ng-deep .p-datatable .p-datatable-wrapper {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
   }
   ::ng-deep .side-bar-popout {
     .text-wrap-document {
@@ -287,6 +295,10 @@
 
 //Ipad Air 5 - landscape
 @media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  ::ng-deep .p-datatable .p-datatable-wrapper {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
   :host ::ng-deep .sidebar-document-comment {
     height: 23vh !important;
     .anchor {
