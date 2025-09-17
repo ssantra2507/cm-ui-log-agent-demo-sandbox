@@ -11,17 +11,16 @@ export class LoaderComponent {
   @Input() open;
   /** Progress 0–100 (optional) */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private _progress: any = '';
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  @Input() set progress(v: any | null) {
-    const n = typeof v === 'number' ? Math.max(0, Math.min(100, Math.round(v))) : '';
-    this._progress = n + '%';
-  }
-  /* eslint-disable @typescript-eslint/no-unsafe-return */
+  @Input()  progress = 0;
+  // @Input() set progress(v: any | null) {
+  //   const n = typeof v === 'number' ? Math.max(0, Math.min(100, Math.round(v))) : '';
+  //   this._progress = n + '%';
+  // }
+  // /* eslint-disable @typescript-eslint/no-unsafe-return */
 
-  get progress() {
-    return this._progress;
-  }
+  // get progress() {
+  //   return this._progress;
+  // }
 
   /** Title (right side) */
   @Input() title = 'Compiling report';
