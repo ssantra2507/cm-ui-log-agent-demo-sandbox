@@ -111,7 +111,7 @@
             class="align-top"
           >
             <td
-              [ngClass]="isTabDevice && pTableParam.documentList && isIpadAir ? 'p-1' : 'p-2'"
+              class="p-2"
               [id]="'cm_Action' + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
             >
@@ -130,7 +130,7 @@
             </td>
             @for (control of tableInfo; track $index) {
             <td
-              [ngClass]="isTabDevice && pTableParam.documentList && isIpadAir ? 'p-1' : 'p-2'"
+              class="p-2"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
@@ -208,7 +208,6 @@
             </td>
             }
             <td
-              [ngClass]="pTableParam.documentList && isIpadAir ? 'p-1' : 'p-2'"
               class="quick-menu-align p-2 text-center"
               pFrozenColumn
               alignFrozen="right"

@@ -42,7 +42,6 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
-import { DeviceDetectorService } from 'ngx-device-detector';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -108,8 +107,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     private renderer: Renderer2,
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    private router: Router,
-    public deviceService: DeviceDetectorService
+    private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -137,11 +135,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   }
 
   ngAfterViewInit() {
-    const deviceInfo = this.deviceService.getDeviceInfo();
     this.tableHeight = this.pTableParam.tableHeight;
-    if ((this.isTabDevice && deviceInfo.os_version.startsWith('15')) || navigator.userAgent.includes('iPad Air')) {
-      this.isIpadAir = true;
-    }
     of({})
       .pipe(delay(100))
       .subscribe(() => {
