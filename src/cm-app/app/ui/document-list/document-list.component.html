@@ -90,7 +90,7 @@
             [id]="'DocumentComment' + index"
             [viewonly]="isInquiryMode"
             (changed)="checkSpelling($event)"
-            (input)="PaginatorButtons($event)"
+            (keyup)="PaginatorButtons($event)"
           ></cm-comment>
         </div>
       </div>
