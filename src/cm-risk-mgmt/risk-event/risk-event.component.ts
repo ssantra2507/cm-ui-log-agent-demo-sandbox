@@ -1,5 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  effect,
+  EffectRef,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -15,7 +25,10 @@ import {
   RiskQMLink,
   BEERequestData,
   BEEIntegrationService,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { EMPTY, Observable, of, Subscription, timer } from 'rxjs';
 import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -62,7 +75,9 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { formatDate } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 /** Component declarator for the risk event component. */
 @Component({
@@ -76,6 +91,14 @@ export class RiskEventComponent
   extends ModuleComponent<RiskEvent, RiskEventStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
+  public documentSidebarEnabled: boolean = false;
+  public documentLength: number = 0;
+  public documentList: UntypedFormGroup = this.fb.group({});
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public valueData: ReporTrackDocumentListQuery;
+  functionCodeDocumentList: MidasFunctions;
+  countEffect: EffectRef;
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   /** Risk Event Model */
   riskEventModel: RiskEvent;
   /** Risk Event Form */
@@ -180,10 +203,11 @@ export class RiskEventComponent
   respRequiredAfterSent: number;
   isNewForm: boolean;
   MidasUser: MidasUser;
-  loadedUserFields:boolean = false;
+  loadedUserFields: boolean = false;
   renderedUF: boolean = false;
   storedRenderedUf: boolean;
-
+  public documentGenerateSelected: string = null;
+  public moduleInfo: ModuleInfo;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -200,6 +224,7 @@ export class RiskEventComponent
    * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
    */
   constructor(
+    private documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -252,6 +277,12 @@ export class RiskEventComponent
       uiControlComponentService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   /** Initialize current instance */
@@ -265,7 +296,6 @@ export class RiskEventComponent
     this.riskEventForm = this.getDefaultRiskEventForm();
     this.riskEventModel = {};
     this.loadLocalDictionaries();
-
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
@@ -273,22 +303,62 @@ export class RiskEventComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       NonPatientNameParam: this.route.snapshot.paramMap.get('NonPatientName'),
     });
-    // Get event information
-    // Patient should be gathered by intializePageTracking.
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PageSize: 5,
+    };
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+
     if (!this.patient && this.patientOID !== 0) {
-      // Make sure patient setting is valid by clearing existing patient.
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
-
     if (!this.riskEvent) {
       this.getRiskEventFromDB();
     }
 
     this.getSecureComments();
 
-    /* when trying to create QM event from Risk by using CopytoQM button,
-     subscribe to the notification from QM Form to disable Copyto QM button on Risk after successful creation of QM Event */
+    // Initialize document list sidebar
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+      this.countOfList(this.valueData);
+      this.documentService.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+      if (!this.riskEventForm.get('documentList')) {
+        this.riskEventForm.addControl('documentList', this.fb.array([]));
+      }
+      this.subSink.sink = this.documentService.documentGenerateList(this.valueData).subscribe((response) => {
+        if (response) {
+          this.theDocumentData = response.Items;
+          for (let i = 0; i < this.theDocumentData.length; i++) {
+            (this.riskEventForm.get('documentList') as UntypedFormArray).push(
+              this.documentListForm(this.theDocumentData[i], i)
+            );
+          }
+          this.documentLength = this.theDocumentData.length;
+          this.cd.markForCheck();
+          this.cd.detectChanges();
+        }
+      });
+    }
 
     this.riskEventService.notifyFromQM
       .pipe(
@@ -298,17 +368,16 @@ export class RiskEventComponent
       .subscribe(() => {
         document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
       });
-    this.subSink.sink = this.coreService?.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
-      this.isCopyToComplianceEnabled = response[0] === 'Y' ? true : false;
+
+    this.subSink.sink = this.coreService.getSiteParameter('SEND RISK DATA TO sCOMP').subscribe((response) => {
+      this.isCopyToComplianceEnabled = response[0] === 'Y';
     });
     this.ConfirmPopModal = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
       this.riskEventValue = value;
       if (this.riskEventValue) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        this.riskEventForm?.value?.OID ? (this.isNewForm = false) : (this.isNewForm = true);
-        let isDirty;
+        this.isNewForm = !!this.riskEventForm.value?.OID;
         this.CopytoComplianceClicked = true;
-        isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+        const isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
         if (this.riskEventForm.dirty || isDirty || this.isNewForm) {
           this.saveForm();
         } else {
@@ -319,6 +388,88 @@ export class RiskEventComponent
     });
 
     this.tabHeader = RiskTabHeaders;
+  }
+
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
+    });
+  }
+
+  documentListToast(): void {
+    this.documentLength = this.documentService.refreshDocumentCount(
+      this.riskEventForm.get('documentList') as UntypedFormArray,
+      this.cd,
+      this.valueData,
+      this.countOfList.bind(this)
+    );
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  toggleDocumentSidebar(): void {
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
+      return;
+    }
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarEnabled = false;
+    }
+    this.sidebarCommentService.setDocumentDetails({
+      documentList: this.riskEventForm.get('documentList'),
+    });
+    this.sidebarCommentService.setDocumentSidebarStatus(true);
+    this.documentSidebarEnabled = true;
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.cd.markForCheck();
+      this.cd.detectChanges();
+    });
+  }
+
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          } else {
+            this.documentLength = this.documentService.refreshDocumentCount(
+              this.riskEventForm.get('documentList') as UntypedFormArray,
+              this.cd,
+              this.valueData,
+              this.countOfList.bind(this)
+            );
+          }
+        })
+      )
+      .subscribe();
   }
 
   riskEventStatus() {
@@ -337,6 +488,7 @@ export class RiskEventComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
+      this.registerForSidebarDocument();
     }, 50);
   }
 
@@ -356,6 +508,8 @@ export class RiskEventComponent
   ngOnDestroy() {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.documentSidebarEnabled = false;
     this.riskEventService.setCopyRiskToCompliance(false);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
@@ -691,10 +845,10 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm() {
-  if (!this.renderedUF) {
-    this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
-    this.renderedUF = true;
-  }
+    if (!this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+      this.renderedUF = true;
+    }
 
     this.closeEvent = 'Save';
     this.saveClicked = true;
@@ -747,6 +901,7 @@ export class RiskEventComponent
           } else {
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
+            this.documentGenerateSelected = null; // reset document generation selection to null
             return EMPTY;
           }
         }),
@@ -759,6 +914,7 @@ export class RiskEventComponent
             this.spinner.hide();
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
+            this.documentGenerateSelected = null; // reset document generation selection to null
           }
         })
       )
@@ -785,6 +941,20 @@ export class RiskEventComponent
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
+            /** Generate document button click execution block */
+            if (this.documentGenerateSelected !== null) {
+              //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+              this.AccessLogSaved = true;
+
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.generateDocumentsComponent.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null; // reset document generation selection to null
+              return;
+            }
+            /** End */
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
             this.AccessLogSaved = true;
@@ -1214,6 +1384,7 @@ export class RiskEventComponent
         this.dataSentToComplainceToastMessage = storedData.dataSentToComplainceToastMessage;
         this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
         this.storedRenderedUf = storedData.UserfieldsClicked;
         this.loadedUserFields = true;
         let desc = '';
@@ -1283,7 +1454,8 @@ export class RiskEventComponent
       dataSentToComplainceToastMessage: this.dataSentToComplainceToastMessage,
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
-      UserfieldsClicked : this.renderedUF
+      UserfieldsClicked: this.renderedUF,
+      documentSidebarState: this.documentSidebarEnabled,
     };
   }
 
@@ -1784,13 +1956,12 @@ export class RiskEventComponent
     }
   }
 
-   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-   loadUFOnSelect(e?:any){
-    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
-    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-    this.renderedUF = true;
-    }
-    else if(e && this.storedRenderedUf){
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    } else if (e && this.storedRenderedUf) {
       this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
   }
@@ -2074,6 +2245,11 @@ export class RiskEventComponent
         this.formTabs.tabs.splice(npINdex, 1);
       }
     }
+  }
+
+  validateForm(event: string) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
   public hasSecurityEnabled(): boolean {
     let traverseFromWorkList = this.cameFromWorklist;

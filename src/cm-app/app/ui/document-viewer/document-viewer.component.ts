@@ -74,6 +74,7 @@ export class DocumentViewerComponent implements OnInit {
   jobID: string;
   statusMessage: string;
   error: boolean = false;
+  progress = 0;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -136,9 +137,10 @@ export class DocumentViewerComponent implements OnInit {
           // Listen for SignalR notifications
           this.signalRService.notifications$.subscribe((notif) => {
             if (!notif) return;
-
+            console.log(notif);
+            this.progress = notif.percent;
             if (notif.jobId === this.jobID) {
-              if (notif.message.includes('compiled successfully')) {
+              if (notif.status === 'Completed') {
                 this.statusMessage = 'Report generation completed! Loading document...';
                 setTimeout(() => {
                   this.reportService

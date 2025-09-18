@@ -11,7 +11,6 @@ import {
   OnInit,
   Output,
   Renderer2,
-  RendererStyleFlags2,
   ViewChild,
 } from '@angular/core';
 import {
@@ -73,7 +72,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   expandedRowIndex = {};
-  expandedRow: boolean;
+  expandedRow: boolean = false;
   public commentOverride: boolean = false;
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
@@ -87,6 +86,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public sortField: string = '';
   public sortOrder: number = 1;
   public isPortrait: boolean = true;
+  public isIpadAir: boolean = false;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -101,6 +101,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     public breakpointObserver: BreakpointObserver
   ) {
     this.isTabDevice = isIOSDevice();
+    if (this.isTabDevice && window.screen.width === 820 && window.screen.height === 1180) {
+      this.isIpadAir = true;
+    }
     this.tableData = [
       {
         tableHeader: {
@@ -219,17 +222,17 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
-      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
+      this.expandedRow = true;
+      if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 245px !important');
+      } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
+      } else if (this.isTabDevice && !this.isPortrait && this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 505px !important');
       } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.expandedRow = true;
-        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
       } else {
-        this.expandedRow = true;
-        this.renderer.setStyle(wrapper, 'overflow-y', 'visible', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '505px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 505px !important');
       }
     }
   }
@@ -237,15 +240,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public collapseAttempted() {
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.theForm.valid) {
-      if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '278px', RendererStyleFlags2.Important);
-      } else if (this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'auto', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '546px', RendererStyleFlags2.Important);
+      if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 245px !important');
+      } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
+      } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
       } else {
-        this.renderer.setStyle(wrapper, 'overflow-y', 'hidden', RendererStyleFlags2.Important);
-        this.renderer.setStyle(wrapper, 'max-height', '521px', RendererStyleFlags2.Important);
+        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: hidden !important; max-height: 521px !important');
       }
     }
   }
@@ -319,6 +321,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle page change event */
   public onPageChange(event?): void {
+    if (this.gridComponent && this.currentIndex >= 0) {
+      this.gridComponent.closeRowExpansion(this.currentIndex);
+    }
+    this.currentIndex = -1;
     this.saveCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
@@ -329,6 +335,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle sort change event */
   public onSortChange(event): void {
+    if (this.gridComponent && this.currentIndex >= 0) {
+      this.gridComponent.closeRowExpansion(this.currentIndex);
+    }
+    this.currentIndex = -1;
     this.sortField = event.field;
     this.sortOrder = this.sortOrder === 1 ? -1 : 1;
     this.applySorting();
@@ -388,13 +398,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     switch (true) {
       case height === 1080:
         return '62.4vw';
+      case this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus:
+        return '245px';
       case this.isTabDevice && this.isPortrait && !this.popOutStatus:
         return '278px';
+      case this.isTabDevice && !this.isPortrait && !this.popOutStatus:
+        return '440px';
       case this.isTabDevice && this.expandedRow:
         return '505px';
-      case this.isTabDevice && !this.isPortrait && !this.popOutStatus:
-        return '546px';
-
       default:
         return '521px';
     }
@@ -528,16 +539,16 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
     const pageData = {};
-    formArray.controls.forEach(control => {
+    formArray.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
       if (docOID) {
         pageData[docOID] = {
           DocumentComment: control.get('DocumentComment')?.value,
-          Files: control.get('Files')?.value
+          Files: control.get('Files')?.value,
         };
       }
     });
-    if(this.currentPage === undefined){
+    if (this.currentPage === undefined) {
       this.currentPage = 1;
     }
     sessionStorage.setItem(`${this.storageKey}_page_${this.currentPage}`, JSON.stringify(pageData));
@@ -549,7 +560,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (savedData) {
       const pageData = JSON.parse(savedData);
       const formArray = this.theForm as unknown as UntypedFormArray;
-      formArray.controls.forEach(control => {
+      formArray.controls.forEach((control) => {
         const docOID = control.get('DocumentOID')?.value;
         const data = pageData[docOID];
         if (data) {
@@ -557,7 +568,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           if (data.Files) {
             const filesArray = control.get('Files') as UntypedFormArray;
             filesArray.clear();
-            data.Files.forEach(file => {
+            data.Files.forEach((file) => {
               filesArray.push(this.fb.group({ File: file.File || file }));
             });
           }
@@ -569,7 +580,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
     if (this.storageKey) {
-      Object.keys(sessionStorage).forEach(key => {
+      Object.keys(sessionStorage).forEach((key) => {
         if (key.startsWith(this.storageKey)) {
           sessionStorage.removeItem(key);
         }

@@ -7,7 +7,7 @@
       {{ title }}
     </div>
   </div>
-  <div class="row my-3">
+  <div class="row my-3 mx-3">
     <div *ngIf="!idle" class="col warning-text pe-3 text-center" [innerHTML]="message"></div>
     <div *ngIf="idle" class="col warning-text pe-3 text-center">{{ message }}</div>
   </div>
