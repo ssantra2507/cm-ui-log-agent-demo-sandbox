@@ -36,6 +36,7 @@
               >
               </sympl-tertiary-button>
               <cm-app-generate-documents
+                *ngIf="!isInquiryMode"
                 [Inquiry]="isInquiryMode"
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
