@@ -274,6 +274,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
           }
 
           this.isLoaded = true;
+          this.resetSort();
           this.updateGridHeight();
         });
     }
@@ -441,6 +442,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
           } else {
             this.rowData = [];
           }
+          this.resetSort();
           this.paging.BatchNumber = response.CurrentPage;
           this.currentPageView = this.paging.BatchNumber;
         });
@@ -712,6 +714,14 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
       default:
         return 'Unknown';
     }
+  }
+
+  private resetSort() {
+    this.sortField = 'Name';
+    this.sortOrder = 1;
+    this.lookupGrid.sortOrder = 1;
+    this.lookupGrid.sortField = 'Name';
+    this.lookupGrid.sortSingle();
   }
 }
 export interface extDictTerm extends DictTerm {
