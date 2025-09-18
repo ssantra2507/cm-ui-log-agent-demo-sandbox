@@ -384,3 +384,6 @@
     top: 5px;
   }
 }
+:host ::ng-deep textarea[readonly] {
+  resize: none; 
+}
