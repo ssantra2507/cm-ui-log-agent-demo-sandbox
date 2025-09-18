@@ -29,6 +29,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { of, switchMap } from 'rxjs';
+import { saveAs } from 'file-saver';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 
@@ -72,6 +73,7 @@ export class DocumentViewerComponent implements OnInit {
   public documentDetails: ReporTrackDocument;
   jobID: string;
   statusMessage: string;
+  error: boolean = false;
   progress = 0;
 
   constructor(
@@ -103,7 +105,6 @@ export class DocumentViewerComponent implements OnInit {
     const userId = this.authenticationService.getUser().OID;
 
     this.signalRService.startConnection(`${this.envService.HubURL}`);
-    console.log(this.envService.HubURL);
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
@@ -139,7 +140,7 @@ export class DocumentViewerComponent implements OnInit {
             console.log(notif);
             this.progress = notif.percent;
             if (notif.jobId === this.jobID) {
-              if (notif.status==='Completed') {
+              if (notif.status === 'Completed') {
                 this.statusMessage = 'Report generation completed! Loading document...';
                 setTimeout(() => {
                   this.reportService
@@ -147,12 +148,16 @@ export class DocumentViewerComponent implements OnInit {
                     .subscribe((response) => {
                       if (response && response.length > 0) {
                         this.files = response;
+                        this.filePath = this.files[0];
                         this.numOfDocuments = response?.length;
                         this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+
                         this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
                         this.statusMessage = 'Report loaded successfully ✅';
                       } else {
+                        this.error = true;
                         this.statusMessage = 'Report not available yet, please try again in a moment.';
+                        this.toastService.ErrorToast(this.statusMessage);
                       }
                       this.loading = false;
                     });
@@ -161,6 +166,8 @@ export class DocumentViewerComponent implements OnInit {
 
               if (notif.message.includes('generation failed')) {
                 this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.error = true;
+                this.toastService.ErrorToast(this.statusMessage);
                 this.loading = false;
               }
             }
@@ -238,17 +245,29 @@ export class DocumentViewerComponent implements OnInit {
   onDownloadOptionSelected(event) {
     if (event.detail === 0) {
       this.downloadCurrentDocx();
+    } else if (event.detail === 2) {
+      this.downloadAllDocx();
+    } else if (event.detail === 1) {
+      this.openDocumentListPopup('Select documents to download', 'Download selected documents');
     }
   }
 
+  onDocumentOptionSelected(event) {
+    if (event.detail === 1) {
+      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+    }
+  }
   downloadCurrentDocx() {
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
-      const a = document.createElement('a');
-      const objectUrl = URL.createObjectURL(blob);
-      a.href = objectUrl;
-      a.download = `${this.documentName}.docx`;
-      a.click();
-      URL.revokeObjectURL(objectUrl);
+      saveAs(blob, `${this.documentName}.docx`);
+    });
+  }
+
+  downloadAllDocx() {
+    this.files.forEach((filePath) => {
+      this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
+        saveAs(blob, `${this.documentName}.docx`);
+      });
     });
   }
 

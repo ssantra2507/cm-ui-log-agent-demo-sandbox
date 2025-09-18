@@ -358,4 +358,13 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
       faxFields,
     };
   }
+
+  onDocument(name: string) {
+    window.open(this.generateRDEURL(name), '_blank');
+  }
+
+  private generateRDEURL(name: string): string {
+    let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}`;
+  }
 }

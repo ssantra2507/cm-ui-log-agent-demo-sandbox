@@ -14,6 +14,8 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { Directive } from '@angular/core';
 import * as testData from 'src/cm-app/app/test-data/variables';
+import * as fileSaver from 'file-saver';
+
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -108,6 +110,8 @@ describe('DocumentViewerComponent', () => {
     mockReporTrackService = {
       apiReporTrackCompilePost: jasmine.createSpy().and.returnValue(of('job-111')),
     };
+    spyOn(fileSaver, 'saveAs');
+
     mockSignalRService.notifications$ = notificationsSubject.asObservable();
     await TestBed.configureTestingModule({
       imports: [
@@ -239,39 +243,37 @@ describe('DocumentViewerComponent', () => {
     expect(component.showDocumentListOptions).toBeFalse();
   });
 
-  it('should download the document with a unique filename', () => {
-    const fakeBlob = new Blob(['test content'], {
+  it('should download current docx', () => {
+    const fakeBlob = new Blob(['test'], {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    }) as any;
-    mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob));
-
-    component.filePath = 'test.docx';
-
-    // 🔹 Spy on DOM APIs
-    const createElementSpy = spyOn(document, 'createElement').and.callFake(() => {
-      return {
-        click: jasmine.createSpy('click'),
-      } as any;
     });
+    component.filePath = '/path/to/file.docx';
+    component.documentName = 'TestDoc';
 
-    const objectUrl = 'blob:mock-url';
-    spyOn(URL, 'createObjectURL').and.returnValue(objectUrl);
-    spyOn(URL, 'revokeObjectURL');
+    mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob) as any);
 
-    // 🔹 Run
     component.downloadCurrentDocx();
 
-    // 🔹 Assertions
-    expect(mockService.downloadDocumentViewer).toHaveBeenCalledWith('test.docx');
-    expect(createElementSpy).toHaveBeenCalledWith('a');
-
-    // Extract the mock <a>
-    const anchor: any = createElementSpy.calls.mostRecent().returnValue;
-
-    expect(anchor.href).toBe(objectUrl);
-    expect(anchor.click).toHaveBeenCalled();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith(objectUrl);
+    expect(mockService.downloadDocumentViewer).toHaveBeenCalledWith('/path/to/file.docx');
+    expect(fileSaver.saveAs).toHaveBeenCalledWith(fakeBlob, 'TestDoc.docx');
   });
+
+  it('should download all docx files', () => {
+    const fakeBlob = new Blob(['test'], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    component.files = ['/path/file1.docx', '/path/file2.docx'];
+    component.documentName = 'MultiDoc';
+
+    mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob) as any);
+
+    component.downloadAllDocx();
+
+    expect(mockService.downloadDocumentViewer).toHaveBeenCalledTimes(2);
+    expect(fileSaver.saveAs).toHaveBeenCalledTimes(2);
+    expect(fileSaver.saveAs).toHaveBeenCalledWith(fakeBlob, 'MultiDoc.docx');
+  });
+
   describe('getDocumentDetails', () => {
     it('should call service and set documentDetails when document exists', () => {
       const mockDoc: any = { Report: { ReportStyle: ReportType.Tabular } };
