@@ -69,6 +69,8 @@ describe('DocumentListComponent', () => {
   });
 
   it('should set current index and call setCommentsTemplate', () => {
+    const fb = new FormBuilder();
+    component.theForm = new FormArray([]) as unknown as FormGroup;
     spyOn(component as any, 'setCommentsTemplate');
     component.getSelectedRowIndex(2);
     expect(component.currentIndex).toBe(2);

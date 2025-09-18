@@ -89,7 +89,8 @@
             [override]="commentOverride ?? false"
             [id]="'DocumentComment' + index"
             [viewonly]="isInquiryMode"
-            (changed)="checkSpelling()"
+            (changed)="checkSpelling($event)"
+            (input)="PaginatorButtons($event)"
           ></cm-comment>
         </div>
       </div>

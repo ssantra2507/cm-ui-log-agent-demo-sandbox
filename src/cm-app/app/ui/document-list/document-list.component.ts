@@ -71,6 +71,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild(GridComponent) private gridComponent: GridComponent;
   public tableParam: pTableParameters;
   currentIndex: number = -1;
+  lastValidCurrentIndex: number = -1;
   expandedRowIndex = {};
   expandedRow: boolean = false;
   public commentOverride: boolean = false;
@@ -217,9 +218,16 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   public getSelectedRowIndex(event: number) {
-    this.currentIndex = event;
-    if (this.currentIndex >= 0) {
+    const invalidComment = this.validateDocumentComments();
+    if (invalidComment.hasError) {
+      this.currentIndex = invalidComment.firstErrorIndex;
       this.setCommentsTemplate(this.currentIndex);
+    } else {
+      this.currentIndex = event;
+      if (this.currentIndex >= 0) {
+        this.lastValidCurrentIndex = this.currentIndex;
+        this.setCommentsTemplate(this.currentIndex);
+      }
     }
     const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
     if (wrapper && this.currentIndex >= 0 && this.theForm.valid) {
@@ -334,14 +342,38 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle sort change event */
   public onSortChange(event): void {
-    if (this.gridComponent && this.currentIndex >= 0) {
+    this.saveCurrentPageData();
+    const invalidComment = this.validateDocumentComments();
+    let currentDocumentOID = null;
+
+    // Get DocumentOID of currently expanded row
+    const indexToUse = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
+    if (indexToUse >= 0) {
+      const formArray = this.theForm as unknown as UntypedFormArray;
+      currentDocumentOID = formArray.at(indexToUse).get('DocumentOID')?.value;
+    }
+
+    if (this.gridComponent) {
       this.gridComponent.closeRowExpansion(this.currentIndex);
     }
-    this.currentIndex = -1;
+
     this.sortField = event.field;
     this.sortOrder = this.sortOrder === 1 ? -1 : 1;
     this.applySorting();
     this.restorePageData();
+    if (currentDocumentOID && invalidComment.hasError) {
+      setTimeout(() => {
+        const FormArr = this.theForm as unknown as UntypedFormArray;
+        const newIndex = FormArr.controls.findIndex(
+          (control) => control.get('DocumentOID')?.value === currentDocumentOID
+        );
+
+        if (newIndex >= 0 && this.gridComponent) {
+          this.gridComponent.rowExpand(newIndex, true);
+          this.currentIndex = newIndex;
+        }
+      }, 100);
+    }
   }
 
   private loadPageData(): void {
@@ -519,6 +551,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     let hasError = false;
     let firstErrorIndex = -1;
 
+    if (!formArray || !formArray.length) {
+      return { hasError, firstErrorIndex };
+    }
+
     for (let i = 0; i < formArray.length; i++) {
       const documentCommentControl = formArray.at(i).get('DocumentComment');
       if (documentCommentControl) {
@@ -575,6 +611,46 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         }
       });
     }
+  }
+
+  PaginatorButtons(event?): void {
+    let hasError = false;
+    this.currentPage = this.currentPage ? this.currentPage : 1;
+    if (event?.target?.value) {
+      const validator = this.customValidators.noInvalidCacheCharacters();
+      const Control = { value: event.target.value };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      hasError = !!validator(Control as any);
+    }
+    const paginatorButtons = this.el.nativeElement.querySelectorAll('sympl-page-navigator button');
+    const numberFields = this.el.nativeElement.querySelectorAll('sympl-number-field input');
+    const firstPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__first-page');
+    const prevPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__previous-page');
+    paginatorButtons.forEach((button) => {
+      if (hasError) {
+        this.renderer.setStyle(button, 'pointer-events', 'none');
+        this.renderer.setStyle(button, 'opacity', '0.5');
+        this.renderer.setAttribute(button, 'disabled', 'true');
+      } else {
+        this.renderer.removeStyle(button, 'pointer-events');
+        this.renderer.removeStyle(button, 'opacity');
+        this.renderer.removeAttribute(button, 'disabled');
+        if (this.currentPage === 1) {
+          if (firstPageBtn) this.renderer.setAttribute(firstPageBtn, 'disabled', 'true');
+          if (prevPageBtn) this.renderer.setAttribute(prevPageBtn, 'disabled', 'true');
+        }
+      }
+    });
+
+    numberFields.forEach((input) => {
+      if (hasError) {
+        this.renderer.setAttribute(input, 'disabled', 'true');
+        this.renderer.setStyle(input, 'opacity', '0.5');
+      } else {
+        this.renderer.removeAttribute(input, 'disabled');
+        this.renderer.removeStyle(input, 'opacity');
+      }
+    });
   }
 
   ngOnDestroy(): void {
