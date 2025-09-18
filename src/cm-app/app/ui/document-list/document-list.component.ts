@@ -42,7 +42,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { filter, switchMap } from 'rxjs';
+import { debounceTime, filter, of, switchMap } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 
@@ -88,8 +88,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public sortOrder: number = 1;
   public isPortrait: boolean = true;
   public isIpadAir: boolean = false;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private paginatorDebounceTimer: any;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -616,56 +614,59 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   PaginatorButtons(event?): void {
-    if (this.paginatorDebounceTimer) {
-      clearTimeout(this.paginatorDebounceTimer);
+    const inputElement = event?.target;
+    if (inputElement) {
+      this.subSink.sink = of({})
+        .pipe(debounceTime(500))
+        .subscribe(() => this.updatePaginatorState(event));
     }
+  }
 
-    this.paginatorDebounceTimer = setTimeout(() => {
-      let hasError = false;
-      this.currentPage = this.currentPage ? this.currentPage : 1;
-      if (event?.target?.value) {
-        const validator = this.customValidators.noInvalidCacheCharacters();
-        const Control = { value: event.target.value };
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        hasError = !!validator(Control as any);
+  private updatePaginatorState(event?): void {
+    let hasError = false;
+    this.currentPage = this.currentPage ? this.currentPage : 1;
+    if (event?.target?.value) {
+      const validator = this.customValidators.noInvalidCacheCharacters();
+      const Control = { value: event.target.value };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      hasError = !!validator(Control as any);
+    }
+    const paginatorButtons = this.el.nativeElement.querySelectorAll('sympl-page-navigator button');
+    const numberFields = this.el.nativeElement.querySelectorAll('sympl-number-field input');
+    const firstPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__first-page');
+    const prevPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__previous-page');
+    const nextPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__next-page');
+    const lastPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__last-page');
+
+    paginatorButtons.forEach((button) => {
+      if (hasError) {
+        this.renderer.setStyle(button, 'pointer-events', 'none');
+        this.renderer.setStyle(button, 'opacity', '0.5');
+        this.renderer.setAttribute(button, 'disabled', 'true');
+      } else {
+        this.renderer.removeStyle(button, 'pointer-events');
+        this.renderer.removeStyle(button, 'opacity');
+        this.renderer.removeAttribute(button, 'disabled');
+        if (this.currentPage === 1) {
+          if (firstPageBtn) this.renderer.setAttribute(firstPageBtn, 'disabled', 'true');
+          if (prevPageBtn) this.renderer.setAttribute(prevPageBtn, 'disabled', 'true');
+        }
+        if (this.currentPage === this.valueData?.PageSize) {
+          if (nextPageBtn) this.renderer.setAttribute(nextPageBtn, 'disabled', 'true');
+          if (lastPageBtn) this.renderer.setAttribute(lastPageBtn, 'disabled', 'true');
+        }
       }
-      const paginatorButtons = this.el.nativeElement.querySelectorAll('sympl-page-navigator button');
-      const numberFields = this.el.nativeElement.querySelectorAll('sympl-number-field input');
-      const firstPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__first-page');
-      const prevPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__previous-page');
-      const nextPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__next-page');
-      const lastPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__last-page');
+    });
 
-      paginatorButtons.forEach((button) => {
-        if (hasError) {
-          this.renderer.setStyle(button, 'pointer-events', 'none');
-          this.renderer.setStyle(button, 'opacity', '0.5');
-          this.renderer.setAttribute(button, 'disabled', 'true');
-        } else {
-          this.renderer.removeStyle(button, 'pointer-events');
-          this.renderer.removeStyle(button, 'opacity');
-          this.renderer.removeAttribute(button, 'disabled');
-          if (this.currentPage === 1) {
-            if (firstPageBtn) this.renderer.setAttribute(firstPageBtn, 'disabled', 'true');
-            if (prevPageBtn) this.renderer.setAttribute(prevPageBtn, 'disabled', 'true');
-          }
-          if (this.currentPage === this.valueData?.PageSize) {
-            if (nextPageBtn) this.renderer.setAttribute(nextPageBtn, 'disabled', 'true');
-            if (lastPageBtn) this.renderer.setAttribute(lastPageBtn, 'disabled', 'true');
-          }
-        }
-      });
-
-      numberFields.forEach((input) => {
-        if (hasError) {
-          this.renderer.setAttribute(input, 'disabled', 'true');
-          this.renderer.setStyle(input, 'opacity', '0.5');
-        } else {
-          this.renderer.removeAttribute(input, 'disabled');
-          this.renderer.removeStyle(input, 'opacity');
-        }
-      });
-    }, 500);
+    numberFields.forEach((input) => {
+      if (hasError) {
+        this.renderer.setAttribute(input, 'disabled', 'true');
+        this.renderer.setStyle(input, 'opacity', '0.5');
+      } else {
+        this.renderer.removeAttribute(input, 'disabled');
+        this.renderer.removeStyle(input, 'opacity');
+      }
+    });
   }
 
   ngOnDestroy(): void {
