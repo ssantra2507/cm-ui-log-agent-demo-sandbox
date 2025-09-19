@@ -137,6 +137,7 @@ export class FocusEntryComponent
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
   functionCodeDocumentList: MidasFunctions;
+  storageKey: string;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -184,7 +185,7 @@ export class FocusEntryComponent
     protected toastService: ToastNotificationService,
     private location: Location,
     private menuservice: MenuService,
-    private sidebarCommentService: SidebarCommentsService
+    protected sidebarCommentService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -233,6 +234,7 @@ export class FocusEntryComponent
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
     this.functionCodeDocumentList = this.functionCode;
     if (
       this.functionCode?.endsWith('I') &&
@@ -287,6 +289,9 @@ export class FocusEntryComponent
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
     super.ngOnDestroy();
+     if(this.finalCleanUpForDocList){
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
   }
 
   public countOfList(valueOfData?) {
@@ -517,6 +522,7 @@ export class FocusEntryComponent
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
+            this.onClosePillRemoveDocDetails(this.storageKey);
             this.toastService.successToast();
             this.cleanupPage();
 

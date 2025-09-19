@@ -164,14 +164,14 @@
             text="Close"
             class="text-nowrap button-pad float-end"
             [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI')"
-            (click)="cancelForm(theForm, theData, accessLog)"
+            (click)="cancelForm(theForm, theData, accessLog);onClosePillFromCancel(this.storageKey)"
           ></sympl-secondary-button>
           <sympl-secondary-button
             type="button"
             text="Cancel"
             class="text-nowrap button-pad float-end"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
-            (click)="cancelForm(theForm, theData, accessLog)"
+            (click)="cancelForm(theForm, theData, accessLog);onClosePillFromCancel(this.storageKey)"
           ></sympl-secondary-button>
           <sympl-primary-button
             type="button"
