@@ -573,7 +573,6 @@ export class SupportServicesEntryComponent
           });
 
           if (this.episodeOID === 0) {
-            // brand new form force clean
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
           }
