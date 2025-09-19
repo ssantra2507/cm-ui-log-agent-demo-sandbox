@@ -133,9 +133,18 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             this.toastService.ErrorToast();
             return EMPTY; // stops the chain if data is falsy
           }
-
+          //For Discharge module function code should be 'EE' not 'DC' and can be added if any other module also similar kind of code required
+          let functionCode;
+          switch(this.moduleInfo.functionCode){
+            case 'DC':
+              functionCode='EE';
+              break;
+            default:
+              functionCode = this.moduleInfo.functionCode;
+              break;
+          }
           let requestObject: CareManagementDocsLUSetRequest = {
-            FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
+            FunctionCode: functionCode as MidasFunctions,
             BWordDocsOnly: false,
           };
           if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {

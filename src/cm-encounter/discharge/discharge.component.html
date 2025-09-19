@@ -7,10 +7,10 @@
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section d-flex">
             <cm-app-generate-documents
-              [Inquiry]="false"
+              [Inquiry]="isInquiryMode"
               (isFormValid)="validateForm($event)"
               [moduleInfo]="moduleInfo"
-              [GenerateDocument]="true"
+              [GenerateDocument]="!isInquiryMode"
             >
             </cm-app-generate-documents>
             <sympl-tertiary-button
