@@ -9,7 +9,6 @@ import {
   OnInit,
   Output,
   Renderer2,
-  ViewEncapsulation,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -51,7 +50,6 @@ type UICMFunction = FunctionListItem & CMFunction;
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss'],
-  encapsulation: ViewEncapsulation.None,
 })
 
 /** Export class for the Sidebar Component */

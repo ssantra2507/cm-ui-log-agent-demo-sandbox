@@ -54,6 +54,8 @@ export class DashboardService {
 
   /** Constructor for current instance
    * @param authenticationService is the service that manages authentication
+   * @param dictionaryService is the dictionary service
+   * @param apiDashboardService is the API dashboard service
    */
   constructor(private authenticationService: AuthenticationService, private apiDashboardService: ApiDashboardService) {}
 
@@ -132,7 +134,7 @@ export class DashboardService {
     return options;
   }
 
-  /** returns chart type options */
+  /** returns chart theme options */
   public getChartThemes(): ISymplDropdownOption[] {
     const options = [
       {
@@ -171,7 +173,7 @@ export class DashboardService {
     return options;
   }
 
-  /** returns chart type options */
+  /** returns chart trend options */
   public getChartTrends(): ISymplDropdownOption[] {
     const options = [
       {
@@ -202,7 +204,7 @@ export class DashboardService {
     return options;
   }
 
-  /** returns chart type options */
+  /** returns chart predefined period options */
   public getChartPredefinedPeriods(): ISymplDropdownOption[] {
     const options = [
       {
@@ -228,6 +230,55 @@ export class DashboardService {
     ];
     return options;
   }
+
+  /** returns list of indicators for drop down list */
+  getIndicators(): ISymplDropdownOption[] {
+    // TO DO: Get dictionary results and map to drop down options
+    const options = [
+      {
+        key: '1',
+        text: 'Indicator 1',
+      },
+      {
+        key: '2',
+        text: 'Indicator 2',
+      },
+      {
+        key: '3',
+        text: 'Indicator 3',
+      },
+      {
+        key: '4',
+        text: 'Indicator 4',
+      },
+    ];
+    return options;
+  }
+
+  /** returns list of facilities for drop down list */
+  getFacilities(): ISymplDropdownOption[] {
+    // TO DO: Get dictionary results and map to drop down options
+    const options = [
+      {
+        key: '1',
+        text: 'Facility 1',
+      },
+      {
+        key: '2',
+        text: 'Facility 2',
+      },
+      {
+        key: '3',
+        text: 'Facility 3',
+      },
+      {
+        key: '4',
+        text: 'Facility 4',
+      },
+    ];
+    return options;
+  }
+
   /** getDashboardOptions - Returns list of dashboard options for UI
    * @returns GridsterConfig instance
    */
@@ -262,7 +313,6 @@ export class DashboardService {
    */
   setDashboardData() {
     this.subSink.sink = this.getUserDashboards().subscribe((response) => {
-      //console.log(response);
       if (response) {
         this.userDashboards = response;
 
@@ -284,7 +334,7 @@ export class DashboardService {
       this.isLoaded = true;
     });
     // Set all dashboards in memory
-    this.getDashboardList();
+    this.setDashboardList();
   }
 
   getDashboardSidebarStatus(): Observable<boolean> {
@@ -298,22 +348,20 @@ export class DashboardService {
   /**Load selected dashboard
    * @param dashboardOid is the Dashboard Object ID
    */
-  protected loadDashboard(dashboardOid: number) {
+  loadDashboard(dashboardOid: number = 0) {
     this.selectedDashboardOID = dashboardOid;
-    this.subSink.sink = this.getDashboard(dashboardOid).subscribe((response) => {
-      console.log(response);
-      if (response) {
-        this.selectedDashboard = response;
-      }
-    });
+    if (this.selectedDashboardOID) {
+      this.subSink.sink = this.getDashboard(dashboardOid).subscribe((response) => {
+        if (response) {
+          this.selectedDashboard = response;
+        }
+      });
+    }
   }
 
-  /** getDashboardList returns the list of all dashboards
-   * @returns dashboardList
-   */
-  getDashboardList() {
+  /** setDashboardList sets all dashboards into 'dashboardList' property */
+  setDashboardList() {
     this.subSink.sink = this.getDashboards().subscribe((response) => {
-      console.log(response);
       if (response) {
         this.dashboards = response;
 
@@ -330,9 +378,6 @@ export class DashboardService {
           return db;
         });
         this.dashboardList = listNEW;
-
-        // pre-select first dashboard for user
-        this.loadDashboard(Number(listNEW[0]?.key));
       }
     });
   }
