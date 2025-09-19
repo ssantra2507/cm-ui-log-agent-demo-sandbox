@@ -267,7 +267,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   public scrollToTop() {
     requestAnimationFrame(() => {
       const InputField =
-        this.expandedRowIndex?.ID === 0
+        this.selectedRow === 0
           ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
           : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
       if (InputField !== null) {

@@ -84,7 +84,7 @@
   }
 
   .width-fix {
-    width: 26% !important;
+    width: 23.9% !important;
     min-width: 120px !important;
     max-width: 30% !important;
   }
@@ -181,6 +181,11 @@
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .sidebar-comment-Inquiry {
     height: 17vh !important;
+  }
+  :host ::ng-deep .p-datatable {
+    .width-fix {
+      width: 26% !important;
+    }
   }
   ::ng-deep .p-datatable .p-datatable-wrapper {
     overflow-x: hidden !important;
@@ -299,6 +304,11 @@
     overflow-x: hidden !important;
     overflow-y: auto !important;
   }
+  :host ::ng-deep .p-datatable {
+    .width-fix {
+      width: 26% !important;
+    }
+  }
   :host ::ng-deep .sidebar-document-comment {
     height: 23vh !important;
     .anchor {
@@ -385,5 +395,5 @@
   }
 }
 :host ::ng-deep textarea[readonly] {
-  resize: none; 
+  resize: none;
 }
