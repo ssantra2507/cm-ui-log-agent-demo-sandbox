@@ -227,7 +227,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled()) {
+  @if (checkRSSFeedEnabled() && !showDashboards) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -315,6 +315,8 @@
         searchable=""
         search-placeholder="Search dashboards"
         aria-label="search"
+        max-height="100%"
+        [selectedKey]="this.dashboardService.selectedDashboardOID"
         (change)="this.dashboardService.loadDashboard($event.detail)"
         [options]="this.dashboardService.dashboardList"
       ></sympl-list>

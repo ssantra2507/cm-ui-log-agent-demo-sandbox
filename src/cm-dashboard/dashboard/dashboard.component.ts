@@ -9,15 +9,21 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService, OpenitemsService, PatientService, DictionaryService } from 'src/cm-services/public-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { MidasUser } from 'src/cm-model/user';
-import { SymplBindingModule } from '@symplr-ux/alloy-ng';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { map, Subscription } from 'rxjs';
 import { GridsterConfig, GridsterComponent, GridsterItemComponent, GridsterItem } from 'angular-gridster2';
 import { AppComponent } from 'src/cm-app/app/app.component';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { Dictionary, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { HeaderComponent } from '../header/header.component';
 
 export interface DashboardStorageEntity extends PillEntity {
@@ -31,14 +37,21 @@ export interface DashboardStorageEntity extends PillEntity {
   styleUrls: ['./dashboard.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [SymplBindingModule, HeaderComponent, GridsterComponent, GridsterItemComponent],
+  imports: [AlloyFormsModule, HeaderComponent, ReactiveFormsModule, GridsterComponent, GridsterItemComponent],
 })
 export class DashboardComponent
   extends OpenComponent<DashboardStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  public validationError = Utilities.validationError;
+
   /** object containing user information and preferences */
   midasUser: MidasUser;
+
+  /** store lists for modal lookups */
+  public facilityList: ISymplDropdownOption[] = [];
+  public indicatorList: ISymplDropdownOption[] = [];
+
   // Dashboard Title
   title: string = 'Dashboard Management';
 
@@ -73,6 +86,33 @@ export class DashboardComponent
   // eslint-disable-next-line no-undef
   modalRefAddWidget!: ElementRef<HTMLSymplModalElement>;
 
+  // Initialize Edit Details Form
+  formEditDetails = this.fb.group({
+    name: [
+      '',
+      [
+        Validators.required,
+        this.customValidators.noDuplicateDashboardName(this.dashboardService),
+        this.customValidators.noInvalidCacheCharacters(),
+      ],
+    ],
+    description: [
+      '',
+      [Validators.required, Validators.maxLength(255), this.customValidators.noInvalidCacheCharacters()],
+    ],
+  });
+
+  // Initialize Add Widget  Form
+  formAddWidget = this.fb.group({
+    title: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
+    indicators: ['', [Validators.required]],
+    facilities: ['', [Validators.required]],
+    chartType: ['', [Validators.required]],
+    chartTheme: ['', [Validators.required]],
+    trend: ['', [Validators.required]],
+    period: ['', [Validators.required]],
+  });
+
   /**
    * Creates an instance of TokenAuthenticationComponent.
    * @param modalService is the service handling modal pop-ups
@@ -82,6 +122,9 @@ export class DashboardComponent
    * @param patientService is the patient service
    * @param openItemsService is the Open Items service
    * @param dasboardService is the Dashboard service
+   * @param fb is the Form Builder
+   * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   * @param dictionaryService is the dictionary service
    */
   constructor(
     protected modalService: BsModalService,
@@ -90,7 +133,10 @@ export class DashboardComponent
     private authenticationService: AuthenticationService,
     protected patientService: PatientService,
     protected openItemsService: OpenitemsService,
-    public dashboardService: DashboardService
+    public dashboardService: DashboardService,
+    private fb: FormBuilder,
+    protected customValidators: CMValidators,
+    private dictionaryService: DictionaryService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -105,6 +151,10 @@ export class DashboardComponent
       this.initializePageTracking({ functionCode });
     }
 
+    // set list options for modals
+    this.setFacilityList();
+    this.setIndicatorList();
+
     this.options = {
       itemChangeCallback: AppComponent.itemChange,
       itemResizeCallback: AppComponent.itemResize,
@@ -114,6 +164,11 @@ export class DashboardComponent
       { cols: 2, rows: 1, y: 0, x: 0 },
       { cols: 2, rows: 2, y: 0, x: 2 },
     ];
+
+    if (!this.isInquiryMode) {
+      this.dashboardService?.setDashboardSidebarStatus(true);
+      this.authenticationService.setSideBarState(true, true);
+    }
   }
 
   ngAfterViewInit() {
@@ -189,7 +244,7 @@ export class DashboardComponent
     });
   }
 
-  /** closeForm is called when closing the worklist from the pill. */
+  /** closeForm is called when closing the module from the pill. */
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -217,48 +272,132 @@ export class DashboardComponent
     });
   }
 
-  /** Edit Dashboard Modal Methods */
-  openModalEditDashboard() {
-    console.log('openModalEditDashboard: ' + this.dashboardService.selectedDashboard?.Name);
+  /** EDIT DASHBOARD MODAL Methods */
+  /** opens Edit Dashboard modal and sets form values */
+  modalOpenEditDashboard() {
+    //Add selected dashboard details to form
+    this.formEditDetails.setValue({
+      name: this.dashboardService.selectedDashboard?.Name,
+      description: this.dashboardService.selectedDashboard?.Title,
+    });
     this.modalRefEditDashboard.nativeElement.open();
   }
 
-  cancelModalEditDashboard() {
-    console.log('cancelModalEditDashboard');
+  /** closes Edit Dashboard modal */
+  modalCancelEditDashboard() {
     this.modalRefEditDashboard.nativeElement.close();
   }
 
-  confirmModalEditDashboard() {
-    console.log('confirmModalEditDashboard');
+  /** updates selected dashboard given new form values */
+  modalConfirmEditDashboard() {
+    const dashboard = this.dashboardService.selectedDashboard;
+    // Update Dashboard Details
+    dashboard.Name = this.formEditDetails.value.name;
+    dashboard.Title = this.formEditDetails.value.description;
+    // Set dashboard
+    this.subSink.sink = this.dashboardService.setDashboard(dashboard).subscribe((response) => {
+      if (response) {
+        // Refresh dashboard list
+        this.dashboardService.setDashboardList();
+        // Update selected dashboard
+        this.dashboardService.selectedDashboard = dashboard;
+        // Close modal
+        this.modalRefEditDashboard.nativeElement.close();
+      }
+    });
   }
 
-  /** Remove Dashboard Modal Methods */
-  openModalRemoveDashboard() {
-    console.log('openModalRemoveDashboard');
+  /** REMOVE DASHBOARD MODAL Methods */
+  /** opens Remove Dashboard modal */
+  modalOpenRemoveDashboard() {
     this.modalRefRemoveDashboard.nativeElement.open();
   }
 
-  cancelModalRemoveDashboard() {
-    console.log('cancelModalRemoveDashboard');
+  /** closes Remove Dashboard modal */
+  modalCancelRemoveDashboard() {
     this.modalRefRemoveDashboard.nativeElement.close();
   }
 
-  confirmModalRemoveDashboard() {
-    console.log('confirmModalRemoveDashboard');
+  /** deletes selected dashboard */
+  modalConfirmRemoveDashboard() {
+    const dashboard = this.dashboardService.selectedDashboard;
+    // Set dashboard
+    this.subSink.sink = this.dashboardService.deleteDashboard(dashboard.ID).subscribe((response) => {
+      if (response) {
+        // Refresh dashboard list
+        this.dashboardService.setDashboardList();
+        // pre-select first dashboard for user
+        this.dashboardService.loadDashboard(Number(this.dashboardService.dashboardList[0]?.key));
+        // Close modal
+        this.modalRefRemoveDashboard.nativeElement.close();
+      }
+    });
   }
 
-  /** Add Widget Modal Methods */
-  openModalAddWidget() {
-    console.log('openModalAddWidget');
+  /** ADD WIDGET MODAL Methods */
+  /** opens Add Widget modal */
+  modalOpenAddWidget() {
     this.modalRefAddWidget.nativeElement.open();
   }
 
-  cancelModalAddWidget() {
-    console.log('cancelModalAddWidget');
+  /** closes Add Widget modal */
+  modalCancelAddWidget() {
+    this.formAddWidget.reset();
     this.modalRefAddWidget.nativeElement.close();
   }
 
-  confirmModalAddWidget() {
-    console.log('confirmModalAddWidget');
+  /** adds widget to selected dashboard */
+  modalConfirmAddWidget() {
+    console.log('modalConfirmAddWidget');
+  }
+
+  //* Maps Facility Dictionary result into symplr list options */
+  setFacilityList() {
+    this.subSink.sink = this.dictionaryService
+      .getDictionary(DictionaryEnum.Facilities, {}, false)
+      .subscribe((response) => {
+        if (response) {
+          this.facilityList = response.Results.Dict.map((item) => {
+            const db = {
+              key: item.OID,
+              text: item.DisplayValue,
+            };
+            return db;
+          });
+        }
+      });
+  }
+
+  //* Maps SmarTrack Rules Dictionary (filtered for indicators) result into symplr list options */
+  setIndicatorList() {
+    this.subSink.sink = this.dictionaryService
+      .getDictionary(DictionaryEnum.SmarTrackRules, { FunctionCode: MidasFunctions.STDF }, false)
+      .subscribe((response) => {
+        if (response) {
+          this.indicatorList = response.Results.Dict.map((item) => {
+            const db = {
+              key: item.OID,
+              text: item.DisplayValue,
+            };
+            return db;
+          });
+        }
+      });
+  }
+
+  test(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
+    let list: ISymplDropdownOption[] = [];
+    this.subSink.sink = this.dictionaryService.getDictionary(dictNum, addlParameters, paging).subscribe((response) => {
+      if (response) {
+        list = response.Results.Dict.map((item) => {
+          const db = {
+            key: item.OID,
+            text: item.DisplayValue,
+          };
+          return db;
+        });
+        return list;
+      }
+    });
   }
 }

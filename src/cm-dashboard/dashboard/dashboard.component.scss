@@ -2,8 +2,23 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
-:host ::ng-deep .sympl-modal__content {
-  overflow-x: hidden;
+:host ::ng-deep {
+  .sympl-modal__content {
+    overflow: hidden;
+  }
+  .edit-details-modal {
+    .sympl-modal {
+      width: 33vw;
+    }
+  }
+  .add-widget-modal {
+    .sympl-modal {
+      width: 40vw;
+    }
+    .sympl-modal__content {
+      min-height: 40vh;
+    }
+  }
 }
 
 .dashboard-border {
