@@ -228,6 +228,9 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             addlParams: this.addPayerAndContext(pagesize),
             isSingle: dictionaryConfig.isSingle,
             isInquiry: this.Inquiry,
+            patientOID: this.moduleInfo.PatientOID,
+            encounterOID: this.moduleInfo.EncounterOID,
+            episodeOID: this.moduleInfo.EpisodeOID,
           },
           'dictionary-lookup-modal generate-document',
           false

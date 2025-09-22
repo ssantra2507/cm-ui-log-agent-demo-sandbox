@@ -99,6 +99,7 @@ describe('DocumentViewerComponent', () => {
 
     let mockAuthService = {
       getUser: jasmine.createSpy().and.returnValue({ OID: 1 }),
+      getSessionId: jasmine.createSpy().and.returnValue(100),
     };
     notificationsSubject = new Subject<NotificationMessage>();
 
