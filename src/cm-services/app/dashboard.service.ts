@@ -7,6 +7,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { DashboardService as ApiDashboardService } from 'projects/cm-midas-api/api/dashboard.service';
 import { Dashboard, UserDashboardReferenceItem } from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
+import { chartTypes, chartThemes, chartTrends, chartTimePeriods } from 'src/cm-dashboard/cm-dashboard';
 
 export type WidgetType = 'WhitespaceWidgetComponent' | 'IndicatorWidgetComponent';
 
@@ -36,6 +37,12 @@ export class MidasGridsterItem implements GridsterItem {
 export class DashboardService {
   showDashboardSidebar = new BehaviorSubject<boolean>(false);
 
+  /** Add Widget modal constants */
+  chartTypes: ISymplDropdownOption[] = chartTypes;
+  chartThemes: ISymplDropdownOption[] = chartThemes;
+  chartTrends: ISymplDropdownOption[] = chartTrends;
+  chartTimePeriods: ISymplDropdownOption[] = chartTimePeriods;
+
   public isLoaded: boolean = false;
   public hasDashboards: boolean = false;
   public totalDashboards: number = 0;
@@ -58,226 +65,6 @@ export class DashboardService {
    * @param apiDashboardService is the API dashboard service
    */
   constructor(private authenticationService: AuthenticationService, private apiDashboardService: ApiDashboardService) {}
-
-  /** returns chart type options */
-  public getChartTypes(): ISymplDropdownOption[] {
-    const options = [
-      {
-        key: '1',
-        text: 'Area',
-      },
-      {
-        key: '2',
-        text: 'Bar',
-      },
-      {
-        key: '3',
-        text: 'Line',
-      },
-      {
-        key: '4',
-        text: 'Spline Area',
-      },
-      {
-        key: '5',
-        text: 'Step Area',
-      },
-      {
-        key: '6',
-        text: 'Stacked Area',
-      },
-      {
-        key: '7',
-        text: 'Full Stacked Area',
-      },
-      {
-        key: '8',
-        text: 'Stacked Bar',
-      },
-      {
-        key: '9',
-        text: 'Stacked Line',
-      },
-      {
-        key: '10',
-        text: 'Full Stacked Line',
-      },
-      {
-        key: '11',
-        text: 'Pie',
-      },
-      {
-        key: '12',
-        text: 'Doughnut',
-      },
-      {
-        key: '13',
-        text: 'Polar Area',
-      },
-      {
-        key: '14',
-        text: 'Polar Bar',
-      },
-      {
-        key: '15',
-        text: 'Polar Line',
-      },
-      {
-        key: '16',
-        text: 'Polar Scatter',
-      },
-      {
-        key: '17',
-        text: 'Polar Stacked Bar',
-      },
-    ];
-    return options;
-  }
-
-  /** returns chart theme options */
-  public getChartThemes(): ISymplDropdownOption[] {
-    const options = [
-      {
-        key: '1',
-        text: 'Bright',
-      },
-      {
-        key: '2',
-        text: 'Harmony Light',
-      },
-      {
-        key: '3',
-        text: 'Ocean',
-      },
-      {
-        key: '4',
-        text: 'Pastel',
-      },
-      {
-        key: '5',
-        text: 'Soft',
-      },
-      {
-        key: '6',
-        text: 'Soft Pastel',
-      },
-      {
-        key: '7',
-        text: 'Vintage',
-      },
-      {
-        key: '8',
-        text: 'Violet',
-      },
-    ];
-    return options;
-  }
-
-  /** returns chart trend options */
-  public getChartTrends(): ISymplDropdownOption[] {
-    const options = [
-      {
-        key: '1',
-        text: 'Daily',
-      },
-      {
-        key: '2',
-        text: 'Weekly',
-      },
-      {
-        key: '3',
-        text: 'Monthly',
-      },
-      {
-        key: '4',
-        text: 'Quarterly',
-      },
-      {
-        key: '5',
-        text: 'Semiannually',
-      },
-      {
-        key: '6',
-        text: 'Annually',
-      },
-    ];
-    return options;
-  }
-
-  /** returns chart predefined period options */
-  public getChartPredefinedPeriods(): ISymplDropdownOption[] {
-    const options = [
-      {
-        key: '1',
-        text: 'Last 3 Months',
-      },
-      {
-        key: '2',
-        text: 'Last 6 Months',
-      },
-      {
-        key: '3',
-        text: 'This Month',
-      },
-      {
-        key: '4',
-        text: 'Last Year',
-      },
-      {
-        key: '5',
-        text: 'Year To Date',
-      },
-    ];
-    return options;
-  }
-
-  /** returns list of indicators for drop down list */
-  getIndicators(): ISymplDropdownOption[] {
-    // TO DO: Get dictionary results and map to drop down options
-    const options = [
-      {
-        key: '1',
-        text: 'Indicator 1',
-      },
-      {
-        key: '2',
-        text: 'Indicator 2',
-      },
-      {
-        key: '3',
-        text: 'Indicator 3',
-      },
-      {
-        key: '4',
-        text: 'Indicator 4',
-      },
-    ];
-    return options;
-  }
-
-  /** returns list of facilities for drop down list */
-  getFacilities(): ISymplDropdownOption[] {
-    // TO DO: Get dictionary results and map to drop down options
-    const options = [
-      {
-        key: '1',
-        text: 'Facility 1',
-      },
-      {
-        key: '2',
-        text: 'Facility 2',
-      },
-      {
-        key: '3',
-        text: 'Facility 3',
-      },
-      {
-        key: '4',
-        text: 'Facility 4',
-      },
-    ];
-    return options;
-  }
 
   /** getDashboardOptions - Returns list of dashboard options for UI
    * @returns GridsterConfig instance

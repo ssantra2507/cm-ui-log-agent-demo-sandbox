@@ -21,6 +21,10 @@
   }
 }
 
+.form-section-nonmodal {
+  height: calc(100dvh - 8.5rem);
+}
+
 .dashboard-border {
   border: 1px solid var(--alloy-alias-color-border-midtone);
 }

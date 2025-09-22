@@ -21,10 +21,11 @@ import { AppComponent } from 'src/cm-app/app/app.component';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { Dictionary, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { HeaderComponent } from '../header/header.component';
+import { FooterComponent } from '../footer/footer.component';
 
 export interface DashboardStorageEntity extends PillEntity {
   Title: string;
@@ -37,7 +38,14 @@ export interface DashboardStorageEntity extends PillEntity {
   styleUrls: ['./dashboard.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [AlloyFormsModule, HeaderComponent, ReactiveFormsModule, GridsterComponent, GridsterItemComponent],
+  imports: [
+    AlloyFormsModule,
+    HeaderComponent,
+    FooterComponent,
+    ReactiveFormsModule,
+    GridsterComponent,
+    GridsterItemComponent,
+  ],
 })
 export class DashboardComponent
   extends OpenComponent<DashboardStorageEntity>
@@ -140,6 +148,14 @@ export class DashboardComponent
   ) {
     super(openItemsService, modalService, router);
   }
+
+  /** custom label for Trend field */
+  public labelTrend: SymplLabelData = {
+    text: 'Trend',
+    icon: 'si-info',
+    hoverText: 'Click for details',
+  };
+
   /** on init */
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
@@ -248,6 +264,14 @@ export class DashboardComponent
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+  }
+
+  cancelForm() {
+    console.log('cancelForm clicked');
+  }
+
+  saveForm() {
+    console.log('saveForm clicked');
   }
 
   toggleDashboardSidebar() {

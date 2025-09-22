@@ -1,0 +1,24 @@
+<div class="container-fluid position-absolute bottom-buttons global-actions py-2">
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="float-end lower-btn-section padding-right">
+      <sympl-primary-button
+        type="button"
+        text="Save & close"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(true)"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(false)"
+      ></sympl-secondary-button>
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm()"
+      ></sympl-tertiary-button>
+    </div>
+  </div>
+</div>
