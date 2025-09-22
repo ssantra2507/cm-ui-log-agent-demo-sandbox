@@ -299,6 +299,7 @@ export class PatientRelationsComponent
       UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
       PermissionCode: this.functionCode === 'PRI' ? 'PRIDOC' : 'PREDOC',
       PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
     };
   }
 
@@ -923,9 +924,9 @@ export class PatientRelationsComponent
                   );
 
                   if (this.documentGenerateSelectied === 'singleDocument') {
-                    this.generateDocumentsComponent.loadSingleDocument(this.patientOID, this.encounterOID, this.episodeOID);
+                    this.generateDocumentsComponent.loadSingleDocument();
                   } else if (this.documentGenerateSelectied === 'groupDocument') {
-                    this.generateDocumentsComponent.loadGroupDocument(this.patientOID, this.encounterOID, this.episodeOID);
+                    this.generateDocumentsComponent.loadGroupDocument();
                   }
                   this.documentGenerateSelectied = null; // reset document generation selection to null
                   return;

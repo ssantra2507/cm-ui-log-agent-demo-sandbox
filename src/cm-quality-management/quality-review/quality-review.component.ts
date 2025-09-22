@@ -241,6 +241,7 @@ export class QualityReviewComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
       PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
     };
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -707,9 +708,9 @@ export class QualityReviewComponent
             this.AccessLogSaved = true;
 
             if (this.documentGenerateSelected === 'singleDocument') {
-              this.generateDocumentsComponent.loadSingleDocument(this.patientOID, this.encounterOID, this.episodeOID);
+              this.generateDocumentsComponent.loadSingleDocument();
             } else if (this.documentGenerateSelected === 'groupDocument') {
-              this.generateDocumentsComponent.loadGroupDocument(this.patientOID, this.encounterOID, this.episodeOID);
+              this.generateDocumentsComponent.loadGroupDocument();
             }
             this.documentGenerateSelected = null; // reset document generation selection to null
             return;

@@ -506,9 +506,9 @@ export class FocusEntryComponent
               this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
 
               if (this.documentGenerateSelectied === 'singleDocument') {
-                this.generateDocumentsComponent.loadSingleDocument(this.patientOID, this.encounterOID, this.episodeOID);
+                this.generateDocumentsComponent.loadSingleDocument();
               } else if (this.documentGenerateSelectied === 'groupDocument') {
-                this.generateDocumentsComponent.loadGroupDocument(this.patientOID, this.encounterOID, this.episodeOID);
+                this.generateDocumentsComponent.loadGroupDocument();
               }
               this.documentGenerateSelectied = null; // reset document generation selection to null
               return;
@@ -1042,9 +1042,12 @@ export class FocusEntryComponent
     this.moduleInfo = {
       functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       FocusName: this.focusName,
       FocusOID: this.formOID,
       PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
     };
   }
 

@@ -106,9 +106,9 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   public showDeactivate: boolean = false;
   /** functionCode parameter */
   public functionCode: MidasFunctions;
-  public patientOID: string;
-  public encounterOID: string;
-  public episodeOID: string;
+  public patientOID ;
+  public encounterOID;
+  public episodeOID;
   /** localDataSearch boolean to tell control to look at local data instead of database data */
   public localDataSearch: boolean;
   /** when using local data, this JSON object is passed into the control with title and result attributes */
