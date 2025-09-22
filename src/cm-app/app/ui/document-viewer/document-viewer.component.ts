@@ -20,7 +20,7 @@ import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentReque
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import {
   ReportType,
   extReporTrackDocument,
@@ -30,8 +30,16 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { of, switchMap } from 'rxjs';
 import { saveAs } from 'file-saver';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
+import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToListRequest';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -53,6 +61,7 @@ export class DocumentViewerComponent implements OnInit {
   public isSingle;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
   files: string[];
+  messageRef: BsModalRef;
 
   frameSource;
 
@@ -75,6 +84,7 @@ export class DocumentViewerComponent implements OnInit {
   statusMessage: string;
   error: boolean = false;
   progress = 0;
+  currentPage = 1;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -135,9 +145,8 @@ export class DocumentViewerComponent implements OnInit {
           this.signalRService.joinGroup(this.jobID);
 
           // Listen for SignalR notifications
-          this.signalRService.notifications$.subscribe((notif) => {
+          this.signalRService.notifications$.subscribe((notif: NotificationMessage) => {
             if (!notif) return;
-            console.log(notif);
             this.progress = notif.percent;
             if (notif.jobId === this.jobID) {
               if (notif.status === 'Completed') {
@@ -157,17 +166,25 @@ export class DocumentViewerComponent implements OnInit {
                       } else {
                         this.error = true;
                         this.statusMessage = 'Report not available yet, please try again in a moment.';
-                        this.toastService.ErrorToast(this.statusMessage);
+                        this.openMessage('', this.statusMessage, MessageIcon.warning, [
+                          {
+                            text: 'OK',
+                            value: 'OK',
+                            buttonType: MessageButtonType.secondary,
+                            action: MessageAction.close,
+                          },
+                        ]);
                       }
                       this.loading = false;
                     });
                 }, 5000); // wait 1s
               }
-
-              if (notif.message.includes('generation failed')) {
+              if (notif.type === 0 && notif.status === 'Error') {
                 this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.openMessage('', notif.message, MessageIcon.warning, [
+                  { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                ]);
                 this.error = true;
-                this.toastService.ErrorToast(this.statusMessage);
                 this.loading = false;
               }
             }
@@ -190,6 +207,7 @@ export class DocumentViewerComponent implements OnInit {
 
   onPageChange(event) {
     const page = event.detail.page - 1;
+    this.currentPage = event.detail.page;
 
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
@@ -255,8 +273,24 @@ export class DocumentViewerComponent implements OnInit {
   onDocumentOptionSelected(event) {
     if (event.detail === 1) {
       this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+    } else {
+      this.addCurrentDocumentToList();
     }
   }
+
+  addCurrentDocumentToList() {
+    const request: GetAddDocToListRequest = {
+      SelectedOption: 0,
+      FilePath: this.filePath,
+      TotalPages: this.numOfDocuments,
+      CurrentPage: this.currentPage,
+      JobID: this.jobID,
+    };
+    this.documentViewerService.addCurrentDocumentToDocList(request).subscribe((response) => {
+      console.log(response);
+    });
+  }
+
   downloadCurrentDocx() {
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
@@ -340,6 +374,28 @@ export class DocumentViewerComponent implements OnInit {
         return 'Unknown';
     }
   }
+
+  openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    responsebuttons: ModalResponseButton[] = []
+  ) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: responsebuttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.messageRef.onHide.subscribe(() => {
+      window.close();
+    });
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     const target = event.target as HTMLElement;
