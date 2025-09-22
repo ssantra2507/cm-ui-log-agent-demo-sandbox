@@ -106,6 +106,9 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   public showDeactivate: boolean = false;
   /** functionCode parameter */
   public functionCode: MidasFunctions;
+  public patientOID: string;
+  public encounterOID: string;
+  public episodeOID: string;
   /** localDataSearch boolean to tell control to look at local data instead of database data */
   public localDataSearch: boolean;
   /** when using local data, this JSON object is passed into the control with title and result attributes */
@@ -122,7 +125,6 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   public setStyleProperty = Utilities.setStyleProperty;
   public sortField: string | null = null;
   public sortOrder: number | null = null;
-
   // Single selection mode
   public SelectedRow = null;
   public SelectedRowGroup = null;
@@ -541,7 +543,16 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 
   private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}`;
+    const params = new URLSearchParams({
+      name,
+      functionCode: this.functionCode,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+    });
+    if (this.episodeOID) {
+      params.set('episodeOID', this.episodeOID);
+    }
+    return `${baseHref}#/document-viewer?${params.toString()}`;
   }
 
   editDictionayEntry() {

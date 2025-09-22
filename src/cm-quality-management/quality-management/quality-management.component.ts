@@ -1019,9 +1019,9 @@ export class QualityManagementComponent
                 this.AccessLogSaved = true;
 
                 if (this.documentGenerateSelected === 'singleDocument') {
-                  this.generateDocumentsComponent.loadSingleDocument();
+                  this.generateDocumentsComponent.loadSingleDocument(this.patientOID, this.encounterOID, this.episodeOID);
                 } else if (this.documentGenerateSelected === 'groupDocument') {
-                  this.generateDocumentsComponent.loadGroupDocument();
+                  this.generateDocumentsComponent.loadGroupDocument(this.patientOID, this.encounterOID, this.episodeOID);
                 }
                 this.documentGenerateSelected = null; // reset document generation selection to null
                 return;

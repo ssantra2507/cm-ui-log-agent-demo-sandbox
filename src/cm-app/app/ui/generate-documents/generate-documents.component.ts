@@ -67,7 +67,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
     }
   }
 
-  loadGroupDocument() {
+  loadGroupDocument(patientOID, encounterOID, episodeOID = null) {
     this.subSink.sink = this.documentReport
       .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
       .pipe(
@@ -112,7 +112,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             isSingle: false,
           };
 
-          this.showDictLookup(config, 4);
+          this.showDictLookup(config, 4, patientOID, encounterOID, episodeOID);
         }),
         catchError((error) => {
           console.error('Error in document group flow:', error);
@@ -123,7 +123,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       .subscribe();
   }
 
-  public loadSingleDocument(): void {
+  public loadSingleDocument(patientOID, encounterOID, episodeOID = null): void {
     // TODO: Add form validation here before proceeding
     this.subSink.sink = this.documentReport
       .reporTrackDataSourceDictCreate({ IncludeModules: true, IncludeDictionaries: true })
@@ -165,7 +165,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
               fieldLabelText: 'Generate single document',
               isSingle: true,
             };
-            this.showDictLookup(config, 5);
+            this.showDictLookup(config, 5, patientOID, encounterOID, episodeOID);
           } else {
             this.toastService.genericToast(
               'No documents linked',
@@ -211,7 +211,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
     return addlParams;
   }
 
-  public showDictLookup(dictionaryConfig, pagesize: number): void {
+  public showDictLookup(dictionaryConfig, pagesize: number, patientOID, encounterOID, episodeOID = null): void {
     this.subSink.sink = this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
       if (isAvailable) {
         const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
@@ -228,6 +228,9 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             addlParams: this.addPayerAndContext(pagesize),
             isSingle: dictionaryConfig.isSingle,
             isInquiry: this.Inquiry,
+            patientOID,
+            encounterOID,
+            episodeOID,
           },
           'dictionary-lookup-modal generate-document',
           false

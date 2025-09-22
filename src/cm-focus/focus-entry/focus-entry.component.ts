@@ -506,9 +506,9 @@ export class FocusEntryComponent
               this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
 
               if (this.documentGenerateSelectied === 'singleDocument') {
-                this.generateDocumentsComponent.loadSingleDocument();
+                this.generateDocumentsComponent.loadSingleDocument(this.patientOID, this.encounterOID, this.episodeOID);
               } else if (this.documentGenerateSelectied === 'groupDocument') {
-                this.generateDocumentsComponent.loadGroupDocument();
+                this.generateDocumentsComponent.loadGroupDocument(this.patientOID, this.encounterOID, this.episodeOID);
               }
               this.documentGenerateSelectied = null; // reset document generation selection to null
               return;
