@@ -96,7 +96,7 @@ describe('DocumentListComponent', () => {
       spyOn(component['renderer'], 'setStyle');
     });
 
-    it('should set overflow-y to hidden and max-height to 521px when isTabDevice is false', () => {
+    it('should set overflow-y to auto and max-height to 521px when isTabDevice is false', () => {
       component.theForm = { valid: true } as FormGroup;
       component.isTabDevice = false;
       spyOn(component['renderer'], 'setAttribute');
@@ -106,7 +106,7 @@ describe('DocumentListComponent', () => {
       expect(component['renderer'].setAttribute).toHaveBeenCalledWith(
         mockWrapper,
         'style',
-        'overflow-y: hidden !important; max-height: 521px !important'
+        'overflow-y: auto !important; max-height: 521px !important'
       );
     });
     it('should not set style when wrapper does not exist', () => {
