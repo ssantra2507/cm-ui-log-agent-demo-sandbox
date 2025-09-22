@@ -309,6 +309,7 @@ export class RiskEventComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
       PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
     };
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {

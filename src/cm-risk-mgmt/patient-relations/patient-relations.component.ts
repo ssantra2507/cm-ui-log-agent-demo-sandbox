@@ -299,6 +299,7 @@ export class PatientRelationsComponent
       UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
       PermissionCode: this.functionCode === 'PRI' ? 'PRIDOC' : 'PREDOC',
       PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
     };
   }
 
