@@ -169,6 +169,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       this.isPortrait = state.matches ? true : false;
       this.tableParam = {
         ...this.tableParam,
+        isPortrait: this.isPortrait,
         tableHeight: this.getTableHeight(),
       };
     });

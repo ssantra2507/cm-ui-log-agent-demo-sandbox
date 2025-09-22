@@ -42,6 +42,7 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -101,17 +102,18 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   sortField: string = '';
   sortOrder: number = 1;
   PaginateFieldSort: string;
+  isPortrait: boolean;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
+    public breakpointObserver: BreakpointObserver,
     private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
   }
-
   ngOnInit() {
     this.updateRouteFlags();
 
@@ -267,7 +269,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   public scrollToTop() {
     requestAnimationFrame(() => {
       const InputField =
-        this.selectedRow === 0
+        this.selectedRow === 0 || (this.isTabDevice && this.pTableParam.documentLength && this.pTableParam.isPortrait)
           ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
           : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
       if (InputField !== null) {
