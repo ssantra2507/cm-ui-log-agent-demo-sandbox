@@ -42,7 +42,6 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -109,7 +108,6 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     private renderer: Renderer2,
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    public breakpointObserver: BreakpointObserver,
     private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
