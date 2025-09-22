@@ -222,20 +222,20 @@
               text="Save & close"
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: false })"
-              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR || isInquiryMode"
             ></sympl-primary-button>
             <sympl-secondary-button
               type="button"
               text="Save"
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: true })"
-              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR || isInquiryMode"
             ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"
               text="Cancel"
               class="text-nowrap button-pad float-end"
-              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR || isInquiryMode"
               (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
             ></sympl-tertiary-button>
             <sympl-secondary-button
