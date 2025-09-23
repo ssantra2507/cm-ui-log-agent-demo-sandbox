@@ -212,6 +212,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public moreOrLessButtonStateFlags = new Map<string, boolean>();
   timeProcess: Date;
   timeTab: Date;
+  storageKey: string;
+  finalCleanUpForDocList: boolean = false;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -675,6 +677,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  onClosePillFromCancel(storageKey) {
+    this.storageKey = storageKey;
+  }
+
+  onClosePillRemoveDocDetails(storageKey = this.storageKey) {
+    if (storageKey) {
+      Object.keys(sessionStorage).forEach((key) => {
+        if (key.startsWith(storageKey)) {
+          sessionStorage.removeItem(key);
+        }
+      });
+    }
+    this.finalCleanUpForDocList = true;
+  }
   /** Cancel Form
    * @param theForm is the form
    * @param theData is the form data
@@ -732,6 +748,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                 delay(10),
                 tap(() => {
                   this.saveForm();
+                  this.onClosePillRemoveDocDetails(this.storageKey);
                 })
               );
               let tooltipDelaySubscription = tooltipDelayPattern.subscribe(() => {
@@ -770,6 +787,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
     this.router.navigate([this.getReturnRoute()]);
+    this.onClosePillRemoveDocDetails(this.storageKey);
   }
 
   /** setFormStatus - Used to set form clean or dirty programmatically */

@@ -45,6 +45,7 @@ import {
 import { debounceTime, filter, of, switchMap } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 @Component({
   selector: 'cm-app-document-list',
@@ -99,7 +100,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     private router: Router,
     protected fb: UntypedFormBuilder,
     private customValidators: CMValidators,
-    public breakpointObserver: BreakpointObserver
+    public breakpointObserver: BreakpointObserver,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     this.isTabDevice = isIOSDevice();
     if (this.isTabDevice && window.screen.width === 820 && window.screen.height === 1180) {
@@ -205,6 +207,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
         this.restorePageData();
+      }
+    });
+    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
+      if (!state) {
+        this.saveCurrentPageData();
       }
     });
   }
@@ -597,7 +604,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     sessionStorage.setItem(`${this.storageKey}_page_${this.currentPage}`, JSON.stringify(pageData));
   }
 
-  private restorePageData(): void {
+  private restorePageData(currentPage:number = 1): void {
+    this.currentPage = !this.currentPage ? currentPage : this.currentPage;
     if (!this.storageKey) return;
     const savedData = sessionStorage.getItem(`${this.storageKey}_page_${this.currentPage}`);
     if (savedData) {
@@ -678,12 +686,5 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
-    if (this.storageKey) {
-      Object.keys(sessionStorage).forEach((key) => {
-        if (key.startsWith(this.storageKey)) {
-          sessionStorage.removeItem(key);
-        }
-      });
-    }
   }
 }
