@@ -231,7 +231,7 @@
 </div>
 <!-- bottom bar (save) -->
 
-<div class="container-fluid bottom-buttons global-actions">
+<div class="container-fluid bottom-buttons global-actions" [ngClass]="{ 'new-encounter-buttons': encounterOID === 0 }">
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="button-section float-end lower-btn-section padding-right">
       <sympl-primary-button
