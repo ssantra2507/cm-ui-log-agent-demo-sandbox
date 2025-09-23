@@ -29,6 +29,8 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
@@ -53,8 +55,17 @@ describe('DocumentViewerComponent', () => {
   let notificationsSubject: Subject<NotificationMessage>;
   const notif$ = new Subject<any>();
   let mockReportService: any;
+  let modalService: jasmine.SpyObj<BsModalService>;
+  let modalRefMock: BsModalRef;
+  let onHide$: Subject<void>;
 
   beforeEach(async () => {
+    onHide$ = new Subject<void>();
+
+    modalRefMock = {
+      onHide: onHide$,
+    } as unknown as BsModalRef;
+
     mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer', 'getDocument']);
 
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
@@ -309,5 +320,28 @@ describe('DocumentViewerComponent', () => {
     it('should return "Unknown" for unsupported type', () => {
       expect(component.getReportTypeName(999 as ReportType)).toBe('Unknown');
     });
+  });
+
+  it('should open modal with correct options', () => {
+    modalServiceSpy.show.and.returnValue(modalRefMock);
+
+    // Proper stub for ModalOptions
+    spyOn(Utilities, 'getModalOptions').and.returnValue({ class: 'modal-class' } as any);
+
+    const buttons: ModalResponseButton[] = [{ text: 'OK', value: true } as any];
+
+    component.openMessage('Test Title', 'Test Message', MessageIcon.info, buttons);
+
+    expect(Utilities.getModalOptions).toHaveBeenCalledWith(
+      {
+        title: 'Test Title',
+        message: 'Test Message',
+        icon: MessageIcon.info,
+        responseButtons: buttons,
+      },
+      'message-dialog'
+    );
+
+    expect(modalServiceSpy.show).toHaveBeenCalledWith(MessageComponent, { class: 'modal-class' } as any);
   });
 });
