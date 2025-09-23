@@ -1751,12 +1751,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
           } else {
             this.hasSecurityForPatient = true;
-            this.params = this.params || ({} as PatLUParams);
             this.params.PatientOID = event.data.OID;
             this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+            this.setCurrentEncounters(event.data.Encounters);
           }
           this.hasSetCurrentPatient = true;
-          this.setCurrentEncounters();
         });
     } else {
       // Not Registration
@@ -1764,7 +1763,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          this.params = this.params || ({} as PatLUParams);
           this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
           if (response === '') {
