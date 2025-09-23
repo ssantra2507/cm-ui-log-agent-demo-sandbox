@@ -20,7 +20,7 @@ import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentReque
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import {
   ReportType,
   extReporTrackDocument,
@@ -30,6 +30,12 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { of, switchMap } from 'rxjs';
 import { saveAs } from 'file-saver';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 
@@ -53,6 +59,7 @@ export class DocumentViewerComponent implements OnInit {
   public isSingle;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
   files: string[];
+  messageRef: BsModalRef;
 
   frameSource;
 
@@ -169,18 +176,26 @@ export class DocumentViewerComponent implements OnInit {
                         this.statusMessage = 'Report loaded successfully ✅';
                       } else {
                         this.error = true;
-                        this.statusMessage = 'Report not available yet, please try again in a moment.';
-                        this.toastService.ErrorToast(this.statusMessage);
+                        this.statusMessage = 'No documents generated';
+                        this.openMessage('', this.statusMessage, MessageIcon.warning, [
+                          {
+                            text: 'OK',
+                            value: 'OK',
+                            buttonType: MessageButtonType.secondary,
+                            action: MessageAction.close,
+                          },
+                        ]);
                       }
                       this.loading = false;
                     });
                 }, 5000); // wait 1s
               }
-
-              if (notif.message.includes('generation failed')) {
+              if (notif.type === 0 && notif.status === 'Error') {
                 this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.openMessage('', notif.message, MessageIcon.warning, [
+                  { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                ]);
                 this.error = true;
-                this.toastService.ErrorToast(this.statusMessage);
                 this.loading = false;
               }
             }
@@ -353,6 +368,28 @@ export class DocumentViewerComponent implements OnInit {
         return 'Unknown';
     }
   }
+
+  openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    responsebuttons: ModalResponseButton[] = []
+  ) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: responsebuttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.messageRef.onHide.subscribe(() => {
+      window.close();
+    });
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     const target = event.target as HTMLElement;

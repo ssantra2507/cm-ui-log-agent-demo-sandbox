@@ -5,7 +5,7 @@
   title="Compiling report"
   subtitle="This may take some time. Please wait a while."
   [progress]="progress"></app-loader>
-<div *ngIf="!loading" id="documentViewerScreen">
+<div *ngIf="!loading && !error" id="documentViewerScreen">
   <div class="row">
     <div class="col-md-12">
       <div
