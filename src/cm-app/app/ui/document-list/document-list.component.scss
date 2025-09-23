@@ -258,7 +258,7 @@
     padding-right: 12px;
   }
   :host ::ng-deep .sidebar-document-comment {
-    height: 12vh !important;
+    height: 13vh !important;
     .anchor {
       position: static !important;
       height: 20% !important;
@@ -338,13 +338,13 @@
       min-height: 72px;
     }
     ::ng-deep .sidebar-document-comment-popout {
-      height: 16vh !important;
+      height: 17vh !important;
       .anchor {
         position: static;
         height: 42% !important;
         + .error-section {
           min-height: calc(50dvh - 22.6rem) !important;
-          top: 25px !important;
+          top: 16px !important;
           position: relative;
         }
         .new-comment {
