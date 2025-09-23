@@ -7,4 +7,5 @@ export interface ModuleInfo {
   FocusOID?: number;
   FocusName?: string;
   PermissionCode?: string;
+  PatientOID?: string;
 }

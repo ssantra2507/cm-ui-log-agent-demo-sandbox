@@ -1048,9 +1048,12 @@ export class FocusEntryComponent
     this.moduleInfo = {
       functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       FocusName: this.focusName,
       FocusOID: this.formOID,
       PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
     };
   }
 

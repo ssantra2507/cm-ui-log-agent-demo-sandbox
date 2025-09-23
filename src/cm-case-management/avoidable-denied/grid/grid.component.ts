@@ -101,6 +101,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   sortField: string = '';
   sortOrder: number = 1;
   PaginateFieldSort: string;
+  isPortrait: boolean;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
@@ -111,7 +112,6 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   ) {
     this.isTabDevice = isIOSDevice();
   }
-
   ngOnInit() {
     this.updateRouteFlags();
 
@@ -267,7 +267,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   public scrollToTop() {
     requestAnimationFrame(() => {
       const InputField =
-        this.expandedRowIndex?.ID === 0
+        this.selectedRow === 0 || (this.isTabDevice && this.pTableParam?.documentLength && this.pTableParam?.isPortrait)
           ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
           : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
       if (InputField !== null) {

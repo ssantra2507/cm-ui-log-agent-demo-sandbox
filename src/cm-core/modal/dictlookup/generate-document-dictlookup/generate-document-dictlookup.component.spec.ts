@@ -76,6 +76,11 @@ describe('GenerateComponentDictlookupComponent', () => {
     ) as jasmine.SpyObj<SignalRNotificationService>;
     component.SelectedRow = { Name: 'TestDoc' } as any;
     component.isSingle = false;
+    component.functionCode = 'QAR';
+    component.patientOID = '123';
+    component.encounterOID = '455';
+    component.episodeOID = '787';
+    component.isInquiry = false;
     spyOn(window, 'open');
     spyOn(component, 'close');
   });
@@ -84,58 +89,13 @@ describe('GenerateComponentDictlookupComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call getdocument api and compile the document when document is returned', () => {
-    const mockReport = {
-      Report: {
-        AssociatedViewName: 'abc',
-        Comments: 'test',
-        DataFont: 'Times Roman',
-        DataFontSize: 20,
-        DataFontStyle: 67,
-        DataFontColor: 10,
-        LabelFont: '8',
-        LabelFontSize: 29,
-        LabelFontStyle: 20,
-        LabelFontColor: 20,
-      },
-    };
-    const mockJobId = '12345';
-
-    documentViewerService.getDocument.and.returnValue(of(mockReport as unknown as HttpEvent<ReporTrackDocument>));
-    reporTrackService.apiReporTrackCompilePost.and.returnValue(of(mockJobId as unknown as HttpEvent<string>));
-
-    component.onDocument('single');
-
-    expect(documentViewerService.getDocument).toHaveBeenCalledWith({ Name: 'TestDoc', InquiryMode: false });
-    expect(reporTrackService.apiReporTrackCompilePost).toHaveBeenCalledWith({
-      FileName: 'TestDoc',
-      Report: {
-        Report: {
-          AssociatedViewName: 'abc',
-          Comments: 'test',
-          DataFont: 'Times Roman',
-          DataFontSize: 20,
-          DataFontStyle: 67,
-          DataFontColor: 10,
-          LabelFont: '8',
-          LabelFontSize: 29,
-          LabelFontStyle: 20,
-          LabelFontColor: 20,
-        },
-      },
-    });
-    expect(signalRNotificationService.joinGroup).toHaveBeenCalledWith('12345');
-    expect(component.close).toHaveBeenCalled();
-    expect(window.open).toHaveBeenCalledWith('#/document-viewer?name=TestDoc&id=12345&isSingle=false', '_blank');
-  });
-
-  it('should not call compile method if getdocument method returns null', () => {
-    documentViewerService.getDocument.and.returnValue(of(null));
-
-    component.onDocument('single');
-
-    expect(reporTrackService.apiReporTrackCompilePost).not.toHaveBeenCalled();
-    expect(signalRNotificationService.joinGroup).not.toHaveBeenCalled();
-    expect(window.open).not.toHaveBeenCalled();
+  it('should generate correct RDE URL with query parameters', () => {
+    let window = {
+      location : {
+        href: 'http://localhost:4200/#/some-route'
+      }
+    }
+    const result = (component as any).generateRDEURL('TestDocument');
+    expect(result).toBe('#/document-viewer?name=TestDocument&functionCode=QAR&patientOID=123&encounterOID=455&episodeOID=787');
   });
 });

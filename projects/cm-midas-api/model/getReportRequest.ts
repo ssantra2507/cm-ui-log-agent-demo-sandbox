@@ -14,4 +14,11 @@ import { ReporTrackDocument } from './reporTrackDocument';
 export interface GetReportRequest { 
     FileName?: string;
     Report?: ReporTrackDocument;
+    functionCode?: string;
+    patientOID?: number;
+    encounterOID?: number;
+    episodeOID?: number;
+    TemplateFilePath?: string;
+    OutputFolderPath?: string;
+    sessionID?: number;
 }
