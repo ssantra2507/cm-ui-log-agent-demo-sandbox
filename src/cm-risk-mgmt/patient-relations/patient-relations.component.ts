@@ -152,6 +152,7 @@ export class PatientRelationsComponent
   public valueData: ReporTrackDocumentListQuery;
   documentList: FormGroup = this.fb.group({});
   theDocumentData: ReporTrackDocumentListItem[] = [];
+  storageKey: string;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -243,7 +244,7 @@ export class PatientRelationsComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       NonPatientNameParam: this.route.snapshot.paramMap.get('NonPatientName'),
     });
-
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     if (!this.patientRelationsForm.get('documentList')) {
       this.patientRelationsForm.addControl('documentList', this.fb.array([]));
     }
@@ -335,6 +336,9 @@ export class PatientRelationsComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService?.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
+     if(this.finalCleanUpForDocList){
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
   }
 
   /** Check for dirty form */
@@ -932,7 +936,7 @@ export class PatientRelationsComponent
                   return;
                 }
                 /** End */
-
+                this.onClosePillRemoveDocDetails(this.storageKey);
                 this.toastService.successToast();
                 this.cleanupPage(this.patientRelationsEvent.LockID);
 
@@ -1925,7 +1929,11 @@ export class PatientRelationsComponent
   /** Document list integration  */
   documentListToast() {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
     } else {
       this.toggleDocumentSidebar();
     }
