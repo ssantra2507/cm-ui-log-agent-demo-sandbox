@@ -385,6 +385,7 @@ export class DocumentViewerComponent implements OnInit {
       'message-dialog'
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    //close window on click on ok
     this.messageRef.onHide.subscribe(() => {
       window.close();
     });
