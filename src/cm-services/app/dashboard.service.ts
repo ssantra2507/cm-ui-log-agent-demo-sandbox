@@ -5,7 +5,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { DashboardService as ApiDashboardService } from 'projects/cm-midas-api/api/dashboard.service';
-import { Dashboard, UserDashboardReferenceItem } from 'projects/cm-midas-api';
+import { Dashboard, DashboardWidget, UserDashboardReferenceItem } from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
 import { chartTypes, chartThemes, chartTrends, chartTimePeriods } from 'src/cm-dashboard/cm-dashboard';
 
@@ -16,7 +16,7 @@ export type WidgetOption = {
   type: WidgetType;
 };
 
-export class MidasGridsterItem implements GridsterItem {
+export class MidasGridsterItem implements DashboardWidget, GridsterItem {
   type: string;
   options?: string;
   x: number;
@@ -66,15 +66,22 @@ export class DashboardService {
    */
   constructor(private authenticationService: AuthenticationService, private apiDashboardService: ApiDashboardService) {}
 
-  /** getDashboardOptions - Returns list of dashboard options for UI
+  /** removeWidget - Removes Widget from Dashboard Definition
+   * @param MidasGridsterItem is the widget being removed
+   */
+  public removeWidget(widget: MidasGridsterItem): void {
+    this.selectedDashboard?.Widgets.splice(this.selectedDashboard?.Widgets.indexOf(widget), 1);
+  }
+
+  /** getDashboardOptions - Returns Gridster Configuration options for UI based on inquiry mode
    * @returns GridsterConfig instance
    */
-  public getDashboardOptions(): GridsterConfig {
+  public getDashboardOptions(readonly: boolean = true): GridsterConfig {
     return {
-      draggable: { enabled: false, ignoreContentClass: 'btn' },
+      draggable: { enabled: readonly, ignoreContentClass: 'btn' },
       margin: 5,
       gridType: 'verticalFixed',
-      resizable: { enabled: false },
+      resizable: { enabled: readonly },
       pushItems: false,
       scrollToNewItems: true,
       fixedRowHeight: Math.max(Math.round((window.innerHeight - 130) / 6), 120),
@@ -91,6 +98,7 @@ export class DashboardService {
    */
   public getWidgetsList(): Array<WidgetOption> {
     let result = new Array<WidgetOption>();
+    result.push({ title: 'Indicator Chart', type: 'IndicatorWidgetComponent' });
     return result;
   }
 
@@ -121,7 +129,7 @@ export class DashboardService {
       this.isLoaded = true;
     });
     // Set all dashboards in memory
-    this.setDashboardList();
+    this.updateDashboardList();
   }
 
   getDashboardSidebarStatus(): Observable<boolean> {
@@ -146,8 +154,8 @@ export class DashboardService {
     }
   }
 
-  /** setDashboardList sets all dashboards into 'dashboardList' property */
-  setDashboardList() {
+  /** updateDashboardList sets all dashboards into 'dashboardList' property */
+  updateDashboardList() {
     this.subSink.sink = this.getDashboards().subscribe((response) => {
       if (response) {
         this.dashboards = response;
@@ -156,7 +164,7 @@ export class DashboardService {
         this.totalDashboards = response.length;
 
         // map Dashboard[] object arry to ISymplListOption[] object array
-        const listNEW: ISymplListOption[] = this.dashboards.map((item) => {
+        const list: ISymplListOption[] = this.dashboards.map((item) => {
           const db = {
             key: item.ID,
             text: item.Name,
@@ -164,7 +172,7 @@ export class DashboardService {
           };
           return db;
         });
-        this.dashboardList = listNEW;
+        this.dashboardList = list;
       }
     });
   }

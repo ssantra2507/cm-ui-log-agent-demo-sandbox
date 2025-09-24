@@ -71,7 +71,7 @@ export class DashboardComponent
   private subscription: Subscription;
 
   /** Gridster Properties */
-  public options: GridsterConfig;
+  public dashboardOptions: GridsterConfig;
   public dashboard: Array<GridsterItem>;
 
   static itemChange(item, itemComponent) {
@@ -158,6 +158,8 @@ export class DashboardComponent
 
   /** on init */
   ngOnInit() {
+    this.dashboardOptions = this.dashboardService.getDashboardOptions(this.isInquiryMode);
+
     this.midasUser = this.authenticationService.getUser();
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     // clear patient
@@ -171,11 +173,12 @@ export class DashboardComponent
     this.setFacilityList();
     this.setIndicatorList();
 
-    this.options = {
+    this.dashboardOptions = {
       itemChangeCallback: AppComponent.itemChange,
       itemResizeCallback: AppComponent.itemResize,
     };
 
+    // Temporary dashboard definition for Gridster example only
     this.dashboard = [
       { cols: 2, rows: 1, y: 0, x: 0 },
       { cols: 2, rows: 2, y: 0, x: 2 },
@@ -255,23 +258,9 @@ export class DashboardComponent
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
-        this.closeForm();
+        this.cancelForm();
       }
     });
-  }
-
-  /** closeForm is called when closing the module from the pill. */
-  closeForm() {
-    this.purgeSelf();
-    this.router.navigate([this.getReturnRoute()]);
-  }
-
-  cancelForm() {
-    console.log('cancelForm clicked');
-  }
-
-  saveForm() {
-    console.log('saveForm clicked');
   }
 
   toggleDashboardSidebar() {
@@ -280,13 +269,14 @@ export class DashboardComponent
   }
 
   changedOptions() {
-    this.options.api.optionsChanged();
+    this.dashboardOptions.api.optionsChanged();
   }
 
   removeItem(item) {
     this.dashboard.splice(this.dashboard.indexOf(item), 1);
   }
 
+  // Temporary dashboard definition for Gridster example only
   addItem() {
     this.dashboard.push({
       x: 0,
@@ -294,6 +284,34 @@ export class DashboardComponent
       rows: 0,
       cols: 0,
     });
+  }
+
+  /** cancelForm is called when closing the module from the pill or clicking 'Cancel' button. */
+  cancelForm() {
+    // TODO: Check for unsaved changes in selected dashboard
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /** saveForm is called when clicking 'Save' or 'Save & close' buttons */
+  saveForm(closeForm: boolean = false) {
+    this.saveSelectedDashboard(closeForm);
+  }
+
+  saveSelectedDashboard(closeForm: boolean = false) {
+    // Set dashboard
+    this.subSink.sink = this.dashboardService
+      .setDashboard(this.dashboardService.selectedDashboard)
+      .subscribe((response) => {
+        if (response) {
+          // Refresh dashboard list
+          this.dashboardService.updateDashboardList();
+        }
+      });
+    // Save & Close clicked
+    if (closeForm) {
+      this.cancelForm();
+    }
   }
 
   /** EDIT DASHBOARD MODAL Methods */
@@ -314,21 +332,13 @@ export class DashboardComponent
 
   /** updates selected dashboard given new form values */
   modalConfirmEditDashboard() {
-    const dashboard = this.dashboardService.selectedDashboard;
     // Update Dashboard Details
-    dashboard.Name = this.formEditDetails.value.name;
-    dashboard.Title = this.formEditDetails.value.description;
+    this.dashboardService.selectedDashboard.Name = this.formEditDetails.value.name;
+    this.dashboardService.selectedDashboard.Title = this.formEditDetails.value.description;
     // Set dashboard
-    this.subSink.sink = this.dashboardService.setDashboard(dashboard).subscribe((response) => {
-      if (response) {
-        // Refresh dashboard list
-        this.dashboardService.setDashboardList();
-        // Update selected dashboard
-        this.dashboardService.selectedDashboard = dashboard;
-        // Close modal
-        this.modalRefEditDashboard.nativeElement.close();
-      }
-    });
+    this.saveSelectedDashboard();
+    // Close modal
+    this.modalRefEditDashboard.nativeElement.close();
   }
 
   /** REMOVE DASHBOARD MODAL Methods */
@@ -349,7 +359,7 @@ export class DashboardComponent
     this.subSink.sink = this.dashboardService.deleteDashboard(dashboard.ID).subscribe((response) => {
       if (response) {
         // Refresh dashboard list
-        this.dashboardService.setDashboardList();
+        this.dashboardService.updateDashboardList();
         // pre-select first dashboard for user
         this.dashboardService.loadDashboard(Number(this.dashboardService.dashboardList[0]?.key));
         // Close modal
