@@ -181,7 +181,7 @@ export class DocumentViewerComponent implements OnInit {
                         this.statusMessage = 'Report loaded successfully ✅';
                       } else {
                         this.error = true;
-                        this.statusMessage = 'Report not available yet, please try again in a moment.';
+                        this.statusMessage = 'No documents generated';
                         this.openMessage(
                           '',
                           this.statusMessage,
