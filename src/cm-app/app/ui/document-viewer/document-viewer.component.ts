@@ -113,12 +113,20 @@ export class DocumentViewerComponent implements OnInit {
     });
 
     const userId = this.authenticationService.getUser().OID;
-
+    const sessionID = this.authenticationService.getSessionId();
+    let functionCode;
+    let patientOID;
+    let encounterOID;
+    let episodeOID;
     this.signalRService.startConnection(`${this.envService.HubURL}`);
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
           this.documentName = params.get('name');
+          functionCode = params.get('functionCode');
+          patientOID = params.get('patientOID');
+          encounterOID = params.get('encounterOID');
+          episodeOID = params.get('episodeOID');
           return this.documentReport.getDocument({
             Name: this.documentName,
             InquiryMode: false,
@@ -132,6 +140,11 @@ export class DocumentViewerComponent implements OnInit {
             return this.reporTrackService.apiReporTrackCompilePost({
               FileName: this.documentName,
               Report: val,
+              functionCode,
+              patientOID,
+              encounterOID,
+              episodeOID,
+              sessionID,
             });
           }
           return of(null);

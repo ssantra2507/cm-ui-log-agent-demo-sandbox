@@ -39,4 +39,6 @@ export interface ReporTrackReportParameter {
     IndexedString?: boolean;
     HasMethod?: boolean;
     HasCollection?: boolean;
+    ReferencesFacility?: boolean;
+    ReferencesOrganization?: boolean;
 }

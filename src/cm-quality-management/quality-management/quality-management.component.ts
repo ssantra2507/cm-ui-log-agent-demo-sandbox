@@ -297,6 +297,7 @@ export class QualityManagementComponent
       EpisodeOID: this?.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this?.route?.snapshot?.paramMap?.get('UserOID')),
       PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
     };
     // Get event information
     // Patient should be gathered by intializePageTracking.
