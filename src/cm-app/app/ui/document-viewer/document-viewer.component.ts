@@ -28,7 +28,7 @@ import {
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { of, switchMap } from 'rxjs';
+import { Subscription, of, switchMap } from 'rxjs';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -36,6 +36,8 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToListRequest';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 
@@ -49,6 +51,7 @@ import { LoaderComponent } from '../spinner/loader.component';
 })
 export class DocumentViewerComponent implements OnInit {
   title = 'Document Viewer';
+  cancelSubscription: Subscription;
   documentName: string = '';
   isNewDocument: boolean = false;
   showDownloadOptions = false;
@@ -65,6 +68,7 @@ export class DocumentViewerComponent implements OnInit {
 
   fileIndex: number = 0;
   iframeUrlDoc: string;
+  public bsModalRef: BsModalRef;
 
   // Pagination fields
   paging = {
@@ -82,6 +86,8 @@ export class DocumentViewerComponent implements OnInit {
   statusMessage: string;
   error: boolean = false;
   progress = 0;
+  currentPage = 1;
+  documentList = false;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -155,16 +161,15 @@ export class DocumentViewerComponent implements OnInit {
           this.signalRService.joinGroup(this.jobID);
 
           // Listen for SignalR notifications
-          this.signalRService.notifications$.subscribe((notif) => {
+          this.signalRService.notifications$.subscribe((notif: NotificationMessage) => {
             if (!notif) return;
-            console.log(notif);
             this.progress = notif.percent;
             if (notif.jobId === this.jobID) {
               if (notif.status === 'Completed') {
                 this.statusMessage = 'Report generation completed! Loading document...';
                 setTimeout(() => {
                   this.reportService
-                    .apiReporTrackReportrackdocumentJobIdGet(userId.toString(), this.jobID)
+                    .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
                     .subscribe((response) => {
                       if (response && response.length > 0) {
                         this.files = response;
@@ -177,14 +182,20 @@ export class DocumentViewerComponent implements OnInit {
                       } else {
                         this.error = true;
                         this.statusMessage = 'No documents generated';
-                        this.openMessage('', this.statusMessage, MessageIcon.warning, [
-                          {
-                            text: 'OK',
-                            value: 'OK',
-                            buttonType: MessageButtonType.secondary,
-                            action: MessageAction.close,
-                          },
-                        ]);
+                        this.openMessage(
+                          '',
+                          this.statusMessage,
+                          MessageIcon.error,
+                          [
+                            {
+                              text: 'OK',
+                              value: 'OK',
+                              buttonType: MessageButtonType.secondary,
+                              action: MessageAction.close,
+                            },
+                          ],
+                          true
+                        );
                       }
                       this.loading = false;
                     });
@@ -192,9 +203,13 @@ export class DocumentViewerComponent implements OnInit {
               }
               if (notif.type === 0 && notif.status === 'Error') {
                 this.statusMessage = `Report generation failed ❌: ${notif.message}`;
-                this.openMessage('', notif.message, MessageIcon.warning, [
-                  { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-                ]);
+                this.openMessage(
+                  '',
+                  notif.message,
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
                 this.error = true;
                 this.loading = false;
               }
@@ -218,6 +233,7 @@ export class DocumentViewerComponent implements OnInit {
 
   onPageChange(event) {
     const page = event.detail.page - 1;
+    this.currentPage = event.detail.page;
 
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
@@ -283,8 +299,77 @@ export class DocumentViewerComponent implements OnInit {
   onDocumentOptionSelected(event) {
     if (event.detail === 1) {
       this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+    } else if (event.detail === 0) {
+      this.addCurrentDocumentToList();
     }
   }
+
+  addCurrentDocumentToList() {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: '',
+        message: 'Add this item to the Document List',
+        icon: MessageIcon.info,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+      closePillSubscription.unsubscribe();
+      if (saveWarningRef.content.value === 'Yes') {
+        this.documentList = true;
+        const request: GetAddDocToListRequest = {
+          SelectedOption: 1,
+          FilePath: this.filePath,
+          TotalPages: this.numOfDocuments,
+          CurrentPage: this.currentPage,
+          JobID: this.jobID,
+        };
+        this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
+          if (response.length > 0 && response[0] !== -1) {
+            this.documentList = false;
+            const message = 'Item  has been added to Document list';
+            this.openMessage(
+              '',
+              message,
+              MessageIcon.success,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              false
+            );
+          } else {
+            this.documentList = false;
+            const message = 'Item already added to document list';
+            this.openMessage(
+              '',
+              message,
+              MessageIcon.warning,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              false
+            );
+          }
+        });
+      }
+    });
+  }
+
   downloadCurrentDocx() {
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
@@ -373,7 +458,8 @@ export class DocumentViewerComponent implements OnInit {
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    responsebuttons: ModalResponseButton[] = []
+    responsebuttons: ModalResponseButton[] = [],
+    error: boolean
   ) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -385,9 +471,10 @@ export class DocumentViewerComponent implements OnInit {
       'message-dialog'
     );
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
-    //close window on click on ok
     this.messageRef.onHide.subscribe(() => {
-      window.close();
+      if (error) {
+        window.close();
+      }
     });
   }
 

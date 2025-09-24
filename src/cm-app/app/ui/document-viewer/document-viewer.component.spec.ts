@@ -12,7 +12,7 @@ import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.
 import { ActivatedRoute } from '@angular/router';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
-import { Directive } from '@angular/core';
+import { Directive, EventEmitter } from '@angular/core';
 import * as testData from 'src/cm-app/app/test-data/variables';
 import * as fileSaver from 'file-saver';
 
@@ -58,6 +58,8 @@ describe('DocumentViewerComponent', () => {
   let modalService: jasmine.SpyObj<BsModalService>;
   let modalRefMock: BsModalRef;
   let onHide$: Subject<void>;
+  let modalRef;
+  let modalServiceModal;
 
   beforeEach(async () => {
     onHide$ = new Subject<void>();
@@ -66,9 +68,19 @@ describe('DocumentViewerComponent', () => {
       onHide: onHide$,
     } as unknown as BsModalRef;
 
-    mockService = jasmine.createSpyObj('DocumentViewerService', ['downloadDocumentViewer', 'getDocument']);
+    mockService = jasmine.createSpyObj('DocumentViewerService', [
+      'downloadDocumentViewer',
+      'getDocument',
+      'addDocumentToDocList',
+    ]);
 
-    modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
+    modalRef = new BsModalRef() as any;
+    modalRef.content = { value: '' };
+    modalRef.onHide = new EventEmitter<any>(); // <-- key part
+
+    modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show'], { onHide: new EventEmitter() });
+    modalServiceSpy.show.and.returnValue(modalRef);
+
     mockSpinner = {
       show: jasmine.createSpy('show'),
       hide: jasmine.createSpy('hide'),
@@ -306,6 +318,31 @@ describe('DocumentViewerComponent', () => {
       expect(component.loadDocDetail).toHaveBeenCalledWith(mockDoc);
     });
   });
+  it('should call addDocumentToDocList when modal closes with Yes', () => {
+    component.filePath = 'file.pdf';
+    component.numOfDocuments = 10;
+    component.currentPage = 3;
+    component.jobID = 'job-111';
+
+    const expectedRequest = {
+      SelectedOption: 1,
+      FilePath: 'file.pdf',
+      TotalPages: 10,
+      CurrentPage: 3,
+      JobID: 'job-111',
+    };
+
+    mockService.addDocumentToDocList.and.returnValue(of([1]) as any);
+
+    // act
+    component.addCurrentDocumentToList();
+
+    // simulate clicking "Yes" in modal
+    modalRef.content.value = 'Yes';
+    (modalRef.onHide as EventEmitter<any>).emit();
+
+    expect(mockService.addDocumentToDocList).toHaveBeenCalledWith(expectedRequest);
+  });
 
   describe('getReportTypeName', () => {
     it('should return correct names for known report types', () => {
@@ -330,7 +367,7 @@ describe('DocumentViewerComponent', () => {
 
     const buttons: ModalResponseButton[] = [{ text: 'OK', value: true } as any];
 
-    component.openMessage('Test Title', 'Test Message', MessageIcon.info, buttons);
+    component.openMessage('Test Title', 'Test Message', MessageIcon.info, buttons, true);
 
     expect(Utilities.getModalOptions).toHaveBeenCalledWith(
       {
