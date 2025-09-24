@@ -68,10 +68,10 @@ export class DocumentViewerService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public addCurrentDocumentToDocList(body?: GetAddDocToListRequest, observe?: 'body', reportProgress?: boolean): Observable<number>;
-    public addCurrentDocumentToDocList(body?: GetAddDocToListRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
-    public addCurrentDocumentToDocList(body?: GetAddDocToListRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
-    public addCurrentDocumentToDocList(body?: GetAddDocToListRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public addDocumentToDocList(body?: GetAddDocToListRequest, observe?: 'body', reportProgress?: boolean): Observable<Array<number>>;
+    public addDocumentToDocList(body?: GetAddDocToListRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<number>>>;
+    public addDocumentToDocList(body?: GetAddDocToListRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<number>>>;
+    public addDocumentToDocList(body?: GetAddDocToListRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
@@ -104,7 +104,7 @@ export class DocumentViewerService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<number>('post',`${this.basePath}/api/DocumentViewer/AddCurrentDocumentToDocList`,
+        return this.httpClient.request<Array<number>>('post',`${this.basePath}/api/DocumentViewer/AddDocumentToDocList`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
