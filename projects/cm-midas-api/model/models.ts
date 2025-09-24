@@ -392,6 +392,5 @@ export * from './userRSSFeed';
 export * from './userReportDefnUserQuestions';
 export * from './userReportProc';
 export * from './userReportProcReport';
-export * from './validateTokenResponse';
 export * from './valueList';
 export * from './yearFormats';
