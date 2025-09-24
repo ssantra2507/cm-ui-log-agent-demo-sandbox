@@ -112,17 +112,22 @@ export class ReporTrackService {
     /**
      * 
      * 
+     * @param userId 
      * @param jobId 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public apiReporTrackReportrackdocumentJobIdGet(userId: string,jobId: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public apiReporTrackReportrackdocumentJobIdGet(userId: string,jobId: string ,observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public apiReporTrackReportrackdocumentJobIdGet(userId: string,jobId: string,observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public apiReporTrackReportrackdocumentJobIdGet(userId: string,jobId: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId: string, jobId: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId: string, jobId: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId: string, jobId: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId: string, jobId: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (userId === null || userId === undefined) {
+            throw new Error('Required parameter userId was null or undefined when calling apiReporTrackGetreportrackdocumentUserIdJobIdGet.');
+        }
 
         if (jobId === null || jobId === undefined) {
-            throw new Error('Required parameter jobId was null or undefined when calling apiReporTrackReportrackdocumentJobIdGet.');
+            throw new Error('Required parameter jobId was null or undefined when calling apiReporTrackGetreportrackdocumentUserIdJobIdGet.');
         }
 
         let headers = this.defaultHeaders;
