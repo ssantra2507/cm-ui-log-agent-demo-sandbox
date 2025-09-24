@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, effect, EffectRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -52,7 +52,6 @@ import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { formatDate } from '@angular/common';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 /** component declaration for the Patient Relations component */
 @Component({
@@ -153,6 +152,7 @@ export class PatientRelationsComponent
   documentList: FormGroup = this.fb.group({});
   theDocumentData: ReporTrackDocumentListItem[] = [];
   storageKey: string;
+  countEffect: EffectRef;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -224,6 +224,12 @@ export class PatientRelationsComponent
       uiControlComponentService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(()=>{
+          const triggerCount = this.coreService.countOfDocument();
+          if(triggerCount){
+              this.countOfList(this.valueData);
+          }
+    })
   }
 
   /** Initialize current instance */
@@ -259,24 +265,12 @@ export class PatientRelationsComponent
         ProviderOID: 0,
         OrgOID: 0,
         CommitteeOID: 0,
-        PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
+        PatientOID: this.patientOID,
         FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
+        EncounterOID: this.encounterOID,
+        FocusOID: null
       };
-
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response?.Items;
-          for (let i = 0; i < this.theDocumentData?.length; i++) {
-            (this.patientRelationsForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-        }
-      });
+      this.countOfList(this.valueData);
     }
 
     // Get event information
@@ -335,6 +329,8 @@ export class PatientRelationsComponent
     this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService?.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
     super.ngOnDestroy();
      if(this.finalCleanUpForDocList){
       this.onClosePillRemoveDocDetails(this.storageKey);
@@ -1950,25 +1946,18 @@ export class PatientRelationsComponent
       .pipe(
         tap((status: boolean) => {
           this.isDocumentSidebarEnabled = status;
-
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: null,
+              episodeOID: this.episodeOID,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
-          } else {
-            this.documentLength = this.documentService.refreshDocumentCount(
-              this.theForm.get('documentList') as UntypedFormArray,
-              this.cdRef,
-              this.valueData,
-              this.countOfList.bind(this)
-            );
           }
         })
       )
@@ -1981,17 +1970,6 @@ export class PatientRelationsComponent
       this.coreService.countOfDocument?.set(false);
       this.cdRef.markForCheck();
       this.cdRef.detectChanges();
-    });
-  }
-  documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
-    return this.fb.group({
-      FieldID: [index ?? ''],
-      DocumentOID: [data?.DocumentOID || 0],
-      DocumentName: [data?.Document?.Name || this.emptyDictEntry],
-      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
-      SentBy: [data?.SentBy || this.emptyDictEntry],
-      SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
-      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
   /** Ends   */

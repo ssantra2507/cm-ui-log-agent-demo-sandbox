@@ -62,6 +62,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() patientOID: number;
   @Input() encounterOID: number;
   @Input() formOID: number;
+  @Input() episodeOID: number;
   @Input() documentLength: number;
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
@@ -185,7 +186,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
   ngOnInit(): void {
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
     this.valueData = {
