@@ -36,10 +36,10 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
-import { LoaderComponent } from '../spinner/loader.component';
 import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToListRequest';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { LoaderComponent } from '../spinner/loader.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -185,7 +185,7 @@ export class DocumentViewerComponent implements OnInit {
                         this.openMessage(
                           '',
                           this.statusMessage,
-                          MessageIcon.warning,
+                          MessageIcon.error,
                           [
                             {
                               text: 'OK',
@@ -206,7 +206,7 @@ export class DocumentViewerComponent implements OnInit {
                 this.openMessage(
                   '',
                   notif.message,
-                  MessageIcon.warning,
+                  MessageIcon.error,
                   [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
                   true
                 );
@@ -309,7 +309,7 @@ export class DocumentViewerComponent implements OnInit {
       {
         title: '',
         message: 'Add this item to the Document List',
-        icon: MessageIcon.warning,
+        icon: MessageIcon.info,
         responseButtons: [
           { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
           { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
@@ -330,7 +330,7 @@ export class DocumentViewerComponent implements OnInit {
           JobID: this.jobID,
         };
         this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
-          if (response.length > 0 && response[0] != -1) {
+          if (response.length > 0 && response[0] !== -1) {
             this.documentList = false;
             const message = 'Item  has been added to Document list';
             this.openMessage(
