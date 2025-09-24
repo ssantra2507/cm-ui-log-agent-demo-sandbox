@@ -5,28 +5,20 @@ import {
   ReporTrackDocumentListQuery,
   ReporTrackDocumentList,
 } from 'projects/cm-midas-api';
-import { EMPTY, map, Observable, startWith, switchMap } from 'rxjs';
+import { map, Observable} from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
 })
 export class DocumentService {
-  documentLength: number;
 
   constructor(private apiCoreService: ApiCoreService) {}
 
   public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
-    return this.apiCoreService.documentCMHasList(Item).pipe(
-      switchMap((hasList) => {
-        if (hasList) {
-          return this.apiCoreService.getDocumentList(Item).pipe(
-            map((resp) => {
-              this.documentLength = !resp.Items ? 0 : resp.Items.length;
-              return this.documentLength;
-            })
-          );
-        }
-        return EMPTY.pipe(startWith(0));
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentCMDocListGetCount(Item).pipe(
+      map((documentCount) => {
+        return documentCount;
       })
     );
   }
