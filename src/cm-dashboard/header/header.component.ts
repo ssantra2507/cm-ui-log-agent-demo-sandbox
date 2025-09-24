@@ -87,11 +87,12 @@ export class HeaderComponent extends CleanUpComponent {
     dashboard.ID = 0;
     dashboard.Name = this.formAddDashboard.value.name;
     dashboard.Title = this.formAddDashboard.value.description;
+    dashboard.Widgets = [];
     // Set dashboard
     this.subSink.sink = this.dashboardService.setDashboard(dashboard).subscribe((response) => {
       if (response) {
         // Refresh dashboard list
-        this.dashboardService.setDashboardList();
+        this.dashboardService.updateDashboardList();
         // Update selected dashboard
         this.dashboardService.loadDashboard(response);
         // Close modal
