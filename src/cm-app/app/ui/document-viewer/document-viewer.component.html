@@ -1,5 +1,5 @@
 
-<!-- <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner> -->
+ <ngx-spinner *ngIf="documentList" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner> 
 <app-loader 
   *ngIf="loading"
   title="Compiling report"

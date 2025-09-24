@@ -132,6 +132,7 @@ export * from './functionListItem';
 export * from './functionNavigateType';
 export * from './functionType';
 export * from './functionWithSecurity';
+export * from './getAddDocToListRequest';
 export * from './getDocumentRequest';
 export * from './getReportRequest';
 export * from './hCMAvoidDeniedDays';
