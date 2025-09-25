@@ -330,6 +330,7 @@ describe('DocumentViewerComponent', () => {
       TotalPages: 10,
       CurrentPage: 3,
       JobID: 'job-111',
+      DocsToAdd: [],
     };
 
     mockService.addDocumentToDocList.and.returnValue(of([1]) as any);
@@ -380,5 +381,31 @@ describe('DocumentViewerComponent', () => {
     );
 
     expect(modalServiceSpy.show).toHaveBeenCalledWith(MessageComponent, { class: 'modal-class' } as any);
+  });
+  it('should call addAllDocumentsToList when modal closes with Yes', () => {
+    component.filePath = 'file.pdf';
+    component.numOfDocuments = 10;
+    component.currentPage = 3;
+    component.jobID = 'job-111';
+
+    const expectedRequest = {
+      SelectedOption: 3,
+      FilePath: 'file.pdf',
+      TotalPages: 10,
+      CurrentPage: 3,
+      JobID: 'job-111',
+      DocsToAdd: [],
+    };
+
+    mockService.addDocumentToDocList.and.returnValue(of([1, 2]) as any);
+
+    // act
+    component.addAllDocumentToList();
+
+    // simulate clicking "Yes" in modal
+    modalRef.content.value = 'Yes';
+    (modalRef.onHide as EventEmitter<any>).emit();
+
+    expect(mockService.addDocumentToDocList).toHaveBeenCalledWith(expectedRequest);
   });
 });

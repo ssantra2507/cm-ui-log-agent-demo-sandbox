@@ -142,7 +142,7 @@ export class MessageComponent implements OnInit, OnDestroy {
         break;
       }
       case MessageIcon.info: {
-        name = 'si-alert-square';
+        name = 'si-info-square';
         break;
       }
       case MessageIcon.warning: {
