@@ -16,4 +16,5 @@ export interface GetAddDocToListRequest {
     TotalPages?: number;
     CurrentPage?: number;
     JobID?: string;
+    DocsToAdd?: Array<number>;
 }
