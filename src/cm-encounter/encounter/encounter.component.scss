@@ -23,10 +23,10 @@
   padding-right: 0rem !important;
   padding-left: 0rem !important;
 }
-.new-encounter-expanded .col-lg-11.col-md-11.col-sm-12.col-xs-12.form-area {
+.new-encounter-expanded .form-area {
   height: 32.7rem;
 }
-.new-encounter-collapsed .col-lg-11.col-md-11.col-sm-12.col-xs-12.form-area {
+.new-encounter-collapsed .form-area {
   height: 35rem;
 }
 .new-encounter-expanded .container-fluid.no-padding.fill-available.alloybody.form-background.ipad-container-padding {
@@ -40,13 +40,13 @@
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .new-encounter-expanded .col-lg-11.col-md-11.col-sm-12.col-xs-12.form-area {
+  .new-encounter-expanded .form-area {
     height: 69.3rem;
   }
-  .new-encounter-collapsed .col-lg-11.col-md-11.col-sm-12.col-xs-12.form-area {
+  .new-encounter-collapsed .form-area {
     height: 71.5rem;
   }
-  .existing-encounter-buttons .container-fluid.bottom-buttons.global-actions {
+  .existing-encounter-buttons {
     height: 3.438rem !important;
   }
   .existing-encounter-buttons {
@@ -62,7 +62,7 @@
   .encounter-new-form {
     min-height: 22rem;
   }
-  .new-encounter-buttons .button-section.float-end.lower-btn-section.padding-right {
+  .new-encounter-buttons .lower-btn-section.padding-right {
     position: relative;
     top: -0.125rem;
   }
@@ -83,10 +83,10 @@
 }
 
 @media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
-  .new-encounter-expanded .col-lg-11.col-md-11.col-sm-12.col-xs-12.form-area {
+  .new-encounter-expanded .form-area {
     height: 47.3rem;
   }
-  .new-encounter-collapsed .col-lg-11.col-md-11.col-sm-12.col-xs-12.form-area {
+  .new-encounter-collapsed .form-area {
     height: 49.5rem;
   }
   .new-encounter-collapsed .new-encounter-buttons.lower-btn-row {
@@ -98,14 +98,14 @@
     position: sticky !important;
     margin-bottom: -0.625rem;
   }
-  .new-encounter-buttons .col-md-12.lower-btn-row.row.form-lower-button-row {
+  .new-encounter-buttons .lower-btn-row.row.form-lower-button-row {
     position: relative;
     top: 0.313rem;
   }
   .existing-encounter-buttons .container-fluid.bottom-buttons.global-actions {
     position: fixed !important;
   }
-  .existing-encounter-buttons .col-md-12.lower-btn-row.row.form-lower-button-row {
+  .existing-encounter-buttons .lower-btn-row.row.form-lower-button-row {
     position: relative;
     top: 0.063rem;
   }
@@ -119,7 +119,7 @@
   .encounter-new-form {
     min-height: 22rem;
   }
-  .new-encounter-buttons .button-section.float-end.lower-btn-section.padding-right {
+  .new-encounter-buttons .lower-btn-section.padding-right {
     position: relative;
     top: -0.125rem;
   }
