@@ -360,13 +360,14 @@ export class DocumentViewerService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<any>('get',`${this.basePath}/api/DocumentViewer/DownloadDocumentViewer`,
+        return this.httpClient.request('get',`${this.basePath}/api/DocumentViewer/DownloadDocumentViewer`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob'
             }
         );
     }
