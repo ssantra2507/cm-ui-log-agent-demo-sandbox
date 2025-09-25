@@ -137,8 +137,8 @@ export class DocumentViewerComponent implements OnInit {
             ReportDisplayed: true,
           });
         }),
-        switchMap((val) => {
-          if (val) {
+        switchMap((val: ReporTrackDocument) => {
+          if (val.Report.Message === '') {
             this.statusMessage = 'Report generation started...';
             return this.reporTrackService.apiReporTrackCompilePost({
               FileName: this.documentName,
@@ -149,6 +149,23 @@ export class DocumentViewerComponent implements OnInit {
               episodeOID,
               sessionID,
             });
+          } else {
+            this.loading = false;
+            this.error = true;
+            this.openMessage(
+              val.Report.Name,
+              val.Report.Message,
+              MessageIcon.error,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              true
+            );
           }
           return of(null);
         })
@@ -301,14 +318,16 @@ export class DocumentViewerComponent implements OnInit {
       this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
     } else if (event.detail === 0) {
       this.addCurrentDocumentToList();
+    } else {
+      this.addAllDocumentToList();
     }
   }
 
   addCurrentDocumentToList() {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: '',
-        message: 'Add this item to the Document List',
+        title: 'Add this item to the Document List',
+        message: '',
         icon: MessageIcon.info,
         responseButtons: [
           { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
@@ -328,14 +347,15 @@ export class DocumentViewerComponent implements OnInit {
           TotalPages: this.numOfDocuments,
           CurrentPage: this.currentPage,
           JobID: this.jobID,
+          DocsToAdd: [],
         };
         this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
           if (response.length > 0 && response[0] !== -1) {
             this.documentList = false;
             const message = 'Item  has been added to Document list';
             this.openMessage(
-              '',
               message,
+              '',
               MessageIcon.success,
               [
                 {
@@ -351,8 +371,8 @@ export class DocumentViewerComponent implements OnInit {
             this.documentList = false;
             const message = 'Item already added to document list';
             this.openMessage(
-              '',
               message,
+              '',
               MessageIcon.warning,
               [
                 {
@@ -474,6 +494,79 @@ export class DocumentViewerComponent implements OnInit {
     this.messageRef.onHide.subscribe(() => {
       if (error) {
         window.close();
+      }
+    });
+  }
+  addAllDocumentToList() {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Add items to Document List',
+        message: '',
+        icon: MessageIcon.info,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+      closePillSubscription.unsubscribe();
+      if (saveWarningRef.content.value === 'Yes') {
+        this.documentList = true;
+        const request: GetAddDocToListRequest = {
+          SelectedOption: 3,
+          FilePath: this.filePath,
+          TotalPages: this.numOfDocuments,
+          CurrentPage: this.currentPage,
+          JobID: this.jobID,
+          DocsToAdd: [],
+        };
+        this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
+          if (response.length > 0) {
+            const filtered = response.filter((num) => num !== -1);
+            const length = filtered.length;
+            if (length > 0) {
+              this.documentList = false;
+              const message =
+                length === 1
+                  ? `${length} item was added to Document list;`
+                  : `${length} items was added to Document list; `;
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.success,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            } else {
+              this.documentList = false;
+              const message = 'All documents have already been added to Document List';
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            }
+          }
+        });
       }
     });
   }
