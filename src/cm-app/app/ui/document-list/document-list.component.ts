@@ -530,7 +530,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                   } else {
                     this.createFormArrayFromItems(response.Items);
                   }
-
+                  this.restorePageData();
                   this.coreService.countOfDocument.set(true);
                 },
                 error: (err) => console.error('failed', err),
@@ -588,32 +588,34 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   private saveCurrentPageData(): void {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
-    const pageData = {};
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+
     formArray.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
-      if (docOID) {
-        pageData[docOID] = {
-          DocumentComment: control.get('DocumentComment')?.value,
-          Files: control.get('Files')?.value,
+      const comment = control.get('DocumentComment')?.value;
+      const files = control.get('Files')?.value;
+
+      if (docOID && (comment?.trim() || (files && files.length > 0 && files.some(f => f.File?.OID > 0)))) {
+        existingData[docOID] = {
+          DocumentComment: comment,
+          Files: files,
         };
       }
     });
-    if (this.currentPage === undefined) {
-      this.currentPage = 1;
-    }
-    sessionStorage.setItem(`${this.storageKey}_page_${this.currentPage}`, JSON.stringify(pageData));
+
+    sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
   }
 
   private restorePageData(currentPage:number = 1): void {
     this.currentPage = !this.currentPage ? currentPage : this.currentPage;
     if (!this.storageKey) return;
-    const savedData = sessionStorage.getItem(`${this.storageKey}_page_${this.currentPage}`);
+    const savedData = sessionStorage.getItem(this.storageKey);
     if (savedData) {
-      const pageData = JSON.parse(savedData);
+      const documentData = JSON.parse(savedData);
       const formArray = this.theForm as unknown as UntypedFormArray;
       formArray.controls.forEach((control) => {
         const docOID = control.get('DocumentOID')?.value;
-        const data = pageData[docOID];
+        const data = documentData[docOID];
         if (data) {
           if (data.DocumentComment) control.get('DocumentComment')?.setValue(data.DocumentComment);
           if (data.Files) {
