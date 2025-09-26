@@ -6,7 +6,7 @@
 
   <!-- table section -->
   <div class="row ms-3 mt-1 me-3 h-100 document-table-wrapper">
-    <p-table #documentsTable [value]="pagedDocuments" [scrollable]="true" [resizableColumns]="true" [columns]="cols">
+    <p-table #documentsTable [value]="pagedDocuments"        [(selection)]="selectedDocuments"[scrollable]="true" [resizableColumns]="true" [columns]="cols">
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
           <th style="width: 3rem">
@@ -15,7 +15,7 @@
               type="checkbox"
               [checked]="isAllSelected()"
               [indeterminate]="isIndeterminate()"
-              (change)="toggleSelectAll($event,rowIndex + 1 + currentPage * pageSize)"
+              (change)="toggleSelectAll($event)"
             />
           </th>
           <th style="width: 4rem">No.</th>
@@ -42,7 +42,7 @@
               (change)="toggleSelection(rowData,rowIndex + 1 + currentPage * pageSize)"
             />
           </td>
-          <td>{{ rowIndex + 1 }}</td>
+          <td>{{ rowIndex + 1 + currentPage * pageSize }}</td>
           <td *ngFor="let col of cols">
             {{ rowData[col.field] }}
           </td>

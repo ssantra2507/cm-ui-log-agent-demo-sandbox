@@ -79,7 +79,7 @@ export class DocumentListPopupComponent implements OnInit {
     const selectedCount = this.pagedDocuments.filter((doc) => this.selectedDocuments?.includes(doc)).length;
     return selectedCount > 0 && selectedCount < this.pagedDocuments.length;
   }
-  toggleSelectAll(event: Event, rowIndex): void {
+  toggleSelectAll(event: Event): void {
     const target = event.target as HTMLInputElement;
     const isChecked = target.checked;
     if (isChecked) {
@@ -87,7 +87,7 @@ export class DocumentListPopupComponent implements OnInit {
       this.pagedDocuments.forEach((doc) => {
         if (!this.selectedDocuments?.includes(doc)) {
           this.selectedDocuments.push(doc);
-          this.selectedRows.push(rowIndex);
+          this.selectedRows = this.pagedDocuments.map((_, idx) => idx + 1 + this.currentPage * this.pageSize);
         }
       });
     } else {
@@ -96,7 +96,7 @@ export class DocumentListPopupComponent implements OnInit {
         const index = this.selectedDocuments.indexOf(doc);
         if (index > -1) {
           this.selectedDocuments.splice(index, 1);
-          this.selectedRows.splice(index, 1);
+          this.selectedRows = [];
         }
       });
     }
@@ -127,7 +127,6 @@ export class DocumentListPopupComponent implements OnInit {
     this.modalRef.hide();
   }
   addToDocumentList() {
-    console.log(this.selectedRows);
     this.submitClicked.emit(this.selectedRows);
     this.modalRef.hide();
   }
