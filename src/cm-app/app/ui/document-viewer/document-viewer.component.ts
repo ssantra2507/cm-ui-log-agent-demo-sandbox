@@ -88,6 +88,8 @@ export class DocumentViewerComponent implements OnInit {
   progress = 0;
   currentPage = 1;
   documentList = false;
+  documents = [];
+  DocsToAdd: number[];
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -405,16 +407,101 @@ export class DocumentViewerComponent implements OnInit {
   }
 
   openDocumentListPopup(title: string, buttonText: string) {
-    this.popupRef = this.modalService.show(DocumentListPopupComponent, {
-      class: 'document-list-modal',
-      backdrop: true,
-      keyboard: true,
-      initialState: {
-        modalData: {
-          popupTitle: title,
-          actionBtnText: buttonText,
+    this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
+      this.documents = response;
+      this.popupRef = this.modalService.show(DocumentListPopupComponent, {
+        class: 'document-list-modal',
+        backdrop: true,
+        keyboard: true,
+        initialState: {
+          modalData: {
+            popupTitle: title,
+            actionBtnText: buttonText,
+            documents: this.documents as any,
+          },
         },
+      });
+
+      this.popupRef.content.submitClicked.subscribe((selectedRows: number[]) => {
+        this.DocsToAdd = selectedRows;
+        this.addSelectedDocumentToList();
+      });
+    });
+  }
+
+  addSelectedDocumentToList() {
+    const itemSelectedLength = this.DocsToAdd.length;
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: `Add ${itemSelectedLength} items to Document List`,
+        message: '',
+        icon: MessageIcon.info,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+      closePillSubscription.unsubscribe();
+      if (saveWarningRef.content.value === 'Yes') {
+        this.documentList = true;
+        const request: GetAddDocToListRequest = {
+          SelectedOption: 2,
+          FilePath: this.filePath,
+          TotalPages: this.numOfDocuments,
+          CurrentPage: this.currentPage,
+          JobID: this.jobID,
+          DocsToAdd: this.DocsToAdd,
+        };
+        this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
+          if (response.length > 0) {
+            const filtered = response.filter((num) => num !== -1);
+            const length = filtered.length;
+            if (length > 0) {
+              this.documentList = false;
+              const message =
+                length === 1
+                  ? `${length} item was added to Document list;`
+                  : `${length} items was added to Document list; `;
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.success,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            } else {
+              this.documentList = false;
+              const message = 'All documents have already been added to Document List';
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            }
+          }
+        });
+      }
     });
   }
 

@@ -22,6 +22,7 @@
           <th style="width: 3rem">
             <input class="check-box" type="checkbox" />
           </th>
+          <th style="width:4rem">No.</th>
           <th
             *ngFor="let col of columns"
             pResizableColumn
@@ -46,9 +47,10 @@
               class="check-box"
               type="checkbox"
               [checked]="selectedDocuments?.includes(document)"
-              (change)="toggleSelection(document)"
+              (change)="toggleSelection(document,rowIndex + 1 + currentPage * pageSize)"
             />
           </td>
+          <td>{{ rowIndex + 1 + currentPage * pageSize }}</td>
           <td *ngFor="let col of columns; index as i" class="document-table-data">
             <span>{{ document[col.field] }}</span>
           </td>
@@ -63,7 +65,7 @@
       [current]="currentPage + 1"
       (paginate)="onPageChange($event)"
       [page-size]="pageSize"
-      [total]="documents.length"
+      [total]="modalData.documents.length"
     ></sympl-paginator>
   </div>
   <div class="col-12 p-0 mt-4 border-alloy-subtle border-start-0 border-bottom-0 border-end-0 bottom-border"></div>
