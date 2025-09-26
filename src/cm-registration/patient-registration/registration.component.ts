@@ -615,9 +615,16 @@ export class RegistrationComponent
     }
     this.patRegForm.get('Age').disable();
     if (this.navParams?.firstName || this.navParams?.lastName) {
-      this.patRegForm
+      const [lastName, firstName] = this.patRegForm
         .get('Name')
-        .setValue((this.navParams?.lastName + ',' + this.navParams?.firstName).substring(0, 80));
+        .value.split(',')
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        .map((x) => x.trim());
+
+      const ln = this.navParams?.lastName || lastName || '';
+      const fn = this.navParams?.firstName || firstName || '';
+
+      this.patRegForm.get('Name')?.setValue(`${ln},${fn}`.substring(0, 80));
     }
     if (this.patRegForm && this.patRegForm.get('Name')?.value) {
       this.uiControlComponentService.formPatchCompleted.set(true);
