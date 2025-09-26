@@ -40,7 +40,7 @@ export class DocumentListPopupComponent implements OnInit {
   selectedDocuments: DocumentItem[] = [];
   pageSize = 10;
   currentPage = 0;
-  columns = [];
+  cols = [];
   @Output() submitClicked = new EventEmitter<number[]>();
   constructor(public modalRef: BsModalRef, private cd: ChangeDetectorRef) {}
   ngOnInit(): void {
@@ -48,7 +48,7 @@ export class DocumentListPopupComponent implements OnInit {
   }
 
   private generateColumnsFromData(arr) {
-    this.columns = [];
+    this.cols = [];
     if (!arr || arr.length === 0) return;
 
     // Collect union of keys across all objects (in case different objects have different fields)
@@ -59,41 +59,59 @@ export class DocumentListPopupComponent implements OnInit {
       }
     });
 
-    this.columns = Array.from(keySet).map((k) => ({ field: k, header: k }));
+    this.cols = Array.from(keySet).map((k) => ({ field: k, header: k }));
   }
 
   get pagedDocuments(): DocumentItem[] {
     const start = this.currentPage * this.pageSize;
     return this.modalData.documents.slice(start, start + this.pageSize);
   }
-
-  toggleSelection(document, rowIndex): void {
-    const index = this.selectedDocuments.indexOf(document);
-    const rIndex = this.selectedRows.indexOf(rowIndex);
-    if (index === -1 || rIndex === -1) {
-      this.selectedDocuments.push(document);
-      this.selectedRows.push(rowIndex);
+  isAllSelected(): boolean {
+    if (!this.pagedDocuments || this.pagedDocuments.length === 0) {
+      return false;
+    }
+    return this.pagedDocuments.every((doc) => this.selectedDocuments?.includes(doc));
+  }
+  isIndeterminate(): boolean {
+    if (!this.pagedDocuments || this.pagedDocuments.length === 0) {
+      return false;
+    }
+    const selectedCount = this.pagedDocuments.filter((doc) => this.selectedDocuments?.includes(doc)).length;
+    return selectedCount > 0 && selectedCount < this.pagedDocuments.length;
+  }
+  toggleSelectAll(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const isChecked = target.checked;
+    if (isChecked) {
+      // Select all documents on current page
+      this.pagedDocuments.forEach((doc) => {
+        if (!this.selectedDocuments?.includes(doc)) {
+          this.selectedDocuments.push(doc);
+        }
+      });
     } else {
-      this.selectedDocuments.splice(index, 1);
-      this.selectedRows.splice(index, 1);
+      // Deselect all documents on current page
+      this.pagedDocuments.forEach((doc) => {
+        const index = this.selectedDocuments.indexOf(doc);
+        if (index > -1) {
+          this.selectedDocuments.splice(index, 1);
+        }
+      });
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public onRowSelect(event): void {
-    this.selectedDocuments = this.documentsTable.selection;
-  }
-  isSelected(document: DocumentItem): boolean {
-    return this.selectedDocuments.some((d) => d.id === document.id);
-  }
-
-  public onRowUnselect(): void {
-    this.selectedDocuments = this.documentsTable.selection;
-  }
-
-  public deselectAll(): void {
-    this.selectedRows = [];
-    this.documentsTable.selection = null;
+  toggleSelection(document: DocumentItem, rowIndex: number): void {
+    const docIndex = this.selectedDocuments.indexOf(document);
+    const rowIndexPos = this.selectedRows.indexOf(rowIndex);
+    if (docIndex === -1) {
+      this.selectedDocuments.push(document);
+      this.selectedRows.push(rowIndex);
+    } else {
+      this.selectedDocuments.splice(docIndex, 1);
+      if (rowIndexPos > -1) {
+        this.selectedRows.splice(rowIndexPos, 1);
+      }
+    }
   }
 
   public save(): void {}
