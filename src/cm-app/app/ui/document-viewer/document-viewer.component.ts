@@ -465,8 +465,8 @@ export class DocumentViewerComponent implements OnInit {
               this.documentList = false;
               const message =
                 length === 1
-                  ? `${length} item were added to Document list;`
-                  : `${length} items were added to Document list; `;
+                  ? `${length} item were added to Document list`
+                  : `${length} items were added to Document list`;
               this.openMessage(
                 message,
                 '',
@@ -499,6 +499,22 @@ export class DocumentViewerComponent implements OnInit {
                 false
               );
             }
+          } else {
+            this.documentList = false;
+            this.openMessage(
+              '',
+              'Error in adding documents to document list',
+              MessageIcon.success,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              false
+            );
           }
         });
       }
@@ -618,8 +634,8 @@ export class DocumentViewerComponent implements OnInit {
               this.documentList = false;
               const message =
                 length === 1
-                  ? `${length} item was added to Document list;`
-                  : `${length} items was added to Document list; `;
+                  ? `${length} item was added to Document list`
+                  : `${length} items was added to Document list`;
               this.openMessage(
                 message,
                 '',
