@@ -11,11 +11,7 @@ import {
 } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table, TableModule } from 'primeng/table';
-export interface DocumentItem {
-  id: number;
-  name: string;
-  address: string;
-}
+
 export interface modalData {
   popupTitle: string;
   actionBtnText: string;
@@ -37,7 +33,7 @@ export class DocumentListPopupComponent implements OnInit {
     documents: [],
   };
   private selectedRows = [];
-  selectedDocuments: DocumentItem[] = [];
+  selectedDocuments = [];
   pageSize = 10;
   currentPage = 0;
   cols = [];
@@ -62,14 +58,16 @@ export class DocumentListPopupComponent implements OnInit {
     this.cols = Array.from(keySet).map((k) => ({ field: k, header: k }));
   }
 
-  get pagedDocuments(): DocumentItem[] {
+  get pagedDocuments() {
     const start = this.currentPage * this.pageSize;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.modalData.documents.slice(start, start + this.pageSize);
   }
   isAllSelected(): boolean {
     if (!this.pagedDocuments || this.pagedDocuments.length === 0) {
       return false;
     }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.pagedDocuments.every((doc) => this.selectedDocuments?.includes(doc));
   }
   isIndeterminate(): boolean {
@@ -87,6 +85,7 @@ export class DocumentListPopupComponent implements OnInit {
       this.pagedDocuments.forEach((doc) => {
         if (!this.selectedDocuments?.includes(doc)) {
           this.selectedDocuments.push(doc);
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           this.selectedRows = this.pagedDocuments.map((_, idx) => idx + 1 + this.currentPage * this.pageSize);
         }
       });
@@ -102,7 +101,7 @@ export class DocumentListPopupComponent implements OnInit {
     }
   }
 
-  toggleSelection(document: DocumentItem, rowIndex: number): void {
+  toggleSelection(document, rowIndex: number): void {
     const docIndex = this.selectedDocuments.indexOf(document);
     const rowIndexPos = this.selectedRows.indexOf(rowIndex);
     if (docIndex === -1) {
