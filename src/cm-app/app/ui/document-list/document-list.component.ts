@@ -188,6 +188,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    const targetPage = savedData.invalidPage || 1;
+
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
@@ -196,17 +199,32 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       PatientOID: this.patientOID,
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
-      CurPage: this.currentPage || 1,
+      CurPage: targetPage,
       PageSize: 10,
       Product: 'Angular',
     };
+    this.currentPage = targetPage;
 
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
+        this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
         this.restorePageData();
+        if (savedData.invalidPage && savedData.invalidDocumentOID) {
+          setTimeout(() => {
+            const formArray = this.theForm as unknown as UntypedFormArray;
+            const targetIndex = formArray.controls.findIndex(
+              (control) => control.get('DocumentOID')?.value === savedData.invalidDocumentOID
+            );
+            if (targetIndex >= 0) {
+              this.gridComponent?.rowExpand(targetIndex, true);
+              this.currentIndex = targetIndex;
+              this.navigateButtons(true);
+            }
+          }, 100);
+        }
       }
     });
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
@@ -589,24 +607,68 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    const validation = this.validateDocumentComments();
 
     formArray.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
       const comment = control.get('DocumentComment')?.value;
       const files = control.get('Files')?.value;
 
-      if (docOID && (comment?.trim() || (files && files.length > 0 && files.some(f => f.File?.OID > 0)))) {
-        existingData[docOID] = {
-          DocumentComment: comment,
-          Files: files,
-        };
+
+      if (docOID) {
+        if (comment?.trim() || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+          existingData[docOID] = {
+            DocumentComment: comment,
+            Files: files,
+          };
+        } else {
+          // Clear data if both comment and files are empty
+          delete existingData[docOID];
+        }
       }
     });
+
+    if (validation.hasError && validation.firstErrorIndex >= 0) {
+      const formArrays = this.theForm as unknown as UntypedFormArray;
+      const invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
+
+      existingData.invalidPage = this.currentPage;
+      existingData.invalidDocumentOID = invalidDocumentOID;
+    } else {
+      delete existingData.invalidPage;
+      delete existingData.invalidDocumentOID;
+    }
 
     sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
   }
 
-  private restorePageData(currentPage:number = 1): void {
+  private saveInvalidPageData(): void {
+    if (!this.storageKey) return;
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    const validation = this.validateDocumentComments();
+
+    if (validation.hasError && validation.firstErrorIndex >= 0) {
+      const formArray = this.theForm as unknown as UntypedFormArray;
+      const invalidDocumentOID = formArray.at(validation.firstErrorIndex).get('DocumentOID')?.value;
+
+      existingData.invalidPage = this.currentPage;
+      existingData.invalidDocumentOID = invalidDocumentOID;
+    }
+
+    sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
+  }
+
+  private clearInvalidPageData(): void {
+    if (!this.storageKey) return;
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+
+    delete existingData.invalidPage;
+    delete existingData.invalidDocumentOID;
+
+    sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
+  }
+
+  private restorePageData(currentPage: number = 1): void {
     this.currentPage = !this.currentPage ? currentPage : this.currentPage;
     if (!this.storageKey) return;
     const savedData = sessionStorage.getItem(this.storageKey);
@@ -648,6 +710,17 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       hasError = !!validator(Control as any);
     }
+    this.sidebarCommentService.doclistComments.next(hasError);
+    const validation = this.validateDocumentComments();
+    if (validation.hasError || hasError) {
+      this.saveInvalidPageData();
+    } else {
+      this.clearInvalidPageData();
+    }
+    this.navigateButtons(hasError);
+  }
+
+  navigateButtons(hasError) {
     const paginatorButtons = this.el.nativeElement.querySelectorAll('sympl-page-navigator button');
     const numberFields = this.el.nativeElement.querySelectorAll('sympl-number-field input');
     const firstPageBtn = this.el.nativeElement.querySelector('.sympl-page-navigator__first-page');
@@ -668,7 +741,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           if (firstPageBtn) this.renderer.setAttribute(firstPageBtn, 'disabled', 'true');
           if (prevPageBtn) this.renderer.setAttribute(prevPageBtn, 'disabled', 'true');
         }
-        if (this.currentPage === this.valueData?.PageSize) {
+        if (this.currentPage === this.tableParam.documentTotalCount) {
           if (nextPageBtn) this.renderer.setAttribute(nextPageBtn, 'disabled', 'true');
           if (lastPageBtn) this.renderer.setAttribute(lastPageBtn, 'disabled', 'true');
         }
