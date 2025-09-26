@@ -24,10 +24,10 @@
   padding-left: 0rem !important;
 }
 .new-encounter-expanded .form-area {
-  height: 32.7rem;
+  height: calc(100dvh - 16.5rem);
 }
 .new-encounter-collapsed .form-area {
-  height: 35rem;
+  height: calc(100dvh - 13.5rem);
 }
 .new-encounter-expanded .container-fluid.no-padding.fill-available.alloybody.form-background.ipad-container-padding {
   height: 32.8rem !important;
