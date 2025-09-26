@@ -434,7 +434,7 @@ export class DocumentViewerComponent implements OnInit {
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: `Add ${itemSelectedLength} items to Document List`,
+        title: `Add items to Document List`,
         message: '',
         icon: MessageIcon.info,
         responseButtons: [
@@ -465,8 +465,8 @@ export class DocumentViewerComponent implements OnInit {
               this.documentList = false;
               const message =
                 length === 1
-                  ? `${length} item was added to Document list;`
-                  : `${length} items was added to Document list; `;
+                  ? `${length} item were added to Document list;`
+                  : `${length} items were added to Document list; `;
               this.openMessage(
                 message,
                 '',
