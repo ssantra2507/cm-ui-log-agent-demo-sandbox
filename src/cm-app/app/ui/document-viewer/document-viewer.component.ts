@@ -417,7 +417,7 @@ export class DocumentViewerComponent implements OnInit {
           modalData: {
             popupTitle: title,
             actionBtnText: buttonText,
-            documents: this.documents as any,
+            documents: this.documents,
           },
         },
       });
@@ -430,8 +430,6 @@ export class DocumentViewerComponent implements OnInit {
   }
 
   addSelectedDocumentToList() {
-    const itemSelectedLength = this.DocsToAdd.length;
-
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: `Add items to Document List`,

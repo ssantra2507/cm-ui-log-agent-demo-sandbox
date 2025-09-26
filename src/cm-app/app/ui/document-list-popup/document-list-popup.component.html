@@ -15,7 +15,7 @@
               type="checkbox"
               [checked]="isAllSelected()"
               [indeterminate]="isIndeterminate()"
-              (change)="toggleSelectAll($event)"
+              (change)="toggleSelectAll($event,rowIndex + 1 + currentPage * pageSize)"
             />
           </th>
           <th style="width: 4rem">No.</th>
@@ -39,7 +39,7 @@
               class="check-box"
               type="checkbox"
               [checked]="selectedDocuments?.includes(rowData)"
-              (change)="toggleSelection(rowData)"
+              (change)="toggleSelection(rowData,rowIndex + 1 + currentPage * pageSize)"
             />
           </td>
           <td>{{ rowIndex + 1 }}</td>
