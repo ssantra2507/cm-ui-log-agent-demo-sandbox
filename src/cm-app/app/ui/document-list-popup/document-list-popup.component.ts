@@ -33,10 +33,10 @@ export class DocumentListPopupComponent implements OnInit {
     documents: [],
   };
   private selectedRows = [];
-  selectedDocuments = [];
-  pageSize = 10;
-  currentPage = 0;
-  cols = [];
+  public selectedDocuments = [];
+  public pageSize = 10;
+  public currentPage = 0;
+  public cols = [];
   @Output() submitClicked = new EventEmitter<number[]>();
   constructor(public modalRef: BsModalRef, private cd: ChangeDetectorRef) {}
   ngOnInit(): void {
