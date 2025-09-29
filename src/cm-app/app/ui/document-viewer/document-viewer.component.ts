@@ -88,6 +88,8 @@ export class DocumentViewerComponent implements OnInit {
   progress = 0;
   currentPage = 1;
   documentList = false;
+  documents = [];
+  DocsToAdd: number[];
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -309,13 +311,13 @@ export class DocumentViewerComponent implements OnInit {
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
-      this.openDocumentListPopup('Select documents to download', 'Download selected documents');
+      this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
   }
 
   onDocumentOptionSelected(event) {
     if (event.detail === 1) {
-      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents', 'add');
     } else if (event.detail === 0) {
       this.addCurrentDocumentToList();
     } else {
@@ -398,23 +400,134 @@ export class DocumentViewerComponent implements OnInit {
 
   downloadAllDocx() {
     this.files.forEach((filePath) => {
-      this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
-        saveAs(blob, `${this.documentName}.docx`);
+      this.downloadSelectedDocx(filePath);
+    });
+  }
+
+  openDocumentListPopup(title: string, buttonText: string, action: string) {
+    this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
+      this.documents = response;
+      this.popupRef = this.modalService.show(DocumentListPopupComponent, {
+        class: 'document-list-modal',
+        backdrop: true,
+        keyboard: true,
+        initialState: {
+          modalData: {
+            popupTitle: title,
+            actionBtnText: buttonText,
+            documents: this.documents,
+          },
+        },
+      });
+
+      this.popupRef.content.submitClicked.subscribe((selectedRows: number[]) => {
+        this.DocsToAdd = selectedRows;
+        if (action === 'add') {
+          this.addSelectedDocumentToList();
+        } else {
+          this.DocsToAdd.forEach((docNumber) => {
+            const fileNumber = docNumber - 1;
+            const filePath = this.files[fileNumber];
+            this.downloadSelectedDocx(filePath);
+          });
+        }
       });
     });
   }
 
-  openDocumentListPopup(title: string, buttonText: string) {
-    this.popupRef = this.modalService.show(DocumentListPopupComponent, {
-      class: 'document-list-modal',
-      backdrop: true,
-      keyboard: true,
-      initialState: {
-        modalData: {
-          popupTitle: title,
-          actionBtnText: buttonText,
-        },
+  downloadSelectedDocx(filePath) {
+    this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
+      saveAs(blob, `${this.documentName}.docx`);
+    });
+  }
+
+  addSelectedDocumentToList() {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: `Add items to Document List`,
+        message: '',
+        icon: MessageIcon.info,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+      closePillSubscription.unsubscribe();
+      if (saveWarningRef.content.value === 'Yes') {
+        this.documentList = true;
+        const request: GetAddDocToListRequest = {
+          SelectedOption: 2,
+          FilePath: this.filePath,
+          TotalPages: this.numOfDocuments,
+          CurrentPage: this.currentPage,
+          JobID: this.jobID,
+          DocsToAdd: this.DocsToAdd,
+        };
+        this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
+          if (response.length > 0) {
+            const filtered = response.filter((num) => num !== -1);
+            const length = filtered.length;
+            if (length > 0) {
+              this.documentList = false;
+              const message =
+                length === 1
+                  ? `${length} item were added to Document list`
+                  : `${length} items were added to Document list`;
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.success,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            } else {
+              this.documentList = false;
+              const message = 'All documents have already been added to Document List';
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            }
+          } else {
+            this.documentList = false;
+            this.openMessage(
+              '',
+              'Error in adding documents to document list',
+              MessageIcon.success,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              false
+            );
+          }
+        });
+      }
     });
   }
 
@@ -531,8 +644,8 @@ export class DocumentViewerComponent implements OnInit {
               this.documentList = false;
               const message =
                 length === 1
-                  ? `${length} item was added to Document list;`
-                  : `${length} items was added to Document list; `;
+                  ? `${length} item was added to Document list`
+                  : `${length} items was added to Document list`;
               this.openMessage(
                 message,
                 '',
