@@ -311,13 +311,13 @@ export class DocumentViewerComponent implements OnInit {
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
-      this.openDocumentListPopup('Select documents to download', 'Download selected documents');
+      this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
   }
 
   onDocumentOptionSelected(event) {
     if (event.detail === 1) {
-      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents');
+      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents', 'add');
     } else if (event.detail === 0) {
       this.addCurrentDocumentToList();
     } else {
@@ -400,13 +400,11 @@ export class DocumentViewerComponent implements OnInit {
 
   downloadAllDocx() {
     this.files.forEach((filePath) => {
-      this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
-        saveAs(blob, `${this.documentName}.docx`);
-      });
+      this.downloadSelectedDocx(filePath);
     });
   }
 
-  openDocumentListPopup(title: string, buttonText: string) {
+  openDocumentListPopup(title: string, buttonText: string, action: string) {
     this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
       this.documents = response;
       this.popupRef = this.modalService.show(DocumentListPopupComponent, {
@@ -424,8 +422,22 @@ export class DocumentViewerComponent implements OnInit {
 
       this.popupRef.content.submitClicked.subscribe((selectedRows: number[]) => {
         this.DocsToAdd = selectedRows;
-        this.addSelectedDocumentToList();
+        if (action === 'add') {
+          this.addSelectedDocumentToList();
+        } else {
+          this.DocsToAdd.forEach((docNumber) => {
+            const fileNumber = docNumber - 1;
+            const filePath = this.files[fileNumber];
+            this.downloadSelectedDocx(filePath);
+          });
+        }
       });
+    });
+  }
+
+  downloadSelectedDocx(filePath) {
+    this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
+      saveAs(blob, `${this.documentName}.docx`);
     });
   }
 

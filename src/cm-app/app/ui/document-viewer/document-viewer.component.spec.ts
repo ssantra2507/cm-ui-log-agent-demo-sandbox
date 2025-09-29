@@ -241,7 +241,7 @@ describe('DocumentViewerComponent', () => {
     const title = 'Test Title';
     const buttonText = 'Submit';
 
-    component.openDocumentListPopup(title, buttonText);
+    component.openDocumentListPopup(title, buttonText, 'download');
 
     expect(modalServiceSpy.show).toHaveBeenCalledWith(DocumentListPopupComponent, {
       class: 'document-list-modal',
