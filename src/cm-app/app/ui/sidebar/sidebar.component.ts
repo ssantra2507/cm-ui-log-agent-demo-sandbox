@@ -613,10 +613,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         tap((details: DocumentObj) => (this.documentDetails = details))
       )
       .subscribe();
-      
-    this.subSink.sink = this.sidebarCommentStatus.doclistComment.subscribe((hasError: boolean) => {
-      this.docCommentValid = !hasError;
-    });
   }
   private toggleSidebarVisibility(show: boolean): void {
     const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');

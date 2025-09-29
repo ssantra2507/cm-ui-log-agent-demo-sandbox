@@ -16,8 +16,6 @@ export class SidebarCommentsService {
   showDocumentSidebar = new BehaviorSubject<boolean>(false);
 
   DocumentDetails = new Subject<DocumentObj | string>();
-  
-  doclistComment = new BehaviorSubject<boolean>(false);
 
   constructor(@Inject(DOCUMENT) private document: Document) {}
 
