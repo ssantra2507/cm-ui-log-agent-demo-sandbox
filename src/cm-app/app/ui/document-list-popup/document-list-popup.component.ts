@@ -86,7 +86,7 @@ export class DocumentListPopupComponent implements OnInit {
         if (!this.selectedDocuments?.includes(doc)) {
           this.selectedDocuments.push(doc);
           // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-          this.selectedRows = this.pagedDocuments.map((_, idx) => idx + 1 + this.currentPage * this.pageSize);
+          this.selectedRows = this.pagedDocuments.map((_, index) => index + 1 + this.currentPage * this.pageSize);
         }
       });
     } else {
