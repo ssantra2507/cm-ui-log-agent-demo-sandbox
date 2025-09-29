@@ -15,12 +15,7 @@ export class DocumentService {
   constructor(private apiCoreService: ApiCoreService) {}
 
   public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.apiCoreService.documentCMDocListGetCount(Item).pipe(
-      map((documentCount) => {
-        return documentCount;
-      })
-    );
+    return this.apiCoreService.documentCMDocListGetCount(Item) as Observable<number>;
   }
   public documentGenerateList(Item: ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
     return this.apiCoreService.getDocumentList(Item).pipe(
