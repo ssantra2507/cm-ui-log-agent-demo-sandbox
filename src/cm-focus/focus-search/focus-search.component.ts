@@ -500,9 +500,9 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
         else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, true, false))
           return MidasFunctions.FCI;
       case FocusDefnType.Process:
-        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRE', true, true, false, false))
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRE', true, false, false, false))
           return MidasFunctions.FPRE;
-        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRI', true, true, false, false))
+        else if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRI', true, false, false, false))
           return MidasFunctions.FPRI;
     }
   }
