@@ -508,7 +508,7 @@ export class CMValidators {
         if (year >= 2700) {
           ok = false;
           // errorMsg = 'Must be before 2700';
-          return { yearTooHigh: true, fieldDisplayName };
+          return { yearTooHigh: true };
         }
         if (ok) {
           if (day < 1 || day > max[month - 1]) {
