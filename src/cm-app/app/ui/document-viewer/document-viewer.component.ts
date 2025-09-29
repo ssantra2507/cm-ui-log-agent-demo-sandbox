@@ -369,6 +369,7 @@ export class DocumentViewerComponent implements OnInit {
               ],
               false
             );
+            localStorage.setItem('doc-updated', Date.now().toString());
           } else {
             this.documentList = false;
             const message = 'Item already added to document list';
@@ -491,6 +492,7 @@ export class DocumentViewerComponent implements OnInit {
                 ],
                 false
               );
+              localStorage.setItem('doc-updated', Date.now().toString());
             } else {
               this.documentList = false;
               const message = 'All documents have already been added to Document List';
@@ -660,6 +662,7 @@ export class DocumentViewerComponent implements OnInit {
                 ],
                 false
               );
+              localStorage.setItem('doc-updated', Date.now().toString());
             } else {
               this.documentList = false;
               const message = 'All documents have already been added to Document List';
