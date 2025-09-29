@@ -14,7 +14,7 @@ import {
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { EMPTY, Subscription, filter, switchMap, tap } from 'rxjs';
+import { EMPTY, Subscription, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -98,6 +98,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   private subSink = new SubSink();
   public elemDetails;
+  docCommentValid: boolean;
 
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
@@ -141,6 +142,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
       this.adjustCommentHeight();
+    });
+    this.subSink.sink = this.sidebarCommentStatus.doclistComments.pipe(distinctUntilChanged()).subscribe((data) => {
+      this.docCommentValid = data;
     });
   }
 
@@ -550,11 +554,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.adjustCommentHeight();
       }, 100);
     } else {
-      if (this.commentsForm?.valid) {
+      if (this.showComments && this.commentsForm?.valid) {
         this.sidebarCommentStatus?.setCommentSidebarStatus(false);
       }
-      this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
-    }
+      if (this.showDocument && !this.docCommentValid) {
+        this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
+      }
+  }
   }
 
   public commentValueChange(event: string) {

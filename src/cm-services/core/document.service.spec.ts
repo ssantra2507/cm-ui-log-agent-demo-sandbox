@@ -10,32 +10,30 @@ describe('DocumentService', () => {
     service = new DocumentService(api);
   });
 
-  it('emits correct length when hasList is true', async () => {
+  it('emits correct PageCount when hasList is true', async () => {
     api.documentCMHasList.and.returnValue(of(true));
-    api.getDocumentList.and.returnValue(of({ Items: [1, 2] }));
+    api.getDocumentList.and.returnValue(of({ PageCount: 5 }));
 
     service.documentCount({} as any).subscribe((count) => {
-      expect(count).toBe(2);
+      expect(count).toBe(5);
     });
   });
-  it('emits actual length when hasList = true and Items present', async () => {
+  it('emits actual PageCount when hasList = true and PageCount present', async () => {
     api.documentCMHasList.and.returnValue(of(true));
-    const items = ['a', 'b', 'c'];
-    api.getDocumentList.and.returnValue(of({ Items: items }));
+    const pageCount = 10;
+    api.getDocumentList.and.returnValue(of({ PageCount: pageCount }));
 
     service.documentCount({} as any).subscribe((count) => {
-      expect(count).toBe(items.length);
-      expect(service.documentLength).toBe(items.length);
+      expect(count).toBe(pageCount);
     });
   });
 
-  it('emits 0 when hasList = true but Items is null/undefined', async () => {
+  it('emits 0 when hasList = true but PageCount is null/undefined', async () => {
     api.documentCMHasList.and.returnValue(of(true));
-    api.getDocumentList.and.returnValue(of({ Items: null }));
+    api.getDocumentList.and.returnValue(of({ PageCount: null }));
 
     service.documentCount({} as any).subscribe((count) => {
       expect(count).toBe(0);
-      expect(service.documentLength).toBe(0);
     });
   });
 });
