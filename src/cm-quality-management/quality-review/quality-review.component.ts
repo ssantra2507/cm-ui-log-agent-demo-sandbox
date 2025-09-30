@@ -241,7 +241,7 @@ export class QualityReviewComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
       PageSize: 5,
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -274,6 +274,7 @@ export class QualityReviewComponent
       this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
         this.documentLength = res;
       });
+      window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityReviewForm.get('documentList')) {
         this.qualityReviewForm.addControl('documentList', this.fb.array([]));
@@ -400,6 +401,7 @@ export class QualityReviewComponent
     this.subSink.unsubscribe();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    window.removeEventListener('storage', this.storageListener);
     this.cdRef.detach();
   }
 
@@ -1020,6 +1022,15 @@ export class QualityReviewComponent
       this.qualityReviewForm.enable();
     }
   }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList(this.valueData);
+      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+    }
+  };
 
   private validateTab(): object | null {
     return (): { [key: string]: string } | null => {
