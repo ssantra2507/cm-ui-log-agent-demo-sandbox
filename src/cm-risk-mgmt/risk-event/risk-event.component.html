@@ -23,7 +23,6 @@
               >
               </sympl-tertiary-button>
               <cm-app-generate-documents
-                *ngIf="hasDocumentPermission()"
                 [Inquiry]="isInquiryMode"
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
@@ -31,7 +30,6 @@
               >
               </cm-app-generate-documents>
               <sympl-tertiary-button
-                *ngIf="hasDocumentPermission()"
                 icon="si-folder-open"
                 [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
