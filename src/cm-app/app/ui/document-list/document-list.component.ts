@@ -89,6 +89,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public sortOrder: number = 1;
   public isPortrait: boolean = true;
   public isIpadAir: boolean = false;
+  public hasFileChanged: boolean = false;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -613,10 +614,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const docOID = control.get('DocumentOID')?.value;
       const comment = control.get('DocumentComment')?.value;
       const files = control.get('Files')?.value;
-
-
+      const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID) {
         if (comment?.trim() || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+          if (!valuechange) {
+            control.get('Files').markAsDirty();
+            control.get('Files').markAllAsTouched();
+          }
+          console.log(control.get('Files'), 'valuechange');
           existingData[docOID] = {
             DocumentComment: comment,
             Files: files,
@@ -683,6 +688,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           if (data.Files) {
             const filesArray = control.get('Files') as UntypedFormArray;
             filesArray.clear();
+            filesArray.markAsDirty();
+            filesArray.markAllAsTouched();
             data.Files.forEach((file) => {
               filesArray.push(this.fb.group({ File: file.File || file }));
             });
