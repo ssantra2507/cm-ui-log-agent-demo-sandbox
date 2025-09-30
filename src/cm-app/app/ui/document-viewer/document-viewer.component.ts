@@ -486,7 +486,7 @@ export class DocumentViewerComponent implements OnInit {
             actionBtnText: buttonText,
             documents: this.documents,
             docAddedList: this.docAddedList,
-            action: action,
+            action,
           },
         },
       });
