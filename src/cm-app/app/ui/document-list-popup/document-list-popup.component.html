@@ -46,7 +46,7 @@
         <tr 
           class="document-table-data-row" 
           [ngClass]="{ 'row-selected': selectedDocuments?.includes(rowData) }"
-          *ngIf="modalData.docAddedList.length === 0 || !modalData.docAddedList.includes(rowIndex + 1 + currentPage * pageSize)"
+          *ngIf="modalData.action === 'add' && (modalData.docAddedList.length === 0 || !modalData.docAddedList.includes(rowIndex + 1 + currentPage * pageSize))"
         >
           <td>
             <input
@@ -61,6 +61,25 @@
             {{ rowData[col.field] }}
           </td>
         </tr>
+
+        <tr 
+        class="document-table-data-row" 
+        [ngClass]="{ 'row-selected': selectedDocuments?.includes(rowData) }"
+        *ngIf="modalData.action === 'download'"
+      >
+        <td>
+          <input
+            class="check-box"
+            type="checkbox"
+            [checked]="selectedDocuments?.includes(rowData)"
+            (change)="toggleSelection(rowData, rowIndex + 1 + currentPage * pageSize)"
+          />
+        </td>
+        <td>{{ rowIndex + 1 + currentPage * pageSize }}</td>
+        <td *ngFor="let col of cols">
+          {{ rowData[col.field] }}
+        </td>
+      </tr>
       </ng-template>
     </p-table>
   </div>
