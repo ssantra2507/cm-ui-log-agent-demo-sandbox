@@ -17,6 +17,7 @@ export interface modalData {
   actionBtnText: string;
   documents;
   docAddedList;
+  action;
 }
 @Component({
   selector: 'cm-app-document-list-popup',
@@ -33,6 +34,7 @@ export class DocumentListPopupComponent implements OnInit {
     actionBtnText: '',
     documents: [],
     docAddedList: [],
+    action: '',
   };
   private selectedRows = [];
   public selectedDocuments = [];
