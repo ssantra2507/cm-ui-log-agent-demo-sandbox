@@ -72,6 +72,7 @@ describe('DocumentViewerComponent', () => {
       'downloadDocumentViewer',
       'getDocument',
       'addDocumentToDocList',
+      'addSelectedDocToDocListTableData',
     ]);
 
     modalRef = new BsModalRef() as any;
@@ -90,6 +91,7 @@ describe('DocumentViewerComponent', () => {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     }) as any;
     mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob));
+    mockService.addSelectedDocToDocListTableData.and.returnValue(of([1, 2, 3]) as any);
 
     mockSanitizer = {
       bypassSecurityTrustResourceUrl: jasmine.createSpy('bypassSecurityTrustResourceUrl').and.callFake((url) => url),
@@ -229,13 +231,17 @@ describe('DocumentViewerComponent', () => {
   });
 
   it('should call modalService.show with correct config in openDocumentListPopup', () => {
-    const mockModalRef = {} as BsModalRef;
+    const mockModalRef = {
+      content: {
+        submitClicked: new Subject<number[]>(),
+      },
+    } as BsModalRef;
     modalServiceSpy.show.and.returnValue(mockModalRef);
 
     const title = 'Test Title';
     const buttonText = 'Submit';
 
-    component.openDocumentListPopup(title, buttonText);
+    component.openDocumentListPopup(title, buttonText, 'download');
 
     expect(modalServiceSpy.show).toHaveBeenCalledWith(DocumentListPopupComponent, {
       class: 'document-list-modal',
@@ -245,6 +251,7 @@ describe('DocumentViewerComponent', () => {
         modalData: {
           popupTitle: title,
           actionBtnText: buttonText,
+          documents: [1, 2, 3],
         },
       },
     });
@@ -401,6 +408,33 @@ describe('DocumentViewerComponent', () => {
 
     // act
     component.addAllDocumentToList();
+
+    // simulate clicking "Yes" in modal
+    modalRef.content.value = 'Yes';
+    (modalRef.onHide as EventEmitter<any>).emit();
+
+    expect(mockService.addDocumentToDocList).toHaveBeenCalledWith(expectedRequest);
+  });
+  it('should call addSelectedDocumentsToList when modal closes with Yes', () => {
+    component.filePath = 'file.pdf';
+    component.numOfDocuments = 10;
+    component.currentPage = 2;
+    component.jobID = 'job-111';
+    component.DocsToAdd = [1, 2, 3];
+
+    const expectedRequest = {
+      SelectedOption: 2,
+      FilePath: 'file.pdf',
+      TotalPages: 10,
+      CurrentPage: 2,
+      JobID: 'job-111',
+      DocsToAdd: [1, 2, 3],
+    };
+
+    mockService.addDocumentToDocList.and.returnValue(of([1, 2]) as any);
+
+    // act
+    component.addSelectedDocumentToList();
 
     // simulate clicking "Yes" in modal
     modalRef.content.value = 'Yes';
