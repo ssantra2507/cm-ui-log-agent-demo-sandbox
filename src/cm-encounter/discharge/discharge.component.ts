@@ -43,10 +43,10 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { EncounterModel } from '../classes/encounter-model';
 import { deepCloneObj } from 'src/cm-core/classes/utilities';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
+import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };

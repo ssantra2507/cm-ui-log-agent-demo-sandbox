@@ -433,9 +433,6 @@ export class RiskEventComponent
         tap((status: boolean) => {
           this.documentSidebarEnabled = status;
           if (status) {
-            console.log("-------------------------------");
-            console.log(this.theForm.get('documentList'));
-            console.log("-------------------------------");
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.riskEventForm.get('documentList'),
               patientOID: this.patientOID,

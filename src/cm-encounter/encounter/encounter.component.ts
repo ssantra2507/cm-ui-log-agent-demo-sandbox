@@ -1327,7 +1327,6 @@ export class EncounterComponent
       documentList: this.getFormArray('documentList',{...deepCloneObj(this.formObject?.documentList),
       }),
     });
-    
     // there's a special validator on the Procedures / DRGs tab that has to reference the General Tab; adding this manually.
     theForm
       ?.get('ProceduresDRGsTab')
