@@ -252,6 +252,7 @@ describe('DocumentViewerComponent', () => {
           popupTitle: title,
           actionBtnText: buttonText,
           documents: [1, 2, 3],
+          docAddedList: [],
         },
       },
     });

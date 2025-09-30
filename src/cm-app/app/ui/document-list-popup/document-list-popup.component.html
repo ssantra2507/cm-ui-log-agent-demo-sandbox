@@ -1,4 +1,4 @@
-<section id="documentListPopupScreen" class="modal-container">
+<section id="documentListPopupScreen" class="modal-container"> 
   <header class="popup-header d-flex justify-between align-center" appDraggable>
     <p class="mainTitle">{{ modalData.popupTitle }}</p>
     <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
@@ -6,7 +6,14 @@
 
   <!-- table section -->
   <div class="row ms-3 mt-1 me-3 h-100 document-table-wrapper">
-    <p-table #documentsTable [value]="pagedDocuments"        [(selection)]="selectedDocuments"[scrollable]="true" [resizableColumns]="true" [columns]="cols">
+    <p-table 
+      #documentsTable 
+      [value]="pagedDocuments"        
+      [(selection)]="selectedDocuments"
+      [scrollable]="true" 
+      [resizableColumns]="true" 
+      [columns]="cols"
+    >
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
           <th style="width: 3rem">
@@ -28,18 +35,25 @@
               'no-column': col.header === 'No.'
             }"
           >
-            {{ col.header }}
-          </th>
+          {{ formatHeader(col.header) }}
+
+        </th>
         </tr>
       </ng-template>
+
       <ng-template pTemplate="body" let-rowData let-rowIndex="rowIndex">
-        <tr class="document-table-data-row" [ngClass]="{ 'row-selected': selectedDocuments?.includes(rowData) }">
+        <!-- HIDE ENTIRE ROW if it's in modalData.docAddedList -->
+        <tr 
+          class="document-table-data-row" 
+          [ngClass]="{ 'row-selected': selectedDocuments?.includes(rowData) }"
+          *ngIf="modalData.docAddedList.length === 0 || !modalData.docAddedList.includes(rowIndex + 1 + currentPage * pageSize)"
+        >
           <td>
             <input
               class="check-box"
               type="checkbox"
               [checked]="selectedDocuments?.includes(rowData)"
-              (change)="toggleSelection(rowData,rowIndex + 1 + currentPage * pageSize)"
+              (change)="toggleSelection(rowData, rowIndex + 1 + currentPage * pageSize)"
             />
           </td>
           <td>{{ rowIndex + 1 + currentPage * pageSize }}</td>
@@ -50,6 +64,7 @@
       </ng-template>
     </p-table>
   </div>
+
   <!-- paging section -->
   <div class="paging">
     <sympl-paginator
@@ -60,7 +75,9 @@
       [total]="modalData.documents.length"
     ></sympl-paginator>
   </div>
+
   <div class="col-12 p-0 mt-4 border-alloy-subtle border-start-0 border-bottom-0 border-end-0 bottom-border"></div>
+
   <!-- footer section -->
   <footer class="popup-footer d-flex justify-end gap-3 mt-2">
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
