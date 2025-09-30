@@ -297,7 +297,7 @@ export class QualityManagementComponent
       EpisodeOID: this?.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this?.route?.snapshot?.paramMap?.get('UserOID')),
       PageSize: 5,
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -344,6 +344,7 @@ export class QualityManagementComponent
       this.documentService?.documentCount(this.valueData).subscribe((res) => {
         this.documentLength = res;
       });
+      window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityManagementForm.get('documentList')) {
         this.qualityManagementForm.addControl('documentList', this.fb.array([]));
@@ -373,6 +374,15 @@ export class QualityManagementComponent
       this.cdRef.detectChanges();
     });
   }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList(this.valueData);
+      this.documentService?.documentCount(this.valueData).subscribe((res) => {
+        this.documentLength = res;
+      });
+    }
+  };
 
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({
@@ -502,6 +512,7 @@ export class QualityManagementComponent
     this.documentSidebarEnabled = false;
     super.ngOnDestroy();
     this.coreService.countOfDocument?.set(false);
+    window.removeEventListener('storage', this.storageListener);
     this.countEffect.destroy();
     this.cdRef.detach();
   }
