@@ -318,7 +318,6 @@ export class DocumentViewerComponent implements OnInit {
 
   onDocumentOptionSelected(event) {
     if (event.detail === 1) {
-      console.log(this.docAddedList);
       if (this.docAddedList.length === this.files.length) {
         const message = 'All documents have already been added to the Document List';
         this.openMessage(
