@@ -18,6 +18,9 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { Dashboard } from '../model/dashboard';
+import { PredefinedPeriods } from '../model/predefinedPeriods';
+import { SmarTrackCompileGINDIndicator } from '../model/smarTrackCompileGINDIndicator';
+import { SmarTrackCompileGINDInput } from '../model/smarTrackCompileGINDInput';
 import { UserDashboardReferenceItem } from '../model/userDashboardReferenceItem';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -375,6 +378,65 @@ export class DashboardService {
 
         return this.httpClient.request<Array<Dashboard>>('get',`${this.basePath}/api/Dashboard/dashboardsget`,
             {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param predefinedPeriod 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getIndicatorData(body?: SmarTrackCompileGINDInput, predefinedPeriod?: PredefinedPeriods, observe?: 'body', reportProgress?: boolean): Observable<Array<SmarTrackCompileGINDIndicator>>;
+    public getIndicatorData(body?: SmarTrackCompileGINDInput, predefinedPeriod?: PredefinedPeriods, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<SmarTrackCompileGINDIndicator>>>;
+    public getIndicatorData(body?: SmarTrackCompileGINDInput, predefinedPeriod?: PredefinedPeriods, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<SmarTrackCompileGINDIndicator>>>;
+    public getIndicatorData(body?: SmarTrackCompileGINDInput, predefinedPeriod?: PredefinedPeriods, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let headers = this.defaultHeaders;
+        if (predefinedPeriod !== undefined && predefinedPeriod !== null) {
+            headers = headers.set('predefinedPeriod', String(predefinedPeriod));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<Array<SmarTrackCompileGINDIndicator>>('post',`${this.basePath}/api/Dashboard/GetIndicatorData`,
+            {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

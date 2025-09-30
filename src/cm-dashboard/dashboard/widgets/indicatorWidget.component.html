@@ -1,0 +1,81 @@
+<div class="d-flex justify-content-between">
+  <div [title]="this.getChartTitle()" class="navbar-brand overflow-hidden text-truncate text-nowrap ps-2">
+    {{ this.getChartTitle() }}
+  </div>
+  <div class="widgetToolbar">
+    <sympl-tools-menu
+      [items]="!this.dashboardService.isReadOnly ? this.editToolbarItems : this.toolbarItems"
+      (selected)="this.toolbarMenuSelected($event)"
+    ></sympl-tools-menu>
+  </div>
+</div>
+
+@if (isCommonChart) {
+<div>test COMMON CHART (BAR, etc.)</div>
+<dx-chart
+  [dataSource]="this.dataSource"
+  [palette]="this.chartTheme"
+  [style]="'height: calc(100% - 45px);'"
+  resolveLabelOverlapping="hide"
+  #dxChartComponent
+>
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  <dxo-common-series-settings
+    argumentField="label"
+    name="Indicators"
+    [ignoreEmptyPoints]="true"
+  ></dxo-common-series-settings>
+
+  @for (item of this.indicators; track item) {
+  <dxi-series [valueField]="'val' + item.OID" [name]="item.Name" [type]="this.chartType"> </dxi-series>
+  }
+  <dxo-zoom-and-pan argumentAxis="both"></dxo-zoom-and-pan>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-chart>
+} @if (isPieChart) {
+<div>test PIE CHART</div>
+<dx-pie-chart
+  [type]="this.chartType"
+  [palette]="this.chartTheme"
+  [dataSource]="dataSource"
+  resolveLabelOverlapping="hide"
+  #dxChartComponent
+  [style]="'height: calc(100% - 45px);'"
+>
+  @for (item of this.indicators; track item) {
+  <dxi-series argumentField="label" [valueField]="'val' + item.OID" [name]="item.Name">
+    <dxo-label [visible]="this.indicators?.length === 1">
+      <dxo-connector [visible]="true" [width]="1"></dxo-connector>
+    </dxo-label>
+  </dxi-series>
+  }
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  <dxo-zoom-and-pan argumentAxis="both"></dxo-zoom-and-pan>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-pie-chart>
+} @if(isPolarChart) {
+<div>test POLAR CHART</div>
+<dx-polar-chart
+  [dataSource]="dataSource"
+  [palette]="this.chartTheme"
+  #dxChartComponent
+  [style]="'height: calc(100% - 45px);'"
+>
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  @for (item of this.indicators; track item) {
+  <dxi-series [valueField]="'val' + item.OID" [name]="item.Name"></dxi-series>
+  }
+  <dxo-common-series-settings
+    #seriesSettings
+    [type]="chartType?.split('_')[1]"
+    [ignoreEmptyPoints]="true"
+  ></dxo-common-series-settings>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-polar-chart>
+}

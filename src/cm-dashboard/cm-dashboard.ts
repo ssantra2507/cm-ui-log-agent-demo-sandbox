@@ -1,171 +1,59 @@
 export const chartTypes = [
-  {
-    key: '1',
-    text: 'Area',
-  },
-  {
-    key: '2',
-    text: 'Bar',
-  },
-  {
-    key: '3',
-    text: 'Line',
-  },
-  {
-    key: '4',
-    text: 'Spline Area',
-  },
-  {
-    key: '5',
-    text: 'Step Area',
-  },
-  {
-    key: '6',
-    text: 'Stacked Area',
-  },
-  {
-    key: '7',
-    text: 'Full Stacked Area',
-  },
-  {
-    key: '8',
-    text: 'Stacked Bar',
-  },
-  {
-    key: '9',
-    text: 'Stacked Line',
-  },
-  {
-    key: '10',
-    text: 'Full Stacked Line',
-  },
-  {
-    key: '11',
-    text: 'Pie',
-  },
-  {
-    key: '12',
-    text: 'Doughnut',
-  },
-  {
-    key: '13',
-    text: 'Polar Area',
-  },
-  {
-    key: '14',
-    text: 'Polar Bar',
-  },
-  {
-    key: '15',
-    text: 'Polar Line',
-  },
-  {
-    key: '16',
-    text: 'Polar Scatter',
-  },
-  {
-    key: '17',
-    text: 'Polar Stacked Bar',
-  },
+  { key: 'Area', text: 'Area' },
+  { key: 'Bar', text: 'Bar' },
+  { key: 'Line', text: 'Line' },
+  { key: 'splinearea', text: 'Spline Area' },
+  { key: 'steparea', text: 'Step Area' },
+  { key: 'stackedarea', text: 'Stacked Area' },
+  { key: 'fullstackedarea', text: 'Full Stacked Area' },
+  { key: 'stackedBar', text: 'Stacked Bar' },
+  { key: 'fullStackedBar', text: 'Full Stacked Bar' },
+  { key: 'stackedline', text: 'Stacked Line' },
+  { key: 'fullstackedline', text: 'Full Stacked Line' },
+  { key: 'pie', text: 'Pie' },
+  { key: 'doughnut', text: 'Doughnut' },
+  { key: 'Polar_Area', text: 'Polar Area' },
+  { key: 'Polar_Bar', text: 'Polar Bar' },
+  { key: 'Polar_Line', text: 'Polar Line' },
+  { key: 'Polar_scatter', text: 'Polar scatter' },
+  { key: 'Polar_stackedBar', text: 'Polar Stacked Bar' },
 ];
 
 export const chartThemes = [
-  {
-    key: '1',
-    text: 'Bright',
-  },
-  {
-    key: '2',
-    text: 'Harmony Light',
-  },
-  {
-    key: '3',
-    text: 'Ocean',
-  },
-  {
-    key: '4',
-    text: 'Pastel',
-  },
-  {
-    key: '5',
-    text: 'Soft',
-  },
-  {
-    key: '6',
-    text: 'Soft Pastel',
-  },
-  {
-    key: '7',
-    text: 'Vintage',
-  },
-  {
-    key: '8',
-    text: 'Violet',
-  },
+  { key: 'Bright', text: 'Bright' },
+  { key: 'Harmony Light', text: 'Harmony Light' },
+  { key: 'Ocean', text: 'Ocean' },
+  { key: 'Pastel', text: 'Pastel' },
+  { key: 'Soft', text: 'Soft' },
+  { key: 'Soft Pastel', text: 'Soft Pastel' },
+  { key: 'Vintage', text: 'Vintage' },
+  { key: 'Violet', text: 'Violet' },
+  { key: 'Carmine', text: 'Carmine' },
+  { key: 'Dark Moon', text: 'Dark Moon' },
+  { key: 'Dark Violet', text: 'Dark Violet' },
+  { key: 'Green Mist', text: 'Green Mist' },
+  { key: 'Soft Blue', text: 'Soft Blue' },
+  { key: 'Material', text: 'Material' },
+  { key: 'Office', text: 'Office' },
 ];
 
 export const chartTrends = [
-  {
-    key: '1',
-    text: 'Daily',
-  },
-  {
-    key: '2',
-    text: 'Weekly',
-  },
-  {
-    key: '3',
-    text: 'Bi-weekly',
-  },
-  {
-    key: '4',
-    text: 'Monthly',
-  },
-  {
-    key: '5',
-    text: 'Quarterly',
-  },
-  {
-    key: '6',
-    text: 'Semiannually',
-  },
-  {
-    key: '7',
-    text: 'Annually',
-  },
+  { key: 'Daily', text: 'Daily' },
+  { key: 'Weekly', text: 'Weekly' },
+  { key: 'Biweekly', text: 'Bi-weekly' },
+  { key: 'Monthly', text: 'Monthly' },
+  { key: 'Quarterly', text: 'Quarterly' },
+  { key: 'Semiannually', text: 'Semiannually' },
+  { key: 'Annually', text: 'Annually' },
 ];
 
 export const chartTimePeriods = [
-  {
-    key: '1',
-    text: 'Last 7 days',
-  },
-  {
-    key: '2',
-    text: 'Last 14 days',
-  },
-  {
-    key: '3',
-    text: 'Last 30 days',
-  },
-  {
-    key: '4',
-    text: 'Last 3 Months',
-  },
-  {
-    key: '5',
-    text: 'Last 6 months',
-  },
-  {
-    key: '6',
-    text: 'Last 12 months',
-  },
-  {
-    key: '7',
-    text: 'Last 24 months',
-  },
-  {
-    key: '8',
-    text: 'Last 36 months',
-  },
+  { key: 'Last7Days', text: 'Last 7 days' },
+  { key: 'Last14Days', text: 'Last 14 days' },
+  { key: 'Last30Days', text: 'Last 30 days' },
+  { key: 'Last3Months', text: 'Last 3 Months' },
+  { key: 'Last6Months', text: 'Last 6 months' },
+  { key: 'Last12Months', text: 'Last 12 months' },
+  { key: 'Last24Months', text: 'Last 24 months' },
+  { key: 'Last36Months', text: 'Last 36 months' },
 ];

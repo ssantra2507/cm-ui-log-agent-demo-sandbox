@@ -53,3 +53,9 @@
 .unhappy-text {
   @include typography-content('bodymd', --alloy-alias-color-text-midtone);
 }
+
+.cellitem {
+  border: lightgrey;
+  border-width: 1px;
+  border-style: solid;
+}

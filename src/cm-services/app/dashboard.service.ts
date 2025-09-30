@@ -1,13 +1,21 @@
-import { Injectable } from '@angular/core';
+import { EventEmitter, Injectable } from '@angular/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { DashboardService as ApiDashboardService } from 'projects/cm-midas-api/api/dashboard.service';
-import { Dashboard, DashboardWidget, UserDashboardReferenceItem } from 'projects/cm-midas-api';
+import {
+  Dashboard,
+  DashboardWidget,
+  PredefinedPeriods,
+  SmarTrackCompileGINDIndicator,
+  UserDashboardReferenceItem,
+} from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
 import { chartTypes, chartThemes, chartTrends, chartTimePeriods } from 'src/cm-dashboard/cm-dashboard';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 
 export type WidgetType = 'WhitespaceWidgetComponent' | 'IndicatorWidgetComponent';
 
@@ -17,6 +25,7 @@ export type WidgetOption = {
 };
 
 export class MidasGridsterItem implements DashboardWidget, GridsterItem {
+  ID?: string;
   type: string;
   options?: string;
   x: number;
@@ -36,6 +45,8 @@ export class MidasGridsterItem implements DashboardWidget, GridsterItem {
 /** Export class for the service */
 export class DashboardService {
   showDashboardSidebar = new BehaviorSubject<boolean>(false);
+  /** isReadOnly is a boolean to determine dashboard mode (view on Home Page or Edit in Dashboard Management) */
+  isReadOnly: boolean = true;
 
   /** Add Widget modal constants */
   chartTypes: ISymplDropdownOption[] = chartTypes;
@@ -64,7 +75,15 @@ export class DashboardService {
    * @param dictionaryService is the dictionary service
    * @param apiDashboardService is the API dashboard service
    */
-  constructor(private authenticationService: AuthenticationService, private apiDashboardService: ApiDashboardService) {}
+  constructor(
+    private authenticationService: AuthenticationService,
+    private apiDashboardService: ApiDashboardService,
+    protected router: Router,
+    private route: ActivatedRoute
+  ) {}
+
+  // Event Emitter for when Selected Dashboard changes
+  public selectedDashboardChanged = new EventEmitter<Dashboard>();
 
   /** removeWidget - Removes Widget from Dashboard Definition
    * @param MidasGridsterItem is the widget being removed
@@ -78,10 +97,10 @@ export class DashboardService {
    */
   public getDashboardOptions(readonly: boolean = true): GridsterConfig {
     return {
-      draggable: { enabled: readonly, ignoreContentClass: 'btn' },
+      draggable: { enabled: !readonly, ignoreContentClass: 'btn' },
+      resizable: { enabled: !readonly },
       margin: 5,
       gridType: 'verticalFixed',
-      resizable: { enabled: readonly },
       pushItems: false,
       scrollToNewItems: true,
       fixedRowHeight: Math.max(Math.round((window.innerHeight - 130) / 6), 120),
@@ -140,18 +159,19 @@ export class DashboardService {
     this.showDashboardSidebar.next(state);
   }
 
-  /**Load selected dashboard
-   * @param dashboardOid is the Dashboard Object ID
-   */
-  loadDashboard(dashboardOid: number = 0) {
-    this.selectedDashboardOID = dashboardOid;
-    if (this.selectedDashboardOID) {
-      this.subSink.sink = this.getDashboard(dashboardOid).subscribe((response) => {
-        if (response) {
-          this.selectedDashboard = response;
+  /** saveDashboard will save given Dashboard object (default is the current selected dashboard) */
+  saveDashboard(dashboard: Dashboard = this.selectedDashboard) {
+    // Set dashboard
+    this.subSink.sink = this.setDashboard(dashboard).subscribe((response) => {
+      if (response) {
+        // Refresh dashboard list
+        this.updateDashboardList();
+        // Select dashboard if not already selected
+        if (dashboard !== this.selectedDashboard) {
+          this.loadDashboard(response);
         }
-      });
-    }
+      }
+    });
   }
 
   /** updateDashboardList sets all dashboards into 'dashboardList' property */
@@ -175,6 +195,20 @@ export class DashboardService {
         this.dashboardList = list;
       }
     });
+  }
+
+  /**Load selected dashboard
+   * @param dashboardOid is the Dashboard Object ID
+   */
+  loadDashboard(dashboardOid: number = 0) {
+    this.selectedDashboardOID = dashboardOid;
+    if (this.selectedDashboardOID) {
+      this.subSink.sink = this.getDashboard(dashboardOid).subscribe((response) => {
+        if (response) {
+          this.selectedDashboard = response;
+        }
+      });
+    }
   }
 
   /** getUserDashboards calls into the dashboard api service and retrieves the user-assigned Dashboards for session user.
@@ -221,5 +255,17 @@ export class DashboardService {
    */
   public deleteDashboard(dashboardId: number): Observable<boolean> {
     return this.apiDashboardService.dashboardDelete(dashboardId);
+  }
+
+  /** getIndicatorData calls into the dashboard api service and gets the Indicator Data.
+   * @param input is the SmarTrackCompile parameters/options
+   * @param predefinedPeriod is the pre-defined period
+   * @return Boolean status as observable
+   */
+  public getIndicatorData(
+    input: SmarTrackCompile,
+    predefinedPeriod: PredefinedPeriods
+  ): Observable<SmarTrackCompileGINDIndicator[]> {
+    return this.apiDashboardService.getIndicatorData(input, predefinedPeriod);
   }
 }
