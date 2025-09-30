@@ -389,12 +389,6 @@ export class RiskEventComponent
   }
 
   documentListToast(): void {
-    // this.documentLength = this.documentService.refreshDocumentCount(
-    //   this.riskEventForm.get('documentList') as UntypedFormArray,
-    //   this.cd,
-    //   this.valueData,
-    //   this.countOfList.bind(this)
-    // );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
