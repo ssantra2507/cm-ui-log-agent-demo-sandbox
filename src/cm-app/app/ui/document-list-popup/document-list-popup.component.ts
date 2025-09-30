@@ -16,6 +16,8 @@ export interface modalData {
   popupTitle: string;
   actionBtnText: string;
   documents;
+  docAddedList;
+  action;
 }
 @Component({
   selector: 'cm-app-document-list-popup',
@@ -31,6 +33,8 @@ export class DocumentListPopupComponent implements OnInit {
     popupTitle: '',
     actionBtnText: '',
     documents: [],
+    docAddedList: [],
+    action: '',
   };
   private selectedRows = [];
   public selectedDocuments = [];
@@ -70,6 +74,11 @@ export class DocumentListPopupComponent implements OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.pagedDocuments.every((doc) => this.selectedDocuments?.includes(doc));
   }
+
+  formatHeader(header: string): string {
+    return header.replace(/_/g, ' ');
+  }
+
   isIndeterminate(): boolean {
     if (!this.pagedDocuments || this.pagedDocuments.length === 0) {
       return false;

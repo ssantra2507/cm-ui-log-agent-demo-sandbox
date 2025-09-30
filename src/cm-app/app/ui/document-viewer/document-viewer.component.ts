@@ -90,6 +90,7 @@ export class DocumentViewerComponent implements OnInit {
   documentList = false;
   documents = [];
   DocsToAdd: number[];
+  docAddedList: number[] = [];
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -317,12 +318,77 @@ export class DocumentViewerComponent implements OnInit {
 
   onDocumentOptionSelected(event) {
     if (event.detail === 1) {
-      this.openDocumentListPopup('Add documents to the Document List', 'Add selected documents', 'add');
+      if (this.docAddedList.length === this.files.length) {
+        const message = 'All documents have already been added to the Document List';
+        this.openMessage(
+          message,
+          '',
+          MessageIcon.error,
+          [
+            {
+              text: 'OK',
+              value: 'OK',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+          ],
+          false
+        );
+      } else {
+        this.openDocumentListPopup(
+          `Select Documents to Send to Document List - ${this.documentName} `,
+          'Add selected documents',
+          'add'
+        );
+      }
     } else if (event.detail === 0) {
-      this.addCurrentDocumentToList();
+      if (this.docAddedList.includes(this.currentPage)) {
+        const message = 'Current document has already been added to the Document List';
+        this.openMessage(
+          message,
+          '',
+          MessageIcon.error,
+          [
+            {
+              text: 'OK',
+              value: 'OK',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+          ],
+          false
+        );
+      } else {
+        this.addCurrentDocumentToList();
+      }
     } else {
-      this.addAllDocumentToList();
+      if (this.docAddedList.length === this.files.length) {
+        const message = 'All documents have already been added to the Document List';
+        this.openMessage(
+          message,
+          '',
+          MessageIcon.error,
+          [
+            {
+              text: 'OK',
+              value: 'OK',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+          ],
+          false
+        );
+      } else {
+        this.addAllDocumentToList();
+      }
     }
+  }
+  addNumberToArray(numberToAdd) {
+    numberToAdd.forEach((doc) => {
+      if (!this.docAddedList.includes(doc)) {
+        this.docAddedList.push(doc);
+      }
+    });
   }
 
   addCurrentDocumentToList() {
@@ -354,7 +420,7 @@ export class DocumentViewerComponent implements OnInit {
         this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
           if (response.length > 0 && response[0] !== -1) {
             this.documentList = false;
-            const message = 'Item  has been added to Document list';
+            const message = 'Item  has been added to the Document List';
             this.openMessage(
               message,
               '',
@@ -370,6 +436,7 @@ export class DocumentViewerComponent implements OnInit {
               false
             );
             localStorage.setItem('doc-updated', Date.now().toString());
+            this.addNumberToArray([this.currentPage]);
           } else {
             this.documentList = false;
             const message = 'Item already added to document list';
@@ -417,6 +484,8 @@ export class DocumentViewerComponent implements OnInit {
             popupTitle: title,
             actionBtnText: buttonText,
             documents: this.documents,
+            docAddedList: this.docAddedList,
+            action,
           },
         },
       });
@@ -476,8 +545,8 @@ export class DocumentViewerComponent implements OnInit {
               this.documentList = false;
               const message =
                 length === 1
-                  ? `${length} item were added to Document list`
-                  : `${length} items were added to Document list`;
+                  ? `${length} item were added to the Document List`
+                  : `${length} items were added to the Document List`;
               this.openMessage(
                 message,
                 '',
@@ -493,9 +562,10 @@ export class DocumentViewerComponent implements OnInit {
                 false
               );
               localStorage.setItem('doc-updated', Date.now().toString());
+              this.addNumberToArray(this.DocsToAdd);
             } else {
               this.documentList = false;
-              const message = 'All documents have already been added to Document List';
+              const message = 'All documents have already been added to the Document List';
               this.openMessage(
                 message,
                 '',
@@ -662,6 +732,9 @@ export class DocumentViewerComponent implements OnInit {
                 ],
                 false
               );
+              this.files.forEach((file, index) => {
+                this.addNumberToArray([index + 1]);
+              });
               localStorage.setItem('doc-updated', Date.now().toString());
             } else {
               this.documentList = false;
