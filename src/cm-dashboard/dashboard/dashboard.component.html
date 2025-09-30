@@ -1,4 +1,4 @@
-@if(isInquiryMode) {
+@if(this.dashboardService.isReadOnly) {
 <!-- Home Page Dashboard Viewer -->
 <div class="row pt-4 pb-3 px-7">
   <!-- Header -->
@@ -21,8 +21,8 @@
   <div class="py-3" style="overflow: auto; height: calc(100dvh - 14.9rem)">
     <div style="display: block; width: 100%; height: 100dvh">
       <!-- Gridster Control -->
-      <gridster [options]="dashboardOptions">
-        @for (item of dashboard; track item) {
+      <gridster [options]="dashboardOptionsExample">
+        @for (item of dashboardExample; track item) {
         <gridster-item [item]="item">
           <div (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
             Some content to click without dragging the widget
@@ -50,9 +50,9 @@
       <cm-app-header (toggleSidebarEvent)="toggleDashboardSidebar()"></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordian-border mt-2">
-          <div class="pt-3 pb-3 px-3 dashboard-border">
+          <!-- Dashboard Details -->
+          <div class="pt-3 pb-3 px-3 dashboard-border" style="overflow: auto; height: calc(100dvh - 13rem)">
             @if(this.dashboardService.hasDashboards) {
-            <!-- Dashboard Details -->
             <div class="row">
               <div class="col-10 mx-2 mb-2 px-0 dashboard-header">
                 <div class="row pt-2">
@@ -93,24 +93,10 @@
             <!-- Gridster Component-->
             @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
             <div style="display: block; width: 100%; height: 100dvh">
-              <gridster [options]="dashboardOptions">
-                @for (item of dashboard; track item) {
-                <gridster-item [item]="item">
-                  <div (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
-                    Some content to click without dragging the widget
-                  </div>
-                  <div class="item-buttons">
-                    <button class="drag-handler">
-                      <md-icon>open_with</md-icon>
-                    </button>
-                    <button
-                      class="remove-button"
-                      (click)="removeItem($event, item)"
-                      (touchstart)="removeItem($event, item)"
-                    >
-                      <md-icon>clear</md-icon>
-                    </button>
-                  </div>
+              <gridster style="background-color: grey" [options]="dashboardOptions">
+                @for (item of this.dashboardService.selectedDashboard?.Widgets; track item) {
+                <gridster-item [item]="item" [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'">
+                  <cm-widget-dynamic [gridsterItem]="item" [resizeEvent]="resizeEvent"></cm-widget-dynamic>
                 </gridster-item>
                 }
               </gridster>
