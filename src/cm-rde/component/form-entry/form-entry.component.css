@@ -8,16 +8,17 @@
 .rde-overflow {
   overflow-x: hidden !important;
 }
+
 .form-section-nonmodal-collapsed {
-  height: calc(100vh - 20rem);
+  height: calc(100dvh - 20.5rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 25.75rem);
+  height: calc(100dvh - 26.4rem);
 }
 
 .form-section-nonmodal-process {
-  height: calc(100vh - 17.25rem);
+  height: calc(100vh - 18rem);
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {

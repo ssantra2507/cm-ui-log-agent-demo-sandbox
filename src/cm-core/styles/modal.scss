@@ -534,3 +534,12 @@ cm-core-grid-comment {
     border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
   }
 }
+
+.hcm-book-view-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(750px, 95vw);
+  min-height: min(680px, 92vh);
+  width: 895px;
+  height: auto;
+  resize: both;
+}

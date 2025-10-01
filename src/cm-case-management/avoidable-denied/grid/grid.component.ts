@@ -1,5 +1,6 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
+  OnInit,
   AfterViewInit,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -9,7 +10,6 @@ import {
   Input,
   OnChanges,
   OnDestroy,
-  OnInit,
   Output,
   Renderer2,
   TemplateRef,
@@ -54,7 +54,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
+export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -114,6 +114,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   }
   ngOnInit() {
     this.updateRouteFlags();
+    this.setDefaultMenuItems();
 
     this.subSink.add(
       this.router.events.subscribe((event) => {
@@ -463,6 +464,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
+
     if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
       return;
     }
@@ -474,6 +476,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
         this.entrySelectedRow = this.pTableParam.SelectionRequired
           ? this.theForm?.controls[rowIndex]
           : (this.entrySelectedRow = []);
+        this.setDefaultMenuItems();
       });
 
     // Clone the original form group, including the group-level validator
@@ -513,6 +516,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     this.rowExpand(rowIndex + 1);
     this.theForm?.markAsTouched();
     this.theForm?.markAsDirty();
+    this.theForm?.updateValueAndValidity();
   }
 
   duplicatedFormArray(control: AbstractControl): AbstractControl {
@@ -555,6 +559,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
 
     let deletedRow = rowIndex;
     let removeData = this.modalService?.onHide?.subscribe(() => {
+      this.setDefaultMenuItems();
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
           this.customGrid.toggleRow(this.customGrid.value[rowIndex]);
@@ -585,8 +590,8 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
           ? this.theForm?.controls[deletedRow]
           : (this.entrySelectedRow = []);
         this.getExpandedRowIndexFromStore.emit({
-          ID: deletedRow,
-          Status: responseTypeChangeModelRef.content?.value === 'OK' ? false : true,
+          ID: this.expandedRowIndex?.ID,
+          Status: responseTypeChangeModelRef.content?.value === 'OK' ? false : this.expandedRowIndex?.Status,
         });
       }
     });

@@ -72,7 +72,7 @@ xdescribe('RiskEventService', () => {
       const postSpy = spyOn(http, 'post').and.callThrough();
 
       // Act
-      service.saveRiskEvent({}, null);
+      service.saveRiskEvent({}, null, 1);
 
       // Assert
       expect(postSpy).toHaveBeenCalled();

@@ -113,6 +113,9 @@ export class DischargeComponent
   private proceduresTabBtnClicked = false;
   /** changes tab button flag status */
   private changesTabBtnClicked = false;
+  public saveOnly: number;
+
+  public saveAndClose: boolean;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
@@ -342,7 +345,7 @@ export class DischargeComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
       PageSize: 5,
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
   }
 
@@ -625,9 +628,11 @@ export class DischargeComponent
   }
 
   /** Save Form */
-  saveForm() {
+  saveForm(saveAndClose?: boolean) {
     // setTimeout fixes race issue where clicking save with a field selected saves the form
     // before the field has time to update and validate, creating an incorrect validation check.
+    this.saveAndClose = saveAndClose;
+    this.saveOnly = saveAndClose ? 0 : 1;
     setTimeout(() => {
       this.closeEvent = 'Save';
 
@@ -656,8 +661,8 @@ export class DischargeComponent
   }
 
   /** finish the Save (after validating that Account Number is unique) */
-  finishSave() {
-    this.subSink.sink = this.encounterService.setDischarge(this.theData).subscribe(
+  finishSave(saveAndClose: boolean) {
+    this.subSink.sink = this.encounterService.setDischarge(this.theData, this.saveOnly).subscribe(
       (response) => {
         if (response === 1) {
           /** Generate document button click execution block */
@@ -678,8 +683,13 @@ export class DischargeComponent
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
-          this.cleanupPage(this.theData.LockID);
-          this.router.navigate([this.getReturnRoute()]);
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm.markAsPristine();
+          if (saveAndClose) {
+            this.cleanupPage(this.theData.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          }
         } else {
           this.toastService.ErrorToast();
         }
@@ -898,7 +908,7 @@ export class DischargeComponent
         this.DRGValid = res === 1;
         this.theForm.get('GeneralTab').get('DRG').updateValueAndValidity();
         if (this.DRGValid && saving) {
-          this.finishSave();
+          this.finishSave(this.saveAndClose);
         } else if (saving) {
           this.processInvalidSave();
         }

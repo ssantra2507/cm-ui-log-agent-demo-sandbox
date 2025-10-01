@@ -12,6 +12,13 @@ $popover-arrow-outer-color: #000000;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/commonmixins.scss';
 
+/* DevExpress */
+@import 'devextreme/dist/css/dx.light.css';
+@import '@devexpress/analytics-core/dist/css/dx-analytics.common.css';
+@import '@devexpress/analytics-core/dist/css/dx-analytics.light.css';
+@import '@devexpress/analytics-core/dist/css/dx-querybuilder.css';
+@import 'devexpress-dashboard/dist/css/dx-dashboard.light.css';
+
 // Theme
 $theme-colors: (
   'conduentblue': $conduentblue,
@@ -75,6 +82,10 @@ body {
   border: none;
   left: -11.375rem;
   border-radius: 0px 0px 0 / 0px 0px 0px;
+}
+
+.hidden-field {
+  display: none;
 }
 
 @-ms-viewport {
@@ -846,6 +857,18 @@ input::-ms-clear {
   height: calc(100dvh - 31.56rem);
 }
 
+.fill-available {
+  height: -webkit-fill-available;
+}
+
+.patientdetails-expanded {
+  height: calc(100dvh - 17.4rem);
+}
+
+.patientdetails-collapsed {
+  height: calc(100dvh - 11.6rem);
+}
+
 .form-section-nonmodal {
   height: calc(100dvh - 20rem);
 }
@@ -1261,7 +1284,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 .card-area {
-  height: calc(100% - 3.3rem);
+  height: calc(100% - 6.3rem);
   width: 100%;
   padding-top: 1.563rem;
   padding-left: 3.25rem;
@@ -1547,12 +1570,27 @@ $typeahead-z: var(--typeahead-z);
   z-index: -99;
   opacity: 0;
 }
-
+.content-wrapper-sidebar-open > cm-registration .container-fluid .lower-btn-row {
+  padding-right: 0rem !important;
+}
+.content-wrapper-sidebar-open > cm-registration .container-fluid .padding-right {
+  padding-right: 2.42rem !important;
+}
 .counter-qualifying span {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
-
-.color-table {
+.content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations.container-fluid .form-lower-button-row {
+  padding-right: 0rem !important;
+}
+.content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations .container-fluid .padding-right {
+  padding-right: 1rem !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations .container-fluid .padding-right {
+    padding-right: 0.8rem !important;
+  }
+}
+cm-risk-mgmt-patient-relations .color-table {
   background-color: var(--alloy-comp-color-table-background-default);
 
   thead tr th {
@@ -1837,12 +1875,46 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   color: var(--alloy-alias-color-text-strong) !important;
 }
 
-.left-container:has(cm-encounter-encounter, app-risk-event, cm-risk-mgmt-patient-relations, cm-quality-management)
+.left-container:has(
+    cm-encounter-encounter,
+    lib-focus-entry,
+    app-risk-event,
+    cm-risk-mgmt-patient-relations,
+    cm-quality-management
+  )
   + .side-bar {
   .sidenav-section,
   .sidenav-section-Document {
-    height: calc(100% - 1px);
+    height: calc(100% - 33px);
   }
+}
+
+.left-container:has(cm-encounter-encounter) + .side-bar {
+  .sidenav-section {
+    height: calc(100% - 33px) !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-quality-management > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+.content-wrapper-sidebar-open > cm-quality-review > .container-fluid > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+.left-container:has(cm-encounter-encounter) + .side-bar {
+  .sidenav-section {
+    height: calc(100% - 33px) !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-quality-management > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+.content-wrapper-sidebar-open > cm-quality-review > .container-fluid > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
 }
 
 .generate-document,
@@ -1866,11 +1938,43 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
   .sidenav-section,
   .sidenav-section-Document {
-    height: calc(100% - 0.1rem);
+    height: calc(100% - 2.1rem);
+  }
+}
+
+.content-wrapper-sidebar-open > cm-encounter-encounter > .container-fluid > .lower-btn-row {
+  padding-right: 0rem !important;
+}
+.content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+  padding-right: 0.2rem !important;
+}
+
+.content-wrapper-sidebar-open > lib-focus-entry > form > .container-fluid > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > lib-focus-entry > form > .container-fluid > .row > .lower-btn-row {
+    padding-right: 2rem !important;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+    padding-right: 0rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.2rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .left-container:has(cm-encounter-encounter) > .content-wrapper-sidebar-open .global-actions {
+    .lower-btn-section {
+      margin-top: 1.2rem !important;
+    }
+  }
   .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
     + .side-bar {
     .sidenav-section,

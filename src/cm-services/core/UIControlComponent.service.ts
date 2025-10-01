@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 
@@ -29,6 +29,9 @@ export class UIControlComponentService {
 
   //to indicate the UF is from Riskevent to render
   public GenericUF = new BehaviorSubject<boolean>(null);
+
+  //signal to indicate form patch is completed
+  public formPatchCompleted = signal<boolean>(false);
 
   //subject which emit UIControlName whose value changes
   private UIControlValueChanges$ = new Subject<[string, unknown]>();

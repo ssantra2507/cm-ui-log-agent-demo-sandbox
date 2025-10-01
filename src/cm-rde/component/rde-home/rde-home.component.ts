@@ -112,6 +112,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   /**For handling description data  */
   public RDERiskDescription: string = '';
   public RDEPatrelDescription: string = '';
+  isRiskCardSelected: boolean = false;
+  isPatientRelationsCardSelected: boolean = false;
 
   /**
    * Creates an instance of rde home component.
@@ -386,10 +388,43 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
       // Checks if form detailed were previously entered (e.g. canceling out of form entry screen)
       this.handlePersistedForm(stateObject);
-      this.RDERiskDescription = this.rdeService?.siteParameters?.RDERiskDescription || '';
-      this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription || '';
+      this.RDERiskDescription = this.rdeService?.siteParameters?.RDERiskDescription
+        ? this.rdeService?.siteParameters?.RDERiskDescription
+        : 'Use Risk forms to log events such as patient falls, medication errors, violence, or risks to the hospital or personnel.';
+      this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription
+        ? this.rdeService?.siteParameters?.RDEPatrelDescription
+        : // eslint-disable-next-line @typescript-eslint/quotes
+          "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
+
+      this.isRiskCardSelected =
+        this.rdeService?.siteParameters?.RDERiskScreenActive && !this.rdeService?.siteParameters?.RDEPatRelScreenActive
+          ? true
+          : false;
+      this.isPatientRelationsCardSelected =
+        !this.rdeService?.siteParameters?.RDERiskScreenActive && this.rdeService?.siteParameters?.RDEPatRelScreenActive
+          ? true
+          : false;
     }, 1000);
     this.rdeService.isReady.next(true);
+  }
+
+  public getPlainTextFromHTML(html: string): string {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    return tempDiv.textContent || tempDiv.innerText || '';
+  }
+  get generalInstructionsText(): string {
+    const siteParams = this.rdeService.siteParameters;
+    const formType = this.rdeForm.get('formType')?.value;
+    let rawText = '';
+    if (formType === 'risk' || formType === 'pt-relation') {
+      rawText = this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
+    }
+    // Trim leading/trailing spaces and collapse multiple blank lines
+    return rawText
+      .trim()
+      .replace(/^\s*[\r\n]/gm, '')
+      .replace(/\n{2,}/g, '\n');
   }
 
   /** symplr Tools Menu Selection */
@@ -589,6 +624,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     this.formSelected(false);
     if (this.rdeListbox) {
       this.rdeListbox._filterValue = null;
+      this.rdeListbox.resetFilter();
     }
     // only reset form values if user has not launched directly from EMR or if Cancel button clicked
     if (!this.emrLinkingService.originalSource || this.cancelButtonClicked) {
@@ -825,5 +861,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     }
     return accessAllowed;
+  }
+
+  public setFormType(type: string) {
+    this.isRiskCardSelected = type === 'risk' ? true : false;
+    this.isPatientRelationsCardSelected = type === 'pt-relation' ? true : false;
+    this.rdeForm.controls.formType.setValue(type);
+    this.resetForm();
   }
 }
