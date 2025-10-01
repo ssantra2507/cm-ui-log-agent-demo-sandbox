@@ -340,29 +340,14 @@ export class QualityManagementComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.countOfList(this.valueData);
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
+
+      this.getDocumentCount();
       window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityManagementForm.get('documentList')) {
         this.qualityManagementForm.addControl('documentList', this.fb.array([]));
       }
-
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response?.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.qualityManagementForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-          this.documentLength = this.theDocumentData.length;
-          this.cdRef.markForCheck();
-          this.cdRef.detectChanges();
-        }
-      });
+      this.generateDocumentList();
     }
   }
 
@@ -377,12 +362,33 @@ export class QualityManagementComponent
 
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
-      this.countOfList(this.valueData);
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
+      this.getDocumentCount();
+      this.generateDocumentList();
     }
   };
+
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.qualityManagementForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
+  }
 
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({

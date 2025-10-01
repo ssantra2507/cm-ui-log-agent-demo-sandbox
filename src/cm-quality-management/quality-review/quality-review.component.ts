@@ -270,32 +270,17 @@ export class QualityReviewComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.countOfList(this.valueData);
-      this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
+      this.getDocumentCount();
       window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityReviewForm.get('documentList')) {
         this.qualityReviewForm.addControl('documentList', this.fb.array([]));
       }
 
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response?.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.qualityReviewForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-          this.documentLength = this.theDocumentData.length;
-          this.cdRef.markForCheck();
-          this.cdRef.detectChanges();
-        }
-      });
-    }
+      this.generateDocumentList();
 
-    this.setSecureComments();
+      this.setSecureComments();
+    }
   }
 
   public countOfList(valueOfData?) {
@@ -1025,10 +1010,8 @@ export class QualityReviewComponent
 
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
-      this.countOfList(this.valueData);
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
+      this.getDocumentCount();
+      this.generateDocumentList();
     }
   };
 
@@ -1054,6 +1037,29 @@ export class QualityReviewComponent
       }
       return null;
     };
+  }
+
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.qualityReviewForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
   }
   /**
    * Loads Help Documentation
