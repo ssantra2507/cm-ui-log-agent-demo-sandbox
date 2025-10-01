@@ -475,56 +475,40 @@ export class FocusEntryComponent
     });
     this.coreService.closePill.next(true);
   }
-  private splitSavedData(savedData: string): { docOIDs: number[]; documentComments: string[]; filesArrays: unknown[] } {
-    if (!savedData) return { docOIDs: [], documentComments: [], filesArrays: [] };
-    const documentData = JSON.parse(savedData);
-    const docOIDs = [];
-    const documentComments = [];
-    const filesArrays = [];
-
-    Object.keys(documentData).forEach((key) => {
-      const docOID = parseInt(key);
-      const data = documentData[key];
-      docOIDs.push(docOID);
-      documentComments.push(data.DocumentComment || '');
-      if (data.Files && Array.isArray(data.Files)) {
-        const processedFiles = [];
-        data.Files.forEach((file) => {
-          const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
-          if (fileOID > 0) {
-            processedFiles.push({
-              File: {
-                Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
-                OID: fileOID,
-              },
-            });
-          }
-        });
-        filesArrays.push(processedFiles);
-      } else {
-        filesArrays.push([]);
-      }
-    });
-
-    return { docOIDs, documentComments, filesArrays };
-  }
 
   DocumentListSave() {
     const savedData = sessionStorage.getItem(this.storageKey);
     if (savedData) {
-      const splitData = this.splitSavedData(savedData);
-      const docOIDs = splitData.docOIDs;
-      const documentComments = splitData.documentComments;
-      const filesArrays = splitData.filesArrays;
+      const documentData = JSON.parse(savedData);
+      const currentFiles = [];
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          if (data.Files && Array.isArray(data.Files)) {
+            data.Files.forEach((file) => {
+              const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+              if (fileOID > 0) {
+                const addFile = {
+                  File: {
+                    Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+                    OID: fileOID,
+                  },
+                };
+                currentFiles.push(addFile);
+              }
+            });
+          } else {
+            currentFiles.push([]);
+          }
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
 
-      for (let i = 0; i < docOIDs.length; i++) {
-        const item = {
-          DocumentOID: docOIDs[i],
-          Comment: documentComments[i],
-          OID: docOIDs[i],
-          Files: filesArrays[i],
-        } as ReporTrackDocumentListItem;
-        this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
       }
     }
 

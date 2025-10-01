@@ -615,7 +615,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const files = control.get('Files')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID) {
-        if (comment?.trim() || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+        if ((valuechange && comment?.trim()) || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
           if (!valuechange) {
             control.get('Files').markAsDirty();
             control.get('Files').markAllAsTouched();
@@ -686,8 +686,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           if (data.Files) {
             const filesArray = control.get('Files') as UntypedFormArray;
             filesArray.clear();
-            filesArray.markAsDirty();
-            filesArray.markAllAsTouched();
             data.Files.forEach((file) => {
               filesArray.push(this.fb.group({ File: file.File || file }));
             });
