@@ -252,6 +252,8 @@ describe('DocumentViewerComponent', () => {
           popupTitle: title,
           actionBtnText: buttonText,
           documents: [1, 2, 3],
+          docAddedList: [],
+          action: 'download',
         },
       },
     });
@@ -394,6 +396,7 @@ describe('DocumentViewerComponent', () => {
     component.numOfDocuments = 10;
     component.currentPage = 3;
     component.jobID = 'job-111';
+    component.files = ['abc', '123'];
 
     const expectedRequest = {
       SelectedOption: 3,
@@ -421,6 +424,7 @@ describe('DocumentViewerComponent', () => {
     component.currentPage = 2;
     component.jobID = 'job-111';
     component.DocsToAdd = [1, 2, 3];
+    component.files = ['abc', '123'];
 
     const expectedRequest = {
       SelectedOption: 2,
