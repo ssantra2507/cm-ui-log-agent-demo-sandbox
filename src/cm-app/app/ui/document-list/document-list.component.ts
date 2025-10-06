@@ -349,6 +349,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.currentIndex
       );
     }
+    const formArray = (this.theForm as unknown as FormArray).at(this.currentIndex) as FormGroup;
+    formArray.get('Files').markAsDirty();
+    formArray.get('Files').markAllAsTouched();
   }
 
   /** countFiles */
@@ -613,10 +616,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const docOID = control.get('DocumentOID')?.value;
       const comment = control.get('DocumentComment')?.value;
       const files = control.get('Files')?.value;
-
-
+      const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID) {
-        if (comment?.trim() || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+        if ((valuechange && comment?.trim()) || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+          if (!valuechange) {
+            control.get('Files').markAsDirty();
+            control.get('Files').markAllAsTouched();
+          }
           existingData[docOID] = {
             DocumentComment: comment,
             Files: files,
