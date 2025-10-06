@@ -200,6 +200,7 @@ export class EncounterComponent
     CommentsTab: {
       EncounterComments: ['', this.customValidators?.noInvalidCacheCharacters()],
     },
+    documentList: this.fb.array([]),
     HistoryTab: {},
     DiagnosesTab: {},
     ProceduresDRGsTab: {
@@ -435,25 +436,9 @@ export class EncounterComponent
         FocusOID: null,
       };
       this.countOfList(this.valueData);
-      this.documentService.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
       if (!this.theForm.get('documentList')) {
         this.theForm.addControl('documentList', this.fb.array([]));
       }
-      this.subSink.sink = this.documentService.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.theForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-          this.documentLength = this.theDocumentData.length;
-          this.cd.markForCheck();
-          this.cd.detectChanges();
-        }
-      });
     }
     this.cd.markForCheck();
     this.moduleInfo = {
@@ -1339,8 +1324,9 @@ export class EncounterComponent
         ),
       }),
       Files: this.getFormArray('Files', deepCloneObj(this.formObject)),
+      documentList: this.getFormArray('documentList',{...deepCloneObj(this.formObject?.documentList),
+      }),
     });
-
     // there's a special validator on the Procedures / DRGs tab that has to reference the General Tab; adding this manually.
     theForm
       ?.get('ProceduresDRGsTab')
@@ -1714,26 +1700,7 @@ export class EncounterComponent
     this.saveForm();
   }
 
-  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
-    return this.fb.group({
-      FieldID: [index || ''],
-      DocumentOID: [data?.DocumentOID || 0],
-      DocumentName: this.fb.control(data.Document?.Name || ''),
-      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
-      SentDate: this.fb.control(data.SentDate),
-      SentBy: this.fb.control(data.SentBy),
-      Index: this.fb.control(index),
-      Document: this.fb.control(data.Document),
-    });
-  }
-
   documentListToast(): void {
-    this.documentLength = this.documentService.refreshDocumentCount(
-      this.theForm.get('documentList') as UntypedFormArray,
-      this.cd,
-      this.valueData,
-      this.countOfList.bind(this)
-    );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -1761,8 +1728,7 @@ export class EncounterComponent
   public countOfList(valueOfData?) {
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
-      this.cd.markForCheck();
-      this.cd.detectChanges();
+      this.coreService.countOfDocument?.set(false);
     });
   }
 
@@ -1783,13 +1749,6 @@ export class EncounterComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
-          } else {
-            this.documentLength = this.documentService.refreshDocumentCount(
-              this.theForm.get('documentList') as UntypedFormArray,
-              this.cd,
-              this.valueData,
-              this.countOfList.bind(this)
-            );
           }
         })
       )

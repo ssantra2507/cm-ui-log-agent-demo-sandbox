@@ -340,25 +340,9 @@ export class RiskEventComponent
         FocusOID: null,
       };
       this.countOfList(this.valueData);
-      this.documentService.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
       if (!this.riskEventForm.get('documentList')) {
         this.riskEventForm.addControl('documentList', this.fb.array([]));
       }
-      this.subSink.sink = this.documentService.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.riskEventForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-          this.documentLength = this.theDocumentData.length;
-          this.cd.markForCheck();
-          this.cd.detectChanges();
-        }
-      });
     }
 
     this.riskEventService.notifyFromQM
@@ -405,12 +389,6 @@ export class RiskEventComponent
   }
 
   documentListToast(): void {
-    this.documentLength = this.documentService.refreshDocumentCount(
-      this.riskEventForm.get('documentList') as UntypedFormArray,
-      this.cd,
-      this.valueData,
-      this.countOfList.bind(this)
-    );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -438,8 +416,7 @@ export class RiskEventComponent
   public countOfList(valueOfData?) {
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
-      this.cd.markForCheck();
-      this.cd.detectChanges();
+      this.coreService.countOfDocument?.set(false);
     });
   }
 
@@ -451,7 +428,7 @@ export class RiskEventComponent
           this.documentSidebarEnabled = status;
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
-              documentList: this.theForm.get('documentList'),
+              documentList: this.riskEventForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: null,
@@ -460,13 +437,6 @@ export class RiskEventComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
-          } else {
-            this.documentLength = this.documentService.refreshDocumentCount(
-              this.riskEventForm.get('documentList') as UntypedFormArray,
-              this.cd,
-              this.valueData,
-              this.countOfList.bind(this)
-            );
           }
         })
       )
@@ -1195,6 +1165,19 @@ export class RiskEventComponent
     );
   }
 
+  /** checks to see if the user has permission to delete
+   * @returns boolean true if user has permission to delete this risk event entry
+   */
+  public hasDocumentPermission(): boolean {
+    const permission = this.isNonPatient() ? MidasFunctions.NPDEL : MidasFunctions.RIDOC;
+    return (
+      this.riskEvent &&
+      this.riskEvent.OID > 0 &&
+      !this.isInquiryMode &&
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
+    );
+  }
+
   /** checks to see if the user has permission to copy the Risk Event to Quality Management
    * @returns boolean true if user has permission to copy this risk event entry to Quality Management
    */
@@ -1763,6 +1746,7 @@ export class RiskEventComponent
         NonPTWorkPhone: ['', this.customValidators.noInvalidCacheCharacters()],
         NonPTCellPhone: ['', this.customValidators.noInvalidCacheCharacters()],
         Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+        documentList: this.fb.array([]),
       },
       { validator: this.validateTab() }
     );
