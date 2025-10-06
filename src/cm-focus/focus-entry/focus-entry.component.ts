@@ -1,4 +1,4 @@
-import { formatDate, Location } from '@angular/common';
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   AfterViewInit,
@@ -138,6 +138,9 @@ export class FocusEntryComponent
   countEffect: EffectRef;
   functionCodeDocumentList: MidasFunctions;
   storageKey: string;
+  docOID;
+  DocumentComment;
+  filesArray;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -272,6 +275,7 @@ export class FocusEntryComponent
       }
     );
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
   }
 
   ngAfterViewInit() {
@@ -289,7 +293,7 @@ export class FocusEntryComponent
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
     super.ngOnDestroy();
-     if(this.finalCleanUpForDocList){
+    if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
   }
@@ -471,6 +475,78 @@ export class FocusEntryComponent
     });
     this.coreService.closePill.next(true);
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private documentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
 
   /** Save Focus Entry */
   async saveForm() {
@@ -498,6 +574,9 @@ export class FocusEntryComponent
 
       // Build the focus event object. theData is now current
       this.BuildFocusEvent();
+      // Save document list data directly
+      this.processSessionStorageData();
+      this.documentListSave();
 
       // Now save the event
       this.subSink.sink = this.focusService.saveFocusEntry(this.theData).subscribe(
@@ -596,26 +675,6 @@ export class FocusEntryComponent
     } else {
       this.handleCriticalError('load', { message: 'Focus Form failed to attach' });
     }
-  }
-  /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
-   * @return Returns the default form
-   */
-  documentListForm(data?: ReporTrackDocumentListItem, index?: number): UntypedFormGroup {
-    const filesArray = this.fb.array(
-      data?.Files && data.Files.length > 0
-        ? data.Files.map((file) => this.fb.control({ File: file }))
-        : [this.fb.control({ File: { OID: 0, Code: '', Name: '' } })]
-    );
-
-    return this.fb.group({
-      FieldID: ['' || index],
-      DocumentOID: [data?.DocumentOID || 0],
-      DocumentName: [data?.Document?.Name || this.emptyDictEntry],
-      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
-      SentBy: [data?.SentBy || this.emptyDictEntry],
-      SentDate: [formatDate(data?.SentDate, 'MM/dd/yyyy', 'en') || '', [this.customValidators?.dateSyntaxValidator()]],
-      Files: filesArray ? filesArray : this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
-    });
   }
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
     return this.fb.group({
@@ -1053,7 +1112,7 @@ export class FocusEntryComponent
       FocusName: this.focusName,
       FocusOID: this.formOID,
       PageSize: 5,
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
   }
 
