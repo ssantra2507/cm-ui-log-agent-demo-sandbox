@@ -217,13 +217,11 @@ export class GeneralTabComponent
       // Check validity and recursively check nested groups/arrays
       if (control.invalid) {
         isValid = false;
-      } else if (control instanceof FormGroup) {
-        if (!this.isFormValidExceptRecursive(control, controlToExcludeName)) {
-          isValid = false;
-        }
-      } else if (control instanceof FormArray) {
-        if (!this.isFormValidExceptRecursive(control, controlToExcludeName)) {
-          isValid = false;
+      } else {
+        if (control instanceof FormGroup || control instanceof FormArray) {
+          if (!this.isFormValidExceptRecursive(control, controlToExcludeName)) {
+            isValid = false;
+          }
         }
       }
     });
