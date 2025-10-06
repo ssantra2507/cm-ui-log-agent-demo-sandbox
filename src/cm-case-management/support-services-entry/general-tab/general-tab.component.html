@@ -73,7 +73,7 @@
           formControlName="ServiceType"
           [readonly]="isInquiry || disableFields"
           [cmclass]="hasError(theForm.get('ServiceType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-          (blurred)="ApplyFilterAgency(true)"
+          (changed)="ApplyFilterAgency(true)"
         ></cm-dictionary>
         @if(hasError(theForm.get('ServiceType'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -92,7 +92,7 @@
             displayField="SupportServices"
             [disabled]="isInquiry || disableFields"
             fieldLabelText="Services"
-            (blurred)="ApplyFilterAgency(true)"
+            (changed)="ApplyFilterAgency(true)"
           >
           </cm-dictionarymultr>
         </div>
@@ -148,7 +148,7 @@
           formControlName="Payer"
           [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          (blurred)="ApplyFilterAgency(true)"
+          (changed)="ApplyFilterAgency(true)"
           (changed)="validatePayer(theForm?.get('Payer').value?.OID, theForm?.get('Payer').value?.Name)"
         ></cm-dictionary>
       </div>
@@ -162,7 +162,7 @@
           formControlName="ServiceRegion"
           [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          (blurred)="ApplyFilterAgency(true)"
+          (changed)="ApplyFilterAgency(true)"
         ></cm-dictionary>
       </div>
       <div class="col-4 form-icon-wrapper">
@@ -258,7 +258,7 @@
               [readonly]="isInquiry || disableFields"
               (changed)="getAgency(theForm?.get('Agency').value.OID)"
               [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-              (onfocus)="ApplyFilterAgency(false)"
+              (changed)="ApplyFilterAgency(false)"
             ></cm-dictionary>
           </div>
           <div class="pr-2 pt-1 pb-2 col-md-12 form-icon-wrapper">
@@ -456,7 +456,7 @@
           formControlName="AssignedLevelOfCare"
           [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          (blurred)="ApplyFilterAgency(true)"
+          (changed)="ApplyFilterAgency(true)"
         ></cm-dictionary>
       </div>
       <div class="col-4 form-icon-wrapper">

@@ -66,6 +66,7 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
 
   /** on init */
   ngOnInit() {
+    this.loginAsSSOUser();
     this.clearscreen = true;
     this.authenticationService.timedOut = false;
     this.authenticationService.unauthorizedCall = false;

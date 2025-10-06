@@ -1,4 +1,4 @@
-import { Injectable, SecurityContext } from '@angular/core';
+import { Injectable, SecurityContext, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { HelpService as ApiHelpService, MidasPlusProduct } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -33,6 +33,8 @@ export class HelpService extends CleanUpComponent {
   private helpDocBaseURL = this.apiHelpService?.configuration?.basePath + '/help/index.htm';
 
   public routeNo = new BehaviorSubject<String>(null);
+
+  public qualityInquiry = signal<Boolean>(false);
 
   public getFieldHelp(functionName: string, formName: string, product: MidasPlusProduct) {
     return this.apiHelpService.getFieldHelp(product, functionName, formName);
@@ -79,5 +81,9 @@ export class HelpService extends CleanUpComponent {
    */
   public loadHelpDocument(topicName: string): void {
     this.navigatetoHelpDoc(topicName);
+  }
+
+  public getQualityMngtEntry(qualityInquiryValue:boolean){
+   this.qualityInquiry.set(qualityInquiryValue);
   }
 }

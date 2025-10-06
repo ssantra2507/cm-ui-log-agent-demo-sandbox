@@ -1,7 +1,6 @@
 <nav
   class="navbar navbar-expand-sm navbar-dark alloyheader py-3 px-0 main-nav d-flex justify-content-between align-middle"
-  id="mainheader"
->
+  id="mainheader">
   <p-menubar styleClass="d-flex flex-row-reverse">
     <span class="header-link cursor-pointer" (click)="appTitleClicked($event)">
       <img class="symplr-header-logo" [src]="getpath()" alt="symplr" />
@@ -10,41 +9,45 @@
   </p-menubar>
 
   <!-- Menu Bar Items (Center) -->
-  <p-menubar
-    *ngIf="this.authenticationService.isAppModeCM()"
-    [model]="menuItemsCenter"
-    class="mirror-sympl-header-menu"
-  ></p-menubar>
+  <p-menubar *ngIf="this.authenticationService.isAppModeCM()" [model]="menuItemsCenter"
+    class="mirror-sympl-header-menu"></p-menubar>
 
   <!-- MegaMenu Templates -->
-  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuItems"></p-megaMenu>
-  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuSMItems"></p-megaMenu>
+  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM() && megaMenuItems[0]?.items?.length"
+    [model]="megaMenuItems"></p-megaMenu>
+  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM() && megaMenuSMItems[0]?.items?.length"
+    [model]="megaMenuSMItems"></p-megaMenu>
 
   <!-- Menu Bar Items (Right) -->
   <!--  Care Management -->
   <div class="right-container" *ngIf="this.authenticationService.isAppModeCM()">
-    <p-menubar
-      [model]="menuItemsRight"
-      [ngClass]="
-        (!sidebarCommentOn || !sidebarDocument) && authenticationService?.getSideBarState()
-          ? 'mirror-sympl-utility-menu side-bar-star-green'
-          : 'mirror-sympl-utility-menu'
-      "
-      [styleClass]="subRightAlignCss"
-    >
+    <p-menubar [model]="menuItemsRight" [ngClass]="
+        !sidebarCommentOn &&
+        !sidebarDashboardsOn &&
+        !this.homeService.sidebarRSSFeedOn &&
+        this.homeService.activeIcon === 'Favorites' &&
+        this.authenticationService.getSideBarState()
+          ? 'side-bar-active-icon-star'
+          : !sidebarCommentOn &&
+            !sidebarDashboardsOn &&
+            !this.homeService.sidebarRSSFeedOn &&
+            this.homeService.activeIcon === 'Notifications' &&
+            this.authenticationService.getSideBarState()
+          ? 'side-bar-active-icon-bell'
+          : ''
+      " [styleClass]="'d-flex flex-row-reverse sub-right-align mirror-sympl-utility-menu'">
     </p-menubar>
   </div>
   <div class="right-containter pr-2" *ngIf="this.authenticationService.isAppModeCM()">
-    <sympl-account-menu
-      [name]="this.authenticationService.getUser()?.Name"
-      autofocus="true"
-      show-account-settings="true"
-      show-about="true"
-      [showChangePassword]="this.showChangePassword"
-      hide-signout="false"
-      src=""
-      (selected)="onAccountMenuClick($event.detail)"
-    ></sympl-account-menu>
+    <!-- mirrors symplr utility menu notifcation count indicator -->
+    <!-- styling uses distance BACK from <sympl-account-menu> element since this distance is static based on where product wants notification (bell) icon to display -->
+    <div *ngIf="this.homeService.getNotificationIndicator() && this.authenticationService.getEnvironmentLevel() > 0"
+      class="sympl-utility-bar__indicator">
+      <div class="sympl-utility-bar__indicator__inner"></div>
+    </div>
+    <sympl-account-menu [name]="this.authenticationService.getUser()?.Name" autofocus="true"
+      show-account-settings="true" show-about="true" [showChangePassword]="this.showChangePassword" hide-signout="false"
+      src="" (selected)="onAccountMenuClick($event.detail)"></sympl-account-menu>
   </div>
   <!--  RDE / Focus (Unauth) -->
   <div class="right-container" *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async">
@@ -52,28 +55,16 @@
       <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
       <span *ngIf="this.rdeService.formPreviewMode" class="timeout">Form preview mode</span>
       <span *ngIf="this.authenticationService.isGuestUser()">
-        <sympl-primary-button
-          size="sm"
-          type="button"
-          text="Exit"
-          icon="si-log-out"
-          class="pr-2"
+        <sympl-primary-button size="sm" type="button" text="Exit" icon="si-log-out" class="pr-2"
           (click)="this.authenticationService.logout()"
-          [disabled]="this.rdeService.formPreviewMode"
-        ></sympl-primary-button>
+          [disabled]="this.rdeService.formPreviewMode"></sympl-primary-button>
       </span>
     </div>
   </div>
-  <div
-    class="right-containter pr-2"
-    *ngIf="!this.authenticationService.isAppModeCM() && !this.authenticationService.isGuestUser()"
-  >
-    <sympl-account-menu
-      [name]="this.authenticationService.getUser()?.Name"
-      hide-signout="false"
-      src=""
-      (selected)="onAccountMenuClick($event.detail)"
-    ></sympl-account-menu>
+  <div class="right-containter pr-2"
+    *ngIf="!this.authenticationService.isAppModeCM() && !this.authenticationService.isGuestUser()">
+    <sympl-account-menu [name]="this.authenticationService.getUser()?.Name" hide-signout="false" src=""
+      (selected)="onAccountMenuClick($event.detail)"></sympl-account-menu>
   </div>
 </nav>
 <div *ngIf="authenticationService.getSideBarState()" class="overlay" (click)="this.outSideClick()"></div>

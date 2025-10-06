@@ -135,6 +135,7 @@
                     type="button"
                     class="pt-1"
                     container="body"
+                    aria-label="Open Attachments Modal"
                     (focus)="setGridCurrentRow(i)"
                     (click)="
                       AttachFile(
@@ -390,7 +391,7 @@
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firstFieldText>
-                <label class="cm-contains-label" *ngIf="getReasonFieldData()">Contains data</label>
+                <label class="cm-contains-label pt-0" *ngIf="getReasonFieldData()">Contains data</label>
               </span>
             </span>
           </div>

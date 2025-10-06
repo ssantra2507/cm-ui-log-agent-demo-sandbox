@@ -1,6 +1,16 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
+@import 'src/cm-app/app/home/home.component.scss';
+
+:host ::ng-deep {
+  .sympl-list-item__content {
+    padding: 1rem 1rem;
+  }
+  .sympl-list-item__secondary-text {
+    display: none;
+  }
+}
 
 .sidenav-container {
   border-right: solid 1px grey;

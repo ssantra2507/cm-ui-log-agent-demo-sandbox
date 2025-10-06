@@ -329,7 +329,12 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
               FormOID: this.newFocusId,
             };
             this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((respons) => {
-              newResponseType = respons.Type === 'Encounter' ? ('FEE ' as MidasFunctions) : ('FPE ' as MidasFunctions);
+              newResponseType =
+                respons.Type === 'Process'
+                  ? ('FPRE ' as MidasFunctions)
+                  : respons.Type === 'Encounter'
+                  ? ('FEE ' as MidasFunctions)
+                  : ('FPE ' as MidasFunctions);
 
               typeCodeFun = newResponseType;
             });
