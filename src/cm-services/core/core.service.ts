@@ -383,7 +383,7 @@ export class CoreService {
     _remove(data, (field) => {
       return field.FieldID === fieldID;
     });
-    for (let i = 0; i < array.length; i++) {
+    for (let i = 0; i < array?.length; i++) {
       const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
       this.buildField(theField, data, fieldID, theForm, fieldTypes, i, null, true);
     }

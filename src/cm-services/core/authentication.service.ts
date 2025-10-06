@@ -21,7 +21,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
+import { BehaviorSubject, Observable, expand, first, lastValueFrom, of, switchMap, timer } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -90,8 +90,16 @@ export class AuthenticationService {
   idleCloseForms: boolean;
   /** Site Parameter urlData */
   private urlData: string;
+  samlResultNameSessionID = new BehaviorSubject({ NameID: '', SessionIndex: '' });
+  /** Integration observable */
+  samlResultNameSessionID$ = this.samlResultNameSessionID.asObservable();
 
   resetPasswordToken: string = null;
+  url: boolean;
+  saml: string;
+  nameId: string;
+  sessionIndex: string;
+  isContainNameID: string;
 
   /** Authentication Service constructor
    * @param http is the http service
@@ -128,6 +136,32 @@ export class AuthenticationService {
     // Configure Idle (GUI Auto-Logout)
     idle.setTimeout(this.idleTimeoutWarning);
     idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
+    window.addEventListener('storage', (event: StorageEvent) => {
+      if (event.key === 'sloLogout') {
+        const nameId = this.sessionStorage.getItemAsString('NameID');
+        const userID = this.getUser()?.Code;
+
+        if (nameId && userID) {
+          this.authService
+            .logout()
+            .pipe(
+              switchMap(() =>
+                timer(0).pipe(
+                  switchMap(() => this.authService.getIsLoggedInFlag(userID)),
+                  expand((isLoggedIn) => {
+                    if (!isLoggedIn) return of(isLoggedIn); // don’t retry if already logged out
+                    return timer(500).pipe(switchMap(() => this.authService.getIsLoggedInFlag(userID)));
+                  }),
+                  first((isLoggedIn) => !isLoggedIn) // only take first "false" result
+                )
+              )
+            )
+            .subscribe(() => {
+              this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
+            });
+        }
+      }
+    });
 
     // User has been idle for [GUI TIMEOUT Site Parameter] seconds - Display warning modal, if applicable
     idle.onIdleStart.subscribe(() => {
@@ -160,6 +194,7 @@ export class AuthenticationService {
 
     // User timed out
     idle.onTimeout.subscribe(() => {
+      this.authService.logout();
       this.logout(LogoutReason.Timeout);
     });
   }
@@ -225,6 +260,21 @@ export class AuthenticationService {
    */
   public getPasswordInfo(): Observable<SecurityDefn> {
     return this.authService.getPasswordInfo();
+  }
+
+  public loginAsSSOUser(stateUrl) {
+    let isLoggedIn = localStorage.getItem('isLoggedInTab');
+    let isRDELogin = localStorage.getItem('isRDELogin');
+    let isCMLogin = localStorage.getItem('isCMLogin');
+    this.authService.getAuthType().subscribe((authType: string) => {
+      if (authType === 'SSO' && isLoggedIn === 'y' && (isRDELogin !== 'y' && isCMLogin === 'y')) {
+        this.authService.validateSSOUserSession(stateUrl).subscribe((response) => {
+          window.location.href = response?.url;
+        });
+      } else {
+        this.router.navigate(['/login'], { queryParams: { returnUrl: stateUrl } });
+      }
+    });
   }
 
   /** getHyperLinkFromGUID retrieves routing information from the database for the GUID being sent.
@@ -359,7 +409,6 @@ export class AuthenticationService {
     // Get GUI TIMEOUT Site Parameters and configure/start idle service (if value exists)
     this.coreService.getSiteParameter('GUI TIMEOUT SCREEN').subscribe((parameter) => {
       if (parameter) {
-        // Number of seconds before idle warning modal displays
         this.idle.setIdle(Number(parameter));
         this.idle.watch();
       }
@@ -505,8 +554,6 @@ export class AuthenticationService {
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
     this.clearAppMode();
-    // Stop idle
-    this.idle.stop();
 
     this.logoutReason = logoutReason;
 
@@ -525,46 +572,138 @@ export class AuthenticationService {
     this.appMode = null;
 
     // Logout the user
-    if (this.midasUser) {
-      this.authService.logout().subscribe(
-        () => {},
-        () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-      );
+    this.nameId = this.sessionStorage.getItemAsString('NameID');
+    this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
+    if (!this.nameId) {
+      if (this.midasUser) {
+        this.authService.logout().subscribe(
+          () => {},
+          () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+        );
+        // Stop idle
+        this.logoutEvent.emit();
 
-      this.logoutEvent.emit();
+        // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+        this.loggedIn = false;
 
-      // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-      this.loggedIn = false;
+        // Remove user from memory
+        this.midasUser = null;
 
-      // Remove user from memory
-      this.midasUser = null;
+        this.environmentService.ApiToken = null;
 
-      this.environmentService.ApiToken = null;
+        // Perform Care Management Cleanup
+        this.CMCleanup(true);
 
-      // Perform Care Management Cleanup
-      this.CMCleanup(true);
+        this.loggingOut = false;
 
-      this.loggingOut = false;
+        // Redirect to appropriate login
+        const redirect = this.isAppModeRDE()
+          ? '/rde/login'
+          : this.isAppModeFOCUSRDE() &&
+            !this.isPrevieMode() &&
+            !this.unauthorizedCall &&
+            !this.timedOut &&
+            !this.sessionExpired
+          ? '/focus'
+          : '/login';
 
-      // Redirect to appropriate login
-      const redirect = this.isAppModeRDE()
-        ? '/rde/login'
-        : this.isAppModeFOCUSRDE() &&
-          !this.isPrevieMode() &&
-          !this.unauthorizedCall &&
-          !this.timedOut &&
-          !this.sessionExpired
-        ? '/focus'
-        : '/login';
-
-      if (!this.showSwitchSitesMenu) {
-        this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-      } else {
-        this.router.navigate([redirect], { state: { reason: logoutReason } });
+        if (!this.showSwitchSitesMenu) {
+          this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
+        } else {
+          this.router.navigate([redirect], { state: { reason: logoutReason } });
+        }
       }
+    } else {
+      const userID = this.getUser().Code;
+      this.authService.logout().subscribe(() => {
+        this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+          if (data) {
+            this.logoutOkta();
+          } else {
+            const signonurl = this.sessionStorage.getItemAsString('signonurl');
+            window.location.href = signonurl;
+          }
+        });
+      });
     }
   }
 
+  logoutOkta() {
+    this.nameId = this.sessionStorage.getItemAsString('NameID');
+    this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
+    const [base, hash] = window.location.href.split('#/');
+    const firstSegment = hash?.split('/')[0];
+    const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/login`;
+
+    const payload = {
+      NameID: this.nameId,
+      SessionIndex: this.sessionIndex,
+      baseUrl,
+    };
+    this.authService.logoutOkta(payload).subscribe((response) => {
+      this.CMCleanup(true);
+      this.sessionStorage.clear();
+      const form = document.createElement('form');
+      form.method = 'POST';
+      localStorage.setItem('sloLogout', Date.now().toString()); // using timestamp as value
+      form.action = response.url;
+      const samlInput = document.createElement('input');
+      samlInput.type = 'hidden';
+      samlInput.name = 'SAMLRequest';
+      samlInput.value = response.saml;
+      form.appendChild(samlInput);
+      document.body.appendChild(form);
+      localStorage.setItem('logout-event', Date.now().toString());
+      form.submit();
+    });
+  }
+
+  logoutOktaUser(logoutReason) {
+    this.clearAppMode();
+
+    this.logoutReason = logoutReason;
+
+    switch (logoutReason) {
+      case LogoutReason.Timeout:
+        this.timedOut = true;
+        break;
+      case LogoutReason.SessionExpired:
+        this.sessionExpired = true;
+        break;
+      case LogoutReason.Unauthorized:
+        this.unauthorizedCall = true;
+        break;
+    }
+
+    this.appMode = null;
+    this.logoutEvent.emit();
+
+    // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+    this.loggedIn = false;
+
+    // Remove user from memory
+    this.midasUser = null;
+
+    this.environmentService.ApiToken = null;
+
+    // Perform Care Management Cleanup
+    this.CMCleanup(true);
+
+    this.loggingOut = false;
+
+    // Redirect to appropriate login
+    const redirect = this.isAppModeRDE()
+      ? '/rde/login'
+      : this.isAppModeFOCUSRDE() &&
+        !this.isPrevieMode() &&
+        !this.unauthorizedCall &&
+        !this.timedOut &&
+        !this.sessionExpired
+      ? '/focus'
+      : '/login';
+
+    this.router.navigate([redirect], { state: { reason: logoutReason } });
+  }
   /** CMCleanup cleans up any items that need to be cleaned up on logout.
    * @param logout - Boolean set only true if actually logging out
    */
@@ -574,8 +713,11 @@ export class AuthenticationService {
     this.openItemsService.clearItemList();
     const midasUser = this.commonProperties.getMidasUser();
     this.sessionStorage.clear();
+    this.localStorage.removeItem('isLoggedInTab');
+    this.localStorage.removeItem('isRDELogin');
+    this.localStorage.removeItem('isCMLogin');
     this.indexDBService.deleteAllDataBase();
-    if (!logout) {
+    if (!logout && midasUser) {
       this.commonProperties.setMidasUser(midasUser);
     }
 

@@ -1,5 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column">
+<div class="d-flex flex-column fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
 
@@ -35,7 +35,7 @@
     <!-- main form pane -->
     <div
       #mainform
-      class="container-fluid no-padding alloybody form-background quality-review-form ipad-container-padding"
+      class="container-fluid no-padding fill-available alloybody form-background quality-review-form ipad-container-padding"
     >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -145,25 +145,31 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid lower-button-bar bottom-buttons">
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
-      <div class="button-section float-end lower-btn-section">
+      <div class="button-section float-end lower-btn-section padding-right">
         <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          (click)="saveForm(true)"
+          [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
+        ></sympl-primary-button>
+        <sympl-secondary-button
           type="button"
           text="Save"
           class="text-nowrap button-pad float-end"
-          (click)="saveForm()"
+          (click)="saveForm(false)"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-          [disabled]="isLoading || saveClicked"
-        ></sympl-primary-button>
-        <sympl-secondary-button
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
           (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
-        ></sympl-secondary-button>
+        ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"

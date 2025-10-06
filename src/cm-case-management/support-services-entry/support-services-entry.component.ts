@@ -53,7 +53,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BehaviorSubject, delay, filter, map, take } from 'rxjs';
+import { BehaviorSubject, delay, filter, map, Subscription, take } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -113,6 +113,7 @@ export class SupportServicesEntryComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   @ViewChild('seriesUserFieldsTab') seriesUserFields: UserFieldsComponent;
+  @ViewChild('episodeUserFieldsTab') episodeUserFieldsTab: UserFieldsComponent;
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
   /** Container for the series user fields form */
@@ -170,6 +171,8 @@ export class SupportServicesEntryComponent
   private agencyCheckboxPayer: boolean = false;
   episodeLockID: number;
   public supportaccesslogID: number;
+  valueChangeSub: Subscription;
+  loadForm: boolean = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -264,6 +267,18 @@ export class SupportServicesEntryComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
+      this.rulesService.setValidationDisplayStatus(true);
+      this.rulesService.setclikedsaveformStatus(true);
+      if (this.theForm) {
+        Object.values(this.theForm.controls).forEach((control) => {
+          const errors = control?.errors;
+          //Only mark as touched if the error is "required"
+          if (errors?.required) {
+            control.markAsTouched();
+            control.updateValueAndValidity();
+          }
+        });
+      }
     }, 250);
   }
 
@@ -272,6 +287,7 @@ export class SupportServicesEntryComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
+    this.valueChangeSub?.unsubscribe();
   }
 
   getReviews(reviews) {
@@ -385,6 +401,14 @@ export class SupportServicesEntryComponent
     this.registerForSidebarComments();
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeSupportUserFields');
+    this.saveClicked = false;
+    this.loadForm = false;
+    this.valueChangeSub = this.theForm.valueChanges.subscribe((item) => {
+      if (item) {
+        this.theForm.markAsTouched();
+        this.theForm.markAsDirty();
+      }
+    });
   }
 
   protected assignDataFromStorage(storedData: HCMSupportServicesStorageEntity) {
@@ -426,8 +450,12 @@ export class SupportServicesEntryComponent
 
   protected onAssignedField(fromStorage?: boolean): void {
     this.assignArrayValueToTemplate('Files', this.Files);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    super.onAssignedField(fromStorage);
+    this.theForm.patchValue(this.theData);
+
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+    if ((this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) || fromStorage) {
+      super.onAssignedField(fromStorage);
+    }
   }
 
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
@@ -478,6 +506,8 @@ export class SupportServicesEntryComponent
           this.theData = { ...this.theData, ...response?.Data?.PatientSupportServices[0] };
           this.multiSelectData.SupportServices = response?.Data?.PatientSupportServices[0]?.SupportServices;
           this.theForm.patchValue(this.theData);
+          this.theForm.markAsPristine();
+          this.theForm.markAsUntouched();
           this.spinner.hide();
           const formStatus = response?.Data?.PatientSupportServices[0]?.Completed;
           const dateEntered = response?.Data?.PatientSupportServices[0]?.DateEntered;
@@ -489,6 +519,7 @@ export class SupportServicesEntryComponent
             } else {
               this.disableFieldsOnCompleteStatus = false;
             }
+            this.loadForm = this.status === 'Incomplete' ? false : true;
           } else {
             this.disableFieldsOnCompleteStatus = true;
             //check if user has readOnlyAccess--if isinquirymode is true and form is not locked, then do not show form locked message
@@ -511,8 +542,13 @@ export class SupportServicesEntryComponent
             this.retriggerUF = false;
           }
         }
-        this.seriesExtScreenData = response?.SeriesExtendedScreenData;
-        this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        this.seriesExtScreenData = {};
+        this.episodeExtScreenData = {};
+        setTimeout(() => {
+          this.seriesExtScreenData = response?.SeriesExtendedScreenData;
+          this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+          this.isFormDirty();
+        }, 10);
         /**
          * Add the extended screen ID for episode userfields..
          * Required for static rules to work in case of multiple user fields.
@@ -546,6 +582,7 @@ export class SupportServicesEntryComponent
       !this.validateMultiplUserFields() &&
       (await this.chkAgencyFilterValidation())
     ) {
+      this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       this.saveData();
       this.removeWarning();
     } else {
@@ -700,8 +737,8 @@ export class SupportServicesEntryComponent
     };
     this.rulesService.setValidationDisplayStatus(true);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
     if (userFieldRulesPassed) {
-      const seriesUserFieldRulesPassed = await this.seriesUserFields?.processOnSaveRules();
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
@@ -710,11 +747,13 @@ export class SupportServicesEntryComponent
           this.accessLogApi(AccessLogAction.Modify);
           this.formState = 'Modify';
         }
+        this.episodeOID = this.formIdentifier.episodeOID;
         this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
           if (res?.OID) {
             this.episodeOID = res.SubOID;
             this.updateSeriesUserFields(postData);
             if (this.closeEvent === 'Save') this.toastService.successToast();
+            this.saveClicked = false;
             this.disableFieldsOnCompleteStatus = this.status === 'Completed';
             this.theForm?.markAsPristine();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -752,11 +791,23 @@ export class SupportServicesEntryComponent
             this.submittedInvalid = false;
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
 
             // }
+            this.isFormDirty();
           }
         });
       }
+    }
+    this.spinner?.hide();
+  }
+
+  isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty && (this.saveClicked || this.loadForm)) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
+      this.valueChangeSub?.unsubscribe();
     }
   }
 
@@ -910,8 +961,28 @@ export class SupportServicesEntryComponent
       }
       if (this.saveWarningRef?.content?.formsaved) {
         if (this.saveWarningRef?.content?.value === 'Save') {
+          this.formIdentifier.episodeOID =
+            action?.currentEpisodeOID ?? Number(this.route?.snapshot?.paramMap?.get('EpisodeOID'));
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
+        } else if (
+          this.saveWarningRef?.content?.value === 'Discard' &&
+          (this.theForm.dirty || this.seriesUserFields.theForm.dirty)
+        ) {
+          this.episodeOID = action?.selectedEpisodeOID
+            ? Number(action.selectedEpisodeOID)
+            : this.navigationPillsService.reviewHistoryEpisodeOID;
+          this.formIdentifier.episodeOID = this.episodeOID;
+          this.edit = false;
+          this.loadForm = true;
+          this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.navigateToRoute(true);
+          let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+          if (isDirty) {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+          }
         } else {
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.episodeOID = action?.selectedEpisodeOID
@@ -997,25 +1068,38 @@ export class SupportServicesEntryComponent
   }
 
   loadEpisode(event: routeAction) {
+    if (this.theForm.valid && this.seriesUserFields?.theForm?.valid && this.episodeUserFieldsTab?.theForm.valid) {
+      this.clearValidation();
+    }
     if (event?.action === 'Close') {
       this.closeOption(event);
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
-      this.navigateToRoute();
-      this.edit = false;
+      this.navigateToRoute(false, event);
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
+    this.valueChangeSub?.unsubscribe();
     this.sidebarCommentService?.setCommentSidebarStatus(false);
   }
-  navigateToRoute() {
+  navigateToRoute(closeEventTriggered = false, event?) {
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
       this.clearValidation();
     }
-    if (this.theForm?.dirty && this.episodeOID !== 0) {
-      this.closeOption();
+    if (
+      (this.theForm?.dirty ||
+        this.seriesUserFields?.theForm?.dirty ||
+        this.episodeUserFieldsTab?.theForm?.dirty ||
+        this.theForm.invalid ||
+        this.seriesUserFields?.theForm?.invalid ||
+        this.episodeUserFieldsTab?.theForm.invalid) &&
+      this.episodeOID !== 0 &&
+      !closeEventTriggered
+    ) {
+      this.closeOption(event);
     } else {
+      this.edit = false;
       this.unlockReviewHistory();
       this.retriggerUF = true;
     }

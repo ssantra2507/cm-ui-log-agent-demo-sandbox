@@ -31,11 +31,11 @@
              This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
              In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display.
             Also, do not show comments in 'transitionary phase' (when secure comments have been newly enabled, previously unsecured comments will have blank header) -->
-        @if (getDisplayText(item)?.charCodeAt(0) !== 4 && item?.get('Header')?.value?.trim().length > 0) {
+        @if (getDisplayText(item)?.charCodeAt(0) !== 4 ) {
         <p>
           <!-- Secure comments without a header is the result of security update, display temporary heading -->
           <i class="secure-header">{{
-            item?.get('Header')?.value ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
+            item?.get('Header')?.value.trim() ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
           }}</i>
           <!-- Edit icon should always appear after secure comment heading -->
           <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
@@ -69,10 +69,11 @@
               [attr.nospell]="nospell"
               class="w-100 min-h-10-vh"
               [rows]="commentRows"
-              (keyup)="onKeyUp(seq, $event)"
+              (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
               (input)="onChanging()"
               [placeholder]="placeHolder"
+              (paste)="onPaste($event, seq)"
             ></textarea>
             @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
             <span class="text-invalid pt-1 error--spl-char">{{
@@ -152,7 +153,7 @@
               #textarea
               class="form-control w-100 text-break"
               (blur)="updateValues(); onBlur($event)"
-              [maxlength]="maximumCharacters(-1)"
+              [maxlength]="maxValue"
               formControlName="NewComment"
               [attr.nospell]="nospell"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
@@ -167,7 +168,7 @@
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
               (input)="onInput(); onChanging()"
-              (paste)="onPaste()"
+              (paste)="onPaste($event, -1)"
             ></textarea>
             @if (secure) {
             <span
@@ -186,7 +187,8 @@
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
-          } @if (textOverflow) {
+          } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+          commentForm?.get('NewComment')?.value?.length) {
           <span class="text-invalid pt-1 error--char-limit">
             Total
             {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
@@ -195,7 +197,7 @@
           } @if (showCounter) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
             <div class="col-lg-13 col-md-13 ms-auto">
-              <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+              <span class="ps-md-0 ps-lg-0"> {{ counter() }}</span>
             </div>
           </div>
           }
@@ -216,7 +218,7 @@
     <div class="h-100 default-inquiry-textarea">
       <textarea
         class="form-control w-100"
-        [maxlength]="maximumCharacters(-1)"
+        [maxlength]="maxValue"
         formControlName="NewComment"
         [attr.nospell]="nospell"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
@@ -230,6 +232,7 @@
         readonly="true"
         [placeholder]="placeHolder"
         (input)="onChanging()"
+        (paste)="onPaste($event, -1)"
       ></textarea>
     </div>
     }

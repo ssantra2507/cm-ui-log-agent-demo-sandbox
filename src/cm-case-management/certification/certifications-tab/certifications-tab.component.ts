@@ -111,6 +111,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors(null);
       }
     });
+    this.setDefaultMenuItems();
     this.getTabInfo();
   }
 
@@ -448,6 +449,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       .pipe(delay(500))
       .subscribe(() => {
         this.selectedRows = [];
+        this.setDefaultMenuItems();
       });
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
@@ -462,6 +464,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
     let removeData = this.modalService?.onHide?.subscribe(() => {
+      this.setDefaultMenuItems();
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.certificationTable?.value?.length > 0 && isContextClick) {
           this.certificationTable.toggleRow(this.certificationTable.value[rowIndex]);

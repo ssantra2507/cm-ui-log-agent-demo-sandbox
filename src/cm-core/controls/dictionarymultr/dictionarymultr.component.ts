@@ -171,6 +171,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   ngOnChanges(changes: { [property: string]: any }) {
     if (changes.parentArray) {
       this.buildControl();
+    } else if (changes.parentArray === undefined || changes.parentArray === '') {
+      this.duplicateValue = [];
     }
   }
 
@@ -691,15 +693,15 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     const dupObject = {};
     this.duplicateValue = [];
     // Fill Name (used for typeahead) with name from Object
-    for (let i = 0; i < this.fa.length; i++) {
+    for (let i = 0; i < this.fa?.length; i++) {
       if (
-        this.fa.value[i][this.dictKeyValue]?.OID !== undefined &&
-        dupObject[this.fa.value[i][this.dictKeyValue]?.OID] !== undefined
+        this.fa?.value?.[i]?.[this.dictKeyValue]?.OID !== undefined &&
+        dupObject?.[this.fa?.value?.[i]?.[this.dictKeyValue]?.OID] !== undefined
       ) {
         this.duplicateValue[i] = 1;
         this.duplicateValue[dupObject[this.fa.value[i][this.dictKeyValue]?.OID]] = 1;
       } else {
-        dupObject[this.fa.value[i][this.dictKeyValue]?.OID] = i;
+        dupObject[this.fa?.value?.[i]?.[this.dictKeyValue]?.OID] = i;
       }
     }
   }

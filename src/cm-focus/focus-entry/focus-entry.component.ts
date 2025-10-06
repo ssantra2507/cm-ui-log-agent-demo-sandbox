@@ -130,6 +130,7 @@ export class FocusEntryComponent
   isNotEmptyForm: Boolean;
 
   isPatientType: boolean = true;
+  saveOnly: number = 0;
 
   public focusFiles: FileDictTerm[];
 
@@ -378,9 +379,8 @@ export class FocusEntryComponent
       this.toastService.genericToast('Unable to load user fields in the form', '', 'error');
     }
 
-    if (!fromStorage) {
-      const accessLogAction = this.episodeOID ? AccessLogAction.Access : AccessLogAction.Create;
-      this.accessLogAdd(accessLogAction, this.accessLog, this.functionCode, this.theData);
+    if (!fromStorage && this.episodeOID) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
 
     this.finishLoading();
@@ -549,7 +549,8 @@ export class FocusEntryComponent
   }
 
   /** Save Focus Entry */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false) {
+    this.saveOnly = !saveAndClose ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
@@ -579,9 +580,17 @@ export class FocusEntryComponent
       this.documentListSave();
 
       // Now save the event
-      this.subSink.sink = this.focusService.saveFocusEntry(this.theData).subscribe(
+      this.subSink.sink = this.focusService.saveFocusEntry(this.theData, false, this.saveOnly).subscribe(
         (response) => {
           if (response) {
+            // audit logs
+            if (this.theData?.EpisodeOID === 0) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
             this.episodeOID = response;
             this.theData.EpisodeOID = response;
 
@@ -607,8 +616,16 @@ export class FocusEntryComponent
 
             // Set Focus Files
             this.setFocusFiles();
-
-            this.router.navigate([this.getReturnRoute()]);
+            if (saveAndClose) {
+              this.cleanupPage();
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.loadTheData();
+              this.rewriteURL();
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            }
           } else {
             this.toastService.ErrorToast();
           }
@@ -629,6 +646,27 @@ export class FocusEntryComponent
       }
       this.documentGenerateSelectied = null; // reset document generation selection to null
     }
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    let componentKey =
+      this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.formOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   protected getDataToStore() {

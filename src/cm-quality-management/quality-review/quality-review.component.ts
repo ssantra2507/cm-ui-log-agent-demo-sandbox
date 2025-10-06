@@ -109,6 +109,8 @@ export class QualityReviewComponent
   public qmMajorIssue: DictLookupAndLookupResults;
   /** Flag that indicates whether Abstracts are secure */
   public secureAbstract = false;
+  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
   /** peerReviewer array */
   public peerReviewer: DictLookupAndLookupResults;
   /** Used to disable Process Comments form by user permissions. */
@@ -638,15 +640,16 @@ export class QualityReviewComponent
   }
 
   /** Save Quality Review */
-  saveForm() {
-    this.closeEvent = 'Save';
+  saveForm(saveAndCloseStatus: boolean = false) {
+    this.closeEvent = saveAndCloseStatus ? 'SaveClose' : 'Save';
+    this.saveOnly = !saveAndCloseStatus ? 1 : null;
     this.saveClicked = true;
     this.buildQRData();
 
     updateFormValidity(this.qualityReviewForm);
     this.invalidTabAndFields.clear();
 
-    if (this.qualityReviewForm.valid && !this.isLoading) {
+    if (this.qualityReviewForm.valid) {
       for (let i = 0; i < this.qrEvent?.ReviewSeries.length; i++) {
         if (this.qrEvent?.ReviewSeries[i].Comments.charCodeAt(0) === 4) {
           this.qrEvent.ReviewSeries[i].Comments = this.qrEvent?.ReviewSeries[i].Comments.substr(1);
@@ -671,12 +674,10 @@ export class QualityReviewComponent
                 '/' +
                 this.qrEpisodeOID,
             ]);
-          } else {
-            this.router.navigate(['/home']);
           }
         }
       });
-      this.finishSave();
+      this.finishSave(saveAndCloseStatus);
     } else {
       this.processInvalidSave(QREventTabs);
       this.documentGenerateSelected = null; // reset document generation selection to null
@@ -684,9 +685,9 @@ export class QualityReviewComponent
     }
   }
 
-  private finishSave(): void {
+  private finishSave(saveAndCloseStatus: boolean = false): void {
     this.coreService.cleanupSecureCommentsFrom(this.qrEvent);
-    this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(
+    this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent, this.saveOnly).subscribe(
       (response) => {
         if (response) {
           /** Generate document button click execution block */
@@ -704,11 +705,20 @@ export class QualityReviewComponent
           }
           /** End */
           this.toastService.successToast();
+
+          if (saveAndCloseStatus) {
+            this.cleanupPage(this.qrEvent?.LockID);
+            // audit logs
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+            this.AccessLogSaved = true;
+            this.router.navigate([this.getReturnRoute()]);
+          }
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
           this.AccessLogSaved = true;
-          this.cleanupPage(this.qrEvent.LockID);
-          this.router.navigate([this.getReturnRoute()]);
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm.markAsPristine();
         } else {
           this.toastService.ErrorToast();
         }

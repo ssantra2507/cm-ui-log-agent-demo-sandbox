@@ -138,6 +138,7 @@ export class AvoidableDeniedComponent
   public isEntryInValidFlag: boolean = false;
 
   public avoiddeniedaccesslogID: number;
+  saveOnly: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -600,7 +601,12 @@ export class AvoidableDeniedComponent
           this.extScreenData = response.ExtScreenData;
           this.addAdditionalControls();
           this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
-          if (this.theData?.OID && this.theData?.OID !== undefined) this.assignFields(false);
+          if (this.theData?.OID && this.theData?.OID !== undefined) {
+            this.assignFields(false);
+          } else if (this.functionCode.endsWith('I')) {
+            this.theForm.patchValue(this.theData);
+            this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+          }
           if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
 
           if (this.theData?.EncounterDRG?.OID && this.theData?.EncounterDRG?.Name) {
@@ -779,7 +785,7 @@ export class AvoidableDeniedComponent
         } else {
           this.logUpdates();
           this.filterCausesData();
-          this.saveData();
+          this.saveData(saveAndClose);
         }
       }
     } else {
@@ -856,9 +862,10 @@ export class AvoidableDeniedComponent
     }
   }
 
-  public saveData() {
+  public saveData(saveAndClose?: boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
-      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
+      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
         (response) => {
           if (response !== -1) {

@@ -114,6 +114,7 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  saveOnly: number;
   public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
@@ -354,7 +355,9 @@ export class CertificationComponent
   }
 
   public onAssignedField(fromStorage?: boolean): void {
-    super.onAssignedField(fromStorage);
+    if ((this.theData?.OID !== 0 && this.theData?.OID !== undefined) || fromStorage) {
+      super.onAssignedField(fromStorage);
+    }
     if (fromStorage) {
       if (!this.theData?.Certification?.length) this.payerSelected(-1);
       this.generatePayerList();
@@ -390,6 +393,9 @@ export class CertificationComponent
           this.extScreenData = response.ExtScreenData;
           if (this.theData?.Certification !== undefined) {
             this.assignFields(false);
+          } else if (this.functionCode.endsWith('I')) {
+            this.theForm.patchValue(this.theData);
+            this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
           }
           this.theTotalCertDaysCount = this.getTotalCertDays(this.theForm);
           if (this.theData?.CertificationComments) this.hasOldComments = true;
@@ -509,7 +515,7 @@ export class CertificationComponent
         if (cert?.CertificationHistory?.length)
           cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID']);
       });
-      this.saveData();
+      this.saveData(saveAndClose);
     } else {
       this.checkInvalidSave();
     }
@@ -567,9 +573,10 @@ export class CertificationComponent
     if (!this.isTabValid('Certifications')) this.selectTab(0);
     this.selectInvalidField = true;
   }
-  private saveData() {
+  private saveData(saveAndClose?: boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
-      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData })
+      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
         (response) => {
           if (response !== -1) {

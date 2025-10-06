@@ -1,14 +1,12 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DxDashboardControlModule } from 'devexpress-dashboard-angular';
 import { DashboardRoutingModule } from './cm-dashboard-routing.module';
-import { DashboardBuilderComponent } from './builder/builder.component';
 
 /**
  * Module for .Net Application integration.
  */
 @NgModule({
-  declarations: [DashboardBuilderComponent],
-  imports: [CommonModule, DashboardRoutingModule],
-  exports: [DashboardBuilderComponent],
+  imports: [CommonModule, DashboardRoutingModule, DxDashboardControlModule],
 })
 export class CmDashboardModule {}

@@ -65,7 +65,6 @@
 .rssfeedcontents {
   .feeddescription {
     @extend .msg-content;
-    @include padding-marginStyles(margin-bottom 0.625rem);
   }
   hr {
     @include commonStyles(color var(--alloy-alias-color-border-subtle), opacity 1);
@@ -79,6 +78,6 @@
   @include padding-marginStyles(padding-right spaceVal('sm', 0));
 }
 .card {
-  max-height: calc(100dvh - 180px);
+  max-height: calc(100dvh - 220px);
   overflow-y: auto;
 }

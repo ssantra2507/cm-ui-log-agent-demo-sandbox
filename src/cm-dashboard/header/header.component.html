@@ -1,0 +1,59 @@
+<div class="container-fluid form-top-bar">
+  <div class="col-md-12">
+    <span class="page-title mt-1 mb-0">Dashboard Configuration</span>
+    <span class="mx-3 float-end">
+      <sympl-secondary-button
+        id="addDashboardButton"
+        icon="si-plus"
+        text="Add new dashboard"
+        (click)="modalOpenAddDashboard()"
+        aria-label="Add new dashboard"
+      >
+      </sympl-secondary-button>
+    </span>
+    <span class="float-end">
+      <sympl-tools-menu
+        class="ms-2"
+        aria-label="Dashboards"
+        (selected)="toolsMenuSelected($event)"
+        [items]="items"
+      ></sympl-tools-menu>
+    </span>
+  </div>
+</div>
+
+<sympl-modal
+  #modalAddDashboard
+  lang="en"
+  draggable="false"
+  closable=""
+  header="New Dashboard"
+  class="add-dashboard-modal"
+>
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <form [formGroup]="formAddDashboard">
+      <sympl-text-field
+        label="Dashboard name"
+        formControlName="name"
+        required
+        [errorMessage]="validationError(formAddDashboard.get('name'))"
+      ></sympl-text-field>
+      <sympl-text-area
+        label="Dashboard description"
+        formControlName="description"
+        rows="2"
+        maxchar="255"
+        required
+        [errorMessage]="validationError(formAddDashboard.get('description'))"
+      ></sympl-text-area>
+    </form>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelAddDashboard()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Create"
+      (click)="modalConfirmAddDashboard()"
+      [disabled]="!this.formAddDashboard.valid"
+    ></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
