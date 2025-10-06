@@ -496,7 +496,6 @@ export class FocusEntryComponent
   private processSessionStorageData() {
     const savedData = sessionStorage.getItem(this.storageKey);
     if (savedData) {
-      console.log(savedData, 'savedData');
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -537,7 +536,8 @@ export class FocusEntryComponent
           if (!item) return false;
           const control = documentListArray.at(index);
           const commentControl = control.get('DocumentComment');
-          return commentControl?.dirty ?? false;
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
         });
 
       if (documentData.length > 0) {

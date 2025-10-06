@@ -349,6 +349,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.currentIndex
       );
     }
+    const formArray = (this.theForm as unknown as FormArray).at(this.currentIndex) as FormGroup;
+    formArray.get('Files').markAsDirty();
+    formArray.get('Files').markAllAsTouched();
   }
 
   /** countFiles */
