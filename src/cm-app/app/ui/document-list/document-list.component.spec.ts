@@ -207,6 +207,14 @@ describe('DocumentListComponent', () => {
 
     it('should not call AttachFile when getCurrentRowForm returns null', () => {
       spyOn(component as any, 'getCurrentRowForm').and.returnValue(null);
+      
+      // Mock theForm to avoid the direct access issue
+      const fb = new FormBuilder();
+      const mockFormGroup = fb.group({ Files: fb.array([]) });
+      const mockFormArray = jasmine.createSpyObj('FormArray', ['at']);
+      mockFormArray.at.and.returnValue(mockFormGroup);
+      component.theForm = mockFormArray as unknown as FormGroup;
+      component.currentIndex = 0;
 
       component.AttachFiles();
 
@@ -215,10 +223,15 @@ describe('DocumentListComponent', () => {
 
     it('should call AttachFile with correct parameters when getCurrentRowForm returns FormGroup', () => {
       const fb = new FormBuilder();
+      const filesArray = fb.array([]);
+      spyOn(filesArray, 'markAsDirty');
+      spyOn(filesArray, 'markAllAsTouched');
       const mockFormGroup = fb.group({
         DocumentName: ['Test Document'],
-        Files: fb.array([]),
+        Files: filesArray,
       });
+      const mockFormArray = new FormArray([mockFormGroup, mockFormGroup]); // Add second element for index 1
+      component.theForm = mockFormArray as unknown as FormGroup;
       spyOn(component as any, 'getCurrentRowForm').and.returnValue(mockFormGroup);
       component.currentIndex = 1;
 
@@ -235,6 +248,8 @@ describe('DocumentListComponent', () => {
         false,
         1
       );
+      expect(filesArray.markAsDirty).toHaveBeenCalled();
+      expect(filesArray.markAllAsTouched).toHaveBeenCalled();
     });
   });
 
