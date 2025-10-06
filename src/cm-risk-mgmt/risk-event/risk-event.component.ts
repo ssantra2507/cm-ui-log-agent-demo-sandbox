@@ -208,6 +208,7 @@ export class RiskEventComponent
   storedRenderedUf: boolean;
   public documentGenerateSelected: string = null;
   public moduleInfo: ModuleInfo;
+  public isDeletePermission: boolean;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -527,6 +528,7 @@ export class RiskEventComponent
           this.riskEvent = response.Data;
           this.theData = this.riskEvent;
           const ext = response.ExtScreenData;
+          this.isDeletePermission = this.hasDocumentPermission();
           if (ext?.RootField) {
             // Force object reference change to trigger Angular detection
             this.extScreenData = { ...ext };
