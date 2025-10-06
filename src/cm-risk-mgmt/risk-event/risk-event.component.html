@@ -15,10 +15,10 @@
               <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + CountFiles() + ')'"
                 (click)="AttachFiles()" class="mirror-sympl-tools-menu">
               </sympl-tertiary-button>
-              <cm-app-generate-documents [Inquiry]="isInquiryMode" (isFormValid)="validateForm($event)"
+              <cm-app-generate-documents *ngIf="isDeletePermission" [Inquiry]="isInquiryMode" (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo" [GenerateDocument]="!isInquiryMode">
               </cm-app-generate-documents>
-              <sympl-tertiary-button icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
+              <sympl-tertiary-button *ngIf="isDeletePermission" icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu" (click)="documentListToast()">
               </sympl-tertiary-button>
               <sympl-tertiary-button icon="si-trash-2" text="Delete" class="mirror-sympl-tools-menu"
