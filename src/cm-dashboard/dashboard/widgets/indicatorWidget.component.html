@@ -1,5 +1,5 @@
 <div class="d-flex justify-content-between">
-  <div [title]="this.getChartTitle()" class="navbar-brand overflow-hidden text-truncate text-nowrap ps-2">
+  <div [title]="this.getChartTitle()" class="navbar-brand overflow-hidden text-truncate text-nowrap px-2 pt-2">
     {{ this.getChartTitle() }}
   </div>
   <div class="widgetToolbar">
@@ -15,6 +15,7 @@
   [dataSource]="this.dataSource"
   [palette]="this.chartTheme"
   [style]="'height: calc(100% - 45px);'"
+  class="px-2"
   resolveLabelOverlapping="hide"
   #dxChartComponent
 >
@@ -40,6 +41,7 @@
   [dataSource]="this.dataSource"
   [type]="this.chartType"
   [palette]="this.chartTheme"
+  class="px-2"
   resolveLabelOverlapping="hide"
   #dxChartComponent
   [style]="'height: calc(100% - 45px);'"
@@ -63,6 +65,7 @@
 <dx-polar-chart
   [dataSource]="this.dataSource"
   [palette]="this.chartTheme"
+  class="px-2"
   #dxChartComponent
   [style]="'height: calc(100% - 45px);'"
 >

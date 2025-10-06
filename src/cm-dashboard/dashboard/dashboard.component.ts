@@ -396,7 +396,6 @@ export class DashboardComponent
       this.activeWidgetIndex = null;
       this.formWidgetDefinition.reset();
     }
-    //console.log('activeWidgetIndex: ', this.activeWidgetIndex);
     this.modalRefWidgetDefinition.nativeElement.open();
   }
 
@@ -456,7 +455,7 @@ export class DashboardComponent
       options: JSON.stringify(indicatorWidget),
     };
     // Push/Update widget into selected dashboard
-    if (!this.activeWidgetIndex) {
+    if (this.activeWidgetIndex === null) {
       // New widget
       this.dashboardService.selectedDashboard.Widgets.push(item);
     } else {
