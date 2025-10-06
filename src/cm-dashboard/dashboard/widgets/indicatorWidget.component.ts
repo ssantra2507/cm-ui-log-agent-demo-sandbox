@@ -6,9 +6,17 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { DxChartComponent, DxPieChartComponent, DxPolarChartComponent } from 'devextreme-angular';
-import CustomStore from 'devextreme/data/custom_store';
+import { CommonModule } from '@angular/common';
 import DataSource from 'devextreme/data/data_source';
+import CustomStore from 'devextreme/data/custom_store';
+import {
+  DxChartComponent,
+  DxChartModule,
+  DxPieChartComponent,
+  DxPieChartModule,
+  DxPolarChartComponent,
+  DxPolarChartModule,
+} from 'devextreme-angular';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, SmarTrackCompileGINDIndicator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -17,6 +25,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { map, tap } from 'rxjs/operators';
+import { lastValueFrom } from 'rxjs';
 import { BaseWidgetComponent } from './basewidget.component';
 
 @Component({
@@ -25,9 +34,12 @@ import { BaseWidgetComponent } from './basewidget.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [CommonModule, DxChartModule, DxPieChartModule, DxPolarChartModule],
 })
 export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompile> implements OnInit {
   public dataSource: DataSource;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  chartDataSource: any = {};
 
   public smartrackCompileGIndInput: SmarTrackCompileGINDInput;
   public indicatorData: SmarTrackCompileGINDIndicator[];
@@ -83,42 +95,36 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     super.ngOnInit();
     this.getData();
   }
-  /** Method to get the Indicator data based on the options selected */
-  public getData(): void {
-    // Subscribe first, then set to store?
-    this.subSink.sink = this.dashboardServiceApi
-      .getIndicatorData(this.options, this.options?.predefinedPeriod)
-      .subscribe((response) => {
-        if (response) {
-          this.indicatorData = response;
-          console.log('indicatorData: ', response);
-        }
-      });
 
-    // This does not execute getIndicatorData api
+  public getData(): void {
     this.dataSource = new DataSource({
       store: new CustomStore({
-        load: () =>
-          this.dashboardServiceApi
-            .getIndicatorData(this.options, this.options?.predefinedPeriod)
-            .pipe(
+        load: () => {
+          return lastValueFrom(
+            this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
               map((results) => {
                 if (this.isCommonChart || this.isPieChart) {
-                  return this.buildDataForCommonChart(results);
+                  const processedData = this.buildDataForCommonChart(results);
+                  return processedData;
                 } else if (this.isPolarChart) {
-                  return this.buildDataForPolarChart(results);
+                  const processedData = this.buildDataForPolarChart(results);
+                  return processedData;
                 }
               }),
               tap((results) => {
                 this.indData = results;
               })
             )
-            .toPromise(),
+          );
+        },
 
         loadMode: 'raw',
       }),
       paginate: false,
     });
+
+    // Trigger change detection for OnPush strategy
+    this.changeDetector.markForCheck();
   }
 
   /**
@@ -210,28 +216,10 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     }
   }
 
-  /** Methhod to change the Indicator Settings and save them */
+  /** Method to change the Indicator Settings and save them */
   private onSettingsClick(): void {
-    /* TO DO - Tie in new way of updating widget settings
-    const modalOptions = Utilities.getModalOptions<IndicatorWidgetSettingsComponent>(
-      {
-        isEditMode: true,
-        indicatorWidgetSettingModel: this.options,
-      },
-      'patient-lookup-modal'
-    );
-    let bsModalRef = this.modalService.show(IndicatorWidgetSettingsComponent, modalOptions);
-
-    const finishedSubscriber = bsModalRef.content.savedSettings.subscribe(() => {
-      if (bsModalRef.content?.savedSettings) {
-        this.options = bsModalRef.content.indicatorWidgetSettingModel;
-        this.getData();
-        this.indicatorChart?.instance?.refresh();
-        this.changeDetector.detectChanges();
-      }
-      finishedSubscriber.unsubscribe();
-    });
-    */
+    // Invoke Edit Widget Subject
+    this.dashboardService.openWidgetDefinition(this.options);
   }
 
   public toolbarMenuSelected(event: CustomEvent): void {

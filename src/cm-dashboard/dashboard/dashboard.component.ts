@@ -8,6 +8,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -21,19 +22,18 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { MidasUser } from 'src/cm-model/user';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { DashboardService, MidasGridsterItem } from 'src/cm-services/app/dashboard.service';
 import { map, Subscription } from 'rxjs';
 import { GridsterConfig, GridsterComponent, GridsterItemComponent, GridsterItem } from 'angular-gridster2';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
-import { DictItem, MidasFunctions } from 'projects/cm-midas-api';
+import { DictItem, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { SmarTrackCompileTrend } from 'projects/cm-midas-api';
 import { PredefinedPeriods } from 'projects/cm-midas-api';
-import { AppComponent } from 'src/cm-app/app/app.component';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { DynamicWidgetComponent } from './widgets/dynamicwidget.component';
@@ -54,6 +54,7 @@ export interface DashboardStorageEntity extends PillEntity {
     HeaderComponent,
     FooterComponent,
     ReactiveFormsModule,
+    CommonModule,
     GridsterComponent,
     GridsterItemComponent,
     DynamicWidgetComponent,
@@ -63,6 +64,7 @@ export class DashboardComponent
   extends OpenComponent<DashboardStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  private subscription: Subscription;
   public validationError = Utilities.validationError;
 
   /** object containing user information and preferences */
@@ -77,23 +79,8 @@ export class DashboardComponent
 
   public sidebarEnabled: boolean = false;
 
-  private subscription: Subscription;
-
   /** Gridster Properties */
   public dashboardOptions: GridsterConfig;
-
-  //* Temporary: DevExpress Example Method
-  public dashboardOptionsExample: GridsterConfig;
-  public dashboardExample: Array<GridsterItem>;
-  //* END
-
-  static itemChange(item, itemComponent) {
-    console.info('itemChanged', item, itemComponent);
-  }
-
-  static itemResize(item, itemComponent) {
-    console.info('itemResized', item, itemComponent);
-  }
 
   public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
 
@@ -105,9 +92,9 @@ export class DashboardComponent
   // eslint-disable-next-line no-undef
   modalRefRemoveDashboard!: ElementRef<HTMLSymplModalElement>;
 
-  @ViewChild('modalAddWidget', { static: false })
+  @ViewChild('modalWidgetDefinition', { static: false })
   // eslint-disable-next-line no-undef
-  modalRefAddWidget!: ElementRef<HTMLSymplModalElement>;
+  modalRefWidgetDefinition!: ElementRef<HTMLSymplModalElement>;
 
   // Initialize Edit Details Form
   formEditDetails = this.fb.group({
@@ -126,15 +113,18 @@ export class DashboardComponent
   });
 
   // Initialize Add Widget  Form
-  formAddWidget = this.fb.group({
+  formWidgetDefinition = this.fb.group({
     title: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
-    indicators: ['', [Validators.required]],
-    facilities: ['', [Validators.required]],
+    indicators: new FormControl<string | string[]>('', [Validators.required]),
+    facilities: new FormControl<string | string[]>('', [Validators.required]),
     chartType: ['', [Validators.required]],
     chartTheme: ['', [Validators.required]],
     trend: ['', [Validators.required]],
     period: ['', [Validators.required]],
   });
+
+  // Active Widget being edited, if applicable
+  activeWidgetIndex: number = null;
 
   /**
    * Creates an instance of TokenAuthenticationComponent.
@@ -175,7 +165,7 @@ export class DashboardComponent
 
   /** on init */
   ngOnInit() {
-    console.log('selectedDashboard: ', this.dashboardService.selectedDashboard);
+    //console.log('selectedDashboard: ', this.dashboardService.selectedDashboard);
     this.midasUser = this.authenticationService.getUser();
 
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
@@ -208,6 +198,11 @@ export class DashboardComponent
       }
     });
 
+    // Subscribe to Edit Widget Subject to identify when Edit Widget Settings icon clicked in widget component(s)
+    this.subSink.sink = this.dashboardService.selectedWidget.subscribe((widget) => {
+      this.modalOpenWidgetDefinition(widget);
+    });
+
     if (this.dashboardOptions?.api?.optionsChanged) {
       this.dashboardOptions.api.optionsChanged();
     }
@@ -222,17 +217,6 @@ export class DashboardComponent
     // set list options for modals
     this.setFacilityList();
     this.setIndicatorList();
-
-    //* Temporary: DevExpress Example Method
-    this.dashboardOptionsExample = {
-      itemChangeCallback: AppComponent.itemChange,
-      itemResizeCallback: AppComponent.itemResize,
-    };
-    this.dashboardExample = [
-      { cols: 2, rows: 1, y: 0, x: 0 },
-      { cols: 2, rows: 2, y: 0, x: 2 },
-    ];
-    //* END
 
     if (!this.dashboardService.isReadOnly) {
       this.dashboardService?.setDashboardSidebarStatus(true);
@@ -320,23 +304,6 @@ export class DashboardComponent
     this.authenticationService.setSideBarState(this.sidebarEnabled, true);
   }
 
-  //* Temporary: DevExpress Example Method
-  changedOptions() {
-    this.dashboardOptionsExample.api.optionsChanged();
-  }
-  removeItem(item) {
-    this.dashboardExample.splice(this.dashboardExample.indexOf(item), 1);
-  }
-  addItem() {
-    this.dashboardExample.push({
-      x: 0,
-      y: 0,
-      rows: 0,
-      cols: 0,
-    });
-  }
-  //* END
-
   /** cancelForm is called when closing the module from the pill or clicking 'Cancel' button. */
   cancelForm() {
     // TODO: Check for unsaved changes in selected dashboard
@@ -407,24 +374,45 @@ export class DashboardComponent
     });
   }
 
-  /** ADD WIDGET MODAL Methods */
-  /** opens Add Widget modal */
-  modalOpenAddWidget() {
-    this.modalRefAddWidget.nativeElement.open();
+  /** WIDGET DEFINITION MODAL Methods */
+  /** opens Widget Definition modal */
+  modalOpenWidgetDefinition(widget: SmarTrackCompile = null) {
+    if (widget) {
+      //set active widget index for use in adding/editing
+      this.activeWidgetIndex = this.dashboardService.selectedDashboard?.Widgets?.findIndex(
+        (w) => w.options === JSON.stringify(widget)
+      );
+
+      this.formWidgetDefinition.setValue({
+        title: widget.chartTitle,
+        indicators: this.getDropdownValues(widget.Indicators),
+        facilities: this.getDropdownValues(widget.Facilities?.Facilities),
+        chartType: widget.chartType,
+        chartTheme: widget.chartTheme,
+        trend: widget.Trend,
+        period: widget.predefinedPeriod,
+      });
+    } else {
+      this.activeWidgetIndex = null;
+      this.formWidgetDefinition.reset();
+    }
+    //console.log('activeWidgetIndex: ', this.activeWidgetIndex);
+    this.modalRefWidgetDefinition.nativeElement.open();
   }
 
-  /** closes Add Widget modal */
-  modalCancelAddWidget() {
-    this.formAddWidget.reset();
-    this.modalRefAddWidget.nativeElement.close();
+  /** closes Widget Definition modal */
+  modalCancelWidgetDefinition() {
+    this.formWidgetDefinition.reset();
+    this.modalRefWidgetDefinition.nativeElement.close();
   }
 
-  /** adds widget to selected dashboard */
-  modalConfirmAddWidget() {
+  /** adds/updates widget to selected dashboard */
+  modalConfirmWidgetDefinition() {
+    // Define Indicator Widget based on form values
     const indicatorWidget: SmarTrackCompile = {};
 
     indicatorWidget.Indicators = [];
-    for (let indicator of this.formAddWidget.value.indicators) {
+    for (let indicator of this.formWidgetDefinition.value.indicators) {
       const ind: DictItem = {};
       ind.OID = Number(indicator);
       ind.Name = this.indicatorList.find((d) => d.key === indicator)?.text;
@@ -434,7 +422,7 @@ export class DashboardComponent
     }
 
     indicatorWidget.Facilities = { Facilities: [] };
-    for (let facility of this.formAddWidget.value.facilities) {
+    for (let facility of this.formWidgetDefinition.value.facilities) {
       const fac: DictItem = {};
       fac.OID = Number(facility);
       fac.Name = this.facilityList.find((d) => d.key === facility)?.text;
@@ -445,29 +433,39 @@ export class DashboardComponent
 
     indicatorWidget.Facilities.AllFacilities = indicatorWidget.Facilities.Facilities.length === 0;
 
-    indicatorWidget.chartTitle = this.formAddWidget.value.title;
-    indicatorWidget.chartType = this.formAddWidget.value.chartType;
-    indicatorWidget.chartTheme = this.formAddWidget.value.chartTheme;
-    indicatorWidget.Trend = SmarTrackCompileTrend[this.formAddWidget.value.trend];
-    indicatorWidget.predefinedPeriod = PredefinedPeriods[this.formAddWidget.value.period];
+    indicatorWidget.chartTitle = this.formWidgetDefinition.value.title;
+    indicatorWidget.chartType = this.formWidgetDefinition.value.chartType;
+    indicatorWidget.chartTheme = this.formWidgetDefinition.value.chartTheme;
+    indicatorWidget.Trend = SmarTrackCompileTrend[this.formWidgetDefinition.value.trend];
+    indicatorWidget.predefinedPeriod = PredefinedPeriods[this.formWidgetDefinition.value.period];
 
-    console.log('indicatorWidget: ', indicatorWidget);
-    console.log('json: ', JSON.stringify(indicatorWidget));
+    //console.log('indicatorWidget: ', indicatorWidget);
+    //console.log('json: ', JSON.stringify(indicatorWidget));
 
-    // Set widget into selected dashboard
+    // Initialize widgets if none exist
     if (!this.dashboardService.selectedDashboard.Widgets) {
       this.dashboardService.selectedDashboard.Widgets = [];
     }
-    this.dashboardService.selectedDashboard.Widgets.push({
+    // Define MidasGridsterItem
+    const item: MidasGridsterItem = {
       x: 0,
       y: 0,
       cols: 1,
       rows: 1,
       type: 'IndicatorWidgetComponent',
       options: JSON.stringify(indicatorWidget),
-    });
+    };
+    // Push/Update widget into selected dashboard
+    if (!this.activeWidgetIndex) {
+      // New widget
+      this.dashboardService.selectedDashboard.Widgets.push(item);
+    } else {
+      // Update previously defined widget
+      this.dashboardService.selectedDashboard.Widgets[this.activeWidgetIndex] = item;
+    }
     // Close modal
-    this.modalRefAddWidget.nativeElement.close();
+    this.formWidgetDefinition.reset();
+    this.modalRefWidgetDefinition.nativeElement.close();
   }
 
   //* Maps Facility Dictionary result into symplr list options */
@@ -506,5 +504,14 @@ export class DashboardComponent
           });
         }
       });
+  }
+
+  /** Returns symplr Dropdown Alloy component Value[] array from DictTerm[] array */
+  getDropdownValues(items: DictTerm[]): string[] {
+    const values: string[] = [];
+    for (let i of items) {
+      values.push(i.OID?.toString());
+    }
+    return values;
   }
 }

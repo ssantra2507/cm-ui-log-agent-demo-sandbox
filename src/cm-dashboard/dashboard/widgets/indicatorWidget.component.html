@@ -9,9 +9,8 @@
     ></sympl-tools-menu>
   </div>
 </div>
-
+<!--Common Charts (bar, line, etc.)-->
 @if (isCommonChart) {
-<div>test COMMON CHART (BAR, etc.)</div>
 <dx-chart
   [dataSource]="this.dataSource"
   [palette]="this.chartTheme"
@@ -34,12 +33,13 @@
   <dxo-export [enabled]="false"></dxo-export>
   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
 </dx-chart>
-} @if (isPieChart) {
-<div>test PIE CHART</div>
+}
+<!--Pie Charts (pie and doughnut)-->
+@if (isPieChart) {
 <dx-pie-chart
+  [dataSource]="this.dataSource"
   [type]="this.chartType"
   [palette]="this.chartTheme"
-  [dataSource]="dataSource"
   resolveLabelOverlapping="hide"
   #dxChartComponent
   [style]="'height: calc(100% - 45px);'"
@@ -57,10 +57,11 @@
   <dxo-legend [visible]="false"></dxo-legend>
   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
 </dx-pie-chart>
-} @if(isPolarChart) {
-<div>test POLAR CHART</div>
+}
+<!--Polar Charts-->
+@if(isPolarChart) {
 <dx-polar-chart
-  [dataSource]="dataSource"
+  [dataSource]="this.dataSource"
   [palette]="this.chartTheme"
   #dxChartComponent
   [style]="'height: calc(100% - 45px);'"

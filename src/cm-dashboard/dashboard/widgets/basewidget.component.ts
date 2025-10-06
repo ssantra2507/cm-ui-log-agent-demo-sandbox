@@ -55,7 +55,6 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
   constructor(protected changeDetector: ChangeDetectorRef, protected dashboardService: DashboardService) {}
 
   ngOnInit(): void {
-    console.log('gridsterItem: ', this.gridsterItem);
     this.subSink.sink = this.resizeEvent.subscribe((widget) => {
       if (widget === this.gridsterItem) {
         setTimeout(() => this.onResize(), 100);

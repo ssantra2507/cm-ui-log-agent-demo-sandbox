@@ -1,7 +1,7 @@
 import { EventEmitter, Injectable } from '@angular/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { DashboardService as ApiDashboardService } from 'projects/cm-midas-api/api/dashboard.service';
@@ -48,6 +48,16 @@ export class DashboardService {
   /** isReadOnly is a boolean to determine dashboard mode (view on Home Page or Edit in Dashboard Management) */
   isReadOnly: boolean = true;
 
+  /** Edit Widget Subscription Subject
+   * 'Subject'does not require initial value and emitting value upon being subscribed to.
+   * This allows settings menu on widgets to invoke Widget Definition modal on-demand only (and not when dashboard component loads)
+   */
+  private editWidget = new Subject<SmarTrackCompile>();
+  selectedWidget = this.editWidget.asObservable();
+  openWidgetDefinition(widget: SmarTrackCompile) {
+    this.editWidget.next(widget);
+  }
+
   /** Add Widget modal constants */
   chartTypes: ISymplDropdownOption[] = chartTypes;
   chartThemes: ISymplDropdownOption[] = chartThemes;
@@ -68,6 +78,7 @@ export class DashboardService {
   /** List of all dashboards */
   dashboards: Dashboard[] = [];
   dashboardList: ISymplListOption[];
+
   protected subSink = new SubSink();
 
   /** Constructor for current instance
