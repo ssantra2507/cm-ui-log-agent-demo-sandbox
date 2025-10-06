@@ -475,84 +475,73 @@ export class FocusEntryComponent
     });
     this.coreService.closePill.next(true);
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
 
-  DocumentListSave() {
+  private processSessionStorageData() {
     const savedData = sessionStorage.getItem(this.storageKey);
     if (savedData) {
+      console.log(savedData, 'savedData');
       const documentData = JSON.parse(savedData);
-      const currentFiles = [];
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
-          if (data.Files && Array.isArray(data.Files)) {
-            data.Files.forEach((file) => {
-              const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
-              if (fileOID > 0) {
-                const addFile = {
-                  File: {
-                    Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
-                    OID: fileOID,
-                  },
-                };
-                currentFiles.push(addFile);
-              }
-            });
-          } else {
-            currentFiles.push([]);
-          }
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
           const item = {
             DocumentOID: docOID,
             Comment: data.DocumentComment ?? '',
             OID: docOID,
             Files: currentFiles,
           } as unknown as ReporTrackDocumentListItem;
-
           this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
         });
       }
     }
+  }
 
+  private documentListSave() {
     const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
-    if (documentListArray && documentListArray.length > 0) {
+    if (documentListArray?.length > 0) {
       const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
         .map((control) => {
           const documentOID = Number(control.get('DocumentOID')?.value) || 0;
-          const comment = control.get('DocumentComment')?.value || '';
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
           const filesArray = control.get('Files') as UntypedFormArray;
-          const currentFiles = [];
-          if (filesArray?.controls.length > 0) {
-            for (const fileControl of filesArray.controls) {
-              const controlValue = fileControl?.value?.File;
-              const fileOID = controlValue?.File?.OID || controlValue?.OID;
-              if (fileOID > 0) {
-                const addFile = {
-                  File: {
-                    Name: controlValue?.File?.Name || controlValue?.Name,
-                    OID: fileOID,
-                  },
-                };
-                currentFiles.push(addFile);
-              }
-            }
-          }
-          const item = {
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
             DocumentOID: documentOID,
-            Comment: comment.trim() || null,
+            Comment: comment,
             OID: documentOID,
             Files: currentFiles,
           };
-          return item;
         })
         .filter((item, index) => {
-          if (item === null) return false;
+          if (!item) return false;
           const control = documentListArray.at(index);
           const commentControl = control.get('DocumentComment');
-          const isCommentDirty = commentControl?.dirty || false;
-          return isCommentDirty;
+          return commentControl?.dirty ?? false;
         });
 
       if (documentData.length > 0) {
-        documentData.forEach((item: ReporTrackDocumentListItem) => {
+        documentData.forEach((item) => {
           this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
         });
       }
@@ -586,7 +575,8 @@ export class FocusEntryComponent
       // Build the focus event object. theData is now current
       this.BuildFocusEvent();
       // Save document list data directly
-      this.DocumentListSave();
+      this.processSessionStorageData();
+      this.documentListSave();
 
       // Now save the event
       this.subSink.sink = this.focusService.saveFocusEntry(this.theData).subscribe(
