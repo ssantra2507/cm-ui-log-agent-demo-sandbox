@@ -102,9 +102,10 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
 
     /** Initialize dashboard data - remove environment flag when feature ready */
-    if (this.authenticationService.getEnvironmentLevel() > 0) {
-      this.dashboardService.setDashboardData();
-    }
+    /** Commented below for Feature_Reporting, uncomment when merging to Development */
+    // if (this.authenticationService.getEnvironmentLevel() > 0) {
+    //   this.dashboardService.setDashboardData();
+    // }
 
     await this.loadClientOnlyURL();
 
