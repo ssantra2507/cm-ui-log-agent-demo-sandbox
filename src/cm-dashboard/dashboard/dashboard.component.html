@@ -170,7 +170,7 @@
   lang="en"
   draggable="false"
   closable=""
-  [header]="!this.activeWidgetIndex ? 'Add Widget' : 'Edit Widget'"
+  [header]="this.activeWidgetIndex === null ? 'Add Widget' : 'Edit Widget'"
   class="add-widget-modal"
 >
   <storybook-slot-placeholder slot="content" name="Content slot" style="overflow-x: hidden">
@@ -261,7 +261,7 @@
   <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
     <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelWidgetDefinition()"></sympl-secondary-button>
     <sympl-primary-button
-      [text]="!this.activeWidgetIndex ? 'Create' : 'Update'"
+      [text]="this.activeWidgetIndex === null ? 'Create' : 'Update'"
       [disabled]="!formWidgetDefinition.valid"
       (click)="modalConfirmWidgetDefinition()"
     ></sympl-primary-button>
