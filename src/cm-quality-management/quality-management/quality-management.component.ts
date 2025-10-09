@@ -1221,7 +1221,6 @@ export class QualityManagementComponent
     if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
     }
-    this.cdRef.detectChanges();
   }
 
   /** qmNoAutoAssign automatically generates a new QM No if the form does not have one. Called on blur of date. */
