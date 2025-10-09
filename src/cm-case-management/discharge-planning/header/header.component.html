@@ -4,23 +4,12 @@
       <h1 class="page-title mt-0">Discharge Planning</h1>
     </div>
     <div>
-      <!-- <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch> -->
-      <sympl-tertiary-button
-        icon="si-message-square"
-        text="Comments"
-        [text]="'Comments'"
-        class="mirror-sympl-tools-menu -mx-1"
-        aria-label="Open Comments Panel"
-        (click)="emitSidebarChange()"
-      >
+      <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
+      <sympl-tertiary-button icon="si-message-square" text="Comments" [text]="'Comments'"
+        class="mirror-sympl-tools-menu -mx-1" aria-label="Open Comments Panel" (click)="emitSidebarChange()">
       </sympl-tertiary-button>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu -mx-1"
-        aria-label="Open Help Document"
-        (click)="loadHelpDocument()"
-      >
+      <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu -mx-1"
+        aria-label="Open Help Document" (click)="loadHelpDocument()">
       </sympl-tertiary-button>
     </div>
   </div>
