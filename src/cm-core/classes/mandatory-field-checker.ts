@@ -7,7 +7,6 @@ import { UntypedFormGroup } from '@angular/forms';
  * Works with raw data and doesn't require rendered user fields component
  */
 export class MandatoryFieldChecker {
-
   /**
    * Check mandatory fields using raw user fields data and main form
    * Works even if user fields tab hasn't been visited
@@ -30,7 +29,7 @@ export class MandatoryFieldChecker {
     triggerFieldId?: string,
     triggerValue?: any
   ): boolean {
-    const activeRules = userFieldsData?.Rules.filter(r => r.Active && r.EventType === RuleEvent.OnLoadChange);
+    const activeRules = userFieldsData?.Rules.filter((r) => r.Active && r.EventType === RuleEvent.OnLoadChange);
 
     for (const rule of activeRules) {
       const conditionMet = this.evaluateRuleCondition(rule, userFieldsData, mainForm, triggerFieldId, triggerValue);
@@ -50,7 +49,6 @@ export class MandatoryFieldChecker {
     return false;
   }
 
-
   private static evaluateRuleCondition(
     rule: UserFormRule,
     userFieldsData: UserFormForm,
@@ -62,11 +60,12 @@ export class MandatoryFieldChecker {
       const mainFormValue = mainForm.get(triggerFieldId)?.value;
       return this.valuesMatch(mainFormValue, triggerValue);
     }
-    return true;
+    // Non-triggered evaluation return false to avoid false positives
+    return false;
   }
 
   private static isUserFieldEmpty(fieldId: string, userFieldsData: UserFormForm): boolean {
-    const fieldData = userFieldsData.Data?.find(d => d.FieldID === fieldId);
+    const fieldData = userFieldsData.Data?.find((d) => d.FieldID === fieldId);
     if (!fieldData) return true;
 
     const value = fieldData.DisplayValue || fieldData.LogicalValue;
@@ -80,5 +79,4 @@ export class MandatoryFieldChecker {
     }
     return String(FormValue) === String(TriggerValue);
   }
-
 }
