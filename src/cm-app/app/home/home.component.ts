@@ -1,17 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  OnDestroy,
-  OnInit,
-  ViewEncapsulation,
-} from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { GridsterConfig } from 'angular-gridster2';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { FunctionLevel, MidasFunctions, MsgBoardLogOnMessages } from 'projects/cm-midas-api';
+import { FunctionLevel, HomePageUpdate, MidasFunctions } from 'projects/cm-midas-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -36,6 +28,7 @@ import {
 } from 'src/cm-services/public-api';
 import { formatDate } from '@angular/common';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+
 /** Hyperlink Object Interface */
 interface HyperlinkObject {
   /** Hyperlink Object */
@@ -52,7 +45,6 @@ interface HyperlinkObject {
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-home',
   encapsulation: ViewEncapsulation.None,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
 })
@@ -61,21 +53,17 @@ interface HyperlinkObject {
 export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, OnDestroy {
   /** User preferences object */
   midasUser: MidasUser;
-  /** object containing board messages */
-  boardMessages: MsgBoardLogOnMessages;
-  /** Flag indicating whether RSS info should be displayed */
-  showRSS: boolean;
   /** object containing modal panel */
   private bsModalRef: BsModalRef;
   private isInEditMode: boolean = false;
   showEditor: boolean = false;
-  // public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
 
-  public dashboardOptions: GridsterConfig;
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
   /** Variable for Clients Only URL */
   private clientOnlyURL: string;
+
+  public homePageUpdate: HomePageUpdate;
 
   /** Construct Home Page
    * @param authenticationService is the service that manages authentication
@@ -111,18 +99,24 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   /** Initialize Home Page */
   async ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
+    this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
+
+    /** Initialize dashboard data - remove environment flag when feature ready */
+    /** Commented below for Feature_Reporting, uncomment when merging to Development */
+    // if (this.authenticationService.getEnvironmentLevel() > 0) {
+    //   this.dashboardService.setDashboardData();
+    // }
 
     await this.loadClientOnlyURL();
 
     this.initializePageTracking();
     if (this.midasUser) {
       this.getUserPreferences();
-      this.getBoardMessages();
     }
     this.ptService.clearPatient();
     this.ptService.clearLastPatient(); // clear the last patient so that when we're on the home page the patient lookup doesn't show a current patient.
     this.homeService.loadRSSContents(this.midasUser?.Preferences?.Feed?.URL);
-    this.homeService.updateWorkListLabel();
+    this.homeService.setHomePageDetails(this.midasUser?.Preferences?.DefaultReviewer);
     this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
       this.accessRSSList.next(latestRSSFeeds);
     });
@@ -141,6 +135,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
+    this.dashboardService.isLoaded = false;
   }
 
   /** Get User Preferences
@@ -148,29 +143,22 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   public getUserPreferences() {
     this.midasUser = this.authenticationService.getUser();
     if (this.midasUser) {
-      this.setUserHomeDetails();
+      this.homeService.showRSSFeed = this.midasUser.Preferences.Feed.EnableFeed;
     } else {
       return this.homeService.getUserPreferences().subscribe(
         (response) => {
           this.midasUser.Preferences = response;
           if (this.midasUser) {
-            this.setUserHomeDetails();
+            this.homeService.showRSSFeed = this.midasUser.Preferences.Feed.EnableFeed;
           }
         },
         (err) => console.log(err)
       );
     }
   }
-  /** Store modified Home Page Details, reformat lay-out if needed */
-  setUserHomeDetails() {
-    this.showRSS = this.midasUser.Preferences.Feed.EnableFeed;
-  }
-  /** Get Board Messages for Home Page
-   */
-  public getBoardMessages(): void {
-    this.homeService.getBoardMessages().subscribe((response) => {
-      this.boardMessages = response;
-    });
+
+  setHomePageUpdate(homePage: HomePageUpdate) {
+    this.homePageUpdate = homePage;
   }
 
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables

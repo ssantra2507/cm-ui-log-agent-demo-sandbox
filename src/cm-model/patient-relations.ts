@@ -15,7 +15,6 @@ export enum PatientRelationsTabs {
   Referrals,
   Interviews,
   NonPatient,
-  Comments,
   UserFields,
 }
 
@@ -96,6 +95,7 @@ export function GetPatientRelationsTabReference() {
       // NonPatient Tab
       NonPTName: PatientRelationsTabs.NonPatient,
       NonPTID: PatientRelationsTabs.NonPatient,
+      NonPTDOB: PatientRelationsTabs.NonPatient,
       NonPTHomePhone: PatientRelationsTabs.NonPatient,
       NonPTOccupation: PatientRelationsTabs.NonPatient,
       NonPTSex: PatientRelationsTabs.NonPatient,
@@ -161,4 +161,7 @@ export interface PatientRelationsStorageEntity extends PillEntity {
   isReferralsDependentFieldExpanded: boolean;
   isInterviewsDependentFieldExpanded: boolean;
   documentSidebarState?: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
 }

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Location } from '@angular/common';
 import {
   AfterViewChecked,
   AfterViewInit,
@@ -123,8 +124,6 @@ export class QualityManagementComponent
   public qmReviewTemplate: DictLookupAndLookupResults;
   /** Flag that indicates whether Abstracts are secure */
   public secureAbstract = false;
-  /** Used to disable Comments form by user permissions. */
-  public disableCommentsForm = false;
   /** Used to disable General form by user permissions. */
   public disableGeneralForm = false;
   /** Patient Parameter from router request */
@@ -156,6 +155,8 @@ export class QualityManagementComponent
   public qrLockSubscription: Subscription;
   /** Check whether the form is valid */
   public isFormValid = false;
+  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
   /** isNavigateToQR checks whether navigate or not */
   public isNavigateToQR = false;
   /** Stores QRRoute */
@@ -174,6 +175,8 @@ export class QualityManagementComponent
   public documentList: UntypedFormGroup = this.fb.group({});
   public theDocumentData: ReporTrackDocumentListItem[] = [];
   public valueData: ReporTrackDocumentListQuery;
+
+  public qmEventCreatedFromRisk: boolean = false;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
   moduleInfo: ModuleInfo;
@@ -231,6 +234,7 @@ export class QualityManagementComponent
     protected rulesService: RulesService,
     public utils: Utilities,
     protected toastService: ToastNotificationService,
+    private locationcur: Location,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
     private sidebarCommentService: SidebarCommentsService
@@ -297,7 +301,7 @@ export class QualityManagementComponent
       EpisodeOID: this?.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this?.route?.snapshot?.paramMap?.get('UserOID')),
       PageSize: 5,
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -321,8 +325,13 @@ export class QualityManagementComponent
     });
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
+        this.isDisableCopyQMBtn();
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
+    });
+
+    this.subSink.sink = this.riskEventService.getQmEventFromRiskCreated().subscribe((response) => {
+      this.qmEventCreatedFromRisk = response;
     });
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
@@ -340,28 +349,14 @@ export class QualityManagementComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.countOfList(this.valueData);
-      this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
+
+      this.getDocumentCount();
+      window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityManagementForm.get('documentList')) {
         this.qualityManagementForm.addControl('documentList', this.fb.array([]));
       }
-
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response?.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.qualityManagementForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-          this.documentLength = this.theDocumentData.length;
-          this.cdRef.markForCheck();
-          this.cdRef.detectChanges();
-        }
-      });
+      this.generateDocumentList();
     }
   }
 
@@ -371,6 +366,36 @@ export class QualityManagementComponent
       this.coreService.countOfDocument?.set(false);
       this.cdRef.markForCheck();
       this.cdRef.detectChanges();
+    });
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.getDocumentCount();
+      this.generateDocumentList();
+    }
+  };
+
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.qualityManagementForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
     });
   }
 
@@ -502,6 +527,7 @@ export class QualityManagementComponent
     this.documentSidebarEnabled = false;
     super.ngOnDestroy();
     this.coreService.countOfDocument?.set(false);
+    window.removeEventListener('storage', this.storageListener);
     this.countEffect.destroy();
     this.cdRef.detach();
   }
@@ -644,7 +670,7 @@ export class QualityManagementComponent
         this.isNavigateToQR = storedData.isNavigateToQR;
         this.qrRoute = storedData.qrRoute;
         this.commentSidebarEnabled = storedData?.commentSidebarState ?? false;
-        this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+        this.qmEventCreatedFromRisk = storedData.qmEventCreatedFromRisk;
         let desc = '';
         if (this.patient) {
           this.patientService.setPatient(this.patient);
@@ -792,7 +818,8 @@ export class QualityManagementComponent
   /** Save Quality Management Event */
   async saveForm(qualityReview?: QualityReview) {
     this.isSaveBtnClicked = qualityReview?.savedStatus;
-    this.closeEvent = 'Save';
+    this.closeEvent = this.isSaveBtnClicked ? 'Save' : 'SaveClose';
+    this.saveOnly = this.isSaveBtnClicked ? 1 : null;
     this.saveClicked = true;
     this.buildQMData();
 
@@ -831,7 +858,7 @@ export class QualityManagementComponent
           this.duplicateQMNo = res === 'Invalid format' || res === '' ? false : true;
           this.qualityManagementForm.get('QMNo').updateValueAndValidity();
           if (!this.duplicateQMNo) {
-            this.finishSave(qualityReview);
+            this.finishSave(qualityReview, this.isSaveBtnClicked);
           } else {
             this.documentGenerateSelected = null; // reset document generation selection to null
             this.processInvalidSave();
@@ -928,36 +955,41 @@ export class QualityManagementComponent
    * @param qualityReviewDetails contains information about selected physician
    */
   public openButtonClicked(qualityReviewDetails: OpenButtonDetails): void {
-    this.isFormValid = qualityReviewDetails.isOpenFlagExists;
-    if (this.isInquiryMode) {
-      let qualityReview = {
-        savedStatus: false,
-        eventIndex: qualityReviewDetails.eventIndex,
-        physicianIndex: qualityReviewDetails.physicianIndex,
-        inquiryMode: true,
-      };
-      this.navigateToQR(qualityReview);
+    let qualityReviewPageStatus = this.helpService.qualityInquiry();
+    if (!qualityReviewPageStatus) {
+      this.reveiwPopup();
     } else {
-      if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
-        // QM form is dirty
-        this.openUnsavedChangesModal(
-          qualityReviewDetails.physicianIndex,
-          this.isFormValid,
-          qualityReviewDetails.eventIndex
-        );
-      } else {
-        // QM form is not dirty
+      this.isFormValid = qualityReviewDetails.isOpenFlagExists;
+      if (this.isInquiryMode) {
         let qualityReview = {
           savedStatus: false,
           eventIndex: qualityReviewDetails.eventIndex,
           physicianIndex: qualityReviewDetails.physicianIndex,
-          inquiryMode: false,
+          inquiryMode: true,
         };
         this.navigateToQR(qualityReview);
+      } else {
+        if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
+          // QM form is dirty
+          this.openUnsavedChangesModal(
+            qualityReviewDetails.physicianIndex,
+            this.isFormValid,
+            qualityReviewDetails.eventIndex
+          );
+        } else {
+          // QM form is not dirty
+          let qualityReview = {
+            savedStatus: false,
+            eventIndex: qualityReviewDetails.eventIndex,
+            physicianIndex: qualityReviewDetails.physicianIndex,
+            inquiryMode: false,
+          };
+          this.navigateToQR(qualityReview);
+        }
       }
+      this.qualityManagementForm.markAsPristine();
+      this.child?.theForm?.markAsPristine();
     }
-    this.qualityManagementForm.markAsPristine();
-    this.child?.theForm?.markAsPristine();
   }
 
   /** Method for opening unsaved changes modal
@@ -991,8 +1023,26 @@ export class QualityManagementComponent
     });
   }
 
+  private reveiwPopup(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'No Security Entry',
+        message: 'No Security for Quality Review Entry',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
+  }
+
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  private finishSave(qualityReview?: QualityReview): void {
+  private finishSave(qualityReview?: QualityReview, saveAndCloseStatus: boolean = true): void {
     // Check for orphaned physician data
     this.qmEventSubscription = this.checkEvents().subscribe((continueSaving) => {
       // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
@@ -1006,9 +1056,13 @@ export class QualityManagementComponent
           this.qmEvent.ExtScreen = this.extScreenData;
           this.coreService.cleanupSecureCommentsFrom(this.qmEvent.ExtScreen);
         }
+        if (this.episodeOID !== 0) {
+          this.qmEvent.OID = this.episodeOID;
+        }
         let event = {
           Data: this.qmEvent,
           ExtScreenData: this.qmEvent.ExtScreen,
+          SaveOnly: this.saveOnly,
         };
         this.subSink.sink = this.qmEventService.setQualityManagement(event).subscribe(
           (response) => {
@@ -1029,8 +1083,15 @@ export class QualityManagementComponent
               }
               /** End */
               // audit logs
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);
-              this.AccessLogSaved = true;
+              if (this.qmEvent?.OID === 0) {
+                this.episodeOID = response;
+                this.qmEvent.OID = response; //Bug 1347099: Angular:REG: Getting error while creating a entry for Quality Review from Quality Event.
+                this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.qmEvent);
+                this.AccessLogSaved = true;
+              } else {
+                this.accessLogApi(AccessLogAction.Modify);
+                this.AccessLogSaved = true;
+              }
               this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
               if (qualityReview?.eventIndex >= 0 && qualityReview?.physicianIndex >= 0) {
                 this.subSink.sink = this.qmEventService
@@ -1055,8 +1116,15 @@ export class QualityManagementComponent
               } else {
                 this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
                 this.toastService.successToast();
-                this.cleanupPage(this.qmEvent.LockID);
-                this.router.navigate([this.getReturnRoute()]);
+                this.episodeOID = response;
+                if (!saveAndCloseStatus) {
+                  this.cleanupPage(this.qmEvent?.LockID);
+                  this.router.navigate([this.getReturnRoute()]);
+                }
+                this.loadTheData();
+                this.rewriteURL();
+                this.theForm?.markAsPristine();
+                this.child?.theForm.markAsPristine();
               }
             } else {
               this.toastService.ErrorToast();
@@ -1066,6 +1134,26 @@ export class QualityManagementComponent
         );
       }
     });
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.locationcur.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** checkEvents determines if any row within Events grid multiple has had all field data manually removed and still has dependent grid data associated.
@@ -1177,6 +1265,7 @@ export class QualityManagementComponent
       invalidTabAndFields: this.invalidTabAndFields,
       isNavigateToQR: this.isNavigateToQR,
       qrRoute: this.qrRoute,
+      qmEventCreatedFromRisk: this.qmEventCreatedFromRisk,
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.documentSidebarEnabled,
     };
@@ -1287,7 +1376,7 @@ export class QualityManagementComponent
       }
     });
 
-    if (!fromStorage) {
+    if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
     }
   }
@@ -1384,6 +1473,7 @@ export class QualityManagementComponent
   public setInquiryMode(): void {
     const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex).componentKey;
     if (this.functionCode === 'QAI' || this.qmEvent.LockID === 0 || this.navParams?.fromRiskMgmt) {
+      this.qualityManagementForm.enable();
       this.isInquiryMode = true;
       this.disableUserFieldsForm = true;
       // update the pill to text to show Read Only for the locked quality management event
@@ -1695,10 +1785,12 @@ export class QualityManagementComponent
         if (this.bsModalRef.content.value === 'Yes') {
           //this.openItemsService.pillCloseEvent.emit(this.qrPillIndex);
           this.openItemsService.closePill(this.qrPillIndex);
+          this.isDisableCopyQMBtn();
           this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog);
         }
       });
     } else {
+      this.isDisableCopyQMBtn();
       this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog);
     }
     this.commentSidebarEnabled = false;
@@ -1715,5 +1807,12 @@ export class QualityManagementComponent
   validateForm(event: string) {
     this.documentGenerateSelected = event;
     this.saveForm();
+  }
+
+  private isDisableCopyQMBtn() {
+    if (this.isInquiryMode && this.qmEventCreatedFromRisk) {
+      this.riskEventService.setQmEventFromRiskCreated(false);
+      this.disableCopyQMBtn();
+    }
   }
 }

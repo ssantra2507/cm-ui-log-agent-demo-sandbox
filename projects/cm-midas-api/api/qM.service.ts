@@ -642,14 +642,21 @@ export class QMService {
      * 
      * 
      * @param body 
+     * @param saveOnly 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public setQualityManagementReview(body?: QualityMgmtReview, observe?: 'body', reportProgress?: boolean): Observable<number>;
-    public setQualityManagementReview(body?: QualityMgmtReview, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
-    public setQualityManagementReview(body?: QualityMgmtReview, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
-    public setQualityManagementReview(body?: QualityMgmtReview, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public setQualityManagementReview(body?: QualityMgmtReview, saveOnly?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setQualityManagementReview(body?: QualityMgmtReview, saveOnly?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setQualityManagementReview(body?: QualityMgmtReview, saveOnly?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setQualityManagementReview(body?: QualityMgmtReview, saveOnly?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (saveOnly !== undefined && saveOnly !== null) {
+            queryParameters = queryParameters.set('saveOnly', <any>saveOnly);
+        }
 
         let headers = this.defaultHeaders;
 
@@ -684,6 +691,7 @@ export class QMService {
         return this.httpClient.request<number>('post',`${this.basePath}/api/QM/SetQualityManagementReview`,
             {
                 body: body,
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

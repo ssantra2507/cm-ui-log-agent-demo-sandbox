@@ -11,6 +11,8 @@ export class SidebarCommentsService {
 
   commentsDetails = new Subject<CommentsObj | string>();
 
+  doclistComments = new BehaviorSubject<boolean>(null);
+
   showDocumentSidebar = new BehaviorSubject<boolean>(false);
 
   DocumentDetails = new Subject<DocumentObj | string>();

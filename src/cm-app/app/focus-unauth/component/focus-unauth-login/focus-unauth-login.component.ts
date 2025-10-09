@@ -88,6 +88,7 @@ export class FocusUnauthLoginComponent extends LoginComponent implements OnInit 
     this.authenticationService.timedOut = false;
     this.authenticationService.unauthorizedCall = false;
     this.authenticationService.sessionExpired = false;
+    this.sessionStorage.removeItem('NameID');
     this.authenticationService.logout();
     // set local variables from URL parameters
     this.authenticationService.showSwitchSitesMenu = this.route.snapshot.queryParamMap.get('menu') ? false : true;

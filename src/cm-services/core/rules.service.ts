@@ -153,7 +153,7 @@ export class RulesService {
   /**
    * Integration status of desktop icon service
    */
-  private validationDisplayStatus = new Subject<boolean>();
+  private validationDisplayStatus = new BehaviorSubject<boolean>(false);
   /**
    * InterQual Pop up value change trigger
    */
@@ -161,7 +161,7 @@ export class RulesService {
   /**
    * Integration status$ of desktop icon service
    */
-  readonly validationDisplayStatus$ = this.validationDisplayStatus.asObservable();
+  readonly validationDisplayStatus$ = this.validationDisplayStatus;
 
   /**
    * page completed status
@@ -201,7 +201,7 @@ export class RulesService {
     this._gridNewRowFields = value;
   }
   /** Behvaiour Subject to handle grid-type validations */
-  private isGridTypeValid = new Subject<boolean>();
+  private isGridTypeValid = new BehaviorSubject<boolean>(null);
 
   /**  Subject to handle grid-type visbility */
   private isGridFieldVisibilityChange = new Subject<gridFieldVisibility>();
@@ -574,7 +574,7 @@ export class RulesService {
   }
 
   /** Process on load rules */
-  async processOnLoadRules(isFromOnInit: boolean = false): Promise<void> {
+  async processOnLoadRules(isFromOnInit: boolean = true): Promise<void> {
     if (this.context?.formRawData?.Rules) {
       //get the rules sorted by business logic
       let rules = this.getSortedRules();
@@ -610,7 +610,7 @@ export class RulesService {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
-  async processRule(rule: UserFormRule, onlyCurrentGridRow: boolean, isFromOnInit: boolean = false): Promise<void> {
+  async processRule(rule: UserFormRule, onlyCurrentGridRow: boolean, isFromOnInit: boolean = true): Promise<void> {
     if (!rule) {
       return;
     }
@@ -644,7 +644,13 @@ export class RulesService {
    * @param index row number of the Grid rows and this can be null in case of non grid based fields
    * @param executeAction boolean to execute the Action on the fields
    */
-  private processFields(rule: UserFormRule, condition: UserFormRuleCondition, index, executeAction: boolean, isFromOnInit: boolean = false) {
+  private processFields(
+    rule: UserFormRule,
+    condition: UserFormRuleCondition,
+    index,
+    executeAction: boolean,
+    isFromOnInit: boolean = true
+  ) {
     let conditionMet = false;
     if (condition) {
       conditionMet = this.processConditions(condition, index);
@@ -681,7 +687,7 @@ export class RulesService {
     index,
     executeAction: boolean,
     onlyCurrentGridRow: boolean,
-    isFromOnInit: boolean = false
+    isFromOnInit: boolean = true
   ) {
     if (fields?.length > 0) {
       for (let field of fields) {
@@ -698,7 +704,15 @@ export class RulesService {
             }
           }
         } else {
-          this.processFieldsRecursively(field.Fields, rule, condition, index, executeAction, onlyCurrentGridRow, isFromOnInit);
+          this.processFieldsRecursively(
+            field.Fields,
+            rule,
+            condition,
+            index,
+            executeAction,
+            onlyCurrentGridRow,
+            isFromOnInit
+          );
         }
       }
     }
@@ -764,6 +778,7 @@ export class RulesService {
     let isMet = false;
     let isFound = false;
     value = this.getFieldValue(condition, index);
+    value = this.setNullForDefaultValue(value, condition?.FieldID);
     if (value !== undefined) {
       if (condition && condition.Values && condition.Values[0]) {
         let checkValue = this.processValue(condition.Values[0]);
@@ -864,7 +879,7 @@ export class RulesService {
             case BaseFieldTypes.YesNoUnknownBlank: {
               //This is a grid-based value, have 'label' and 'value' fields
               if (value?.value !== null && value?.value !== undefined) {
-                value = value.value;
+                value = value?.value;
               }
               //replacing nulls and undefined with empty strings
               if (!value) {
@@ -1083,18 +1098,38 @@ export class RulesService {
 
     //Check for default value of control
     value = this.setNullForDefaultValue(value, condition.FieldID);
-
     switch (condition.Operator) {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
-          let dictFieldCondition = value?.some((val) => (val[condition?.FieldID] !== '' ? true : false));
+          let dictFieldCondition = value?.some((val) => {
+            if (
+              (typeof val === 'object' && val?.OID && val?.OID !== 0) ||
+              (val[condition.FieldID] && val[condition.FieldID] !== '')
+            ) {
+              return true;
+            } else {
+              return false;
+            }
+          });
           isMet = dictFieldCondition ? true : false;
         } else {
           isMet = value ? true : false;
         }
         break;
       case RuleOperator.HasNoValue:
-        isMet = !value || (Array.isArray(value) && value.length === 0);
+        if (Array.isArray(value)) {
+          // true if all values are empty or OID=0
+          let dictFieldCondition = value.every((val) => {
+            if (typeof val === 'object') {
+              return (val?.OID === 0 || val?.OID === '0') && (!val[condition.FieldID] || val[condition.FieldID] === '');
+            }
+            return !val; // for primitives in array
+          });
+          isMet = dictFieldCondition;
+        } else {
+          // true if falsy scalar
+          isMet = !value;
+        }
         break;
     }
     return isMet;
@@ -1119,6 +1154,22 @@ export class RulesService {
         return null;
       }
     }
+    switch (this.context.userFields.get(fieldId)?.Type) {
+      case BaseFieldTypes.YesNo:
+      case BaseFieldTypes.YesNoBlank:
+      case BaseFieldTypes.YesNoUnknown:
+      case BaseFieldTypes.YesNoNABlank:
+      case BaseFieldTypes.YesNoUnknownBlank: {
+        if (fieldValue !== null && fieldValue !== undefined) {
+          return fieldValue;
+        }
+        //replacing nulls and undefined with empty strings
+        if (fieldValue === null || fieldValue === undefined) {
+          return '';
+        }
+      }
+    }
+
     return fieldValue;
   }
 
@@ -1163,17 +1214,56 @@ export class RulesService {
 
     // To address the fields inside a grid and not directly available in this.context.theForm
     else if (condition?.FieldID && !this.context?.theForm?.get(condition.FieldID)) {
-      fieldValue = this.parseFieldValue(this.getGridFieldValue(condition.FieldID, index));
+      const rawValue = this.getGridFieldValue(condition.FieldID, index);
 
-      if (!fieldValue && !this.context.theModel.isVisible.get(condition.FieldID)) {
+      // Keep 0, "", false as valid values — only null/undefined become null
+      if (rawValue !== null && rawValue !== undefined) {
+        fieldValue = this.parseFieldValue(rawValue);
+      } else {
+        fieldValue = null;
+      }
+
+      // Fallback: model visibility
+      if (fieldValue === null && !this.context.theModel.isVisible.get(condition.FieldID)) {
         fieldValue = this.parseFieldValue(this.context.theModel[condition.FieldID]);
+      }
+
+      // Fallback: raw data (lazy loading case)
+      if (fieldValue === null && this.context.formRawData?.Data) {
+        const userFieldData = this.context.formRawData.Data.find((d) => d.FieldID === condition.FieldID);
+        if (userFieldData) {
+          fieldValue = userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
+        }
       }
     } else if (condition.ApplicationVariableOID) {
       fieldValue = this.getAppVarData(condition.ApplicationVariableOID);
     }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return fieldValue;
+    return this.GenericValue(fieldValue);
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private GenericValue(value: any): any {
+    if (typeof value === 'string') {
+      switch (value) {
+        case 'F':
+          return 'Female';
+        case 'M':
+          return 'Male';
+        case 'U':
+          return 'Unknown';
+        case 'Female':
+          return 'Female';
+        case 'Male':
+          return 'Male';
+        case 'Unknown':
+          return 'Unknown';
+        default:
+          return value;
+      }
+    }
+    return value;
+  }
+
   private parseFieldValue(rawValue) {
     if (rawValue?.value || typeof rawValue?.value === 'boolean') {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
@@ -1205,7 +1295,7 @@ export class RulesService {
     // Adding this special check to return the AppVar value (even if it is empty string)
     // for Focus Date based Appvars to meet some of the rules conditions (hasAnyvalue)
     if (this.context.formRawData?.DateOfFocusAppVarOID === applicationVariableOID) {
-      return fieldVarData.DisplayValue;
+      return fieldVarData?.DisplayValue;
     }
 
     let formAppVarValue = this.context.formRawData.Data.find(
@@ -1241,7 +1331,8 @@ export class RulesService {
         } else if (value.UserEntered === 'False') {
           return false;
         }
-        return value.UserEntered;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        return this.GenericValue(value.UserEntered);
       case 'DictionaryTerm':
         return value.DictionaryTerm.OID;
       case 'FieldID':
@@ -1344,7 +1435,7 @@ export class RulesService {
     rule: UserFormRule,
     conditionMet?: boolean,
     index: number = 0,
-    isFromOnInit: boolean = false
+    isFromOnInit: boolean = true
   ): Promise<RuleAction | void | BsModalRef> {
     switch (action.Action) {
       case RuleAction.ComputeElapsedDate:
@@ -2046,16 +2137,16 @@ export class RulesService {
    * @param conditionMet whether the condition check came back true of false
    */
   public actionMandatory(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, index: number): void {
-        if (action?.FieldIDs) {
-          action.FieldIDs.forEach((fieldID) => {
-            this.context.theModel.isRequired.set(fieldID, conditionMet);
-            this.context.theModel.isMandatory.set(fieldID, conditionMet);
-            this.mandatoryStatusChange.next(fieldID);
+    if (action?.FieldIDs) {
+      action.FieldIDs.forEach((fieldID) => {
+        this.context.theModel.isRequired.set(fieldID, conditionMet);
+        this.context.theModel.isMandatory.set(fieldID, conditionMet);
+        this.mandatoryStatusChange.next(fieldID);
 
-            this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
-            this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
-          });
-        }
+        this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, false);
+        this.context.theForm?.controls[`${fieldID}`]?.updateValueAndValidity();
+      });
+    }
   }
 
   /**
@@ -2187,19 +2278,20 @@ export class RulesService {
                       break;
                   }
                 }
+                break;
+              }
+              case BaseFieldTypes.CheckBox: {
+                value = value === true || value === 'true' || value === 'True' ? true : false;
+                break;
               }
             }
             fieldForm?.setValue(value);
           }
         } else if (fieldForm instanceof FormControl) {
           if (this.context.userFields.get(fieldID)?.Type === BaseFieldTypes.CheckBox) {
-            if (fieldForm?.value === 'True' || fieldForm?.value === 'true') {
-              fieldForm?.setValue(true);
-            } else if (fieldForm?.value === 'False' || fieldForm?.value === 'false') {
-              fieldForm?.setValue(false);
-            } else {
-              fieldForm?.setValue(false);
-            }
+            fieldForm?.setValue(
+              fieldForm?.value === true || fieldForm?.value === 'true' || fieldForm?.value === 'True' ? true : false
+            );
           } else {
             fieldForm?.setValue(fieldForm?.value ?? null);
           }
@@ -2215,7 +2307,7 @@ export class RulesService {
         });
       } else {
         action?.ApplicationVariableOIDs?.forEach((fieldID) => {
-          if (this.context.formRawData.AppVars.findIndex((value) => value.OID === +fieldID) !== -1) {
+          if (this.context.formRawData.AppVars.findIndex((value) => value.OID === +fieldID) > -1) {
             this.setCompleted(false);
           }
         });
@@ -2287,7 +2379,12 @@ export class RulesService {
    * @param rule form rule
    * @param isFromOnInit optional flag to indicate if this is being called during ngOnInit
    */
-    async actionWarning(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, isFromOnInit: boolean = false) {
+  async actionWarning(
+    action: UserFormRuleAction,
+    conditionMet: boolean,
+    rule: UserFormRule,
+    isFromOnInit: boolean = true
+  ) {
     if (
       action &&
       conditionMet &&
@@ -2295,14 +2392,13 @@ export class RulesService {
       this.warnings.indexOf(action.Message) === -1
     ) {
       this.warnings.push(action.Message);
-      // Only show warning if called from ngOnInit
+      // Show warning by default, but suppress if explicitly not from ngOnInit
       if (isFromOnInit) {
         return await this.openMessage(null, action.Message, MessageIcon.warning, [
           { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
         ]);
       }
-    }
-     else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
+    } else if (action && conditionMet && rule.EventType === RuleEvent.OnSave) {
       if (action.Action === 'Warning') {
         if (this.onActionWarnings === '') {
           this.onActionWarnings = action.Message;
@@ -2596,6 +2692,115 @@ export class RulesService {
     }
     //in case it is not field of Grid last row, and other conditions
     return false;
+  }
+
+  /** Process setValue rules from user fields data and apply to main form */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  processSetValueRules(userFieldsData: any, mainForm: any): void {
+    if (!userFieldsData?.Rules) return;
+
+    for (const rule of userFieldsData.Rules) {
+      if (rule.Active && rule.Actions && rule.RootCondition) {
+        // Use similar condition evaluation logic as rules service
+        const conditionsMet = this.evaluateRuleConditions(rule.RootCondition, userFieldsData, mainForm);
+
+        if (conditionsMet) {
+          for (const action of rule.Actions) {
+            action.Value =
+              action.Value !== ''
+                ? action.Value
+                : action?.DictionaryTerm?.Name || action?.CategoricalValues?.[0]?.Display;
+            if (action.Action === 'SetValue' && action.FieldIDs && action.Value) {
+              for (const fieldId of action.FieldIDs) {
+                let fieldData = userFieldsData.Data?.find((d) => d.FieldID === fieldId);
+
+                // Determine correct LogicalValue based on field type
+                let displayValue = action.Value;
+                let logicalValue = action.Value;
+                let FieldID = fieldId;
+
+                // If action has DictionaryTerm, use OID for LogicalValue and Name for DisplayValue
+                if (action.DictionaryTerm) {
+                  displayValue = action.DictionaryTerm.Name || action.Value;
+                  FieldID = fieldId;
+                  logicalValue = String(action.DictionaryTerm.OID || action.Value);
+                }
+
+                // If action has CategoricalValues, use Coded for LogicalValue and Display for DisplayValue
+                if (action.CategoricalValues && action.CategoricalValues.length > 0) {
+                  const categoricalValue = action.CategoricalValues.find((cv) => cv.Display === action.Value);
+                  if (categoricalValue) {
+                    displayValue = categoricalValue.Display || action.Value;
+                    logicalValue = String(categoricalValue.Coded || action.Value);
+                    FieldID = fieldId;
+                  }
+                }
+
+                if (fieldData) {
+                  fieldData.DisplayValue = displayValue;
+                  fieldData.LogicalValue = logicalValue;
+                  fieldData.FieldID = FieldID;
+                } else {
+                  // Create new field entry if not found
+                  if (!userFieldsData.Data) userFieldsData.Data = [];
+                  userFieldsData.Data.push({
+                    FieldID: fieldId,
+                    DisplayValue: displayValue,
+                    LogicalValue: logicalValue,
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /** Evaluate rule conditions similar to rules service */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
+  private evaluateRuleConditions(rootCondition: any, userFieldsData?: any, mainForm?: any): boolean {
+    let conditionMet = true;
+    if (rootCondition?.Conditions) {
+      for (let condition of rootCondition.Conditions) {
+        conditionMet = this.processCondition(condition, null);
+        if (conditionMet && rootCondition.LogicalOperator === 'Or') {
+          break;
+        }
+        if (!conditionMet && rootCondition.LogicalOperator === 'And') {
+          break;
+        }
+      }
+    }
+    return conditionMet;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  hasMandatoryField(fields: any[], extScreenData?: any): boolean {
+    if (!fields || !Array.isArray(fields)) return false;
+
+    return fields.some((field) => {
+      // Check if this field is mandatory and empty
+      if (field.Mandatory === true) {
+        // Check if field has a value in the user fields data
+        const fieldData = extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+        if (!fieldData) return true; // No data means it's empty
+
+        const value = fieldData.DisplayValue || fieldData.LogicalValue;
+        const isEmpty =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
+          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+
+        if (isEmpty) return true; // Mandatory field is empty
+      }
+
+      // Recursively check nested fields
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+        return true;
+      }
+
+      return false;
+    });
   }
 
   /**

@@ -1,15 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { Component, ChangeDetectorRef, ViewChild, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
+import {
+  Component,
+  ChangeDetectorRef,
+  ViewChild,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Input,
+  OnInit,
+  Output,
+  EventEmitter,
+} from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table, TableModule } from 'primeng/table';
-export interface DocumentItem {
-  id: number;
-  name: string;
-  address: string;
-}
+
 export interface modalData {
   popupTitle: string;
   actionBtnText: string;
+  documents;
+  docAddedList;
+  action;
 }
 @Component({
   selector: 'cm-app-document-list-popup',
@@ -19,74 +27,101 @@ export interface modalData {
   imports: [CommonModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentListPopupComponent {
+export class DocumentListPopupComponent implements OnInit {
   @ViewChild('documentsTable') documentsTable: Table;
   @Input() modalData: modalData = {
     popupTitle: '',
     actionBtnText: '',
+    documents: [],
+    docAddedList: [],
+    action: '',
   };
-  private selectedRows: DocumentItem[] = [];
-  selectedDocuments: DocumentItem[] = [];
-  pageSize = 10;
-  currentPage = 0;
+  private selectedRows = [];
+  public selectedDocuments = [];
+  public pageSize = 10;
+  public currentPage = 0;
+  public cols = [];
+  @Output() submitClicked = new EventEmitter<number[]>();
   constructor(public modalRef: BsModalRef, private cd: ChangeDetectorRef) {}
-
-  // hardcoded for time being.. will update once integrate with api changes.
-  documents = [
-    { id: 1, name: 'Marcus Young, MD', address: '1501 N. Campell Ave.' },
-    { id: 2, name: 'Sarah Kim, DO', address: '2020 W. Oak St.' },
-    { id: 3, name: 'Michael Chen, MD', address: '450 E. Maple Ave.' },
-    { id: 4, name: 'Anima Patel, NP', address: '123 N. Elm st' },
-    { id: 5, name: 'Liam Johnson, PT', address: '789 S. Pine St.' },
-    { id: 6, name: 'Emily Rodriguez, PA', address: '450 E. Maple Ave.' },
-    { id: 7, name: 'Marcus Young, MD', address: '1501 N. Campell Ave.' },
-    { id: 8, name: 'Sarah Kim, DO', address: '2020 W. Oak St.' },
-    { id: 9, name: 'Michael Chen, MD', address: '450 E. Maple Ave.' },
-    { id: 10, name: 'Michael Chen, MD', address: '450 E. Maple Ave.' },
-    { id: 11, name: 'Marcus Young, MD', address: '1501 N. Campell Ave.' },
-    { id: 12, name: 'Sarah Kim, DO', address: '2020 W. Oak St.' },
-    { id: 13, name: 'Michael Chen, MD', address: '450 E. Maple Ave.' },
-    { id: 14, name: 'Anima Patel, NP', address: '123 N. Elm st' },
-    { id: 15, name: 'Liam Johnson, PT', address: '789 S. Pine St.' },
-    { id: 16, name: 'Emily Rodriguez, PA', address: '450 E. Maple Ave.' },
-    { id: 17, name: 'Marcus Young, MD', address: '1501 N. Campell Ave.' },
-    { id: 18, name: 'Sarah Kim, DO', address: '2020 W. Oak St.' },
-  ];
-  columns = [
-    { field: 'id', header: 'No.' },
-    { field: 'name', header: 'Name' },
-    { field: 'address', header: 'Address' },
-  ];
-
-  get pagedDocuments(): DocumentItem[] {
-    const start = this.currentPage * this.pageSize;
-    return this.documents.slice(start, start + this.pageSize);
+  ngOnInit(): void {
+    this.generateColumnsFromData(this.modalData.documents);
   }
 
-  toggleSelection(document: DocumentItem): void {
-    const index = this.selectedDocuments.indexOf(document);
-    if (index === -1) {
-      this.selectedDocuments.push(document);
+  private generateColumnsFromData(arr) {
+    this.cols = [];
+    if (!arr || arr.length === 0) return;
+
+    // Collect union of keys across all objects (in case different objects have different fields)
+    const keySet = new Set<string>();
+    arr.forEach((item) => {
+      if (item && typeof item === 'object') {
+        Object.keys(item).forEach((k) => keySet.add(k));
+      }
+    });
+
+    this.cols = Array.from(keySet).map((k) => ({ field: k, header: k }));
+  }
+
+  get pagedDocuments() {
+    const start = this.currentPage * this.pageSize;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.modalData.documents.slice(start, start + this.pageSize);
+  }
+  isAllSelected(): boolean {
+    if (!this.pagedDocuments || this.pagedDocuments.length === 0) {
+      return false;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.pagedDocuments.every((doc) => this.selectedDocuments?.includes(doc));
+  }
+
+  formatHeader(header: string): string {
+    return header.replace(/_/g, ' ');
+  }
+
+  isIndeterminate(): boolean {
+    if (!this.pagedDocuments || this.pagedDocuments.length === 0) {
+      return false;
+    }
+    const selectedCount = this.pagedDocuments.filter((doc) => this.selectedDocuments?.includes(doc)).length;
+    return selectedCount > 0 && selectedCount < this.pagedDocuments.length;
+  }
+  toggleSelectAll(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const isChecked = target.checked;
+    if (isChecked) {
+      // Select all documents on current page
+      this.pagedDocuments.forEach((doc) => {
+        if (!this.selectedDocuments?.includes(doc)) {
+          this.selectedDocuments.push(doc);
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          this.selectedRows = this.pagedDocuments.map((_, index) => index + 1 + this.currentPage * this.pageSize);
+        }
+      });
     } else {
-      this.selectedDocuments.splice(index, 1);
+      // Deselect all documents on current page
+      this.pagedDocuments.forEach((doc) => {
+        const index = this.selectedDocuments.indexOf(doc);
+        if (index > -1) {
+          this.selectedDocuments.splice(index, 1);
+          this.selectedRows = [];
+        }
+      });
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public onRowSelect(event): void {
-    this.selectedDocuments = this.documentsTable.selection;
-  }
-  isSelected(document: DocumentItem): boolean {
-    return this.selectedDocuments.some((d) => d.id === document.id);
-  }
-
-  public onRowUnselect(): void {
-    this.selectedDocuments = this.documentsTable.selection;
-  }
-
-  public deselectAll(): void {
-    this.selectedRows = [];
-    this.documentsTable.selection = null;
+  toggleSelection(document, rowIndex: number): void {
+    const docIndex = this.selectedDocuments.indexOf(document);
+    const rowIndexPos = this.selectedRows.indexOf(rowIndex);
+    if (docIndex === -1) {
+      this.selectedDocuments.push(document);
+      this.selectedRows.push(rowIndex);
+    } else {
+      this.selectedDocuments.splice(docIndex, 1);
+      if (rowIndexPos > -1) {
+        this.selectedRows.splice(rowIndexPos, 1);
+      }
+    }
   }
 
   public save(): void {}
@@ -100,6 +135,7 @@ export class DocumentListPopupComponent {
     this.modalRef.hide();
   }
   addToDocumentList() {
+    this.submitClicked.emit(this.selectedRows);
     this.modalRef.hide();
   }
 }

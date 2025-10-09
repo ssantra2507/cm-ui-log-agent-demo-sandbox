@@ -1,0 +1,55 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+:host ::ng-deep {
+  .sympl-modal__content {
+    overflow: hidden;
+  }
+  .edit-details-modal {
+    .sympl-modal {
+      width: 33vw;
+    }
+  }
+  .add-widget-modal {
+    .sympl-modal {
+      width: 40vw;
+    }
+    .sympl-modal__content {
+      min-height: 40vh;
+    }
+  }
+}
+
+.form-section-nonmodal {
+  height: calc(100dvh - 8.5rem);
+}
+
+.dashboard-border {
+  border: 1px solid var(--alloy-alias-color-border-midtone);
+}
+
+.dashboard-header {
+  background-color: var(--alloy-alias-color-background-default);
+  border: 1px solid var(--alloy-alias-color-border-midtone);
+}
+
+.dashboard-name {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+}
+
+.dashboard-description {
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
+  height: 52px !important;
+  overflow: auto;
+}
+
+.no-dashboard-container {
+  background-color: var(--alloy-alias-color-background-light);
+  height: 88%;
+  border-radius: 0.125rem !important;
+}
+
+.unhappy-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+}

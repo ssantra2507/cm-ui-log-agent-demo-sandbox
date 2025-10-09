@@ -10,13 +10,14 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
+import { AuthService, FunctionListItem } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { MidasUser } from 'src/cm-model/public-api';
 import { ToastNotificationService } from './toast-notification.service';
+import { SessionStorageService } from './session-storage.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -37,6 +38,9 @@ export class MenuService {
   private megaMenuSMArray: CMFunction[] = [];
 
   private bsModalRef: BsModalRef;
+  midasUser: MidasUser;
+  signonurl: string;
+  disableMenu: boolean;
 
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
@@ -50,8 +54,10 @@ export class MenuService {
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private helpservice: HelpService,
-    protected toastService: ToastNotificationService
+    private helpservice:  HelpService,
+    protected toastService: ToastNotificationService,
+    private authService: AuthService,
+    private sessionStorage: SessionStorageService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -186,6 +192,18 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.megaMenuArray);
     this.traverseCMFunctionForAccess(this.megaMenuSMArray);
+    for (const menu of this.megaMenuArray) {
+      if (menu.FunctionCode === 'QAE') {
+        for (const subMenu of menu.SubMenus) {
+          if (subMenu.FunctionCode === 'QAR') {
+            this.helpservice.getQualityMngtEntry(true);
+            break;
+          } else {
+            this.helpservice.getQualityMngtEntry(false);
+          }
+        }
+      }
+    }
   }
 
   /** traverseCMFunctionForAccess goes through the CMFunction array and checks the user account for access and removes menu items that are not allowed
@@ -202,7 +220,7 @@ export class MenuService {
           delete jsonArray[i].SubMenus;
         }
       }
-      // If user does not have access to function...
+      // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
@@ -212,8 +230,9 @@ export class MenuService {
           true
         )
       ) {
-        // Remove this entry from the array and subtract 1 from i to avoid skipping an entry
+        // And sub-menu is empty altogether...
         if (!jsonArray[i].SubMenus) {
+          // Remove primary menu entry from the array and subtract 1 from i to avoid skipping an entry
           jsonArray.splice(i, 1);
           i--;
         }
@@ -326,6 +345,10 @@ export class MenuService {
       },
       'patient-lookup-modal'
     );
+    this.openLookUp(modalOptions, cmFunction);
+  }
+
+  openLookUp(modalOptions, cmFunction) {
     this.modalService.show(PatientlookupComponent, modalOptions);
     let functionCode;
     this.helpservice.routeNo?.subscribe((res) => {

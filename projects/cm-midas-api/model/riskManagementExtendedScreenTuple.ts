@@ -15,4 +15,5 @@ import { UserFormForm } from './userFormForm';
 export interface RiskManagementExtendedScreenTuple { 
     Data?: RiskManagement;
     ExtScreenData?: UserFormForm;
+    SaveOnly?: number;
 }

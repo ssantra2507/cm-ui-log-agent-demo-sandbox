@@ -17,6 +17,7 @@ import {
   AuthService,
   MidasAppMode,
   MidasAuthType,
+  MidasPlusProduct,
   SecurityDefn,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
@@ -27,6 +28,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 import { SubmitusernameComponent } from '../submitusername/submitusername.component';
@@ -52,6 +54,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   public copyright = Utilities.getCopyRightLabel;
   /** Flag indicating whether an error occurred during the login attempt */
   loginError = false;
+  /** Flag indicating whether an error occurred during the login attempt for SSO login */
+  loginErrorSSO = false;
   /** Status of login attempt (success, account locked, account (almost) expired) */
   loginStatus: string;
   /** Object containing password parameters (min/max length, complexity, expiration) */
@@ -97,6 +101,9 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   public cptCopyright$ = this.commonPropertiesService.getLoginCPTCopyrightNotice();
 
+  SessionIndex: string;
+  NameID: string;
+
   /** symplr Footer Links array */
   public symplFooterlinks: ISymplFooterLink[] = [
     {
@@ -104,6 +111,10 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       text: 'Contact Us',
     },
   ];
+  guestUser: boolean = false;
+  token: string;
+  notSSOLogin: boolean = false;
+  userID: string;
 
   /** Construct current instance
    * @param fb Form Builder
@@ -126,7 +137,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public deviceService: DeviceDetectorService,
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
-    public authservice: AuthService
+    public authservice: AuthService,
+    public sessionStorage: SessionStorageService = new SessionStorageService()
   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
@@ -137,6 +149,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ngOnInit() {
     this.loggingIn = false;
     this.clearscreen = true; // clear the screen we can't determine whethere to show the
+    this.loginAsSSOUser();
     this.authenticationService.clearAppMode();
     // Close modals if there are any open. Do not continue past login page until it is complete.
     this.closeModalReference = this.closeAllModals().subscribe(() => {
@@ -154,6 +167,54 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.processAuthType();
     });
     this.authenticationService?.updateSideBarState();
+  }
+
+  loginAsSSOUser() {
+    this.route.queryParams.subscribe((params) => {
+      if (params) {
+        // Parse the token from the params if it follows "token=value" format
+        const queryparams = new URLSearchParams(params);
+        this.token = queryparams.get('token');
+        this.primaryRoute = queryparams.get('redirectURL') ?? this.returnURL;
+        if (queryparams.has('NameID')) {
+          this.NameID = queryparams.get('NameID');
+          localStorage.setItem('isLoggedInTab', 'y');
+          this.sessionStorage.setItem('userType', 'ssouser');
+          this.SessionIndex = queryparams.get('SessionIndex');
+          this.sessionStorage.setItem('NameID', this.NameID);
+          this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
+        }
+        if (this.token) {
+          try {
+            // Step 1: Decode the Base64 string
+            this.authservice.getSamlResult(this.token).subscribe((value) => {
+              const jsonString = atob(value?.payload);
+              const authResult: AuthResult = JSON.parse(jsonString) as AuthResult;
+              // Convert the LoginStatus number to the UserLoginStatus enum, if it exists
+              if (authResult.LoginStatus !== undefined) {
+                authResult.LoginStatus = UserLoginStatus[authResult.LoginStatus as keyof typeof UserLoginStatus];
+              }
+              this.authenticationService.setUserToken(authResult);
+              this.processLogin(authResult);
+            });
+          } catch (error) {
+            console.error('Error decoding or parsing JSON:', error);
+          }
+        }
+      }
+    });
+  }
+
+  public disableSSOLogin(): boolean {
+    if (this.authType !== 'SSO') {
+      return false;
+    } else {
+      if (this.loginForm?.value?.username || this.notSSOLogin) {
+        return false;
+      } else {
+        return true;
+      }
+    }
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
@@ -267,15 +328,54 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   /** Login user and handle all of the complex verification logic that occurs. */
   public login(appMode: MidasAppMode = MidasAppMode.CM): void {
-    this.loggingIn = true;
-
-    this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(() => {
-      this.loggingIn = false;
-    });
+    if (this.guestUser || this.authType !== 'SSO') {
+      this.loggingIn = true;
+      this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(
+        () => {
+          this.loggingIn = false;
+        }
+      );
+      this.guestUser = false;
+    } else {
+      const fullUrl = window?.location?.href;
+      const baseUrl = fullUrl?.split('?')[0];
+      if (this.loginForm?.value?.username) {
+        this.authservice
+          .validateSSOUser(this.loginForm?.value?.username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode)
+          .subscribe((response) => {
+            if (response === 'Valid' || response === 'SSO is not Configured') {
+              this.notSSOLogin = true;
+              this.sessionStorage.setItem('userType', 'cmuser');
+              this.sessionStorage.removeItem('NameID');
+              if (this.loginForm?.value?.password) {
+                this.loggingIn = true;
+                this.loginUserWithPassword(
+                  this.loginForm.value?.username,
+                  this.loginForm.value?.password,
+                  appMode
+                ).finally(() => {
+                  this.loggingIn = false;
+                });
+              }
+            } else {
+              if (this.returnURL === '/home') {
+                localStorage.setItem('isCMLogin', 'y');
+              }
+              if (this.returnURL === '/rde/home') {
+                localStorage.setItem('isRDELogin', 'y');
+              }
+              this.sessionStorage.setItem('signonurl', response?.url);
+              window.location.href = response?.url;
+            }
+          });
+      }
+    }
   }
 
   /** function for logging in as guest using default RDE or FOCUS user/password */
   public loginAsGuest(): void {
+    this.guestUser = true;
+    this.sessionStorage.removeItem('NameID');
     if (this.authenticationService.isAppModeRDE()) {
       this.login(MidasAppMode.RDE);
     } else {
@@ -393,11 +493,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.subSink.sink = this.route.queryParams.subscribe((params) => {
         if (
           user.Preferences?.WorklistStartup &&
-          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true) &&
+          this.primaryRoute === '/home'
         ) {
+          this.primaryRoute = '/worklist';
           destination = '/worklist';
         }
-        if (this.canChangePrimaryRoute) {
+        if (this.canChangePrimaryRoute && this.authType !== 'SSO') {
           this.primaryRoute = destination;
         }
         this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;

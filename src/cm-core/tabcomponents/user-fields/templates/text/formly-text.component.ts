@@ -36,10 +36,15 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
           <span
-            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
-            class="text-invalid"
-            [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
-          >
+            *ngIf="
+            formControl?.invalid &&
+            !this.fieldData?.inGrid &&
+            formControl?.touched &&
+            !formControl?.errors?.required &&
+            !(clikedsaveForm && rulesService.validationDisplayStatus$.value)
+          "
+          class="text-invalid"
+        >
             {{ validationError(formControl, '', false) }}
           </span>
         </div>
@@ -56,7 +61,6 @@ import { FormlyBaseComponent } from '../formly-base.component';
       }
       .not-required {
         padding-top: 8px;
-        padding-left: 8px;
       }
     `,
   ],

@@ -521,7 +521,7 @@
             <ng-template pTemplate="body" let-patient let-columns>
               <tr [pSelectableRow]="patient">
                 <td [ngClass]="'d-flex align-items-center'">
-                  <span class="dot" [hidden]="!patient.Encounters || this.blockEncDisForPat"></span>
+                  <span class="dot" [hidden]="patient.HasEncounter === 0 || this.blockEncDisForPat"></span>
                   <span
                     [ngClass]="patient.Name === '<Blocked>' ? 'private' : ''"
                     [tooltip]="patient.Name === '<Blocked>' ? 'Private' : ''"
@@ -607,12 +607,14 @@
             ></sympl-secondary-button>
           </div>
           <div class="encountertableList" [hidden]="isRecentShown">
+            @if(!firstPatientEncounter) {
             <p
               class="encountermsg happy-text"
               [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
             >
               Select a Patient to View Encounter Data
             </p>
+            }
             <div class="encountermsg" [hidden]="isNoEncountersMessageShown">
               <p *ngIf="isEncounterLoaded" class="unhappy-text" [ngClass]="getSearchStatusClass()">
                 Data loading, please wait...
@@ -632,7 +634,7 @@
             </div>
             <p-table
               [id]="'EncounterTable'"
-              [hidden]="!hasCurrentEncounters || this.blockEncDisForPat"
+              [hidden]="!hasCurrentEncounters"
               [value]="currentEncounters"
               [scrollable]="true"
               [scrollHeight]="twoTablesListMaxHeight"

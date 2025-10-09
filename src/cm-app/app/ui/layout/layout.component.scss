@@ -61,7 +61,11 @@ body.no-fixed-header-padding {
 
 .rde-content-wrapper {
   width: (100vw - 0) !important;
-  height: calc(100vh - 133px);
+  height: calc(100vh - 9.2rem);
+}
+
+.left-container:has(cm-quality-management) + .side-bar {
+  height: 91% !important;
 }
 
 .left-container:has(cm-quality-management) + .side-bar {
@@ -143,6 +147,12 @@ body.no-fixed-header-padding {
     .text-invalid {
       display: block;
     }
+  }
+}
+
+.comment-section-visible {
+  .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
+    height: calc(100dvh - 6.4rem) !important;
   }
 }
 .side-bar-popout {

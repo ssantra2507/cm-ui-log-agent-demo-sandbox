@@ -109,6 +109,8 @@ export class QualityReviewComponent
   public qmMajorIssue: DictLookupAndLookupResults;
   /** Flag that indicates whether Abstracts are secure */
   public secureAbstract = false;
+  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
   /** peerReviewer array */
   public peerReviewer: DictLookupAndLookupResults;
   /** Used to disable Process Comments form by user permissions. */
@@ -241,7 +243,7 @@ export class QualityReviewComponent
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
       PageSize: 5,
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID')
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -270,31 +272,17 @@ export class QualityReviewComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.countOfList(this.valueData);
-      this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
-        this.documentLength = res;
-      });
+      this.getDocumentCount();
+      window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityReviewForm.get('documentList')) {
         this.qualityReviewForm.addControl('documentList', this.fb.array([]));
       }
 
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-        if (response) {
-          this.theDocumentData = response?.Items;
-          for (let i = 0; i < this.theDocumentData.length; i++) {
-            (this.qualityReviewForm.get('documentList') as UntypedFormArray).push(
-              this.documentListForm(this.theDocumentData[i], i)
-            );
-          }
-          this.documentLength = this.theDocumentData.length;
-          this.cdRef.markForCheck();
-          this.cdRef.detectChanges();
-        }
-      });
-    }
+      this.generateDocumentList();
 
-    this.setSecureComments();
+      this.setSecureComments();
+    }
   }
 
   public countOfList(valueOfData?) {
@@ -400,6 +388,7 @@ export class QualityReviewComponent
     this.subSink.unsubscribe();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    window.removeEventListener('storage', this.storageListener);
     this.cdRef.detach();
   }
 
@@ -651,15 +640,16 @@ export class QualityReviewComponent
   }
 
   /** Save Quality Review */
-  saveForm() {
-    this.closeEvent = 'Save';
+  saveForm(saveAndCloseStatus: boolean = false) {
+    this.closeEvent = saveAndCloseStatus ? 'SaveClose' : 'Save';
+    this.saveOnly = !saveAndCloseStatus ? 1 : null;
     this.saveClicked = true;
     this.buildQRData();
 
     updateFormValidity(this.qualityReviewForm);
     this.invalidTabAndFields.clear();
 
-    if (this.qualityReviewForm.valid && !this.isLoading) {
+    if (this.qualityReviewForm.valid) {
       for (let i = 0; i < this.qrEvent?.ReviewSeries.length; i++) {
         if (this.qrEvent?.ReviewSeries[i].Comments.charCodeAt(0) === 4) {
           this.qrEvent.ReviewSeries[i].Comments = this.qrEvent?.ReviewSeries[i].Comments.substr(1);
@@ -684,12 +674,10 @@ export class QualityReviewComponent
                 '/' +
                 this.qrEpisodeOID,
             ]);
-          } else {
-            this.router.navigate(['/home']);
           }
         }
       });
-      this.finishSave();
+      this.finishSave(saveAndCloseStatus);
     } else {
       this.processInvalidSave(QREventTabs);
       this.documentGenerateSelected = null; // reset document generation selection to null
@@ -697,9 +685,9 @@ export class QualityReviewComponent
     }
   }
 
-  private finishSave(): void {
+  private finishSave(saveAndCloseStatus: boolean = false): void {
     this.coreService.cleanupSecureCommentsFrom(this.qrEvent);
-    this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent).subscribe(
+    this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent, this.saveOnly).subscribe(
       (response) => {
         if (response) {
           /** Generate document button click execution block */
@@ -717,11 +705,20 @@ export class QualityReviewComponent
           }
           /** End */
           this.toastService.successToast();
+
+          if (saveAndCloseStatus) {
+            this.cleanupPage(this.qrEvent?.LockID);
+            // audit logs
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+            this.AccessLogSaved = true;
+            this.router.navigate([this.getReturnRoute()]);
+          }
           // audit logs
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
           this.AccessLogSaved = true;
-          this.cleanupPage(this.qrEvent.LockID);
-          this.router.navigate([this.getReturnRoute()]);
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm.markAsPristine();
         } else {
           this.toastService.ErrorToast();
         }
@@ -1021,6 +1018,13 @@ export class QualityReviewComponent
     }
   }
 
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.getDocumentCount();
+      this.generateDocumentList();
+    }
+  };
+
   private validateTab(): object | null {
     return (): { [key: string]: string } | null => {
       if (this.qualityReviewForm && this.activeTabHeading) {
@@ -1043,6 +1047,29 @@ export class QualityReviewComponent
       }
       return null;
     };
+  }
+
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.qualityReviewForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
   }
   /**
    * Loads Help Documentation

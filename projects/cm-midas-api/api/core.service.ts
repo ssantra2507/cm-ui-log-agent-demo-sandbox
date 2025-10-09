@@ -39,6 +39,7 @@ import { ModelError } from '../model/modelError';
 import { MultipleDictLookupResults } from '../model/multipleDictLookupResults';
 import { PayerRequirements } from '../model/payerRequirements';
 import { ReporTrackDocumentList } from '../model/reporTrackDocumentList';
+import { ReporTrackDocumentListItem } from '../model/reporTrackDocumentListItem';
 import { ReporTrackDocumentListQuery } from '../model/reporTrackDocumentListQuery';
 import { SecureCommentInfo } from '../model/secureCommentInfo';
 import { SystemInfo } from '../model/systemInfo';
@@ -644,6 +645,114 @@ export class CoreService {
         }
 
         return this.httpClient.request<DictLookupResults>('post',`${this.basePath}/api/Core/dictionarylookup`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Core/DocumentCMDocListGetCount`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/Core/DocumentCMDocListSet`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
@@ -2415,19 +2524,24 @@ export class CoreService {
      * 
      * @param body 
      * @param updateOnly 
+     * @param saveOnly 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe?: 'body', reportProgress?: boolean): Observable<number>;
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
-    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public saveUserForm(body?: UserFormForm, updateOnly?: boolean, saveOnly?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
 
 
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (updateOnly !== undefined && updateOnly !== null) {
             queryParameters = queryParameters.set('updateOnly', <any>updateOnly);
+        }
+        if (saveOnly !== undefined && saveOnly !== null) {
+            queryParameters = queryParameters.set('saveOnly', <any>saveOnly);
         }
 
         let headers = this.defaultHeaders;

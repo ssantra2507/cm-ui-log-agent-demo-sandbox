@@ -20,7 +20,7 @@ import { updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { RegistrationStorageEntity } from 'src/cm-model/patient-registration';
-import { GetPatRegTabReference, MidasUser, PatReg, PatRegTabs } from 'src/cm-model/public-api';
+import { GetPatRegTabReference, MidasUser, PatReg, PatRegTabs, TabHeaders } from 'src/cm-model/public-api';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -38,6 +38,7 @@ import {
 } from 'src/cm-services/public-api';
 import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -101,6 +102,11 @@ export class RegistrationComponent
   public demographicsTabBtnClicked = false;
   /** contacts tab expand/collapse toggle */
   public isContactDependentGridExpanded = true;
+  renderedUF: boolean = false;
+  hasMandatory: boolean;
+  isInvalidUF: boolean = false;
+  hasMandatoryUserFields: boolean;  //**to check weather user click on save or saveAndClose */
+  public saveOnly: number;
 
   /** Registration Form */
   patRegForm = this.fb.group(
@@ -357,6 +363,7 @@ export class RegistrationComponent
 
   /** Initialization Function */
   ngOnInit() {
+    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.rulesService.setValidationDisplayStatus(false);
@@ -401,6 +408,8 @@ export class RegistrationComponent
       (response) => {
         this.patientData = response.Data;
         this.theData = this.patientData;
+        //Hispanic related rules are excepting 'Y' and 'N' values. so the below condition was added ....
+        this.theData.Hispanic = this.theData?.Hispanic === 'Yes' ? 'Y' :'N';
         if (this.patientData && this.patientData.Name) {
           this.patientName = this.patientData.Name;
         }
@@ -460,6 +469,7 @@ export class RegistrationComponent
       (err) => this.handleCriticalError('load', err)
     );
   }
+
 
   private setPatReg(): void {
     this.patientData.AdvanceDirective = this.patientData.AdvanceDirective ?? [];
@@ -610,6 +620,9 @@ export class RegistrationComponent
         .get('Name')
         .setValue((this.navParams?.lastName + ',' + this.navParams?.firstName).substring(0, 80));
     }
+    if (this.patRegForm && this.patRegForm.get('Name')?.value) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
     this.setFormStatus();
 
     setTimeout(() => {
@@ -625,6 +638,10 @@ export class RegistrationComponent
           this.patient?.Info || '',
           this.patRegForm.get('Name').value
         );
+    if (this.hasMandatory || this.hasMandatoryUserFields) {
+      this.rulesService.setValidationDisplayStatus(true);
+      this.rulesService.setclikedsaveformStatus(true);
+    }
       }
     });
   }
@@ -827,6 +844,12 @@ export class RegistrationComponent
         this.isContactDependentGridExpanded = storedData.isContactDependentGridExpanded;
         this.isInsuranceDependentGridExpanded = storedData.isInsuranceDependentGridExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if(this.hasMandatoryUserFields){
+          this.isInvalidUF = true;
+        }
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -896,6 +919,9 @@ export class RegistrationComponent
       isContactDependentGridExpanded: this.isContactDependentGridExpanded,
       isInsuranceDependentGridExpanded: this.isInsuranceDependentGridExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
+      hasMandatoryField : this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules : this.hasMandatoryUserFields
     };
   }
 
@@ -965,9 +991,27 @@ export class RegistrationComponent
     return GetPatRegTabReference();
   }
 
+     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   loadUFOnSelect(e?:any){
+    if(e &&  (!this.renderedUF && (this.renderedUF !== null|| this.renderedUF !== undefined)) ){
+    this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+    this.renderedUF = true;
+    }
+  }
+
   /** Save Registration Event */
-  async saveForm() {
+  async saveForm(saveAndCloseStatus: boolean = false) {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.rulesService.hasMandatoryField(this.extScreenData?.RootField?.Fields || [],this.extScreenData);
+    if (this.patRegForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.navigateToUserFieldsTab();
+      return;
+    }
+    this.isInvalidUF = false;
     this.closeEvent = 'Save';
+    this.saveOnly = !saveAndCloseStatus ? 1 : null;
 
     // Build the local risk event object.
     this.buildPatientData();
@@ -984,6 +1028,10 @@ export class RegistrationComponent
     updateFormValidity(this.patRegForm);
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.patRegForm);
+    }
 
     let idnumbers = this.patRegForm.get('PatientIDNumbers').value as PatientPatientIDNumbers[];
 
@@ -1008,7 +1056,7 @@ export class RegistrationComponent
           !this.invalidIDs(excludeBlockedSSN) &&
           !this.isLoading
         ) {
-          this.finishSave();
+          this.finishSave(saveAndCloseStatus);
         } else {
           this.processInvalidSave(PatRegTabs);
         }
@@ -1065,14 +1113,17 @@ export class RegistrationComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  finishSave() {
+  finishSave(saveAndCloseStatus: boolean = false) {
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
       this.patientData.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.patientData.ExtScreen);
     }
+    if (this.patient?.Info?.PatientOID !== 0) {
+      this.patientData.OID = this.patient?.Info?.PatientOID;
+    }
     this.subSink.sink = this.registrationService
-      .savePatientRegistration(this.patientData, this.patientData.ExtScreen)
+      .savePatientRegistration(this.patientData, this.patientData.ExtScreen, this.saveOnly)
       .subscribe(
         (response) => {
           if (response) {
@@ -1085,14 +1136,50 @@ export class RegistrationComponent
             this.cleanupPage(this.patientData.LockID);
 
             // audit logs
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.patient.Info);
-            this.AccessLogSaved = true;
-
-            this.router.navigate([this.getReturnRoute()]);
+            if (this.patientData?.OID === 0) {
+              this.accessLog.PatientOID = response;
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.patient.Info);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
+            if (saveAndCloseStatus) {
+              this.cleanupPage(this.patientData.LockID);
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              this.patientData.OID = response;
+              this.loadTheData();
+              this.rewriteURL();
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            }
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
       );
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.patientOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID;
+    this.updateMyFooter({ componentKey });
+
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** isAlreadyExistingUNVID is a sync call that will update the UNVIDAlreadyExists asynchronously.  */
@@ -1189,5 +1276,36 @@ export class RegistrationComponent
    */
   loadHelpDocument() {
     this.helpService.loadHelpDocument('PatientRegistration_PatReg');
+  }
+      /** Navigate to user fields tab when mandatory fields are detected */
+    private navigateToUserFieldsTab(): void {
+      if (this.formTabs) {
+        const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+        if (userFieldsTabIndex >= 0) {
+          this.formTabs.tabs[userFieldsTabIndex].active = true;
+          this.invalidTabAndFields.set(PatRegTabs.UserFields.toString(), new Set(['UserFields']));
+          // Force user fields to load when navigating to the tab
+          if (!this.renderedUF) {
+            this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+            this.renderedUF = true;
+          }
+        }
+      }
+    }
+
+      /** Update mandatory field flags when field values change */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.patRegForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
   }
 }
