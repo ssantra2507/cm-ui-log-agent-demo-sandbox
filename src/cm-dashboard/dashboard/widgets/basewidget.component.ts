@@ -29,11 +29,13 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
   public editToolbarItems = [
     {
       key: 'settings',
+      text: 'Settings',
       icon: 'si-settings',
     },
     {
       key: 'removeWidget',
-      icon: 'si-trash',
+      text: 'Remove',
+      icon: 'si-trash-2',
     },
   ];
 

@@ -38,7 +38,10 @@
   <div class="d-flex flex-column pt-4 pb-1 scrollbar form-section-nonmodal">
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 px-7">
       <!-- Header -->
-      <cm-app-header (toggleSidebarEvent)="toggleDashboardSidebar()"></cm-app-header>
+      <cm-app-header
+        (toggleSidebarEvent)="toggleDashboardSidebar()"
+        (addDashboardCallback)="addDashboard()"
+      ></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordian-border mt-2">
           <!-- Dashboard Details -->
@@ -118,6 +121,65 @@
   </div>
   <cm-app-footer (saveCallback)="saveForm($event)" (cancelCallback)="cancelForm()"></cm-app-footer>
 </div>
+
+<sympl-modal
+  #modalAddDashboard
+  lang="en"
+  draggable="false"
+  closable=""
+  header="New Dashboard"
+  class="add-dashboard-modal"
+>
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <form [formGroup]="formAddDashboard">
+      <sympl-text-field
+        label="Dashboard name"
+        formControlName="name"
+        required
+        [errorMessage]="validationError(formAddDashboard.get('name'))"
+      ></sympl-text-field>
+      <sympl-text-area
+        label="Dashboard description"
+        formControlName="description"
+        rows="2"
+        maxchar="255"
+        required
+        [errorMessage]="validationError(formAddDashboard.get('description'))"
+      ></sympl-text-area>
+    </form>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelAddDashboard()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Create"
+      (click)="modalConfirmAddDashboard()"
+      [disabled]="!this.formAddDashboard.valid"
+    ></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
+
+<sympl-modal
+  #modalUnsavedChanges
+  lang="en"
+  draggable="false"
+  closable=""
+  header="Unsaved changes"
+  header-icon="si-alert-triangle"
+>
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="body-md">Would you like to save your changes before closing this page?</div>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-tertiary-button text="Cancel" class="pr-3" (click)="modalCancelUnsavedChanges()"></sympl-tertiary-button>
+    <sympl-secondary-button
+      text="Discard changes"
+      class="pr-3"
+      (click)="modalDiscardUnsavedChanges()"
+    ></sympl-secondary-button>
+    <sympl-primary-button text="Save changes" (click)="modalConfirmUnsavedChanges()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
+
 <sympl-modal
   #modalEditDashboard
   lang="en"

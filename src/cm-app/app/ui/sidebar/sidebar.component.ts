@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
   Renderer2,
+  ViewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -102,6 +103,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
+  // eslint-disable-next-line no-undef
+  @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
@@ -152,6 +156,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     });
     this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
       this.accessRSSList.next(latestRSSFeeds);
+    });
+    // Subscription to reset dashboard list if save dashboard on change is canceled.
+    this.subSink.sink = this.dashboardService.resetSidebarList$.subscribe((resetList) => {
+      if (resetList) {
+        // set selectedKey back to selectedDashboardOID, delay a bit for DOM to render
+        setTimeout(() => {
+          this.listRefDashboards.nativeElement.selectedKey = this.dashboardService.selectedDashboardOID;
+        }, 100);
+      }
     });
   }
 
