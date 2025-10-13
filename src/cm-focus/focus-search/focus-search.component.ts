@@ -121,6 +121,8 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   sortField: string = '';
   sortOrder: number = 1;
   pageWorkId: number;
+  userFocusPermissions;
+  focusType = '';
   constructor(
     protected router: Router,
     private route: ActivatedRoute,
@@ -144,6 +146,42 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   ngOnInit(): void {
     this.midasUser = this.authservice.getUser();
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    // Handle Permissions
+    if (this.functionCode === 'WKLST') {
+      this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
+    } else if (this.functionCode === 'ANGFE') {
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FEE, true, false)) {
+        this.userFocusPermissions += 'E,';
+      }
+      // FPE - Focus Patient
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPE, true, false)) {
+        this.userFocusPermissions += 'P,';
+      }
+      // FPRE - Focus Process
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
+        this.userFocusPermissions += 'PR,';
+      }
+      // FCI - Patient or Encounter Inquiry (for mixed security permission cases)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
+        if (!this.userFocusPermissions.includes('E,')) this.userFocusPermissions += 'E,';
+      }
+    } else if (this.functionCode === 'ANGFI') {
+      //this.isInquiry = true;
+      // Inquiry Function code for Encounter/Patient Type focus is FCI so we need to allow both Encounter and Patient Focus Lookup
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
+        if (!this.userFocusPermissions.includes('E,')) this.userFocusPermissions += 'E,';
+      }
+      // FPRI is the code for inquiry for process
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) this.userFocusPermissions += 'PR,';
+      }
+    }
+    /* The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
+       Dictionary FocusCriteriaDefn_27.This will filter out the Focus lookups by User Security permissions */
+    this.userFocusPermissions = `${this.userFocusPermissions}^${this.midasUser.OID}`;
+    this.userFocusPermissions = this.userFocusPermissions.replace(/undefined/g, '');
     // clear patient
     this.patientService.clearPatient();
     // Set up to properly call initializePageTracking
@@ -285,6 +323,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       ...additionalParameters,
       ...{ PageSize: additionalParameters.PageSize, FromFocusList: true },
     };
+    addlParameters.FilterParameter = this.userFocusPermissions;
     this.subSink.sink = this.dictService
       .getDictionary(this.dictionary, addlParameters)
       .pipe(take(1))
