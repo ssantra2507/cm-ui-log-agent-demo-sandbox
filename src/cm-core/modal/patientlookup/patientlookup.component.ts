@@ -1858,20 +1858,26 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           event.data ? event.data.PatOID : event.OID
         ),
       ]).subscribe(([isRestrictedFacility, securityResponse]) => {
-        // Handle facility restriction
-        if (isRestrictedFacility && !this.hasEntryAccess && this.hasInquiryAccess) {
-          this.cmFunction.FunctionCode = this.inquiryFunctionCode;
-        }
+        if (securityResponse) {
+          this.hasSecurityForPatient = false;
+          this.securityModalOptions.initialState.title = securityResponse;
+          this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        } else {
+          // Handle facility restriction
+          if (isRestrictedFacility && !this.hasEntryAccess && this.hasInquiryAccess) {
+            this.cmFunction.FunctionCode = this.inquiryFunctionCode;
+          }
 
-        // Handle patient security
-        this.hasSecurityForPatient = securityResponse === '';
+          // Handle patient security
+          this.hasSecurityForPatient = securityResponse === '';
 
-        if (event.data) {
-          if (event.data.EncOID === 0) {
-            // No security issues - User has permissions for selected Patient
-            this.setRecentPatient();
-          } else {
-            this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
+          if (event.data) {
+            if (event.data.EncOID === 0) {
+              // No security issues - User has permissions for selected Patient
+              this.setRecentPatient();
+            } else {
+              this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
+            }
           }
         }
       });
