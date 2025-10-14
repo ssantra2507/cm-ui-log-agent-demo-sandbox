@@ -31,6 +31,7 @@ import { BaseWidgetComponent } from './basewidget.component';
 @Component({
   selector: 'cm-indicator-widget',
   templateUrl: './indicatorWidget.component.html',
+  styleUrls: ['./indicatorWidget.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -45,14 +46,17 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
   public indicatorData: SmarTrackCompileGINDIndicator[];
 
   public toolbarItems = [
+    /* Removing for initial deployment, but retaining logic for future consideration
     {
       key: 'downloadImage',
       icon: 'si-download',
     },
     {
       key: 'downloadData',
-      icon: 'si-sheet',
+      text: 'Export',
+      icon: 'si-file-input',
     },
+    */
   ];
 
   public get chartType(): string {

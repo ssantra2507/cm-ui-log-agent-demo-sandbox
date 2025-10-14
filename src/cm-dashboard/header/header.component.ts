@@ -1,20 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, ElementRef, ViewChild, Output } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
-import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CMValidators } from 'src/cm-core/classes/validators';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { Dashboard } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [AlloyFormsModule, ReactiveFormsModule, CommonModule, CmCoreModule],
+  imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -22,7 +17,7 @@ import { Dashboard } from 'projects/cm-midas-api';
 export class HeaderComponent extends CleanUpComponent {
   @Output() toggleSidebarEvent = new EventEmitter();
 
-  public validationError = Utilities.validationError;
+  @Output() addDashboardCallback = new EventEmitter();
 
   items = [
     {
@@ -39,59 +34,16 @@ export class HeaderComponent extends CleanUpComponent {
     },
   ];
 
-  @ViewChild('modalAddDashboard', { static: false })
-  // eslint-disable-next-line no-undef
-  modalRef!: ElementRef<HTMLSymplModalElement>;
-
-  // Initialize Add Dashboard Form
-  formAddDashboard = this.fb.group({
-    name: [
-      '',
-      [
-        Validators.required,
-        this.customValidators.noDuplicateDashboardName(this.dashboardService),
-        this.customValidators.noInvalidCacheCharacters(),
-      ],
-    ],
-    description: [
-      '',
-      [Validators.required, Validators.maxLength(255), this.customValidators.noInvalidCacheCharacters()],
-    ],
-  });
-
   constructor(
     protected helpService: HelpService,
     protected authenticationService: AuthenticationService,
-    protected dashboardService: DashboardService,
-    public fb: FormBuilder,
-    protected customValidators: CMValidators
+    protected dashboardService: DashboardService
   ) {
     super();
   }
 
-  /** ADD DASHBOARD MODAL Methods */
-  /** opens Add Dashboard Modal */
-  modalOpenAddDashboard() {
-    this.modalRef.nativeElement.open();
-  }
-
-  /** closes Add Dashboard Modal */
-  modalCancelAddDashboard() {
-    this.modalRef.nativeElement.close();
-  }
-
-  /** adds new dashboard given form values */
-  modalConfirmAddDashboard() {
-    const dashboard: Dashboard = {};
-    // Update Dashboard Details
-    dashboard.ID = 0;
-    dashboard.Name = this.formAddDashboard.value.name;
-    dashboard.Title = this.formAddDashboard.value.description;
-    dashboard.Widgets = [];
-    // Save dashboard
-    this.dashboardService.saveDashboard(dashboard);
-    // Close modal
-    this.modalRef.nativeElement.close();
+  public addDashboard() {
+    this.addDashboardCallback.emit();
   }
 
   /** setDashboardMenuText */

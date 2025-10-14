@@ -29,7 +29,7 @@ import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angu
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
-import { DictItem, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { Dashboard, DictItem, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { SmarTrackCompileTrend } from 'projects/cm-midas-api';
@@ -96,6 +96,14 @@ export class DashboardComponent
   // eslint-disable-next-line no-undef
   modalRefWidgetDefinition!: ElementRef<HTMLSymplModalElement>;
 
+  @ViewChild('modalUnsavedChanges', { static: false })
+  // eslint-disable-next-line no-undef
+  modalRefUnsavedChanges!: ElementRef<HTMLSymplModalElement>;
+
+  @ViewChild('modalAddDashboard', { static: false })
+  // eslint-disable-next-line no-undef
+  modalRefAddDashboard!: ElementRef<HTMLSymplModalElement>;
+
   // Initialize Edit Details Form
   formEditDetails = this.fb.group({
     name: [
@@ -125,6 +133,22 @@ export class DashboardComponent
 
   // Active Widget being edited, if applicable
   activeWidgetIndex: number = null;
+
+  // Initialize Add Dashboard Form
+  formAddDashboard = this.fb.group({
+    name: [
+      '',
+      [
+        Validators.required,
+        this.customValidators.noDuplicateDashboardName(this.dashboardService),
+        this.customValidators.noInvalidCacheCharacters(),
+      ],
+    ],
+    description: [
+      '',
+      [Validators.required, Validators.maxLength(255), this.customValidators.noInvalidCacheCharacters()],
+    ],
+  });
 
   /**
    * Creates an instance of TokenAuthenticationComponent.
@@ -199,8 +223,16 @@ export class DashboardComponent
     });
 
     // Subscribe to Edit Widget Subject to identify when Edit Widget Settings icon clicked in widget component(s)
-    this.subSink.sink = this.dashboardService.selectedWidget.subscribe((widget) => {
+    this.subSink.sink = this.dashboardService.selectedWidget$.subscribe((widget) => {
       this.modalOpenWidgetDefinition(widget);
+    });
+
+    // Subscribe to Change Dashboard Subject to identify when an attempt to change dashboard is executed
+    //  in order to determine Unsaved Changes to currently selected dashboard
+    this.subSink.sink = this.dashboardService.changeDashboardOid$.subscribe((changedDashboardOid) => {
+      if (changedDashboardOid) {
+        this.modalRefUnsavedChanges.nativeElement.open();
+      }
     });
 
     if (this.dashboardOptions?.api?.optionsChanged) {
@@ -247,10 +279,8 @@ export class DashboardComponent
 
     // Remove patient from patient service
     this.patientService.clearPatient();
-
     // Hide Modals
     this.closeAllModals();
-
     super.ngOnDestroy();
   }
 
@@ -293,31 +323,122 @@ export class DashboardComponent
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      console.log(event);
       if (event?.id === this.footerItemIndex) {
         this.cancelForm();
       }
     });
   }
 
+  // HEADER CALL BACK METHODS
+  /** toggleDashboardSidebar shows/hides the dashboard list from sidebar component */
   toggleDashboardSidebar() {
     this.dashboardService.setDashboardSidebarStatus(!this.sidebarEnabled);
     this.authenticationService.setSideBarState(this.sidebarEnabled, true);
   }
-
-  /** cancelForm is called when closing the module from the pill or clicking 'Cancel' button. */
-  cancelForm() {
-    // TODO: Check for unsaved changes in selected dashboard
-    this.purgeSelf();
-    this.router.navigate([this.getReturnRoute()]);
+  /** addDashboard is called from header component */
+  addDashboard() {
+    this.modalOpenAddDashboard();
   }
 
-  /** saveForm is called when clicking 'Save' or 'Save & close' buttons */
+  /** ADD DASHBOARD MODAL Methods */
+  /** opens Add Dashboard Modal */
+  modalOpenAddDashboard() {
+    // Notify to change dashboard
+    this.dashboardService.changeDashboard(0);
+    // Check if current selected dashboard is dirty
+    if (this.dashboardService.isDashboardDirty) {
+      this.modalRefUnsavedChanges.nativeElement.open();
+    } else {
+      this.modalRefAddDashboard.nativeElement.open();
+    }
+  }
+  /** closes Add Dashboard Modal */
+  modalCancelAddDashboard() {
+    this.modalRefAddDashboard.nativeElement.close();
+  }
+  /** adds new dashboard given form values */
+  modalConfirmAddDashboard() {
+    const dashboard: Dashboard = {};
+    // Update Dashboard Details
+    dashboard.ID = 0;
+    dashboard.Name = this.formAddDashboard.value.name;
+    dashboard.Title = this.formAddDashboard.value.description;
+    dashboard.Widgets = [];
+    // Save dashboard
+    this.dashboardService.saveDashboard(dashboard);
+    // Close modal
+    this.modalRefAddDashboard.nativeElement.close();
+  }
+
+  // FOOTER CALL BACK METHODS
+  /** cancelForm is called when closing the module from the pill or clicking 'Cancel' button.
+   * @param closeForm determines if module should force close
+   */
+  cancelForm(closeForm: boolean = false) {
+    // Handle unsaved changes if form is dirty
+    if (this.dashboardService.isDashboardDirty && !closeForm) {
+      this.modalRefUnsavedChanges.nativeElement.open();
+    } else {
+      this.purgeSelf();
+      this.router.navigate([this.getReturnRoute()]);
+    }
+  }
+  /** saveForm is called when clicking 'Save' or 'Save & close' buttons
+   * @param closeForm determines if module should close after save
+   */
   saveForm(closeForm: boolean = false) {
     this.dashboardService.saveDashboard();
     // Save & Close clicked
     if (closeForm) {
-      this.cancelForm();
+      this.cancelForm(true);
     }
+  }
+
+  /** UNSAVED CHANGES MODAL Methods */
+  /** closes Unsaved Changes modal */
+  modalCancelUnsavedChanges() {
+    const newDashboardOid = this.dashboardService.changeDashboardOid?.getValue();
+    // If opened via sidebar component, reset selectedKey from list
+    if (newDashboardOid) {
+      this.dashboardService.resetSidebarDashboardList();
+    }
+    // Reset change dashboard notification
+    this.dashboardService.changeDashboard(null);
+    this.modalRefUnsavedChanges.nativeElement.close();
+  }
+  /** discards changes from Unsaved Changes modal */
+  modalDiscardUnsavedChanges() {
+    const newDashboardOid = this.dashboardService.changeDashboardOid?.getValue();
+    // If opened via dashboard footer component, discard changes to selected dashboard and close module
+    if (newDashboardOid === null) {
+      this.cancelForm(true);
+    } // If opened via Add Dashboard modal, continue to open Add Dashboard modal only
+    else if (newDashboardOid === 0) {
+      this.dashboardService.changeDashboard(null);
+      this.modalRefAddDashboard.nativeElement.open();
+    } // Otherwise, opened via sidebar component so load new dashboard
+    else {
+      this.dashboardService.loadDashboard(newDashboardOid);
+    }
+    this.modalRefUnsavedChanges.nativeElement.close();
+  }
+  /** confirms save Unsaved Changes modal */
+  modalConfirmUnsavedChanges() {
+    const newDashboardOid = this.dashboardService.changeDashboardOid?.getValue();
+    // If opened via dashboard footer component, save changes to selected dashboard and close module
+    if (newDashboardOid === null) {
+      this.saveForm(true);
+    } // If opened via Add Dashboard modal, save current dashboard and open Add Dashboard modal
+    else if (newDashboardOid === 0) {
+      this.saveForm(false);
+      this.modalRefAddDashboard.nativeElement.open();
+    } // Otherwise, opened via sidebar component so save selected dashboard and then load new dashboard
+    else {
+      this.saveForm(false);
+      this.dashboardService.loadDashboard(newDashboardOid);
+    }
+    this.modalRefUnsavedChanges.nativeElement.close();
   }
 
   /** EDIT DASHBOARD MODAL Methods */
@@ -330,12 +451,10 @@ export class DashboardComponent
     });
     this.modalRefEditDashboard.nativeElement.open();
   }
-
   /** closes Edit Dashboard modal */
   modalCancelEditDashboard() {
     this.modalRefEditDashboard.nativeElement.close();
   }
-
   /** updates selected dashboard given new form values */
   modalConfirmEditDashboard() {
     // Update Dashboard Details
@@ -352,12 +471,10 @@ export class DashboardComponent
   modalOpenRemoveDashboard() {
     this.modalRefRemoveDashboard.nativeElement.open();
   }
-
   /** closes Remove Dashboard modal */
   modalCancelRemoveDashboard() {
     this.modalRefRemoveDashboard.nativeElement.close();
   }
-
   /** deletes selected dashboard */
   modalConfirmRemoveDashboard() {
     const dashboard = this.dashboardService.selectedDashboard;
@@ -398,13 +515,11 @@ export class DashboardComponent
     }
     this.modalRefWidgetDefinition.nativeElement.open();
   }
-
   /** closes Widget Definition modal */
   modalCancelWidgetDefinition() {
     this.formWidgetDefinition.reset();
     this.modalRefWidgetDefinition.nativeElement.close();
   }
-
   /** adds/updates widget to selected dashboard */
   modalConfirmWidgetDefinition() {
     // Define Indicator Widget based on form values
@@ -462,6 +577,8 @@ export class DashboardComponent
       // Update previously defined widget
       this.dashboardService.selectedDashboard.Widgets[this.activeWidgetIndex] = item;
     }
+    // Set isDashboardDirty
+    this.dashboardService.isDashboardDirty = true;
     // Close modal
     this.formWidgetDefinition.reset();
     this.modalRefWidgetDefinition.nativeElement.close();

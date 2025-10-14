@@ -47,15 +47,33 @@ export class DashboardService {
   showDashboardSidebar = new BehaviorSubject<boolean>(false);
   /** isReadOnly is a boolean to determine dashboard mode (view on Home Page or Edit in Dashboard Management) */
   isReadOnly: boolean = true;
+  /** isDashboardDirty is a boolean to keep track if dashboard definition has been edited without save */
+  isDashboardDirty: boolean = false;
 
   /** Edit Widget Subscription Subject
    * 'Subject'does not require initial value and emitting value upon being subscribed to.
    * This allows settings menu on widgets to invoke Widget Definition modal on-demand only (and not when dashboard component loads)
    */
-  private editWidget = new Subject<SmarTrackCompile>();
-  selectedWidget = this.editWidget.asObservable();
+  private selectedWidget = new Subject<SmarTrackCompile>();
+  selectedWidget$ = this.selectedWidget.asObservable();
   openWidgetDefinition(widget: SmarTrackCompile) {
-    this.editWidget.next(widget);
+    this.selectedWidget.next(widget);
+  }
+
+  /** Change Dashboard Subscription
+   *  Allows for dashboard.component and sidebar.component to check for unsaved changes to current selected dashboard
+   */
+  changeDashboardOid = new BehaviorSubject<number>(null);
+  changeDashboardOid$ = this.changeDashboardOid.asObservable();
+  changeDashboard(dashboardOid: number = null) {
+    this.changeDashboardOid.next(dashboardOid);
+  }
+
+  /** Select Dashboard Subscription - used by sidebar.component to determine when to reset dashboard list */
+  private resetSidebarList = new Subject<boolean>();
+  resetSidebarList$ = this.resetSidebarList.asObservable();
+  resetSidebarDashboardList() {
+    this.resetSidebarList.next(true);
   }
 
   /** Add Widget modal constants */
@@ -101,6 +119,7 @@ export class DashboardService {
    */
   public removeWidget(widget: MidasGridsterItem): void {
     this.selectedDashboard?.Widgets.splice(this.selectedDashboard?.Widgets.indexOf(widget), 1);
+    this.isDashboardDirty = true;
   }
 
   /** getDashboardOptions - Returns Gridster Configuration options for UI based on inquiry mode
@@ -181,6 +200,9 @@ export class DashboardService {
         if (dashboard !== this.selectedDashboard) {
           this.loadDashboard(response);
         }
+        // Reset isDashboardDirty flag
+        this.isDashboardDirty = false;
+        this.changeDashboard(null);
       }
     });
   }
@@ -208,6 +230,23 @@ export class DashboardService {
     });
   }
 
+  /** selectedDashboard is called from sidebar.component when a user selects a dashboard in Dashboard Management
+   * @param dashboardOid is the Object ID of the dashboard in the list
+   */
+  selectDashboard(dashboardOid: number = 0) {
+    // If user is selecting a new dashboard from list,
+    if (this.selectedDashboardOID !== dashboardOid) {
+      // Confirm if currently selected dashboard should be saved
+      if (this.isDashboardDirty) {
+        // Pass new dashboardOid to changeDashboard observable
+        this.changeDashboard(dashboardOid);
+      } else {
+        // Otherwise, load new dashboard
+        this.loadDashboard(dashboardOid);
+      }
+    }
+  }
+
   /**Load selected dashboard
    * @param dashboardOid is the Dashboard Object ID
    */
@@ -217,6 +256,8 @@ export class DashboardService {
       this.subSink.sink = this.getDashboard(dashboardOid).subscribe((response) => {
         if (response) {
           this.selectedDashboard = response;
+          this.isDashboardDirty = false;
+          this.changeDashboard(null);
         }
       });
     }

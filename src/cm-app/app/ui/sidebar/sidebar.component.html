@@ -310,6 +310,7 @@
     <div class="row m-2 body-sm">Select a dashboard to edit.</div>
     <div class="row ms-1 me-3 mb-1 align-items-center">
       <sympl-list
+        #listDashboards
         class="px-0"
         has-separator=""
         searchable=""
@@ -317,7 +318,7 @@
         aria-label="search"
         max-height="100%"
         [selectedKey]="this.dashboardService.selectedDashboardOID"
-        (change)="this.dashboardService.loadDashboard($event.detail)"
+        (change)="this.dashboardService.selectDashboard($event.detail)"
         [options]="this.dashboardService.dashboardList"
       ></sympl-list>
     </div>
