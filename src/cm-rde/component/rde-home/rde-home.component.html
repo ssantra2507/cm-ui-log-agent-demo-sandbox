@@ -345,7 +345,10 @@
         <div class="form-item item-edate lg-d mt-10">
           <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
           <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
-            <cm-date formControlName="eventDateReadOnly" [readonly]="eventDateDisableValue"></cm-date>
+            <cm-date
+              formControlName="eventDateReadOnly"
+              [readonly]="this.rdeService.originalSource === 'EMR'"
+            ></cm-date>
           </div>
         </div>
       </div>
