@@ -2072,7 +2072,7 @@ export class PatientRelationsComponent
           this.isDocumentSidebarEnabled = status;
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
-              documentList: this.theForm.get('documentList'),
+              documentList: this.patientRelationsForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: null,
