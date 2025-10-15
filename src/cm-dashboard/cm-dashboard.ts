@@ -15,8 +15,8 @@ export const chartTypes = [
   { key: 'Polar_Area', text: 'Polar Area' },
   { key: 'Polar_Bar', text: 'Polar Bar' },
   { key: 'Polar_Line', text: 'Polar Line' },
-  { key: 'Polar_scatter', text: 'Polar scatter' },
-  { key: 'Polar_stackedBar', text: 'Polar Stacked Bar' },
+  { key: 'Polar_Scatter', text: 'Polar Scatter' },
+  { key: 'Polar_StackedBar', text: 'Polar Stacked Bar' },
 ];
 
 export const chartThemes = [
@@ -51,7 +51,7 @@ export const chartTimePeriods = [
   { key: 'Last7Days', text: 'Last 7 days' },
   { key: 'Last14Days', text: 'Last 14 days' },
   { key: 'Last30Days', text: 'Last 30 days' },
-  { key: 'Last3Months', text: 'Last 3 Months' },
+  { key: 'Last3Months', text: 'Last 3 months' },
   { key: 'Last6Months', text: 'Last 6 months' },
   { key: 'Last12Months', text: 'Last 12 months' },
   { key: 'Last24Months', text: 'Last 24 months' },

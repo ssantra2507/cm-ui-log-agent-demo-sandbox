@@ -194,16 +194,6 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     return [...monthlyDataMap.values()];
   }
 
-  protected onResize(): void {
-    this.indicatorChart?.instance?.render();
-  }
-
-  protected onEditModeChange(): void {
-    setTimeout(() => {
-      this.indicatorChart?.instance?.render();
-    }, 50);
-  }
-
   public customizeTooltip(arg) {
     return {
       text: `${arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument}
