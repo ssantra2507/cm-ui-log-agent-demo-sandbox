@@ -13,6 +13,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { AppRouteReuseStrategy } from './concurrent-review-entry/concurrent-review-entry.component';
 import { HCMRoutingModule } from './cm-case-management-routing.module';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 /** Hospital Case Management Module used for the items in the Hospital Case Management menu in the application. */
 @NgModule({
@@ -21,6 +22,7 @@ import { HCMRoutingModule } from './cm-case-management-routing.module';
     CommonModule,
     NgbModule,
     HCMRoutingModule,
+    GenerateDocumentsComponent,
     FormsModule,
     ReactiveFormsModule,
     SymplFormBindingModule,
