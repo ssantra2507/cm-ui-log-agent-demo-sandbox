@@ -3,7 +3,12 @@
   [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'">
   <!-- Favorites and Reminder Notes sections-->
   <div [hidden]="
-      !checkFavoritesEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments || showDashboardsshowComments || showDocument
+      !checkFavoritesEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      showComments ||
+      showDashboards ||
+      showDocument
     " class="sidebar-item me-0 ms-0" id="favoritesHeader">
     <div class="sidebar-item-header expander align-self-center" (click)="toggleFavorites()"
       [ngClass]="isFavoritesCollapsed ? 'collapsed' : ''" aria-controls="collapseFavorites">
@@ -20,7 +25,8 @@
       checkRSSFeedEnabled() ||
       isFavoritesCollapsed ||
       showComments ||
-      showDashboards || showDocument
+      showDashboards ||
+      showDocument
     " id="collapseFavorites" class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'" aria-labelledby="favoritesHeader">
     <div class="sidenav-item mt-0">
@@ -51,7 +57,12 @@
     </div>
   </div>
   <div [hidden]="
-      !checkRemindersEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments || showDashboards || showDocument
+      !checkRemindersEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      showComments ||
+      showDashboards ||
+      showDocument
     " class="sidebar-item" id="notesHeader">
     <label class="checkboxControl" [hidden]="!editReminderNotes">
       <input class="form-check-input" type="checkbox" tooltip="Click to select or unselect all." ng-true-value="true"
@@ -86,8 +97,9 @@
         (click)="loadHelpDocument()"></sympl-icon-button>
     </div>
   </div>
-  <div [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments" id="collapseNotes" class="collapse show"
-    [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'" aria-labelledby="notesHeader">
+  <div [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments || showDocument" id="collapseNotes"
+    class="collapse show" [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
+    aria-labelledby="notesHeader">
     @if (areThereReminderNotes() > 0) {
     <div>
       <ng-template ngFor let-reminder [ngForOf]="getReminderNotes().Notes" let-i="index">
@@ -117,7 +129,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
