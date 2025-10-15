@@ -49,9 +49,9 @@ export class HeaderComponent extends CleanUpComponent {
   /** setDashboardMenuText */
   public getDashboardMenuText(): string {
     let text = 'Dashboards';
-    if (this.dashboardService.totalDashboards) {
+    /*if (this.dashboardService.totalDashboards) {
       text = text + ' (' + this.dashboardService.totalDashboards + ')';
-    }
+    }*/
     return text;
   }
 

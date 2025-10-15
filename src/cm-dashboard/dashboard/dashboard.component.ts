@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
@@ -11,13 +12,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import {
-  AuthenticationService,
-  OpenitemsService,
-  PatientService,
-  CoreService,
-  DictionaryService,
-} from 'src/cm-services/public-api';
+import { AuthenticationService, OpenitemsService, PatientService, DictionaryService } from 'src/cm-services/public-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { MidasUser } from 'src/cm-model/user';
@@ -88,9 +83,9 @@ export class DashboardComponent
   // eslint-disable-next-line no-undef
   modalRefEditDashboard!: ElementRef<HTMLSymplModalElement>;
 
-  @ViewChild('modalRemoveDashboard', { static: false })
+  @ViewChild('modalDeleteDashboard', { static: false })
   // eslint-disable-next-line no-undef
-  modalRefRemoveDashboard!: ElementRef<HTMLSymplModalElement>;
+  modalRefDeleteDashboard!: ElementRef<HTMLSymplModalElement>;
 
   @ViewChild('modalWidgetDefinition', { static: false })
   // eslint-disable-next-line no-undef
@@ -131,9 +126,6 @@ export class DashboardComponent
     period: ['', [Validators.required]],
   });
 
-  // Active Widget being edited, if applicable
-  activeWidgetIndex: number = null;
-
   // Initialize Add Dashboard Form
   formAddDashboard = this.fb.group({
     name: [
@@ -149,6 +141,10 @@ export class DashboardComponent
       [Validators.required, Validators.maxLength(255), this.customValidators.noInvalidCacheCharacters()],
     ],
   });
+
+  // Active Widget being edited, if applicable
+  activeWidgetIndex: number = null;
+  activeWidget: SmarTrackCompile = null;
 
   /**
    * Creates an instance of TokenAuthenticationComponent.
@@ -174,17 +170,22 @@ export class DashboardComponent
     public dashboardService: DashboardService,
     private fb: FormBuilder,
     protected customValidators: CMValidators,
-    private coreService: CoreService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    private changeDetector: ChangeDetectorRef
   ) {
     super(openItemsService, modalService, router);
   }
 
-  /** custom label for Trend field */
+  /** custom labels */
+  public labelPeriod: SymplLabelData = {
+    text: 'Period',
+    icon: 'si-info-square',
+    hoverText: 'Set the time range for the data shown in your chart.',
+  };
   public labelTrend: SymplLabelData = {
     text: 'Trend',
-    icon: 'si-info',
-    hoverText: 'Click for details',
+    icon: 'si-info-square',
+    hoverText: 'Choose how changes over time are calculated based on the selected period.',
   };
 
   /** on init */
@@ -466,17 +467,17 @@ export class DashboardComponent
     this.modalRefEditDashboard.nativeElement.close();
   }
 
-  /** REMOVE DASHBOARD MODAL Methods */
-  /** opens Remove Dashboard modal */
-  modalOpenRemoveDashboard() {
-    this.modalRefRemoveDashboard.nativeElement.open();
+  /** DELETE DASHBOARD MODAL Methods */
+  /** opens Delete Dashboard modal */
+  modalOpenDeleteDashboard() {
+    this.modalRefDeleteDashboard.nativeElement.open();
   }
-  /** closes Remove Dashboard modal */
-  modalCancelRemoveDashboard() {
-    this.modalRefRemoveDashboard.nativeElement.close();
+  /** closes Delete Dashboard modal */
+  modalCancelDeleteDashboard() {
+    this.modalRefDeleteDashboard.nativeElement.close();
   }
   /** deletes selected dashboard */
-  modalConfirmRemoveDashboard() {
+  modalConfirmDeleteDashboard() {
     const dashboard = this.dashboardService.selectedDashboard;
     // Set dashboard
     this.subSink.sink = this.dashboardService.deleteDashboard(dashboard.ID).subscribe((response) => {
@@ -486,7 +487,7 @@ export class DashboardComponent
         // pre-select first dashboard for user
         this.dashboardService.loadDashboard(Number(this.dashboardService.dashboardList[0]?.key));
         // Close modal
-        this.modalRefRemoveDashboard.nativeElement.close();
+        this.modalRefDeleteDashboard.nativeElement.close();
       }
     });
   }
@@ -494,6 +495,7 @@ export class DashboardComponent
   /** WIDGET DEFINITION MODAL Methods */
   /** opens Widget Definition modal */
   modalOpenWidgetDefinition(widget: SmarTrackCompile = null) {
+    this.activeWidget = widget;
     if (widget) {
       //set active widget index for use in adding/editing
       this.activeWidgetIndex = this.dashboardService.selectedDashboard?.Widgets?.findIndex(
@@ -550,7 +552,7 @@ export class DashboardComponent
     indicatorWidget.chartTitle = this.formWidgetDefinition.value.title;
     indicatorWidget.chartType = this.formWidgetDefinition.value.chartType;
     indicatorWidget.chartTheme = this.formWidgetDefinition.value.chartTheme;
-    indicatorWidget.Trend = SmarTrackCompileTrend[this.formWidgetDefinition.value.trend];
+    indicatorWidget.Trend = SmarTrackCompileTrend[this.formWidgetDefinition.getRawValue().trend];
     indicatorWidget.predefinedPeriod = PredefinedPeriods[this.formWidgetDefinition.value.period];
 
     //console.log('indicatorWidget: ', indicatorWidget);
@@ -582,6 +584,27 @@ export class DashboardComponent
     // Close modal
     this.formWidgetDefinition.reset();
     this.modalRefWidgetDefinition.nativeElement.close();
+  }
+
+  /**Change Chart Time Period of widget
+   * @param key is the key value of the chart time period model
+   */
+  changeTimePeriod(key: string = null) {
+    const newTrends = this.dashboardService.getTrendsByTimePeriod(key);
+    // If changed, filter trends based on selection
+    if (key) {
+      // Update list of available chartTrends
+      this.dashboardService.chartTrends = newTrends;
+      // Reset current chartTrend if it not valid
+      if (
+        !this.dashboardService.chartTrends.find(
+          (chartTrend) => chartTrend.key === this.formWidgetDefinition.getRawValue().trend
+        )
+      ) {
+        this.formWidgetDefinition.get('trend').setValue(null);
+      }
+      this.changeDetector.detectChanges();
+    }
   }
 
   //* Maps Facility Dictionary result into symplr list options */

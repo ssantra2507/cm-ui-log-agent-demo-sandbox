@@ -3,17 +3,16 @@
 @import 'src/cm-app/commonmixins.scss';
 
 :host ::ng-deep {
+  .sympl-modal {
+    width: 33vw;
+  }
   .sympl-modal__content {
     overflow: hidden;
   }
-  .add-dashboard-modal {
-    .sympl-modal {
-      width: 33vw;
-    }
-  }
-  .edit-details-modal {
-    .sympl-modal {
-      width: 33vw;
+  .sympl-modal__header {
+    // over-ride bootstrap styling to set alloy style
+    h5 {
+      font-size: 1.25rem;
     }
   }
   .add-widget-modal {

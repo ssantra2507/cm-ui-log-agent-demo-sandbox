@@ -158,7 +158,8 @@ export class DashboardService {
   setDashboardData() {
     this.subSink.sink = this.getUserDashboards().subscribe((response) => {
       if (response) {
-        this.userDashboards = response;
+        // Filter dashboards that have no widgets defined
+        this.userDashboards = response.filter((dashboard) => dashboard.Widgets?.length > 0);
 
         // map Dashboard[] object arry to ISymplDropdownOption[] object array
         const list: ISymplDropdownOption[] = this.userDashboards.map((item) => {
@@ -261,6 +262,38 @@ export class DashboardService {
         }
       });
     }
+  }
+
+  /** Returns list of available Time Periods by Trend
+   * @param key is the key value of the chart time period model
+   */
+  getTrendsByTimePeriod(key: string = null): ISymplDropdownOption[] {
+    let newTrends = chartTrends;
+    if (key === 'Last7Days') {
+      // Daily
+      newTrends = [...chartTrends.filter((_, index) => index < 1)];
+    }
+    if (key === 'Last14Days') {
+      // Daily, Weekly, Biweekly
+      newTrends = [...chartTrends.filter((_, index) => index < 3)];
+    }
+    if (key === 'Last30Days') {
+      // Daily, Weekly, Biweekly, Monthly
+      newTrends = [...chartTrends.filter((_, index) => index < 4)];
+    }
+    if (key === 'Last3Months') {
+      // Weekly, Biweekly, Monthly, Quarterly
+      newTrends = [...chartTrends.filter((_, index) => index < 5 && index > 0)];
+    }
+    if (key === 'Last6Months') {
+      // Weekly, Biweekly, Monthly, Quarterly, Semiannually
+      newTrends = [...chartTrends.filter((_, index) => index < 6 && index > 0)];
+    }
+    if (key === 'Last12Months' || key === 'Last24Months' || key === 'Last36Months') {
+      // Monthly, Quarterly, Semiannually, Annually
+      newTrends = [...chartTrends.filter((_, index) => index > 2)];
+    }
+    return newTrends;
   }
 
   /** getUserDashboards calls into the dashboard api service and retrieves the user-assigned Dashboards for session user.

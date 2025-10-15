@@ -45,7 +45,13 @@
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordian-border mt-2">
           <!-- Dashboard Details -->
-          <div class="pt-3 pb-3 px-3 dashboard-border" style="overflow: auto; height: calc(100dvh - 13rem)">
+          <div
+            class="pt-3 pb-3 px-3 dashboard-border"
+            style="overflow: auto"
+            [style]="
+              this.dashboardService.selectedDashboard?.Widgets?.length > 0 ? 'height: calc(100dvh - 13rem);' : ''
+            "
+          >
             @if(this.dashboardService.hasDashboards) {
             <div class="row">
               <div class="col-10 mx-2 mb-2 px-0 dashboard-header" style="margin: 0 0 0 12px">
@@ -57,15 +63,15 @@
                         type="button"
                         size="xs"
                         icon="si-edit"
-                        text="Edit dashboard details"
+                        text="Edit info"
                         (click)="modalOpenEditDashboard()"
                       ></sympl-tertiary-button>
                       <sympl-tertiary-button
                         type="button"
                         size="xs"
                         icon="si-trash-2"
-                        text="Remove dashboard"
-                        (click)="modalOpenRemoveDashboard()"
+                        text="Delete"
+                        (click)="modalOpenDeleteDashboard()"
                       ></sympl-tertiary-button>
                     </span>
                   </div>
@@ -122,24 +128,20 @@
   <cm-app-footer (saveCallback)="saveForm($event)" (cancelCallback)="cancelForm()"></cm-app-footer>
 </div>
 
-<sympl-modal
-  #modalAddDashboard
-  lang="en"
-  draggable="false"
-  closable=""
-  header="New Dashboard"
-  class="add-dashboard-modal"
->
+<sympl-modal #modalAddDashboard lang="en" draggable="false" closable="" header="Add new dashboard">
   <storybook-slot-placeholder slot="content" name="Content slot">
     <form [formGroup]="formAddDashboard">
       <sympl-text-field
-        label="Dashboard name"
+        label="Title"
+        placeholder="Name your dashboard"
+        maxchar="100"
         formControlName="name"
         required
         [errorMessage]="validationError(formAddDashboard.get('name'))"
       ></sympl-text-field>
       <sympl-text-area
-        label="Dashboard description"
+        label="Description"
+        placeholder="Describe your dashboard"
         formControlName="description"
         rows="2"
         maxchar="255"
@@ -158,46 +160,21 @@
   </storybook-slot-placeholder>
 </sympl-modal>
 
-<sympl-modal
-  #modalUnsavedChanges
-  lang="en"
-  draggable="false"
-  closable=""
-  header="Unsaved changes"
-  header-icon="si-alert-triangle"
->
-  <storybook-slot-placeholder slot="content" name="Content slot">
-    <div class="body-md">Would you like to save your changes before closing this page?</div>
-  </storybook-slot-placeholder>
-  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
-    <sympl-tertiary-button text="Cancel" class="pr-3" (click)="modalCancelUnsavedChanges()"></sympl-tertiary-button>
-    <sympl-secondary-button
-      text="Discard changes"
-      class="pr-3"
-      (click)="modalDiscardUnsavedChanges()"
-    ></sympl-secondary-button>
-    <sympl-primary-button text="Save changes" (click)="modalConfirmUnsavedChanges()"></sympl-primary-button>
-  </storybook-slot-placeholder>
-</sympl-modal>
-
-<sympl-modal
-  #modalEditDashboard
-  lang="en"
-  draggable="false"
-  closable=""
-  header="Edit Dashboard Details"
-  class="edit-details-modal"
->
+<sympl-modal #modalEditDashboard lang="en" draggable="false" closable="" header="Edit dashboard details">
   <storybook-slot-placeholder slot="content" name="Content slot">
     <form [formGroup]="formEditDetails">
       <sympl-text-field
+        label="Title"
+        placeholder="Name your dashboard"
+        maxchar="100"
         label="Dashboard name"
         formControlName="name"
         required
         [errorMessage]="validationError(formEditDetails.get('name'))"
       ></sympl-text-field>
       <sympl-text-area
-        label="Dashboard description"
+        label="Description"
+        placeholder="Describe your dashboard"
         formControlName="description"
         required
         rows="2"
@@ -215,15 +192,56 @@
     ></sympl-primary-button>
   </storybook-slot-placeholder>
 </sympl-modal>
-}
 
-<sympl-modal #modalRemoveDashboard lang="en" draggable="false" closable="" header="Remove Dashboard">
+<sympl-modal
+  #modalUnsavedChanges
+  lang="en"
+  draggable="false"
+  closable=""
+  header="Unsaved changes"
+  header-icon="si-alert-triangle"
+>
   <storybook-slot-placeholder slot="content" name="Content slot">
-    <div class="body-md">Are you sure you want to delete this dashboard?</div>
+    <div class="body-md">You've made changes to the current dashboard that haven't been saved.</div>
+    <br />
+    <div class="body-md">What would you like to do before closing?</div>
   </storybook-slot-placeholder>
   <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
-    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelRemoveDashboard()"></sympl-secondary-button>
-    <sympl-primary-button text="Delete" (click)="modalConfirmRemoveDashboard()"></sympl-primary-button>
+    <sympl-tertiary-button text="Go back" class="pr-3" (click)="modalCancelUnsavedChanges()"></sympl-tertiary-button>
+    <sympl-secondary-button
+      text="Discard changes"
+      class="pr-3"
+      (click)="modalDiscardUnsavedChanges()"
+    ></sympl-secondary-button>
+    <sympl-primary-button text="Save and continue" (click)="modalConfirmUnsavedChanges()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
+}
+
+<sympl-modal
+  #modalDeleteDashboard
+  lang="en"
+  draggable="false"
+  closable=""
+  header="Delete dashboard"
+  header-icon="si-alert-triangle"
+>
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="body-md">
+      You're about to delete <b>{{ this.dashboardService.selectedDashboard.Name }}</b
+      >. This will permanently remove the dashboard and all its widgets.
+    </div>
+    <br />
+    <div class="body-md">
+      Viewers assigned to <b>{{ this.dashboardService.selectedDashboard.Name }}</b> will no longer see it on their home
+      screen.
+    </div>
+    <br />
+    <div class="body-md">This change can't be undone.</div>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelDeleteDashboard()"></sympl-secondary-button>
+    <sympl-primary-button text="Delete dashboard" (click)="modalConfirmDeleteDashboard()"></sympl-primary-button>
   </storybook-slot-placeholder>
 </sympl-modal>
 
@@ -237,8 +255,15 @@
 >
   <storybook-slot-placeholder slot="content" name="Content slot" style="overflow-x: hidden">
     <form [formGroup]="formWidgetDefinition">
+      <div class="body-md">
+        Fill out the fields below to set up your chart's data and appearance. For more details and examples, read our
+        widget setup guide.
+      </div>
+      <br />
       <sympl-text-field
         label="Title"
+        placeholder="Name your widget"
+        maxchar="100"
         formControlName="title"
         required
         [errorMessage]="validationError(formWidgetDefinition.get('title'))"
@@ -247,7 +272,8 @@
         <div class="col">
           <sympl-dropdown
             lang="en"
-            label="Select indicators"
+            label="Indicators"
+            placeholder="Choose a metric"
             formControlName="indicators"
             multiselect=""
             required
@@ -257,7 +283,8 @@
         <div class="col">
           <sympl-dropdown
             lang="en"
-            label="Select facilities"
+            label="Facilities"
+            placeholder="Select facilities"
             formControlName="facilities"
             multiselect=""
             required
@@ -269,7 +296,32 @@
         <div class="col">
           <sympl-dropdown
             lang="en"
+            [label]="this.labelPeriod"
+            placeholder="Set a time range"
+            formControlName="period"
+            required
+            [options]="this.dashboardService.chartTimePeriods"
+            (symplvalue)="this.changeTimePeriod($event.detail)"
+          ></sympl-dropdown>
+        </div>
+        <div class="col">
+          <sympl-dropdown
+            lang="en"
+            [label]="this.labelTrend"
+            placeholder="Select a trend type"
+            formControlName="trend"
+            required
+            [options]="this.dashboardService.chartTrends"
+          >
+          </sympl-dropdown>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <sympl-dropdown
+            lang="en"
             label="Chart type"
+            placeholder="Choose a chart style"
             formControlName="chartType"
             required
             [options]="this.dashboardService.chartTypes"
@@ -279,42 +331,10 @@
           <sympl-dropdown
             lang="en"
             label="Chart theme"
+            placeholder="Select a color theme"
             formControlName="chartTheme"
             required
             [options]="this.dashboardService.chartThemes"
-          ></sympl-dropdown>
-        </div>
-      </div>
-      <div class="row">
-        <div class="col">
-          <sympl-dropdown
-            lang="en"
-            [label]="this.labelTrend"
-            formControlName="trend"
-            required
-            [options]="this.dashboardService.chartTrends"
-          >
-            <sympl-callout show-beak direction="top-start">
-              <storybook-slot-placeholder>
-                <div>
-                  <h6>This is the content of a callout</h6>
-                  <div>
-                    It can contain whatever you want.<br />
-                    Including Components!
-                  </div>
-                  <sympl-primary-button text="Click Me!"></sympl-primary-button>
-                </div>
-              </storybook-slot-placeholder>
-            </sympl-callout>
-          </sympl-dropdown>
-        </div>
-        <div class="col">
-          <sympl-dropdown
-            lang="en"
-            label="Predefined period"
-            formControlName="period"
-            required
-            [options]="this.dashboardService.chartTimePeriods"
           ></sympl-dropdown>
         </div>
       </div>
