@@ -765,7 +765,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                 delay(10),
                 tap(() => {
                   this.saveForm();
-                  this.onClosePillRemoveDocDetails(this.storageKey);
+                  setTimeout(() => {
+                    this.onClosePillRemoveDocDetails(this.storageKey);
+                  }, 0);
                 })
               );
               let tooltipDelaySubscription = tooltipDelayPattern.subscribe(() => {
