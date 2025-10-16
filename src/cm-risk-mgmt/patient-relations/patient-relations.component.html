@@ -1,221 +1,120 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column scrollbar fill-available">
+<div class="d-flex flex-column scrollbar fill-available"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section d-flex">
-            <cm-app-generate-documents
-              [Inquiry]="isInquiryMode"
-              (isFormValid)="validateForm($event)"
-              [moduleInfo]="moduleInfo"
-            >
+            <cm-app-generate-documents [Inquiry]="isInquiryMode" (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo">
             </cm-app-generate-documents>
-            <sympl-tertiary-button
-              icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
-              class="mirror-sympl-tools-menu"
-              (click)="documentListToast()"
-            >
+            <sympl-tertiary-button icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu" (click)="documentListToast()">
             </sympl-tertiary-button>
             <cm-field-rules-icon></cm-field-rules-icon>
-            <sympl-tertiary-button
-              icon="si-paperclip"
-              [text]="'Attachments (' + CountFiles() + ')'"
-              (click)="AttachFiles()"
-              class="mirror-sympl-tools-menu"
-            >
+            <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + CountFiles() + ')'"
+              (click)="AttachFiles()" class="mirror-sympl-tools-menu">
             </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-trash-2"
-              text="Delete"
-              class="mirror-sympl-tools-menu"
-              *ngIf="hasDeletePermission()"
-              (click)="deleteEntry()"
-              [hidden]="isInquiryMode"
-            >
+            <sympl-tertiary-button icon="si-trash-2" text="Delete" class="mirror-sympl-tools-menu"
+              *ngIf="hasDeletePermission()" (click)="deleteEntry()" [hidden]="isInquiryMode">
             </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-message-square"
-              [text]="'Comments'"
-              (click)="toggleCommentSidebar()"
-              class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Open Comments Panel"
-            >
+            <sympl-tertiary-button icon="si-message-square" [text]="'Comments'" (click)="toggleCommentSidebar()"
+              class="mirror-sympl-tools-menu -mx-1" aria-label="Open Comments Panel">
             </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
+            <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()">
             </sympl-tertiary-button>
           </div>
         </div>
       </div>
     </div>
     <!-- main form pane -->
-    <div
-      #mainform
-      class="container-fluid no-padding fill-available alloybody form-background patient-relations-form ipad-container-padding"
-    >
+    <div #mainform
+      class="container-fluid no-padding fill-available alloybody form-background patient-relations-form ipad-container-padding">
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
           <div class="page-title form-header">Patient Relations</div>
           <tabset type="pills" justified="true" #formTabs>
-            <tab
-              heading="General"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-patient-relations-general
-                  [theForm]="patientRelationsForm"
-                  [theModel]="patientRelationsModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode"
-                  [isPatientDetailLoaded]="isPatientDataLoaded"
-                  [isLoading]="isLoading"
+            <tab heading="General" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-patient-relations-general [theForm]="patientRelationsForm" [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid" [functionCode]="functionCode"
+                  [isPatientDetailLoaded]="isPatientDataLoaded" [isLoading]="isLoading"
                   [patientRelationsEventTypes]="patientRelationsEventTypes"
-                  [isInquiry]="isInquiryMode || disableGeneralForm"
-                  [disableFacilityField]="disableFacilityField"
+                  [isInquiry]="isInquiryMode || disableGeneralForm" [disableFacilityField]="disableFacilityField"
                   [isGeneralTabBtnClicked]="generalTabBtnClicked"
-                  (viewMoreLessBtnClicked)="viewMoreLessGeneralBtnClicked($event)"
-                ></cm-patient-relations-general>
+                  (viewMoreLessBtnClicked)="viewMoreLessGeneralBtnClicked($event)"></cm-patient-relations-general>
               </div>
             </tab>
-            <tab
-              heading="Outcomes"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Outcomes') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-outcomes
-                  [theForm]="patientRelationsForm"
-                  [theModel]="patientRelationsModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [interventions]=""
-                  [isInquiry]="isInquiryMode || disableOutcomesForm"
-                  [disableOutcomesForm]="disableOutcomesForm"
-                  [outcomeDictionary]="'PtRelOutcome'"
-                  [outcomeField]="'Outcome'"
-                ></cm-tab-outcomes>
+            <tab heading="Outcomes" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Outcomes') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-tab-outcomes [theForm]="patientRelationsForm" [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid" [interventions]=""
+                  [isInquiry]="isInquiryMode || disableOutcomesForm" [disableOutcomesForm]="disableOutcomesForm"
+                  [outcomeDictionary]="'PtRelOutcome'" [outcomeField]="'Outcome'"></cm-tab-outcomes>
               </div>
             </tab>
-            <tab
-              heading="Attribution"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Attribution') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-attribution
-                  [theForm]="patientRelationsForm"
-                  [theModel]="patientRelationsModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [isInquiry]="isInquiryMode || disableAttributionForm"
-                  [disableAttributionForm]="disableAttributionForm"
-                  formMode="PatientRelations"
-                ></cm-tab-attribution>
+            <tab heading="Attribution" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Attribution') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-tab-attribution [theForm]="patientRelationsForm" [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid" [isInquiry]="isInquiryMode || disableAttributionForm"
+                  [disableAttributionForm]="disableAttributionForm" formMode="PatientRelations"></cm-tab-attribution>
               </div>
             </tab>
-            <tab
-              heading="Referrals"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Referrals') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-referrals
-                  [theForm]="patientRelationsForm"
-                  [theModel]="patientRelationsModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [dispositions]="dispositions"
-                  [departments]="departments"
-                  [secureOverride]="secureOverride"
-                  [secureComments]="secureComments"
-                  [secureReason]="secureReason"
-                  [isInquiry]="isInquiryMode"
-                  [disableReferralsForm]="disableReferralsForm"
-                  formTitle="Patient Relations"
-                  actionDictionary="PatientRelationsAction"
+            <tab heading="Referrals" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Referrals') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-tab-referrals [theForm]="patientRelationsForm" [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid" [dispositions]="dispositions" [departments]="departments"
+                  [secureOverride]="secureOverride" [secureComments]="secureComments" [secureReason]="secureReason"
+                  [isInquiry]="isInquiryMode" [disableReferralsForm]="disableReferralsForm"
+                  formTitle="Patient Relations" actionDictionary="PatientRelationsAction"
                   [isReferralsTabBtnClicked]="referralsTabBtnClicked"
                   (viewMoreLessReferralsBtnClicked)="viewMoreLessReferralsBtnClicked($event)"
                   [isReferralsDependentFieldExpanded]="isReferralsDependentFieldExpanded"
-                  (referralsDependentFieldClicked)="referralsDependentFieldClicked($event)"
-                ></cm-tab-referrals>
+                  (referralsDependentFieldClicked)="referralsDependentFieldClicked($event)"></cm-tab-referrals>
               </div>
             </tab>
-            <tab
-              heading="Interviews"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Interviews') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-interviews
-                  [theForm]="patientRelationsForm"
-                  [theModel]="patientRelationsModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [locations]="locations"
-                  [isInquiry]="isInquiryMode || disableInterviewsForm"
-                  [secureOverride]="secureOverride"
-                  [secureNotes]="secureNotes"
-                  formTitle="Patient Relations"
+            <tab heading="Interviews" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Interviews') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-tab-interviews [theForm]="patientRelationsForm" [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid" [locations]="locations"
+                  [isInquiry]="isInquiryMode || disableInterviewsForm" [secureOverride]="secureOverride"
+                  [secureNotes]="secureNotes" formTitle="Patient Relations"
                   [isInterviewsTabBtnClicked]="interviewsTabBtnClicked"
                   (viewMoreLessInterviewsBtnClicked)="viewMoreLessInterviewsBtnClicked($event)"
                   [isInterviewsDependentFieldExpanded]="isInterviewsDependentFieldExpanded"
-                  (interviewsDependentFieldClicked)="interviewsDependentFieldClicked($event)"
-                ></cm-tab-interviews>
+                  (interviewsDependentFieldClicked)="interviewsDependentFieldClicked($event)"></cm-tab-interviews>
               </div>
             </tab>
-            <tab
-              heading="Non-Patient"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('NonPatient') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-non-patient
-                  [theForm]="patientRelationsForm"
-                  [submittedInvalid]="submittedInvalid"
+            <tab heading="Non-Patient" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('NonPatient') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-tab-non-patient [theForm]="patientRelationsForm" [submittedInvalid]="submittedInvalid"
                   [disableNonpatientForm]="disableNonpatientForm"
-                  [theModel]="patientRelationsModel"
-                ></cm-tab-non-patient>
+                  [theModel]="patientRelationsModel"></cm-tab-non-patient>
               </div>
             </tab>
-            <tab
-              heading="User Fields"
-              (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
-               [customClass]="(!isTabValid('UserFields')||this.isInvalidUF) ? 'midastab-invalid' : 'midastab'"
-            >
-              <div
-                class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-user-fields
-                  *ngIf="extScreenData?.RootField"
-                  [formRawData]="extScreenData"
-                  [isInquiry]="isInquiryMode || disableUserFieldsForm"
-                  [deferRenderUntilSelected]="true"
-                  [tabIsSelected]="activeTabHeading === 'User Fields'"
-                ></cm-tab-user-fields>
+            <tab heading="User Fields" (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
+              [customClass]="(!isTabValid('UserFields')||this.isInvalidUF) ? 'midastab-invalid' : 'midastab'">
+              <div class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-tab-user-fields *ngIf="extScreenData?.RootField" [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode || disableUserFieldsForm" [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"></cm-tab-user-fields>
               </div>
             </tab>
           </tabset>
@@ -230,34 +129,17 @@
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row row bottom-buttons">
       <div class="button-section float-end lower-btn-section padding-right">
-        <sympl-primary-button
-          type="button"
-          text="Save & close"
-          class="text-nowrap button-pad float-end"
+        <sympl-primary-button type="button" text="Save & close" class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
-          (click)="saveForm(true)"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad float-end"
+          (click)="saveForm(true);onClosePillFromCancel(this.storageKey)"></sympl-primary-button>
+        <sympl-secondary-button type="button" text="Save" class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'PRI'" (click)="saveForm(false)"></sympl-secondary-button>
+        <sympl-tertiary-button type="button" text="Cancel" class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
-          (click)="saveForm(false)"
-        ></sympl-secondary-button>
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'PRI'"
-          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
-        ></sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad float-end"
+          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog);onClosePillFromCancel(this.storageKey)"></sympl-tertiary-button>
+        <sympl-secondary-button type="button" text="Close" class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== 'PRI' || !isInquiryMode"
-          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
-        ></sympl-secondary-button>
+          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog);onClosePillFromCancel(this.storageKey)"></sympl-secondary-button>
       </div>
     </div>
   </div>

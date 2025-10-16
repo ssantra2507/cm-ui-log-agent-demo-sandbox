@@ -23,6 +23,7 @@ export interface DocumentObj {
   patientOID?: number;
   encounterOID?: number;
   formOID?: number;
+  episodeOID?: number;
   documentLength?: number;
   functionCode?: MidasFunctions;
   isInquiryMode?: Boolean;
