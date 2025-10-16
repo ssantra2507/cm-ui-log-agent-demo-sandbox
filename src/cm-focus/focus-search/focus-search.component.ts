@@ -122,7 +122,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   sortOrder: number = 1;
   pageWorkId: number;
   userFocusPermissions = '';
-  focusType = '';
   constructor(
     protected router: Router,
     private route: ActivatedRoute,
@@ -146,34 +145,8 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   ngOnInit(): void {
     this.midasUser = this.authservice.getUser();
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
-    // Handle Permissions
-    if (this.functionCode === 'WKLST') {
-      this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
-    } else if (this.functionCode === 'ANGFE') {
-      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FEE, true, false)) {
-        this.userFocusPermissions += 'E,';
-      }
-      // FPE - Focus Patient
-      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPE, true, false)) {
-        this.userFocusPermissions += 'P,';
-      }
-      // FPRE - Focus Process
-      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
-        this.userFocusPermissions += 'PR,';
-      }
-    } else if (this.functionCode === 'ANGFI') {
-      // Inquiry Function code for Encounter/Patient Type focus is FCI so we need to allow both Encounter and Patient Focus Lookup
-      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
-        if (!this.userFocusPermissions.includes('P,')) this.userFocusPermissions += 'P,';
-        if (!this.userFocusPermissions.includes('E,')) this.userFocusPermissions += 'E,';
-      }
-      // FPRI is the code for inquiry for process
-      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
-        if (!this.userFocusPermissions.includes('PR,')) this.userFocusPermissions += 'PR,';
-      }
-    }
-    /* The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
-       Dictionary FocusCriteriaDefn_27.This will filter out the Focus lookups by User Security permissions */
+    this.handlePermissions();
+    // The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
     this.userFocusPermissions = `${this.userFocusPermissions}^${this.midasUser.OID}`;
     // clear patient
     this.patientService.clearPatient();
@@ -285,6 +258,64 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+  }
+  public handlePermissions(): void {
+    const functionCode = this.functionCode; // Assuming `functionCode` is available in the component
+
+    if (functionCode === 'ANGFE') {
+      // Check for FEE (Focus Encounter)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FEE, true, false)) {
+        if (!this.userFocusPermissions.includes('E,')) {
+          this.userFocusPermissions += 'E,';
+        }
+      }
+
+      // Check for FPE (Focus Patient)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPE, true, false)) {
+        if (!this.userFocusPermissions.includes('P,')) {
+          this.userFocusPermissions += 'P,';
+        }
+      }
+      // If FPE not available, check for FCI and add both P and E permissions
+      else if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) {
+          this.userFocusPermissions += 'P,';
+        }
+        if (!this.userFocusPermissions.includes('E,')) {
+          this.userFocusPermissions += 'E,';
+        }
+      }
+
+      // Check for FPRE (Focus Process)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) {
+          this.userFocusPermissions += 'PR,';
+        }
+      }
+      // If FPRE not available, check for FPRI (Focus Process Inquiry)
+      else if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) {
+          this.userFocusPermissions += 'PR,';
+        }
+      }
+    } else if (functionCode === 'ANGFI') {
+      // Check for FCI (Focus Encounter / Patient Type)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) {
+          this.userFocusPermissions += 'P,';
+        }
+        if (!this.userFocusPermissions.includes('E,')) {
+          this.userFocusPermissions += 'E,';
+        }
+      }
+
+      // Check for FPRI (Focus Process Inquiry)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) {
+          this.userFocusPermissions += 'PR,';
+        }
+      }
+    }
   }
   protected getDataToStore(): string | FocusSearch {
     return {
