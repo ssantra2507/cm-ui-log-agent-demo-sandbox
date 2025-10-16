@@ -157,7 +157,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
 
   private subSink = new SubSink();
-  public isEMRLink: boolean = false;
 
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
@@ -197,15 +196,15 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     public rdeService: RdeService
   ) {
     // React to formPatchCompleted signal changes
-this.myEffect = effect(() => {
-  const newPatchCompleted = this.uiControlService.formPatchCompleted();
-  if (this.patchCompleted !== newPatchCompleted) {
-    this.patchCompleted = newPatchCompleted;
-    if (this.patchCompleted) {
-      this.checkAndTriggerFinishInit();
-    }
-  }
-});
+    this.myEffect = effect(() => {
+      const newPatchCompleted = this.uiControlService.formPatchCompleted();
+      if (this.patchCompleted !== newPatchCompleted) {
+        this.patchCompleted = newPatchCompleted;
+        if (this.patchCompleted) {
+          this.checkAndTriggerFinishInit();
+        }
+      }
+    });
   }
 
   /** Function to create user fields */
@@ -235,9 +234,6 @@ this.myEffect = effect(() => {
       this.isLoading = false;
       this.spinner.hide();
     }
-    this.subSink.sink = this.rdeService.isEMRLink.subscribe((data) => {
-      this.isEMRLink = data;
-    });
   }
 
   assignVariablesOnChange() {
@@ -313,15 +309,15 @@ this.myEffect = effect(() => {
   private checkAndTriggerFinishInit(): void {
     if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted) {
       this.finishInitTriggered = true;
-   this.timerSubscription = timer(500).subscribe(() => {
-        if(!this.UFloadedReady){
-        this.finishInit(true);
-        // Call these methods after finishInit completes when genericUF is true
-        if (this.UFLoadedForModule) {
-          this.assignVariablesOnChange();
-          this.getFields(false);
+      this.timerSubscription = timer(500).subscribe(() => {
+        if (!this.UFloadedReady) {
+          this.finishInit(true);
+          // Call these methods after finishInit completes when genericUF is true
+          if (this.UFLoadedForModule) {
+            this.assignVariablesOnChange();
+            this.getFields(false);
+          }
         }
-      }
       });
     }
   }
@@ -2657,7 +2653,10 @@ this.myEffect = effect(() => {
   private isFormlyFieldDisabled: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fieldID = (field as any)?.data?.fieldID as string;
-    if (this.isEMRLink) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fieldName = (field as any)?.data?.fieldName as string;
+    // Enable 'Event Date' for EMR Linking
+    if (this.rdeService.originalSource === 'EMR' && fieldName === 'Event Date') {
       return false;
     } else {
       return (
