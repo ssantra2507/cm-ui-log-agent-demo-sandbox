@@ -90,6 +90,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public sortOrder: number = 1;
   public isPortrait: boolean = true;
   public isIpadAir: boolean = false;
+  invalidDocumentOID: number;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -628,20 +629,25 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
             DocumentComment: comment,
             Files: files,
           };
-        } else {
-          // Clear data if both comment and files are empty
-          delete existingData[docOID];
-        }
-      }
+        }}
     });
 
     if (validation.hasError && validation.firstErrorIndex >= 0) {
       const formArrays = this.theForm as unknown as UntypedFormArray;
-      const invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
+       this.invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
 
       existingData.invalidPage = this.currentPage;
-      existingData.invalidDocumentOID = invalidDocumentOID;
+      existingData.invalidDocumentOID =  this.invalidDocumentOID;
     } else {
+      formArray.controls.forEach((control) => {
+        const docOID = control.get('DocumentOID')?.value;
+        const comment = control.get('DocumentComment')?.value;
+        if (docOID === existingData.invalidDocumentOID) {
+          if (!comment) {
+            delete existingData[existingData.invalidDocumentOID];
+          }
+        }
+      });
       delete existingData.invalidPage;
       delete existingData.invalidDocumentOID;
     }
