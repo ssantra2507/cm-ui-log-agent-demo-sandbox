@@ -1918,7 +1918,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         } else {
           this.hasSecurityForPatient = true;
           if (event.data) {
+          if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
             this.setRecentPatient();
+          } else if (!securityResult.inquirySecurityMessage) {
+            this.setRecentPatient(accessRights.inquiryFunctionCode);
+            this.cmFunction.LookupOptions.ReadOnly = true;
+          }
           }
         }
       });
@@ -2016,13 +2021,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   /** sets recent patient */
-  setRecentPatient(): void {
+  setRecentPatient(functionCode?): void {
     // Reset selected items
     this.resetSelectedPatient();
 
     const tPayload: PatLUParams = {
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      FunctionCode: this.entryFunctionCode,
+      FunctionCode: functionCode ? functionCode : this.entryFunctionCode,
       // eslint-disable-next-line @typescript-eslint/naming-convention
       MaxToReturn: 50,
       // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -2308,7 +2313,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     }
                   });
                 } else {
-                  this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
+                  if(this.isPatientLevel()){
+                  let functionCode =  this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG;
+                  this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0,'',functionCode);
+                  }else{
+                    this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
+                  }
                 }
               }
               if (closeRecents) {
@@ -2433,12 +2443,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       this.navParams = { firstName: this.firstname, lastName: this.lastname };
     }
+    let functionCode =  this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG;
     this.openModuleForm(
       0,
       patientOID,
       0,
       '',
-      this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG
+     functionCode
     );
     this.opening = false;
   }
