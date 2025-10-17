@@ -62,9 +62,16 @@
                       <sympl-tertiary-button
                         type="button"
                         size="xs"
+                        icon="si-groups"
+                        text="Assigned viewers"
+                        (click)="toggleOverlayPanelViewers()"
+                      ></sympl-tertiary-button>
+                      <sympl-tertiary-button
+                        type="button"
+                        size="xs"
                         icon="si-edit"
                         text="Edit info"
-                        (click)="modalOpenEditDashboard()"
+                        (click)="modalOpenDashboardDefinition(false)"
                       ></sympl-tertiary-button>
                       <sympl-tertiary-button
                         type="button"
@@ -128,67 +135,83 @@
   <cm-app-footer (saveCallback)="saveForm($event)" (cancelCallback)="cancelForm()"></cm-app-footer>
 </div>
 
-<sympl-modal #modalAddDashboard lang="en" draggable="false" closable="" header="Add new dashboard">
-  <storybook-slot-placeholder slot="content" name="Content slot">
-    <form [formGroup]="formAddDashboard">
-      <sympl-text-field
-        label="Title"
-        placeholder="Name your dashboard"
-        maxchar="100"
-        formControlName="name"
-        required
-        [errorMessage]="validationError(formAddDashboard.get('name'))"
-      ></sympl-text-field>
-      <sympl-text-area
-        label="Description"
-        placeholder="Describe your dashboard"
-        formControlName="description"
-        rows="2"
-        maxchar="255"
-        required
-        [errorMessage]="validationError(formAddDashboard.get('description'))"
-      ></sympl-text-area>
-    </form>
-  </storybook-slot-placeholder>
-  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
-    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelAddDashboard()"></sympl-secondary-button>
-    <sympl-primary-button
-      text="Create"
-      (click)="modalConfirmAddDashboard()"
-      [disabled]="!this.formAddDashboard.valid"
-    ></sympl-primary-button>
-  </storybook-slot-placeholder>
-</sympl-modal>
+<sympl-overlay-panel
+  #overlayPanelViewers
+  target=".sympl-tertiary-button--xs"
+  header=""
+  direction="bottom"
+  show-beak="true"
+>
+  <sympl-message-bar
+    #overlayPanelMessageBar
+    lang="en"
+    icon-style="standard"
+    message="Viewers are managed in the legacy app."
+    message-bar-type="information"
+    overlay="false"
+    life=""
+    persistent=""
+  ></sympl-message-bar>
+  <sympl-tabs has-extended-separator="false">
+    <sympl-tab name="Users" [count]="this.dashboardService.getDashboardUserReferenceList('User').length">
+      <storybook-slot-placeholder name="Users Slot">
+        <sympl-list
+          has-separator=""
+          aria-label="search"
+          [options]="this.dashboardService.getDashboardUserReferenceList('User')"
+        ></sympl-list>
+      </storybook-slot-placeholder>
+    </sympl-tab>
+    <sympl-tab name="Roles" [count]="this.dashboardService.getDashboardUserReferenceList('Role').length">
+      <storybook-slot-placeholder name="Roles Slot">
+        <sympl-list
+          has-separator=""
+          aria-label="search"
+          [options]="this.dashboardService.getDashboardUserReferenceList('Role')"
+        ></sympl-list>
+      </storybook-slot-placeholder>
+    </sympl-tab>
+  </sympl-tabs>
+</sympl-overlay-panel>
 
-<sympl-modal #modalEditDashboard lang="en" draggable="false" closable="" header="Edit dashboard details">
+<sympl-modal
+  #modalDashboardDefinition
+  lang="en"
+  draggable="false"
+  closable=""
+  [header]="this.newDashboard ? 'Add new dashboard' : 'Edit Dashboard details'"
+>
   <storybook-slot-placeholder slot="content" name="Content slot">
-    <form [formGroup]="formEditDetails">
+    <form [formGroup]="formDashboardDefinition">
       <sympl-text-field
         label="Title"
         placeholder="Name your dashboard"
         maxchar="100"
-        label="Dashboard name"
         formControlName="name"
         required
-        [errorMessage]="validationError(formEditDetails.get('name'))"
+        [errorMessage]="validationError(formDashboardDefinition.get('name'))"
       ></sympl-text-field>
       <sympl-text-area
         label="Description"
         placeholder="Describe your dashboard"
         formControlName="description"
-        required
         rows="2"
         maxchar="255"
-        [errorMessage]="validationError(formEditDetails.get('description'))"
+        required
+        [errorMessage]="validationError(formDashboardDefinition.get('description'))"
       ></sympl-text-area>
     </form>
   </storybook-slot-placeholder>
   <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
-    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelEditDashboard()"></sympl-secondary-button>
+    <sympl-secondary-button
+      text="Cancel"
+      class="pr-3"
+      (click)="modalCancelDashboardDefinition()"
+    ></sympl-secondary-button>
     <sympl-primary-button
-      text="Update"
-      [disabled]="!formEditDetails.valid"
-      (click)="modalConfirmEditDashboard()"
+      [text]="this.newDashboard ? 'Create' : 'Update'"
+      (click)="modalConfirmDashboardDefinition()"
+      [disabled]="!this.formDashboardDefinition.valid"
     ></sympl-primary-button>
   </storybook-slot-placeholder>
 </sympl-modal>

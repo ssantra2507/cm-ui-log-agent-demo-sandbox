@@ -23,6 +23,18 @@
       min-height: 50vh;
     }
   }
+  // Hide close button on message bar within Assigned Viewers overlay panel
+  //  This will not be needed in future Alloy version (1.45.0)
+  sympl-overlay-panel {
+    sympl-message-bar {
+      sympl-action-button {
+        display: none;
+      }
+    }
+  }
+  .sympl-list-item__secondary-text {
+    display: none;
+  }
 }
 
 .form-section-nonmodal {
