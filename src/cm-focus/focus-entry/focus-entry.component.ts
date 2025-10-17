@@ -277,7 +277,15 @@ export class FocusEntryComponent
     );
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
+    window.addEventListener('storage', this.storageListener);
   }
+
+    public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+        this.countOfList();
+        this.coreService.listOfDocument.set(true);
+    }
+  };
 
   ngAfterViewInit() {
     setTimeout(() => {
@@ -297,6 +305,7 @@ export class FocusEntryComponent
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
+    window.removeEventListener('storage', this.storageListener);
   }
 
   public countOfList(valueOfData?) {

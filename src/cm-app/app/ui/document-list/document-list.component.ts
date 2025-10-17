@@ -12,6 +12,8 @@ import {
   Output,
   Renderer2,
   ViewChild,
+  effect,
+  EffectRef,
 } from '@angular/core';
 import {
   FormArray,
@@ -91,6 +93,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public isPortrait: boolean = true;
   public isIpadAir: boolean = false;
   invalidDocumentOID: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  savedData: any;targetPage: any;
+  listOfDocumentEffect: EffectRef;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -105,6 +110,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     public breakpointObserver: BreakpointObserver,
     private sidebarCommentService: SidebarCommentsService
   ) {
+    this.listOfDocumentEffect = effect(() => {
+      const triggerListOfDocuments = this.coreService.listOfDocument();
+      if (triggerListOfDocuments) {
+        this.generateListOfDocuments(true);
+      }
+    });
+
     this.isTabDevice = isIOSDevice();
     if (this.isTabDevice && window.screen.width === 820 && window.screen.height === 1180) {
       this.isIpadAir = true;
@@ -190,8 +202,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
-    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-    const targetPage = savedData.invalidPage || 1;
+     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+     this.targetPage = this.savedData.invalidPage || 1;
 
     this.valueData = {
       ProviderOID: 0,
@@ -201,24 +213,35 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       PatientOID: this.patientOID,
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
-      CurPage: targetPage,
+      CurPage: this.targetPage,
       PageSize: 10,
       Product: 'Angular',
     };
-    this.currentPage = targetPage;
+    this.currentPage = this.targetPage;
+    this.generateListOfDocuments();
+    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
+      if (!state) {
+        this.saveCurrentPageData();
+      }
+    });
+  }
 
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+  generateListOfDocuments(forAddDocumentToList?:boolean){
+      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
+        if(forAddDocumentToList){
+        this.coreService.listOfDocument.set(false);
+        }
         this.restorePageData();
-        if (savedData.invalidPage && savedData.invalidDocumentOID) {
+        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID) {
           setTimeout(() => {
             const formArray = this.theForm as unknown as UntypedFormArray;
             const targetIndex = formArray.controls.findIndex(
-              (control) => control.get('DocumentOID')?.value === savedData.invalidDocumentOID
+              (control) => control.get('DocumentOID')?.value === this.savedData.invalidDocumentOID
             );
             if (targetIndex >= 0) {
               this.gridComponent?.rowExpand(targetIndex, true);
@@ -229,12 +252,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         }
       }
     });
-    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
-      if (!state) {
-        this.saveCurrentPageData();
-      }
-    });
   }
+
   private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: false,
@@ -774,5 +793,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+    this.listOfDocumentEffect.destroy();
   }
 }
