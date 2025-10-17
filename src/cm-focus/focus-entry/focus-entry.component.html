@@ -9,26 +9,59 @@
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section d-flex">
               <cm-field-rules-icon></cm-field-rules-icon>
-              <sympl-tertiary-button icon="si-refresh-cw" (click)="loadLastValues()" text="Load Last Values"
-                type="button" class="mirror-sympl-tools-menu" [disabled]="!lastEntryEpisodeOID || isInquiryMode"
-                *ngIf="displayLoadLastValues">
+              <sympl-tertiary-button
+                icon="si-refresh-cw"
+                (click)="loadLastValues()"
+                text="Load Last Values"
+                type="button"
+                class="mirror-sympl-tools-menu"
+                [disabled]="!lastEntryEpisodeOID || isInquiryMode"
+                *ngIf="displayLoadLastValues"
+              >
               </sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-map" (click)="OpenQualifyingCriteria()" text="Qualifying Criteria"
-                type="button" class="mirror-sympl-tools-menu" *ngIf="this.qualifyingCriteria?.length > 0">
+              <sympl-tertiary-button
+                icon="si-map"
+                (click)="OpenQualifyingCriteria()"
+                text="Qualifying Criteria"
+                type="button"
+                class="mirror-sympl-tools-menu"
+                *ngIf="this.qualifyingCriteria?.length > 0"
+              >
               </sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + CountFiles() + ')'"
-                (click)="AttachFiles()" class="mirror-sympl-tools-menu">
+              <sympl-tertiary-button
+                icon="si-paperclip"
+                [text]="'Attachments (' + CountFiles() + ')'"
+                (click)="AttachFiles()"
+                class="mirror-sympl-tools-menu"
+              >
               </sympl-tertiary-button>
-              <cm-app-generate-documents *ngIf="!isInquiryMode" [Inquiry]="isInquiryMode"
-                (isFormValid)="validateForm($event)" [moduleInfo]="moduleInfo"></cm-app-generate-documents>
-              <sympl-tertiary-button icon="si-trash-2" text="Delete" class="mirror-sympl-tools-menu"
-                *ngIf="hasFocusDeletePermission()" (click)="deleteFocusEntry()" [hidden]="isInquiryMode">
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                (isFormValid)="validateForm($event)"
+                [moduleInfo]="moduleInfo"
+              ></cm-app-generate-documents>
+              <sympl-tertiary-button
+                icon="si-trash-2"
+                text="Delete"
+                class="mirror-sympl-tools-menu"
+                *ngIf="hasFocusDeletePermission()"
+                (click)="deleteFocusEntry()"
+                [hidden]="isInquiryMode"
+              >
               </sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
-                class="mirror-sympl-tools-menu" (click)="documentListToast()">
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+              >
               </sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
-                (click)="loadHelpDocument()">
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()"
+              >
               </sympl-tertiary-button>
             </div>
           </div>
@@ -47,33 +80,43 @@
                 <div class="row">
                   <div class="col-2 focus-label required pt-1 mt-2">Date &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
-                    <cm-date formControlName="focusDate"
+                    <cm-date
+                      formControlName="focusDate"
                       [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                      [readonly]="isInquiryMode" [disabled]="isInquiryMode"
+                      [readonly]="isInquiryMode"
+                      [disabled]="isInquiryMode"
                       [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
                       (onblur)="focusIDAutoAssign()"
                       (changed)="theData.DateOfFocusAppVarOID ? onChangeDateOfFocus() : null"
-                      ngDefaultControl></cm-date>
+                      ngDefaultControl
+                    ></cm-date>
                     <span *ngIf="hasError(theForm.get('focusDate'))" class="text-invalid">{{
                       validationError(theForm.get('focusDate'), 'Date')
-                      }}</span>
+                    }}</span>
                     <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
                   </div>
                   <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
-                    <cm-text name="focusID" formControlName="focusID" [disabled]="isInquiryMode"
+                    <cm-text
+                      name="focusID"
+                      formControlName="focusID"
+                      [disabled]="isInquiryMode"
                       [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                      ngDefaultControl maxlength="30"></cm-text>
+                      ngDefaultControl
+                      maxlength="30"
+                    ></cm-text>
                     <span *ngIf="hasError(theForm.get('focusID'))" class="text-invalid">{{
                       validationError(theForm.get('focusID'), 'Focus ID')
-                      }}</span>
+                    }}</span>
                     <span *ngIf="!hasError(theForm.get('focusID'))">&nbsp;</span>
                   </div>
                 </div>
               </div>
             </div>
             <div class="container-fluid focus-container px-0">
-              <div class="container-fluid userfields-tab-overflow" [ngClass]="
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="
                   !theData?.PatientOID
                     ? 'form-section-nonmodal-process'
                     : patientService.expanded
@@ -81,9 +124,13 @@
                       ? 'form-section-nonmodal-expanded-patient'
                       : 'form-section-nonmodal-expanded-encounter'
                     : 'form-section-nonmodal-collapsed'
-                ">
-                <cm-tab-user-fields *ngIf="theData?.RootField" [formRawData]="theData"
-                  [isInquiry]="isInquiryMode || this.functionCode === 'FCI' || this.functionCode === 'FPRI'"></cm-tab-user-fields>
+                "
+              >
+                <cm-tab-user-fields
+                  *ngIf="theData?.RootField"
+                  [formRawData]="theData"
+                  [isInquiry]="isInquiryMode || this.functionCode === 'FCI' || this.functionCode === 'FPRI'"
+                ></cm-tab-user-fields>
               </div>
             </div>
           </div>
@@ -99,23 +146,48 @@
         <div class="button-section float-end lower-btn-section padding-right">
           <section class="completed-section">
             <div class="custom-control custom-switch completed-margin">
-              <sympl-toggle [disabled]="isInquiryMode" name="" class="mirror-sympl-toggle" read-only="false"
-                [value]="this.getCompletedStatus()" text-on="Completed" text-off="Completed"
-                (symplvalue)="this.toggleValue($event)"></sympl-toggle>
+              <sympl-toggle
+                [disabled]="isInquiryMode"
+                name=""
+                class="mirror-sympl-toggle"
+                read-only="false"
+                [value]="this.getCompletedStatus()"
+                text-on="Completed"
+                text-off="Completed"
+                (symplvalue)="this.toggleValue($event)"
+              ></sympl-toggle>
             </div>
           </section>
-          <sympl-secondary-button type="button" text="Close" class="text-nowrap button-pad float-end"
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad float-end"
             [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI') || !isInquiryMode"
-            (click)="cancelForm(theForm, theData, accessLog)"></sympl-secondary-button>
-          <sympl-tertiary-button type="button" text="Cancel" class="text-nowrap button-pad float-end"
+            (click)="cancelForm(theForm, theData, accessLog)"
+          ></sympl-secondary-button>
+          <sympl-tertiary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode"
-            (click)="cancelForm(theForm, theData, accessLog)"></sympl-tertiary-button>
-          <sympl-secondary-button type="button" text="Save" class="text-nowrap button-pad float-end"
-            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode" (click)="saveForm(false)"
-            [disabled]="loaderService.isLoading | async"></sympl-secondary-button>
-          <sympl-primary-button type="button" text="Save & Close" class="text-nowrap button-pad float-end"
-            (click)="saveForm(true)" [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode"
-            [disabled]="loaderService.isLoading | async"></sympl-primary-button>
+            (click)="cancelForm(theForm, theData, accessLog)"
+          ></sympl-tertiary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Save"
+            class="text-nowrap button-pad float-end"
+            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode"
+            (click)="saveForm(false)"
+            [disabled]="loaderService.isLoading | async"
+          ></sympl-secondary-button>
+          <sympl-primary-button
+            type="button"
+            text="Save & Close"
+            class="text-nowrap button-pad float-end"
+            (click)="saveForm(true)"
+            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI' || isInquiryMode"
+            [disabled]="loaderService.isLoading | async"
+          ></sympl-primary-button>
         </div>
       </div>
     </div>
