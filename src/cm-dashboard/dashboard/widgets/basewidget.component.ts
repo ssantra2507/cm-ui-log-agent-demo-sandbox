@@ -33,7 +33,7 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
       icon: 'si-settings',
     },
     {
-      key: 'removeWidget',
+      key: 'remove',
       text: 'Remove',
       icon: 'si-trash-2',
     },
@@ -69,8 +69,4 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
   }
 
   protected onResize(): void {}
-
-  public removeWidget(): void {
-    this.dashboardService.removeWidget(this.gridsterItem);
-  }
 }

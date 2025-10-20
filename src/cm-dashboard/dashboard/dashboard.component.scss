@@ -19,9 +19,6 @@
     .sympl-modal {
       width: 40vw;
     }
-    .sympl-modal__content {
-      min-height: 50vh;
-    }
   }
   // Hide close button on message bar within Assigned Viewers overlay panel
   //  This will not be needed in future Alloy version (1.45.0)
@@ -67,6 +64,15 @@
 
 .unhappy-text {
   @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+}
+
+.dashboard-viewer {
+  padding: 0 !important;
+}
+
+.dashboard-editor {
+  background-color: grey;
+  padding: 5px 5px !important;
 }
 
 .cellitem {
