@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
   OnInit,
   ViewChild,
 } from '@angular/core';
@@ -17,7 +18,6 @@ import {
   DxPolarChartComponent,
   DxPolarChartModule,
 } from 'devextreme-angular';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, SmarTrackCompileGINDIndicator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
@@ -26,6 +26,7 @@ import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { map, tap } from 'rxjs/operators';
 import { lastValueFrom } from 'rxjs';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { BaseWidgetComponent } from './basewidget.component';
 
 @Component({
@@ -44,6 +45,9 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
 
   public smartrackCompileGIndInput: SmarTrackCompileGINDInput;
   public indicatorData: SmarTrackCompileGINDIndicator[];
+
+  // eslint-disable-next-line no-undef
+  @ViewChild('modalRemoveWidget') modalRefRemoveWidget!: ElementRef<HTMLSymplModalElement>;
 
   public toolbarItems = [
     /* Removing for initial deployment, but retaining logic for future consideration
@@ -91,7 +95,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     changeDetector: ChangeDetectorRef,
     dashboardService: DashboardService,
     private dashboardServiceApi: DashboardServiceAPI,
-    private modalService: BsModalService
+    private toastService: ToastNotificationService
   ) {
     super(changeDetector, dashboardService);
   }
@@ -216,6 +220,31 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     this.dashboardService.openWidgetDefinition(this.options);
   }
 
+  public onRemoveClick(): void {
+    this.modalOpenRemoveWidget();
+  }
+
+  /** REMOVE WIDGET MODAL Methods */
+  /** opens Remove Widget modal */
+  modalOpenRemoveWidget() {
+    this.modalRefRemoveWidget.nativeElement.open();
+  }
+  /** closes Remove Widget modal */
+  modalCancelRemoveWidget() {
+    this.modalRefRemoveWidget.nativeElement.close();
+  }
+  /** removes selected widget */
+  modalConfirmRemoveWidget() {
+    this.dashboardService.removeWidget(this.gridsterItem);
+    // Display toast
+    this.toastService.genericToast(
+      'Widget removed',
+      '"' + this.getChartTitle() + '" was successfully removed from the dashboard.',
+      'success'
+    );
+    this.modalRefRemoveWidget.nativeElement.close();
+  }
+
   public toolbarMenuSelected(event: CustomEvent): void {
     switch (event.detail) {
       case 'downloadImage': {
@@ -230,8 +259,8 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
         this.onSettingsClick();
         break;
       }
-      case 'removeWidget': {
-        this.removeWidget();
+      case 'remove': {
+        this.onRemoveClick();
         break;
       }
     }

@@ -20,8 +20,8 @@
   <!-- Dashboard Control -->
   <div style="overflow: auto; height: calc(100dvh - 14.9rem)">
     @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
-    <div style="display: block; width: 100%; height: 100dvh">
-      <gridster class="alloybody" [options]="dashboardOptions">
+    <div style="display: block; width: 100%; height: inherit">
+      <gridster class="alloybody dashboard-viewer" [options]="dashboardOptions">
         @for (item of this.dashboardService.selectedDashboard?.Widgets; track item) {
         <gridster-item [item]="item" [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'">
           <cm-widget-dynamic [gridsterItem]="item" [resizeEvent]="resizeEvent"></cm-widget-dynamic>
@@ -99,8 +99,8 @@
             </div>
             <!-- Gridster Component-->
             @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
-            <div style="display: block; width: 100%; height: 100dvh">
-              <gridster style="background-color: grey" [options]="dashboardOptions">
+            <div style="display: block; width: 100%; height: inherit">
+              <gridster class="dashboard-editor" [options]="dashboardOptions">
                 @for (item of this.dashboardService.selectedDashboard?.Widgets; track item) {
                 <gridster-item [item]="item" [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'">
                   <cm-widget-dynamic [gridsterItem]="item" [resizeEvent]="resizeEvent"></cm-widget-dynamic>

@@ -525,7 +525,7 @@ export class DashboardComponent
       this.activeWidgetIndex = null;
       this.formWidgetDefinition.reset();
     }
-    this.modalRefWidgetDefinition.nativeElement.open();
+    this.modalRefWidgetDefinition.nativeElement.show();
   }
   /** closes Widget Definition modal */
   modalCancelWidgetDefinition() {
@@ -577,7 +577,7 @@ export class DashboardComponent
       x: 0,
       y: 0,
       cols: 1,
-      rows: 1,
+      rows: 2,
       type: 'IndicatorWidgetComponent',
       options: JSON.stringify(indicatorWidget),
     };
@@ -585,6 +585,12 @@ export class DashboardComponent
     if (this.activeWidgetIndex === null) {
       // New widget
       this.dashboardService.selectedDashboard.Widgets.push(item);
+      // Display toast
+      this.toastService.genericToast(
+        'Widget added',
+        '"' + indicatorWidget.chartTitle + '" was successfully added to the dashboard.',
+        'success'
+      );
     } else {
       // Update previously defined widget
       this.dashboardService.selectedDashboard.Widgets[this.activeWidgetIndex] = item;

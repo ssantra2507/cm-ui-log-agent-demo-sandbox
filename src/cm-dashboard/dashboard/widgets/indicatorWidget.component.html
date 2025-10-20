@@ -83,3 +83,23 @@
   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
 </dx-polar-chart>
 }
+
+<sympl-modal
+  #modalRemoveWidget
+  lang="en"
+  draggable="false"
+  closable=""
+  header="Remove widget"
+  header-icon="si-alert-triangle"
+>
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="body-md">
+      You're about to remove <b>{{ this.getChartTitle() }}</b> from the dashboard. This change won’t be permanent until
+      the dashboard is saved. To keep this widget, close without saving or discard changes before saving.
+    </div>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelRemoveWidget()"></sympl-secondary-button>
+    <sympl-primary-button text="Remove widget" (click)="modalConfirmRemoveWidget()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
