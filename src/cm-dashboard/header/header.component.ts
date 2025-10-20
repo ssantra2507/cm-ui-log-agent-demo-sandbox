@@ -28,7 +28,7 @@ export class HeaderComponent extends CleanUpComponent {
     },
     {
       key: '2',
-      text: this.getDashboardMenuText(),
+      text: 'Dashboards',
       icon: 'si-layout-dashboard',
       label: 'dashboards',
     },
@@ -44,15 +44,6 @@ export class HeaderComponent extends CleanUpComponent {
 
   public addDashboard() {
     this.addDashboardCallback.emit();
-  }
-
-  /** setDashboardMenuText */
-  public getDashboardMenuText(): string {
-    let text = 'Dashboards';
-    /*if (this.dashboardService.totalDashboards) {
-      text = text + ' (' + this.dashboardService.totalDashboards + ')';
-    }*/
-    return text;
   }
 
   /** selected event handler from Tools Menu Items */

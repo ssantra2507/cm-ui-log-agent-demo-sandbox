@@ -29,6 +29,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { SmarTrackCompileTrend } from 'projects/cm-midas-api';
 import { PredefinedPeriods } from 'projects/cm-midas-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { DynamicWidgetComponent } from './widgets/dynamicwidget.component';
@@ -79,28 +80,29 @@ export class DashboardComponent
 
   public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
 
-  @ViewChild('modalEditDashboard', { static: false })
   // eslint-disable-next-line no-undef
-  modalRefEditDashboard!: ElementRef<HTMLSymplModalElement>;
+  @ViewChild('overlayPanelViewers') overlayPanelViewers!: ElementRef<HTMLSymplOverlayPanelElement>;
 
-  @ViewChild('modalDeleteDashboard', { static: false })
   // eslint-disable-next-line no-undef
-  modalRefDeleteDashboard!: ElementRef<HTMLSymplModalElement>;
+  @ViewChild('overlayPanelMessageBar') overlayPanelMessageBar!: ElementRef<HTMLSymplMessageBarElement>;
 
-  @ViewChild('modalWidgetDefinition', { static: false })
   // eslint-disable-next-line no-undef
-  modalRefWidgetDefinition!: ElementRef<HTMLSymplModalElement>;
+  @ViewChild('modalDashboardDefinition') modalRefDashboardDefinition!: ElementRef<HTMLSymplModalElement>;
 
-  @ViewChild('modalUnsavedChanges', { static: false })
   // eslint-disable-next-line no-undef
-  modalRefUnsavedChanges!: ElementRef<HTMLSymplModalElement>;
+  @ViewChild('modalDeleteDashboard') modalRefDeleteDashboard!: ElementRef<HTMLSymplModalElement>;
 
-  @ViewChild('modalAddDashboard', { static: false })
   // eslint-disable-next-line no-undef
-  modalRefAddDashboard!: ElementRef<HTMLSymplModalElement>;
+  @ViewChild('modalWidgetDefinition') modalRefWidgetDefinition!: ElementRef<HTMLSymplModalElement>;
 
-  // Initialize Edit Details Form
-  formEditDetails = this.fb.group({
+  // eslint-disable-next-line no-undef
+  @ViewChild('modalUnsavedChanges') modalRefUnsavedChanges!: ElementRef<HTMLSymplModalElement>;
+
+  // flag to identify add vs. update within Dashboard Definition form
+  newDashboard: boolean = true;
+
+  // Initialize Dashboard Definition Form
+  formDashboardDefinition = this.fb.group({
     name: [
       '',
       [
@@ -124,22 +126,6 @@ export class DashboardComponent
     chartTheme: ['', [Validators.required]],
     trend: ['', [Validators.required]],
     period: ['', [Validators.required]],
-  });
-
-  // Initialize Add Dashboard Form
-  formAddDashboard = this.fb.group({
-    name: [
-      '',
-      [
-        Validators.required,
-        this.customValidators.noDuplicateDashboardName(this.dashboardService),
-        this.customValidators.noInvalidCacheCharacters(),
-      ],
-    ],
-    description: [
-      '',
-      [Validators.required, Validators.maxLength(255), this.customValidators.noInvalidCacheCharacters()],
-    ],
   });
 
   // Active Widget being edited, if applicable
@@ -171,7 +157,8 @@ export class DashboardComponent
     private fb: FormBuilder,
     protected customValidators: CMValidators,
     private dictionaryService: DictionaryService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    private toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -339,37 +326,20 @@ export class DashboardComponent
   }
   /** addDashboard is called from header component */
   addDashboard() {
-    this.modalOpenAddDashboard();
+    this.modalOpenDashboardDefinition(true);
   }
 
-  /** ADD DASHBOARD MODAL Methods */
-  /** opens Add Dashboard Modal */
-  modalOpenAddDashboard() {
-    // Notify to change dashboard
-    this.dashboardService.changeDashboard(0);
-    // Check if current selected dashboard is dirty
-    if (this.dashboardService.isDashboardDirty) {
-      this.modalRefUnsavedChanges.nativeElement.open();
+  /** toggleOverlayPanelViewers shows/hides the assigned viewers and roles for the dashboard */
+  toggleOverlayPanelViewers() {
+    const panel = this.overlayPanelViewers.nativeElement;
+    const message = this.overlayPanelMessageBar.nativeElement;
+    if (panel.visible) {
+      panel.hide();
+      message.hide();
     } else {
-      this.modalRefAddDashboard.nativeElement.open();
+      panel.show();
+      message.show();
     }
-  }
-  /** closes Add Dashboard Modal */
-  modalCancelAddDashboard() {
-    this.modalRefAddDashboard.nativeElement.close();
-  }
-  /** adds new dashboard given form values */
-  modalConfirmAddDashboard() {
-    const dashboard: Dashboard = {};
-    // Update Dashboard Details
-    dashboard.ID = 0;
-    dashboard.Name = this.formAddDashboard.value.name;
-    dashboard.Title = this.formAddDashboard.value.description;
-    dashboard.Widgets = [];
-    // Save dashboard
-    this.dashboardService.saveDashboard(dashboard);
-    // Close modal
-    this.modalRefAddDashboard.nativeElement.close();
   }
 
   // FOOTER CALL BACK METHODS
@@ -417,7 +387,7 @@ export class DashboardComponent
     } // If opened via Add Dashboard modal, continue to open Add Dashboard modal only
     else if (newDashboardOid === 0) {
       this.dashboardService.changeDashboard(null);
-      this.modalRefAddDashboard.nativeElement.open();
+      this.modalRefDashboardDefinition.nativeElement.open();
     } // Otherwise, opened via sidebar component so load new dashboard
     else {
       this.dashboardService.loadDashboard(newDashboardOid);
@@ -433,7 +403,7 @@ export class DashboardComponent
     } // If opened via Add Dashboard modal, save current dashboard and open Add Dashboard modal
     else if (newDashboardOid === 0) {
       this.saveForm(false);
-      this.modalRefAddDashboard.nativeElement.open();
+      this.modalRefDashboardDefinition.nativeElement.open();
     } // Otherwise, opened via sidebar component so save selected dashboard and then load new dashboard
     else {
       this.saveForm(false);
@@ -442,29 +412,69 @@ export class DashboardComponent
     this.modalRefUnsavedChanges.nativeElement.close();
   }
 
-  /** EDIT DASHBOARD MODAL Methods */
-  /** opens Edit Dashboard modal and sets form values */
-  modalOpenEditDashboard() {
-    //Add selected dashboard details to form
-    this.formEditDetails.setValue({
-      name: this.dashboardService.selectedDashboard?.Name,
-      description: this.dashboardService.selectedDashboard?.Title,
-    });
-    this.modalRefEditDashboard.nativeElement.open();
+  /** DASHBOARD DEFINITION MODAL Methods */
+  /** opens Dashboard Definition Modal */
+  modalOpenDashboardDefinition(newDashboard: boolean = true) {
+    // Update newDashboard flag at component level
+    this.newDashboard = newDashboard;
+    // If called from Add Dashboard
+    if (newDashboard) {
+      // Reset form
+      this.formDashboardDefinition.reset();
+      // Notify to change dashboard
+      this.dashboardService.changeDashboard(0);
+      // Check if current selected dashboard is dirty
+      if (this.dashboardService.isDashboardDirty) {
+        this.modalRefUnsavedChanges.nativeElement.open();
+      } else {
+        this.modalRefDashboardDefinition.nativeElement.open();
+      }
+    }
+    // Otherwise, called from Edit Dashboard Details
+    else {
+      //Add selected dashboard details to form
+      this.formDashboardDefinition.setValue({
+        name: this.dashboardService.selectedDashboard?.Name,
+        description: this.dashboardService.selectedDashboard?.Title,
+      });
+      this.modalRefDashboardDefinition.nativeElement.open();
+    }
   }
-  /** closes Edit Dashboard modal */
-  modalCancelEditDashboard() {
-    this.modalRefEditDashboard.nativeElement.close();
+  /** closes Dashboard Definition Modal */
+  modalCancelDashboardDefinition() {
+    this.modalRefDashboardDefinition.nativeElement.close();
   }
-  /** updates selected dashboard given new form values */
-  modalConfirmEditDashboard() {
-    // Update Dashboard Details
-    this.dashboardService.selectedDashboard.Name = this.formEditDetails.value.name;
-    this.dashboardService.selectedDashboard.Title = this.formEditDetails.value.description;
-    // Set dashboard
-    this.dashboardService.saveDashboard();
-    // Close modal
-    this.modalRefEditDashboard.nativeElement.close();
+  /** adds new dashboard given form values */
+  modalConfirmDashboardDefinition() {
+    // If called from Add Dashboard
+    if (this.newDashboard) {
+      const dashboard: Dashboard = {};
+      // Update Dashboard Details
+      dashboard.ID = 0;
+      dashboard.Name = this.formDashboardDefinition.value.name;
+      dashboard.Title = this.formDashboardDefinition.value.description;
+      dashboard.Widgets = [];
+      // Save dashboard
+      this.dashboardService.saveDashboard(dashboard);
+      // Display toast
+      this.toastService.genericToast(
+        'Dashboard created',
+        '"' + dashboard.Name + '" is now available.  You can start adding widgets and assigning viewers.',
+        'success'
+      );
+      // Close modal
+      this.modalRefDashboardDefinition.nativeElement.close();
+    }
+    // Otherwise, called from Edit Dashboard Details
+    else {
+      // Update Dashboard Details
+      this.dashboardService.selectedDashboard.Name = this.formDashboardDefinition.value.name;
+      this.dashboardService.selectedDashboard.Title = this.formDashboardDefinition.value.description;
+      // Set dashboard
+      this.dashboardService.saveDashboard();
+      // Close modal
+      this.modalRefDashboardDefinition.nativeElement.close();
+    }
   }
 
   /** DELETE DASHBOARD MODAL Methods */

@@ -89,7 +89,9 @@ export class DashboardService {
   /** Selected Dashboard */
   selectedDashboardOID: number = 0;
   selectedDashboard: Dashboard = {};
+  selectedDashboardUserReferenceList: ISymplListOption[] = [];
 
+  /** List of dashboards for current user session (home page view) */
   public userDashboards: Dashboard[] = [];
   public userDashboardList: ISymplDropdownOption[] = [];
 
@@ -257,11 +259,48 @@ export class DashboardService {
       this.subSink.sink = this.getDashboard(dashboardOid).subscribe((response) => {
         if (response) {
           this.selectedDashboard = response;
+          // set User References for loaded dashboard
+          this.setDashboardUserReferences(this.selectedDashboardOID);
+          // reset tracking items
           this.isDashboardDirty = false;
           this.changeDashboard(null);
         }
       });
     }
+  }
+
+  /** Sets selected dashboard user references
+   * @param dashboardOid is the Dashboard Object ID
+   */
+  setDashboardUserReferences(dashboardOid: number = 0) {
+    if (dashboardOid) {
+      // Reset list
+      this.selectedDashboardUserReferenceList = [];
+      // Set new list
+      this.subSink.sink = this.getUserDashboardReferences(dashboardOid).subscribe((response) => {
+        if (response) {
+          // map UserDashboardReferenceItem[] object arry to ISymplListOption[] object array
+          const list: ISymplListOption[] = response.map((item) => {
+            const db = {
+              key: item.UserId,
+              text: item.UserName,
+              secondaryText: item.UserOrRole,
+            };
+            return db;
+          });
+          this.selectedDashboardUserReferenceList = list;
+        }
+      });
+    }
+  }
+
+  /** getDashboardUserReferencList returns list of users or roles assigned to selected dashboard in ISymplListOption[] array format
+   * @param UserOrRole is an optional flag to either return full list or list filtered by UserOrRole designation ('User' | 'Role')
+   */
+  getDashboardUserReferenceList(UserOrRole: string = ''): ISymplListOption[] {
+    return UserOrRole === ''
+      ? this.selectedDashboardUserReferenceList
+      : this.selectedDashboardUserReferenceList.filter((item) => item.secondaryText === UserOrRole);
   }
 
   /** Returns list of available Time Periods by Trend
