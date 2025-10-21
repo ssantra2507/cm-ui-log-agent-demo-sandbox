@@ -45,7 +45,7 @@ export class MandatoryFieldChecker {
     for (const rule of userFieldsData?.Rules || []) {
       if (!rule.Active || rule.EventType !== RuleEvent.OnLoadChange) continue;
 
-      const conditionMet = !rule.RootCondition || this.isConditionMet(rule.RootCondition, mainForm, userFieldsData);
+      const conditionMet = rule.RootCondition && this.isConditionMet(rule.RootCondition, mainForm, userFieldsData);
       if (conditionMet && rule.Actions) {
         for (const action of rule.Actions) {
           if (action.Action === RuleAction.Mandatory && action.FieldIDs) {
@@ -111,8 +111,8 @@ export class MandatoryFieldChecker {
       if (!rule.Active || rule.EventType !== RuleEvent.OnLoadChange) continue;
       if (!rule.Actions?.some((a) => a.Action === RuleAction.Mandatory)) continue;
 
-      // Check if rule condition is met
-      const conditionMet = !rule.RootCondition || this.isConditionMet(rule.RootCondition, mainForm, userFieldsData);
+      // Check if rule condition is met - if no condition, rule doesn't apply
+      const conditionMet = rule.RootCondition && this.isConditionMet(rule.RootCondition, mainForm, userFieldsData);
 
       if (conditionMet) {
         for (const action of rule.Actions) {
@@ -144,12 +144,52 @@ export class MandatoryFieldChecker {
 
     // Get field value
     let actualValue;
-    if (condition.FieldID) {
+    if (condition.FieldID && condition.FieldID.trim()) {
       actualValue = this.getActualFieldValue(condition.FieldID, mainForm, userFieldsData);
     } else if (condition.ApplicationVariableOID) {
       actualValue = this.getAppVarValue(condition.ApplicationVariableOID, userFieldsData);
-    }
 
+      // If we got an AppVar object, try to map it to main form field
+      if (actualValue && typeof actualValue === 'object' && actualValue.Name) {
+        const targetFieldName = actualValue.Name.toLowerCase();
+        let matchedFieldName = null;
+
+        // Extract key words from target field name
+        const targetWords = targetFieldName
+          .replace(/[^a-zA-Z0-9\s]/g, '')
+          .split(/\s+/)
+          .filter((word) => word.length > 2);
+
+        // Search through mainForm.value for similar field names
+        const mainFormValue = mainForm.value || {};
+        // eslint-disable-next-line guard-for-in
+        for (const fieldName in mainFormValue) {
+          const fieldNameLower = fieldName.toLowerCase();
+
+          // Check if any target words are contained in the field name
+          const hasMatch = targetWords.some(
+            (word) =>
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+              fieldNameLower.includes(word.toLowerCase()) || word.toLowerCase().includes(fieldNameLower)
+          );
+
+          if (hasMatch) {
+            matchedFieldName = fieldName;
+            break;
+          }
+        }
+
+        if (matchedFieldName) {
+          const mainFormControl = mainForm.get(matchedFieldName);
+          if (mainFormControl) {
+            actualValue = mainFormControl.value;
+          }
+        }
+      }
+    } else {
+      // No valid field identifier - condition cannot be evaluated
+      return false;
+    }
     // Handle HasAnyValue and HasNoValue operators (no expected values needed)
     if (condition.Operator === 'HasAnyValue') {
       return this.hasAnyValue(actualValue);
@@ -221,9 +261,18 @@ export class MandatoryFieldChecker {
     // Handle empty string
     if (value === '') return false;
 
-    // Handle objects with OID (dictionary fields)
-    if (typeof value === 'object' && value.OID !== undefined) {
-      return value.OID !== 0 && value.OID !== '0' && value.OID !== null;
+    // Handle objects (dictionary fields)
+    if (typeof value === 'object') {
+      // If Code exists and is empty, treat as no value
+      if (value.Code !== undefined && (value.Code === '' || value.Code === null)) {
+        return false;
+      }
+
+      // For other objects, check OID
+      if (value.OID !== undefined) {
+        const result = value.OID !== 0 && value.OID !== '0' && value.OID !== null;
+        return result;
+      }
     }
 
     // Everything else is considered a value
