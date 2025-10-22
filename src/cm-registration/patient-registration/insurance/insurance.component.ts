@@ -327,8 +327,13 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
     const ref: UntypedFormArray = this.theForm.get('Payer') as UntypedFormArray;
     if (ref?.length > 0) {
       for (let i = 0; i < ref.length; i++) {
-        const status = ref.controls[i].get('Status');
-        if (status?.value?.Name?.toLowerCase() === 'principal' || status?.value?.Name?.toLowerCase() === 'secondary') {
+        const currentFormGroup = ref.controls[i] as UntypedFormGroup;
+        const status = currentFormGroup.get('Status');
+        if (
+          this.hasValue(currentFormGroup) &&
+          status?.value?.Name &&
+          (status?.value?.Name?.toLowerCase() === 'principal' || status?.value?.Name?.toLowerCase() === 'secondary')
+        ) {
           this.filteredItems.push(status.value);
         }
       }
