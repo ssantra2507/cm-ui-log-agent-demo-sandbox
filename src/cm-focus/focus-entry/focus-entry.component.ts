@@ -142,6 +142,7 @@ export class FocusEntryComponent
   docOID;
   DocumentComment;
   filesArray;
+  isInvalidDocSidebar: boolean;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -444,6 +445,10 @@ export class FocusEntryComponent
         this.displayLoadLastValues = storedData.displayLoadLastValues;
         this.lastEntryEpisodeOID = storedData.lastEntryEpisodeOID;
         this.AccessLogID = storedData.accessLogID;
+        this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+        if(this.isInvalidDocSidebar){
+            this.toggleDocumentSidebar();
+        }
         let desc = '';
         if (this.patient?.Info?.Name) {
           desc += this.patient.Info.Name.replace(',', ', ');
@@ -687,6 +692,7 @@ export class FocusEntryComponent
     this.focusDate = this.theForm.get('focusDate').value;
     this.focusCompleted = this.theForm.get('completed').value;
     this.focusFiles = this.theForm.get('Files').value;
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       functionCode: this.functionCode,
       encounterOID: this.encounterOID,
@@ -706,6 +712,7 @@ export class FocusEntryComponent
       lastEntryEpisodeOID: this.lastEntryEpisodeOID,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 
