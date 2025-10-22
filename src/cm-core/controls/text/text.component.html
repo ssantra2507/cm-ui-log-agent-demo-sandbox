@@ -54,5 +54,5 @@
   *ngIf="this.maxlength < value?.length && value?.length > 0 && this.maxlength > 0 && showMaxLengthError ? value : ''"
   class="text-invalid pt-1"
 >
-  Cannot exceed {{ this.maxlength }} characters.</span
+  Cannot exceed {{ this.currency ? 10 : this.maxlength }} characters.</span
 >
