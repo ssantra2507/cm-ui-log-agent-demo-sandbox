@@ -208,6 +208,8 @@ export class MandatoryFieldChecker {
         return this.compareValues(actualValue, expectedValue);
       case 'NotEqual':
         return !this.compareValues(actualValue, expectedValue);
+      case 'NotInList':
+        return !this.compareValues(actualValue, expectedValue);
       default:
         return this.compareValues(actualValue, expectedValue);
     }
@@ -229,13 +231,24 @@ export class MandatoryFieldChecker {
   }
 
   private static getExpectedValue(conditionValue: any): any {
-    if (conditionValue?.UserEntered !== undefined) return conditionValue.UserEntered;
-    if (conditionValue?.DictionaryTerm?.Name !== undefined) return conditionValue.DictionaryTerm.Name;
+    if (conditionValue?.UserEntered !== undefined && conditionValue?.UserEntered !== '' ) return conditionValue.UserEntered;
+    if (conditionValue?.DictionaryTerm?.Name !== undefined && conditionValue?.DictionaryTerm?.Name !== '') return conditionValue.DictionaryTerm.Name;
     if (conditionValue?.DictionaryTerm?.OID !== undefined) return conditionValue.DictionaryTerm.OID;
     return conditionValue;
   }
 
   private static compareValues(actual: any, expected: any): boolean {
+    if (typeof actual === 'object') {
+      if (actual?.UserEntered !== undefined && actual?.UserEntered !== '') {
+        actual = actual.UserEntered;
+      }
+      else if (actual?.Name !== undefined && actual?.DictionaryTerm?.Name !== '') {
+        actual = actual.Name;
+      }
+      else if (actual?.OID !== undefined) {
+        actual = actual.OID;
+      }
+    }
     if (actual === expected) return true;
     return String(actual || '').trim() === String(expected || '').trim();
   }

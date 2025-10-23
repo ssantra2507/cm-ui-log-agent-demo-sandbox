@@ -1920,6 +1920,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (event.data) {
           if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
             this.setRecentPatient();
+            this.cmFunction.LookupOptions.ReadOnly = false;
           } else if (!securityResult.inquirySecurityMessage) {
             this.setRecentPatient(accessRights.inquiryFunctionCode);
             this.cmFunction.LookupOptions.ReadOnly = true;
