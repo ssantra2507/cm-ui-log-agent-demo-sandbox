@@ -33,6 +33,7 @@ import { CommonPropertiesService } from './common-properties.service';
 import { EnvironmentService, UIUXEnvironmentConfigurationExtended } from './environment.service';
 import { LocalStorageService } from './local-storage.service';
 import { SessionStorageService } from './session-storage.service';
+import { ToastNotificationService } from './toast-notification.service';
 
 export enum LogoutReason {
   Manual,
@@ -128,7 +129,8 @@ export class AuthenticationService {
     private commonProperties: CommonPropertiesService,
     private localStorage: LocalStorageService,
     private titleService: Title,
-    private indexDBService: IndexDbService
+    private indexDBService: IndexDbService,
+    private toastService: ToastNotificationService,
   ) {
     // Populate the cmFunctions property with the Care Management function list
     this.cmFunctions = new CareManagementFunctions();
@@ -194,8 +196,13 @@ export class AuthenticationService {
 
     // User timed out
     idle.onTimeout.subscribe(() => {
-      this.authService.logout();
-      this.logout(LogoutReason.Timeout);
+      if (this.openItemsService.getDirtyItemsCount() > 0) {
+            this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
+            this.idleReset();
+      }else{
+        this.authService.logout();
+        this.logout(LogoutReason.Timeout);
+      }
     });
   }
 
@@ -245,7 +252,7 @@ export class AuthenticationService {
         //  If Idle Timeout was reset due to user activity that does NOT result in clicking either button, logout
         //  Otherwise, idle.onTimeout method will handle logout
         if (!this.timedOut) {
-          this.logout(LogoutReason.Timeout);
+          this.logoutCheck();
         }
       } else {
         // 'LOG OUT' Button Clicked
@@ -409,7 +416,7 @@ export class AuthenticationService {
     // Get GUI TIMEOUT Site Parameters and configure/start idle service (if value exists)
     this.coreService.getSiteParameter('GUI TIMEOUT SCREEN').subscribe((parameter) => {
       if (parameter) {
-        this.idle.setIdle(Number(parameter));
+        this.idle.setIdle(10);
         this.idle.watch();
       }
     });
