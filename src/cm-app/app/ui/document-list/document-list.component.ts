@@ -409,6 +409,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     if (this.gridComponent) {
+      this.currentIndex = !invalidComment.hasError ? -1 : this.currentIndex;
       this.gridComponent.closeRowExpansion(this.currentIndex);
     }
 
