@@ -294,7 +294,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
     // Get Function Code from Focus
     this.subSink.sink = this.focusService
-      .findFocusID(this.focusId, this.isInquiry, false)
+      .findFocusID(this.focusId, this.isInquiry)
       .pipe(
         take(1),
         switchMap((response) => this.lookUpByFunctionCode(response))
