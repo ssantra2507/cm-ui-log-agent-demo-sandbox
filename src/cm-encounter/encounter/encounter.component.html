@@ -243,6 +243,9 @@
   class="container-fluid bottom-buttons global-actions"
 >
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
     <div class="button-section float-end lower-btn-section padding-right">
       <sympl-primary-button
         type="button"
