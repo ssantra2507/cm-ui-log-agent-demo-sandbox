@@ -429,11 +429,9 @@ export class CommentComponent
     if (!this.spellCheckerInit) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
-
-      timer(1500).subscribe(() => {
+       timer(700).subscribe(() => {
         const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
         const iframeDoc = iframe?.contentDocument || iframe?.contentWindow.document;
-
         //Element which is content editable
         const editable = iframeDoc.body;
         editable?.focus();
@@ -545,6 +543,7 @@ export class CommentComponent
     this.isFocused = true;
     this.applyFocusShadow(true);
     this.commentStyles = this.getCommentStyle();
+   // this.onChanging();
   }
 
   /** onBlur - event emitter for onBlur event

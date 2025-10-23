@@ -899,7 +899,7 @@ export class Utilities {
       }
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       if (user?.Preferences?.CheckSpellingAsYouType) {
-        timer(1000).subscribe(() => {
+        timer(200).subscribe(() => {
           anyWindow.rapidSpell.ayt_aytEnabled = true;
           anyWindow.rsw_suppressWarnings = true;
           anyWindow.rsw_logToConsole = false;
