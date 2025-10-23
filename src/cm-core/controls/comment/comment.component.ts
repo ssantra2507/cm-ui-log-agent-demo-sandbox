@@ -543,7 +543,6 @@ export class CommentComponent
     this.isFocused = true;
     this.applyFocusShadow(true);
     this.commentStyles = this.getCommentStyle();
-   // this.onChanging();
   }
 
   /** onBlur - event emitter for onBlur event
