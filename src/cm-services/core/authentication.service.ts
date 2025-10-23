@@ -416,7 +416,7 @@ export class AuthenticationService {
     // Get GUI TIMEOUT Site Parameters and configure/start idle service (if value exists)
     this.coreService.getSiteParameter('GUI TIMEOUT SCREEN').subscribe((parameter) => {
       if (parameter) {
-        this.idle.setIdle(10);
+        this.idle.setIdle(Number(parameter));
         this.idle.watch();
       }
     });
