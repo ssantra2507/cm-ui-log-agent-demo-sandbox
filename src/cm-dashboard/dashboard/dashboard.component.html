@@ -2,13 +2,13 @@
 <!-- Home Page Dashboard Viewer -->
 <div class="row pt-4 pb-3 px-7">
   <!-- Header -->
-  <div class="col">
+  <div class="col mb-2">
     <div class="pt-1 dashboard-name">{{ this.dashboardService.selectedDashboard?.Name }}</div>
     <div class="pt-1 dashboard-description">
       {{ this.dashboardService.selectedDashboard?.Title }}
     </div>
   </div>
-  <div class="col-3 pr-3 form-icon-wrapper">
+  <div class="col-3">
     <sympl-dropdown
       lang="en"
       label="Select dashboard to show"
@@ -18,10 +18,10 @@
     ></sympl-dropdown>
   </div>
   <!-- Dashboard Control -->
-  <div style="overflow: auto; height: calc(100dvh - 14.9rem)">
+  <div style="overflow: auto; height: calc(100dvh - 15.5rem)">
     @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
     <div style="display: block; width: 100%; height: inherit">
-      <gridster class="alloybody dashboard-viewer" [options]="dashboardOptions">
+      <gridster class="dashboard-viewer" [options]="dashboardOptions">
         @for (item of this.dashboardService.selectedDashboard?.Widgets; track item) {
         <gridster-item [item]="item" [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'">
           <cm-widget-dynamic [gridsterItem]="item" [resizeEvent]="resizeEvent"></cm-widget-dynamic>
@@ -42,22 +42,21 @@
         (toggleSidebarEvent)="toggleDashboardSidebar()"
         (addDashboardCallback)="addDashboard()"
       ></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordian-border mt-2">
+      <div class="container-fluid">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
           <!-- Dashboard Details -->
           <div
-            class="pt-3 pb-3 px-3 dashboard-border"
-            style="overflow: auto"
+            class="p-3 dashboard-border"
             [style]="
               this.dashboardService.selectedDashboard?.Widgets?.length > 0 ? 'height: calc(100dvh - 13rem);' : ''
             "
           >
             @if(this.dashboardService.hasDashboards) {
             <div class="row">
-              <div class="col-10 mx-2 mb-2 px-0 dashboard-header" style="margin: 0 0 0 12px">
+              <div class="col ml-3 mb-2 px-0 dashboard-header">
                 <div class="row pt-2">
                   <div class="col">
-                    <span class="pl-2 heading-sm">{{ this.dashboardService.selectedDashboard?.Name }}</span>
+                    <span class="pl-2 dashboard-name">{{ this.dashboardService.selectedDashboard?.Name }}</span>
                     <span class="float-end">
                       <sympl-tertiary-button
                         type="button"
@@ -83,9 +82,9 @@
                     </span>
                   </div>
                 </div>
-                <div class="pl-2 pb-1 body-md">{{ this.dashboardService.selectedDashboard?.Title }}</div>
+                <div class="pl-2 pb-1 dashboard-description">{{ this.dashboardService.selectedDashboard?.Title }}</div>
               </div>
-              <div class="col mb-2" style="align-content: end">
+              <div class="col-2 mb-2" style="align-content: end">
                 <span>
                   <sympl-secondary-button
                     icon="si-plus-circle"
@@ -99,7 +98,7 @@
             </div>
             <!-- Gridster Component-->
             @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
-            <div style="display: block; width: 100%; height: inherit">
+            <div style="display: block; width: 100%; height: calc(100dvh - 20.5rem); overflow: auto">
               <gridster class="dashboard-editor" [options]="dashboardOptions">
                 @for (item of this.dashboardService.selectedDashboard?.Widgets; track item) {
                 <gridster-item [item]="item" [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'">
@@ -139,6 +138,8 @@
   #overlayPanelViewers
   target=".sympl-tertiary-button--xs"
   header=""
+  aria-label="assignments"
+  aria-labelledby="assignments"
   direction="bottom"
   show-beak="true"
 >
@@ -157,7 +158,8 @@
       <storybook-slot-placeholder name="Users Slot">
         <sympl-list
           has-separator=""
-          aria-label="search"
+          aria-label="users"
+          aria-labelledby="users"
           [options]="this.dashboardService.getDashboardUserReferenceList('User')"
         ></sympl-list>
       </storybook-slot-placeholder>
@@ -166,7 +168,8 @@
       <storybook-slot-placeholder name="Roles Slot">
         <sympl-list
           has-separator=""
-          aria-label="search"
+          aria-label="roles"
+          aria-labelledby="roles"
           [options]="this.dashboardService.getDashboardUserReferenceList('Role')"
         ></sympl-list>
       </storybook-slot-placeholder>
@@ -353,12 +356,32 @@
         <div class="col">
           <sympl-dropdown
             lang="en"
-            label="Chart theme"
+            [label]="this.labelTheme"
             placeholder="Select a color theme"
             formControlName="chartTheme"
             required
             [options]="this.dashboardService.chartThemes"
-          ></sympl-dropdown>
+          >
+            <sympl-callout show-beak direction="top-start" class="color-palette-callout">
+              <storybook-slot-placeholder>
+                <div>
+                  <h5>Available color palettes to select from.</h5>
+                  @for (theme of this.dashboardService.chartThemes; track theme) {
+                  <div class="row">
+                    <div class="col-5">
+                      {{ theme.text }}
+                    </div>
+                    <div class="col float-end">
+                      @for (color of this.getPaletteColors(theme.text); track color) {
+                      <div class="float-start color-swab" [style]="getBackgroundColor(color)"></div>
+                      }
+                    </div>
+                  </div>
+                  }
+                </div>
+              </storybook-slot-placeholder>
+            </sympl-callout>
+          </sympl-dropdown>
         </div>
       </div>
     </form>

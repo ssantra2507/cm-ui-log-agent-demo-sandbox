@@ -20,6 +20,11 @@
       width: 40vw;
     }
   }
+  .color-palette-callout {
+    .sympl-callout__content {
+      overflow-y: hidden;
+    }
+  }
   // Hide close button on message bar within Assigned Viewers overlay panel
   //  This will not be needed in future Alloy version (1.45.0)
   sympl-overlay-panel {
@@ -32,6 +37,11 @@
   .sympl-list-item__secondary-text {
     display: none;
   }
+}
+
+.color-swab {
+  height: 15px;
+  width: 15px;
 }
 
 .form-section-nonmodal {
@@ -67,11 +77,11 @@
 }
 
 .dashboard-viewer {
-  padding: 0 !important;
+  background-color: unset;
+  padding: 5px 5px !important;
 }
 
 .dashboard-editor {
-  background-color: grey;
   padding: 5px 5px !important;
 }
 
