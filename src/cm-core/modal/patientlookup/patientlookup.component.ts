@@ -1920,7 +1920,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (event.data) {
           if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
             this.setRecentPatient();
-            this.cmFunction.LookupOptions.ReadOnly = false;
+            if (this.cmFunction.LookupOptions.ReadOnly) {
+              this.cmFunction.LookupOptions.ReadOnly = false;
+            }
           } else if (!securityResult.inquirySecurityMessage) {
             this.setRecentPatient(accessRights.inquiryFunctionCode);
             this.cmFunction.LookupOptions.ReadOnly = true;
@@ -2315,7 +2317,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   });
                 } else {
                   if(this.isPatientLevel()){
-                  let functionCode =  this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG;
+                    let functionCode = null;
+                    if (this.cmFunction.FunctionCode.includes('REG') || this.cmFunction.FunctionCode.includes('REGI')) {
+                      functionCode = this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG;
+                    }
                   this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0,'',functionCode);
                   }else{
                     this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
