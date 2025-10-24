@@ -237,6 +237,16 @@ a.app-title:hover {
   }
 }
 
+::ng-deep body #mainheader {
+  .p-menubar .p-menuitem-link .p-menuitem-icon {
+    padding-top: 0px !important;
+  }
+  span.header-link {
+    display: unset;
+    line-height: 0px;
+  }
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   ::ng-deep body .p-menubar .p-submenu-list {
     position: absolute !important;
@@ -249,9 +259,6 @@ a.app-title:hover {
   ::ng-deep body .p-menubar .p-menuitem .p-menuitem-text {
     display: inline-block !important;
     vertical-align: middle;
-  }
-  ::ng-deep body #mainheader .p-menubar .p-menuitem-link .p-menuitem-icon {
-    padding-top: 0px !important;
   }
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {

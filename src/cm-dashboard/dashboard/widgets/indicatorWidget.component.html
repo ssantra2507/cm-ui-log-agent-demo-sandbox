@@ -4,6 +4,8 @@
   </div>
   <div class="widgetToolbar">
     <sympl-tools-menu
+      aria-label="tools"
+      aria-labelledby="tools"
       [items]="!this.dashboardService.isReadOnly ? this.editToolbarItems : this.toolbarItems"
       (selected)="this.toolbarMenuSelected($event)"
     ></sympl-tools-menu>
@@ -29,7 +31,7 @@
   @for (item of this.indicators; track item) {
   <dxi-series [valueField]="'val' + item.OID" [name]="item.Name" [type]="this.chartType"> </dxi-series>
   }
-  <dxo-zoom-and-pan argumentAxis="both"></dxo-zoom-and-pan>
+  <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
   <dxo-legend [visible]="false"></dxo-legend>
   <dxo-export [enabled]="false"></dxo-export>
   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
@@ -54,7 +56,7 @@
   </dxi-series>
   }
   <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
-  <dxo-zoom-and-pan argumentAxis="both"></dxo-zoom-and-pan>
+  <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
   <dxo-export [enabled]="false"></dxo-export>
   <dxo-legend [visible]="false"></dxo-legend>
   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>

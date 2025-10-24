@@ -30,6 +30,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { SmarTrackCompileTrend } from 'projects/cm-midas-api';
 import { PredefinedPeriods } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { getPalette } from 'devextreme/viz/palette';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { DynamicWidgetComponent } from './widgets/dynamicwidget.component';
@@ -174,6 +175,11 @@ export class DashboardComponent
     icon: 'si-info-square',
     hoverText: 'Choose how changes over time are calculated based on the selected period.',
   };
+  public labelTheme: SymplLabelData = {
+    text: 'Chart theme',
+    icon: 'si-info-square',
+    hoverText: 'Set the color theme for the data shown in your chart.  Click for color palettes.',
+  };
 
   /** on init */
   ngOnInit() {
@@ -301,6 +307,9 @@ export class DashboardComponent
       componentKey: parameters.functionCode + '|',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
+
+    // Set footerItemIndex in service component for use throughout various update methods
+    this.dashboardService.footerItemIndex = this.footerItemIndex;
 
     if (fromStorage) {
       const storedData = this.getStoredData();
@@ -596,10 +605,21 @@ export class DashboardComponent
       this.dashboardService.selectedDashboard.Widgets[this.activeWidgetIndex] = item;
     }
     // Set isDashboardDirty
-    this.dashboardService.isDashboardDirty = true;
+    this.dashboardService.setIsDirty(true);
     // Close modal
     this.formWidgetDefinition.reset();
     this.modalRefWidgetDefinition.nativeElement.close();
+  }
+
+  // Get array of color values used in given palette
+  getPaletteColors(themeName: string = ''): unknown {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return getPalette(themeName).simpleSet;
+  }
+
+  // Get 'background-color' styling for given color value;
+  getBackgroundColor(color: string = ''): string {
+    return 'background-color: ' + color + ';';
   }
 
   /**Change Chart Time Period of widget
