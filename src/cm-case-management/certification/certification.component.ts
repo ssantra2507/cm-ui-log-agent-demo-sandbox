@@ -83,14 +83,14 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
 import { PayerDetailsTabComponent } from './payer-details-tab/payer-details-tab.component';
 import { HCMPayersListComponent } from './payers-list/payers-list.component';
-import { ModuleInfo } from 'src/cm-model/documen-generate';
-import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 @Component({
   selector: 'cm-app-certification',
   standalone: true,
@@ -603,7 +603,7 @@ export class CertificationComponent
               if (this.documentGenerateSelected === 'singleDocument') {
                 this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
               } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.generateDocumentsComponent.loadGroupDocument();
+                this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
               }
               this.documentGenerateSelected = null; // reset document generation selection to null
               return;
