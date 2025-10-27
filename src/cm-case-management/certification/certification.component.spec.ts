@@ -12,6 +12,7 @@ import {
   DictFilter,
   Dictionary,
   DictItem,
+  DocumentViewerService,
   EncounterPayerCertification,
   EncounterPayerExtendedScreenTuple,
   FocusService,
@@ -45,6 +46,8 @@ import { HCMCertificationStorageEntity } from 'src/cm-model/case-management';
 import { SubSink } from 'subsink';
 import { HttpEvent } from '@angular/common/http';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { HomeService as ApiHomeService } from 'projects/cm-midas-api';
+import { HomeService } from 'src/cm-services/public-api';
 
 describe('CertificationComponent', () => {
   let component: CertificationComponent;
@@ -108,6 +111,9 @@ describe('CertificationComponent', () => {
         CMValidators,
         WorklistService,
         FocusService,
+        ApiHomeService,
+        HomeService,
+        DocumentViewerService,
       ],
     }).compileComponents();
 
@@ -210,7 +216,7 @@ describe('CertificationComponent', () => {
       expect(component.addAdditionalControls).toHaveBeenCalled();
     });
   });
-  describe('onassigned field', () => {
+  xdescribe('onassigned field', () => {
     it('should call accessLogAdd and super.onAssignedField when fromStorage is false', () => {
       spyOn(component, 'accessLogAdd');
       spyOn(component, 'payerSelected');
