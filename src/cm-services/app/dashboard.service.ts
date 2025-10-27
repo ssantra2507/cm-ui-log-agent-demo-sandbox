@@ -239,6 +239,11 @@ export class DashboardService {
           return db;
         });
         this.dashboardList = list;
+
+        // If no selected dashboard, pre-select first dashboard
+        if (!this.selectedDashboardOID) {
+          this.loadDashboard(Number(list[0]?.key));
+        }
       }
     });
   }
