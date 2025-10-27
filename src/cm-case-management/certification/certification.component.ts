@@ -1362,7 +1362,6 @@ export class CertificationComponent
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
   }
   validateForm(event) {
-    console.log('1365', event);
     this.documentGenerateSelected = event;
     this.saveForm();
   }
