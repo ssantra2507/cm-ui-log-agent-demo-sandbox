@@ -58,6 +58,8 @@ export class CoreService {
 
   public countOfDocument = signal<boolean>(null);
 
+  public listOfDocument = signal<boolean>(null);
+
   /** Delete Uploaded File
    * @param itemOID File ID
    * @returns Delete result

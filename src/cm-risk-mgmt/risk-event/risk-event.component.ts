@@ -983,7 +983,6 @@ export class RiskEventComponent
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   public finishSave(saveAndClose: boolean = false): void {
     this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
-    this.riskEvent.OtherWitnesses = [...this.riskEventForm.get('OtherWitnesses').value];
     if (this.respRequiredAfterSent === undefined || this.respRequiredAfterSent === null) {
       this.respRequiredAfterSent = this.riskEventForm.get('OID').value;
     }

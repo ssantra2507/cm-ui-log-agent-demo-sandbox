@@ -12,6 +12,8 @@ import {
   Output,
   Renderer2,
   ViewChild,
+  effect,
+  EffectRef,
 } from '@angular/core';
 import {
   FormArray,
@@ -62,6 +64,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() patientOID: number;
   @Input() encounterOID: number;
   @Input() formOID: number;
+  @Input() episodeOID: number;
   @Input() documentLength: number;
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
@@ -89,6 +92,12 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public sortOrder: number = 1;
   public isPortrait: boolean = true;
   public isIpadAir: boolean = false;
+  invalidDocumentOID: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  savedData: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  targetPage: any;
+  listOfDocumentEffect: EffectRef;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -103,6 +112,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     public breakpointObserver: BreakpointObserver,
     private sidebarCommentService: SidebarCommentsService
   ) {
+    this.listOfDocumentEffect = effect(() => {
+      const triggerListOfDocuments = this.coreService.listOfDocument();
+      if (triggerListOfDocuments) {
+        this.generateListOfDocuments(true);
+      }
+    });
+
     this.isTabDevice = isIOSDevice();
     if (this.isTabDevice && window.screen.width === 820 && window.screen.height === 1180) {
       this.isIpadAir = true;
@@ -185,11 +201,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
   ngOnInit(): void {
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
-    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-    const targetPage = savedData.invalidPage || 1;
+    this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    this.targetPage = this.savedData.invalidPage || 1;
 
     this.valueData = {
       ProviderOID: 0,
@@ -199,24 +215,35 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       PatientOID: this.patientOID,
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
-      CurPage: targetPage,
+      CurPage: this.targetPage,
       PageSize: 10,
       Product: 'Angular',
     };
-    this.currentPage = targetPage;
+    this.currentPage = this.targetPage;
+    this.generateListOfDocuments();
+    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
+      if (!state) {
+        this.saveCurrentPageData();
+      }
+    });
+  }
 
+  generateListOfDocuments(forAddDocumentToList?: boolean) {
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
+        if (forAddDocumentToList) {
+          this.coreService.listOfDocument.set(false);
+        }
         this.restorePageData();
-        if (savedData.invalidPage && savedData.invalidDocumentOID) {
+        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID) {
           setTimeout(() => {
             const formArray = this.theForm as unknown as UntypedFormArray;
             const targetIndex = formArray.controls.findIndex(
-              (control) => control.get('DocumentOID')?.value === savedData.invalidDocumentOID
+              (control) => control.get('DocumentOID')?.value === this.savedData.invalidDocumentOID
             );
             if (targetIndex >= 0) {
               this.gridComponent?.rowExpand(targetIndex, true);
@@ -227,12 +254,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         }
       }
     });
-    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
-      if (!state) {
-        this.saveCurrentPageData();
-      }
-    });
   }
+
   private setCommentsTemplate(index) {
     this.uiControlService?.setTemplateParams({
       showTemplateSelection: false,
@@ -249,6 +272,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       this.setCommentsTemplate(this.currentIndex);
     } else {
       this.currentIndex = event;
+      if (this.isTabDevice && this.lastValidCurrentIndex >= 0) {
+        this.currentIndex = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
+      }
       if (this.currentIndex >= 0) {
         this.lastValidCurrentIndex = this.currentIndex;
         this.setCommentsTemplate(this.currentIndex);
@@ -388,6 +414,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     if (this.gridComponent) {
+      this.currentIndex = !invalidComment.hasError ? -1 : this.currentIndex;
       this.gridComponent.closeRowExpansion(this.currentIndex);
     }
 
@@ -627,20 +654,26 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
             DocumentComment: comment,
             Files: files,
           };
-        } else {
-          // Clear data if both comment and files are empty
-          delete existingData[docOID];
         }
       }
     });
 
     if (validation.hasError && validation.firstErrorIndex >= 0) {
       const formArrays = this.theForm as unknown as UntypedFormArray;
-      const invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
+      this.invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
 
       existingData.invalidPage = this.currentPage;
-      existingData.invalidDocumentOID = invalidDocumentOID;
+      existingData.invalidDocumentOID = this.invalidDocumentOID;
     } else {
+      formArray.controls.forEach((control) => {
+        const docOID = control.get('DocumentOID')?.value;
+        const comment = control.get('DocumentComment')?.value;
+        if (docOID === existingData.invalidDocumentOID) {
+          if (!comment) {
+            delete existingData[existingData.invalidDocumentOID];
+          }
+        }
+      });
       delete existingData.invalidPage;
       delete existingData.invalidDocumentOID;
     }
@@ -767,5 +800,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+    this.listOfDocumentEffect.destroy();
   }
 }
