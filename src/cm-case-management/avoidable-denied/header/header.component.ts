@@ -58,7 +58,7 @@ export class HeaderComponent {
     this.toggleSidebarEvent.emit();
   }
 
-  validateForm(event): void {
+  validateForm(event: string): void {
     this.validateFormEvent.emit(event);
   }
 }
