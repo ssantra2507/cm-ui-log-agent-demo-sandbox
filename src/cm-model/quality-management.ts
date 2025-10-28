@@ -114,6 +114,9 @@ export interface QMEventStorageEntity extends PillEntity {
   isNavigateToQR: boolean;
   qrRoute: string;
   qmEventCreatedFromRisk?: boolean;
+  hasMandatoryField:boolean;
+  isInvalidUf:boolean;
+  hasMandatoryUserFieldsRules:boolean;
 }
 
 export interface DrugTherapyStorageEntity extends PillEntity {
