@@ -3,7 +3,7 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';
 import { DashboardService as ApiDashboardService } from 'projects/cm-midas-api/api/dashboard.service';
 import {
   Dashboard,
@@ -45,10 +45,19 @@ export class MidasGridsterItem implements DashboardWidget, GridsterItem {
 /** Export class for the service */
 export class DashboardService {
   showDashboardSidebar = new BehaviorSubject<boolean>(false);
+
   /** isReadOnly is a boolean to determine dashboard mode (view on Home Page or Edit in Dashboard Management) */
   isReadOnly: boolean = true;
+
   /** isDashboardDirty is a boolean to keep track if dashboard definition has been edited without save */
   isDashboardDirty: boolean = false;
+  /** footerItemIndex is the open item (pill) index and is set when loading dashboard component */
+  footerItemIndex: number = 0;
+  /** set isDirty flag and syncing openitemService property for pill mechanics */
+  setIsDirty(value: boolean) {
+    this.isDashboardDirty = value;
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, value);
+  }
 
   /** Edit Widget Subscription Subject
    * 'Subject'does not require initial value and emitting value upon being subscribed to.
@@ -77,8 +86,8 @@ export class DashboardService {
   }
 
   /** Add Widget modal constants */
-  chartTypes: ISymplDropdownOption[] = chartTypes;
-  chartThemes: ISymplDropdownOption[] = chartThemes;
+  chartTypes: ISymplDropdownOption[] = chartTypes.sort((a, b) => a.text.localeCompare(b.text));
+  chartThemes: ISymplDropdownOption[] = chartThemes.sort((a, b) => a.text.localeCompare(b.text));
   chartTrends: ISymplDropdownOption[] = chartTrends;
   chartTimePeriods: ISymplDropdownOption[] = chartTimePeriods;
 
@@ -108,6 +117,7 @@ export class DashboardService {
    */
   constructor(
     private authenticationService: AuthenticationService,
+    private openItemsService: OpenitemsService,
     private apiDashboardService: ApiDashboardService,
     protected router: Router,
     private route: ActivatedRoute
@@ -121,7 +131,7 @@ export class DashboardService {
    */
   public removeWidget(widget: MidasGridsterItem): void {
     this.selectedDashboard?.Widgets.splice(this.selectedDashboard?.Widgets.indexOf(widget), 1);
-    this.isDashboardDirty = true;
+    this.setIsDirty(true);
   }
 
   /** getDashboardOptions - Returns Gridster Configuration options for UI based on inquiry mode
@@ -204,7 +214,7 @@ export class DashboardService {
           this.loadDashboard(response);
         }
         // Reset isDashboardDirty flag
-        this.isDashboardDirty = false;
+        this.setIsDirty(false);
         this.changeDashboard(null);
       }
     });
@@ -229,6 +239,11 @@ export class DashboardService {
           return db;
         });
         this.dashboardList = list;
+
+        // If no selected dashboard, pre-select first dashboard
+        if (!this.selectedDashboardOID) {
+          this.loadDashboard(Number(list[0]?.key));
+        }
       }
     });
   }
@@ -262,7 +277,7 @@ export class DashboardService {
           // set User References for loaded dashboard
           this.setDashboardUserReferences(this.selectedDashboardOID);
           // reset tracking items
-          this.isDashboardDirty = false;
+          this.setIsDirty(false);
           this.changeDashboard(null);
         }
       });
