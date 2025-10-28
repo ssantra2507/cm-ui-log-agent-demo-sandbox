@@ -83,6 +83,8 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
@@ -131,6 +133,12 @@ export class CertificationComponent
 
   @ViewChild('certificationTabs') certificationTabs;
   @ViewChild('certificationContainer') private certificationContainer: ElementRef<HTMLElement>;
+  @ViewChild(GenerateDocumentsComponent, { static: false }) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
+
+  documentGenerateSelected: string = null;
+  moduleInfo: ModuleInfo;
+
   /* Switch Payer menu header and icon*/
   items = [
     {
@@ -197,7 +205,7 @@ export class CertificationComponent
     public modalRef: BsModalRef,
     public cmcasemanagement: CmCaseManagementService,
     private elementRef: ElementRef,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -232,6 +240,14 @@ export class CertificationComponent
     this.getSecureComments();
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(filter(() => this.showSwitchPayerList))
@@ -518,6 +534,7 @@ export class CertificationComponent
       this.saveData(saveAndClose);
     } else {
       this.checkInvalidSave();
+      this.documentGenerateSelected = null; // reset document generation selection to null
     }
   }
 
@@ -580,6 +597,17 @@ export class CertificationComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
+            if (this.documentGenerateSelected !== null) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+              this.AccessLogSaved = true;
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null; // reset document generation selection to null
+              return;
+            }
             this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
             if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
@@ -592,7 +620,8 @@ export class CertificationComponent
                 this.child?.theForm.markAsPristine();
               });
           } else {
-           this.toastService.ErrorToast();
+            this.toastService.ErrorToast();
+            this.documentGenerateSelected = null; // reset document generation selection to null
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
@@ -1331,6 +1360,10 @@ export class CertificationComponent
   }
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+  }
+  validateForm(event) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
 }
 
