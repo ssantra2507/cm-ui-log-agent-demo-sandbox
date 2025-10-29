@@ -88,14 +88,14 @@ import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
 import { CertificationsTabComponent } from './certifications-tab/certifications-tab.component';
 import { PayerDetailsTabComponent } from './payer-details-tab/payer-details-tab.component';
 import { HCMPayersListComponent } from './payers-list/payers-list.component';
-import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { ModuleInfo } from 'src/cm-model/documen-generate';
 @Component({
   selector: 'cm-app-certification',
   standalone: true,
