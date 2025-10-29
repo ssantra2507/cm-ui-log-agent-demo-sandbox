@@ -25,7 +25,6 @@ export class MandatoryFieldChecker {
    * Prevents navigation to User Fields tab when mandatory fields would be hidden
    */
   static hasVisibleMandatoryFields(userFieldsData: UserFormForm, mainForm: UntypedFormGroup): boolean {
-    if (!userFieldsData?.Rules?.length) return false;
     // Get all mandatory field IDs
     const mandatoryFieldIds = this.getMandatoryFieldIds(userFieldsData, mainForm);
     if (mandatoryFieldIds.length === 0) return false;
@@ -39,16 +38,16 @@ export class MandatoryFieldChecker {
     const mandatoryFieldIds: string[] = [];
 
     // Add inherently mandatory fields
-    this.collectMandatoryFieldIds(userFieldsData.RootField, userFieldsData, mandatoryFieldIds);
+    this.collectMandatoryFieldIds(userFieldsData?.RootField, userFieldsData, mandatoryFieldIds);
 
     // Add rule-based mandatory fields
     for (const rule of userFieldsData?.Rules || []) {
       if (!rule.Active || rule.EventType !== RuleEvent.OnLoadChange) continue;
 
-      const conditionMet = rule.RootCondition && this.isConditionMet(rule.RootCondition, mainForm, userFieldsData);
-      if (conditionMet && rule.Actions) {
+      const conditionMet = rule?.RootCondition && this.isConditionMet(rule?.RootCondition, mainForm, userFieldsData);
+      if (conditionMet && rule?.Actions) {
         for (const action of rule.Actions) {
-          if (action.Action === RuleAction.Mandatory && action.FieldIDs) {
+          if (action.Action === RuleAction.Mandatory && action?.FieldIDs) {
             for (const fieldId of action.FieldIDs) {
               if (this.isUserFieldEmpty(fieldId, userFieldsData) && !mandatoryFieldIds.includes(fieldId)) {
                 mandatoryFieldIds.push(fieldId);
@@ -66,7 +65,7 @@ export class MandatoryFieldChecker {
     userFieldsData: UserFormForm,
     mandatoryFieldIds: string[]
   ): void {
-    if (field?.Mandatory && field.FieldID && this.isUserFieldEmpty(field.FieldID, userFieldsData)) {
+    if (field?.Mandatory && field?.FieldID && this.isUserFieldEmpty(field?.FieldID, userFieldsData)) {
       if (!mandatoryFieldIds.includes(field.FieldID)) {
         mandatoryFieldIds.push(field.FieldID);
       }
@@ -85,8 +84,8 @@ export class MandatoryFieldChecker {
     for (const rule of userFieldsData?.Rules || []) {
       if (!rule.Active || rule.EventType !== RuleEvent.OnLoadChange) continue;
 
-      const conditionMet = this.isConditionMet(rule.RootCondition, mainForm, userFieldsData);
-      if (conditionMet && rule.Actions) {
+      const conditionMet = this.isConditionMet(rule?.RootCondition, mainForm, userFieldsData);
+      if (conditionMet && rule?.Actions) {
         for (const action of rule.Actions) {
           if (action.Action === RuleAction.Visible && action.FieldIDs) {
             for (const fieldId of action.FieldIDs) {
