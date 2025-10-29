@@ -907,14 +907,21 @@ export class GeneralComponent
           fa.removeAt(index);
 
           this.fillLastItem(item, eventGridTemplate);
-          // If removing first item, select next one, else select previous one
-          if (index === 0) {
-            this.setCurrentRow(index, this.defaultGridName);
+
+          // Handle new selection
+          if (fa.length > 0) {
+            const newIndex = index === 0 ? 0 : index - 1;
+            this.setEventGridCurrentRow(newIndex);
           } else {
-            this.setCurrentRow(index - 1, this.defaultGridName);
+            // No events left
+            this.currentRow = -1;
+            this.currentFormGroup = null;
+            this.manageDisabledDGridControls();
           }
+
           this.addOrDeleteItems.next();
           this.theForm.markAsDirty();
+          this.cdRef.detectChanges();
         }
       });
     }
