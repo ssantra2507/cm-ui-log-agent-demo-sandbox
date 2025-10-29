@@ -46,6 +46,7 @@ import {
   QMEventStorageEntity,
   QMEventTabs,
   QualityReview,
+  TabHeaders,
 } from 'src/cm-model/public-api';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -66,6 +67,8 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 @Component({
   selector: 'cm-quality-management',
@@ -165,6 +168,11 @@ export class QualityManagementComponent
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
+  public renderedUF: boolean = false;
+  public hasMandatory: boolean;
+  public isInvalidUF: boolean = false;
+  public hasMandatoryUserFields: boolean;
+
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -216,7 +224,8 @@ export class QualityManagementComponent
     private locationcur: Location,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+     protected uiControlComponentService: UIControlComponentService,
   ) {
     super(
       authenticationService,
@@ -250,6 +259,7 @@ export class QualityManagementComponent
 
   /** Initialize current instance */
   ngOnInit() {
+    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -484,6 +494,12 @@ export class QualityManagementComponent
         this.qrRoute = storedData.qrRoute;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         this.qmEventCreatedFromRisk = storedData.qmEventCreatedFromRisk;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if (this.hasMandatoryUserFields) {
+          this.isInvalidUF = true;
+        }
         let desc = '';
         if (this.patient) {
           this.patientService.setPatient(this.patient);
@@ -628,8 +644,65 @@ export class QualityManagementComponent
     );
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildQMData();
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
+  }
+
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.qualityManagementForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
+
+  /** Navigate to user fields tab when mandatory fields are detected */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(QMEventTabs.UserFields.toString(), new Set(['UserFields']));
+        // Force user fields to load when navigating to the tab
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
+        }
+      }
+    }
+  }
+
   /** Save Quality Management Event */
   async saveForm(qualityReview?: QualityReview) {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.rulesService.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields || [],
+      this.extScreenData
+    );
+    if (
+      this.qualityManagementForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.disableUserFieldsForm &&
+      !this.renderedUF
+    ) {
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.navigateToUserFieldsTab();
+      return;
+    }
+    this.isInvalidUF = false;
     this.isSaveBtnClicked = qualityReview?.savedStatus;
     this.closeEvent = this.isSaveBtnClicked ? 'Save' : 'SaveClose';
     this.saveOnly = this.isSaveBtnClicked ? 1 : null;
@@ -657,6 +730,11 @@ export class QualityManagementComponent
         userFieldsValid = false;
       }
     }
+            // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.qualityManagementForm);
+    }
+
     if (this.qualityManagementForm.valid && userFieldsValid) {
       if (this.qmEvent?._Abstract.charCodeAt(0) === 4) {
         this.qmEvent._Abstract = this.qmEvent._Abstract.substr(1);
@@ -765,39 +843,39 @@ export class QualityManagementComponent
    */
   public openButtonClicked(qualityReviewDetails: OpenButtonDetails): void {
     let qualityReviewPageStatus = this.helpService.qualityInquiry();
-    if(!qualityReviewPageStatus) {
+    if (!qualityReviewPageStatus) {
       this.reveiwPopup();
     } else {
       this.isFormValid = qualityReviewDetails.isOpenFlagExists;
-    if (this.isInquiryMode) {
-      let qualityReview = {
-        savedStatus: false,
-        eventIndex: qualityReviewDetails.eventIndex,
-        physicianIndex: qualityReviewDetails.physicianIndex,
-        inquiryMode: true,
-      };
-      this.navigateToQR(qualityReview);
-    } else {
-      if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
-        // QM form is dirty
-        this.openUnsavedChangesModal(
-          qualityReviewDetails.physicianIndex,
-          this.isFormValid,
-          qualityReviewDetails.eventIndex
-        );
-      } else {
-        // QM form is not dirty
+      if (this.isInquiryMode) {
         let qualityReview = {
           savedStatus: false,
           eventIndex: qualityReviewDetails.eventIndex,
           physicianIndex: qualityReviewDetails.physicianIndex,
-          inquiryMode: false,
+          inquiryMode: true,
         };
         this.navigateToQR(qualityReview);
+      } else {
+        if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
+          // QM form is dirty
+          this.openUnsavedChangesModal(
+            qualityReviewDetails.physicianIndex,
+            this.isFormValid,
+            qualityReviewDetails.eventIndex
+          );
+        } else {
+          // QM form is not dirty
+          let qualityReview = {
+            savedStatus: false,
+            eventIndex: qualityReviewDetails.eventIndex,
+            physicianIndex: qualityReviewDetails.physicianIndex,
+            inquiryMode: false,
+          };
+          this.navigateToQR(qualityReview);
+        }
       }
-    }
-    this.qualityManagementForm.markAsPristine();
-    this.child?.theForm?.markAsPristine();
+      this.qualityManagementForm.markAsPristine();
+      this.child?.theForm?.markAsPristine();
     }
   }
 
@@ -836,11 +914,10 @@ export class QualityManagementComponent
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'No Security Entry',
-        message:
-          'No Security for Quality Review Entry',
+        message: 'No Security for Quality Review Entry',
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action:  MessageAction.close },
+          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.close },
         ],
       },
       'message-dialog'
@@ -1063,6 +1140,9 @@ export class QualityManagementComponent
       qrRoute: this.qrRoute,
       qmEventCreatedFromRisk: this.qmEventCreatedFromRisk,
       commentSidebarState: this.lastCommentStatus,
+      hasMandatoryField: this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 
@@ -1154,6 +1234,9 @@ export class QualityManagementComponent
     }
 
     this.qualityManagementForm.patchValue(this.qmEvent);
+    if (this.qmEvent && this.qualityManagementForm.get('Name')?.value) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
     this.createQmReview();
     this.setFormStatus();
 
@@ -1173,6 +1256,10 @@ export class QualityManagementComponent
 
     if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
+      if (this.hasMandatory || this.hasMandatoryUserFields) {
+        this.rulesService.setValidationDisplayStatus(true);
+        this.rulesService.setclikedsaveformStatus(true);
+      }
     }
   }
 

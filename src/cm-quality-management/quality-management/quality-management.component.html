@@ -181,7 +181,7 @@
             <tab
               id="UserFields"
               heading="User Fields"
-              (selectTab)="onTabSelect($event)"
+              (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
               [customClass]="
                 (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
               "
