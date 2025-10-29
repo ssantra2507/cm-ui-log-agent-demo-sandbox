@@ -1,6 +1,6 @@
 <div class="d-flex justify-content-between">
-  <div [title]="this.getChartTitle()" class="modal-subtitle overflow-hidden text-truncate text-nowrap px-2 pt-2">
-    {{ this.getChartTitle() }}
+  <div [title]="this.chartTitle" class="modal-subtitle overflow-hidden text-truncate text-nowrap px-2 pt-2">
+    {{ this.chartTitle }}
   </div>
   <div class="widgetToolbar">
     <sympl-tools-menu
@@ -25,12 +25,17 @@
   <dxo-common-series-settings
     argumentField="label"
     name="Indicators"
-    [ignoreEmptyPoints]="true"
+    [ignoreEmptyPoints]="false"
   ></dxo-common-series-settings>
 
-  @for (item of this.indicators; track item) {
-  <dxi-series [valueField]="'val' + item.OID" [name]="item.Name" [type]="this.chartType"> </dxi-series>
-  }
+  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+  <dxi-series
+    [valueField]="getSeriesOid(item, facility)"
+    [name]="getSeriesName(item, facility)"
+    [type]="this.chartType"
+  >
+  </dxi-series>
+  } }
   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
   <dxo-legend [visible]="false"></dxo-legend>
   <dxo-export [enabled]="false"></dxo-export>
@@ -48,13 +53,13 @@
   #dxChartComponent
   [style]="'height: calc(100% - 45px);'"
 >
-  @for (item of this.indicators; track item) {
-  <dxi-series argumentField="label" [valueField]="'val' + item.OID" [name]="item.Name">
+  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+  <dxi-series argumentField="label" [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)">
     <dxo-label [visible]="this.indicators?.length === 1">
       <dxo-connector [visible]="true" [width]="1"></dxo-connector>
     </dxo-label>
   </dxi-series>
-  }
+  } }
   <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
   <dxo-export [enabled]="false"></dxo-export>
@@ -72,9 +77,9 @@
   [style]="'height: calc(100% - 45px);'"
 >
   <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
-  @for (item of this.indicators; track item) {
-  <dxi-series [valueField]="'val' + item.OID" [name]="item.Name"></dxi-series>
-  }
+  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+  <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
+  } }
   <dxo-common-series-settings
     #seriesSettings
     [type]="chartType?.split('_')[1]"
@@ -96,8 +101,8 @@
 >
   <storybook-slot-placeholder slot="content" name="Content slot">
     <div class="body-md">
-      You're about to remove <b>{{ this.getChartTitle() }}</b> from the dashboard. This change won’t be permanent until
-      the dashboard is saved. To keep this widget, close without saving or discard changes before saving.
+      You're about to remove <b>{{ this.chartTitle }}</b> from the dashboard. This change won’t be permanent until the
+      dashboard is saved. To keep this widget, close without saving or discard changes before saving.
     </div>
   </storybook-slot-placeholder>
   <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
