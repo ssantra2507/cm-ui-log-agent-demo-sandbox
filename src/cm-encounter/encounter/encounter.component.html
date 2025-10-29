@@ -242,11 +242,14 @@
   [ngClass]="{ 'new-encounter-buttons': encounterOID === 0, 'existing-encounter-buttons': encounterOID !== 0 }"
   class="container-fluid bottom-buttons global-actions"
 >
-  <div class="col-md-12 lower-btn-row row form-lower-button-row">
-    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
-      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-    </div>
-    <div class="button-section float-end lower-btn-section padding-right">
+  <div class="col-md-12 lower-btn-row d-flex align-items-center form-lower-button-row">
+    <div
+      *ngIf="cptCopyright$ | async"
+      class="cpt-copyright me-auto"
+      [innerHtml]="cptCopyright$ | async | sanitizeHtml"
+    ></div>
+
+    <div class="button-section ms-auto float-end lower-btn-section padding-right">
       <sympl-primary-button
         type="button"
         text="Save & close"
