@@ -2,7 +2,7 @@
   bottom: 2.38rem;
 }
 .lower-btn-row {
-  padding-right: 1.9rem;
+  padding-right: 2.65rem;
 }
 .new-encounter-buttons .lower-btn-row {
   position: relative;
@@ -78,7 +78,7 @@
   .button-section.float-end.lower-btn-section.padding-right {
     position: relative;
     top: -0.125rem;
-    padding-right: 0.6rem;
+    padding-right: 1.3rem;
   }
 }
 
@@ -109,6 +109,9 @@
     position: relative;
     top: 0.063rem;
   }
+  .existing-encounter-buttons .button-section {
+    padding-right: 0.7rem;
+  }
   .new-encounter-buttons .lower-btn-row {
     position: relative;
     top: 0rem;
@@ -121,7 +124,8 @@
   }
   .new-encounter-buttons .lower-btn-section.padding-right {
     position: relative;
-    top: -0.125rem;
+    margin-top: 0.063rem;
+    padding-right: 0.7rem;
   }
   .lower-btn-row {
     padding-right: 1.5rem;
