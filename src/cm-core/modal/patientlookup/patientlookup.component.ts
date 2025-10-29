@@ -51,12 +51,6 @@ import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
-  export interface PatientSecurityResult {
-  hasEntryAccess: boolean;
-  hasInquiryAccess: boolean;
-  entrySecurityMessage: string;
-  inquirySecurityMessage: string;
-}
 
 /**
  * Patient Lookup component represents the page that comes up from the top level menu and allows the user to search for
@@ -1752,26 +1746,22 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
     if (this.isPatientLevel()) {
       // Check Security for Registration
-      this.subSink.sink = this.checkPatientSecurity(
-        event.data.OID,
-        this.entryFunctionCode,
-        this.inquiryFunctionCode,
-        this.hasEntryAccess,
-        this.hasInquiryAccess
-      ).subscribe((securityResult) => {
-        if (!securityResult.hasEntryAccess && !securityResult.hasInquiryAccess) {
-          this.hasSecurityForPatient = false;
-          this.securityModalOptions.initialState.title =
-            securityResult.entrySecurityMessage || securityResult.inquirySecurityMessage;
-          this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-        } else {
-          this.hasSecurityForPatient = true;
-          this.params.PatientOID = event.data.OID;
-          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
-          this.setCurrentEncounters(event.data.Encounters);
-        }
-        this.hasSetCurrentPatient = true;
-      });
+      this.subSink.sink = this.coreService
+        .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
+        .subscribe((response) => {
+          if (response !== '') {
+            this.hasSecurityForPatient = false;
+            // There is a message regarding Security For Patient
+            this.securityModalOptions.initialState.title = response;
+            this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          } else {
+            this.hasSecurityForPatient = true;
+            this.params.PatientOID = event.data.OID;
+            this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+            this.setCurrentEncounters(event.data.Encounters);
+          }
+          this.hasSetCurrentPatient = true;
+        });
     } else {
       // Not Registration
       this.isEncounterLoaded = true;
@@ -1832,58 +1822,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.currentEncounters = [];
   }
 
-
-  checkPatientSecurity(
-    patientOID: number,
-    entryFunctionCode: MidasFunctions,
-    inquiryFunctionCode: MidasFunctions,
-    hasEntryAccess: boolean,
-    hasInquiryAccess: boolean
-  ): Observable<PatientSecurityResult> {
-    const messages: Observable<string>[] = [];
-
-    if (entryFunctionCode) {
-      messages.push(this.coreService.userHasSecurityForPatient(entryFunctionCode, patientOID));
-    }
-
-    if (inquiryFunctionCode) {
-      messages.push(this.coreService.userHasSecurityForPatient(inquiryFunctionCode, patientOID));
-    }
-
-    if (messages.length === 0) {
-      // No function codes available
-      return of({
-        hasEntryAccess: false,
-        hasInquiryAccess: false,
-        entrySecurityMessage: null,
-        inquirySecurityMessage: null,
-        recommendedFunctionCode: null,
-      });
-    }
-
-    return forkJoin(messages).pipe(
-      map((responses) => {
-        let entrySecurityMessage = '';
-        let inquirySecurityMessage = '';
-
-        let responseIndex = 0;
-        if (entryFunctionCode) {
-          entrySecurityMessage = responses[responseIndex++];
-        }
-        if (inquiryFunctionCode) {
-          inquirySecurityMessage = responses[responseIndex];
-        }
-
-        return {
-          hasEntryAccess: hasEntryAccess && entryFunctionCode && entrySecurityMessage === '',
-          hasInquiryAccess: hasInquiryAccess && inquiryFunctionCode && inquirySecurityMessage === '',
-          entrySecurityMessage,
-          inquirySecurityMessage
-        };
-      })
-    );
-  }
-
   /** selectRecentPatient - selects the recent patient or encounter by click.
    *
    * @param event - the Event identifier for setting the recent patient/encounter (from PrimeNg on Select)
@@ -1900,36 +1838,23 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     if (this.hasInquiryAccess && !this.hasEntryAccess) {
       this.cmFunction.FunctionCode = this.authservice.cmFunctions.getViewFromEdit(this.cmFunction.FunctionCode);
     }
-    const patientOID = this.patientOID ? this.patientOID : event.data ? event.data.PatOID : event.OID;
     // Check security for Registration
     if (this.isPatientLevel()) {
-      this.subSink.sink = this.checkPatientSecurity(
-        patientOID,
-        accessRights.entryFunctionCode,
-        accessRights.inquiryFunctionCode,
-        this.hasEntryAccess,
-        this.hasInquiryAccess
-      ).subscribe((securityResult) => {
-        if (!securityResult.hasEntryAccess && !securityResult.hasInquiryAccess) {
-          this.hasSecurityForPatient = false;
-          this.securityModalOptions.initialState.title =
-          securityResult.entrySecurityMessage || securityResult.inquirySecurityMessage;
-          this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-        } else {
-          this.hasSecurityForPatient = true;
-          if (event.data) {
-          if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
-            this.setRecentPatient();
-            if (this.cmFunction.LookupOptions.ReadOnly) {
-              this.cmFunction.LookupOptions.ReadOnly = false;
+      this.subSink.sink = this.coreService
+        .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data ? event.data.PatOID : event.OID)
+        .subscribe((response) => {
+          if (response !== '') {
+            // There is a message regarding Security For Patient
+            this.hasSecurityForPatient = false;
+            this.securityModalOptions.initialState.title = response;
+            this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          } else {
+            this.hasSecurityForPatient = true;
+            if (event.data) {
+              this.setRecentPatient();
             }
-          } else if (!securityResult.inquirySecurityMessage) {
-            this.setRecentPatient(accessRights.inquiryFunctionCode);
-            this.cmFunction.LookupOptions.ReadOnly = true;
           }
-          }
-        }
-      });
+        });
     } else {
       combineLatest([
         this.isFacilityRestricted(this.selectedRecent?.Facility ?? this.selectedEncounter?.FacilityName ?? '').pipe(),
@@ -2011,7 +1936,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           (!(this.entryResponse ?? firstCondition) && !(this.inquiryResponse ?? firstCondition)) ||
           (!(this.inquiryResponse ?? true) && securityResponse?.Message) ||
           (!(this.entryResponse ?? false) && !(this.inquiryResponse ?? false) && securityResponse?.Message)
-                  ) {
+        ) {
           this.hasSecurityForEncounter = false;
           this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
@@ -2024,13 +1949,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   /** sets recent patient */
-  setRecentPatient(functionCode?): void {
+  setRecentPatient(): void {
     // Reset selected items
     this.resetSelectedPatient();
 
     const tPayload: PatLUParams = {
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      FunctionCode: functionCode ? functionCode : this.entryFunctionCode,
+      FunctionCode: this.entryFunctionCode,
       // eslint-disable-next-line @typescript-eslint/naming-convention
       MaxToReturn: 50,
       // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -2316,15 +2241,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     }
                   });
                 } else {
-                  if(this.isPatientLevel()){
-                    let functionCode = null;
-                    if (this.cmFunction.FunctionCode.includes('REG') || this.cmFunction.FunctionCode.includes('REGI')) {
-                      functionCode = this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG;
-                    }
-                  this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0,'',functionCode);
-                  }else{
-                    this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
-                  }
+                  this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
                 }
               }
               if (closeRecents) {
@@ -2449,13 +2366,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       this.navParams = { firstName: this.firstname, lastName: this.lastname };
     }
-    let functionCode =  this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG;
     this.openModuleForm(
       0,
       patientOID,
       0,
       '',
-     functionCode
+      this.cmFunction.LookupOptions?.ReadOnly ? MidasFunctions.REGI : MidasFunctions.REG
     );
     this.opening = false;
   }
