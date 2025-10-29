@@ -63,6 +63,10 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     */
   ];
 
+  public get chartTitle(): string {
+    return this.options?.chartTitle;
+  }
+
   public get chartType(): string {
     return this.options?.chartType ?? 'bar';
   }
@@ -73,6 +77,10 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
 
   public get indicators(): DictTerm[] {
     return this.options?.Indicators;
+  }
+
+  public get facilities(): DictTerm[] {
+    return this.options?.Facilities.Facilities;
   }
 
   public get isCommonChart(): boolean {
@@ -111,6 +119,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
           return lastValueFrom(
             this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
               map((results) => {
+                //console.log('results: ', results);
                 if (this.isCommonChart || this.isPieChart) {
                   const processedData = this.buildDataForCommonChart(results);
                   return processedData;
@@ -130,7 +139,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
       }),
       paginate: false,
     });
-
+    //console.log('dataSource: ', this.dataSource);
     // Trigger change detection for OnPush strategy
     this.changeDetector.markForCheck();
   }
@@ -145,20 +154,21 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
 
     for (let indicatorData of results) {
       indicatorData.Values.map((v, ind) => {
-        if (v.Value && indicatorData.Labels[ind].Label !== 'Total') {
+        if (indicatorData.Labels[ind].Label !== 'Total') {
+          // Get DataSource record based on compiled indicator label
           let record = data.get(indicatorData.Labels[ind].Label);
-
+          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
           if (!record) {
             record = { label: indicatorData.Labels[ind].Label };
-
             data.set(indicatorData.Labels[ind].Label, record);
           }
-
-          if (record[`val${indicatorData.Indicator.OID}`]) {
-            record[`val${indicatorData.Indicator.OID}`] = record[`val${indicatorData.Indicator.OID}`] + +v.Value;
+          // Build unique key given indicator and facility OIDs
+          const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+          // Set key:value pairing used for plotting series data sets
+          if (record[seriesOid]) {
+            record[seriesOid] = record[seriesOid] + +v.Value;
           }
-
-          record[`val${indicatorData.Indicator.OID}`] = +v.Value;
+          record[seriesOid] = +v.Value;
         }
       });
     }
@@ -200,8 +210,9 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
 
   public customizeTooltip(arg) {
     return {
-      text: `${arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument}
-      <br/>${parseFloat(arg.valueText).toLocaleString()}<br/><br/>${arg.seriesName}
+      text: `${arg.seriesName}
+      <br/>${arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument}
+      <br/>${parseFloat(arg.valueText).toLocaleString()}
       `,
     };
   }
@@ -212,6 +223,14 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     } else {
       return this.options?.Indicators?.length === 1 ? this.options?.Indicators[0]?.Name : 'Multiple Indicators';
     }
+  }
+
+  public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
+    return 'val' + indicator.OID + '-' + facility.OID;
+  }
+
+  public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
+    return indicator.Name + ' (' + facility.Name + ')';
   }
 
   /** Method to change the Indicator Settings and save them */
@@ -239,20 +258,28 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     // Display toast
     this.toastService.genericToast(
       'Widget removed',
-      '"' + this.getChartTitle() + '" was successfully removed from the dashboard.',
+      '"' + this.chartTitle + '" was successfully removed from the dashboard.',
       'success'
     );
     this.modalRefRemoveWidget.nativeElement.close();
   }
 
+  /** To implement drill down, add (onPointClick)="onPointClick($event)" to <dx-chart> element
+   * @param event is the trigger event where event.target.data can be used to retrieve data series record.
+   * extract Indicator and Facility OIDs from index and call API for Cache 'ServerMethods.SmarTrackCompileDrillDown'
+   */
+  onPointClick(event: CustomEvent) {
+    console.log(event);
+  }
+
   public toolbarMenuSelected(event: CustomEvent): void {
     switch (event.detail) {
       case 'downloadImage': {
-        this.indicatorChart?.instance?.exportTo(this.getChartTitle(), 'png');
+        this.indicatorChart?.instance?.exportTo(this.chartTitle, 'png');
         break;
       }
       case 'downloadData': {
-        Utilities.exportCSVFile(this.indData, this.getChartTitle());
+        Utilities.exportCSVFile(this.indData, this.chartTitle);
         break;
       }
       case 'settings': {
