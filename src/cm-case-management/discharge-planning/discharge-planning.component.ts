@@ -64,6 +64,8 @@ import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/
 import { getDischargePlanningTabReferences } from 'src/cm-model/hcm-model';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { dischargeGridStateManagement } from '../cm-case-management';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
@@ -87,6 +89,7 @@ import { SociodemographicInfoComponent } from './sociodemographic-info/sociodemo
     DischargeInfoTabComponent,
     SociodemographicInfoComponent,
     SelectFirstInvalidDirective,
+    GenerateDocumentsComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -98,6 +101,7 @@ export class DischargePlanningComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   @ViewChild('sdohComp') private sdohComp: SociodemographicInfoComponent;
+  @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   public lastCommentStatus: boolean = false;
@@ -145,6 +149,9 @@ export class DischargePlanningComponent
   /** Patient Care Grid */
   public patientCareDataDict: DictLookupAndLookupResults;
   saveOnly: number;
+  documentGenerateSelected: string = null;
+  moduleInfo: ModuleInfo;
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -223,6 +230,7 @@ export class DischargePlanningComponent
       }
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
+      this.generateModuleInfo();
     }, 0);
   }
 
@@ -469,6 +477,7 @@ export class DischargePlanningComponent
       setTimeout(() => {
         this.sdohComp?.updateDataFromStore(storedData?.sdohDataInfo);
       });
+      this.generateModuleInfo();
     }
     this.spinner?.hide();
   }
@@ -623,6 +632,7 @@ export class DischargePlanningComponent
       }
       this.processInvalidSave(HCMDischargePlanningTabs, true);
       this.selectInvalidField = true;
+      this.documentGenerateSelected = null; // reset document generation selection to null
     }
   }
 
@@ -640,6 +650,17 @@ export class DischargePlanningComponent
           if (response > 0) {
             this.theData.OID = response;
           }
+          if (this.documentGenerateSelected !== null) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+            this.AccessLogSaved = true;
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null; // reset document generation selection to null
+            return;
+          }
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
 
           of({})
@@ -652,6 +673,7 @@ export class DischargePlanningComponent
             });
         } else {
           this.toastService.ErrorToast();
+          this.documentGenerateSelected = null; // reset document generation selection to null
         }
       });
   }
@@ -777,7 +799,6 @@ export class DischargePlanningComponent
     this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
   public registerForSidebarDocument() {
-    console.log(this.theForm.get('documentList'));
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -813,6 +834,20 @@ export class DischargePlanningComponent
   toggleDocumentSidebar() {
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  }
+  validateForm(event) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
+  }
+  generateModuleInfo(): void {
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
   }
 }
 

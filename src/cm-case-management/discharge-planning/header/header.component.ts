@@ -7,6 +7,7 @@ import {
   Input,
   OnInit,
   Output,
+  ViewChild,
   effect,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -23,10 +24,12 @@ import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
+  imports: [CommonModule, CmCoreModule, OutSideClickDirective, CareportLaunchComponent, GenerateDocumentsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -45,6 +48,8 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultForm();
   functionCode: MidasFunctions = MidasFunctions.URDP;
+  @Input() moduleInfo: ModuleInfo;
+  @Output() validateFormEmitter = new EventEmitter<string>();
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
@@ -52,6 +57,7 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   @Input() patientOID;
   @Output() toggleSidebarEvent = new EventEmitter();
   @Output() toggleSidebarDocumentEvent = new EventEmitter<number>();
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   constructor(
     protected modalService: BsModalService,
     protected hcmApiService: HCMService,
@@ -118,5 +124,8 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
 
   public emitSidebarChange() {
     this.toggleSidebarEvent.emit();
+  }
+  validateForm(event: string): void {
+    this.validateFormEmitter.emit(event);
   }
 }

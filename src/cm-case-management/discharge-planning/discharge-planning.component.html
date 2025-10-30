@@ -19,6 +19,8 @@
         [encounterOID]="encounterOID"
         (toggleSidebarEvent)="toggleCommentSidebar()"
         (toggleSidebarDocumentEvent)="documentListToast($event)"
+        (validateFormEmitter)="validateForm($event)"
+        [moduleInfo]="moduleInfo"
       ></cm-app-header>
       <div
         class="container-fluid no-padding alloybody form-background"
