@@ -108,19 +108,20 @@ export class DashboardComponent
       '',
       [
         Validators.required,
+        Validators.maxLength(100),
         this.customValidators.noDuplicateDashboardName(this.dashboardService),
         this.customValidators.noInvalidCacheCharacters(),
       ],
     ],
     description: [
       '',
-      [Validators.required, Validators.maxLength(255), this.customValidators.noInvalidCacheCharacters()],
+      [Validators.required, Validators.maxLength(225), this.customValidators.noInvalidCacheCharacters()],
     ],
   });
 
   // Initialize Add Widget  Form
   formWidgetDefinition = this.fb.group({
-    title: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
+    title: ['', [Validators.required, Validators.maxLength(100), this.customValidators.noInvalidCacheCharacters()]],
     indicators: new FormControl<string | string[]>('', [Validators.required]),
     facilities: new FormControl<string | string[]>('', [Validators.required]),
     chartType: ['', [Validators.required]],
