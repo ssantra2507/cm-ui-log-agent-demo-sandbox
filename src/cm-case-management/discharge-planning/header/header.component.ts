@@ -1,16 +1,28 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  EffectRef,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  effect,
+} from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
-import { HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { HCMService, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService, PatientService } from 'src/cm-services/public-api';
 import { DomSanitizer } from '@angular/platform-browser';
 import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -19,12 +31,15 @@ import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent extends CleanUpComponent {
+export class HeaderComponent extends CleanUpComponent implements OnInit {
   protected showReview = false;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   private attachModalRef: BsModalRef;
   /** Inquiry mode (always false) */
   isInquiryMode = false;
+  public valueData: ReporTrackDocumentListQuery;
+  documentLength: number;
+  countEffect: EffectRef;
   /** Constructor for current instance
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
@@ -33,7 +48,10 @@ export class HeaderComponent extends CleanUpComponent {
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @Input() encounterOID;
+  @Input() patientOID;
   @Output() toggleSidebarEvent = new EventEmitter();
+  @Output() toggleSidebarDocumentEvent = new EventEmitter<number>();
   constructor(
     protected modalService: BsModalService,
     protected hcmApiService: HCMService,
@@ -41,9 +59,30 @@ export class HeaderComponent extends CleanUpComponent {
     protected helpService: HelpService,
     protected authenticationService: AuthenticationService,
     protected patientService: PatientService,
+    protected documentService: DocumentService,
+    protected sidebarCommentService: SidebarCommentsService,
+    protected coreService: CoreService,
+    protected toastService: ToastNotificationService,
     private sanitizer: DomSanitizer
   ) {
     super();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
+  }
+  ngOnInit(): void {
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      FunctionCode: this.functionCode,
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
+    };
+    this.countOfList(this.valueData);
   }
 
   /** getDefaultForm - Returns the default form, so it can be moved out of the variable declarations above
@@ -66,6 +105,15 @@ export class HeaderComponent extends CleanUpComponent {
    */
   public loadHelpDocument(): void {
     this.helpService?.loadHelpDocument('HCMDischargePlanning_HCMDischPlanning');
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+    });
+  }
+  documentListToast() {
+    this.toggleSidebarDocumentEvent.emit(this.documentLength);
   }
 
   public emitSidebarChange() {

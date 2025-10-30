@@ -15,6 +15,13 @@
       >
       </sympl-tertiary-button>
       <sympl-tertiary-button
+        icon="si-folder-open"
+        [text]="'Document list (' + documentLength + ')'"
+        class="mirror-sympl-tools-menu"
+        (click)="documentListToast()"
+      >
+      </sympl-tertiary-button>
+      <sympl-tertiary-button
         icon="si-help-circle"
         text="Help"
         class="mirror-sympl-tools-menu -mx-1"

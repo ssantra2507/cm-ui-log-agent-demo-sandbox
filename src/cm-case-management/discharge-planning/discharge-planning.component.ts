@@ -133,7 +133,8 @@ export class DischargePlanningComponent
   public lockId?: number;
   private saveAndCloseStatus: boolean = false;
   private subscription: Subscription;
-
+  documentLength: number;
+  documentSidebarEnabled: boolean = false;
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
   public agencyTypeDataDict: DictLookupAndLookupResults;
@@ -164,7 +165,7 @@ export class DischargePlanningComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
@@ -217,7 +218,11 @@ export class DischargePlanningComponent
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
       this.registerForSidebarComments();
+      this.registerForSidebarDocument();
     }, 0);
   }
 
@@ -225,6 +230,8 @@ export class DischargePlanningComponent
     this.subscription?.unsubscribe();
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.documentSidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
   }
 
@@ -322,7 +329,7 @@ export class DischargePlanningComponent
       DependentCare: this.fb.array([]),
       PatientCare: this.fb.array([]),
       CurrentAgency: this.fb.array([]),
-
+      documentList: this.fb.array([]),
       PatientOID: [''],
       EncounterOID: [''],
       DateOfHCMDisch: ['', this.customValidators.dateSyntaxValidator()],
@@ -623,11 +630,11 @@ export class DischargePlanningComponent
     this.selectedTabIndex = event?.detail.index + 1;
   }
 
-  private saveData(saveAndClose? :boolean) {
+  private saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
     this.updateAccessLog();
     this.subSink.sink = this.hcmApiService
-    ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData,SaveOnly:this.saveOnly })
+      ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe((response) => {
         if (response !== -1) {
           if (response > 0) {
@@ -672,6 +679,7 @@ export class DischargePlanningComponent
       (this.sidebarEnabled && this.theForm?.get('DischargePlanningComments')?.valid) ||
       this.isInquiryMode
     ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -767,6 +775,44 @@ export class DischargePlanningComponent
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
     this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+  }
+  public registerForSidebarDocument() {
+    console.log(this.theForm.get('documentList'));
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+  documentListToast(event: number) {
+    this.documentLength = event;
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar() {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 }
 
