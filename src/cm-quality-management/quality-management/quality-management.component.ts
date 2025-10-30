@@ -413,12 +413,6 @@ export class QualityManagementComponent
   }
 
   documentListToast(): void {
-    this.documentLength = this.documentService.refreshDocumentCount(
-      this.qualityManagementForm.get('documentList') as UntypedFormArray,
-      this.cdRef,
-      this.valueData,
-      this.countOfList.bind(this)
-    );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -436,11 +430,7 @@ export class QualityManagementComponent
       this.sidebarCommentService.setCommentSidebarStatus(false);
       this.commentSidebarEnabled = false;
     }
-    this.sidebarCommentService.setDocumentDetails({
-      documentList: this.qualityManagementForm.get('documentList'),
-    });
-    this.sidebarCommentService.setDocumentSidebarStatus(true);
-    this.documentSidebarEnabled = true;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
   toggleCommentSidebar() {
@@ -474,13 +464,6 @@ export class QualityManagementComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
-          } else {
-            this.documentLength = this.documentService.refreshDocumentCount(
-              this.qualityManagementForm.get('documentList') as UntypedFormArray,
-              this.cdRef,
-              this.valueData,
-              this.countOfList.bind(this)
-            );
           }
         })
       )
