@@ -12,6 +12,13 @@
       [GenerateDocument]="isInquiryMode"
     >
     </cm-app-generate-documents>
+    <sympl-tertiary-button
+    icon="si-folder-open"
+    [text]="'Document list (' + documentLength + ')'"
+    class="mirror-sympl-tools-menu"
+    (click)="documentListToast()"
+  >
+  </sympl-tertiary-button>
       <sympl-tertiary-button
         icon="si-message-square"
         text="Comments"
