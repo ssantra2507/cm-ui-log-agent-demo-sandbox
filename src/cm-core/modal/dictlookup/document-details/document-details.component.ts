@@ -10,6 +10,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ActivatedRoute } from '@angular/router';
 import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
 // report-item-type.enum.ts
@@ -68,6 +69,10 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   public data: extReporTrackDocument;
   public reportType: boolean;
 
+  functionCode: string;
+  patientOID: string;
+  encounterOID: string;
+  episodeOID: string;
   formattedParameters: FormattedParameter[] = [];
   /** filter name */
 
@@ -95,6 +100,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     protected helpService: HelpService,
     public utils: Utilities,
     public deviceService: DeviceDetectorService,
+    private route: ActivatedRoute,
     protected modalRef: BsModalRef
   ) {
     super();
@@ -365,6 +371,16 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
 
   private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    return `${baseHref}#/document-viewer?name=${encodeURIComponent(name)}`;
+    const episodeOID = this.episodeOID;
+    const params = new URLSearchParams({
+      name,
+      functionCode: this.functionCode,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+    });
+    if (episodeOID) {
+      params.set('episodeOID', episodeOID);
+    }
+    return `${baseHref}#/document-viewer?${params.toString()}`;
   }
 }
