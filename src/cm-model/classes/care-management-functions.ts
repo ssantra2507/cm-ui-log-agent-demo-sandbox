@@ -90,8 +90,8 @@ export class CMFunctionsTree {
     GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
       return functionCode + '|' + patientOID;
     },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number) => {
-      return [baseRoute, functionCode, patientOID];
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
   public static Encounter: CMModuleFunction = {

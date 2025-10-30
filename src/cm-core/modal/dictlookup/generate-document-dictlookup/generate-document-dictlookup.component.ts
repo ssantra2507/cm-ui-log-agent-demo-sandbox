@@ -106,7 +106,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   public showDeactivate: boolean = false;
   /** functionCode parameter */
   public functionCode: MidasFunctions;
-  public patientOID ;
+  public patientOID;
   public encounterOID;
   public episodeOID;
   /** localDataSearch boolean to tell control to look at local data instead of database data */
@@ -697,6 +697,10 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
         fieldLabelText: 'Document details',
         data: documentDetails,
         reportType: doctype,
+        functionCode: this.functionCode,
+        patientOID: this.patientOID,
+        encounterOID: this.encounterOID,
+        episodeOID: this.episodeOID,
       },
       'dictionary-lookup-modal document-details',
       false
