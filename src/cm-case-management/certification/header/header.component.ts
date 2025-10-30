@@ -7,8 +7,8 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
-import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -34,6 +34,8 @@ export class HeaderComponent {
   @Output() toggleSidebarEvent = new EventEmitter();
   @Output() validateFormEmitter = new EventEmitter<string>();
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @Output() documentListToastEmitter = new EventEmitter<string>();
+  @Input() documentLength: number;
 
   constructor(
     protected modalService: BsModalService,
@@ -64,5 +66,8 @@ export class HeaderComponent {
 
   validateForm(event) {
     this.validateFormEmitter.emit(event);
+  }
+  documentListToast() {
+    this.documentListToastEmitter.emit();
   }
 }

@@ -19,6 +19,7 @@ import {
   FormControl,
   FormGroup,
   UntypedFormArray,
+  UntypedFormGroup,
   Validators,
 } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -54,6 +55,9 @@ import {
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
   HCMService,
+  MidasFunctions,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -83,6 +87,7 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CmCaseManagementService } from '../cm-case-management.service';
@@ -172,6 +177,11 @@ export class CertificationComponent
   public disableTabsAndFields: boolean = false;
   public readonlyFields: boolean;
   public certificationaccesslogID: number;
+  public valueData: ReporTrackDocumentListQuery;
+  functionCodeDocumentList: MidasFunctions;
+  public documentLength: number = 0;
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public documentSidebarEnabled: boolean = false;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -180,6 +190,8 @@ export class CertificationComponent
 
   constructor(
     authenticationService: AuthenticationService,
+    public documentService: DocumentService,
+    public cdRef: ChangeDetectorRef,
     patientService: PatientService,
     fb: FormBuilder,
     router: Router,
@@ -252,6 +264,32 @@ export class CertificationComponent
       .getCommentSidebarStatus()
       .pipe(filter(() => this.showSwitchPayerList))
       .subscribe(() => this.shiftPayerlistLeft());
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+
+    this.getDocumentCount();
+    window.addEventListener('storage', this.storageListener);
+
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.generateDocumentList();
   }
 
   onDuplicatePayerDetected(hasDuplicate: boolean): void {
@@ -267,6 +305,7 @@ export class CertificationComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
+      this.registerForSidebarDocument();
     });
     if (this.isInquiryMode) {
       this.readonlyFields = true;
@@ -282,6 +321,7 @@ export class CertificationComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
     this.cmcasemanagement.expandedRowIndex = 0;
+    window.removeEventListener('storage', this.storageListener);
   }
 
   /* Form Model */
@@ -300,6 +340,7 @@ export class CertificationComponent
       PrecertPrincipalPayer: [''],
       PrecertSecondaryPayer: [''],
       Files: this.fb.array([]),
+      documentList: this.fb.array([]),
     });
   }
 
@@ -621,7 +662,6 @@ export class CertificationComponent
               });
           } else {
             this.toastService.ErrorToast();
-            this.documentGenerateSelected = null; // reset document generation selection to null
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
@@ -1365,6 +1405,116 @@ export class CertificationComponent
     this.documentGenerateSelected = event;
     this.saveForm();
   }
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.theForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
+  }
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
+    });
+  }
+
+  documentListToast(): void {
+    this.documentLength = this.documentService.refreshDocumentCount(
+      this.theForm.get('documentList') as UntypedFormArray,
+      this.cdRef,
+      this.valueData,
+      this.countOfList.bind(this)
+    );
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  toggleDocumentSidebar(): void {
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
+      return;
+    }
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarEnabled = false;
+    }
+    this.sidebarCommentService.setDocumentDetails({
+      documentList: this.theForm.get('documentList'),
+    });
+    this.sidebarCommentService.setDocumentSidebarStatus(true);
+    this.documentSidebarEnabled = true;
+  }
+
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          } else {
+            this.documentLength = this.documentService.refreshDocumentCount(
+              this.theForm.get('documentList') as UntypedFormArray,
+              this.cdRef,
+              this.valueData,
+              this.countOfList.bind(this)
+            );
+          }
+        })
+      )
+      .subscribe();
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.getDocumentCount();
+      this.generateDocumentList();
+    }
+  };
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {

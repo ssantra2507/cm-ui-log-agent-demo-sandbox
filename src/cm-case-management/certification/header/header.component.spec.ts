@@ -64,4 +64,14 @@ describe('HeaderComponent', () => {
     // Assert
     expect(component.validateFormEmitter.emit).toHaveBeenCalledWith('singledocument');
   });
+  it('should emit documentListToastEmitter event when documentListToast is called', () => {
+    // Arrange
+    component.documentListToastEmitter = jasmine.createSpyObj('EventEmitter', ['emit']);
+
+    // Act
+    component.documentListToast();
+
+    // Assert
+    expect(component.documentListToastEmitter.emit).toHaveBeenCalled();
+  });
 });
