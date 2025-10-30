@@ -69,10 +69,10 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   public data: extReporTrackDocument;
   public reportType: boolean;
 
-  functionCode: string;
-  patientOID: string;
-  encounterOID: string;
-  episodeOID: string;
+  public functionCode: string;
+  public patientOID: string;
+  public encounterOID: string;
+  public episodeOID: string;
   formattedParameters: FormattedParameter[] = [];
   /** filter name */
 
@@ -371,15 +371,14 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
 
   private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    const episodeOID = this.episodeOID;
     const params = new URLSearchParams({
       name,
       functionCode: this.functionCode,
       patientOID: this.patientOID,
       encounterOID: this.encounterOID,
     });
-    if (episodeOID) {
-      params.set('episodeOID', episodeOID);
+    if (this.episodeOID) {
+      params.set('episodeOID', this.episodeOID);
     }
     return `${baseHref}#/document-viewer?${params.toString()}`;
   }
