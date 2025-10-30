@@ -247,6 +247,14 @@ export class AuthenticationService {
         if (this.idleModalRef.content.value === 'stay') {
           this.idleReset();
         }
+        if(this.idleModalRef.content.value === 'Cancel'){
+          if (this.openItemsService.getDirtyItemsCount() > 0) {
+            this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
+            this.idleReset();
+          }else{
+            this.logoutCheck();
+          }
+        }
       } else if (this.idleModalRef.content.timedOut) {
         // Modal Closed by Modal Timeout
         //  If Idle Timeout was reset due to user activity that does NOT result in clicking either button, logout
@@ -1104,6 +1112,10 @@ export class AuthenticationService {
   logoutCheck(): void {
     // Check for unsaved items.
     const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
+    if (dirtyItemsCount > 0) {
+      this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
+      this.idleReset();
+    }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {
