@@ -133,7 +133,7 @@ export class FocusEntryComponent
   saveOnly: number = 0;
 
   public focusFiles: FileDictTerm[];
-
+  documentSidebarEnable: boolean;
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
@@ -299,6 +299,7 @@ export class FocusEntryComponent
   }
 
   ngOnDestroy(): void {
+    this.documentSidebarEnable = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
@@ -446,7 +447,9 @@ export class FocusEntryComponent
         this.lastEntryEpisodeOID = storedData.lastEntryEpisodeOID;
         this.AccessLogID = storedData.accessLogID;
         this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
-        if (this.isInvalidDocSidebar) {
+        this.documentLength = storedData.documentLength;
+        this.sidebarEnabled = storedData?.documentSidebarState ?? true;
+        if (this.isInvalidDocSidebar || this.sidebarEnabled) {
           this.toggleDocumentSidebar();
         }
         let desc = '';
@@ -617,7 +620,10 @@ export class FocusEntryComponent
               } else if (this.documentGenerateSelectied === 'groupDocument') {
                 this.generateDocumentsComponent.loadGroupDocument();
               }
-              this.documentGenerateSelectied = null; // reset document generation selection to null
+              this.documentGenerateSelectied = null;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
               return;
             }
             /** End */
@@ -712,6 +718,8 @@ export class FocusEntryComponent
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.documentSidebarEnable,
     };
   }
 
@@ -1146,7 +1154,7 @@ export class FocusEntryComponent
       .pipe(
         tap((status: boolean) => {
           this.sidebarEnabled = status;
-          if (status) {
+          if (this.sidebarEnabled) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,
