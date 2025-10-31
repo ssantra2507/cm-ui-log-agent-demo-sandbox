@@ -133,7 +133,7 @@ export class FocusEntryComponent
   saveOnly: number = 0;
 
   public focusFiles: FileDictTerm[];
-  documentSidebarEnable: boolean;
+  private documentSidebarEnable: boolean;
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
