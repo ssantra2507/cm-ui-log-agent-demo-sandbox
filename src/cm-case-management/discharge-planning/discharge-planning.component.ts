@@ -659,6 +659,8 @@ export class DischargePlanningComponent
               this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
             }
             this.documentGenerateSelected = null; // reset document generation selection to null
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
             return;
           }
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
@@ -697,9 +699,10 @@ export class DischargePlanningComponent
 
   toggleCommentSidebar() {
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('DischargePlanningComments')?.valid) ||
-      this.isInquiryMode
+      (!this.sidebarEnabled ||
+        (this.sidebarEnabled && this.theForm?.get('DischargePlanningComments')?.valid) ||
+        this.isInquiryMode) &&
+      this.theForm?.get('documentList')?.valid
     ) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
@@ -832,8 +835,14 @@ export class DischargePlanningComponent
     }
   }
   toggleDocumentSidebar() {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+    if (
+      !this.documentSidebarEnabled ||
+      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+    }
   }
   validateForm(event) {
     this.documentGenerateSelected = event;
