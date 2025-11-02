@@ -1126,9 +1126,6 @@ export class QualityManagementComponent
     const ref = this.qualityManagementForm.get('Events') as UntypedFormArray;
     if (this.qmEvent.Events) {
       this.clearEmptyEvents(false);
-      while (ref.length !== 0) {
-        ref.removeAt(0);
-      }
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         ref.push(
@@ -1165,9 +1162,6 @@ export class QualityManagementComponent
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         const thePhyRef = ref.controls[i];
         const thePhysiciansGrid = thePhyRef.get('Physicians') as UntypedFormArray;
-        while (thePhysiciansGrid.length !== 0) {
-          thePhysiciansGrid.removeAt(0);
-        }
         for (let j = 0; j < (this.qmEvent.Events[i].Physicians?.length || 0) + 1; j++) {
           thePhysiciansGrid.push(
             this.fb.group({
@@ -1191,9 +1185,6 @@ export class QualityManagementComponent
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         const theref = ref.controls[i];
         const thefiles = theref.get('Files') as UntypedFormArray;
-        while (thefiles.length !== 0) {
-          thefiles.removeAt(0);
-        }
         for (let i2 = 0; i2 < (this.qmEvent.Events[i].Files?.length || 0); i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
         }
