@@ -16,6 +16,9 @@
     }
   }
   .add-widget-modal {
+    .sympl-modal__dialog {
+      overflow: visible !important;
+    }
     .sympl-modal {
       width: 40vw;
     }
