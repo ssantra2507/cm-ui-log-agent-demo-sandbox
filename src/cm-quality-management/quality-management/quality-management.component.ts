@@ -259,7 +259,6 @@ export class QualityManagementComponent
 
   /** Initialize current instance */
   ngOnInit() {
-    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -267,6 +266,8 @@ export class QualityManagementComponent
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
     this.displayTabs = true;
     this.qualityManagementForm = this.getDefaultQMForm();
+    this.theForm = this.qualityManagementForm;
+    this.uiControlComponentService.GenericUF.next(true);
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.loadLocalDictionaries();
     this.loadParameters();
