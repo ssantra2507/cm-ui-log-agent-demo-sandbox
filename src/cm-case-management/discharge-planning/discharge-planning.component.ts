@@ -137,8 +137,8 @@ export class DischargePlanningComponent
   public lockId?: number;
   private saveAndCloseStatus: boolean = false;
   private subscription: Subscription;
-  documentLength: number;
-  documentSidebarEnabled: boolean = false;
+  public documentLength: number;
+  private documentSidebarEnabled: boolean = false;
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
   public agencyTypeDataDict: DictLookupAndLookupResults;
@@ -149,8 +149,8 @@ export class DischargePlanningComponent
   /** Patient Care Grid */
   public patientCareDataDict: DictLookupAndLookupResults;
   saveOnly: number;
-  documentGenerateSelected: string = null;
-  moduleInfo: ModuleInfo;
+  public documentGenerateSelected: string = null;
+  public moduleInfo: ModuleInfo;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
   constructor(

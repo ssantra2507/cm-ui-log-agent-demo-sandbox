@@ -41,8 +41,8 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   /** Inquiry mode (always false) */
   isInquiryMode = false;
   public valueData: ReporTrackDocumentListQuery;
-  documentLength: number;
-  countEffect: EffectRef;
+  public documentLength: number;
+  public countEffect: EffectRef;
   /** Constructor for current instance
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
