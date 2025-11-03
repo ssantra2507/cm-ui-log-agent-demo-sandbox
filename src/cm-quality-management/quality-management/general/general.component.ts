@@ -899,10 +899,10 @@ export class GeneralComponent
           const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
           for (let i = 0; i < ref.length - 1; i++) {
             const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
-            physicianValue.get('Physician').setValue({ OID: '', Code: '', Name: '' });
-            physicianValue.get('PhysType').setValue({ OID: '', Code: '', Name: '' });
-            physicianValue.get('ServiceCommittee').setValue({ OID: '', Code: '', Name: '' });
-            physicianValue.get('QMDisposition').setValue({ OID: '', Code: '', Name: '' });
+            physicianValue.get('Physician').reset(null, { emitEvent: false });
+            physicianValue.get('PhysType').reset(null, { emitEvent: false });
+            physicianValue.get('ServiceCommittee').reset(null, { emitEvent: false });
+            physicianValue.get('QMDisposition').reset(null, { emitEvent: false });
           }
           fa.removeAt(index);
 
