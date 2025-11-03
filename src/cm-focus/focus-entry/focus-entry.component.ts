@@ -133,7 +133,7 @@ export class FocusEntryComponent
   saveOnly: number = 0;
 
   public focusFiles: FileDictTerm[];
-
+  private documentSidebarEnable: boolean;
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
@@ -281,10 +281,10 @@ export class FocusEntryComponent
     window.addEventListener('storage', this.storageListener);
   }
 
-    public storageListener = (event: StorageEvent) => {
+  public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
-        this.countOfList();
-        this.coreService.listOfDocument.set(true);
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
     }
   };
 
@@ -299,6 +299,7 @@ export class FocusEntryComponent
   }
 
   ngOnDestroy(): void {
+    this.documentSidebarEnable = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
@@ -446,8 +447,10 @@ export class FocusEntryComponent
         this.lastEntryEpisodeOID = storedData.lastEntryEpisodeOID;
         this.AccessLogID = storedData.accessLogID;
         this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
-        if(this.isInvalidDocSidebar){
-            this.toggleDocumentSidebar();
+        this.documentLength = storedData.documentLength;
+        this.sidebarEnabled = storedData?.documentSidebarState ?? true;
+        if (this.isInvalidDocSidebar || this.sidebarEnabled) {
+          this.toggleDocumentSidebar();
         }
         let desc = '';
         if (this.patient?.Info?.Name) {
@@ -617,7 +620,10 @@ export class FocusEntryComponent
               } else if (this.documentGenerateSelectied === 'groupDocument') {
                 this.generateDocumentsComponent.loadGroupDocument();
               }
-              this.documentGenerateSelectied = null; // reset document generation selection to null
+              this.documentGenerateSelectied = null;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
               return;
             }
             /** End */
@@ -626,7 +632,6 @@ export class FocusEntryComponent
             this.AccessLogSaved = true;
             this.onClosePillRemoveDocDetails(this.storageKey);
             this.toastService.successToast();
-            this.cleanupPage();
 
             // Set Focus Files
             this.setFocusFiles();
@@ -713,6 +718,8 @@ export class FocusEntryComponent
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.documentSidebarEnable,
     };
   }
 
@@ -1133,7 +1140,13 @@ export class FocusEntryComponent
     }
   }
   toggleDocumentSidebar() {
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+    }
   }
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
@@ -1141,7 +1154,7 @@ export class FocusEntryComponent
       .pipe(
         tap((status: boolean) => {
           this.sidebarEnabled = status;
-          if (status) {
+          if (this.sidebarEnabled) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,

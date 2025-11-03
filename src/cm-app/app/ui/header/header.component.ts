@@ -145,11 +145,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.changeDetector.detectChanges();
     });
 
-    this.subSink.sink = this.dashboardService.getDashboardSidebarStatus().subscribe((state: boolean) => {
-      this.sidebarDashboardsOn = state;
-      this.changeDetector.detectChanges();
-    });
-
     this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'HPM',
       true,
@@ -210,6 +205,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public sidebarTogglerChange(clickedIcon: string): void {
     // Set Other Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.dashboardService.setDashboardSidebarStatus(false);
     this.homeService.sidebarRSSFeedOn = false;
     // Do not toggle sidebar if user clicks between Favorites and Notifications display
