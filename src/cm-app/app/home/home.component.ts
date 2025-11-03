@@ -101,10 +101,8 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     this.midasUser = this.authenticationService.getUser();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
 
-    /** Initialize dashboard data - remove environment flag when feature ready */
-    if (this.authenticationService.getEnvironmentLevel() > 0) {
-      this.dashboardService.setDashboardData();
-    }
+    /** Initialize dashboard data */
+    this.dashboardService.setDashboardData();
 
     await this.loadClientOnlyURL();
 

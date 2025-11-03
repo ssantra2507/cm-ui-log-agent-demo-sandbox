@@ -575,14 +575,11 @@ export class DashboardComponent
     indicatorWidget.Trend = SmarTrackCompileTrend[this.formWidgetDefinition.getRawValue().trend];
     indicatorWidget.predefinedPeriod = PredefinedPeriods[this.formWidgetDefinition.value.period];
 
-    //console.log('indicatorWidget: ', indicatorWidget);
-    //console.log('json: ', JSON.stringify(indicatorWidget));
-
     // Initialize widgets if none exist
     if (!this.dashboardService.selectedDashboard.Widgets) {
       this.dashboardService.selectedDashboard.Widgets = [];
     }
-    // Define MidasGridsterItem
+    // Define MidasGridsterItem with default sizing (cols,rows) and positioning (x,y)
     const item: MidasGridsterItem = {
       x: 0,
       y: 0,
@@ -602,7 +599,12 @@ export class DashboardComponent
         'success'
       );
     } else {
-      // Update previously defined widget
+      // Update previously defined widget and retain existing sizing/positioning
+      const existingGridsterItem = this.dashboardService.selectedDashboard.Widgets[this.activeWidgetIndex];
+      item.x = existingGridsterItem.x;
+      item.y = existingGridsterItem.y;
+      item.cols = existingGridsterItem.cols;
+      item.rows = existingGridsterItem.rows;
       this.dashboardService.selectedDashboard.Widgets[this.activeWidgetIndex] = item;
     }
     // Set isDashboardDirty
