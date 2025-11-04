@@ -1235,7 +1235,7 @@ export class QualityManagementComponent
     }
 
     this.qualityManagementForm.patchValue(this.qmEvent);
-    if (this.qmEvent && this.qualityManagementForm.get('Name')?.value) {
+    if (this.qmEvent && this.patient?.Info.PatientOID) {
       this.uiControlComponentService.formPatchCompleted.set(true);
     }
     this.createQmReview();
