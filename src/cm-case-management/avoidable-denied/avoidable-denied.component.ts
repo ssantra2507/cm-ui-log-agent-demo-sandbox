@@ -4,6 +4,8 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -46,7 +48,11 @@ import {
   HCMAvoidDeniedDaysExtendedScreenTuple,
   HCMService,
   UserFormForm,
+  MidasFunctions,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { delay, filter, map, of, take, tap } from 'rxjs';
@@ -113,6 +119,12 @@ export class AvoidableDeniedComponent
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
+  public valueData: ReporTrackDocumentListQuery;
+  functionCodeDocumentList: MidasFunctions;
+  public documentLength: number = 0;
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public documentSidebarEnabled: boolean = false;
+  countEffect: EffectRef;
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
 
@@ -173,7 +185,9 @@ export class AvoidableDeniedComponent
     private worklistService: WorklistService,
     private location: Location,
     public cmcasemanagement: CmCaseManagementService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    public documentService: DocumentService,
+    public cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -197,7 +211,12 @@ export class AvoidableDeniedComponent
       helpService,
       toastService
     );
-
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
     this.formName = 'Avoidable Denied Days';
     this.isTabDevice = isIOSDevice();
   }
@@ -209,6 +228,26 @@ export class AvoidableDeniedComponent
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
     this.addNewEntry();
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    window.addEventListener('storage', this.storageListener);
   }
 
   ngAfterViewInit() {
@@ -216,8 +255,13 @@ export class AvoidableDeniedComponent
       this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      } else {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.sidebarCommentService.setCommentSidebarStatus(false);
       }
       this.registerForSidebarComments();
+      this.registerForSidebarDocument();
     }, 0);
   }
 
@@ -237,6 +281,58 @@ export class AvoidableDeniedComponent
       Causes: this.cmcasemanagement.expandStatus,
     };
   }
+
+  documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar(): void {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
+  }
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
 
   /* Form Model */
   protected getReactiveForm(): FormGroup {
@@ -954,6 +1050,7 @@ export class AvoidableDeniedComponent
       (this.sidebarEnabled && this.theForm?.get('AvoidableDaysComments')?.valid) ||
       this.isInquiryMode
     ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }

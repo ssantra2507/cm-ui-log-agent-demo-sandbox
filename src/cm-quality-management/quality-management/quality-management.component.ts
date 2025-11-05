@@ -421,30 +421,13 @@ export class QualityManagementComponent
   }
 
   toggleDocumentSidebar(): void {
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
-      return;
-    }
-    if (this.commentSidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.commentSidebarEnabled = false;
-    }
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
   toggleCommentSidebar() {
-    if (this.commentSidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.commentSidebarEnabled = false;
-      return;
-    }
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
-    }
-    this.sidebarCommentService.setCommentSidebarStatus(true);
-    this.commentSidebarEnabled = true;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
 
   public registerForSidebarDocument() {
