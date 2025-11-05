@@ -2229,6 +2229,7 @@ export class RiskEventComponent
       (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.valid) ||
       this.isInquiryMode
     ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
