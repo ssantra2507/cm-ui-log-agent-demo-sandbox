@@ -1084,11 +1084,9 @@ export class QualityManagementComponent
     this.qualityManagementForm.markAsUntouched();
     this.qualityManagementForm.markAsPristine();
   }
-  
   /** afterUserFieldsLoaded - perform acttion after userfield is loaded*/
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
     this.afterUserFieldLoadedfncalled++;
-    console.log("afterUserFieldsLoaded called..."+this.afterUserFieldLoadedfncalled);
     const ref = this.qualityManagementForm.get('Events') as UntypedFormArray;
     if (this.qmEvent.Events) {
       this.clearEmptyEvents(false);
@@ -1174,13 +1172,11 @@ export class QualityManagementComponent
         }
       }
     });
-    
     for(let x=0;x<ref.length;x++){
       const control = ref.at(x);
       console.log(control.value);
       if (!this.hasValue(control)) {
-        console.log(x + " Empty controller with count "+ this.afterUserFieldLoadedfncalled);
-        this.afterUserFieldLoadedfncalled == 2 ? ref.removeAt(x) : null;
+        if(this.afterUserFieldLoadedfncalled === 2) ref.removeAt(x);
       }
     }
     if (!fromStorage && this.qmEvent?.OID !== 0) {

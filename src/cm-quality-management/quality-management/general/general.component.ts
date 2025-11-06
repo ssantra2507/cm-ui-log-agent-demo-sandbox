@@ -434,7 +434,7 @@ export class GeneralComponent
         physiciansGroup.controls?.Physician?.value?.OID === 0 &&
         physiciansGroup.controls?.PhysType?.value?.OID === 0 &&
         physiciansGroup.controls?.QMDisposition?.value?.OID === 0 &&
-        physiciansGroup.controls?.ExpectedDate?.value == ''
+        physiciansGroup.controls?.ExpectedDate?.value === ''
       ) {
         physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
         physiciansGroup.updateValueAndValidity();
@@ -446,7 +446,7 @@ export class GeneralComponent
       }
       //const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
       const serviceHasError = physiciansGroup.get('ServiceCommittee')?.value?.Code;
-      if (this.hasValue(physiciansGroup)&& !serviceHasError && (this.submittedInvalid|| physiciansGroup.status == 'INVALID')) {
+      if (this.hasValue(physiciansGroup)&& !serviceHasError && (this.submittedInvalid|| physiciansGroup.status === 'INVALID')) {
         refmsg = 'Service/Committee is required when the row has data';
         break;
       }
