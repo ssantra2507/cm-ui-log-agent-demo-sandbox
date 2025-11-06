@@ -67,12 +67,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       );
     }
   }
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['moduleInfo']) {
-      console.log('moduleInfo updated:', this.moduleInfo);
-      // You can handle updated logic here
-    }
-  }
   loadGroupDocument() {
     this.subSink.sink = this.documentReport
       .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
@@ -218,7 +212,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   }
 
   public showDictLookup(dictionaryConfig, pagesize: number): void {
-    console.log(this.moduleInfo.EpisodeOID);
     this.subSink.sink = this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
       if (isAvailable) {
         const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
