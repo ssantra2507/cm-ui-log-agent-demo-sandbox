@@ -66,7 +66,6 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       );
     }
   }
-
   loadGroupDocument() {
     this.subSink.sink = this.documentReport
       .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
@@ -135,9 +134,9 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
           }
           //For Discharge module function code should be 'EE' not 'DC' and can be added if any other module also similar kind of code required
           let functionCode;
-          switch(this.moduleInfo.functionCode){
+          switch (this.moduleInfo.functionCode) {
             case 'DC':
-              functionCode='EE';
+              functionCode = 'EE';
               break;
             default:
               functionCode = this.moduleInfo.functionCode;
