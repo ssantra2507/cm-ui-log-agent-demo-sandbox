@@ -1055,7 +1055,7 @@ export class QualityManagementComponent
                 ...this.moduleInfo,
                 EpisodeOID: this.updatedEpisodeOID.toString(),
               };
-              this.cd.detectChanges(); // ✅ force refresh
+              this.cd.detectChanges(); //  added this for new form , episodeid should be updated instead of 0
               /** Generate document button click execution block */
               if (this.documentGenerateSelected !== null) {
                 this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);

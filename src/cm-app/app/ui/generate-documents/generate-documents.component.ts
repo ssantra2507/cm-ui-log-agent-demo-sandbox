@@ -8,7 +8,6 @@ import {
   Output,
   ViewChild,
   AfterViewInit,
-  SimpleChanges,
 } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
