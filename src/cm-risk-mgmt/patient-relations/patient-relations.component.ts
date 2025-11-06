@@ -1016,6 +1016,12 @@ export class PatientRelationsComponent
                     this.generateDocumentsComponent.loadGroupDocument();
                   }
                   this.documentGenerateSelectied = null; // reset document generation selection to null
+                  this.rewriteURL(response);
+                  this.AccessLogSaved = true;
+                  this.moduleInfo.EpisodeOID = response.toString();
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.theForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
                   return;
                 }
                 /** End */
