@@ -1051,6 +1051,11 @@ export class QualityManagementComponent
           (response) => {
             if (response > 0) {
               this.updatedEpisodeOID = response;
+              this.moduleInfo = {
+                ...this.moduleInfo,
+                EpisodeOID: this.updatedEpisodeOID.toString(),
+              };
+              this.cd.detectChanges(); // ✅ force refresh
               /** Generate document button click execution block */
               if (this.documentGenerateSelected !== null) {
                 this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);

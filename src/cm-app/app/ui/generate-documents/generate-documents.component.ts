@@ -8,6 +8,7 @@ import {
   Output,
   ViewChild,
   AfterViewInit,
+  SimpleChanges,
 } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -66,7 +67,12 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       );
     }
   }
-
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['moduleInfo']) {
+      console.log('moduleInfo updated:', this.moduleInfo);
+      // You can handle updated logic here
+    }
+  }
   loadGroupDocument() {
     this.subSink.sink = this.documentReport
       .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
@@ -135,9 +141,9 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
           }
           //For Discharge module function code should be 'EE' not 'DC' and can be added if any other module also similar kind of code required
           let functionCode;
-          switch(this.moduleInfo.functionCode){
+          switch (this.moduleInfo.functionCode) {
             case 'DC':
-              functionCode='EE';
+              functionCode = 'EE';
               break;
             default:
               functionCode = this.moduleInfo.functionCode;
@@ -212,6 +218,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   }
 
   public showDictLookup(dictionaryConfig, pagesize: number): void {
+    console.log(this.moduleInfo.EpisodeOID);
     this.subSink.sink = this.isDocumentListAvailable(dictionaryConfig).subscribe((isAvailable: boolean) => {
       if (isAvailable) {
         const selectionMode: 'single' = 'single'; // Only 'single' is used, no need for union type
