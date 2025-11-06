@@ -239,6 +239,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     this.dashboardService.openWidgetDefinition(this.options);
   }
 
+  /** Method to remove widget */
   public onRemoveClick(): void {
     this.modalOpenRemoveWidget();
   }
@@ -264,7 +265,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     this.modalRefRemoveWidget.nativeElement.close();
   }
 
-  /** To implement drill down, add (onPointClick)="onPointClick($event)" to <dx-chart> element
+  /** To implement drill down, add (onPointClick)="onPointClick($event)" to <dx-chart> element (future implementation)
    * @param event is the trigger event where event.target.data can be used to retrieve data series record.
    * extract Indicator and Facility OIDs from index and call API for Cache 'ServerMethods.SmarTrackCompileDrillDown'
    */
@@ -272,6 +273,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     console.log(event);
   }
 
+  /** Toolbar select options - NOTE: 'downloadImage' and 'downloadData' not available at this time but retained in case future implementation is desired. */
   public toolbarMenuSelected(event: CustomEvent): void {
     switch (event.detail) {
       case 'downloadImage': {
