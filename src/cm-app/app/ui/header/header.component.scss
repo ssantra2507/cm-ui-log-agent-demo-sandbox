@@ -275,6 +275,7 @@ a.app-title:hover {
 }
 .right-container {
   margin-left: auto;
+  display: block !important;
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   ::ng-deep body .account-border-circle .p-element > ul.p-submenu-list {
