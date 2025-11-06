@@ -244,7 +244,7 @@ export class DashboardComponent
     // set list options for modals
     this.setFacilityList();
     this.setIndicatorList();
-
+    // open dashboard sidebar by default
     if (!this.dashboardService.isReadOnly) {
       this.dashboardService?.setDashboardSidebarStatus(true);
       this.authenticationService.setSideBarState(true, true);
@@ -264,14 +264,11 @@ export class DashboardComponent
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
     this.dashboardService.setDashboardSidebarStatus(false);
-
     this.dashboardOptions.itemResizeCallback = null;
-
     // Store data in session to restore when coming back to this page, unless logging out.
     if (!this.dashboardService.isReadOnly && this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
     }
-
     // Remove patient from patient service
     this.patientService.clearPatient();
     // Hide Modals
@@ -320,8 +317,8 @@ export class DashboardComponent
     } else {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
+    // Monitor closing of pill in order to check for unsaved changes
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
-      console.log(event);
       if (event?.id === this.footerItemIndex) {
         this.cancelForm();
       }
@@ -521,7 +518,7 @@ export class DashboardComponent
       this.activeWidgetIndex = this.dashboardService.selectedDashboard?.Widgets?.findIndex(
         (w) => w.options === JSON.stringify(widget)
       );
-
+      //set form values
       this.formWidgetDefinition.setValue({
         title: widget.chartTitle,
         indicators: this.getDropdownValues(widget.Indicators),
@@ -535,6 +532,7 @@ export class DashboardComponent
       this.activeWidgetIndex = null;
       this.formWidgetDefinition.reset();
     }
+    //show() method allows for drop down selects to go outside bounds of modal
     this.modalRefWidgetDefinition.nativeElement.show();
   }
   /** closes Widget Definition modal */

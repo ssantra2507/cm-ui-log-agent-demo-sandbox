@@ -298,7 +298,8 @@
   <!-- Dashboards section-->
   @if (showDashboards) {
   <div class="container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
-    <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+    <!-- header -->
+    <div class="row ms-1 me-3 review-heading-border d-flex align-items-center">
       <div class="col px-0 pb-1">
         <div class="body-lg--bold mb-0">Dashboards</div>
       </div>
@@ -307,6 +308,29 @@
         </sympl-tertiary-button>
       </div>
     </div>
+    <!-- Sorting -->
+    <div class="row ms-2 me-3 mb-1 review-heading-border d-flex align-items-center">
+      <div class="col-6 pe-0 pb-2">
+        <sympl-dropdown
+          lang="en"
+          label="Sort by"
+          value="name"
+          [options]="this.dashboardSortByList"
+          (symplvalue)="this.changeDashboardSortBy($event.detail)"
+        >
+        </sympl-dropdown>
+      </div>
+      <div class="col-2 pe-0 pt-3">
+        <sympl-tertiary-button
+          type="button"
+          [icon]="this.dashboardSortAscending ? 'si-arrow-down-narrow-wide' : 'si-arrow-up-wide-narrow'"
+          [text]="this.dashboardSortAscending ? 'Ascending' : 'Descending'"
+          (click)="changeDashboardSortOrder()"
+        >
+        </sympl-tertiary-button>
+      </div>
+    </div>
+    <!-- Selection -->
     <div class="row m-2 body-sm">Select a dashboard to edit.</div>
     <div class="row ms-1 me-3 mb-1 align-items-center">
       <sympl-list

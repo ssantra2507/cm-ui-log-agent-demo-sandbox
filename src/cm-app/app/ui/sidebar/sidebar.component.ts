@@ -42,6 +42,7 @@ import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -102,6 +103,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public homePageUpdate: HomePageUpdate;
 
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
+
+  public dashboardSortByList: ISymplDropdownOption[] = [
+    { key: 'name', text: 'Name' },
+    { key: 'oid', text: 'Create Date' },
+  ];
+  public dashboardSortAscending: boolean = true;
 
   // eslint-disable-next-line no-undef
   @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
@@ -642,6 +649,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeDashboards() {
     this.dashboardService?.setDashboardSidebarStatus(false);
+  }
+
+  changeDashboardSortOrder() {
+    this.dashboardSortAscending = !this.dashboardSortAscending;
+    this.dashboardService?.updateDashboardList('', this.dashboardSortAscending ? 'asc' : 'desc');
+  }
+
+  changeDashboardSortBy(key: 'name' | 'oid') {
+    this.dashboardService?.updateDashboardList(key, '');
   }
 
   setHomePageUpdate(homePage: HomePageUpdate) {

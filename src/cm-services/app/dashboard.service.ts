@@ -16,7 +16,9 @@ import { SubSink } from 'subsink';
 import { chartTypes, chartThemes, chartTrends, chartTimePeriods } from 'src/cm-dashboard/cm-dashboard';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { orderBy } from 'lodash';
 
+// NOTE: Dynamic widget component was part of original proof of concept and is being retained in case additional widget types are added in future.
 export type WidgetType = 'WhitespaceWidgetComponent' | 'IndicatorWidgetComponent';
 
 export type WidgetOption = {
@@ -60,7 +62,7 @@ export class DashboardService {
   }
 
   /** Edit Widget Subscription Subject
-   * 'Subject'does not require initial value and emitting value upon being subscribed to.
+   * 'Subject' does not require initial value and does not emit value upon being subscribed to (as opposed to BehavioralSubject)
    * This allows settings menu on widgets to invoke Widget Definition modal on-demand only (and not when dashboard component loads)
    */
   private selectedWidget = new Subject<SmarTrackCompile>();
@@ -107,6 +109,10 @@ export class DashboardService {
   /** List of all dashboards */
   dashboards: Dashboard[] = [];
   dashboardList: ISymplListOption[];
+
+  /** Dashboard List sorting options */
+  sortBy: 'name' | 'oid' = 'name';
+  sortOrder: 'asc' | 'desc' = 'asc';
 
   protected subSink = new SubSink();
 
@@ -164,7 +170,7 @@ export class DashboardService {
   }
 
   /** setDashboardData is called from home.component primarily to load initial list of user-assigned dashboards and select first in list
-   * Note: User-assigned dashboard list must return prior to rendering homepage
+   * Note: User-assigned dashboard list must return prior to rendering homepage (e.g. 'isLoaded' = 'true')
    * Other dashboard data may be loaded at this time as well but will not be needed immediately for UI rendering
    */
   setDashboardData() {
@@ -220,8 +226,15 @@ export class DashboardService {
     });
   }
 
-  /** updateDashboardList sets all dashboards into 'dashboardList' property */
-  updateDashboardList() {
+  /** updateDashboardList sets all dashboards into 'dashboardList' property
+   * @param sortBy is the field name to sort by (optional)
+   * @param orderBy is the direction to order by (optional)
+   */
+  updateDashboardList(sortBy: 'name' | 'oid' | '' = '', sortOrder: 'asc' | 'desc' | '' = '') {
+    // Update service-level property values in case these are being updated
+    this.sortBy = sortBy ? sortBy : this.sortBy;
+    this.sortOrder = sortOrder ? sortOrder : this.sortOrder;
+    // Get list
     this.subSink.sink = this.getDashboards().subscribe((response) => {
       if (response) {
         this.dashboards = response;
@@ -238,7 +251,8 @@ export class DashboardService {
           };
           return db;
         });
-        this.dashboardList = list;
+        // Order list by translating field name to ISymplListOption property name
+        this.dashboardList = orderBy(list, [this.sortBy === 'name' ? 'text' : 'key'], [this.sortOrder]);
 
         // If no selected dashboard, pre-select first dashboard
         if (!this.selectedDashboardOID) {
@@ -248,7 +262,7 @@ export class DashboardService {
     });
   }
 
-  /** selectedDashboard is called from sidebar.component when a user selects a dashboard in Dashboard Management
+  /** selectDashboard is called from sidebar.component when a user selects a dashboard in Dashboard Management
    * @param dashboardOid is the Object ID of the dashboard in the list
    */
   selectDashboard(dashboardOid: number = 0) {

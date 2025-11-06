@@ -1,7 +1,4 @@
-<!-- May not be needed for new dashboard module
-@if (gridsterItem.type === 'WhitespaceWidgetComponent') {
-<cm-whitespace-widget [resizeEvent]="resizeEvent" [gridsterItem]="gridsterItem"></cm-whitespace-widget>
-} -->
+<!-- Dynamic widget component was part of original proof of concept and is being retained in case additional widget types are added in future -->
 @if (gridsterItem.type === 'IndicatorWidgetComponent') {
 <cm-indicator-widget [resizeEvent]="resizeEvent" [gridsterItem]="gridsterItem"></cm-indicator-widget>
 }
