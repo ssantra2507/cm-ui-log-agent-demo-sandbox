@@ -94,7 +94,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public isIpadAir: boolean = false;
   invalidDocumentOID: number;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  savedData: any;targetPage: any;
+  savedData: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  targetPage: any;
   listOfDocumentEffect: EffectRef;
   constructor(
     protected authenticationService: AuthenticationService,
@@ -202,8 +204,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
-     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-     this.targetPage = this.savedData.invalidPage || 1;
+    this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    this.targetPage = this.savedData.invalidPage || 1;
 
     this.valueData = {
       ProviderOID: 0,
@@ -226,15 +228,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-  generateListOfDocuments(forAddDocumentToList?:boolean){
-      this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+  generateListOfDocuments(forAddDocumentToList?: boolean) {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
-        if(forAddDocumentToList){
-        this.coreService.listOfDocument.set(false);
+        if (forAddDocumentToList) {
+          this.coreService.listOfDocument.set(false);
         }
         this.restorePageData();
         if (this.savedData.invalidPage && this.savedData.invalidDocumentOID) {
@@ -270,6 +272,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       this.setCommentsTemplate(this.currentIndex);
     } else {
       this.currentIndex = event;
+      if (this.isTabDevice && this.lastValidCurrentIndex >= 0) {
+        this.currentIndex = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
+      }
       if (this.currentIndex >= 0) {
         this.lastValidCurrentIndex = this.currentIndex;
         this.setCommentsTemplate(this.currentIndex);
@@ -384,7 +389,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   /** Handle page change event */
   public onPageChange(event?): void {
     if (this.gridComponent && this.currentIndex >= 0) {
-      this.gridComponent.closeRowExpansion(this.currentIndex);
+      let collpaseIndex:number = -1;
+      this.gridComponent.closeRowExpansion(collpaseIndex);
     }
     this.currentIndex = -1;
     this.saveCurrentPageData();
@@ -649,15 +655,16 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
             DocumentComment: comment,
             Files: files,
           };
-        }}
+        }
+      }
     });
 
     if (validation.hasError && validation.firstErrorIndex >= 0) {
       const formArrays = this.theForm as unknown as UntypedFormArray;
-       this.invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
+      this.invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
 
       existingData.invalidPage = this.currentPage;
-      existingData.invalidDocumentOID =  this.invalidDocumentOID;
+      existingData.invalidDocumentOID = this.invalidDocumentOID;
     } else {
       formArray.controls.forEach((control) => {
         const docOID = control.get('DocumentOID')?.value;

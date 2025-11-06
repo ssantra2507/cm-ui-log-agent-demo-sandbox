@@ -311,7 +311,7 @@
         [total]="pTableParam?.documentLength"
         class="pt-2"
         compact=""
-        [ngClass]="[isQualityManagementRoute ? 'padding-none' : '', isQualityReviewRoute ? 'padding-adjust' : '']"
+        [ngClass]="{ 'padding-adjust': isQualityManagementRoute || isQualityReviewRoute }"
         [hidden]="!pTableParam?.pagination"
       ></sympl-paginator>
     </div>

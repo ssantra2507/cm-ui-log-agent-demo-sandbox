@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -7,10 +7,12 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
+  imports: [CommonModule, GenerateDocumentsComponent, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -27,8 +29,13 @@ export class HeaderComponent {
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @Input() moduleInfo: ModuleInfo;
 
   @Output() toggleSidebarEvent = new EventEmitter();
+  @Output() validateFormEmitter = new EventEmitter<string>();
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @Output() documentListToastEmitter = new EventEmitter<string>();
+  @Input() documentLength: number;
 
   constructor(
     protected modalService: BsModalService,
@@ -55,5 +62,12 @@ export class HeaderComponent {
 
   public emitSidebarChange() {
     this.toggleSidebarEvent.emit();
+  }
+
+  validateForm(event) {
+    this.validateFormEmitter.emit(event);
+  }
+  documentListToast() {
+    this.documentListToastEmitter.emit();
   }
 }

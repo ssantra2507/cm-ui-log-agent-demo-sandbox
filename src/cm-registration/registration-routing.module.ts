@@ -6,20 +6,20 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 const routes: Routes = [
   {
-    path: ':FunctionCode/:PatientOID',
-    loadComponent: () => import('./patient-registration/registration.component').then(m => m.RegistrationComponent),
+    path: ':FunctionCode/:PatientOID/:EncounterOID',
+    loadComponent: () => import('./patient-registration/registration.component').then((m) => m.RegistrationComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   {
-    path: ':FunctionCode/:PatientOID/:LockID',
-    loadComponent: () => import('./patient-registration/registration.component').then(m => m.RegistrationComponent),
+    path: ':FunctionCode/:PatientOID/:EncounterOID/:LockID',
+    loadComponent: () => import('./patient-registration/registration.component').then((m) => m.RegistrationComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: '',
-    loadComponent: () => import('./patient-registration/registration.component').then(m => m.RegistrationComponent),
+    loadComponent: () => import('./patient-registration/registration.component').then((m) => m.RegistrationComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },

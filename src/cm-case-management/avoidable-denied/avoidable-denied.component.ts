@@ -6,8 +6,11 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -95,6 +98,7 @@ import { CausesComponent } from './causes/causes.component';
     EntriesComponent,
     SelectFirstInvalidDirective,
     CausesComponent,
+    GenerateDocumentsComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -105,6 +109,10 @@ export class AvoidableDeniedComponent
   extends ModuleComponent<HCMAvoidDeniedDays, HCMAvoidableDeniedStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  documentGenerateSelected: string = null;
+  moduleInfo: ModuleInfo;
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
 
@@ -165,7 +173,7 @@ export class AvoidableDeniedComponent
     private worklistService: WorklistService,
     private location: Location,
     public cmcasemanagement: CmCaseManagementService,
-    protected toastService:ToastNotificationService
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -599,6 +607,14 @@ export class AvoidableDeniedComponent
 
           this.theData = response?.Data;
           this.extScreenData = response.ExtScreenData;
+          this.moduleInfo = {
+            functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+            EncounterOID: String(this.encounterOID),
+            EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+            UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+            PageSize: 5,
+            PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+          };
           this.addAdditionalControls();
           this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
           if (this.theData?.OID && this.theData?.OID !== undefined) {
@@ -789,6 +805,7 @@ export class AvoidableDeniedComponent
         }
       }
     } else {
+      this.documentGenerateSelected = null;
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
       this.processInvalidSave(HCMAvoidableDeniedTabs, true, otherFields);
@@ -865,27 +882,53 @@ export class AvoidableDeniedComponent
   public saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
     this.subSink.sink = this.hcmApiService
-      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      ?.setHCMAvoidDenyDays({
+        Data: this.theData,
+        ExtScreenData: this.extScreenData,
+        SaveOnly: this.saveOnly,
+      })
       .subscribe(
         (response) => {
           if (response !== -1) {
+            if (this.documentGenerateSelected !== null) {
+              this.accessLogApi(AccessLogAction.Modify, response);
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              return;
+            }
             this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
-            if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
-            of({})
-              .pipe(delay(10), take(1))
-              .subscribe(() => {
-                this.submittedInvalid = false;
-                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                this.theForm?.markAsPristine();
-                this.child?.theForm.markAsPristine();
-                this.updateFormIsNewStatus();
-              });
+            if (!this.saveAndCloseStatus) {
+              this.saveBtnDisabledStatus = true;
+              of({})
+                .pipe(delay(10), take(1))
+                .subscribe(() => {
+                  this.submittedInvalid = false;
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.theForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
+                  this.updateFormIsNewStatus();
+                });
+            }
           } else {
             this.toastService.ErrorToast();
+            this.documentGenerateSelected = null;
           }
         },
-        (err) => this.toastService.ErrorToast()
+        (err) => {
+          this.toastService.ErrorToast();
+        }
       );
+  }
+
+  validateForm(event) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
 
   /**Accordion toggle Expand/Collapse Button */

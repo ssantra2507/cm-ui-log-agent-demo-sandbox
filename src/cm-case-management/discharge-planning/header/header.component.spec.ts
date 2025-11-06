@@ -22,4 +22,14 @@ describe('HeaderComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+  it('should emit validateFormEmitter when validateForm is called', () => {
+    // Arrange
+    spyOn(component.validateFormEmitter, 'emit');
+
+    // Act
+    component.validateForm('singledocument');
+
+    // Assert
+    expect(component.validateFormEmitter.emit).toHaveBeenCalledWith('singledocument');
+  });
 });
