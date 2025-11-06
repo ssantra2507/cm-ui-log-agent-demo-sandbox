@@ -431,23 +431,35 @@ export class GeneralComponent
       // in case of Physician rows data being removed manually
       if (
         physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
-        physiciansGroup.controls?.Physician?.value?.OID === 0
+        physiciansGroup.controls?.Physician?.value?.OID === 0 &&
+        physiciansGroup.controls?.PhysType?.value?.OID === 0 &&
+        physiciansGroup.controls?.QMDisposition?.value?.OID === 0 &&
+        physiciansGroup.controls?.ExpectedDate?.value == ''
       ) {
         physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
         physiciansGroup.updateValueAndValidity();
         ref.updateValueAndValidity();
+      }else{
+        physiciansGroup.controls?.ServiceCommittee?.setValidators([this.customValidators.qmConditionallyRequired()]);
+        physiciansGroup.updateValueAndValidity();
+        ref.updateValueAndValidity();
       }
-
-      const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
-      if (serviceHasError && this.submittedInvalid) {
+      //const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
+      const serviceHasError = physiciansGroup.get('ServiceCommittee')?.value?.Code;
+      if (this.hasValue(physiciansGroup)&& !serviceHasError && (this.submittedInvalid|| physiciansGroup.status == 'INVALID')) {
         refmsg = 'Service/Committee is required when the row has data';
         break;
       }
-      if (this.hasError(physiciansGroup.get('ExpectedDate'))) {
+      if (this.hasValue(physiciansGroup) && this.hasError(physiciansGroup.get('ExpectedDate'))) {
         refmsg = this.validationError(physiciansGroup.get('ExpectedDate')) as string;
         break;
       }
+      physiciansGroup.updateValueAndValidity();
+      if(serviceHasError){
+        refmsg = '';
+      }
     }
+    ref.updateValueAndValidity();
     this.attributeErrorMsg = refmsg;
   }
 
@@ -607,7 +619,8 @@ export class GeneralComponent
       newServiceCommitteeField?.value?.OID &&
       Object.keys(newServiceCommitteeField).length &&
       qmDispositionOID &&
-      newServiceCommitteeField?.value?.OID !== oldServiceCommitteeField?.OID
+      newServiceCommitteeField?.value?.OID !== oldServiceCommitteeField?.OID &&
+      oldServiceCommitteeField?.OID !== 0
     ) {
       this.coreService
         .dictPropertyGet(DictionaryEnum.QMDisposition, qmDispositionOID, 'Review', '""')
