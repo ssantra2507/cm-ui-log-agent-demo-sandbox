@@ -1842,7 +1842,6 @@ export class EncounterComponent
       }
     });
   }
-  
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
