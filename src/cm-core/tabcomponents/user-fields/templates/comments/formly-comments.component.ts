@@ -5,7 +5,7 @@ import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { filter } from 'rxjs';
+import { filter, timer } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration */
@@ -47,6 +47,13 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   ngOnInit(): void {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
 
+    if (this.field?.data?.field?.FieldHeight) {
+      this.subSink.sink = timer(10).subscribe(() => {
+        const cmcommentctrl = document.querySelector('cm-formly-comments>div>div>div>cm-comment');
+        const textarea = cmcommentctrl?.querySelector('textarea');
+        textarea?.setAttribute('style', 'height: ' + this.field?.data?.field?.FieldHeight + 'px; overflow-y: hidden;');
+      });
+    }
     if (this.field) {
       this.fieldDataTypeProp = this.fieldData?.field?.Type;
       this.nospellCheck = this.formControl.value ? false : true;
