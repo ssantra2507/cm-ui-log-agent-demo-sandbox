@@ -43,7 +43,8 @@
           [ngClass]="[
             documentEnabled ? 'side-bar-document' : 'side-bar',
             isQualityManagementRoute ? 'cm-h-91' : '',
-            isQualityReviewRoute ? 'cm-h-88 quality-review-active' : ''
+            isQualityReviewRoute ? 'cm-h-88 quality-review-active' : '',
+            isAvoidableDeniedRoute ? 'avoidable-denied-active' : ''
           ]"
           *ngIf="isAuthenticated()"
         >

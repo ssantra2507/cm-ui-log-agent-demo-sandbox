@@ -15,8 +15,10 @@
       <cm-app-header
         [isInquiry]="isInquiryMode"
         [moduleInfo]="moduleInfo"
+        [documentLength]="documentLength"
         (toggleSidebarEvent)="toggleCommentSidebar()"
         (validateFormEvent)="validateForm($event)"
+        (documentListToastEmitter)="documentListToast()"
       ></cm-app-header>
       <div
         class="container-fluid no-padding alloybody form-background"
