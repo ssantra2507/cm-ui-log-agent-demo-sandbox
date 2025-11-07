@@ -120,11 +120,11 @@ export class AvoidableDeniedComponent
   documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
   public valueData: ReporTrackDocumentListQuery;
-  functionCodeDocumentList: MidasFunctions;
+  public functionCodeDocumentList: MidasFunctions;
   public documentLength: number = 0;
   public theDocumentData: ReporTrackDocumentListItem[] = [];
   public documentSidebarEnabled: boolean = false;
-  countEffect: EffectRef;
+  public countEffect: EffectRef;
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
 
