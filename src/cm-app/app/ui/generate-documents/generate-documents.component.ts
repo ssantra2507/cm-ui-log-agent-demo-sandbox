@@ -84,7 +84,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
           return this.documentReport.reporTrackDataSourceDictCreate({
             IncludeModules: true,
             IncludeDictionaries: true,
-          });
+          }) as Observable<unknown>;
         }),
         switchMap((status) => {
           if (!status) {
@@ -102,7 +102,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
               FocusOID: this.moduleInfo.FocusOID,
             };
           }
-          return this.documentReport.documentGroupFncLUSet(requestObject);
+          return this.documentReport.documentGroupFncLUSet(requestObject) as Observable<unknown>;
         }),
         tap(() => {
           const config = {
@@ -135,9 +135,9 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
           }
           //For Discharge module function code should be 'EE' not 'DC' and can be added if any other module also similar kind of code required
           let functionCode;
-          switch(this.moduleInfo.functionCode){
+          switch (this.moduleInfo.functionCode) {
             case 'DC':
-              functionCode='EE';
+              functionCode = 'EE';
               break;
             default:
               functionCode = this.moduleInfo.functionCode;
