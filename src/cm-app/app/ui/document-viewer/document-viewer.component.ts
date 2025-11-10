@@ -182,8 +182,8 @@ export class DocumentViewerComponent implements OnInit {
 
           // Listen for SignalR notifications
           this.signalRService.notifications$.subscribe((notif: NotificationMessage) => {
-            this.progress = notif.percent;
             if (notif) {
+              this.progress = notif.percent;
               if (notif.jobId === this.jobID) {
                 if (notif.status === 'Completed') {
                   this.statusMessage = 'Report generation completed! Loading document...';
