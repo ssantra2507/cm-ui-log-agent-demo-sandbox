@@ -105,10 +105,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
   public dashboardSortByList: ISymplDropdownOption[] = [
-    { key: 'name', text: 'Name' },
-    { key: 'oid', text: 'Create Date' },
+    { key: 'nameAZ', text: 'Name (A to Z)' },
+    { key: 'nameZA', text: 'Name (Z to A)' },
+    { key: 'oidAZ', text: 'Create date (Newest first)' },
+    { key: 'oidZA', text: 'Create date (Oldest first)' },
   ];
-  public dashboardSortAscending: boolean = true;
 
   // eslint-disable-next-line no-undef
   @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
@@ -651,13 +652,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.dashboardService?.setDashboardSidebarStatus(false);
   }
 
-  changeDashboardSortOrder() {
-    this.dashboardSortAscending = !this.dashboardSortAscending;
-    this.dashboardService?.updateDashboardList('', this.dashboardSortAscending ? 'asc' : 'desc');
-  }
-
-  changeDashboardSortBy(key: 'name' | 'oid') {
-    this.dashboardService?.updateDashboardList(key, '');
+  changeDashboardSortBy(key: 'nameAZ' | 'nameZA' | 'oidAZ' | 'oidZA') {
+    this.dashboardService?.updateDashboardList(
+      key.includes('name') ? 'name' : 'oid',
+      key.includes('AZ') ? 'asc' : 'desc'
+    );
   }
 
   setHomePageUpdate(homePage: HomePageUpdate) {
