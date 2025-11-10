@@ -336,9 +336,14 @@ export class ConcurrentReviewEntryComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.countOfList(this.valueData);
+      this.getDocumentCount();
     }
+    window.addEventListener('storage', this.storageListener);
 
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.generateDocumentList();
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
       .getFacilityCriteria(this.patient?.Info?.EncFacility?.OID)
@@ -1186,6 +1191,7 @@ export class ConcurrentReviewEntryComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.countEffect.destroy();
+    window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }
 

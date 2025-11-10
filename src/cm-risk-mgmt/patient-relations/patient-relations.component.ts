@@ -290,8 +290,14 @@ export class PatientRelationsComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.countOfList(this.valueData);
+      this.getDocumentCount();
     }
+    window.addEventListener('storage', this.storageListener);
+
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.generateDocumentList();
 
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -356,7 +362,7 @@ export class PatientRelationsComponent
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
-
+    window.removeEventListener('storage', this.storageListener);
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
@@ -2094,6 +2100,45 @@ export class PatientRelationsComponent
       this.coreService.countOfDocument?.set(false);
       this.cdRef.markForCheck();
       this.cdRef.detectChanges();
+    });
+  }
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.getDocumentCount();
+      this.generateDocumentList();
+    }
+  };
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.theForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
+  }
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
     });
   }
   /** Ends   */
