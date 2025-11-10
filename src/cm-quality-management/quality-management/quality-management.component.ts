@@ -421,30 +421,13 @@ export class QualityManagementComponent
   }
 
   toggleDocumentSidebar(): void {
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
-      return;
-    }
-    if (this.commentSidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.commentSidebarEnabled = false;
-    }
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
   toggleCommentSidebar() {
-    if (this.commentSidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.commentSidebarEnabled = false;
-      return;
-    }
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
-    }
-    this.sidebarCommentService.setCommentSidebarStatus(true);
-    this.commentSidebarEnabled = true;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
 
   public registerForSidebarDocument() {
@@ -1051,6 +1034,11 @@ export class QualityManagementComponent
           (response) => {
             if (response > 0) {
               this.updatedEpisodeOID = response;
+              this.moduleInfo = {
+                ...this.moduleInfo,
+                EpisodeOID: this.updatedEpisodeOID.toString(),
+              };
+              this.cd.detectChanges(); //  added this for new form , episodeid should be updated instead of 0
               /** Generate document button click execution block */
               if (this.documentGenerateSelected !== null) {
                 this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);

@@ -622,6 +622,10 @@ export class FocusEntryComponent
               }
               this.documentGenerateSelectied = null;
               this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.loadTheData();
+              this.rewriteURL();
+              this.moduleInfo.EpisodeOID = this.episodeOID.toString();
+              this.cd.detectChanges();
               this.theForm?.markAsPristine();
               this.child?.theForm.markAsPristine();
               return;

@@ -182,56 +182,57 @@ export class DocumentViewerComponent implements OnInit {
 
           // Listen for SignalR notifications
           this.signalRService.notifications$.subscribe((notif: NotificationMessage) => {
-            if (!notif) return;
-            this.progress = notif.percent;
-            if (notif.jobId === this.jobID) {
-              if (notif.status === 'Completed') {
-                this.statusMessage = 'Report generation completed! Loading document...';
-                setTimeout(() => {
-                  this.reportService
-                    .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
-                    .subscribe((response) => {
-                      if (response && response.length > 0) {
-                        this.files = response;
-                        this.filePath = this.files[0];
-                        this.numOfDocuments = response?.length;
-                        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+            if (notif) {
+              this.progress = notif.percent;
+              if (notif.jobId === this.jobID) {
+                if (notif.status === 'Completed') {
+                  this.statusMessage = 'Report generation completed! Loading document...';
+                  setTimeout(() => {
+                    this.reportService
+                      .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
+                      .subscribe((response) => {
+                        if (response && response.length > 0) {
+                          this.files = response;
+                          this.filePath = this.files[0];
+                          this.numOfDocuments = response?.length;
+                          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
 
-                        this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-                        this.statusMessage = 'Report loaded successfully ✅';
-                      } else {
-                        this.error = true;
-                        this.statusMessage = 'No documents generated';
-                        this.openMessage(
-                          '',
-                          this.statusMessage,
-                          MessageIcon.error,
-                          [
-                            {
-                              text: 'OK',
-                              value: 'OK',
-                              buttonType: MessageButtonType.secondary,
-                              action: MessageAction.close,
-                            },
-                          ],
-                          true
-                        );
-                      }
-                      this.loading = false;
-                    });
-                }, 5000); // wait 1s
-              }
-              if (notif.type === 0 && notif.status === 'Error') {
-                this.statusMessage = `Report generation failed ❌: ${notif.message}`;
-                this.openMessage(
-                  '',
-                  notif.message,
-                  MessageIcon.error,
-                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-                  true
-                );
-                this.error = true;
-                this.loading = false;
+                          this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                          this.statusMessage = 'Report loaded successfully ✅';
+                        } else {
+                          this.error = true;
+                          this.statusMessage = 'No documents generated';
+                          this.openMessage(
+                            '',
+                            this.statusMessage,
+                            MessageIcon.error,
+                            [
+                              {
+                                text: 'OK',
+                                value: 'OK',
+                                buttonType: MessageButtonType.secondary,
+                                action: MessageAction.close,
+                              },
+                            ],
+                            true
+                          );
+                        }
+                        this.loading = false;
+                      });
+                  }, 5000); // wait 1s
+                }
+                if (notif.type === 0 && notif.status === 'Error') {
+                  this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                  this.openMessage(
+                    '',
+                    notif.message,
+                    MessageIcon.error,
+                    [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                    true
+                  );
+                  this.error = true;
+                  this.loading = false;
+                }
               }
             }
           });

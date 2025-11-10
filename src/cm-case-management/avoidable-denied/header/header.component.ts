@@ -18,6 +18,8 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 export class HeaderComponent {
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @Input() moduleInfo: ModuleInfo;
+  @Input() documentLength: number;
+  @Output() documentListToastEmitter = new EventEmitter<string>();
   @Output() validateFormEvent = new EventEmitter<string>();
   protected showReview = false;
   /** Inquiry mode (always false) */
@@ -60,5 +62,9 @@ export class HeaderComponent {
 
   validateForm(event: string): void {
     this.validateFormEvent.emit(event);
+  }
+
+  documentListToast() {
+    this.documentListToastEmitter.emit();
   }
 }
