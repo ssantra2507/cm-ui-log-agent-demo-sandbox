@@ -1001,6 +1001,8 @@ export class PatientRelationsComponent
           .subscribe(
             (response) => {
               if (response) {
+                this.onClosePillRemoveDocDetails(this.storageKey);
+                this.patientRelationsForm.get('OID')?.setValue(response);
                 /** Generate document button click execution block */
                 if (this.documentGenerateSelectied !== null) {
                   this.accessLogAdd(
@@ -1025,8 +1027,7 @@ export class PatientRelationsComponent
                   return;
                 }
                 /** End */
-                this.onClosePillRemoveDocDetails(this.storageKey);
-                this.patientRelationsForm.get('OID')?.setValue(response);
+
                 this.toastService.successToast();
                 // audit logs
                 if (this.patientRelationsEvent.OID === 0) {

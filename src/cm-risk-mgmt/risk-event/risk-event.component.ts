@@ -409,20 +409,8 @@ export class RiskEventComponent
   }
 
   toggleDocumentSidebar(): void {
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
-      return;
-    }
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.sidebarEnabled = false;
-    }
-    this.sidebarCommentService.setDocumentDetails({
-      documentList: this.riskEventForm.get('documentList'),
-    });
-    this.sidebarCommentService.setDocumentSidebarStatus(true);
-    this.documentSidebarEnabled = true;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
   public countOfList(valueOfData?) {
@@ -2241,6 +2229,7 @@ export class RiskEventComponent
       (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.valid) ||
       this.isInquiryMode
     ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
