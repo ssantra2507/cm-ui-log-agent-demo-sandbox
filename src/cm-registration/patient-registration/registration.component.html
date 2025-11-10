@@ -15,7 +15,14 @@
               [GenerateDocument]="true"
             >
             </cm-app-generate-documents>
-
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [GenerateDocument]="!isInquiryMode"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"

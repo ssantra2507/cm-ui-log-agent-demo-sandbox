@@ -9,12 +9,16 @@ import { ToastrService } from 'ngx-toastr';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import {
   AccessLogAction,
+  MidasFunctions,
   DictTerm,
   MultipleDictLookupResults,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
   PatientPatientIDNumbers,
   UIUXHasFacility,
   UIUXPatRegIDTypes,
 } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { updateFormValidity } from 'src/cm-core/classes/utilities';
@@ -41,6 +45,7 @@ import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -111,6 +116,13 @@ export class RegistrationComponent
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean; //**to check weather user click on save or saveAndClose */
   public saveOnly: number;
+  public sidebarEnabled: boolean = false;
+  public documentSidebarEnabled: boolean = false;
+  public documentLength: number = 0;
+  public documentList: UntypedFormGroup = this.fb.group({});
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public valueData: ReporTrackDocumentListQuery;
+  public functionCodeDocumentList: MidasFunctions;
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   moduleInfo: ModuleInfo;
@@ -319,6 +331,8 @@ export class RegistrationComponent
    */
   constructor(
     public registrationService: RegistrationService,
+    public documentService: DocumentService,
+    public cdRef: ChangeDetectorRef,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
     protected openItemsService: OpenitemsService,
@@ -340,6 +354,7 @@ export class RegistrationComponent
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
     private location: Location,
+    private sidebarCommentService: SidebarCommentsService,
     protected uiControlComponentService: UIControlComponentService
   ) {
     super(
@@ -390,7 +405,7 @@ export class RegistrationComponent
 
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
-      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
+      EncounterOID: '0',
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
       PageSize: 5,
@@ -1241,7 +1256,82 @@ export class RegistrationComponent
       this.patRegForm.get('UNVID').updateValueAndValidity();
     }
   }
-
+  documentListToast(): void {
+    this.documentLength = this.documentService.refreshDocumentCount(
+      this.theForm.get('documentList') as UntypedFormArray,
+      this.cdRef,
+      this.valueData,
+      this.countOfList.bind(this)
+    );
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar(): void {
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
+      return;
+    }
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarEnabled = false;
+    }
+    this.sidebarCommentService.setDocumentDetails({
+      documentList: this.theForm.get('documentList'),
+    });
+    this.sidebarCommentService.setDocumentSidebarStatus(true);
+    this.documentSidebarEnabled = true;
+  }
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
+  }
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.getDocumentCount();
+      this.generateDocumentList();
+    }
+  };
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.theForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
+  }
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
+    });
+  }
   /** take the button status from physicians grid */
   public viewMoreLessPhysiciansBtnClicked(buttonClicked: boolean): void {
     this.physiciansTabBtnClicked = buttonClicked;
