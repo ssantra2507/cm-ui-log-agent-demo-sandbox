@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -59,7 +59,7 @@ type stateNavParams = { navParams: navParams };
 /** Export class for the Registration component */
 export class RegistrationComponent
   extends ModuleComponent<PatReg, RegistrationStorageEntity>
-  implements OnInit, AfterViewInit, DoCheck
+  implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   /** patientName is the title for the TreeView header  */
   patientName: string;
@@ -417,6 +417,7 @@ export class RegistrationComponent
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
+    window.addEventListener('storage', this.storageListener);
   }
 
   /** Check for dirty form */
@@ -1420,7 +1421,10 @@ export class RegistrationComponent
       }
     }
   }
-
+  ngOnDestroy(): void {
+    window.removeEventListener('storage', this.storageListener);
+    super.ngOnDestroy();
+  }
   /** Update mandatory field flags when field values change */
   private updateMandatoryFlags(): void {
     if (this.extScreenData && this.child) {
