@@ -405,7 +405,7 @@ export class RegistrationComponent
 
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
-      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
+      EncounterOID: '0',
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
       PageSize: 5,
