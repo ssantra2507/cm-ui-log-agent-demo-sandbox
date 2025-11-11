@@ -2323,7 +2323,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     }
                   });
                 } else {
-                  this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
+                  let functionCode = null;
+                  functionCode = this.cmFunction.LookupOptions?.ReadOnly
+                    ? this.inquiryFunctionCode
+                    : this.entryFunctionCode;
+                  this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '', functionCode);
                 }
               }
               if (closeRecents) {
