@@ -2562,6 +2562,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         (this.cmFunction.FunctionCode === MidasFunctions.URE || this.cmFunction.FunctionCode === MidasFunctions.URSE) &&
         this.encounterOID !== 0
       ) {
+        this.cmFunction.FunctionCode = this.cmFunction.LookupOptions?.ReadOnly
+          ? this.inquiryFunctionCode
+          : this.entryFunctionCode;
         this.navigationPillsService.openReviewInNewPill(
           this.cmFunction.FunctionCode,
           this.patientOID,
