@@ -411,6 +411,24 @@ export class RegistrationComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    // Initialize document list sidebar
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+
+      this.countOfList(this.valueData);
+      if (!this.theForm?.get('documentList')) {
+        this.theForm?.addControl('documentList', this.fb.array([]));
+      }
+    }
+
     // Patient should be gathered by intializePageTracking.
     if (!this.patient) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -1302,7 +1320,7 @@ export class RegistrationComponent
   }
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
-      this.getDocumentCount();
+      this.countOfList();
       this.generateDocumentList();
     }
   };
