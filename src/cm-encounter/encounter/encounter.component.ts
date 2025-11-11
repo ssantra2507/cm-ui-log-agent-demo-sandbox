@@ -190,7 +190,7 @@ export class EncounterComponent
     HistoryTab: {},
     DiagnosesTab: {},
     ProceduresDRGsTab: {
-      Charge: ['', this.customValidators?.currency()],
+      Charge: ['', this.customValidators?.currency(10)],
       DateOfFollowUp: '',
       DRG: [this.emptyDictEntry, this.DRGValidator()],
       EndDate: '',
