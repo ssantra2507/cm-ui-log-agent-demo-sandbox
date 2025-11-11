@@ -1951,6 +1951,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         // Handle patient security
         this.hasSecurityForPatient = securityResponse === '';
+        if (!response.hasEntryAccess && !response.hasInquiryAccess) {
+          this.hasSecurityForPatient = false;
+          this.securityModalOptions.initialState.title =
+            response.entrySecurityMessage || response.inquirySecurityMessage;
+          this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        }
 
         if (event.data) {
           if (event.data.EncOID === 0) {
