@@ -758,6 +758,13 @@ export class ConcurrentReviewEntryComponent
               this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
             }
             this.documentGenerateSelectied = null; // reset document generation selection to null
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.loadTheData();
+            this.rewriteURL();
+            this.moduleInfo.EpisodeOID = this.episodeOID.toString();
+            this.cd.detectChanges();
+            this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
             return;
           }
           /** End */
