@@ -261,7 +261,8 @@ export class RiskEventComponent
     private apiBEEIntegrationService: BEEIntegrationService,
     private sidebarCommentService: SidebarCommentsService,
     protected toastService: ToastNotificationService,
-    private locationurl: Location
+    private locationurl: Location,
+    private cdRef:ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -383,7 +384,7 @@ export class RiskEventComponent
         }
       }
     });
-
+    window.addEventListener('storage', this.storageListener);
     this.tabHeader = RiskTabHeaders;
   }
 
@@ -487,6 +488,7 @@ export class RiskEventComponent
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
+    window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
@@ -920,6 +922,19 @@ export class RiskEventComponent
         mergeMap(() => {
           // Only save if valid
           if (this.riskEventForm.valid && userFieldsValid) {
+            /** Generate document button click execution block */
+            if (this.documentGenerateSelected !== null) {
+              //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+              this.AccessLogSaved = true;
+
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.generateDocumentsComponent.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null; // reset document generation selection to null
+              return;
+            }
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
@@ -2395,5 +2410,27 @@ export class RiskEventComponent
         this.isInvalidUF = false;
       }
     }
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList(this.valueData);
+      this.generateDocumentList();
+    }
+  };
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.theForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
   }
 }
