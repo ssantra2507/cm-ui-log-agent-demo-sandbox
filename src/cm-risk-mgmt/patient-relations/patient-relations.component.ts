@@ -1007,6 +1007,8 @@ export class PatientRelationsComponent
           .subscribe(
             (response) => {
               if (response) {
+                this.onClosePillRemoveDocDetails(this.storageKey);
+                this.patientRelationsForm.get('OID')?.setValue(response);
                 /** Generate document button click execution block */
                 if (this.documentGenerateSelectied !== null) {
                   this.accessLogAdd(
@@ -1022,11 +1024,16 @@ export class PatientRelationsComponent
                     this.generateDocumentsComponent.loadGroupDocument();
                   }
                   this.documentGenerateSelectied = null; // reset document generation selection to null
+                  this.rewriteURL(response);
+                  this.AccessLogSaved = true;
+                  this.moduleInfo.EpisodeOID = response.toString();
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.theForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
                   return;
                 }
                 /** End */
-                this.onClosePillRemoveDocDetails(this.storageKey);
-                this.patientRelationsForm.get('OID')?.setValue(response);
+
                 this.toastService.successToast();
                 // audit logs
                 if (this.patientRelationsEvent.OID === 0) {

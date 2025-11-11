@@ -39,6 +39,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public isQualityReviewRoute: boolean = false;
 
+  public isAvoidableDeniedRoute: boolean = false;
+
   /** constructor for the layout component
    * @param authenticationService is the authentication service used for user information and authentication
    * @param patientService is the patient service used for the Patient Header
@@ -134,6 +136,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   private updateRouteFlags(): void {
     this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
+    this.isAvoidableDeniedRoute = this.router.url.includes('avoidable-denied');
   }
 
   /** used to unsubscribe listeners */

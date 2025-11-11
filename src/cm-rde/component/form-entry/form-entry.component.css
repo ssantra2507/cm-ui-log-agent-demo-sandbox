@@ -9,6 +9,10 @@
   overflow-x: hidden !important;
 }
 
+.rde-overflow-x-scroll {
+  overflow-x: auto !important;
+}
+
 .form-section-nonmodal-collapsed {
   height: calc(100dvh - 20.5rem);
 }

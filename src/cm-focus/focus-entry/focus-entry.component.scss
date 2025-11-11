@@ -113,3 +113,9 @@
     padding-right: 3rem !important;
   }
 }
+//Ipad - portrait
+@media only screen and (orientation: portrait) {
+  .save-button-por {
+    position: absolute;
+  }
+}

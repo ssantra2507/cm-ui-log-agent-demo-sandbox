@@ -66,10 +66,18 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       );
     }
   }
-
   loadGroupDocument() {
+    let functionCode;
+    switch (this.moduleInfo.functionCode) {
+      case 'DC':
+        functionCode = 'EE';
+        break;
+      default:
+        functionCode = this.moduleInfo.functionCode;
+        break;
+    }
     this.subSink.sink = this.documentReport
-      .documentGroupsExist(this.moduleInfo.functionCode as MidasFunctions)
+      .documentGroupsExist(functionCode as MidasFunctions)
       .pipe(
         switchMap((exists) => {
           if (!exists) {
@@ -92,7 +100,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
             return EMPTY;
           }
           let requestObject: CareManagementDocsLUSetRequest = {
-            FunctionCode: this.moduleInfo.functionCode as MidasFunctions,
+            FunctionCode: functionCode as MidasFunctions,
             BWordDocsOnly: false,
           };
           if (this.moduleInfo?.FocusName && this.moduleInfo?.FocusOID) {

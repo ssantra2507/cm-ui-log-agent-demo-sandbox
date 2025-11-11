@@ -267,7 +267,8 @@ export class DischargeComponent
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    private cdRef:ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -360,6 +361,7 @@ export class DischargeComponent
         this.functionCode
       ) as MidasFunctions;
     }
+    window.addEventListener('storage', this.storageListener);
     // Initialize document list sidebar
     if (this.patientOID !== undefined) {
       this.valueData = {
@@ -367,7 +369,7 @@ export class DischargeComponent
         OrgOID: 0,
         CommitteeOID: 0,
         PatientOID: this.patientOID,
-        FunctionCode: 'EE',
+        FunctionCode: 'DC',
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
@@ -402,6 +404,7 @@ export class DischargeComponent
     if (this.DRGSubscription) {
       this.DRGSubscription.unsubscribe();
     }
+    window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }
 
@@ -1057,5 +1060,28 @@ export class DischargeComponent
   validateForm(event: string) {
     this.documentGenerateSelected = event;
     this.saveForm();
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.generateDocumentList();
+    }
+  };
+
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.theForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
   }
 }
