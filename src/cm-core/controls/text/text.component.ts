@@ -222,16 +222,6 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
       }
 
       this.value = val.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
-      /**
-       * Calculate maxlength based on number of commas, dots and decimal places
-       */
-      const formattedValue = this.value || '';
-      const commaCount = (formattedValue.match(/,/g) || []).length;
-      const dotCount = (formattedValue.match(/\./g) || []).length;
-      const decimalsCount = formattedValue.includes('.') ? formattedValue.split('.')[1]?.length || 0 : 0;
-      const totalCount = commaCount + dotCount + decimalsCount;
-      this.maxlength = 10 + totalCount;
-
       if (this.value !== this.previousValue) {
         this.runChange(this.value);
       }

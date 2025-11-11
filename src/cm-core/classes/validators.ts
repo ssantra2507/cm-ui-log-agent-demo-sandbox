@@ -1348,7 +1348,7 @@ export class CMValidators {
       if (maxLength !== undefined) {
         const valueWithoutDecimal = control.value.replace(/,/g, '').split('.')[0];
         if (valueWithoutDecimal.length > maxLength) {
-          return { currency: true, message: `Cannot exceed ${maxLength} characters nt.` };
+          return { currency: true, message: `Cannot exceed ${maxLength} characters.` };
         }
       }
       // JT 20200317 if we get here, cool.  no errors in the integer validation.
