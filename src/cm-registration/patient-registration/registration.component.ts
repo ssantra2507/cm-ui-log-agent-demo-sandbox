@@ -1325,7 +1325,7 @@ export class RegistrationComponent
           this.documentSidebarEnabled = status;
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
-              documentList: this.theForm.get('documentList'),
+              documentList: this.patRegForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: null,
