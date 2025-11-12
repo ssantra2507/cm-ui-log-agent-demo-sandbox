@@ -411,6 +411,15 @@ export class RegistrationComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (!this.theForm?.get('documentList')) {
+      this.theForm?.addControl('documentList', this.fb.array([]));
+    }
     // Initialize document list sidebar
     if (this.patientOID !== undefined) {
       this.valueData = {
@@ -428,14 +437,13 @@ export class RegistrationComponent
         this.theForm?.addControl('documentList', this.fb.array([]));
       }
     }
-
+    window.addEventListener('storage', this.storageListener);
     // Patient should be gathered by intializePageTracking.
     if (!this.patient) {
       // Make sure patient setting is valid by clearing existing patient.
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
-    window.addEventListener('storage', this.storageListener);
   }
 
   /** Check for dirty form */
@@ -449,6 +457,7 @@ export class RegistrationComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.patRegForm, this.patientData);
+    this.registerForSidebarDocument();
   }
 
   /** Get Patient Data
@@ -1276,12 +1285,6 @@ export class RegistrationComponent
     }
   }
   documentListToast(): void {
-    this.documentLength = this.documentService.refreshDocumentCount(
-      this.theForm.get('documentList') as UntypedFormArray,
-      this.cdRef,
-      this.valueData,
-      this.countOfList.bind(this)
-    );
     if (this.documentLength === 0) {
       this.toastService.genericToast('No document has been added to the document list', '', 'warning');
     } else {
@@ -1289,26 +1292,36 @@ export class RegistrationComponent
     }
   }
   toggleDocumentSidebar(): void {
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
-      return;
-    }
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.sidebarEnabled = false;
-    }
-    this.sidebarCommentService.setDocumentDetails({
-      documentList: this.theForm.get('documentList'),
-    });
-    this.sidebarCommentService.setDocumentSidebarStatus(true);
-    this.documentSidebarEnabled = true;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
   getDocumentCount() {
     this.countOfList(this.valueData);
     this.documentService?.documentCount(this.valueData).subscribe((res) => {
       this.documentLength = res;
     });
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
   }
   public countOfList(valueOfData?) {
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
@@ -1321,24 +1334,24 @@ export class RegistrationComponent
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
       this.countOfList();
-      this.generateDocumentList();
+      this.coreService.listOfDocument.set(true);
     }
   };
-  generateDocumentList() {
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-      if (response) {
-        this.theDocumentData = response?.Items;
-        for (let i = 0; i < this.theDocumentData.length; i++) {
-          (this.theForm.get('documentList') as UntypedFormArray).push(
-            this.documentListForm(this.theDocumentData[i], i)
-          );
-        }
-        this.documentLength = this.theDocumentData.length;
-        this.cdRef.markForCheck();
-        this.cdRef.detectChanges();
-      }
-    });
-  }
+  // generateDocumentList() {
+  //   this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+  //     if (response) {
+  //       this.theDocumentData = response?.Items;
+  //       for (let i = 0; i < this.theDocumentData.length; i++) {
+  //         (this.theForm?.get('documentList') as UntypedFormArray).push(
+  //           this.documentListForm(this.theDocumentData[i], i)
+  //         );
+  //       }
+  //       this.documentLength = this.theDocumentData.length;
+  //       this.cdRef.markForCheck();
+  //       this.cdRef.detectChanges();
+  //     }
+  //   });
+  // }
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index || ''],
