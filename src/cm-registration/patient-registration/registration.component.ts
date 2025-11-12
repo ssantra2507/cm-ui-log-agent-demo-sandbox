@@ -1,5 +1,15 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  effect,
+  EffectRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -123,11 +133,13 @@ export class RegistrationComponent
   public theDocumentData: ReporTrackDocumentListItem[] = [];
   public valueData: ReporTrackDocumentListQuery;
   public functionCodeDocumentList: MidasFunctions;
+  public countEffect: EffectRef;
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   moduleInfo: ModuleInfo;
   documentGenerateSelectied: string = null;
   /*end */
+
   /** Registration Form */
   patRegForm = this.fb.group(
     {
@@ -381,6 +393,12 @@ export class RegistrationComponent
       null,
       uiControlComponentService
     );
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
     this.navStartEventSubscribe();
   }
 
@@ -417,9 +435,10 @@ export class RegistrationComponent
         this.functionCode
       ) as MidasFunctions;
     }
-    if (!this.theForm?.get('documentList')) {
-      this.theForm?.addControl('documentList', this.fb.array([]));
+    if (!this.patRegForm.get('documentList')) {
+      this.patRegForm.addControl('documentList', this.fb.array([]));
     }
+
     // Initialize document list sidebar
     if (this.patientOID !== undefined) {
       this.valueData = {
@@ -431,13 +450,10 @@ export class RegistrationComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-
       this.countOfList(this.valueData);
-      if (!this.theForm?.get('documentList')) {
-        this.theForm?.addControl('documentList', this.fb.array([]));
-      }
+      window.addEventListener('storage', this.storageListener);
     }
-    window.addEventListener('storage', this.storageListener);
+
     // Patient should be gathered by intializePageTracking.
     if (!this.patient) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -1337,21 +1353,7 @@ export class RegistrationComponent
       this.coreService.listOfDocument.set(true);
     }
   };
-  // generateDocumentList() {
-  //   this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-  //     if (response) {
-  //       this.theDocumentData = response?.Items;
-  //       for (let i = 0; i < this.theDocumentData.length; i++) {
-  //         (this.theForm?.get('documentList') as UntypedFormArray).push(
-  //           this.documentListForm(this.theDocumentData[i], i)
-  //         );
-  //       }
-  //       this.documentLength = this.theDocumentData.length;
-  //       this.cdRef.markForCheck();
-  //       this.cdRef.detectChanges();
-  //     }
-  //   });
-  // }
+
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index || ''],
