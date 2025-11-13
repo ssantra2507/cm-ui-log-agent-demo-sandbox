@@ -1,5 +1,15 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  effect,
+  EffectRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -9,12 +19,16 @@ import { ToastrService } from 'ngx-toastr';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import {
   AccessLogAction,
+  MidasFunctions,
   DictTerm,
   MultipleDictLookupResults,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
   PatientPatientIDNumbers,
   UIUXHasFacility,
   UIUXPatRegIDTypes,
 } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { updateFormValidity } from 'src/cm-core/classes/utilities';
@@ -41,6 +55,7 @@ import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -54,7 +69,7 @@ type stateNavParams = { navParams: navParams };
 /** Export class for the Registration component */
 export class RegistrationComponent
   extends ModuleComponent<PatReg, RegistrationStorageEntity>
-  implements OnInit, AfterViewInit, DoCheck
+  implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   /** patientName is the title for the TreeView header  */
   patientName: string;
@@ -111,11 +126,20 @@ export class RegistrationComponent
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean; //**to check weather user click on save or saveAndClose */
   public saveOnly: number;
+  public sidebarEnabled: boolean = false;
+  public documentSidebarEnabled: boolean = false;
+  public documentLength: number = 0;
+  public documentList: UntypedFormGroup = this.fb.group({});
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public valueData: ReporTrackDocumentListQuery;
+  public functionCodeDocumentList: MidasFunctions;
+  public countEffect: EffectRef;
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   moduleInfo: ModuleInfo;
   documentGenerateSelectied: string = null;
   /*end */
+
   /** Registration Form */
   patRegForm = this.fb.group(
     {
@@ -319,6 +343,8 @@ export class RegistrationComponent
    */
   constructor(
     public registrationService: RegistrationService,
+    public documentService: DocumentService,
+    public cdRef: ChangeDetectorRef,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
     protected openItemsService: OpenitemsService,
@@ -340,6 +366,7 @@ export class RegistrationComponent
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
     private location: Location,
+    private sidebarCommentService: SidebarCommentsService,
     protected uiControlComponentService: UIControlComponentService
   ) {
     super(
@@ -366,6 +393,12 @@ export class RegistrationComponent
       null,
       uiControlComponentService
     );
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
     this.navStartEventSubscribe();
   }
 
@@ -390,12 +423,37 @@ export class RegistrationComponent
 
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
-      EncounterOID: this.route?.snapshot?.paramMap?.get('EncounterOID'),
+      EncounterOID: '0',
       EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
       UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (!this.patRegForm.get('documentList')) {
+      this.patRegForm.addControl('documentList', this.fb.array([]));
+    }
+
+    // Initialize document list sidebar
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+      this.countOfList(this.valueData);
+      window.addEventListener('storage', this.storageListener);
+    }
+
     // Patient should be gathered by intializePageTracking.
     if (!this.patient) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -415,6 +473,7 @@ export class RegistrationComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.patRegForm, this.patientData);
+    this.registerForSidebarDocument();
   }
 
   /** Get Patient Data
@@ -1241,7 +1300,72 @@ export class RegistrationComponent
       this.patRegForm.get('UNVID').updateValueAndValidity();
     }
   }
+  documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar(): void {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  }
+  getDocumentCount() {
+    this.countOfList(this.valueData);
+    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+    });
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.patRegForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
+  }
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
 
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
+    });
+  }
   /** take the button status from physicians grid */
   public viewMoreLessPhysiciansBtnClicked(buttonClicked: boolean): void {
     this.physiciansTabBtnClicked = buttonClicked;
@@ -1330,7 +1454,10 @@ export class RegistrationComponent
       }
     }
   }
-
+  ngOnDestroy(): void {
+    window.removeEventListener('storage', this.storageListener);
+    super.ngOnDestroy();
+  }
   /** Update mandatory field flags when field values change */
   private updateMandatoryFlags(): void {
     if (this.extScreenData && this.child) {
