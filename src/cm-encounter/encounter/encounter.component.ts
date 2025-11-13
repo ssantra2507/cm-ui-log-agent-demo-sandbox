@@ -101,7 +101,7 @@ export class EncounterComponent
   secureComments = false;
   /** Flag that indicates if we can override the Secure Comments */
   secureOverride = false;
-  /** presentOnAdmission dictionary array */
+  /** presentOnAdmission dictionary array */ 
   presentOnAdmission: DictLookupAndLookupResults;
   /** providertypes dictionary array */
   providertypes: DictLookupAndLookupResults;
@@ -1810,7 +1810,7 @@ export class EncounterComponent
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
       this.countOfList(this.valueData);
-      this.generateDocumentList();
+      this.coreService.listOfDocument.set(true);
     }
   };
 
