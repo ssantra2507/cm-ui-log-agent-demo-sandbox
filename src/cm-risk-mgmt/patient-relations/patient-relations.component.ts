@@ -294,8 +294,8 @@ export class PatientRelationsComponent
     }
     window.addEventListener('storage', this.storageListener);
 
-    if (!this.theForm.get('documentList')) {
-      this.theForm.addControl('documentList', this.fb.array([]));
+    if (!this.patientRelationsForm.get('documentList')) {
+      this.patientRelationsForm.addControl('documentList', this.fb.array([]));
     }
     this.generateDocumentList();
 
@@ -1028,7 +1028,7 @@ export class PatientRelationsComponent
                   this.AccessLogSaved = true;
                   this.moduleInfo.EpisodeOID = response.toString();
                   this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                  this.theForm?.markAsPristine();
+                  this.patientRelationsForm?.markAsPristine();
                   this.child?.theForm.markAsPristine();
                   return;
                 }
@@ -1056,7 +1056,7 @@ export class PatientRelationsComponent
                   this.rewriteURL(response);
                   this.AccessLogSaved = true;
                   this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                  this.theForm?.markAsPristine();
+                  this.patientRelationsForm?.markAsPristine();
                   this.child?.theForm.markAsPristine();
                 }
               } else {
@@ -2126,7 +2126,7 @@ export class PatientRelationsComponent
       if (response) {
         this.theDocumentData = response?.Items;
         for (let i = 0; i < this.theDocumentData.length; i++) {
-          (this.theForm.get('documentList') as UntypedFormArray).push(
+          (this.patientRelationsForm.get('documentList') as UntypedFormArray).push(
             this.documentListForm(this.theDocumentData[i], i)
           );
         }
