@@ -9,14 +9,15 @@
       </div>
       }
     </div>
-    <div>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu"
-        aria-label="Open Attachments modal"
-        (click)="loadHelpDocument()"
-      >
+    <div class="d-flex">
+      <cm-app-generate-documents [Inquiry]="isInquiry" (isFormValid)="checkFormValidity($event)"
+        [moduleInfo]="moduleInfo" [GenerateDocument]="isInquiry">
+      </cm-app-generate-documents>
+      <sympl-tertiary-button icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
+        class="mirror-sympl-tools-menu" (click)="documentListToast()">
+      </sympl-tertiary-button>
+      <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
+        aria-label="Open Attachments modal" (click)="loadHelpDocument()">
       </sympl-tertiary-button>
     </div>
   </div>

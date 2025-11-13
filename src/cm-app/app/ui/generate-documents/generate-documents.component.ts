@@ -92,7 +92,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
           return this.documentReport.reporTrackDataSourceDictCreate({
             IncludeModules: true,
             IncludeDictionaries: true,
-          });
+          }) as Observable<unknown>;
         }),
         switchMap((status) => {
           if (!status) {
@@ -110,7 +110,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
               FocusOID: this.moduleInfo.FocusOID,
             };
           }
-          return this.documentReport.documentGroupFncLUSet(requestObject);
+          return this.documentReport.documentGroupFncLUSet(requestObject) as Observable<unknown>;
         }),
         tap(() => {
           const config = {
