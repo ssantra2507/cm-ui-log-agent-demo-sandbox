@@ -362,7 +362,6 @@ export class DischargeComponent
           }
         });
     }
-    // this.functionCodeDocumentList = this.functionCode === 'DC' ? 'EE' : this.functionCode;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
