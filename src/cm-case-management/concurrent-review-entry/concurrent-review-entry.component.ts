@@ -757,10 +757,8 @@ export class ConcurrentReviewEntryComponent
             } else if (this.documentGenerateSelectied === 'groupDocument') {
               this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
             }
+            this.afterSave(res, this.documentGenerateSelectied);
             this.documentGenerateSelectied = null; // reset document generation selection to null
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.loadTheData();
-            this.rewriteURL();
             this.moduleInfo.EpisodeOID = this.episodeOID.toString();
             this.cd.detectChanges();
             this.theForm?.markAsPristine();
@@ -768,38 +766,7 @@ export class ConcurrentReviewEntryComponent
             return;
           }
           /** End */
-          if (res?.OID) {
-            this.status = structuredClone(this.theForm?.get('Completed')?.value);
-            this.statusControl = this.status;
-            this.disableFieldsOnCompleteStatus = this.status === 'Complete';
-            this.saveBtnDisabledStatus = this.status === 'Complete';
-            this.episodeOID = res?.SubOID;
-            if (!this.isReviewHistroyEpisode) {
-              this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
-            }
-            this.edit = false;
-
-            if (this.closeEvent === 'SaveClose') {
-              this.afterSuccessfulSave(true);
-            } else {
-              this.toastService.successToast();
-              if (this.isReviewHistroyEpisode) {
-                this.isReviewHistroyEpisode = false;
-                this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
-                this.loadTheData();
-              }
-              this.resetStatusControls(false);
-              this.rewriteURL();
-            }
-
-            of({})
-              .pipe(delay(10))
-              .subscribe(() => {
-                this.submittedInvalid = false;
-                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                this.theForm?.markAsPristine();
-              });
-          }
+          this.afterSave(res, this.documentGenerateSelectied);
         });
       } else {
         this.resetStatusControls(false);
@@ -809,6 +776,47 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
+  /**
+   *
+   * @param res - Response from setHCMEntry API
+   * @param documentGenerateSelectied - Document generation type selected: singleDocument/groupDocument/null
+   */
+  private afterSave(res, documentGenerateSelectied) {
+    if (res?.OID) {
+      this.status = structuredClone(this.theForm?.get('Completed')?.value);
+      this.statusControl = this.status;
+      this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+      this.saveBtnDisabledStatus = this.status === 'Complete';
+      this.episodeOID = res?.SubOID;
+      if (!this.isReviewHistroyEpisode) {
+        this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
+      }
+      this.edit = false;
+
+      if (this.closeEvent === 'SaveClose') {
+        this.afterSuccessfulSave(true);
+      } else {
+        if (!documentGenerateSelectied) {
+          this.toastService.successToast();
+        }
+        if (this.isReviewHistroyEpisode) {
+          this.isReviewHistroyEpisode = false;
+          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+          this.loadTheData();
+        }
+        this.resetStatusControls(false);
+        this.rewriteURL();
+      }
+
+      of({})
+        .pipe(delay(10))
+        .subscribe(() => {
+          this.submittedInvalid = false;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+        });
+    }
+  }
   private resetStatusControls(reset: boolean) {
     const statusMap = {
       Y: 'Complete',
@@ -1580,7 +1588,7 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.theDocumentData = response?.Items;
-        for (let i = 0; i < this.theDocumentData.length; i++) {
+        for (let i = 0; i < this.theDocumentData?.length; i++) {
           (this.theForm.get('documentList') as UntypedFormArray).push(
             this.documentListForm(this.theDocumentData[i], i)
           );
