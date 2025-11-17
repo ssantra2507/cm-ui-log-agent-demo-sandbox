@@ -22,6 +22,20 @@
     .sympl-modal {
       width: 40vw;
     }
+    // checkbox fixes
+    .sympl-checkbox--hidden {
+      display: none !important;
+    }
+    .sympl-virtual-checkbox__box {
+      height: 1.125rem !important;
+      width: 1.125rem !important;
+    }
+    .sympl-checkbox {
+      padding-left: 0.125rem;
+      label {
+        padding-top: 0rem !important;
+      }
+    }
   }
   .color-palette-callout {
     .sympl-callout__content {
@@ -40,6 +54,11 @@
   .sympl-list-item__secondary-text {
     display: none;
   }
+}
+
+.check-box-row {
+  margin-top: 0.75rem !important;
+  margin-bottom: 0.125rem !important;
 }
 
 .color-swab {
