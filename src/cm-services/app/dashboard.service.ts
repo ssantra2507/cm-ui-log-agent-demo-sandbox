@@ -93,6 +93,18 @@ export class DashboardService {
   chartTrends: ISymplDropdownOption[] = chartTrends;
   chartTimePeriods: ISymplDropdownOption[] = chartTimePeriods;
 
+  public isCommonChart(chartTypeKey: string = ''): boolean {
+    return !this.isPieChart(chartTypeKey) && !this.isPolarChart(chartTypeKey);
+  }
+
+  public isPieChart(chartTypeKey: string = ''): boolean {
+    return chartTypeKey === 'pie' || chartTypeKey === 'doughnut';
+  }
+
+  public isPolarChart(chartTypeKey: string = ''): boolean {
+    return chartTypeKey.startsWith('Polar_');
+  }
+
   public isLoaded: boolean = false;
   public hasDashboards: boolean = false;
   public totalDashboards: number = 0;

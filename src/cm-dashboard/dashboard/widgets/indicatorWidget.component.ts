@@ -67,6 +67,10 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     return this.options?.chartTitle;
   }
 
+  public get includeLegend(): boolean {
+    return this.options?.includeLegend;
+  }
+
   public get chartType(): string {
     return this.options?.chartType ?? 'bar';
   }
@@ -84,15 +88,15 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
   }
 
   public get isCommonChart(): boolean {
-    return !this.isPieChart && !this.isPolarChart;
+    return this.dashboardService.isCommonChart(this.options?.chartType);
   }
 
   public get isPieChart(): boolean {
-    return this.options?.chartType === 'pie' || this.options?.chartType === 'doughnut';
+    return this.dashboardService.isPieChart(this.options?.chartType);
   }
 
   public get isPolarChart(): boolean {
-    return this.options?.chartType?.startsWith('Polar_');
+    return this.dashboardService.isPolarChart(this.options?.chartType);
   }
   protected indData: unknown[];
 

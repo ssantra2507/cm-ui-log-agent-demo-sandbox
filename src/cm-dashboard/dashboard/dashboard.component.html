@@ -351,6 +351,7 @@
             formControlName="chartType"
             required
             [options]="this.dashboardService.chartTypes"
+            (symplvalue)="this.changeChartType($event.detail)"
           ></sympl-dropdown>
         </div>
         <div class="col">
@@ -382,6 +383,14 @@
               </storybook-slot-placeholder>
             </sympl-callout>
           </sympl-dropdown>
+        </div>
+      </div>
+      <div class="row check-box-row">
+        <div class="col">
+          <sympl-check-box
+            label="Show chart legends (labels inside the charts)"
+            formControlName="includeLegend"
+          ></sympl-check-box>
         </div>
       </div>
     </form>

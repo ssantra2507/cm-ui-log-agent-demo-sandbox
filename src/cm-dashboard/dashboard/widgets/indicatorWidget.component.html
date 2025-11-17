@@ -37,7 +37,7 @@
   </dxi-series>
   } }
   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
-  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-legend [visible]="this.includeLegend"></dxo-legend>
   <dxo-export [enabled]="false"></dxo-export>
   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
 </dx-chart>

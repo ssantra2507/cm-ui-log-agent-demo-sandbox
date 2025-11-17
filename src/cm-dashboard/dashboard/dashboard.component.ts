@@ -119,7 +119,7 @@ export class DashboardComponent
     ],
   });
 
-  // Initialize Add Widget  Form
+  // Initialize Add Widget Form
   formWidgetDefinition = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(100), this.customValidators.noInvalidCacheCharacters()]],
     indicators: new FormControl<string | string[]>('', [Validators.required]),
@@ -128,6 +128,7 @@ export class DashboardComponent
     chartTheme: ['', [Validators.required]],
     trend: ['', [Validators.required]],
     period: ['', [Validators.required]],
+    includeLegend: new FormControl({ value: false, disabled: true }, { nonNullable: true }),
   });
 
   // Active Widget being edited, if applicable
@@ -184,7 +185,6 @@ export class DashboardComponent
 
   /** on init */
   ngOnInit() {
-    //console.log('selectedDashboard: ', this.dashboardService.selectedDashboard);
     this.midasUser = this.authenticationService.getUser();
 
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
@@ -527,10 +527,12 @@ export class DashboardComponent
         chartTheme: widget.chartTheme,
         trend: widget.Trend,
         period: widget.predefinedPeriod,
+        includeLegend: widget?.includeLegend ? widget?.includeLegend : false,
       });
     } else {
       this.activeWidgetIndex = null;
       this.formWidgetDefinition.reset();
+      this.formWidgetDefinition.controls.includeLegend.disable();
     }
     //show() method allows for drop down selects to go outside bounds of modal
     this.modalRefWidgetDefinition.nativeElement.show();
@@ -572,6 +574,7 @@ export class DashboardComponent
     indicatorWidget.chartTheme = this.formWidgetDefinition.value.chartTheme;
     indicatorWidget.Trend = SmarTrackCompileTrend[this.formWidgetDefinition.getRawValue().trend];
     indicatorWidget.predefinedPeriod = PredefinedPeriods[this.formWidgetDefinition.value.period];
+    indicatorWidget.includeLegend = this.formWidgetDefinition.value.includeLegend;
 
     // Initialize widgets if none exist
     if (!this.dashboardService.selectedDashboard.Widgets) {
@@ -641,6 +644,21 @@ export class DashboardComponent
         this.formWidgetDefinition.get('trend').setValue(null);
       }
       this.changeDetector.detectChanges();
+    }
+  }
+
+  /**Change Chart Type of widget
+   * @param key is the key value of the chart type model
+   */
+  changeChartType(key: string = null) {
+    // If changed, determine if legend is allowed and set as necessary
+    if (key) {
+      if (this.dashboardService.isCommonChart(key)) {
+        this.formWidgetDefinition.controls.includeLegend.enable();
+      } else {
+        this.formWidgetDefinition.controls.includeLegend.disable();
+        this.formWidgetDefinition.controls.includeLegend.setValue(false);
+      }
     }
   }
 

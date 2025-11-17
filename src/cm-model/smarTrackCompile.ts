@@ -11,12 +11,11 @@ export interface WidgetFacilities {
 
 /** SmarTrackCompile Interface */
 export interface SmarTrackCompile extends SmarTrackCompileGINDInput {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chartType?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chartTheme?: string;
   chartTitle?: string;
   predefinedPeriod?: PredefinedPeriods;
   WidgetIndicators?: Array<WidgetIndicators>;
   WidgetFacilities?: Array<WidgetFacilities>;
+  includeLegend?: boolean;
 }
