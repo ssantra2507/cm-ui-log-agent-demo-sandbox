@@ -1810,7 +1810,7 @@ export class EncounterComponent
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
       this.countOfList(this.valueData);
-      this.generateDocumentList();
+      this.coreService.listOfDocument.set(true);
     }
   };
 
