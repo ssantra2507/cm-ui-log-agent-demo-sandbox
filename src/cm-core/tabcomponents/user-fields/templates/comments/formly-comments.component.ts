@@ -49,9 +49,15 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
 
     if (this.field?.data?.field?.FieldHeight) {
       this.subSink.sink = timer(10).subscribe(() => {
-        const cmcommentctrl = document.querySelector('cm-formly-comments>div>div>div>cm-comment');
-        const textarea = cmcommentctrl?.querySelector('textarea');
-        textarea?.setAttribute('style', 'height: ' + this.field?.data?.field?.FieldHeight + 'px; overflow-y: hidden;');
+        const textarea = document?.querySelector('textarea');
+        textarea?.setAttribute(
+          'style',
+          'height: ' +
+            this.field?.data?.field?.FieldHeight +
+            'px; overflow-y: hidden;width: ' +
+            this.field?.data?.field?.FieldWidth +
+            'px !important;'
+        );
       });
     }
     if (this.field) {
