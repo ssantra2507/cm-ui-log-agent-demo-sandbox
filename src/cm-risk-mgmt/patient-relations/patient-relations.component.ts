@@ -1002,7 +1002,8 @@ export class PatientRelationsComponent
         this.patientRelationsEvent.ExtScreen = this.extScreenData;
         this.coreService.cleanupSecureCommentsFrom(this.patientRelationsEvent.ExtScreen);
         // setTimeout(() => {
-
+        // Save document list data directly
+        this.processSessionStorageData();
         this.documentListSave();
         this.subSink.sink = this.patientRelationsService
           .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen, this.saveOnly)
@@ -2153,6 +2154,26 @@ export class PatientRelationsComponent
 
       if (documentData.length > 0) {
         documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
           this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
         });
       }
