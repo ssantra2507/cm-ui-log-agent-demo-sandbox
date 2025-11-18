@@ -1501,10 +1501,34 @@ export class ConcurrentReviewEntryComponent
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
   }
   // Generate Document Method
-  public checkFormValidity(event: string) {
+  public checkFormValidity(event: string): void {
     this.documentGenerateSelectied = event;
-    console.log('documentGenerateSelectied', this.documentGenerateSelectied);
-    this.saveForm();
+
+    // If fields are disabled and form is in "complete" status
+    if (this.disableFieldsOnCompleteStatus) {
+      // Execute document generation logic
+      if (this.documentGenerateSelectied) {
+        const generator = this.headerComponent?.generateDocumentsComponent;
+
+        if (this.documentGenerateSelectied === 'singleDocument') {
+          generator?.loadSingleDocument();
+        } else if (this.documentGenerateSelectied === 'groupDocument') {
+          generator?.loadGroupDocument();
+        }
+
+        // Reset and update UI state
+        this.documentGenerateSelectied = null;
+        this.cd.detectChanges();
+
+        this.theForm?.markAsPristine();
+        this.child?.theForm?.markAsPristine();
+
+        return;
+      }
+    } else {
+      // Normal save logic
+      this.saveForm();
+    }
   }
 
   //Document list methods
@@ -1593,7 +1617,7 @@ export class ConcurrentReviewEntryComponent
             this.documentListForm(this.theDocumentData[i], i)
           );
         }
-        this.documentLength = this.theDocumentData.length;
+        this.documentLength = this.theDocumentData?.length || 0;
         this.cdRef.markForCheck();
         this.cdRef.detectChanges();
       }
