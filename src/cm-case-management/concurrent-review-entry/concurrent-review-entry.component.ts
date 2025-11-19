@@ -320,6 +320,10 @@ export class ConcurrentReviewEntryComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -336,14 +340,9 @@ export class ConcurrentReviewEntryComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.getDocumentCount();
+      this.countOfList(this.valueData);
     }
     window.addEventListener('storage', this.storageListener);
-
-    if (!this.theForm.get('documentList')) {
-      this.theForm.addControl('documentList', this.fb.array([]));
-    }
-    this.generateDocumentList();
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
       .getFacilityCriteria(this.patient?.Info?.EncFacility?.OID)
@@ -364,6 +363,10 @@ export class ConcurrentReviewEntryComponent
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
+      this.registerForSidebarDocument();
       this.registerForSidebarComments();
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
@@ -737,6 +740,10 @@ export class ConcurrentReviewEntryComponent
     };
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
+
+    // Save document list data directly
+    this.processSessionStorageData();
+    this.documentListSave();
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (userFieldRulesPassed) {
@@ -1531,21 +1538,7 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
-  //Document list methods
-  getDocumentCount() {
-    this.countOfList(this.valueData);
-    this.documentService?.documentCount(this.valueData).subscribe((res) => {
-      this.documentLength = res;
-    });
-  }
-
-  documentListToast(): void {
-    this.documentLength = this.documentService.refreshDocumentCount(
-      this.theForm.get('documentList') as UntypedFormArray,
-      this.cdRef,
-      this.valueData,
-      this.countOfList.bind(this)
-    );
+  documentListToast() {
     if (this.documentLength === 0) {
       this.toastService.genericToast(
         'No documents to display',
@@ -1569,7 +1562,7 @@ export class ConcurrentReviewEntryComponent
       .pipe(
         tap((status: boolean) => {
           this.documentSidebarEnabled = status;
-          if (status) {
+          if (this.documentSidebarEnabled) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,
@@ -1580,13 +1573,6 @@ export class ConcurrentReviewEntryComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
-          } else {
-            this.documentLength = this.documentService.refreshDocumentCount(
-              this.theForm.get('documentList') as UntypedFormArray,
-              this.cdRef,
-              this.valueData,
-              this.countOfList.bind(this)
-            );
           }
         })
       )
@@ -1596,33 +1582,89 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
-      this.cdRef.markForCheck();
-      this.cdRef.detectChanges();
     });
   }
 
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
-      this.getDocumentCount();
-      this.generateDocumentList();
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
     }
   };
 
-  generateDocumentList() {
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-      if (response) {
-        this.theDocumentData = response?.Items;
-        for (let i = 0; i < this.theDocumentData?.length; i++) {
-          (this.theForm.get('documentList') as UntypedFormArray).push(
-            this.documentListForm(this.theDocumentData[i], i)
-          );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
         }
-        this.documentLength = this.theDocumentData?.length || 0;
-        this.cdRef.markForCheck();
-        this.cdRef.detectChanges();
-      }
-    });
+        return null;
+      })
+      .filter(Boolean); // Removes null values
   }
+
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private documentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index || ''],

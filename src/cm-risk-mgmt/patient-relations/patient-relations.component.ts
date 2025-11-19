@@ -290,14 +290,13 @@ export class PatientRelationsComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-      this.getDocumentCount();
+      this.countOfList(this.valueData);
     }
     window.addEventListener('storage', this.storageListener);
 
     if (!this.patientRelationsForm.get('documentList')) {
       this.patientRelationsForm.addControl('documentList', this.fb.array([]));
     }
-    this.generateDocumentList();
 
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -2108,20 +2107,12 @@ export class PatientRelationsComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
-      this.cdRef.markForCheck();
-      this.cdRef.detectChanges();
-    });
-  }
-  getDocumentCount() {
-    this.countOfList(this.valueData);
-    this.documentService?.documentCount(this.valueData).subscribe((res) => {
-      this.documentLength = res;
     });
   }
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
-      this.getDocumentCount();
-      this.generateDocumentList();
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
     }
   };
 
@@ -2196,21 +2187,6 @@ export class PatientRelationsComponent
         return null;
       })
       .filter(Boolean); // Removes null values
-  }
-  generateDocumentList() {
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-      if (response) {
-        this.theDocumentData = response?.Items;
-        for (let i = 0; i < this.theDocumentData.length; i++) {
-          (this.patientRelationsForm.get('documentList') as UntypedFormArray).push(
-            this.documentListForm(this.theDocumentData[i], i)
-          );
-        }
-        this.documentLength = this.theDocumentData.length;
-        this.cdRef.markForCheck();
-        this.cdRef.detectChanges();
-      }
-    });
   }
   documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({
