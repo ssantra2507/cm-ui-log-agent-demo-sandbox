@@ -42,6 +42,8 @@ export function GetQREventTabReference() {
   };
 }
 export interface QREventStorageEntity extends PillEntity {
+  documentLength?: number;
+  isInvalidDocSidebar: boolean;
   functionCode: MidasFunctions;
   isInquiryMode: boolean;
   encounterOID: number;
