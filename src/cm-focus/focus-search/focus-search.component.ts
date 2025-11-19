@@ -69,7 +69,7 @@ import { SortEvent } from 'primeng/api';
 export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit, OnDestroy {
   @ViewChild('focuSearchTable') focuSearchTable: Table;
   @ViewChild('containsSearch') containsSearch: ElementRef;
-  protected breadCrumbData: ISymplrBreadCrumb[] = [
+  public breadCrumbData: ISymplrBreadCrumb[] = [
     { key: 'Focus Studies', text: 'Focus Studies' },
     { key: 'Create new focus study', text: 'Create new focus study' },
   ]; // Default values need to set
@@ -90,7 +90,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   public filterParameter: string;
   /** dictionary contains search string */
   public dictContains: string;
-  currentPage: number;
+  currentPage: number = 1;
   pageSize: number;
   startPage: number;
   public paging = {} as Paging;
@@ -348,7 +348,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     this.pageEvent = event.detail;
     this.pageSize = this.pageEvent.pageSize;
     this.startPage = this.pageEvent.page * this.pageEvent.pageSize - this.pageEvent.pageSize;
-    this.currentPage = this.pageEvent.page;
+    this.currentPage = this.pageEvent.page || 1;
     if (this.pageEvent.pageSize !== this.pageEvent.previous.pageSize) {
       this.searchDictionary(this.pageSize);
     } else {
