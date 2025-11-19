@@ -46,7 +46,7 @@ type InitParams = {
   styleUrl: './focus-study-landing.component.scss',
 })
 export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity> implements OnInit, OnDestroy {
-  protected breadCrumbData: ISymplrBreadCrumb[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
+  public breadCrumbData: ISymplrBreadCrumb[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** object containing user information and preferences */
