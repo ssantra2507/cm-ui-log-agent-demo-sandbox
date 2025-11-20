@@ -248,7 +248,6 @@ export class FocusEntryComponent
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
         this.functionCode
       ) as MidasFunctions;
-      this.functionCodeDocumentList = !this.encounterOID ? 'FPE' : 'FEE';
     }
     this.valueData = {
       ProviderOID: 0,
