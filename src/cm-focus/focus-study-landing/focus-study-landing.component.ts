@@ -121,7 +121,6 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   }
   /** on init */
   ngOnInit() {
-    this.breadCrumbData = [{ key: 'Focus Studies', text: 'Focus Studies' }];
     this.midasUser = this.authenticationService.getUser();
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     // clear patient

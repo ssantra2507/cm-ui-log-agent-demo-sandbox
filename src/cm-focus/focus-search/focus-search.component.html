@@ -107,7 +107,7 @@
     </p-table>
     <br />
     <sympl-paginator
-      [current]="currentPage ? currentPage : 1"
+      [current]="currentPage || 1"
       [pageSize]="isPageSizeValid()"
       [total]="this.paging.TotalCases"
       [showTotal]="false"
