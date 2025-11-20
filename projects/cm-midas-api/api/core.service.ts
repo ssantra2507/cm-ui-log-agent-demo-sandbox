@@ -1733,16 +1733,14 @@ export class CoreService {
      * 
      * @param file 
      * @param lfn 
-     * @param sessionID 
      * @param funcCode 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public lock(file?: string, lfn?: number, sessionID?: number, funcCode?: string, observe?: 'body', reportProgress?: boolean): Observable<LockFunction>;
-    public lock(file?: string, lfn?: number, sessionID?: number, funcCode?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<LockFunction>>;
-    public lock(file?: string, lfn?: number, sessionID?: number, funcCode?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<LockFunction>>;
-    public lock(file?: string, lfn?: number, sessionID?: number, funcCode?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
+    public lock(file?: string, lfn?: number, funcCode?: string, observe?: 'body', reportProgress?: boolean): Observable<LockFunction>;
+    public lock(file?: string, lfn?: number, funcCode?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<LockFunction>>;
+    public lock(file?: string, lfn?: number, funcCode?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<LockFunction>>;
+    public lock(file?: string, lfn?: number, funcCode?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
 
@@ -1753,9 +1751,6 @@ export class CoreService {
         }
         if (lfn !== undefined && lfn !== null) {
             headers = headers.set('lfn', String(lfn));
-        }
-        if (sessionID !== undefined && sessionID !== null) {
-            headers = headers.set('sessionID', String(sessionID));
         }
         if (funcCode !== undefined && funcCode !== null) {
             headers = headers.set('funcCode', String(funcCode));
