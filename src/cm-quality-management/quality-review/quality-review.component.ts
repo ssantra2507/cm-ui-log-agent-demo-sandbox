@@ -10,6 +10,7 @@ import {
   effect,
   EffectRef,
 } from '@angular/core';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -72,6 +73,9 @@ export class QualityReviewComponent
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
+  public isInvalidDocSidebar: boolean;
+  public storageKey: string;
   documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
 
@@ -161,7 +165,7 @@ export class QualityReviewComponent
    */
   constructor(
     private documentService: DocumentService,
-    private sidebarCommentService: SidebarCommentsService,
+    protected sidebarCommentService: SidebarCommentsService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -256,8 +260,9 @@ export class QualityReviewComponent
     if (!this.qrEvent) {
       this.getQMReviewFromDB();
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     this.functionCodeDocumentList = this.functionCode;
-    if (this.functionCode.endsWith('I')) {
+    if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
         this.functionCode
       ) as MidasFunctions;
@@ -325,6 +330,7 @@ export class QualityReviewComponent
               documentList: this.qualityReviewForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
+              episodeOID: this.episodeOID,
               formOID: null,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
@@ -365,11 +371,12 @@ export class QualityReviewComponent
 
   ngOnDestroy() {
     this.sidebarCommentService.setDocumentSidebarStatus(false);
-    this.subSink.unsubscribe();
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
-    this.cdRef.detach();
   }
 
   /** gets all local dictionaries needed for this form. */
@@ -463,6 +470,11 @@ export class QualityReviewComponent
         this.patient = storedData.patient;
         this.reviewSeries = storedData.reviewSeries;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.documentLength = storedData.documentLength;
+        this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+        if (this.isInvalidDocSidebar || this.sidebarEnabled) {
+          this.toggleDocumentSidebar();
+        }
         let desc = '';
         if (this.patient) {
           this.patientService.setPatient(this.patient);
@@ -713,6 +725,7 @@ export class QualityReviewComponent
       this.documentListSave();
       this.openitems = this.openItemsService.getItemList();
       const filterdItems = this.openitems.filter((element: CMComponent) => element && !element.isHidden);
+      this.onClosePillRemoveDocDetails(this.storageKey);
       filterdItems.forEach((item) => {
         if (item.name === 'Quality Management - Entry') {
           const componentKey = item.componentKey.split('|');
@@ -788,6 +801,7 @@ export class QualityReviewComponent
   protected getDataToStore(): QREventStorageEntity {
     this.buildQRData();
     this.updateMyFooter({ isDirty: this.qualityReviewForm.dirty });
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       functionCode: this.functionCode,
       episodeOID: this.episodeOID,
@@ -807,6 +821,8 @@ export class QualityReviewComponent
       secureAbstract: this.secureAbstract,
       reviewSeries: this.reviewSeries,
       invalidTabAndFields: this.invalidTabAndFields,
+      documentLength: this.documentLength,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 

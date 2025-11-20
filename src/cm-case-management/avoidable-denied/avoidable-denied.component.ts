@@ -268,6 +268,7 @@ export class AvoidableDeniedComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.refCustomGridState = this.cmcasemanagement.customGridState;
 
     super.ngOnDestroy();
