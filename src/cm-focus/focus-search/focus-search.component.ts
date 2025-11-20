@@ -20,7 +20,6 @@ import {
   PatLUResultsPatient,
 } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
-import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { Table } from 'primeng/table';
 import { TableModule } from 'primeng/table';
 import {
@@ -40,7 +39,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { PillEntity } from 'src/cm-model/core';
-import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import { ISymplBreadcrumbItem, SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { Paging } from 'src/cm-model/public-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -69,7 +68,7 @@ import { SortEvent } from 'primeng/api';
 export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit, OnDestroy {
   @ViewChild('focuSearchTable') focuSearchTable: Table;
   @ViewChild('containsSearch') containsSearch: ElementRef;
-  public breadCrumbData: ISymplrBreadCrumb[] = [
+  public breadCrumbData: ISymplBreadcrumbItem[] = [
     { key: 'Focus Studies', text: 'Focus Studies' },
     { key: 'Create new focus study', text: 'Create new focus study' },
   ]; // Default values need to set
@@ -176,6 +175,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       this.searchDictionary(this.pageSize ?? this.addlParams.PageSize, this.searchId);
     } else {
       setTimeout(() => {
+        this.currentPage = this.currentPage ? this.currentPage : 1;
         this.subSink.sink = this.dictService
           .getBatch('page', this.pageWorkId, this.currentPage)
           .subscribe((response) => {
