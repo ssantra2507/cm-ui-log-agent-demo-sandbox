@@ -21,4 +21,5 @@ export interface GetReportRequest {
     TemplateFilePath?: string;
     OutputFolderPath?: string;
     sessionID?: number;
+    userPrompt?: any;
 }
