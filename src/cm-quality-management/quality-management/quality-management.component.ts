@@ -1544,7 +1544,7 @@ export class QualityManagementComponent
 
   /** Create review for every qmDisposition control value  */
   private createQmReview(): void {
-    this.buildQMData();
+    // removed buildQMData from here since it is being called in loadUFOnSelect method, which is called before this method.
     let eventsArray = this.qualityManagementForm.get('Events')?.value;
     for (let i = 0; i < eventsArray?.length; i++) {
       let physiciansObj = {};
