@@ -75,6 +75,7 @@ export class QualityReviewComponent
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   public isInvalidDocSidebar: boolean;
+  private documentSidebarEnable: boolean;
   public storageKey: string;
   documentGenerateSelected: string = null;
   moduleInfo: ModuleInfo;
@@ -317,7 +318,13 @@ export class QualityReviewComponent
   }
 
   toggleDocumentSidebar(): void {
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.qualityReviewForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+    }
   }
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
@@ -370,9 +377,11 @@ export class QualityReviewComponent
   }
 
   ngOnDestroy() {
+    this.documentSidebarEnable = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
+    super.ngOnDestroy();
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
@@ -472,6 +481,7 @@ export class QualityReviewComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.documentLength = storedData.documentLength;
         this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+        this.sidebarEnabled = storedData?.documentSidebarState ?? true;
         if (this.isInvalidDocSidebar || this.sidebarEnabled) {
           this.toggleDocumentSidebar();
         }
@@ -823,6 +833,7 @@ export class QualityReviewComponent
       invalidTabAndFields: this.invalidTabAndFields,
       documentLength: this.documentLength,
       isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentSidebarState: this.documentSidebarEnable,
     };
   }
 
