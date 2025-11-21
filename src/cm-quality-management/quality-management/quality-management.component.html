@@ -250,7 +250,7 @@
               text="Cancel"
               class="text-nowrap button-pad float-end"
               [hidden]="functionCode === 'QAI' || isNavigateToQR"
-              (click)="cancelForm(qualityManagementForm, qmEvent, accessLog)"
+              (click)="cancelForm(qualityManagementForm, qmEvent, accessLog); onClosePillFromCancel(this.storageKey)"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"

@@ -168,14 +168,14 @@
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== midasFunctions.QARI && !isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"
         ></sympl-secondary-button>
       </div>
     </div>
