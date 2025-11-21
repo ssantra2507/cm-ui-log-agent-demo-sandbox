@@ -2,7 +2,7 @@
  <ngx-spinner *ngIf="documentList" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner> 
 <app-loader 
   *ngIf="loading"
-  title="Compiling report"
+  title="Compiling document"
   subtitle="This may take some time. Please wait a while."
   [progress]="progress"></app-loader>
 <div *ngIf="!loading && !error" id="documentViewerScreen">

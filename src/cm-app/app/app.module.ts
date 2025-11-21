@@ -44,6 +44,7 @@ import { LinkMidasToADComponent } from './link-midas-to-ad/link-midas-to-ad.comp
 import { LoginComponent } from './login/login.component';
 import { RdeLoginComponent } from './rde/component/rde-login/rde-login.component';
 import { SettingsComponent } from './settings/settings.component';
+import { UserpromptsComponent } from './userprompts/userprompts.component';
 
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
 export function getRuntimeEnvironment(environmentService: EnvironmentService) {
@@ -61,6 +62,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     HomeComponent,
     ChangepasswordComponent,
     SettingsComponent,
+    UserpromptsComponent,
     AboutComponent,
     AddReminderComponent,
     RdeLoginComponent,
