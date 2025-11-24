@@ -11,6 +11,8 @@ import {
   Output,
   ViewChild,
   ViewEncapsulation,
+  effect,
+  EffectRef,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -182,6 +184,7 @@ export class CertificationComponent
   public documentLength: number = 0;
   public theDocumentData: ReporTrackDocumentListItem[] = [];
   public documentSidebarEnabled: boolean = false;
+  countEffect: EffectRef;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -244,6 +247,12 @@ export class CertificationComponent
 
     this.formName = 'Certification';
     this.isTabDevice = isIOSDevice();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   public async ngOnInit() {
@@ -260,12 +269,13 @@ export class CertificationComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(filter(() => this.showSwitchPayerList))
       .subscribe(() => this.shiftPayerlistLeft());
     this.functionCodeDocumentList = this.functionCode;
-    if (this.functionCode.endsWith('I')) {
+    if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
         this.functionCode
       ) as MidasFunctions;
@@ -283,13 +293,8 @@ export class CertificationComponent
       FocusOID: null,
     };
 
-    this.getDocumentCount();
+    this.countOfList(this.valueData);
     window.addEventListener('storage', this.storageListener);
-
-    if (!this.theForm.get('documentList')) {
-      this.theForm.addControl('documentList', this.fb.array([]));
-    }
-    this.generateDocumentList();
   }
 
   onDuplicatePayerDetected(hasDuplicate: boolean): void {
@@ -1405,79 +1410,47 @@ export class CertificationComponent
     this.documentGenerateSelected = event;
     this.saveForm();
   }
-  getDocumentCount() {
-    this.countOfList(this.valueData);
-    this.documentService?.documentCount(this.valueData).subscribe((res) => {
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
     });
   }
 
-  generateDocumentList() {
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
-      if (response) {
-        this.theDocumentData = response?.Items;
-        for (let i = 0; i < this.theDocumentData.length; i++) {
-          (this.theForm.get('documentList') as UntypedFormArray).push(
-            this.documentListForm(this.theDocumentData[i], i)
-          );
-        }
-        this.documentLength = this.theDocumentData.length;
-        this.cdRef.markForCheck();
-        this.cdRef.detectChanges();
-      }
-    });
-  }
-  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
-    return this.fb.group({
-      FieldID: [index || ''],
-      DocumentOID: [data?.DocumentOID || 0],
-      DocumentName: this.fb.control(data.Document?.Name || ''),
-      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
-      SentDate: this.fb.control(data.SentDate),
-      SentBy: this.fb.control(data.SentBy),
-      Index: this.fb.control(index),
-      Document: this.fb.control(data.Document),
-    });
-  }
-
-  documentListToast(): void {
-    this.documentLength = this.documentService.refreshDocumentCount(
-      this.theForm.get('documentList') as UntypedFormArray,
-      this.cdRef,
-      this.valueData,
-      this.countOfList.bind(this)
-    );
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
+  documentListToast() {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
     } else {
       this.toggleDocumentSidebar();
     }
   }
 
-  toggleDocumentSidebar(): void {
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
-      return;
+  toggleDocumentSidebar() {
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
     }
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.sidebarEnabled = false;
-    }
-    this.sidebarCommentService.setDocumentDetails({
-      documentList: this.theForm.get('documentList'),
-    });
-    this.sidebarCommentService.setDocumentSidebarStatus(true);
-    this.documentSidebarEnabled = true;
   }
-
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
         tap((status: boolean) => {
-          this.documentSidebarEnabled = status;
-          if (status) {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,
@@ -1488,33 +1461,11 @@ export class CertificationComponent
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
-          } else {
-            this.documentLength = this.documentService.refreshDocumentCount(
-              this.theForm.get('documentList') as UntypedFormArray,
-              this.cdRef,
-              this.valueData,
-              this.countOfList.bind(this)
-            );
           }
         })
       )
       .subscribe();
   }
-  public countOfList(valueOfData?) {
-    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
-      this.documentLength = res;
-      this.coreService.countOfDocument?.set(false);
-      this.cdRef.markForCheck();
-      this.cdRef.detectChanges();
-    });
-  }
-
-  public storageListener = (event: StorageEvent) => {
-    if (event.key === 'doc-updated') {
-      this.getDocumentCount();
-      this.generateDocumentList();
-    }
-  };
 }
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
