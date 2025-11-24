@@ -23,7 +23,7 @@ export class LoaderComponent {
   // }
 
   /** Title (right side) */
-  @Input() title = 'Compiling report';
+  @Input() title = 'Compiling document';
 
   /** Subtitle (right side) */
   @Input() subtitle = 'This may take some time. Please wait a while.';

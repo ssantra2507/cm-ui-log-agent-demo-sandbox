@@ -28,7 +28,7 @@ import {
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { Subscription, of, switchMap } from 'rxjs';
+import { Observable, Subscription, map, of, switchMap } from 'rxjs';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -40,6 +40,7 @@ import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToL
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
+import { UserpromptsComponent } from '../../userprompts/userprompts.component';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -109,7 +110,29 @@ export class DocumentViewerComponent implements OnInit {
     private signalRService: SignalRNotificationService,
     private envService: EnvironmentService
   ) {}
+  openPrompt$<T>(prompts): Observable<T |null> {
+    return new Observable(observer => {
+      const modalOptions = Utilities.getModalOptions<UserpromptsComponent>(
+        {
+          title: 'Insert Text',
+          prompts
+        },
+        'change-password-modal'
+      );
+      const bsModalRef = this.modalService.show(UserpromptsComponent, modalOptions);
 
+      bsModalRef.content?.save.subscribe((userPrompts)=>{
+        observer.next(userPrompts);
+        observer.complete();
+        bsModalRef.hide();
+      });
+
+      bsModalRef.onHidden?.subscribe(() => {
+        observer.next(null);
+        observer.complete();
+      });
+    })
+  }
   ngOnInit(): void {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -141,17 +164,38 @@ export class DocumentViewerComponent implements OnInit {
           });
         }),
         switchMap((val: ReporTrackDocument) => {
-          if (val.Report.Message === '') {
-            this.statusMessage = 'Report generation started...';
-            return this.reporTrackService.apiReporTrackCompilePost({
-              FileName: this.documentName,
-              Report: val,
-              functionCode,
-              patientOID,
-              encounterOID,
-              episodeOID,
-              sessionID,
+          if(val.Report?.ReportItems){
+            let reportItems = val.Report?.ReportItems;
+            let promptItems = [];
+            reportItems.forEach(item=>{
+              if(item.DisplayName.includes('Prompt')){
+                promptItems.push(item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/) ? item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/)[1] :null);
+              }
             });
+            if(promptItems.length>0){
+              return this.openPrompt$(promptItems).pipe(
+                map(userpromptItems=>[val,userpromptItems] as const)
+              );
+            }else{
+              return of([val,promptItems] as const);
+            }
+          }
+        }),
+        switchMap(([val,promptItems]) => {
+          if (val.Report.Message === '') {
+            let userPrompt = promptItems;
+            this.statusMessage = 'Report generation started...';
+            //If prompts are available then open modal for input and compile report else start compilation of report
+              return this.reporTrackService.apiReporTrackCompilePost({
+                FileName: this.documentName,
+                Report: val,
+                functionCode,
+                patientOID,
+                encounterOID,
+                episodeOID,
+                sessionID,
+                userPrompt
+              });
           } else {
             this.loading = false;
             this.error = true;
