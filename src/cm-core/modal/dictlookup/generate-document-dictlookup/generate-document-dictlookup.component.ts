@@ -529,16 +529,38 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 
   onDocument(type: string) {
     this.close();
+
+    let urls: string[] = [];
+
     if (type === 'single') {
-      window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
+      urls.push(this.generateRDEURL(this.SelectedRow.Name));
     } else {
       const Items = this.SelectedRowGroup?.expandedData?.Items;
       for (const item of Items) {
         if (item?.ReportName) {
-          window.open(this.generateRDEURL(item.ReportName), '_blank');
+          urls.push(this.generateRDEURL(item.ReportName));
         }
       }
     }
+
+    this.openMultipleTabs(urls);
+  }
+
+  openMultipleTabs(urls: string[]) {
+    if (!urls.length) return;
+
+    // Open first window normally (Safari allows this)
+    const firstWin = window.open(urls[0], '_blank');
+
+    // For Safari — open other windows from inside the newly opened window
+    const script = `
+        const urls = ${JSON.stringify(urls.slice(1))};
+        urls.forEach(u => window.open(u, '_blank'));
+    `;
+
+    setTimeout(() => {
+      firstWin?.document.write(`<script>${script}<\/script>`);
+    }, 300);
   }
 
   private generateRDEURL(name: string): string {
