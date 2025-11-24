@@ -553,6 +553,7 @@ export class DocumentViewerComponent implements OnInit {
   downloadSelectedDocx(filePath) {
     this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
+      setTimeout(() => {}, 300);
     });
   }
 
