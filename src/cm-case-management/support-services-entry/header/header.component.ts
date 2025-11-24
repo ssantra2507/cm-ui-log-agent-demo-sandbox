@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -8,10 +8,19 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
 import { ListDropdownComponent } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, ListDropdownComponent, OutSideClickDirective, CareportLaunchComponent],
+  imports: [
+    CommonModule,
+    CmCoreModule,
+    ListDropdownComponent,
+    OutSideClickDirective,
+    CareportLaunchComponent,
+    GenerateDocumentsComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -32,6 +41,12 @@ export class HeaderComponent {
   @Input() formIdentifier;
   @Input() messageRef;
   @Input() disableFields: Boolean;
+
+  @Output() isFormValid = new EventEmitter<String>();
+  @Input() moduleInfo: ModuleInfo;
+  @Output() documentListToastEmitter = new EventEmitter<string>();
+  @Input() documentLength: number;
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
   @Output() getEpisode = new EventEmitter<String>();
   @Output() loadEpisode = new EventEmitter<String>();
@@ -68,5 +83,13 @@ export class HeaderComponent {
   protected loadReview(event) {
     this.loadEpisode.emit(event);
     this.showEntry = false;
+  }
+  //Generate Documents Emit Event
+  public checkFormValidity(event: string) {
+    this.isFormValid?.emit(event);
+  }
+  //Document list toast emitter
+  documentListToast() {
+    this.documentListToastEmitter.emit();
   }
 }

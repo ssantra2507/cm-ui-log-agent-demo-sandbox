@@ -13,6 +13,9 @@
 .fixed-header-padding {
   padding-top: 48px;
 }
+.avoidable-denied-active {
+  height: 43.3rem !important;
+}
 // Remove padding only if the special class is present on body
 body.no-fixed-header-padding {
   .fixed-header-padding {
@@ -309,6 +312,9 @@ body.no-fixed-header-padding {
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .quality-review-active {
     height: 55.6rem !important;
+  }
+  .avoidable-denied-active {
+    height: 55.75rem !important;
   }
   .sidebar-is-open {
     .sidebar-section-visible {

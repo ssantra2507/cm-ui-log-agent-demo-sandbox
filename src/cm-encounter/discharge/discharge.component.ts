@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, effect, EffectRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -69,6 +69,7 @@ export class DischargeComponent
   public valueData: ReporTrackDocumentListQuery;
   public sidebarEnabled: boolean = false;
   public functionCodeDocumentList: MidasFunctions;
+  countEffect: EffectRef;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   /** Encounter Model */
   encounterModel: EncounterModel;
@@ -267,7 +268,8 @@ export class DischargeComponent
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    private cdRef:ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -294,6 +296,12 @@ export class DischargeComponent
       uiControlComponentService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
   /**
    * on init
@@ -354,12 +362,13 @@ export class DischargeComponent
           }
         });
     }
-    this.functionCodeDocumentList = this.functionCode === 'DC' ? 'EE' : this.functionCode;
+    this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
         this.functionCode
       ) as MidasFunctions;
     }
+    window.addEventListener('storage', this.storageListener);
     // Initialize document list sidebar
     if (this.patientOID !== undefined) {
       this.valueData = {
@@ -367,7 +376,7 @@ export class DischargeComponent
         OrgOID: 0,
         CommitteeOID: 0,
         PatientOID: this.patientOID,
-        FunctionCode: 'EE',
+        FunctionCode: 'DC',
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
@@ -402,6 +411,7 @@ export class DischargeComponent
     if (this.DRGSubscription) {
       this.DRGSubscription.unsubscribe();
     }
+    window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }
 
@@ -1027,8 +1037,7 @@ export class DischargeComponent
   public countOfList(valueOfData?) {
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
-      this.cd.markForCheck();
-      this.cd.detectChanges();
+      this.coreService.countOfDocument?.set(false);
     });
   }
 
@@ -1057,5 +1066,28 @@ export class DischargeComponent
   validateForm(event: string) {
     this.documentGenerateSelected = event;
     this.saveForm();
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
+
+  generateDocumentList() {
+    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+      if (response) {
+        this.theDocumentData = response?.Items;
+        for (let i = 0; i < this.theDocumentData.length; i++) {
+          (this.theForm.get('documentList') as UntypedFormArray).push(
+            this.documentListForm(this.theDocumentData[i], i)
+          );
+        }
+        this.documentLength = this.theDocumentData.length;
+        this.cdRef.markForCheck();
+        this.cdRef.detectChanges();
+      }
+    });
   }
 }

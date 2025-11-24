@@ -241,15 +241,13 @@ export class FocusEntryComponent
     }
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
     this.functionCodeDocumentList = this.functionCode;
-    if (
-      this.functionCode?.endsWith('I') &&
-      (this.functionCodeDocumentList === 'FCI' || this.functionCodeDocumentList === 'FPRI')
-    ) {
-      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
-        this.functionCode
-      ) as MidasFunctions;
-      this.functionCodeDocumentList = !this.encounterOID ? 'FPE' : 'FEE';
-    }
+
+    this.functionCodeDocumentList = this.mapFunctionCodeToDocumentList(
+      this.functionCode,
+      this.functionCodeDocumentList,
+      this.encounterOID
+    );
+
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
@@ -1194,5 +1192,32 @@ export class FocusEntryComponent
   validateForm(event: string) {
     this.documentGenerateSelectied = event;
     this.saveForm();
+  }
+
+  private mapFunctionCodeToDocumentList(
+    functionCode: MidasFunctions,
+    currentDocList: MidasFunctions,
+    encounterOID: string | Number
+  ): MidasFunctions {
+    const isEditable = functionCode?.endsWith('I');
+    const isSupported = ['FPRI'].includes(this.functionCodeDocumentList);
+
+    let updatedDocList = currentDocList;
+
+    // Convert view → edit
+    if (isEditable && isSupported) {
+      updatedDocList = this.authenticationService.cmFunctions.getEditFromView(functionCode) as MidasFunctions;
+    }
+
+    // Apply special handling only after conversion
+    if (isEditable && updatedDocList === 'FCI') {
+      /**
+       * FEE - Encounter Focus Entry - Inquiry Mode -FCI
+       * FPE - Patient Focus Entry - Inquiry Mode -FCI
+       */
+      updatedDocList = encounterOID ? 'FEE' : 'FPE';
+    }
+
+    return updatedDocList;
   }
 }

@@ -69,7 +69,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
   isTabDevice: boolean;
-  currentPage: number;
+  currentPage: number = 1;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
   @ViewChild(GridComponent) private gridComponent: GridComponent;
@@ -169,7 +169,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       pagination: true,
       tooltipEnable: true,
       expandViewGrid: true,
-      documentTotalCount: 0,
+      documentTotalCount: 1,
       documentList: true,
       currentPage: this.currentPage,
       headerConfigSort: [
@@ -389,7 +389,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   /** Handle page change event */
   public onPageChange(event?): void {
     if (this.gridComponent && this.currentIndex >= 0) {
-      let collpaseIndex:number = -1;
+      let collpaseIndex: number = -1;
       this.gridComponent.closeRowExpansion(collpaseIndex);
     }
     this.currentIndex = -1;

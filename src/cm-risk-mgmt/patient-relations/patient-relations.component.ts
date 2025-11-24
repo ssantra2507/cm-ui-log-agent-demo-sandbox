@@ -292,6 +292,11 @@ export class PatientRelationsComponent
       };
       this.countOfList(this.valueData);
     }
+    window.addEventListener('storage', this.storageListener);
+
+    if (!this.patientRelationsForm.get('documentList')) {
+      this.patientRelationsForm.addControl('documentList', this.fb.array([]));
+    }
 
     // Get event information
     // Patient should be gathered by intializePageTracking.
@@ -356,7 +361,7 @@ export class PatientRelationsComponent
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
-
+    window.removeEventListener('storage', this.storageListener);
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
@@ -996,11 +1001,16 @@ export class PatientRelationsComponent
         this.patientRelationsEvent.ExtScreen = this.extScreenData;
         this.coreService.cleanupSecureCommentsFrom(this.patientRelationsEvent.ExtScreen);
         // setTimeout(() => {
+        // Save document list data directly
+        this.processSessionStorageData();
+        this.documentListSave();
         this.subSink.sink = this.patientRelationsService
           .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen, this.saveOnly)
           .subscribe(
             (response) => {
               if (response) {
+                this.onClosePillRemoveDocDetails(this.storageKey);
+                this.patientRelationsForm.get('OID')?.setValue(response);
                 /** Generate document button click execution block */
                 if (this.documentGenerateSelectied !== null) {
                   this.accessLogAdd(
@@ -1020,13 +1030,12 @@ export class PatientRelationsComponent
                   this.AccessLogSaved = true;
                   this.moduleInfo.EpisodeOID = response.toString();
                   this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                  this.theForm?.markAsPristine();
+                  this.patientRelationsForm?.markAsPristine();
                   this.child?.theForm.markAsPristine();
                   return;
                 }
                 /** End */
-                this.onClosePillRemoveDocDetails(this.storageKey);
-                this.patientRelationsForm.get('OID')?.setValue(response);
+
                 this.toastService.successToast();
                 // audit logs
                 if (this.patientRelationsEvent.OID === 0) {
@@ -1049,7 +1058,7 @@ export class PatientRelationsComponent
                   this.rewriteURL(response);
                   this.AccessLogSaved = true;
                   this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                  this.theForm?.markAsPristine();
+                  this.patientRelationsForm?.markAsPristine();
                   this.child?.theForm.markAsPristine();
                 }
               } else {
@@ -2098,8 +2107,97 @@ export class PatientRelationsComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
-      this.cdRef.markForCheck();
-      this.cdRef.detectChanges();
+    });
+  }
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
+
+  private documentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
     });
   }
   /** Ends   */
