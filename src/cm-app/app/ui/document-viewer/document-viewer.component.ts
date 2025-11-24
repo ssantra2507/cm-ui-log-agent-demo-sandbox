@@ -183,7 +183,6 @@ export class DocumentViewerComponent implements OnInit {
         }),
         switchMap(([val,promptItems]) => {
           if (val.Report.Message === '') {
-            console.log(promptItems);
             let userPrompt = promptItems;
             this.statusMessage = 'Report generation started...';
             //If prompts are available then open modal for input and compile report else start compilation of report
