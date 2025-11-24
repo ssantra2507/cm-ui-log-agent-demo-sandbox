@@ -22,7 +22,7 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
   prompts;
   /** Form data object */
   userPromptForm!:FormGroup;
-  @Output() onOk = new EventEmitter();
+  @Output() save = new EventEmitter();
 
   /** Construct modal panel for prompt feature
    * @param userPromptsRef is the modal panel for prompt
@@ -37,14 +37,14 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
 
   /** Initialize prompt panel */
   ngOnInit() {
-    this.userPromptForm = this.createForm(this.prompts);  
+    this.userPromptForm = this.createForm(this.prompts);
   }
   /**
    * @param prompts dynamic fields coming as prompts
    * @returns FormGroup
    */
   createForm(prompts):FormGroup{
-    const group:any = {};
+    const group = {};
     prompts.forEach(field=>{
       group[field] = new FormControl('',[Validators.required]);
     })
@@ -59,7 +59,7 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
    * @return handle to authentication service
    */
   public sendPrompts(): void {
-    this.onOk.emit(this.userPromptForm.value);
+    this.save.emit(this.userPromptForm.value);
     this.userPromptsRef.hide();
   }
 

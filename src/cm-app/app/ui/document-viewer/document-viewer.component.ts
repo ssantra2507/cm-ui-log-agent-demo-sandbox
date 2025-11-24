@@ -110,19 +110,19 @@ export class DocumentViewerComponent implements OnInit {
     private signalRService: SignalRNotificationService,
     private envService: EnvironmentService
   ) {}
-  openPrompt$(prompts): Observable<any> {
+  openPrompt$<T>(prompts): Observable<T |null> {
     return new Observable(observer => {
       const modalOptions = Utilities.getModalOptions<UserpromptsComponent>(
         {
           title: 'Insert Text',
-          prompts:prompts
+          prompts
         },
         'change-password-modal'
       );
       const bsModalRef = this.modalService.show(UserpromptsComponent, modalOptions);
 
-      bsModalRef.content?.onOk.subscribe((prompts)=>{
-        observer.next(prompts);
+      bsModalRef.content?.save.subscribe((userPrompts)=>{
+        observer.next(userPrompts);
         observer.complete();
         bsModalRef.hide();
       });
@@ -174,12 +174,12 @@ export class DocumentViewerComponent implements OnInit {
             });
             if(promptItems.length>0){
               return this.openPrompt$(promptItems).pipe(
-                map(promptItems=>[val,promptItems] as const)
+                map(userpromptItems=>[val,userpromptItems] as const)
               );
             }else{
               return of([val,promptItems] as const);
             }
-          };
+          }
         }),
         switchMap(([val,promptItems]) => {
           if (val.Report.Message === '') {
