@@ -23,8 +23,8 @@ export class PdfViewerComponent implements OnInit {
   fileId;
   loading: boolean;
   public subSink = new SubSink();
-  public numOfDocuments;
-  public page;
+  public numOfDocuments = 1;
+  public page = 1;
   public pdfBlob;
   public isTabDevice;
   fileName: string;
@@ -64,7 +64,7 @@ export class PdfViewerComponent implements OnInit {
   }
 
   onPageChange(event) {
-    this.page = event.detail.page;
+    this.page = event.detail.page || 1;
   }
 
   downloadPdf() {

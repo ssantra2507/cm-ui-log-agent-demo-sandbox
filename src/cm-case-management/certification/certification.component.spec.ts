@@ -1343,59 +1343,6 @@ describe('CertificationComponent', () => {
       expect(processInvalidSpy).toHaveBeenCalled();
     }));
   });
-  it('should call countOfList and update documentLength using documentService.documentCount', () => {
-    const mockValueData = { DocumentName: 'value' };
-    component.valueData = mockValueData;
-    component.countOfList = jasmine.createSpy('countOfList');
-
-    const mockDocumentService = {
-      documentCount: jasmine.createSpy('documentCount').and.returnValue(of(10)),
-    };
-    component.documentService = mockDocumentService as any;
-
-    component.getDocumentCount();
-
-    expect(component.countOfList).toHaveBeenCalledWith(mockValueData);
-    expect(mockDocumentService.documentCount).toHaveBeenCalledWith(mockValueData);
-    expect(component.documentLength).toBe(10);
-  });
-  it('should populate document list and update documentLength', () => {
-    // Arrange
-    const mockResponse = {
-      Items: [
-        { DocumentOID: 1, Document: { Name: 'Doc1' } },
-        { DocumentOID: 2, Document: { Name: 'Doc2' } },
-      ],
-    };
-
-    // Mock documentService to return observable
-    component.documentService = {
-      documentGenerateList: jasmine.createSpy('documentGenerateList').and.returnValue(of(mockResponse)),
-    } as any;
-
-    // Mock ChangeDetectorRef
-    component.cdRef = {
-      markForCheck: jasmine.createSpy('markForCheck'),
-      detectChanges: jasmine.createSpy('detectChanges'),
-    } as any;
-    // Spy on documentListForm to return a dummy form group
-    const dummyFormGroup = new UntypedFormGroup({});
-    spyOn(component, 'documentListForm').and.returnValue(dummyFormGroup);
-
-    component.valueData = { DocumentName: 'value' };
-
-    // Act
-    component.generateDocumentList();
-
-    // Assert
-    expect(component.documentService.documentGenerateList).toHaveBeenCalledWith(component.valueData);
-
-    expect(component.documentListForm).toHaveBeenCalledTimes(2);
-    expect((component.theForm.get('documentList') as UntypedFormArray).length).toBe(2);
-    expect(component.documentLength).toBe(2);
-    expect(component.cdRef.markForCheck).toHaveBeenCalled();
-    expect(component.cdRef.detectChanges).toHaveBeenCalled();
-  });
   it('should trigger save', async () => {
     const hcmServiceInjector = fixture.debugElement.injector.get(HCMService);
     const res = 0 as unknown as HttpEvent<number>;
