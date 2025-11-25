@@ -13,8 +13,8 @@
 .fixed-header-padding {
   padding-top: 48px;
 }
-.avoidable-denied-active {
-  height: 43.3rem !important;
+.isHCM-active {
+  height: calc(100% - 5.3rem) !important;
 }
 // Remove padding only if the special class is present on body
 body.no-fixed-header-padding {
@@ -307,14 +307,23 @@ body.no-fixed-header-padding {
     height: calc(50% - 2.75rem) !important;
   }
 }
+/* iPad Air Landscape */
+@media only screen and (max-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .isHCM-active {
+    height: 37.6rem !important;
+  }
+}
+/* iPad Pro Landscape */
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .isHCM-active {
+    height: 51.1rem !important;
+  }
+}
 
 //target ipad devices
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .quality-review-active {
     height: 55.6rem !important;
-  }
-  .avoidable-denied-active {
-    height: 55.75rem !important;
   }
   .sidebar-is-open {
     .sidebar-section-visible {
