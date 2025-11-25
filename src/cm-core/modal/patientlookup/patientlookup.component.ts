@@ -481,6 +481,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public okButtonFunction(): void {
     if (!this.opening) {
       this.opening = true;
+      this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
       switch (this.cmFunction.FunctionCode) {
         case 'REG':
         case 'REGI':
@@ -1995,6 +1996,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.securityModalOptions.initialState.title =
             response.entrySecurityMessage || response.inquirySecurityMessage;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          return;
         }
 
         if (event.data) {
@@ -2083,6 +2085,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           // No security issues - User has permissions for selected Encounter
           this.hasSecurityForEncounter = true;
           if (functioncode.endsWith('I')) {
+             this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
             this.setRecentPatient(functioncode);
           } else {
             this.setRecentPatient();
@@ -2240,7 +2243,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
     }
-
+    this.cmFunction.FunctionCode = this.cmFunction.LookupOptions.ReadOnly ? this.inquiryFunctionCode : this.entryFunctionCode;
     // Use combineLatest to handle facility restriction and encounter security checks
     combineLatest([
       this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
