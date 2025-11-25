@@ -28,7 +28,7 @@ import {
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { Observable, Subscription, map, of, switchMap } from 'rxjs';
+import { Observable, forkJoin, Subscription, map, of, switchMap } from 'rxjs';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -38,6 +38,8 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToListRequest';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
+import * as JSZip from 'jszip';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -92,6 +94,7 @@ export class DocumentViewerComponent implements OnInit {
   documents = [];
   DocsToAdd: number[];
   docAddedList: number[] = [];
+  isTabDevice: boolean;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -109,19 +112,21 @@ export class DocumentViewerComponent implements OnInit {
     protected reporTrackService: ReporTrackService,
     private signalRService: SignalRNotificationService,
     private envService: EnvironmentService
-  ) {}
-  openPrompt$<T>(prompts): Observable<T |null> {
-    return new Observable(observer => {
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
+  openPrompt$<T>(prompts): Observable<T | null> {
+    return new Observable((observer) => {
       const modalOptions = Utilities.getModalOptions<UserpromptsComponent>(
         {
           title: 'Insert Text',
-          prompts
+          prompts,
         },
         'change-password-modal'
       );
       const bsModalRef = this.modalService.show(UserpromptsComponent, modalOptions);
 
-      bsModalRef.content?.save.subscribe((userPrompts)=>{
+      bsModalRef.content?.save.subscribe((userPrompts) => {
         observer.next(userPrompts);
         observer.complete();
         bsModalRef.hide();
@@ -131,7 +136,7 @@ export class DocumentViewerComponent implements OnInit {
         observer.next(null);
         observer.complete();
       });
-    })
+    });
   }
   ngOnInit(): void {
     this.loading = true;
@@ -164,38 +169,40 @@ export class DocumentViewerComponent implements OnInit {
           });
         }),
         switchMap((val: ReporTrackDocument) => {
-          if(val.Report?.ReportItems){
+          if (val.Report?.ReportItems) {
             let reportItems = val.Report?.ReportItems;
             let promptItems = [];
-            reportItems.forEach(item=>{
-              if(item.DisplayName.includes('Prompt')){
-                promptItems.push(item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/) ? item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/)[1] :null);
+            reportItems.forEach((item) => {
+              if (item.DisplayName.includes('Prompt')) {
+                promptItems.push(
+                  item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/)
+                    ? item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/)[1]
+                    : null
+                );
               }
             });
-            if(promptItems.length>0){
-              return this.openPrompt$(promptItems).pipe(
-                map(userpromptItems=>[val,userpromptItems] as const)
-              );
-            }else{
-              return of([val,promptItems] as const);
+            if (promptItems.length > 0) {
+              return this.openPrompt$(promptItems).pipe(map((userpromptItems) => [val, userpromptItems] as const));
+            } else {
+              return of([val, promptItems] as const);
             }
           }
         }),
-        switchMap(([val,promptItems]) => {
+        switchMap(([val, promptItems]) => {
           if (val.Report.Message === '') {
             let userPrompt = promptItems;
             this.statusMessage = 'Report generation started...';
             //If prompts are available then open modal for input and compile report else start compilation of report
-              return this.reporTrackService.apiReporTrackCompilePost({
-                FileName: this.documentName,
-                Report: val,
-                functionCode,
-                patientOID,
-                encounterOID,
-                episodeOID,
-                sessionID,
-                userPrompt
-              });
+            return this.reporTrackService.apiReporTrackCompilePost({
+              FileName: this.documentName,
+              Report: val,
+              functionCode,
+              patientOID,
+              encounterOID,
+              episodeOID,
+              sessionID,
+              userPrompt,
+            });
           } else {
             this.loading = false;
             this.error = true;
@@ -511,12 +518,6 @@ export class DocumentViewerComponent implements OnInit {
     });
   }
 
-  downloadAllDocx() {
-    this.files.forEach((filePath) => {
-      this.downloadSelectedDocx(filePath);
-    });
-  }
-
   openDocumentListPopup(title: string, buttonText: string, action: string) {
     this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
       this.documents = response;
@@ -540,14 +541,78 @@ export class DocumentViewerComponent implements OnInit {
         if (action === 'add') {
           this.addSelectedDocumentToList();
         } else {
-          this.DocsToAdd.forEach((docNumber) => {
-            const fileNumber = docNumber - 1;
-            const filePath = this.files[fileNumber];
-            this.downloadSelectedDocx(filePath);
-          });
+          if (this.isTabDevice) {
+            this.downloadZip();
+          } else {
+            this.DocsToAdd.forEach((docNumber) => {
+              const fileNumber = docNumber - 1;
+              const filePath = this.files[fileNumber];
+              this.downloadSelectedDocx(filePath);
+            });
+          }
         }
       });
     });
+  }
+  downloadAllDocx() {
+    if (this.isTabDevice) {
+      this.downloadAllZip();
+    } else {
+      this.files.forEach((filePath) => {
+        this.downloadSelectedDocx(filePath);
+      });
+    }
+  }
+
+  downloadAllZip() {
+    this.spinner.show();
+
+    const requests = this.files.map((filePath) => {
+      return this.getDocBlob(filePath); // MUST return Observable<Blob>
+    });
+
+    this.createZip(requests);
+  }
+
+  downloadZip() {
+    this.spinner.show();
+
+    const requests = this.DocsToAdd.map((docNumber) => {
+      const fileNumber = docNumber - 1;
+      const filePath = this.files[fileNumber];
+
+      return this.getDocBlob(filePath); // MUST return Observable<Blob>
+    });
+    this.createZip(requests);
+  }
+
+  createZip(requests) {
+    forkJoin(requests).subscribe(
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises
+      async (blobs: Blob[]) => {
+        const zip = new JSZip();
+
+        blobs.forEach((blob, index) => {
+          // OPTION 1 → Create file name using documentName
+          const internalFileName = `${this.documentName}_${index + 1}.docx`;
+
+          // Add to ZIP
+          zip.file(internalFileName, blob);
+        });
+
+        // Create ZIP
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+        // Download ZIP → documentName.zip
+        saveAs(zipBlob, `${this.documentName}.zip`);
+
+        this.spinner.hide();
+      }
+    );
+  }
+  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
+  getDocBlob(filePath: string): Observable<any> {
+    return this.documentViewerService.downloadDocumentViewer(filePath);
   }
 
   downloadSelectedDocx(filePath) {
