@@ -294,3 +294,27 @@
     width: 80vw !important;
   }
 }
+
+@media (max-height:792px) {
+  .bookMarkBarWrap {
+    bottom: 25px !important;
+    position: relative;
+  }
+
+  .bookMarkBarBtnWrap {
+    top: 12px;
+    position: relative;
+  }
+}
+
+@media (min-height: 793px) and (max-height:804px) {
+  .bookMarkBarWrap {
+    bottom: 18px !important;
+    position: relative;
+  }
+
+  .bookMarkBarBtnWrap {
+    top: 8px;
+    position: relative;
+  }
+}

@@ -212,7 +212,7 @@
     </div>
   </div>
   } @if (showDocument) {
-  <div class="document-template-section">
+  <div class="document-template-section bookMarkBarWrap">
     <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
     <div id="side-bar-section" class="side-bar-wrapper pe-0 ps-0"
       [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'" [style.margin-top]="sidebarState ? '50px' : '0'">
@@ -222,7 +222,7 @@
           (click)="closeSideBar()"></sympl-icon>
       </div>
       }@else{
-      <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn">
+      <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn bookMarkBarBtnWrap">
         <sympl-icon name="si-x" class="col-auto cursorStyle" size="md" aria-label="Close"
           (click)="closeSideBar()"></sympl-icon>
       </div>
