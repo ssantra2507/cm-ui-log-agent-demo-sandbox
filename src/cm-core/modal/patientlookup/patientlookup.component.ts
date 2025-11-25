@@ -1957,9 +1957,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (event.data) {
             if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
               this.setRecentPatient();
-              if (this.cmFunction?.LookupOptions?.ReadOnly) {
-                this.cmFunction.LookupOptions.ReadOnly = false;
-              }
+              this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
             } else if (!securityResult.inquirySecurityMessage) {
               this.setRecentPatient(accessRights.inquiryFunctionCode);
               if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
