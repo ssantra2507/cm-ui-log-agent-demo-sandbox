@@ -23,7 +23,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { disableControl, hasValue, updateFormValidity, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
+import { disableControl, hasValue, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
 import {
   MessageAction,
@@ -294,8 +294,8 @@ export class GeneralComponent
   /** error Check for Events Grid Data */
   public errorCheck(item?: UntypedFormGroup, itemTemplate?): void {
     if (item) {
-      item.get('DateOfEvent').updateValueAndValidity();
-      item.get('Event').updateValueAndValidity();
+      item.get('DateOfEvent').updateValueAndValidity({onlySelf:true,emitEvent:false});
+      item.get('Event').updateValueAndValidity({onlySelf:true});
       if (item.get('DateOfEvent').value === '' && item.get('Event').value.OID === 0) {
         const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
         for (let i = 0; i < ref.length; i++) {
@@ -309,10 +309,10 @@ export class GeneralComponent
             physiciansGroup.controls?.Physician?.value === ''
           ) {
             physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
-            physiciansGroup.updateValueAndValidity();
+            physiciansGroup.updateValueAndValidity({onlySelf:true,emitEvent:false});
             item.get('DateOfEvent').setValidators(null);
             item.get('Event').setValidators(null);
-            updateFormValidity(item);
+            item.updateValueAndValidity({onlySelf:true,emitEvent:false});
           }
         }
       }
@@ -434,8 +434,8 @@ export class GeneralComponent
         physiciansGroup.controls?.Physician?.value?.OID === 0
       ) {
         physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
-        physiciansGroup.updateValueAndValidity();
-        ref.updateValueAndValidity();
+        physiciansGroup.updateValueAndValidity({onlySelf:true});
+        ref.updateValueAndValidity({onlySelf:true});
       }
 
       const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
