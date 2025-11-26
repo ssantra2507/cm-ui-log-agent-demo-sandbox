@@ -107,8 +107,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public dashboardSortByList: ISymplDropdownOption[] = [
     { key: 'nameAZ', text: 'Name (A to Z)' },
     { key: 'nameZA', text: 'Name (Z to A)' },
-    { key: 'oidAZ', text: 'Create date (Newest first)' },
-    { key: 'oidZA', text: 'Create date (Oldest first)' },
+    { key: 'oidZA', text: 'Create date (Newest first)' },
+    { key: 'oidAZ', text: 'Create date (Oldest first)' },
   ];
 
   // eslint-disable-next-line no-undef
