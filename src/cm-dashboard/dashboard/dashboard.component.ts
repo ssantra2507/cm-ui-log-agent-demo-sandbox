@@ -536,10 +536,10 @@ export class DashboardComponent
     // Set dashboard
     this.subSink.sink = this.dashboardService.deleteDashboard(dashboard.ID).subscribe((response) => {
       if (response) {
+        // remove currently selected dashboard OID to ensure updateDashboardList method loads from updated list
+        this.dashboardService.selectedDashboardOID = 0;
         // Refresh dashboard list
         this.dashboardService.updateDashboardList();
-        // pre-select first dashboard for user
-        this.dashboardService.loadDashboard(Number(this.dashboardService.dashboardList[0]?.key));
         // Close modal
         this.modalRefDeleteDashboard.nativeElement.close();
       }
