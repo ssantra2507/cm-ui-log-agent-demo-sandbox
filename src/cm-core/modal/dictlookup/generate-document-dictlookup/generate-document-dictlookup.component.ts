@@ -31,6 +31,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
@@ -142,6 +143,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   public addToDictionary = false;
   public documentDetails: ReporTrackDocument;
   jobID: string;
+  isTabDevice: boolean;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -162,6 +164,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     protected reporTrackService: ReporTrackService
   ) {
     super();
+    this.isTabDevice = isIOSDevice();
   }
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
@@ -532,13 +535,32 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     if (type === 'single') {
       window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
     } else {
-      const Items = this.SelectedRowGroup?.expandedData?.Items;
-      for (const item of Items) {
-        if (item?.ReportName) {
-          window.open(this.generateRDEURL(item.ReportName), '_blank');
+      if (!this.isTabDevice) {
+        const Items = this.SelectedRowGroup?.expandedData?.Items;
+        for (const item of Items) {
+          if (item?.ReportName) {
+            window.open(this.generateRDEURL(item.ReportName), '_blank');
+          }
         }
+      } else {
+        this.openGroupDocumentIpad();
       }
     }
+  }
+
+  openGroupDocumentIpad() {
+    const urls: string[] = [];
+    const Items = this.SelectedRowGroup?.expandedData?.Items || [];
+    for (const item of Items) {
+      if (item?.ReportName) {
+        urls.push(this.generateRDEURL(item.ReportName));
+      }
+    }
+    urls.forEach((url) =>
+      setTimeout(() => {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }, 500)
+    );
   }
 
   private generateRDEURL(name: string): string {
