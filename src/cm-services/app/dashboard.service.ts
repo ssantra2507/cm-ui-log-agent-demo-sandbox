@@ -284,7 +284,7 @@ export class DashboardService {
 
         // If no selected dashboard, pre-select first dashboard
         if (!this.selectedDashboardOID) {
-          this.loadDashboard(Number(list[0]?.key));
+          this.loadDashboard(Number(this.dashboardList[0]?.key));
         }
       }
     });
