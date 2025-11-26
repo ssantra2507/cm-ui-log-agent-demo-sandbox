@@ -31,9 +31,9 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 export enum ReportType {
   Tabular = 0,
