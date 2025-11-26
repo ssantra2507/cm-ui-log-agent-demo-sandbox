@@ -1266,7 +1266,7 @@ export class RiskEventComponent
     const permission = this.isNonPatient() ? MidasFunctions.NPDEL : MidasFunctions.RIDOC;
     return (
       this.riskEvent &&
-      this.riskEvent.OID > 0 &&
+      this.riskEvent.OID >= 0 &&
       !this.isInquiryMode &&
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
     );
