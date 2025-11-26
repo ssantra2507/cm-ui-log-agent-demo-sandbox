@@ -1999,6 +1999,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.securityModalOptions.initialState.title =
             response.entrySecurityMessage || response.inquirySecurityMessage;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          return;
         }
 
         if (event.data) {
