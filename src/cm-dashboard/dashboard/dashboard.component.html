@@ -70,6 +70,7 @@
                         size="xs"
                         icon="si-edit"
                         text="Edit info"
+                        [disabled]="this.dashboardService.isLocked"
                         (click)="modalOpenDashboardDefinition(false)"
                       ></sympl-tertiary-button>
                       <sympl-tertiary-button
@@ -77,6 +78,7 @@
                         size="xs"
                         icon="si-trash-2"
                         text="Delete"
+                        [disabled]="this.dashboardService.isLocked"
                         (click)="modalOpenDeleteDashboard()"
                       ></sympl-tertiary-button>
                     </span>
@@ -89,6 +91,7 @@
                   <sympl-secondary-button
                     icon="si-plus-circle"
                     text="Add widget"
+                    [disabled]="this.dashboardService.isLocked"
                     (click)="modalOpenWidgetDefinition()"
                     aria-label="Add widget"
                   >
@@ -402,5 +405,23 @@
       [disabled]="!formWidgetDefinition.valid"
       (click)="modalConfirmWidgetDefinition()"
     ></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
+
+<sympl-modal
+  #modalLockedDashboard
+  lang="en"
+  draggable="false"
+  closable=""
+  header="Dashboard locked"
+  header-icon="si-alert-triangle"
+>
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="body-md">
+      {{ this.dashboardService.lock.LockMessage }}
+    </div>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-primary-button text="OK" (click)="modalConfirmLockedDashboard()"></sympl-primary-button>
   </storybook-slot-placeholder>
 </sympl-modal>
