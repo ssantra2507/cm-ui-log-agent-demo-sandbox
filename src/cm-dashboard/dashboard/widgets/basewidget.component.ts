@@ -31,11 +31,13 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
       key: 'settings',
       text: 'Settings',
       icon: 'si-settings',
+      disabled: false,
     },
     {
       key: 'remove',
       text: 'Remove',
       icon: 'si-trash-2',
+      disabled: false,
     },
   ];
 
@@ -62,6 +64,12 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
         setTimeout(() => this.onResize(), 100);
       }
     });
+    // Subscribe to Lock Object Subject - required to identify a new lock in case user is switching dashboards from within sidebar.
+    this.subSink.sink = this.dashboardService.lockObject$.subscribe(() => {
+      if (this.dashboardService.isLocked) {
+        this.disableRemoveButton();
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -69,4 +77,14 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
   }
 
   protected onResize(): void {}
+
+  // Disables Remove button
+  public disableRemoveButton() {
+    // Update menu item
+    this.editToolbarItems = this.editToolbarItems.map((item) =>
+      item.key === 'remove' ? { ...item, disabled: true } : item
+    );
+    // Force changes to be recognized by DOM
+    this.changeDetector.detectChanges();
+  }
 }

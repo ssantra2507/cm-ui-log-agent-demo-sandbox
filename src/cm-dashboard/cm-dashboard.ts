@@ -1,3 +1,4 @@
+/* Chart Types - comprehensive list retained for reference
 export const chartTypes = [
   { key: 'Area', text: 'Area' },
   { key: 'Bar', text: 'Bar' },
@@ -24,6 +25,22 @@ export const chartTypes = [
   { key: 'Polar_Line', text: 'Polar Line' },
   { key: 'Polar_Scatter', text: 'Polar Scatter' },
   { key: 'Polar_StackedBar', text: 'Polar Stacked Bar' },
+];
+*/
+
+/** Chart Types - filtered for initial implementation */
+export const chartTypes = [
+  { key: 'Area', text: 'Area' },
+  { key: 'Bar', text: 'Bar' },
+  { key: 'Line', text: 'Line' },
+  { key: 'Scatter', text: 'Scatter' },
+  { key: 'steparea', text: 'Step Area' },
+  { key: 'stackedarea', text: 'Stacked Area' },
+  { key: 'stackedBar', text: 'Stacked Bar' },
+  { key: 'pie', text: 'Pie' },
+  { key: 'doughnut', text: 'Doughnut' },
+  { key: 'Polar_Area', text: 'Polar Area' },
+  { key: 'Polar_Scatter', text: 'Polar Scatter' },
 ];
 
 export const chartThemes = [

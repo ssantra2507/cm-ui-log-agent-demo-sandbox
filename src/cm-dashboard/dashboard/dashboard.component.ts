@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService, OpenitemsService, PatientService, DictionaryService } from 'src/cm-services/public-api';
+import { LockingService } from 'src/cm-services/public-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { MidasUser } from 'src/cm-model/user';
@@ -99,6 +100,9 @@ export class DashboardComponent
   // eslint-disable-next-line no-undef
   @ViewChild('modalUnsavedChanges') modalRefUnsavedChanges!: ElementRef<HTMLSymplModalElement>;
 
+  // eslint-disable-next-line no-undef
+  @ViewChild('modalLockedDashboard') modalRefLockedDashboard!: ElementRef<HTMLSymplModalElement>;
+
   // flag to identify add vs. update within Dashboard Definition form
   newDashboard: boolean = true;
 
@@ -136,11 +140,12 @@ export class DashboardComponent
   activeWidget: SmarTrackCompile = null;
 
   /**
-   * Creates an instance of TokenAuthenticationComponent.
+   * Creates an instance of DashboardComponent.
    * @param modalService is the service handling modal pop-ups
    * @param router to access current Router
    * @param route to access current ActivatedRoute.
    * @param authenticationService service to control the business logic for the token validation.
+   * @param lockingService is the locking service
    * @param patientService is the patient service
    * @param openItemsService is the Open Items service
    * @param dasboardService is the Dashboard service
@@ -154,6 +159,7 @@ export class DashboardComponent
     protected router: Router,
     private route: ActivatedRoute,
     private authenticationService: AuthenticationService,
+    private lockingService: LockingService,
     protected patientService: PatientService,
     protected openItemsService: OpenitemsService,
     public dashboardService: DashboardService,
@@ -189,6 +195,14 @@ export class DashboardComponent
 
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.dashboardService.isReadOnly = functionCode === null ? true : false;
+    // If switching to Dashboard Management, lock pre-selected dashboard
+    if (!this.dashboardService.isReadOnly) {
+      this.dashboardService.manageLocks(
+        this.dashboardService.selectedDashboardOID,
+        this.dashboardService.selectedDashboardOID
+      );
+    }
+
     this.dashboardOptions = this.dashboardService.getDashboardOptions(this.dashboardService.isReadOnly);
 
     this.dashboardOptions.itemResizeCallback = (item) => {
@@ -223,10 +237,27 @@ export class DashboardComponent
     });
 
     // Subscribe to Change Dashboard Subject to identify when an attempt to change dashboard is executed
-    //  in order to determine Unsaved Changes to currently selected dashboard
-    this.subSink.sink = this.dashboardService.changeDashboardOid$.subscribe((changedDashboardOid) => {
-      if (changedDashboardOid) {
-        this.modalRefUnsavedChanges.nativeElement.open();
+    // 'newSelectedDashboardOid' input values:
+    //   null   = reset for future comparisons
+    //   0      = new dashboard (Add new dashboard button clicked) -  unsaved changes called within New Dashboard modal, so not needed here
+    //   number = new selected dashboard oid
+    this.subSink.sink = this.dashboardService.changeDashboardOid$.subscribe((newSelectedDashboardOid) => {
+      if (newSelectedDashboardOid) {
+        // Current selected dashboard is dirty
+        if (this.dashboardService.isDashboardDirty) {
+          // open Unsaved Changes modal
+          this.modalRefUnsavedChanges.nativeElement.open();
+        } else {
+          // Otherwise, load new dashboard
+          this.dashboardService.loadDashboard(newSelectedDashboardOid);
+        }
+      }
+    });
+
+    // Subscribe to Lock Object Subject - required to identify a new lock in case user is switching dashboards from within sidebar.
+    this.subSink.sink = this.dashboardService.lockObject$.subscribe(() => {
+      if (this.dashboardService.isLocked) {
+        this.modalOpenLockedDashboard();
       }
     });
 
@@ -325,6 +356,11 @@ export class DashboardComponent
     });
   }
 
+  /** overrides opencomponent getter inorder to save lockId into session storage  */
+  protected get dataLockId(): number {
+    return this.dashboardService.lock?.LockID;
+  }
+
   // HEADER CALL BACK METHODS
   /** toggleDashboardSidebar shows/hides the dashboard list from sidebar component */
   toggleDashboardSidebar() {
@@ -360,6 +396,7 @@ export class DashboardComponent
     } else {
       this.purgeSelf();
       this.router.navigate([this.getReturnRoute()]);
+      this.lockingService.removeLock(this.dashboardService.lock?.LockID);
     }
   }
   /** saveForm is called when clicking 'Save' or 'Save & close' buttons
@@ -534,6 +571,10 @@ export class DashboardComponent
       this.formWidgetDefinition.reset();
       this.formWidgetDefinition.controls.includeLegend.disable();
     }
+    //disable entire form, if locked
+    if (this.dashboardService.isLocked) {
+      this.formWidgetDefinition.disable();
+    }
     //show() method allows for drop down selects to go outside bounds of modal
     this.modalRefWidgetDefinition.nativeElement.show();
   }
@@ -613,6 +654,16 @@ export class DashboardComponent
     // Close modal
     this.formWidgetDefinition.reset();
     this.modalRefWidgetDefinition.nativeElement.close();
+  }
+
+  /** LOCKED DASHBOARD MODAL Methods */
+  /** opens Locked Dashboard modal */
+  modalOpenLockedDashboard() {
+    this.modalRefLockedDashboard.nativeElement.open();
+  }
+  /** closes Locked Dashboard modal */
+  modalConfirmLockedDashboard() {
+    this.modalRefLockedDashboard.nativeElement.close();
   }
 
   // Get array of color values used in given palette

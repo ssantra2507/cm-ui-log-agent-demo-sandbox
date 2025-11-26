@@ -4,10 +4,12 @@ import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'an
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
 import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';
+import { LockingService } from 'src/cm-services/public-api';
 import { DashboardService as ApiDashboardService } from 'projects/cm-midas-api/api/dashboard.service';
 import {
   Dashboard,
   DashboardWidget,
+  LockFunction,
   PredefinedPeriods,
   SmarTrackCompileGINDIndicator,
   UserDashboardReferenceItem,
@@ -59,6 +61,18 @@ export class DashboardService {
   setIsDirty(value: boolean) {
     this.isDashboardDirty = value;
     this.openItemsService.setItemIsDirty(this.footerItemIndex, value);
+  }
+
+  /** lock is the LockFunction object for the dashboard (LockID needed for unlocking via closing inactive pill) */
+  lock: LockFunction = {};
+  public get isLocked(): boolean {
+    return !this.isReadOnly && this.lock?.LockID === 0;
+  }
+  /** Lock Dashboard subscription needed for selecting new dashboards */
+  lockObject = new Subject<LockFunction>();
+  lockObject$ = this.lockObject.asObservable();
+  setLock(lockFunction: LockFunction) {
+    this.lockObject.next(lockFunction);
   }
 
   /** Edit Widget Subscription Subject
@@ -130,11 +144,13 @@ export class DashboardService {
 
   /** Constructor for current instance
    * @param authenticationService is the service that manages authentication
-   * @param dictionaryService is the dictionary service
+   * @param lockingService is the locking service
+   * @param openItemService is the open item service
    * @param apiDashboardService is the API dashboard service
    */
   constructor(
     private authenticationService: AuthenticationService,
+    private lockingService: LockingService,
     private openItemsService: OpenitemsService,
     private apiDashboardService: ApiDashboardService,
     protected router: Router,
@@ -278,16 +294,10 @@ export class DashboardService {
    * @param dashboardOid is the Object ID of the dashboard in the list
    */
   selectDashboard(dashboardOid: number = 0) {
-    // If user is selecting a new dashboard from list,
+    // If user is selecting a new dashboard from list
     if (this.selectedDashboardOID !== dashboardOid) {
-      // Confirm if currently selected dashboard should be saved
-      if (this.isDashboardDirty) {
-        // Pass new dashboardOid to changeDashboard observable
-        this.changeDashboard(dashboardOid);
-      } else {
-        // Otherwise, load new dashboard
-        this.loadDashboard(dashboardOid);
-      }
+      // update change dashboard subscription
+      this.changeDashboard(dashboardOid);
     }
   }
 
@@ -295,10 +305,20 @@ export class DashboardService {
    * @param dashboardOid is the Dashboard Object ID
    */
   loadDashboard(dashboardOid: number = 0) {
-    this.selectedDashboardOID = dashboardOid;
-    if (this.selectedDashboardOID) {
+    // may need to track currently selected dashboard oid through locking process
+    const currentDashboardOid = this.selectedDashboardOID;
+    // dashboardOid should always be passed, but verify just in case
+    if (dashboardOid) {
+      // Set selectedDashboardOID service property value prior to calling 'getDashboard(id)' API - return delay may cause problems
+      this.selectedDashboardOID = dashboardOid;
+      // Get dashboard object from database
       this.subSink.sink = this.getDashboard(dashboardOid).subscribe((response) => {
         if (response) {
+          // manage locks, if applicable
+          if (!this.isReadOnly) {
+            this.manageLocks(currentDashboardOid, dashboardOid);
+          }
+          // update selected dashboard details
           this.selectedDashboard = response;
           // set User References for loaded dashboard
           this.setDashboardUserReferences(this.selectedDashboardOID);
@@ -308,6 +328,22 @@ export class DashboardService {
         }
       });
     }
+  }
+
+  /** manageLocks will manage dashboard locks, if applicable
+   * @param oldDashboardOid is the dashboard oid to be unlocked
+   * @param newDashboardOid is the dashboard oid to be locked
+   */
+  manageLocks(oldDshboardOid: number, newDashboardOid: number) {
+    // Changing dashboards, remove current lock
+    if (oldDshboardOid !== newDashboardOid) {
+      this.lockingService.removeLock(this.lock?.LockID);
+    }
+    // Lock new dashboard
+    this.lockingService.setLock('MidasPlus.Dashboard', newDashboardOid).subscribe((response) => {
+      this.lock = response;
+      this.setLock(response);
+    });
   }
 
   /** Sets selected dashboard user references
