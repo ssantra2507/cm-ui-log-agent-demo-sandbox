@@ -363,7 +363,10 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
       items.insert(items.length, fb.group(newItemTemplate));
       this.addOrDeleteItems.next();
     }
-    updateFormValidity(items);
+
+    setTimeout(() => {
+      items.updateValueAndValidity({ onlySelf: true, emitEvent: false });
+    }, 0);
   }
 
   /** canDeleteItem takes a field and the index for the field and determines if the item can be deleted.

@@ -7,6 +7,7 @@ import {
   ChangeDetectorRef,
   Component,
   DoCheck,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
@@ -29,7 +30,7 @@ import { filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { isIOSDevice, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import {
   MessageAction,
@@ -225,7 +226,8 @@ export class QualityManagementComponent
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
     private sidebarCommentService: SidebarCommentsService,
-     protected uiControlComponentService: UIControlComponentService,
+    protected uiControlComponentService: UIControlComponentService,
+    private ngZone: NgZone
   ) {
     super(
       authenticationService,
@@ -686,7 +688,33 @@ export class QualityManagementComponent
   }
 
   /** Save Quality Management Event */
-  async saveForm(qualityReview?: QualityReview) {
+  saveForm(qualityReview?: QualityReview) {
+    // Set save state immediately
+    this.isSaveBtnClicked = qualityReview?.savedStatus;
+    this.closeEvent = this.isSaveBtnClicked ? 'Save' : 'SaveClose';
+    this.saveOnly = this.isSaveBtnClicked ? 1 : null;
+    this.saveClicked = true;
+
+    // Clear invalid tabs and fields prior to save attempt
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields?.clear();
+    }
+
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
+
+    // Defer heavy operations to next tick to prevent UI blocking
+    this.ngZone.runOutsideAngular(() => {
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises, @typescript-eslint/require-await
+      setTimeout(async () => {
+        this.ngZone.run(async () => {
+          await this.performSaveValidation(qualityReview);
+        });
+      }, 0);
+    });
+  }
+
+  private async performSaveValidation(qualityReview?: QualityReview) {
     this.updateMandatoryFlags();
     this.hasMandatory = this.rulesService.hasMandatoryField(
       this.extScreenData?.RootField?.Fields || [],
@@ -704,25 +732,11 @@ export class QualityManagementComponent
       return;
     }
     this.isInvalidUF = false;
-    this.isSaveBtnClicked = qualityReview?.savedStatus;
-    this.closeEvent = this.isSaveBtnClicked ? 'Save' : 'SaveClose';
-    this.saveOnly = this.isSaveBtnClicked ? 1 : null;
-    this.saveClicked = true;
-    this.buildQMData();
 
-    // Clear invalid tabs and fields prior to save attempt
-    if (this.invalidTabAndFields?.clear) {
-      this.invalidTabAndFields?.clear();
-    }
-
-    this.rulesService.setValidationDisplayStatus(true);
-    this.rulesService.setclikedsaveformStatus(this.saveClicked);
-    updateFormValidity(this.qualityManagementForm);
+    // Validate forms
+    this.qualityManagementForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
     // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
-    if (this.child) {
-      updateFormValidity(this.child?.theForm);
-    }
-
+    this.child?.theForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
     if (!this.disableUserFieldsForm) {
@@ -737,6 +751,9 @@ export class QualityManagementComponent
     }
 
     if (this.qualityManagementForm.valid && userFieldsValid) {
+      // Build QM data only when actually saving
+      this.buildQMData();
+
       if (this.qmEvent?._Abstract.charCodeAt(0) === 4) {
         this.qmEvent._Abstract = this.qmEvent._Abstract.substr(1);
       }
@@ -1045,16 +1062,16 @@ export class QualityManagementComponent
     for (let i = 0; i < fa.length; i++) {
       // If any row in events grid has had all data removed manually and dependent data is present, display modal to confirm delete
       if (
-        fa.value[i].DateOfEvent === '' &&
-        fa.value[i].Event?.OID === 0 &&
-        fa.value[i].Outcome?.OID === 0 &&
-        fa.value[i].Significance?.OID === 0 &&
-        fa.value[i].QMReviewer?.OID === 0
+        fa.value[i]?.DateOfEvent === '' &&
+        fa.value[i]?.Event?.OID === 0 &&
+        fa.value[i]?.Outcome?.OID === 0 &&
+        fa.value[i]?.Significance?.OID === 0 &&
+        fa.value[i]?.QMReviewer?.OID === 0
       ) {
         // OriginalIndexValue is only set when data has been previously saved.
         if (fa.value[i].OriginalIndexValue !== '') {
           // Physicians grid has data.
-          if (fa.value[i].Physicians?.length > 1) {
+          if (fa.value[i]?.Physicians?.length > 1) {
             confirmEventDelete = true;
           }
         }
