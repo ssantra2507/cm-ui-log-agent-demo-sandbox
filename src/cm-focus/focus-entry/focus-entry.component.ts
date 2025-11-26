@@ -417,7 +417,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
             this.toastService.successToast();
-            this.cleanupPage();
 
             // Set Focus Files
             this.setFocusFiles();

@@ -246,6 +246,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
   functionCode: MidasFunctions;
+  securityResponse: string;
   /**
    * class constructor
    *
@@ -1297,6 +1298,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     ]).subscribe(
       (response) => {
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
+          if (this.securityResponse) {
+            response[0].Patients[i].Encounters = null;
+          } else {
           if (this.hasEntryAccess || this.hasInquiryAccess) {
             // ... and inquiry response has Encounters, merge them
             if (response[0]?.Patients[i]?.Encounters) {
@@ -1311,6 +1315,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               response[0].Patients[i].Encounters = response[1].Patients[i].Encounters;
             }
           }
+        }
         }
         this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
         if (curentPatient) {
@@ -1751,12 +1756,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
           } else {
             this.hasSecurityForPatient = true;
-            this.params = this.params || ({} as PatLUParams);
             this.params.PatientOID = event.data.OID;
             this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+            this.setCurrentEncounters(event.data.Encounters);
           }
           this.hasSetCurrentPatient = true;
-          this.setCurrentEncounters();
         });
     } else {
       // Not Registration
@@ -1764,7 +1768,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
-          this.params = this.params || ({} as PatLUParams);
           this.params.PatientOID = event?.data?.OID;
           this.hasSecurityForPatient = response === '';
           if (response === '') {
@@ -1860,20 +1863,31 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           event.data ? event.data.PatOID : event.OID
         ),
       ]).subscribe(([isRestrictedFacility, securityResponse]) => {
-        // Handle facility restriction
-        if (isRestrictedFacility && !this.hasEntryAccess && this.hasInquiryAccess) {
-          this.cmFunction.FunctionCode = this.inquiryFunctionCode;
-        }
+        if (securityResponse && event?.data?.EncOID !== 0) {
+          this.hasSecurityForPatient = false;
+          this.securityModalOptions.initialState.title = securityResponse;
+          this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        } else if (securityResponse && event?.data?.EncOID === 0) {
+          // Handle patient security when encounter OID is 0
+          this.hasSecurityForPatient = securityResponse !== '';
+          this.securityResponse = securityResponse;
+          this.setRecentPatient();
+        } else {
+          // Handle facility restriction
+          if (isRestrictedFacility && !this.hasEntryAccess && this.hasInquiryAccess) {
+            this.cmFunction.FunctionCode = this.inquiryFunctionCode;
+          }
 
-        // Handle patient security
-        this.hasSecurityForPatient = securityResponse === '';
+          // Handle patient security
+          this.hasSecurityForPatient = securityResponse === '';
 
-        if (event.data) {
-          if (event.data.EncOID === 0) {
-            // No security issues - User has permissions for selected Patient
-            this.setRecentPatient();
-          } else {
-            this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
+          if (event.data) {
+            if (event.data.EncOID === 0) {
+              // No security issues - User has permissions for selected Patient
+              this.setRecentPatient();
+            } else {
+              this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
+            }
           }
         }
       });

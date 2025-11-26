@@ -5,7 +5,7 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
-  SimpleChanges
+  SimpleChanges,
 } from '@angular/core';
 import { Location } from '@angular/common';
 import {
@@ -74,6 +74,9 @@ export class EncounterComponent
   extends ModuleComponent<Encounter, EncounterStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
+  private valueChangeSub?: Subscription;
+  public saveClicked: boolean = false;
+  private loadForm: boolean = false;
   /** Encounter Model */
   theModel: EncounterModel;
   /** Risk Event */
@@ -187,7 +190,7 @@ export class EncounterComponent
     HistoryTab: {},
     DiagnosesTab: {},
     ProceduresDRGsTab: {
-      Charge: ['', this.customValidators?.currency()],
+      Charge: ['', this.customValidators?.currency(10)],
       DateOfFollowUp: '',
       DRG: [this.emptyDictEntry, this.DRGValidator()],
       EndDate: '',
@@ -328,7 +331,7 @@ export class EncounterComponent
     private locationcur: Location,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService
   ) {
     super(
@@ -365,6 +368,9 @@ export class EncounterComponent
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
+    if (this.valueChangeSub) {
+      this.valueChangeSub.unsubscribe();
+    }
     // prevent reloads when there's an active subscription.
     if (this.encounterTypeSubscription) {
       this.encounterTypeSubscription.unsubscribe();
@@ -382,6 +388,13 @@ export class EncounterComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     });
 
+    if (this.encounterOID === 0) {
+      setTimeout(() => {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        this.theForm.markAsPristine();
+        this.cd.detectChanges();
+      }, 0);
+    }
     // Get event information
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
@@ -481,7 +494,9 @@ export class EncounterComponent
           this.theData = this.encounter;
           this.extScreenData = response?.ExtScreenData;
           this.encounter.ExtScreen = response?.ExtScreenData;
-          if (this.theData?.EncounterComments) this.hasOldComments = true;
+          if (this.theData?.EncounterComments) {
+            this.hasOldComments = true;
+          }
           this.assignFields(false);
           const checkEncounterOID =
             this.encounterOID === 0 ? this.EncounterTypeDefaultOID : this.encounter?.EncounterTypeCurrent?.OID;
@@ -489,6 +504,21 @@ export class EncounterComponent
           if (checkEncounterOID) {
             this.getEncounterTypeType(checkEncounterOID);
           }
+          this.theForm?.markAsPristine();
+          this.theForm?.markAsUntouched();
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.saveClicked = false;
+          this.loadForm = false;
+          setTimeout(() => {
+            this.valueChangeSub?.unsubscribe();
+            this.valueChangeSub = this.theForm?.valueChanges.subscribe(() => {
+              if (this.theForm?.dirty) {
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+              } else {
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              }
+            });
+          }, 10);
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -919,15 +949,29 @@ export class EncounterComponent
             this.rewriteURL();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
-            this.child?.theForm.markAsPristine();
+            this.theForm?.markAsUntouched();
+            this.child?.theForm?.markAsPristine();
+            this.saveClicked = false;
           }
         } else {
           this.toastService.ErrorToast();
         }
       },
-      () =>this.toastService.ErrorToast()
+      () => this.toastService.ErrorToast()
     );
-    // });
+  }
+
+  isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty && this.saveClicked && !this.loadForm) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
+      this.valueChangeSub?.unsubscribe();
+    }
+    const formIsDirty = this.theForm?.dirty;
+    if (!formIsDirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    }
   }
 
   private rewriteURL() {
@@ -1243,6 +1287,9 @@ export class EncounterComponent
     }
     if (this.AccountNumberSubscription) {
       this.AccountNumberSubscription.unsubscribe();
+    }
+    if (this.valueChangeSub) {
+      this.valueChangeSub.unsubscribe();
     }
   }
 
@@ -1671,6 +1718,12 @@ export class EncounterComponent
   }
 
   ngOnDestroy(): void {
+    if (this.valueChangeSub) {
+      this.valueChangeSub.unsubscribe();
+    }
+    if (this.encounterTypeSubscription) {
+      this.encounterTypeSubscription.unsubscribe();
+    }
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();

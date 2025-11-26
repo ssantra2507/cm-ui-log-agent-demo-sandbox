@@ -508,7 +508,7 @@ export class CMValidators {
         if (year >= 2700) {
           ok = false;
           // errorMsg = 'Must be before 2700';
-          return { yearTooHigh: true, fieldDisplayName };
+          return { yearTooHigh: true };
         }
         if (ok) {
           if (day < 1 || day > max[month - 1]) {
@@ -1323,7 +1323,7 @@ export class CMValidators {
   /** Currency Validator
    * @returns a JSON object with the validation error ({currency: true}) or null
    */
-  public currency(min?: number, max?: number): ValidationFnReturnType {
+  public currency(maxLength?: number, min?: number, max?: number): ValidationFnReturnType {
     return (control: AbstractControl): { currency: boolean; message?: string } | null => {
       if (this.isNullControlValue(control)) {
         return null;
@@ -1344,6 +1344,12 @@ export class CMValidators {
 
       if (control.value !== undefined && !RegExp('^-?[0-9]{1,3}(?:,?[0-9]{3})*.[0-9]{2}$').test(control.value)) {
         return { currency: true, message: 'Invalid currency format' };
+      }
+      if (maxLength !== undefined) {
+        const valueWithoutDecimal = control.value.replace(/,/g, '').split('.')[0];
+        if (valueWithoutDecimal.length > maxLength) {
+          return { currency: true, message: `Cannot exceed ${maxLength} characters.` };
+        }
       }
       // JT 20200317 if we get here, cool.  no errors in the integer validation.
       return null;

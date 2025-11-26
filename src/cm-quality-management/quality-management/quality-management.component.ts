@@ -78,6 +78,8 @@ export class QualityManagementComponent
   extends ModuleComponent<QMEvent, QMEventStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private qmFormRestore: any = null;
   /** Used to hide/display the tabset component to reset the tab children */
   public displayTabs = false;
   /** Quality Management Form */
@@ -164,7 +166,7 @@ export class QualityManagementComponent
   public qmEventCreatedFromRisk: boolean = false;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
-
+  public afterUserFieldLoadedfncalled = 0;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -765,39 +767,39 @@ export class QualityManagementComponent
    */
   public openButtonClicked(qualityReviewDetails: OpenButtonDetails): void {
     let qualityReviewPageStatus = this.helpService.qualityInquiry();
-    if(!qualityReviewPageStatus) {
+    if (!qualityReviewPageStatus) {
       this.reveiwPopup();
     } else {
       this.isFormValid = qualityReviewDetails.isOpenFlagExists;
-    if (this.isInquiryMode) {
-      let qualityReview = {
-        savedStatus: false,
-        eventIndex: qualityReviewDetails.eventIndex,
-        physicianIndex: qualityReviewDetails.physicianIndex,
-        inquiryMode: true,
-      };
-      this.navigateToQR(qualityReview);
-    } else {
-      if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
-        // QM form is dirty
-        this.openUnsavedChangesModal(
-          qualityReviewDetails.physicianIndex,
-          this.isFormValid,
-          qualityReviewDetails.eventIndex
-        );
-      } else {
-        // QM form is not dirty
+      if (this.isInquiryMode) {
         let qualityReview = {
           savedStatus: false,
           eventIndex: qualityReviewDetails.eventIndex,
           physicianIndex: qualityReviewDetails.physicianIndex,
-          inquiryMode: false,
+          inquiryMode: true,
         };
         this.navigateToQR(qualityReview);
+      } else {
+        if (this.qualityManagementForm.dirty || (this.child?.theForm?.dirty && this.child?.theForm?.touched)) {
+          // QM form is dirty
+          this.openUnsavedChangesModal(
+            qualityReviewDetails.physicianIndex,
+            this.isFormValid,
+            qualityReviewDetails.eventIndex
+          );
+        } else {
+          // QM form is not dirty
+          let qualityReview = {
+            savedStatus: false,
+            eventIndex: qualityReviewDetails.eventIndex,
+            physicianIndex: qualityReviewDetails.physicianIndex,
+            inquiryMode: false,
+          };
+          this.navigateToQR(qualityReview);
+        }
       }
-    }
-    this.qualityManagementForm.markAsPristine();
-    this.child?.theForm?.markAsPristine();
+      this.qualityManagementForm.markAsPristine();
+      this.child?.theForm?.markAsPristine();
     }
   }
 
@@ -836,11 +838,10 @@ export class QualityManagementComponent
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'No Security Entry',
-        message:
-          'No Security for Quality Review Entry',
+        message: 'No Security for Quality Review Entry',
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action:  MessageAction.close },
+          { text: 'Ok', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.close },
         ],
       },
       'message-dialog'
@@ -1015,8 +1016,8 @@ export class QualityManagementComponent
 
   // building QMData form
   public buildQMData(): void {
-    this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
-    this.cleanUpForm();
+      this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
+      this.cleanUpForm();
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
@@ -1033,6 +1034,8 @@ export class QualityManagementComponent
 
   protected getDataToStore(): QMEventStorageEntity {
     this.buildQMData();
+    //const currentFormValue = this.qualityManagementForm.value;
+
     if (this.child) {
       // Get the User Fields Data
       this.extScreenData = this.child.userFieldsData();
@@ -1081,9 +1084,9 @@ export class QualityManagementComponent
     this.qualityManagementForm.markAsUntouched();
     this.qualityManagementForm.markAsPristine();
   }
-
   /** afterUserFieldsLoaded - perform acttion after userfield is loaded*/
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
+    this.afterUserFieldLoadedfncalled++;
     const ref = this.qualityManagementForm.get('Events') as UntypedFormArray;
     if (this.qmEvent.Events) {
       this.clearEmptyEvents(false);
@@ -1143,11 +1146,10 @@ export class QualityManagementComponent
         }
       }
 
-      /** Need to make sure that the array for files on each Events contains the right number of entries.  We will not add an extra blank entry for this. */
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         const theref = ref.controls[i];
         const thefiles = theref.get('Files') as UntypedFormArray;
-        for (let i2 = thefiles?.length; i2 < this.qmEvent.Events[i].Files?.length; i2++) {
+        for (let i2 = 0; i2 < (this.qmEvent.Events[i].Files?.length || 0); i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
         }
       }
@@ -1170,7 +1172,13 @@ export class QualityManagementComponent
         }
       }
     });
-
+    for(let x=0;x<ref.length;x++){
+      const control = ref.at(x);
+      console.log(control.value);
+      if (!this.hasValue(control)) {
+        if(this.afterUserFieldLoadedfncalled === 2) ref.removeAt(x);
+      }
+    }
     if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
     }
