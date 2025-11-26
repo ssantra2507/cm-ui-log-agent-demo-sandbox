@@ -559,7 +559,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     urls.forEach((url) =>
       setTimeout(() => {
         window.open(url, '_blank', 'noopener,noreferrer');
-      }, 500)
+      }, 1000)
     );
   }
 
