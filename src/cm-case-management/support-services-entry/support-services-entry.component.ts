@@ -192,7 +192,8 @@ export class SupportServicesEntryComponent
   public supportaccesslogID: number;
   valueChangeSub: Subscription;
   loadForm: boolean = false;
-
+  public isInvalidDocSidebar: boolean = false;
+  public lastDocumentStatus: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -345,6 +346,7 @@ export class SupportServicesEntryComponent
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
@@ -410,6 +412,7 @@ export class SupportServicesEntryComponent
 
   public getDataToStore(): string | HCMSupportServicesStorageEntity {
     this.updateModelFromForm();
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -433,6 +436,8 @@ export class SupportServicesEntryComponent
       isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
       loadData: this.loadData,
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 
@@ -503,6 +508,11 @@ export class SupportServicesEntryComponent
       this.saveBtnDisabledStatus = this.status === 'Completed' && this.edit === false ? true : false;
       this.payerCertification = storedData?.loadData?.Data?.PayerCertification;
       this.storageData = true;
+      this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+      if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(this.documentSidebarEnabled);
+      }
     }
   }
 
@@ -928,6 +938,7 @@ export class SupportServicesEntryComponent
   }
 
   toggleCommentSidebar() {
+    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('SupportComments')?.valid) ||
@@ -1267,6 +1278,12 @@ export class SupportServicesEntryComponent
   }
 
   toggleDocumentSidebar() {
+    if (
+      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
+    )
+      return;
+
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);

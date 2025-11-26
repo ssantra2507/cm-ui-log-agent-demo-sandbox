@@ -233,6 +233,8 @@ export class ConcurrentReviewEntryComponent
   public concurrentaccesslogID: number;
   focusInvalidInEntry = false;
   saveOnly: number;
+  public isInvalidDocSidebar: boolean = false;
+  public lastDocumentStatus: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -360,14 +362,14 @@ export class ConcurrentReviewEntryComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.registerForSidebarDocument();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      }
-      this.registerForSidebarDocument();
       this.registerForSidebarComments();
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+      }
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateOfReview'),
@@ -585,6 +587,11 @@ export class ConcurrentReviewEntryComponent
       this.setFormStatus();
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.submittedInvalid = storedData?.submittedInvalid;
+      this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+      if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
       // below settimeout block temporary fix for concurrent review entry scroll issue
       setTimeout(() => {
         const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -598,6 +605,7 @@ export class ConcurrentReviewEntryComponent
     if (this.theData?.ConcurrentReviews[0]) {
       this.theData.ConcurrentReviews[0].InterQualMRS = this.theForm?.get('InterQualMRS')?.value;
     }
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -623,6 +631,8 @@ export class ConcurrentReviewEntryComponent
       isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
       submittedInvalid: this.submittedInvalid,
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 
@@ -1130,6 +1140,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
+    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
@@ -1211,6 +1222,7 @@ export class ConcurrentReviewEntryComponent
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.countEffect.destroy();
     window.removeEventListener('storage', this.storageListener);
@@ -1551,6 +1563,11 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleDocumentSidebar() {
+    if (
+      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
+    )
+      return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
@@ -1562,7 +1579,7 @@ export class ConcurrentReviewEntryComponent
       .pipe(
         tap((status: boolean) => {
           this.documentSidebarEnabled = status;
-          if (this.documentSidebarEnabled) {
+          if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,
