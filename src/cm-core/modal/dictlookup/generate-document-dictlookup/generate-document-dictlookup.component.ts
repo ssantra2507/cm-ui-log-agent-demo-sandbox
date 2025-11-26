@@ -560,7 +560,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
       setTimeout(() => {
         window.open(url, '_blank', 'noopener,noreferrer');
       }, 500)
-    ); // Opens example.com in a new tab/window after 3 seconds (3000 milliseconds
+    );
   }
 
   private generateRDEURL(name: string): string {
