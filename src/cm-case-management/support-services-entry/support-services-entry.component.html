@@ -122,6 +122,6 @@
     </div>
   </div>
   <cm-app-footer (saveCallback)="saveForm($event)"
-    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)" [isInquiry]="isInquiryMode"
-    [disabledStatus]="saveBtnDisabledStatus"></cm-app-footer>
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog);onClosePillFromCancel(this.storageKey)"
+    [isInquiry]="isInquiryMode" [disabledStatus]="saveBtnDisabledStatus"></cm-app-footer>
 </form>

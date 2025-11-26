@@ -258,7 +258,7 @@ export class ConcurrentReviewEntryComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
+    protected sidebarCommentService: SidebarCommentsService,
     public documentService: DocumentService,
     public cdRef: ChangeDetectorRef,
     private hcmApiService: HCMService,
@@ -332,19 +332,20 @@ export class ConcurrentReviewEntryComponent
         this.functionCode
       ) as MidasFunctions;
     }
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    this.registerForSidebarDocument();
+
     window.addEventListener('storage', this.storageListener);
+
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
       .getFacilityCriteria(this.patient?.Info?.EncFacility?.OID)
@@ -362,14 +363,15 @@ export class ConcurrentReviewEntryComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
-      this.registerForSidebarDocument();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
-      this.registerForSidebarComments();
+
       if (this.documentSidebarEnabled) {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
       }
+      this.registerForSidebarComments();
+      this.registerForSidebarDocument();
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateOfReview'),
@@ -391,6 +393,7 @@ export class ConcurrentReviewEntryComponent
           this.theForm.get('DateTimePA')
         )
       );
+      this.cd.detectChanges();
     }, 250);
   }
 
@@ -768,6 +771,7 @@ export class ConcurrentReviewEntryComponent
           /** Generate document button click execution block */
           if (this.documentGenerateSelectied !== null) {
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+            this.onClosePillRemoveDocDetails(this.storageKey);
 
             if (this.documentGenerateSelectied === 'singleDocument') {
               this.headerComponent?.generateDocumentsComponent.loadSingleDocument();
@@ -1224,9 +1228,16 @@ export class ConcurrentReviewEntryComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.countEffect.destroy();
+    this.coreService.countOfDocument?.set(false);
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    super.ngOnDestroy();
+    this.subSink.unsubscribe();
   }
 
   showNewMessage(): void {
@@ -1588,6 +1599,7 @@ export class ConcurrentReviewEntryComponent
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
+              episodeOID: this.episodeOID,
               id: 'sidebarDocument',
             });
           }
@@ -1599,6 +1611,8 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 

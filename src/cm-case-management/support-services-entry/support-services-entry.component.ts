@@ -348,11 +348,17 @@ export class SupportServicesEntryComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
     this.subSink.unsubscribe();
     this.countEffect.destroy();
     window.removeEventListener('storage', this.storageListener);
     this.valueChangeSub?.unsubscribe();
+
+    this.coreService.countOfDocument?.set(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
   }
 
   getReviews(reviews) {
@@ -1301,6 +1307,7 @@ export class SupportServicesEntryComponent
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: null,
+              episodeOID: this.episodeOID,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
