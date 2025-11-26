@@ -39,7 +39,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public isQualityReviewRoute: boolean = false;
 
-  public isAvoidableDeniedRoute: boolean = false;
+  public isHCMRoute: boolean = false;
 
   /** constructor for the layout component
    * @param authenticationService is the authentication service used for user information and authentication
@@ -136,7 +136,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   private updateRouteFlags(): void {
     this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
-    this.isAvoidableDeniedRoute = this.router.url.includes('avoidable-denied');
+    this.isHCMRoute =
+      this.router.url.includes('avoidable-denied') ||
+      this.router.url.includes('concurrentreview') ||
+      this.router.url.includes('certification') ||
+      this.router.url.includes('discharge-planning') ||
+      this.router.url.includes('support-services');
   }
 
   /** used to unsubscribe listeners */
