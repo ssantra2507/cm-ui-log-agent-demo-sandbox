@@ -242,67 +242,69 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
           // Listen for SignalR notifications
           this.signalRService.notifications$.pipe(takeUntil(this.destroy$)).subscribe((notif: NotificationMessage) => {
-            const prevPercent = this.lastProgress.get(this.jobID) ?? 0;
-            const incomingPercent = Number(notif.percent) || 0;
+            if (notif) {
+              const prevPercent = this.lastProgress.get(this.jobID) ?? 0;
+              const incomingPercent = Number(notif.percent) || 0;
 
-            // Update percentage
-            this.percentageProgressUpdate(this.progress, incomingPercent);
-            this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
+              // Update percentage
+              this.percentageProgressUpdate(this.progress, incomingPercent);
+              this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
 
-            if (notif.status === 'Completed') {
-              this.statusMessage = 'Report generation completed! Loading document...';
-              // progress update to 100%
-              this.percentageProgressUpdate(this.progress, 100, 600);
+              if (notif.status === 'Completed') {
+                this.statusMessage = 'Report generation completed! Loading document...';
+                // progress update to 100%
+                this.percentageProgressUpdate(this.progress, 100, 600);
 
-              setTimeout(() => {
-                this.reportService
-                  .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
-                  .subscribe((response) => {
-                    if (response && response.length > 0) {
-                      this.files = response;
-                      this.filePath = this.files[0];
-                      this.numOfDocuments = response?.length;
-                      this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+                setTimeout(() => {
+                  this.reportService
+                    .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
+                    .subscribe((response) => {
+                      if (response && response.length > 0) {
+                        this.files = response;
+                        this.filePath = this.files[0];
+                        this.numOfDocuments = response?.length;
+                        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
 
-                      this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-                      this.statusMessage = 'Report loaded successfully ✅';
-                    } else {
-                      this.error = true;
-                      this.statusMessage = 'No documents generated';
-                      this.openMessage(
-                        '',
-                        this.statusMessage,
-                        MessageIcon.error,
-                        [
-                          {
-                            text: 'OK',
-                            value: 'OK',
-                            buttonType: MessageButtonType.secondary,
-                            action: MessageAction.close,
-                          },
-                        ],
-                        true
-                      );
-                    }
-                    this.loading = false;
-                    this.spinner.hide();
-                  });
-              }, 1000); // wait 1s
+                        this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                        this.statusMessage = 'Report loaded successfully ✅';
+                      } else {
+                        this.error = true;
+                        this.statusMessage = 'No documents generated';
+                        this.openMessage(
+                          '',
+                          this.statusMessage,
+                          MessageIcon.error,
+                          [
+                            {
+                              text: 'OK',
+                              value: 'OK',
+                              buttonType: MessageButtonType.secondary,
+                              action: MessageAction.close,
+                            },
+                          ],
+                          true
+                        );
+                      }
+                      this.loading = false;
+                      this.spinner.hide();
+                    });
+                }, 1000); // wait 1s
+              }
+              if (notif.type === 0 && notif.status === 'Error') {
+                this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.openMessage(
+                  '',
+                  notif.message,
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
+                this.error = true;
+                this.loading = false;
+                this.spinner.hide();
+              }
+              this.cd.detectChanges();
             }
-            if (notif.type === 0 && notif.status === 'Error') {
-              this.statusMessage = `Report generation failed ❌: ${notif.message}`;
-              this.openMessage(
-                '',
-                notif.message,
-                MessageIcon.error,
-                [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-                true
-              );
-              this.error = true;
-              this.loading = false;
-              this.spinner.hide();
-            }
-            this.cd.detectChanges();
           });
         }
       });
