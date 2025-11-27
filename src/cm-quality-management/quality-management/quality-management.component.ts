@@ -1122,20 +1122,6 @@ export class QualityManagementComponent
                 EpisodeOID: this.updatedEpisodeOID.toString(),
               };
               this.cd.detectChanges(); //  added this for new form , episodeid should be updated instead of 0
-              /** Generate document button click execution block */
-              if (this.documentGenerateSelected !== null) {
-                this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);
-                this.AccessLogSaved = true;
-
-                if (this.documentGenerateSelected === 'singleDocument') {
-                  this.generateDocumentsComponent.loadSingleDocument();
-                } else if (this.documentGenerateSelected === 'groupDocument') {
-                  this.generateDocumentsComponent.loadGroupDocument();
-                }
-                this.documentGenerateSelected = null; // reset document generation selection to null
-                return;
-              }
-              /** End */
               // audit logs
               if (this.qmEvent?.OID === 0) {
                 this.episodeOID = response;
@@ -1180,6 +1166,18 @@ export class QualityManagementComponent
                 this.theForm?.markAsPristine();
                 this.child?.theForm.markAsPristine();
               }
+            }
+            if (this.documentGenerateSelected !== null) {
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qmEvent);
+              this.AccessLogSaved = true;
+
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.generateDocumentsComponent.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null; // reset document generation selection to null
+              return;
             } else {
               this.toastService.ErrorToast();
             }
