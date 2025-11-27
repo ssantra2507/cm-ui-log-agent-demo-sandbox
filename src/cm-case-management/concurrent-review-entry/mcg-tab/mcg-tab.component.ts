@@ -61,8 +61,6 @@ export class MCGTabComponent
   finishedSubscriber: Subscription;
   getMCGSummarySub: Subscription;
   mcgGuidelines: object[] = [];
-  getMCGIntegrationInfoSub: Subscription;
-  mcgIntegrationInfo;
 
   constructor(
     protected modalService: BsModalService,
@@ -88,61 +86,24 @@ export class MCGTabComponent
 
   /** Launches MCG to Generate or Edit Review */
   public launchMCGReview() {
-    const envConfig = JSON.parse(localStorage?.getItem('EnvConfig'));
+    const envConfig = JSON.parse(sessionStorage?.getItem('EnvConfig'));
     const userInfo = JSON.parse(sessionStorage?.getItem('MidasUser'));
+    const modalOptions = Utilities.getModalOptions<MCGReviewComponent>(
+      {
+        encounterID: this.theModel?.EncounterOID,
+        patientID: this.theModel?.PatientOID,
+        userName: userInfo?.Name,
+        appVersion: envConfig?.AppVersion,
+      },
+      'patient-lookup-modal'
+    );
+    this.modalRef = this.modalService.show(MCGReviewComponent, modalOptions);
 
-    // Construct the URL with the required parameters
-    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    const params = new URLSearchParams({
-      encounterID: this.theModel?.EncounterOID,
-      patientID: this.theModel?.PatientOID,
-      userName: userInfo?.Name,
-      appVersion: envConfig?.AppVersion,
+    this.finishedSubscriber = this.modalRef?.content?.exitClicked.subscribe((res) => {
+      if (res) {
+        this.onExitClicked(res);
+      }
     });
-    // const mcgUrl = 'https://symplricmtest17.carewebqi.com/interface/interfacelogin.aspx?admittingProviderFirstname=Charles+Daniel&admittingProviderID=3904&admittingProviderLastname=Abbott+Sr.&attendingProviderFirstname=Charles+Daniel&attendingProviderID=3904&attendingProviderLastname=Abbott+Sr.&CSN=45645677&documentingUser=Pavani+Battula&encounterAdmitTime=7%3a30%3a00+AM&episodeAdmitDate=9%2f25%2f2011&episodeID=438A94B6-4D95-4D9F-965D-9DE98A0572E6&facilityID=MGH&facilityName=Midas+General+Hospital&MCG-Partner-ID=af212ff4-8b98-4d6d-b9f9-55d63d91ae71%7cMidas&MCG-Solution-ID=Care+Management&MCG-Solution-Version=11.2.3&patientDateOfBirth=07%2f09%2f1955&patientFirstname=Brian&patientGender=M&patientID=2344455556&patientLastname=Anderson&pcpFirstname=Charles+Daniel&pcpID=3904&pcpLastname=Abbott+Sr.&requestType=documentation&requestVersion=17.0&returnUrl=https%3a%2f%2fQ97MDHIDBCM20.MIDASNET.LOCAL%2fMidasWeb%2fQ97MDHIDBCM20.MIDASNET.LOCAL%2fQA%2fCMAngular%2f%23%2fcasemanagement%2fconcurrentreview%2fmcgexit&messageHash=k7Z26CiCWURkZntVevsTDZchNAXGxZTJ6pZngDl6UG25TUFBX6xTrw5%2frQtsWW5kna%2fIq8UVW9XE9CFhFlLbCQ%3d%3d';
-    // Open the new tab with the constructed URL
-    // window.open(`${baseHref}#/mcg-review?${params.toString()}`, '_blank', 'noopener');
-     this.getMCGIntegrationInfoSub = this.mcgIntegrationService
-        .getMCGIntegrationInfo(this.theModel?.EncounterOID, this.theModel?.PatientOID, userInfo?.Name, envConfig?.AppVersion)
-        .pipe(
-          finalize(() => {
-            this.spinner.hide();
-          })
-        )
-        .subscribe({
-          next: (info) => {
-            this.mcgIntegrationInfo = info.Url;
-            window.open(this.mcgIntegrationInfo, '_blank', 'noopener,noreferrer');
-            
-          },
-          error: (e) => {
-            console.error('Error fetching MCG Integration Info:', e);
-          },
-        });
-
-    window.addEventListener('message', (event) => {
-    if (event.origin !== window.location.origin) {
-      console.warn('Received message from untrusted origin:', event.origin);
-      return;
-    }
-
-    // Handle messages from the new tab
-    switch (event.data) {
-      case 'MCG workflow complete':
-        console.log('MCG workflow completed successfully.');
-        this.onExitClicked(this.mcgIntegrationInfo); // Call a method to handle the event
-        break;
-
-      case 'MCG workflow error':
-        console.error('An error occurred in the MCG workflow.');
-        break;
-
-      default:
-        console.log('Received unknown message:', event.data);
-        break;
-    }
-  });
-    
   }
 
   onExitClicked(data: MCGReviewInfo) {
