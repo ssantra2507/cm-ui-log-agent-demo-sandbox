@@ -22,6 +22,8 @@ export interface HCMConcurrentReviewStorageEntity extends PillEntity {
   selectedTab?: string;
   extraUserfieldIds: string[];
   statusControl?: string;
+  documentSidebarState: boolean;
+  isInvalidDocSidebar: boolean;
 }
 
 /** HCMCurrentReviewEventTabs enum for validation checking and navigation */

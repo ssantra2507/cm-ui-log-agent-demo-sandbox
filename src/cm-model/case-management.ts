@@ -208,6 +208,8 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   status?: string;
   loadData?: HCMSupportHCMExtendSupportScreen;
   edit?: boolean;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */
