@@ -1439,6 +1439,7 @@ export class RiskEventComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
+        this.isDeletePermission = storedData.isDeletePermission;
         this.functionCode = storedData.functionCode;
         this.isInquiryMode = storedData.isInquiryMode;
         this.encounterOID = storedData.encounterOID;
@@ -1550,6 +1551,7 @@ export class RiskEventComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      isDeletePermission: this.isDeletePermission
     };
   }
 
