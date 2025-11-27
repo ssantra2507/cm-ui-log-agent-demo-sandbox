@@ -71,6 +71,8 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { MidasUser } from 'src/cm-model/user';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -166,7 +168,7 @@ export class FocusEntryComponent
    * @param utils is the common utility class
    */
   constructor(
-    protected authenticationService: AuthenticationService,
+    public authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
     protected router: Router,
@@ -190,7 +192,8 @@ export class FocusEntryComponent
     protected toastService: ToastNotificationService,
     private location: Location,
     private menuservice: MenuService,
-    protected sidebarCommentService: SidebarCommentsService
+    protected sidebarCommentService: SidebarCommentsService,
+    private commonProperties: CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -294,6 +297,45 @@ export class FocusEntryComponent
       this.registerForSidebarDocument();
       this.generateModuleInfo();
     }, 100);
+  }
+
+  get isOnlyInquiryAccess(): boolean {
+    const accessRights = this.checkFunctionAccess(this.functionCode);
+    if (accessRights.hasEntryAccess) {
+      return false;
+    }
+    return true;
+  }
+
+  public checkFunctionAccess(funcCode: MidasFunctions): {
+    hasEntryAccess: boolean;
+    hasInquiryAccess: boolean;
+  } {
+    let inquiryFunctionCode;
+    let entryFunctionCode;
+    if (funcCode?.endsWith('I')) {
+      inquiryFunctionCode = funcCode;
+      entryFunctionCode = this.authenticationService.cmFunctions.getEditFromView(funcCode) as MidasFunctions;
+    } else {
+      entryFunctionCode = funcCode;
+      inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
+    }
+
+    // Apply special handling only after conversion
+    if (inquiryFunctionCode === 'FCI') {
+      /**
+       * FEE - Encounter Focus Entry - Inquiry Mode -FCI
+       * FPE - Patient Focus Entry - Inquiry Mode -FCI
+       */
+      entryFunctionCode = this.encounterOID ? 'FEE' : 'FPE';
+    }
+
+    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+
+    return {
+      hasEntryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === entryFunctionCode) ?? false,
+      hasInquiryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryFunctionCode) ?? false,
+    };
   }
 
   ngOnDestroy(): void {

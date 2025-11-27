@@ -49,13 +49,23 @@
                 [hidden]="isInquiryMode"
               >
               </sympl-tertiary-button>
+              @if(isOnlyInquiryAccess) {
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+                [disabled]="true"
+              ></sympl-tertiary-button>
+              }@else{
               <sympl-tertiary-button
                 icon="si-folder-open"
                 [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
                 (click)="documentListToast()"
-              >
-              </sympl-tertiary-button>
+              ></sympl-tertiary-button>
+              }
+
               <sympl-tertiary-button
                 icon="si-help-circle"
                 text="Help"
