@@ -266,7 +266,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                         this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
 
                         this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-                        this.statusMessage = 'Report loaded successfully ✅';
+                        this.statusMessage = 'Report loaded successfully';
                       } else {
                         this.error = true;
                         this.statusMessage = 'No documents generated';
@@ -291,7 +291,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 }, 1000); // wait 1s
               }
               if (notif.type === 0 && notif.status === 'Error') {
-                this.statusMessage = `Report generation failed ❌: ${notif.message}`;
+                this.statusMessage = `Report generation failed: ${notif.message}`;
                 this.openMessage(
                   '',
                   notif.message,
