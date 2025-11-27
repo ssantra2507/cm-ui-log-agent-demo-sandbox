@@ -311,30 +311,31 @@ export class FocusEntryComponent
     hasEntryAccess: boolean;
     hasInquiryAccess: boolean;
   } {
-    let inquiryFunctionCode;
-    let entryFunctionCode;
-    if (funcCode?.endsWith('I')) {
-      inquiryFunctionCode = funcCode;
-      entryFunctionCode = this.authenticationService.cmFunctions.getEditFromView(funcCode) as MidasFunctions;
-    } else {
-      entryFunctionCode = funcCode;
-      inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
+    if (!funcCode) {
+      return { hasEntryAccess: false, hasInquiryAccess: false };
     }
 
-    // Apply special handling only after conversion
-    if (inquiryFunctionCode === 'FCI') {
-      /**
-       * FEE - Encounter Focus Entry - Inquiry Mode -FCI
-       * FPE - Patient Focus Entry - Inquiry Mode -FCI
-       */
-      entryFunctionCode = this.encounterOID ? 'FEE' : 'FPE';
+    const cmFunctions = this.authenticationService.cmFunctions;
+
+    // Determine entry and inquiry codes
+    const isInquiryCode = funcCode.endsWith('I');
+    let inquiryCode = isInquiryCode ? funcCode : cmFunctions.getViewFromEdit(funcCode);
+    let entryCode = isInquiryCode ? (cmFunctions.getEditFromView(funcCode) as MidasFunctions) : funcCode;
+
+    // Special handling for FCI
+    if (inquiryCode === 'FCI') {
+      entryCode = this.encounterOID ? 'FEE' : 'FPE';
     }
 
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+    const midasUser = sessionStorage.getItem('MidasUser')
+      ? (JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser)
+      : null;
+
+    const authFunctions = midasUser?.AuthFunctions ?? [];
 
     return {
-      hasEntryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === entryFunctionCode) ?? false,
-      hasInquiryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryFunctionCode) ?? false,
+      hasEntryAccess: authFunctions.some((f) => f?.FuncCode === entryCode),
+      hasInquiryAccess: authFunctions.some((f) => f?.FuncCode === inquiryCode),
     };
   }
 
