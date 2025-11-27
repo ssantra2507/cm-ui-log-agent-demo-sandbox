@@ -23,7 +23,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SortEvent } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { DictionaryService } from 'src/cm-services/public-api';
+import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -161,7 +161,8 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     protected modalRef: BsModalRef,
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
-    protected reporTrackService: ReporTrackService
+    protected reporTrackService: ReporTrackService,
+    private authenticationService: AuthenticationService
   ) {
     super();
     this.isTabDevice = isIOSDevice();
@@ -565,11 +566,15 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 
   private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const userId = this.authenticationService.getUser().OID.toString();
+    const sessionID = this.authenticationService.getSessionId().toString();
     const params = new URLSearchParams({
       name,
       functionCode: this.functionCode,
       patientOID: this.patientOID,
       encounterOID: this.encounterOID,
+      userId,
+      sessionID,
     });
     if (this.episodeOID) {
       params.set('episodeOID', this.episodeOID);
