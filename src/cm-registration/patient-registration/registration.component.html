@@ -17,7 +17,8 @@
             </cm-app-generate-documents>
             <sympl-tertiary-button
               icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
+              [disabled]="isInquiryModeAccess"
+              [text]="isInquiryModeAccess ? 'Document list' :'Document list (' + documentLength + ')'"
               class="mirror-sympl-tools-menu"
               (click)="documentListToast()"
               [GenerateDocument]="!isInquiryMode"
