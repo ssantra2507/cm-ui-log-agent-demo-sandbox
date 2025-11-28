@@ -60,7 +60,12 @@ export class DocumentListPopupComponent implements OnInit {
     const keySet = new Set<string>();
     arr.forEach((item) => {
       if (item && typeof item === 'object') {
-        Object.keys(item).forEach((k) => keySet.add(k));
+        Object.keys(item).forEach((k) => {
+          if (k !== 'id') {
+            // exclude id from UI columns
+            keySet.add(k);
+          }
+        });
       }
     });
 
