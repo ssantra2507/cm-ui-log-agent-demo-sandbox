@@ -5,10 +5,4 @@
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
-  <div id="mcgContentWrapperDiv" style="height: 600px; width: 100%; overflow: auto;">
-    <div *ngIf="mcgContent" [innerHTML]="mcgContent"></div>
-    <div *ngIf="!mcgContent" class="text-center">
-      <p>Loading MCG Review content...</p>
-    </div>
-  </div>
 </div>
