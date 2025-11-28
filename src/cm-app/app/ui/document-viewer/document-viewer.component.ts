@@ -589,11 +589,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           if (this.isTabDevice) {
             this.downloadZip();
           } else {
-            this.DocsToAdd.forEach((docNumber) => {
-              const fileNumber = docNumber - 1;
-              const filePath = this.files[fileNumber];
-              this.downloadSelectedDocx(filePath);
-            });
+            this.downloadMultipleDocsSequential(this.DocsToAdd, 'select');
           }
         }
       });
@@ -604,9 +600,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     if (this.isTabDevice) {
       this.downloadAllZip();
     } else {
-      this.files.forEach((filePath) => {
-        this.downloadSelectedDocx(filePath);
-      });
+      this.downloadMultipleDocsSequential(this.files, 'all');
     }
   }
 
@@ -661,11 +655,35 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     return this.documentViewerService.downloadDocumentViewer(filePath);
   }
 
-  downloadSelectedDocx(filePath) {
-    this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
-      saveAs(blob, `${this.documentName}.docx`);
-      setTimeout(() => {}, 300);
+  // single document download
+  downloadSelectedDocx(filePath: string, fileName: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.documentViewerService.downloadDocumentViewer(filePath).subscribe({
+        next: (blob) => {
+          saveAs(blob, fileName);
+          resolve();
+        },
+        error: (err) => reject(err),
+      });
     });
+  }
+
+  // sequential multiple downloads
+  async downloadMultipleDocsSequential(docAdd, mode) {
+    if (mode === 'select') {
+      for (let index = 0; index < docAdd.length; index++) {
+        const docNumber = docAdd[index];
+        const fileNumber = docNumber - 1;
+        const filePath = this.files[fileNumber];
+        const fileName = `${this.documentName}_${index + 1}.docx`;
+        await this.downloadSelectedDocx(filePath, fileName); // ✅ waits before next
+      }
+    } else {
+      for (let index = 0; index < docAdd.length; index++) {
+        const fileName = `${this.documentName}_${index + 1}.docx`;
+        await this.downloadSelectedDocx(docAdd[index], fileName); // ✅ waits before next
+      }
+    }
   }
 
   addSelectedDocumentToList() {
