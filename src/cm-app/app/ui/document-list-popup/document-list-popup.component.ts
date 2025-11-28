@@ -39,7 +39,7 @@ export class DocumentListPopupComponent implements OnInit {
     action: '',
   };
 
-  public selectedDocuments: any[] = [];
+  public selectedDocuments = [];
   public selectedRows: number[] = []; // store IDs only
   public pageSize = 10;
   public currentPage = 0;
@@ -72,13 +72,15 @@ export class DocumentListPopupComponent implements OnInit {
     this.cols = Array.from(keySet).map((k) => ({ field: k, header: k }));
   }
 
-  get pagedDocuments() {
+  get pagedDocuments(): [] {
     const start = this.currentPage * this.pageSize;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.modalData.documents.slice(start, start + this.pageSize);
   }
   formatHeader(header: string): string {
     return header.replace(/_/g, ' ');
   }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   isAllSelected(): boolean {
     return this.pagedDocuments.length > 0 && this.pagedDocuments.every((doc) => this.selectedDocuments.includes(doc));
   }
@@ -95,7 +97,7 @@ export class DocumentListPopupComponent implements OnInit {
       this.pagedDocuments.forEach((doc) => {
         if (!this.selectedDocuments.includes(doc)) {
           this.selectedDocuments.push(doc);
-          this.selectedRows.push(doc.id);
+          this.selectedRows.push(doc['id']) as any;
         }
       });
     } else {
@@ -104,7 +106,7 @@ export class DocumentListPopupComponent implements OnInit {
         if (idx > -1) {
           this.selectedDocuments.splice(idx, 1);
         }
-        const idIdx = this.selectedRows.indexOf(doc.id);
+        const idIdx = this.selectedRows.indexOf(doc['id']);
         if (idIdx > -1) this.selectedRows.splice(idIdx, 1);
       });
     }

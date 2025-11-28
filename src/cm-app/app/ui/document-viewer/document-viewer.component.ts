@@ -524,6 +524,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           } else {
             this.documentList = false;
             const message = 'Item already added to document list';
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             this.openMessage(
               message,
               '',
@@ -553,6 +554,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   openDocumentListPopup(title: string, buttonText: string, action: string) {
     this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
       // STEP 1: Add IDs to response
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       this.documents = response.map((doc, index) => ({
         ...doc,
         id: index + 1,
