@@ -251,7 +251,7 @@ describe('DocumentViewerComponent', () => {
         modalData: {
           popupTitle: title,
           actionBtnText: buttonText,
-          documents: [1, 2, 3],
+          documents: [{ id: 1 }, { id: 2 }, { id: 3 }],
           docAddedList: [],
           action: 'download',
         },

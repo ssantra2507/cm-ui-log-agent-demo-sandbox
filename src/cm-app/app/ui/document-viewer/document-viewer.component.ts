@@ -97,6 +97,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   DocsToAdd: number[];
   docAddedList: number[] = [];
   isTabDevice: boolean;
+  userId: string;
+  sessionID: string;
   private destroy$ = new Subject<void>();
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
@@ -151,10 +153,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.isSingle = params.get('isSingle');
+      this.userId = params.get('userId');
+      this.sessionID = params.get('sessionID');
     });
 
-    const userId = this.authenticationService.getUser().OID;
-    const sessionID = this.authenticationService.getSessionId();
+    const userId = parseInt(this.userId);
+    const sessionID = parseInt(this.sessionID);
     let functionCode;
     let patientOID;
     let encounterOID;
@@ -520,6 +524,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           } else {
             this.documentList = false;
             const message = 'Item already added to document list';
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             this.openMessage(
               message,
               '',
@@ -548,7 +553,17 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   openDocumentListPopup(title: string, buttonText: string, action: string) {
     this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
-      this.documents = response;
+      // STEP 1: Add IDs to response
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      this.documents = response.map((doc, index) => ({
+        ...doc,
+        id: index + 1,
+      }));
+
+      // STEP 2: Filter documents not in docAddedList
+      const filteredDocuments = this.documents.filter((d) => !this.docAddedList.includes(d.id));
+
+      // OPEN POPUP WITH FILTERED DOCUMENTS
       this.popupRef = this.modalService.show(DocumentListPopupComponent, {
         class: 'document-list-modal',
         backdrop: true,
@@ -557,15 +572,17 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           modalData: {
             popupTitle: title,
             actionBtnText: buttonText,
-            documents: this.documents,
+            documents: action === 'add' ? filteredDocuments : this.documents, // Use filtered list
             docAddedList: this.docAddedList,
             action,
           },
         },
       });
 
+      // EVENT WHEN USER SUBMITS SELECTED DOCUMENTS
       this.popupRef.content.submitClicked.subscribe((selectedRows: number[]) => {
         this.DocsToAdd = selectedRows;
+
         if (action === 'add') {
           this.addSelectedDocumentToList();
         } else {
@@ -582,6 +599,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       });
     });
   }
+
   downloadAllDocx() {
     if (this.isTabDevice) {
       this.downloadAllZip();
