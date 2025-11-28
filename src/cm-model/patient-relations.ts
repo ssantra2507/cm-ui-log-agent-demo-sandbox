@@ -164,4 +164,5 @@ export interface PatientRelationsStorageEntity extends PillEntity {
   hasMandatoryField: boolean;
   isInvalidUf: boolean;
   hasMandatoryUserFieldsRules: boolean;
+  isInvalidDocSidebar?: boolean;
 }

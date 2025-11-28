@@ -772,20 +772,6 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent, this.saveOnly).subscribe(
       (response) => {
         if (response) {
-          /** Generate document button click execution block */
-          if (this.documentGenerateSelected !== null) {
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
-            this.AccessLogSaved = true;
-
-            if (this.documentGenerateSelected === 'singleDocument') {
-              this.generateDocumentsComponent.loadSingleDocument();
-            } else if (this.documentGenerateSelected === 'groupDocument') {
-              this.generateDocumentsComponent.loadGroupDocument();
-            }
-            this.documentGenerateSelected = null; // reset document generation selection to null
-            return;
-          }
-          /** End */
           this.toastService.successToast();
 
           if (saveAndCloseStatus) {
@@ -801,6 +787,18 @@ export class QualityReviewComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
           this.child?.theForm.markAsPristine();
+        }
+        if (this.documentGenerateSelected !== null) {
+          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+          this.AccessLogSaved = true;
+
+          if (this.documentGenerateSelected === 'singleDocument') {
+            this.generateDocumentsComponent.loadSingleDocument();
+          } else if (this.documentGenerateSelected === 'groupDocument') {
+            this.generateDocumentsComponent.loadGroupDocument();
+          }
+          this.documentGenerateSelected = null; // reset document generation selection to null
+          return;
         } else {
           this.toastService.ErrorToast();
         }

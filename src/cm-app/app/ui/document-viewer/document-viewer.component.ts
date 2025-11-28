@@ -2,6 +2,7 @@ import {
   ChangeDetectorRef,
   Component,
   OnInit,
+  OnDestroy,
   HostListener,
   EventEmitter,
   Output,
@@ -28,7 +29,8 @@ import {
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { Observable, forkJoin, Subscription, map, of, switchMap } from 'rxjs';
+import { Observable, forkJoin, Subscription, of, Subject } from 'rxjs';
+import { map, switchMap, takeUntil } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -52,7 +54,7 @@ import { UserpromptsComponent } from '../../userprompts/userprompts.component';
   imports: [CommonModule, NgxSpinnerModule, LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DocumentViewerComponent implements OnInit {
+export class DocumentViewerComponent implements OnInit, OnDestroy {
   title = 'Document Viewer';
   cancelSubscription: Subscription;
   documentName: string = '';
@@ -97,6 +99,9 @@ export class DocumentViewerComponent implements OnInit {
   isTabDevice: boolean;
   userId: string;
   sessionID: string;
+  private destroy$ = new Subject<void>();
+  private lastProgress = new Map<string, number>();
+  private progressAnimationHandle: number | null = null;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -144,7 +149,9 @@ export class DocumentViewerComponent implements OnInit {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
-    this.route.queryParamMap.subscribe((params) => {
+
+    // cleanup subscription on destroy
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.isSingle = params.get('isSingle');
       this.userId = params.get('userId');
       this.sessionID = params.get('sessionID');
@@ -159,6 +166,7 @@ export class DocumentViewerComponent implements OnInit {
     this.signalRService.startConnection(`${this.envService.HubURL}`);
     this.route.queryParamMap
       .pipe(
+        takeUntil(this.destroy$),
         switchMap((params) => {
           this.documentName = params.get('name');
           functionCode = params.get('functionCode');
@@ -191,6 +199,7 @@ export class DocumentViewerComponent implements OnInit {
               return of([val, promptItems] as const);
             }
           }
+          return of([val, []] as const);
         }),
         switchMap(([val, promptItems]) => {
           if (val.Report.Message === '') {
@@ -236,59 +245,69 @@ export class DocumentViewerComponent implements OnInit {
           this.signalRService.joinGroup(this.jobID);
 
           // Listen for SignalR notifications
-          this.signalRService.notifications$.subscribe((notif: NotificationMessage) => {
+          this.signalRService.notifications$.pipe(takeUntil(this.destroy$)).subscribe((notif: NotificationMessage) => {
             if (notif) {
-              this.progress = notif.percent;
-              if (notif.jobId === this.jobID) {
-                if (notif.status === 'Completed') {
-                  this.statusMessage = 'Report generation completed! Loading document...';
-                  setTimeout(() => {
-                    this.reportService
-                      .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
-                      .subscribe((response) => {
-                        if (response && response.length > 0) {
-                          this.files = response;
-                          this.filePath = this.files[0];
-                          this.numOfDocuments = response?.length;
-                          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+              const prevPercent = this.lastProgress.get(this.jobID) ?? 0;
+              const incomingPercent = Number(notif.percent) || 0;
 
-                          this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-                          this.statusMessage = 'Report loaded successfully ✅';
-                        } else {
-                          this.error = true;
-                          this.statusMessage = 'No documents generated';
-                          this.openMessage(
-                            '',
-                            this.statusMessage,
-                            MessageIcon.error,
-                            [
-                              {
-                                text: 'OK',
-                                value: 'OK',
-                                buttonType: MessageButtonType.secondary,
-                                action: MessageAction.close,
-                              },
-                            ],
-                            true
-                          );
-                        }
-                        this.loading = false;
-                      });
-                  }, 5000); // wait 1s
-                }
-                if (notif.type === 0 && notif.status === 'Error') {
-                  this.statusMessage = `Report generation failed ❌: ${notif.message}`;
-                  this.openMessage(
-                    '',
-                    notif.message,
-                    MessageIcon.error,
-                    [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-                    true
-                  );
-                  this.error = true;
-                  this.loading = false;
-                }
+              // Update percentage
+              this.percentageProgressUpdate(this.progress, incomingPercent);
+              this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
+
+              if (notif.status === 'Completed') {
+                this.statusMessage = 'Report generation completed! Loading document...';
+                // progress update to 100%
+                this.percentageProgressUpdate(this.progress, 100, 600);
+
+                setTimeout(() => {
+                  this.reportService
+                    .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
+                    .subscribe((response) => {
+                      if (response && response.length > 0) {
+                        this.files = response;
+                        this.filePath = this.files[0];
+                        this.numOfDocuments = response?.length;
+                        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+
+                        this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                        this.statusMessage = 'Report loaded successfully';
+                      } else {
+                        this.error = true;
+                        this.statusMessage = 'No documents generated';
+                        this.openMessage(
+                          '',
+                          this.statusMessage,
+                          MessageIcon.error,
+                          [
+                            {
+                              text: 'OK',
+                              value: 'OK',
+                              buttonType: MessageButtonType.secondary,
+                              action: MessageAction.close,
+                            },
+                          ],
+                          true
+                        );
+                      }
+                      this.loading = false;
+                      this.spinner.hide();
+                    });
+                }, 1000); // wait 1s
               }
+              if (notif.type === 0 && notif.status === 'Error') {
+                this.statusMessage = `Report generation failed: ${notif.message}`;
+                this.openMessage(
+                  '',
+                  notif.message,
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
+                this.error = true;
+                this.loading = false;
+                this.spinner.hide();
+              }
+              this.cd.detectChanges();
             }
           });
         }
@@ -301,6 +320,15 @@ export class DocumentViewerComponent implements OnInit {
       this.showDocumentListOptions = false;
       this.cd.detectChanges();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    if (this.progressAnimationHandle) {
+      cancelAnimationFrame(this.progressAnimationHandle);
+      this.progressAnimationHandle = null;
+    }
   }
 
   stopEventPropagation(event: Event): void {
@@ -896,5 +924,37 @@ export class DocumentViewerComponent implements OnInit {
       this.showDocumentListOptions = false;
       this.cd.detectChanges();
     }
+  }
+
+  /** Percentage progress from(0-100). */
+  private percentageProgressUpdate(from: number, to: number, durationMs = 400) {
+    if (this.progressAnimationHandle) {
+      cancelAnimationFrame(this.progressAnimationHandle);
+      this.progressAnimationHandle = null;
+    }
+
+    // clamp
+    from = Math.max(0, Math.min(100, from ?? 0));
+    to = Math.max(0, Math.min(100, to ?? 0));
+
+    if (to === from) {
+      this.progress = to;
+      return;
+    }
+
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      // ease-out interpolation
+      const eased = 1 - Math.pow(1 - t, 3);
+      this.progress = Math.round(from + (to - from) * eased);
+      if (t < 1) {
+        this.progressAnimationHandle = requestAnimationFrame(step);
+      } else {
+        this.progressAnimationHandle = null;
+        this.progress = to;
+      }
+    };
+    this.progressAnimationHandle = requestAnimationFrame(step);
   }
 }
