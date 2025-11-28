@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 
 import { NgxSpinnerService } from 'ngx-spinner';
-import { Subscription, finalize } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { HCMService, MCGIntegrationService, Patient } from 'projects/cm-midas-api';
 import { MCGIntegrationInfo } from 'projects/cm-midas-api';
@@ -47,7 +47,7 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
   public appVersion: string = '';
 
   private getMCGIntegrationInfoSub: Subscription;
-  mcgContent: any;
+  mcgContent;
 
   constructor(
     private spinner: NgxSpinnerService,
@@ -64,40 +64,40 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
     this.spinner.show();
 
     // Fetch the data directly from the external source
-    this.route.queryParams.subscribe((params) => {
-      this.encounterID = +params['encounterID'];
-      this.patientID = +params['patientID'];
-      this.userName = params['userName'];
-      this.appVersion = params['appVersion'];
+    // this.route.queryParams.subscribe((params) => {
+    //   this.encounterID = +params['encounterID'];
+    //   this.patientID = +params['patientID'];
+    //   this.userName = params['userName'];
+    //   this.appVersion = params['appVersion'];
 
-      // Fetch the MCG integration info
-      this.getMCGIntegrationInfoSub = this.mcgIntegrationService
-        .getMCGIntegrationInfo(this.encounterID, this.patientID, this.userName, this.appVersion)
-        .pipe(
-          finalize(() => {
-            this.spinner.hide();
-          })
-        )
-        .subscribe({
-          next: (info) => {
-            this.mcgIntegrationInfo = info;
+    //   // Fetch the MCG integration info
+    //   this.getMCGIntegrationInfoSub = this.mcgIntegrationService
+    //     .getMCGIntegrationInfo(this.encounterID, this.patientID, this.userName, this.appVersion)
+    //     .pipe(
+    //       finalize(() => {
+    //         this.spinner.hide();
+    //       })
+    //     )
+    //     .subscribe({
+    //       next: (info) => {
+    //         this.mcgIntegrationInfo = info;
 
-            // Render the content directly instead of using an iframe
-            this.renderMCGContent(info.Url);
-          },
-          error: (e) => {
-            console.error('Error fetching MCG Integration Info:', e);
-          },
-        });
-    });
+    //         // Render the content directly instead of using an iframe
+    //         this.renderMCGContent(info.Url);
+    //       },
+    //       error: (e) => {
+    //         console.error('Error fetching MCG Integration Info:', e);
+    //       },
+    //     });
+    // });
   }
 
   // Render the MCG content directly
-  private renderMCGContent(info): void {
-    // Example: If the API returns HTML content, bind it to a variable
-    this.mcgContent = info; // Assuming the API returns HTML content
+  // private renderMCGContent(info): void {
+  //   // Example: If the API returns HTML content, bind it to a variable
+  //   this.mcgContent = info; // Assuming the API returns HTML content
 
-  }
+  // }
 
   receiveMessage(event: MessageEvent): void {
     // Ensure the message is from the expected origin
