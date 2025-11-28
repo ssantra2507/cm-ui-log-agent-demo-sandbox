@@ -27,7 +27,6 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { finalize, Subscription } from 'rxjs';
 import { MCGReviewInfo } from 'src/cm-model/mcg-review-info';
 import { NgxSpinnerService } from 'ngx-spinner';
-// import { MCGReviewComponent } from '../mcg/mcgreview.component';
 
 @Component({
   selector: 'cm-mcg-tab',

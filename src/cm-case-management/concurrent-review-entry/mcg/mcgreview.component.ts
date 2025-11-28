@@ -31,10 +31,6 @@ import { ActivatedRoute } from '@angular/router';
   standalone: true,
 })
 export class MCGReviewComponent implements OnInit, OnDestroy {
-  // @Input() encounterID: number = 0;
-  // @Input() patientID: number = 0;
-  // @Input() userName: string = '';
-  // @Input() appVersion: string = '';
   @Input() patientData: Patient | null = null;
   @Output() exitClicked = new EventEmitter<MCGReviewInfo>();
 
@@ -62,42 +58,7 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.spinner.show();
-
-    // Fetch the data directly from the external source
-    // this.route.queryParams.subscribe((params) => {
-    //   this.encounterID = +params['encounterID'];
-    //   this.patientID = +params['patientID'];
-    //   this.userName = params['userName'];
-    //   this.appVersion = params['appVersion'];
-
-    //   // Fetch the MCG integration info
-    //   this.getMCGIntegrationInfoSub = this.mcgIntegrationService
-    //     .getMCGIntegrationInfo(this.encounterID, this.patientID, this.userName, this.appVersion)
-    //     .pipe(
-    //       finalize(() => {
-    //         this.spinner.hide();
-    //       })
-    //     )
-    //     .subscribe({
-    //       next: (info) => {
-    //         this.mcgIntegrationInfo = info;
-
-    //         // Render the content directly instead of using an iframe
-    //         this.renderMCGContent(info.Url);
-    //       },
-    //       error: (e) => {
-    //         console.error('Error fetching MCG Integration Info:', e);
-    //       },
-    //     });
-    // });
   }
-
-  // Render the MCG content directly
-  // private renderMCGContent(info): void {
-  //   // Example: If the API returns HTML content, bind it to a variable
-  //   this.mcgContent = info; // Assuming the API returns HTML content
-
-  // }
 
   receiveMessage(event: MessageEvent): void {
     // Ensure the message is from the expected origin
