@@ -172,6 +172,7 @@ export class PatientRelationsComponent
   hasMandatory: boolean;
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean;
+  isInvalidDocSidebar: boolean = false;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -469,6 +470,7 @@ export class PatientRelationsComponent
   }
 
   toggleCommentSidebar() {
+    if (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) return;
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
@@ -1548,7 +1550,11 @@ export class PatientRelationsComponent
         this.isDocumentSidebarEnabled = storedData?.documentSidebarState ?? false;
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
+        this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if (this.isInvalidDocSidebar || this.isDocumentSidebarEnabled) {
+          this.sidebarCommentService.setDocumentSidebarStatus(this.isDocumentSidebarEnabled);
+        }
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
@@ -1593,6 +1599,7 @@ export class PatientRelationsComponent
       this.extScreenData = this.child.userFieldsData();
     }
     this.updateMyFooter({ isDirty: this.patientRelationsForm.dirty });
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
@@ -1622,6 +1629,7 @@ export class PatientRelationsComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 
@@ -2074,6 +2082,12 @@ export class PatientRelationsComponent
     }
   }
   toggleDocumentSidebar() {
+    if (
+      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid) ||
+      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid)
+    )
+      return;
+
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);

@@ -233,6 +233,8 @@ export class ConcurrentReviewEntryComponent
   public concurrentaccesslogID: number;
   focusInvalidInEntry = false;
   saveOnly: number;
+  public isInvalidDocSidebar: boolean = false;
+  public lastDocumentStatus: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -256,7 +258,7 @@ export class ConcurrentReviewEntryComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
+    protected sidebarCommentService: SidebarCommentsService,
     public documentService: DocumentService,
     public cdRef: ChangeDetectorRef,
     private hcmApiService: HCMService,
@@ -330,19 +332,20 @@ export class ConcurrentReviewEntryComponent
         this.functionCode
       ) as MidasFunctions;
     }
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    this.registerForSidebarDocument();
+
     window.addEventListener('storage', this.storageListener);
+
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
       .getFacilityCriteria(this.patient?.Info?.EncFacility?.OID)
@@ -363,11 +366,12 @@ export class ConcurrentReviewEntryComponent
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
+
       if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
       }
-      this.registerForSidebarDocument();
       this.registerForSidebarComments();
+      this.registerForSidebarDocument();
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateOfReview'),
@@ -389,6 +393,7 @@ export class ConcurrentReviewEntryComponent
           this.theForm.get('DateTimePA')
         )
       );
+      this.cd.detectChanges();
     }, 250);
   }
 
@@ -585,6 +590,11 @@ export class ConcurrentReviewEntryComponent
       this.setFormStatus();
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.submittedInvalid = storedData?.submittedInvalid;
+      this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+      if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
       // below settimeout block temporary fix for concurrent review entry scroll issue
       setTimeout(() => {
         const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -598,6 +608,7 @@ export class ConcurrentReviewEntryComponent
     if (this.theData?.ConcurrentReviews[0]) {
       this.theData.ConcurrentReviews[0].InterQualMRS = this.theForm?.get('InterQualMRS')?.value;
     }
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -623,6 +634,8 @@ export class ConcurrentReviewEntryComponent
       isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
       submittedInvalid: this.submittedInvalid,
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 
@@ -758,6 +771,7 @@ export class ConcurrentReviewEntryComponent
           /** Generate document button click execution block */
           if (this.documentGenerateSelectied !== null) {
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+            this.onClosePillRemoveDocDetails(this.storageKey);
 
             if (this.documentGenerateSelectied === 'singleDocument') {
               this.headerComponent?.generateDocumentsComponent.loadSingleDocument();
@@ -1130,6 +1144,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
+    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
@@ -1211,10 +1226,18 @@ export class ConcurrentReviewEntryComponent
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.countEffect.destroy();
+    this.coreService.countOfDocument?.set(false);
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    super.ngOnDestroy();
+    this.subSink.unsubscribe();
   }
 
   showNewMessage(): void {
@@ -1551,6 +1574,11 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleDocumentSidebar() {
+    if (
+      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
+    )
+      return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
@@ -1562,7 +1590,7 @@ export class ConcurrentReviewEntryComponent
       .pipe(
         tap((status: boolean) => {
           this.documentSidebarEnabled = status;
-          if (this.documentSidebarEnabled) {
+          if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,
@@ -1571,6 +1599,7 @@ export class ConcurrentReviewEntryComponent
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
+              episodeOID: this.episodeOID,
               id: 'sidebarDocument',
             });
           }
@@ -1582,6 +1611,8 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 

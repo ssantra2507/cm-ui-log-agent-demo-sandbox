@@ -276,10 +276,10 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   //Toggle dropdown overlay
   toolsMenuSelected() {
     const panel = this.Overlay.nativeElement;
-    if (panel.visible) {
-      panel.hide();
-    } else {
+    if (!panel.visible) {
       panel.show();
+    } else {
+      panel.hide();
     }
   }
 
@@ -292,7 +292,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       }
       setTimeout(() => {
         this.singleDocument.nativeElement.deselectItem();
-        this.toolsMenuSelected();
+        this.Overlay.nativeElement.hide();
       }, 1000);
       this.isFormValid.emit('singleDocument');
     } else if (selectedItem === 'groupDocument') {
@@ -302,7 +302,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
       }
       setTimeout(() => {
         this.groupDocument.nativeElement.deselectItem();
-        this.toolsMenuSelected();
+        this.Overlay.nativeElement.hide();
       }, 1000);
       this.isFormValid.emit('groupDocument');
     }
