@@ -97,7 +97,8 @@ export class DocumentListPopupComponent implements OnInit {
       this.pagedDocuments.forEach((doc) => {
         if (!this.selectedDocuments.includes(doc)) {
           this.selectedDocuments.push(doc);
-          this.selectedRows.push(doc['id']) as any;
+          //eslint-disable-next-line @typescript-eslint/dot-notation
+          this.selectedRows.push(doc['id']);
         }
       });
     } else {
@@ -106,6 +107,7 @@ export class DocumentListPopupComponent implements OnInit {
         if (idx > -1) {
           this.selectedDocuments.splice(idx, 1);
         }
+        //eslint-disable-next-line @typescript-eslint/dot-notation
         const idIdx = this.selectedRows.indexOf(doc['id']);
         if (idIdx > -1) this.selectedRows.splice(idIdx, 1);
       });
