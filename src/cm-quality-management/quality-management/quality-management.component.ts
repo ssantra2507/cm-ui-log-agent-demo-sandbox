@@ -403,7 +403,11 @@ export class QualityManagementComponent
 
   documentListToast(): void {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
     } else {
       this.toggleDocumentSidebar();
     }
@@ -1155,7 +1159,9 @@ export class QualityManagementComponent
                   });
               } else {
                 this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-                this.toastService.successToast();
+                if (this.documentGenerateSelected === null) {
+                  this.toastService.successToast();
+                }
                 this.episodeOID = response;
                 if (!saveAndCloseStatus) {
                   this.cleanupPage(this.qmEvent?.LockID);
@@ -1178,8 +1184,6 @@ export class QualityManagementComponent
               }
               this.documentGenerateSelected = null; // reset document generation selection to null
               return;
-            } else {
-              this.toastService.ErrorToast();
             }
           },
           () => this.toastService.ErrorToast()
