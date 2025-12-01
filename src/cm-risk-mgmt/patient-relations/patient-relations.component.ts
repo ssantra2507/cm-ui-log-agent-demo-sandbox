@@ -341,13 +341,13 @@ export class PatientRelationsComponent
         this.patientRelationsForm?.get('_Abstract')?.setValue(this.patientRelationsEvent?._Abstract);
         this.registerForSidebarComments();
       }, 100);
-
-      if (this.isDocumentSidebarEnabled) {
-        this.sidebarCommentService?.setDocumentSidebarStatus(false);
-        setTimeout(() => {
-          this.sidebarCommentService?.setDocumentSidebarStatus(true);
-        }, 100);
-      }
+    }
+    if (this.isDocumentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 100);
     }
   }
 
