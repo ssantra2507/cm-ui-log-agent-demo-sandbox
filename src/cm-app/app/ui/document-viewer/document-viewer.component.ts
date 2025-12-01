@@ -194,16 +194,18 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               }
             });
             if (promptItems.length > 0) {
-              return this.openPrompt$(promptItems).pipe(map((userpromptItems) => [val, userpromptItems] as const));
+              return this.openPrompt$(promptItems).pipe(
+                map((userpromptItems: { [key: string]: string }) => [val, userpromptItems] as const)
+              );
             } else {
-              return of([val, promptItems] as const);
+              return of([val, {} as { [key: string]: string }] as const);
             }
           }
           return of([val, []] as const);
         }),
-        switchMap(([val, promptItems]) => {
+        switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) => {
           if (val.Report.Message === '') {
-            let userPrompt = promptItems;
+            let userPrompts = promptItems;
             this.statusMessage = 'Report generation started...';
             //If prompts are available then open modal for input and compile report else start compilation of report
             return this.reporTrackService.apiReporTrackCompilePost({
@@ -214,7 +216,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               encounterOID,
               episodeOID,
               sessionID,
-              userPrompt,
+              userPrompts,
             });
           } else {
             this.loading = false;
