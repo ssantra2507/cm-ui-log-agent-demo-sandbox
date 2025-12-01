@@ -772,7 +772,9 @@ export class QualityReviewComponent
     this.subSink.sink = this.qrEventService.setQMReview(this.qrEvent, this.saveOnly).subscribe(
       (response) => {
         if (response) {
-          this.toastService.successToast();
+          if (this.documentGenerateSelected === null) {
+            this.toastService.successToast();
+          }
 
           if (saveAndCloseStatus) {
             this.cleanupPage(this.qrEvent?.LockID);
@@ -799,8 +801,6 @@ export class QualityReviewComponent
           }
           this.documentGenerateSelected = null; // reset document generation selection to null
           return;
-        } else {
-          this.toastService.ErrorToast();
         }
       },
       () => this.toastService.ErrorToast()
