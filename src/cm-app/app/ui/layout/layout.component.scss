@@ -14,7 +14,7 @@
   padding-top: 48px;
 }
 .isHCM-active {
-  height: calc(100% - 5.3rem) !important;
+  height: calc(100% - 5.25rem) !important;
 }
 // Remove padding only if the special class is present on body
 body.no-fixed-header-padding {
@@ -310,13 +310,13 @@ body.no-fixed-header-padding {
 /* iPad Air Landscape */
 @media only screen and (max-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .isHCM-active {
-    height: 37.6rem !important;
+    height: calc(100% - 5.29rem) !important;
   }
 }
 /* iPad Pro Landscape */
 @media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .isHCM-active {
-    height: 51.1rem !important;
+    height: calc(100% - 5.29rem) !important;
   }
 }
 

@@ -97,6 +97,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   DocsToAdd: number[];
   docAddedList: number[] = [];
   isTabDevice: boolean;
+  userId: string;
+  sessionID: string;
   private destroy$ = new Subject<void>();
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
@@ -151,10 +153,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.isSingle = params.get('isSingle');
+      this.userId = params.get('userId');
+      this.sessionID = params.get('sessionID');
     });
 
-    const userId = this.authenticationService.getUser().OID;
-    const sessionID = this.authenticationService.getSessionId();
+    const userId = parseInt(this.userId);
+    const sessionID = parseInt(this.sessionID);
     let functionCode;
     let patientOID;
     let encounterOID;
@@ -190,16 +194,18 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               }
             });
             if (promptItems.length > 0) {
-              return this.openPrompt$(promptItems).pipe(map((userpromptItems) => [val, userpromptItems] as const));
+              return this.openPrompt$(promptItems).pipe(
+                map((userpromptItems: { [key: string]: string }) => [val, userpromptItems] as const)
+              );
             } else {
-              return of([val, promptItems] as const);
+              return of([val, {} as { [key: string]: string }] as const);
             }
           }
           return of([val, []] as const);
         }),
-        switchMap(([val, promptItems]) => {
+        switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) => {
           if (val.Report.Message === '') {
-            let userPrompt = promptItems;
+            let userPrompts = promptItems;
             this.statusMessage = 'Report generation started...';
             //If prompts are available then open modal for input and compile report else start compilation of report
             return this.reporTrackService.apiReporTrackCompilePost({
@@ -210,7 +216,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               encounterOID,
               episodeOID,
               sessionID,
-              userPrompt,
+              userPrompts,
             });
           } else {
             this.loading = false;
@@ -520,6 +526,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           } else {
             this.documentList = false;
             const message = 'Item already added to document list';
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             this.openMessage(
               message,
               '',
@@ -548,7 +555,17 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   openDocumentListPopup(title: string, buttonText: string, action: string) {
     this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
-      this.documents = response;
+      // STEP 1: Add IDs to response
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      this.documents = response.map((doc, index) => ({
+        ...doc,
+        id: index + 1,
+      }));
+
+      // STEP 2: Filter documents not in docAddedList
+      const filteredDocuments = this.documents.filter((d) => !this.docAddedList.includes(d.id));
+
+      // OPEN POPUP WITH FILTERED DOCUMENTS
       this.popupRef = this.modalService.show(DocumentListPopupComponent, {
         class: 'document-list-modal',
         backdrop: true,
@@ -557,38 +574,35 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           modalData: {
             popupTitle: title,
             actionBtnText: buttonText,
-            documents: this.documents,
+            documents: action === 'add' ? filteredDocuments : this.documents, // Use filtered list
             docAddedList: this.docAddedList,
             action,
           },
         },
       });
 
+      // EVENT WHEN USER SUBMITS SELECTED DOCUMENTS
       this.popupRef.content.submitClicked.subscribe((selectedRows: number[]) => {
         this.DocsToAdd = selectedRows;
+
         if (action === 'add') {
           this.addSelectedDocumentToList();
         } else {
           if (this.isTabDevice) {
             this.downloadZip();
           } else {
-            this.DocsToAdd.forEach((docNumber) => {
-              const fileNumber = docNumber - 1;
-              const filePath = this.files[fileNumber];
-              this.downloadSelectedDocx(filePath);
-            });
+            this.downloadMultipleDocsSequential(this.DocsToAdd, 'select');
           }
         }
       });
     });
   }
+
   downloadAllDocx() {
     if (this.isTabDevice) {
       this.downloadAllZip();
     } else {
-      this.files.forEach((filePath) => {
-        this.downloadSelectedDocx(filePath);
-      });
+      this.downloadMultipleDocsSequential(this.files, 'all');
     }
   }
 
@@ -643,11 +657,35 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     return this.documentViewerService.downloadDocumentViewer(filePath);
   }
 
-  downloadSelectedDocx(filePath) {
-    this.documentViewerService.downloadDocumentViewer(filePath).subscribe((blob) => {
-      saveAs(blob, `${this.documentName}.docx`);
-      setTimeout(() => {}, 300);
+  // single document download
+  downloadSelectedDocx(filePath: string, fileName: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.documentViewerService.downloadDocumentViewer(filePath).subscribe({
+        next: (blob) => {
+          saveAs(blob, fileName);
+          resolve();
+        },
+        error: (err) => reject(err),
+      });
     });
+  }
+
+  // sequential multiple downloads
+  async downloadMultipleDocsSequential(docAdd, mode) {
+    if (mode === 'select') {
+      for (let index = 0; index < docAdd.length; index++) {
+        const docNumber = docAdd[index];
+        const fileNumber = docNumber - 1;
+        const filePath = this.files[fileNumber];
+        const fileName = `${this.documentName}_${index + 1}.docx`;
+        await this.downloadSelectedDocx(filePath, fileName); // ✅ waits before next
+      }
+    } else {
+      for (let index = 0; index < docAdd.length; index++) {
+        const fileName = `${this.documentName}_${index + 1}.docx`;
+        await this.downloadSelectedDocx(docAdd[index], fileName); // ✅ waits before next
+      }
+    }
   }
 
   addSelectedDocumentToList() {

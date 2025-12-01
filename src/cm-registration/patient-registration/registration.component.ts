@@ -323,6 +323,7 @@ export class RegistrationComponent
     { grid: 'Physicians' },
     { grid: 'AdvanceDirective' },
   ];
+  isInquiryModeAccess: boolean;
 
   /**
    * Creates an instance of registration component.
@@ -528,6 +529,7 @@ export class RegistrationComponent
     return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
       (response) => {
         this.patient = response;
+        this.isInquiryModeAccess = this.isInquiryAccess();
         // Don't display the patient header with new patient after successful Patient registration.
         if (!newPatient && this.patientOID !== 0) {
           this.patientService.setPatient(this.patient);
@@ -1302,7 +1304,11 @@ export class RegistrationComponent
   }
   documentListToast(): void {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
     } else {
       this.toggleDocumentSidebar();
     }
@@ -1454,6 +1460,23 @@ export class RegistrationComponent
       }
     }
   }
+
+  /** checks to see if the user has only Inquiry access
+     * @returns boolean true if user has only Inquiry access
+     */
+  public isInquiryAccess(): boolean {
+    const permission = this.isNonPatient() ? MidasFunctions.NPDEL : MidasFunctions.REGI;
+    return (
+      !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.REG, true, false, true, false) &&
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
+    );
+  }
+  /** checks to see if the NonPatient is null */
+  private isNonPatient(): boolean {
+    const nonPatientName = this.patientService.getNonPatientName();
+    return nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
+  }
+
   ngOnDestroy(): void {
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();

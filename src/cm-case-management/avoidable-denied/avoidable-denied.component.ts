@@ -1063,18 +1063,6 @@ export class AvoidableDeniedComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            if (this.documentGenerateSelected !== null) {
-              this.accessLogApi(AccessLogAction.Modify, response);
-              if (this.documentGenerateSelected === 'singleDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
-              } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
-              }
-              this.documentGenerateSelected = null;
-              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-              this.theForm?.markAsPristine();
-              return;
-            }
             this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
             if (!this.saveAndCloseStatus) {
               this.saveBtnDisabledStatus = true;
@@ -1087,6 +1075,18 @@ export class AvoidableDeniedComponent
                   this.child?.theForm.markAsPristine();
                   this.updateFormIsNewStatus();
                 });
+            }
+            if (this.documentGenerateSelected !== null) {
+              this.accessLogApi(AccessLogAction.Modify, response);
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              return;
             }
           } else {
             this.toastService.ErrorToast();

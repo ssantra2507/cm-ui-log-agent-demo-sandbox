@@ -643,17 +643,6 @@ export class CertificationComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            if (this.documentGenerateSelected !== null) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-              this.AccessLogSaved = true;
-              if (this.documentGenerateSelected === 'singleDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
-              } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
-              }
-              this.documentGenerateSelected = null; // reset document generation selection to null
-              return;
-            }
             this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
             if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
@@ -665,6 +654,17 @@ export class CertificationComponent
                 this.theForm?.markAsPristine();
                 this.child?.theForm.markAsPristine();
               });
+            if (this.documentGenerateSelected !== null) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+              this.AccessLogSaved = true;
+
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null; // reset document generation selection to null
+            }
           } else {
             this.toastService.ErrorToast();
           }

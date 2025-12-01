@@ -224,6 +224,7 @@ export class DischargeComponent
   /** procedures tab expand/collapse toggle */
   public isProcedureDependentGridExpanded = true;
   documentGenerateSelected: string = null;
+  isInquiryModeAccess: boolean;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -402,6 +403,23 @@ export class DischargeComponent
       this.registerForSidebarDocument();
     }, 100);
   }
+
+  /** checks to see if the user has only Inquiry access
+     * @returns boolean true if user has only Inquiry access
+     */
+  public isInquiryAccess(): boolean {
+    const permission = this.isNonPatient() ? MidasFunctions.NPDEL : MidasFunctions.DI;
+    return (
+      !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.DC, true, false, true, false) &&
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
+    );
+  }
+
+  /** checks to see if the NonPatient is null */
+  private isNonPatient(): boolean {
+    const nonPatientName = this.patientService.getNonPatientName();
+    return nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
+  }
   /** Destroy current instance */
   ngOnDestroy() {
     this.spinner.hide();
@@ -426,6 +444,7 @@ export class DischargeComponent
         let desc = '';
         let encStartDate = '';
         let encType = '';
+        this.isInquiryModeAccess = this.isInquiryAccess();
         if (this.patient.Info) {
           if (this.patient.Info.Name) {
             desc += this.patient.Info.Name.replace(',', ', ');
@@ -1011,7 +1030,11 @@ export class DischargeComponent
 
   documentListToast(): void {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
     } else {
       this.toggleDocumentSidebar();
     }
