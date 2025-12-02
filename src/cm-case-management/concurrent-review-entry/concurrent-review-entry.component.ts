@@ -359,19 +359,16 @@ export class ConcurrentReviewEntryComponent
         this.setActiveTab();
       }
     });
+    this.registerForSidebarDocument();
   }
 
   ngAfterViewInit() {
     setTimeout(() => {
       if (this.sidebarEnabled) {
+        this.registerForSidebarComments();
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
 
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService?.setDocumentSidebarStatus(true);
-      }
-      this.registerForSidebarComments();
-      this.registerForSidebarDocument();
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateOfReview'),
@@ -395,6 +392,13 @@ export class ConcurrentReviewEntryComponent
       );
       this.cd.detectChanges();
     }, 250);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   protected onAssignedField(fromStorage?: boolean): void {

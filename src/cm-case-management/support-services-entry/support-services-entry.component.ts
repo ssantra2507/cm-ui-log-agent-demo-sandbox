@@ -317,17 +317,23 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
+
+    this.registerForSidebarDocument();
   }
 
   ngAfterViewInit() {
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      }
       this.registerForSidebarDocument();
       this.rulesService.setValidationDisplayStatus(true);
       this.rulesService.setclikedsaveformStatus(true);
