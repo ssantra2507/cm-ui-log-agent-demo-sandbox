@@ -71,7 +71,7 @@
               [rows]="commentRows"
               (keyup)="onKeyUp(seq)"
               (change)="onValueChange(seq)"
-              (input)="onChanging()"
+              (focus)="onChanging()"
               [placeholder]="placeHolder"
               (paste)="onPaste($event, seq)"
             ></textarea>
@@ -166,8 +166,8 @@
               (keyUp)="onKeyUp()"
               (change)="onValueChange(-1)"
               [placeholder]="placeHolder"
-              (focus)="onFocus($event)"
-              (input)="onInput(); onChanging()"
+              (focus)="onFocus($event);onChanging()"
+              (input)="onInput()"
               (paste)="onPaste($event, -1)"
             ></textarea>
             @if (secure) {
@@ -231,7 +231,7 @@
         [rows]="commentRows"
         readonly="true"
         [placeholder]="placeHolder"
-        (input)="onChanging()"
+        (focus)="onChanging()"
         (paste)="onPaste($event, -1)"
       ></textarea>
     </div>

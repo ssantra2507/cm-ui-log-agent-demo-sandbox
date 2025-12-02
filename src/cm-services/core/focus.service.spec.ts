@@ -37,7 +37,7 @@ describe('FocusService', () => {
       const focusLookupByIDAllTypesSpy = spyOn(apiFocusService, 'focusLookupByIDAllTypes').and.callThrough();
 
       // Act
-      service.findFocusID('1', true);
+      service.findFocusID('1', true, true);
 
       // Assert
       expect(focusLookupByIDAllTypesSpy).toHaveBeenCalled();

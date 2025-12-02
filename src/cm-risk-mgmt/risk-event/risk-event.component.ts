@@ -745,10 +745,14 @@ export class RiskEventComponent
       !this.disableUserFieldsForm &&
       !this.renderedUF
     ) {
-      await this.child?.processOnSaveRules();
-      this.isInvalidUF = true;
-      this.navigateToUserFieldsTab();
-      return;
+      // Check if mandatory fields will be visible after OnLoad rules
+      const hasVisibleMandatory = this.hasVisibleMandatoryUserFields();
+      if (hasVisibleMandatory) {
+        await this.child?.processOnSaveRules();
+        this.isInvalidUF = true;
+        this.navigateToUserFieldsTab();
+        return;
+      }
     }
     this.isInvalidUF = false;
     this.closeEvent = 'Save';
@@ -881,7 +885,7 @@ export class RiskEventComponent
             if (this.saveOnly === 0) {
               this.cleanupPage();
               this.router.navigate([this.getReturnRoute()]);
-              this.toastr.success('Save Success!', 'Form Saved Successfully');
+              this.toastService.successToast();
             } else {
               // eslint-disable-next-line @typescript-eslint/no-unused-expressions
               this.CopytoComplianceClicked
@@ -2258,5 +2262,17 @@ export class RiskEventComponent
         this.isInvalidUF = false;
       }
     }
+  }
+
+  /** Check if there are visible mandatory fields to avoid unnecessary navigation */
+  private hasVisibleMandatoryUserFields(): boolean {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      return MandatoryFieldChecker.hasVisibleMandatoryFields(
+        currentUserFieldData,
+        this.riskEventForm
+      );
+    }
+    return false;
   }
 }
