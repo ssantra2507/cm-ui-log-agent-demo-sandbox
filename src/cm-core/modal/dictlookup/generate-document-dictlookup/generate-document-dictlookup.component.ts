@@ -145,6 +145,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   public documentDetails: ReporTrackDocument;
   jobID: string;
   isTabDevice: boolean;
+  type: string;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -535,6 +536,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 
   onDocument(type: string) {
     this.close();
+    this.type = type;
     if (type === 'single') {
       window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
     } else {
@@ -571,6 +573,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     const userId = this.authenticationService.getUser().OID.toString();
     const sessionID = this.authenticationService.getSessionId().toString();
+    const type = this.type;
     const params = new URLSearchParams({
       name,
       functionCode: this.functionCode,
@@ -578,6 +581,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
       encounterOID: this.encounterOID,
       userId,
       sessionID,
+      type,
     });
     if (this.episodeOID) {
       params.set('episodeOID', this.episodeOID);
