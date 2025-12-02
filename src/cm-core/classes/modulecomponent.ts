@@ -1582,11 +1582,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public afterSuccessfulSave(
     noAccessLog: boolean = false,
     blockRedirection: boolean = false,
-    deleteSupportEntry: boolean = false
+    deleteSupportEntry: boolean = false,
+    documentGenerateSelected?: string
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
-      this.toastService.successToast();
+      if (documentGenerateSelected === null) {
+        this.toastService.successToast();
+      }
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
