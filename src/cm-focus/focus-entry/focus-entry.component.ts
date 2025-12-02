@@ -71,6 +71,8 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { MidasUser } from 'src/cm-model/user';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -166,7 +168,7 @@ export class FocusEntryComponent
    * @param utils is the common utility class
    */
   constructor(
-    protected authenticationService: AuthenticationService,
+    public authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
     protected router: Router,
@@ -190,7 +192,8 @@ export class FocusEntryComponent
     protected toastService: ToastNotificationService,
     private location: Location,
     private menuservice: MenuService,
-    protected sidebarCommentService: SidebarCommentsService
+    protected sidebarCommentService: SidebarCommentsService,
+    private commonProperties: CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -294,6 +297,46 @@ export class FocusEntryComponent
       this.registerForSidebarDocument();
       this.generateModuleInfo();
     }, 100);
+  }
+
+  get isOnlyInquiryAccess(): boolean {
+    const accessRights = this.checkFunctionAccess(this.functionCode);
+    if (accessRights.hasEntryAccess) {
+      return false;
+    }
+    return true;
+  }
+
+  public checkFunctionAccess(funcCode: MidasFunctions): {
+    hasEntryAccess: boolean;
+    hasInquiryAccess: boolean;
+  } {
+    if (!funcCode) {
+      return { hasEntryAccess: false, hasInquiryAccess: false };
+    }
+
+    const cmFunctions = this.authenticationService.cmFunctions;
+
+    // Determine entry and inquiry codes
+    const isInquiryCode = funcCode.endsWith('I');
+    let inquiryCode = isInquiryCode ? funcCode : cmFunctions.getViewFromEdit(funcCode);
+    let entryCode = isInquiryCode ? (cmFunctions.getEditFromView(funcCode) as MidasFunctions) : funcCode;
+
+    // Special handling for FCI
+    if (inquiryCode === 'FCI') {
+      entryCode = this.encounterOID ? 'FEE' : 'FPE';
+    }
+
+    const midasUser = sessionStorage.getItem('MidasUser')
+      ? (JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser)
+      : null;
+
+    const authFunctions = midasUser?.AuthFunctions ?? [];
+
+    return {
+      hasEntryAccess: authFunctions.some((f) => f?.FuncCode === entryCode),
+      hasInquiryAccess: authFunctions.some((f) => f?.FuncCode === inquiryCode),
+    };
   }
 
   ngOnDestroy(): void {

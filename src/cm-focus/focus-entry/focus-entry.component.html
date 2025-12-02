@@ -51,11 +51,13 @@
               </sympl-tertiary-button>
               <sympl-tertiary-button
                 icon="si-folder-open"
-                [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
+                [text]="isOnlyInquiryAccess ? 'Document list' : 'Document list (' + documentLength + ')'"
                 (click)="documentListToast()"
+                [disabled]="isOnlyInquiryAccess"
               >
               </sympl-tertiary-button>
+
               <sympl-tertiary-button
                 icon="si-help-circle"
                 text="Help"
