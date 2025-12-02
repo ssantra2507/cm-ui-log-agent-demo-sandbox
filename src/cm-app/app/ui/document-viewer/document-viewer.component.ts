@@ -102,6 +102,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
+  type: string;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -149,7 +150,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
-    if (this.isTabDevice) {
+    // cleanup subscription on destroy
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      this.type = params.get('type');
+    });
+    if (this.isTabDevice && this.type === 'group') {
       this.environmentService.ApiToken = localStorage.getItem('APiToken');
     }
 
