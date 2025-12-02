@@ -32,9 +32,9 @@ import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionari
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 export enum ReportType {
   Tabular = 0,
@@ -553,8 +553,6 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 
   openGroupDocumentIpad() {
     localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
-    localStorage.setItem('LockingApiToken', this.environmentService.Config.LockingApiToken);
-
     const urls: string[] = [];
     const Items = this.SelectedRowGroup?.expandedData?.Items || [];
     for (const item of Items) {
