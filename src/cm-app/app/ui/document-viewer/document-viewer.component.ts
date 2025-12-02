@@ -149,6 +149,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
+    if (this.isTabDevice) {
+      this.environmentService.ApiToken = localStorage.getItem('APiToken');
+    }
 
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
