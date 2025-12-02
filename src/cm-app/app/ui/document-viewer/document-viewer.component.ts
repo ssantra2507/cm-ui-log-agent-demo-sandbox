@@ -149,8 +149,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
-    localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
-    localStorage.setItem('LockingApiToken', this.environmentService.Config.LockingApiToken);
     this.environmentService.ApiToken = localStorage.getItem('APiToken');
 
     // cleanup subscription on destroy
