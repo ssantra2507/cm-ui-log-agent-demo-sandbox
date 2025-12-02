@@ -298,7 +298,6 @@ export class EncounterComponent
 
   idNoCheckDuplicate: IDNoCheckDuplicateEncounter = {};
   documentGenerateSelected: string = null;
-  isInquiryModeAccess: boolean;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -541,7 +540,6 @@ export class EncounterComponent
           this.theData = this.encounter;
           this.extScreenData = response?.ExtScreenData;
           this.encounter.ExtScreen = response?.ExtScreenData;
-          this.isInquiryModeAccess = this.isInquiryAccess();
           if (this.theData?.EncounterComments) this.hasOldComments = true;
           this.assignFields(false);
           const checkEncounterOID =
@@ -1848,25 +1846,6 @@ export class EncounterComponent
       }
     });
   }
-
-  /** checks to see if the user has only Inquiry access
-     * @returns boolean true if user has only Inquiry access
-     */
-  public isInquiryAccess(): boolean {
-    const permission = this.isNonPatient() ? MidasFunctions.NPDEL : MidasFunctions.EI;
-    return (
-      this.encounter &&
-      this.encounter.OID > 0 &&
-      !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.EE, true, false, true, false) &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
-    );
-  }
-  /** checks to see if the NonPatient is null */
-  private isNonPatient(): boolean {
-    const nonPatientName = this.patientService.getNonPatientName();
-    return nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
-  }
-
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);

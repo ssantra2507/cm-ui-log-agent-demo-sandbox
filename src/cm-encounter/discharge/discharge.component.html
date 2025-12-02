@@ -17,8 +17,7 @@
               <sympl-tertiary-button
                 [Inquiry]="isInquiryMode"
                 icon="si-folder-open"
-                [disabled]="isInquiryModeAccess"
-                [text]="isInquiryModeAccess ? 'Document list' : 'Document list (' + documentLength + ')'"
+                [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
                 (click)="documentListToast()"
                 [GenerateDocument]="!isInquiryMode"
