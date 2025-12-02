@@ -34,6 +34,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 export enum ReportType {
   Tabular = 0,
@@ -162,7 +163,8 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
     protected reporTrackService: ReporTrackService,
-    private authenticationService: AuthenticationService
+    private authenticationService: AuthenticationService,
+    private environmentService: EnvironmentService
   ) {
     super();
     this.isTabDevice = isIOSDevice();
@@ -550,6 +552,9 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   }
 
   openGroupDocumentIpad() {
+    localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
+    localStorage.setItem('LockingApiToken', this.environmentService.Config.LockingApiToken);
+
     const urls: string[] = [];
     const Items = this.SelectedRowGroup?.expandedData?.Items || [];
     for (const item of Items) {
