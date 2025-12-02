@@ -404,7 +404,11 @@ export class RiskEventComponent
 
   documentListToast(): void {
     if (this.documentLength === 0) {
-      this.toastService.genericToast('No document has been added to the document list', '', 'warning');
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
     } else {
       this.toggleDocumentSidebar();
     }

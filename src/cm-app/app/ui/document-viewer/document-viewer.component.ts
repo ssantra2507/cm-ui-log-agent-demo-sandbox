@@ -166,7 +166,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     let patientOID;
     let encounterOID;
     let episodeOID;
-    this.signalRService.startConnection(`${this.envService.HubURL}`);
     this.route.queryParamMap
       .pipe(
         takeUntil(this.destroy$),
@@ -244,10 +243,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       )
       .subscribe((jobId) => {
         if (jobId) {
+          this.signalRService.startConnection(`${this.envService.HubURL}`,jobId);
           this.jobID = jobId;
 
           // Join SignalR group for this jobId
-          this.signalRService.joinGroup(this.jobID);
+          //this.signalRService.joinGroup(this.jobID);
 
           // Listen for SignalR notifications
           this.signalRService.notifications$.pipe(takeUntil(this.destroy$)).subscribe((notif: NotificationMessage) => {
