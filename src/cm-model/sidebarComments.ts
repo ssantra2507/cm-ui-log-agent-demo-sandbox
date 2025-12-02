@@ -27,5 +27,6 @@ export interface DocumentObj {
   documentLength?: number;
   functionCode?: MidasFunctions;
   isInquiryMode?: Boolean;
+  nonPatientName?: string;
   id?: string;
 }

@@ -68,6 +68,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() documentLength: number;
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
+  @Input() nonPatientName: string = null;
   isTabDevice: boolean;
   currentPage: number = 1;
   public subSink = new SubSink();
@@ -206,7 +207,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = this.savedData.invalidPage || 1;
-
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
@@ -218,6 +218,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       CurPage: this.targetPage,
       PageSize: 10,
       Product: 'Angular',
+      NonPatientName:this.nonPatientName
     };
     this.currentPage = this.targetPage;
     this.generateListOfDocuments();
