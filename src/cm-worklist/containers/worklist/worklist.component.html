@@ -246,6 +246,7 @@
               {{ getFormattedPatientName(worklist) }}
             </span>
             <div
+              *ngIf="colitem.ColumnType !== SmarTrackWorklistColumnType.Notes"
               appLongPress
               triggers=""
               [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true)"
@@ -443,17 +444,15 @@
                 {{ reviewDateErrorText[i] }}
               </span>
             </div>
-            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Notes" class="input-group-custom w-120-px">
+            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Notes" class="input-group-custom">
               <cm-text
                 [(ngModel)]="worklist.Notes"
                 name="notes{{ i }}"
-                (ngModelChange)="noteChanged(i)"
+                (ngModelChange)="noteChanged(i, $event)"
                 [disabled]="this.disableControl(i)"
                 (keydown)="($event.keyCode !== 54 && $event.keyCode !== 192 && $event.keyCode !== 220)"
+                class="w-100"
               ></cm-text>
-              <span *ngIf="reviewDateErrorText[i] !== ''" class="text-invalid">
-                {{ reviewDateErrorText[i] }}
-              </span>
             </div>
             <div
               [hidden]="
