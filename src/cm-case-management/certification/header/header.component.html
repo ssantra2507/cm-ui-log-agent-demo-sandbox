@@ -6,19 +6,19 @@
     <div class="d-flex">
       <!-- <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch> -->
       <cm-app-generate-documents
-      [Inquiry]="isInquiryMode"
-      (isFormValid)="validateForm($event)"
-      [moduleInfo]="moduleInfo"
-      [GenerateDocument]="isInquiryMode"
-    >
-    </cm-app-generate-documents>
-    <sympl-tertiary-button
-    icon="si-folder-open"
-    [text]="'Document list (' + documentLength + ')'"
-    class="mirror-sympl-tools-menu"
-    (click)="documentListToast()"
-  >
-  </sympl-tertiary-button>
+        [Inquiry]="isInquiry"
+        (isFormValid)="validateForm($event)"
+        [moduleInfo]="moduleInfo"
+        [GenerateDocument]="isInquiry"
+      >
+      </cm-app-generate-documents>
+      <sympl-tertiary-button
+        icon="si-folder-open"
+        [text]="'Document list (' + documentLength + ')'"
+        class="mirror-sympl-tools-menu"
+        (click)="documentListToast()"
+      >
+      </sympl-tertiary-button>
       <sympl-tertiary-button
         icon="si-message-square"
         text="Comments"
