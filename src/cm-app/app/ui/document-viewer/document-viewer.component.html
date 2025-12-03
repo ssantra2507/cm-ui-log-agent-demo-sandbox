@@ -1,10 +1,10 @@
-
- <ngx-spinner *ngIf="documentList" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner> 
-<app-loader 
+<ngx-spinner *ngIf="documentList" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<app-loader
   *ngIf="loading"
   title="Compiling document"
   subtitle="This may take some time. Please wait a while."
-  [progress]="progress"></app-loader>
+  [progress]="progress"
+></app-loader>
 <div *ngIf="!loading && !error" id="documentViewerScreen">
   <div class="row">
     <div class="col-md-12">
@@ -16,10 +16,12 @@
             : 'form-top-bar'
         "
       >
-        <div class="d-flex flex-wrap align-items-center">
+        <div class="d-flex flex-wrap align-items-center toolbar-title-row">
           <!-- Document Name -->
           <span class="doc-name-text">{{ documentName }}</span>
+        </div>
 
+        <div class="d-flex flex-wrap align-items-center toolbar-controls-row">
           <!-- Pagination -->
           <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
             <sympl-paginator
@@ -39,7 +41,8 @@
               icon="si-file-search"
               text="Details"
               class="mirror-sympl-tools-menu"
-              (click)="getDocumentDetails()"></sympl-tertiary-button>
+              (click)="getDocumentDetails()"
+            ></sympl-tertiary-button>
 
             <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
               <sympl-tertiary-button
