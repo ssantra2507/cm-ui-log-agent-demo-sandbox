@@ -1412,7 +1412,7 @@ export class CertificationComponent
   toggleCommentSidebar() {
     if (
       !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('AvoidableDaysComments')?.valid) ||
+      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
       this.isInquiryMode
     ) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
