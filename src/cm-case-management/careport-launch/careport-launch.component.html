@@ -1,11 +1,3 @@
-<!--Hide from production until HCM SS release-->
-<sympl-tertiary-button
-  *ngIf="this.authenticationService.getEnvironmentLevel() > 0"
-  icon="si-external-link"
-  text="Launch CarePort"
-  class="mirror-sympl-tools-menu -mx-1"
-  aria-label="Launch CarePort"
-  (click)="launchCareport()"
-  [attr.disabled]="disableFields ? true : null"
->
+<sympl-tertiary-button icon="si-external-link" text="Launch CarePort" class="mirror-sympl-tools-menu -mx-1"
+  aria-label="Launch CarePort" (click)="launchCareport()" [attr.disabled]="disableFields ? true : null">
 </sympl-tertiary-button>

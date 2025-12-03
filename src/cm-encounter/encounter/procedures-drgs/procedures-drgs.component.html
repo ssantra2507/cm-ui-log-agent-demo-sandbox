@@ -273,6 +273,7 @@
               formControlName="Charge"
               currency="true"
               [cmclass]="isInvalid('Charge') ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [showMaxLengthError]="false"
             ></cm-text>
             <span *ngIf="isInvalid('Charge')" class="text-invalid mt-1">{{
               validationError(theForm.get('Charge'), 'Charge')

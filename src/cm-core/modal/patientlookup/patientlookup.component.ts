@@ -481,7 +481,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public okButtonFunction(): void {
     if (!this.opening) {
       this.opening = true;
-      if(this.cmFunction.LookupOptions.ReadOnly){
+      if (this.cmFunction.LookupOptions.ReadOnly) {
         this.cmFunction.FunctionCode = this.inquiryFunctionCode;
       }
       this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
@@ -1307,18 +1307,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     ]).subscribe(
       (response) => {
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
-          if (this.hasEntryAccess || this.hasInquiryAccess) {
-            // ... and inquiry response has Encounters, merge them
-            if (response[0]?.Patients[i]?.Encounters) {
-              if (response[1]?.Patients[i]?.Encounters) {
-                let combinedEncounters = [...response[0].Patients[i].Encounters, ...response[1].Patients[i].Encounters];
-                const uniqueEncounters = combinedEncounters.filter(
-                  (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
-                );
-                response[0].Patients[i].Encounters = uniqueEncounters;
+          if (this.securityResponse) {
+            response[0].Patients[i].Encounters = null;
+          } else {
+            if (this.hasEntryAccess || this.hasInquiryAccess) {
+              // ... and inquiry response has Encounters, merge them
+              if (response[0]?.Patients[i]?.Encounters) {
+                if (response[1]?.Patients[i]?.Encounters) {
+                  let combinedEncounters = [
+                    ...response[0].Patients[i].Encounters,
+                    ...response[1].Patients[i].Encounters,
+                  ];
+                  const uniqueEncounters = combinedEncounters.filter(
+                    (encounter, index, self) => index === self.findIndex((e) => e.OID === encounter.OID)
+                  );
+                  response[0].Patients[i].Encounters = uniqueEncounters;
+                }
+              } else {
+                response[0].Patients[i].Encounters = response[1].Patients[i].Encounters;
               }
-            } else {
-              response[0].Patients[i].Encounters = response[1].Patients[i].Encounters;
             }
           }
         }
@@ -2194,7 +2201,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     hasEntryAccess: boolean = false,
     hasInquiryAccess: boolean = false
   ): void {
-    this.cmFunction.FunctionCode = this.cmFunction?.LookupOptions?.ReadOnly ? this.inquiryFunctionCode : this.entryFunctionCode;
+    this.cmFunction.FunctionCode = this.cmFunction?.LookupOptions?.ReadOnly
+      ? this.inquiryFunctionCode
+      : this.entryFunctionCode;
     this.closeAllToasts();
     this.opening = true;
     const userOID = this.authservice.getUser().OID;

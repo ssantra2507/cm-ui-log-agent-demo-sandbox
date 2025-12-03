@@ -95,6 +95,10 @@ export interface OpenButtonDetails {
 }
 
 export interface QMEventStorageEntity extends PillEntity {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  formValue?: any;
+  formDirtyState?: boolean;
+  formTouchedState?: boolean;
   functionCode: MidasFunctions;
   isInquiryMode: boolean;
   encounterOID: number;

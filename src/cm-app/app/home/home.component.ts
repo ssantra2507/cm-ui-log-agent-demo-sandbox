@@ -272,53 +272,61 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                       );
                     }
                   } else {
-                    this.subSink.sink = this.coreService
-                      .getEpisodes(
-                        guidHyperlinkObject.functionCode,
-                        guidHyperlinkObject.encounterOID,
-                        guidHyperlinkObject.patientOID,
-                        this.authenticationService.getUser().OID,
-                        guidHyperlinkObject.focusOID,
-                        false,
-                        addlParams
-                      )
-                      .subscribe((response) => {
-                        let episodeResult = null;
+                    if (
+                      (guidHyperlinkObject.functionCode === 'URSE' || guidHyperlinkObject.functionCode === 'URSI') &&
+                      accessGUID
+                    ) {
+                      guidHyperlinkObject.episodeOID = 0;
+                      this.launchFeature(guidHyperlinkObject);
+                    } else {
+                      this.subSink.sink = this.coreService
+                        .getEpisodes(
+                          guidHyperlinkObject.functionCode,
+                          guidHyperlinkObject.encounterOID,
+                          guidHyperlinkObject.patientOID,
+                          this.authenticationService.getUser().OID,
+                          guidHyperlinkObject.focusOID,
+                          false,
+                          addlParams
+                        )
+                        .subscribe((response) => {
+                          let episodeResult = null;
 
-                        if (response?.Episodes) {
-                          episodeResult = from(response?.Episodes)
-                            .where((episode) => episode.OID === guidHyperlinkObject.episodeOID)
-                            .firstOrDefault();
-                        }
-
-                        if (!episodeResult?.OID) {
-                          this.showGUIDLoadError(
-                            'Cannot Access Link',
-                            'The item has been deleted or you do not have security to access it.'
-                          );
-                        } else {
-                          // Get the "best" function code the user has access to.
-                          let accessFunctionCode = guidHyperlinkObject.functionCode;
-                          if (episodeResult.IsSecured) {
-                            if (
-                              this.authenticationService.allowLookupForSecuredEntry(guidHyperlinkObject.functionCode)
-                            ) {
-                              accessFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(
-                                guidHyperlinkObject.functionCode
-                              );
-                              guidHyperlinkObject.functionCode = accessFunctionCode;
-                              this.launchFeature(guidHyperlinkObject);
-                            } else {
-                              this.showGUIDLoadError(
-                                'Cannot Access Link',
-                                'The item has been deleted or you do not have security to access it.'
-                              );
-                            }
-                          } else {
-                            this.launchFeature(guidHyperlinkObject);
+                          if (response?.Episodes) {
+                            episodeResult = from(response?.Episodes)
+                              .where((episode) => episode.OID === guidHyperlinkObject.episodeOID)
+                              .firstOrDefault();
                           }
-                        }
-                      });
+
+                          if (!episodeResult?.OID) {
+                            this.showGUIDLoadError(
+                              'Cannot Access Link',
+                              'The item has been deleted or you do not have security to access it.'
+                            );
+                          } else {
+                            // Get the "best" function code the user has access to.
+                            let accessFunctionCode = guidHyperlinkObject.functionCode;
+                            if (episodeResult.IsSecured) {
+                              if (
+                                this.authenticationService.allowLookupForSecuredEntry(guidHyperlinkObject.functionCode)
+                              ) {
+                                accessFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(
+                                  guidHyperlinkObject.functionCode
+                                );
+                                guidHyperlinkObject.functionCode = accessFunctionCode;
+                                this.launchFeature(guidHyperlinkObject);
+                              } else {
+                                this.showGUIDLoadError(
+                                  'Cannot Access Link',
+                                  'The item has been deleted or you do not have security to access it.'
+                                );
+                              }
+                            } else {
+                              this.launchFeature(guidHyperlinkObject);
+                            }
+                          }
+                        });
+                    }
                   }
                 }
                 break;
