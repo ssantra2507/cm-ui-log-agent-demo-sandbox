@@ -15,8 +15,9 @@
      
       <cm-app-header         [patientOID]="patientOID"
       [encounterOID]="encounterOID"
-(validateFormEmitter)="validateForm($event)" [moduleInfo]="moduleInfo" [documentListLength]="documentLength"
-       [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()" (documentListToastEmitter)="documentListToast($event)"></cm-app-header>
+(validateFormEmitter)="validateForm($event)" [moduleInfo]="moduleInfo"         [documentLength]="documentLength"
+
+       [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()" (documentListToastEmitter)="documentListToast()"></cm-app-header>
       <div
         class="container-fluid no-padding alloybody form-background"
         #certificationContainer
