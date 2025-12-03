@@ -8,7 +8,6 @@ import {
   OnInit,
   Output,
   ViewChild,
-  effect,
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -22,7 +21,6 @@ import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -31,7 +29,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent extends CleanUpComponent implements OnInit {
+export class HeaderComponent implements OnInit {
   protected showReview = false;
   /** Inquiry mode (always false) */
   isInquiryMode = false;
@@ -44,14 +42,13 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
   @Input() moduleInfo: ModuleInfo;
-  @Input() documentListLength;
+  @Input() documentLength;
   public valueData: ReporTrackDocumentListQuery;
 
   @Output() toggleSidebarEvent = new EventEmitter();
   @Output() validateFormEmitter = new EventEmitter<string>();
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @Output() documentListToastEmitter = new EventEmitter<number>();
-  public documentLength: number;
   public countEffect: EffectRef;
   @Input() encounterOID;
   @Input() patientOID;
@@ -62,27 +59,9 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
     protected helpService: HelpService,
     protected documentService: DocumentService,
     protected coreService: CoreService
-  ) {
-    super();
-    this.countEffect = effect(() => {
-      const triggerCount = this.coreService.countOfDocument();
-      if (triggerCount) {
-        this.countOfList(this.valueData);
-      }
-    });
-  }
+  ) {}
 
-  ngOnInit(): void {
-    this.valueData = {
-      ProviderOID: 0,
-      OrgOID: 0,
-      CommitteeOID: 0,
-      FunctionCode: this.functionCode,
-      PatientOID: this.patientOID,
-      EncounterOID: this.encounterOID,
-    };
-    this.countOfList(this.valueData);
-  }
+  ngOnInit(): void {}
 
   /** getDefaultForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
@@ -104,17 +83,11 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   public emitSidebarChange() {
     this.toggleSidebarEvent.emit();
   }
-  public countOfList(valueOfData?) {
-    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
-      this.documentLength = res;
-      this.coreService.countOfDocument?.set(false);
-    });
-  }
 
   validateForm(event) {
     this.validateFormEmitter.emit(event);
   }
   documentListToast() {
-    this.documentListToastEmitter.emit(this.documentLength);
+    this.documentListToastEmitter.emit();
   }
 }
