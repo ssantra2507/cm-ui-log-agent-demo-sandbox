@@ -289,6 +289,7 @@ export class PatientRelationsComponent
         PatientOID: this.patientOID,
         FunctionCode: this.functionCodeDocumentList,
         EncounterOID: this.encounterOID,
+        NonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
         FocusOID: null,
       };
       this.countOfList(this.valueData);
@@ -2109,6 +2110,7 @@ export class PatientRelationsComponent
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
+              nonPatientName: this.nonPatientNameParam !== '0'? this.nonPatientNameParam : null,
               id: 'sidebarDocument',
             });
           }
