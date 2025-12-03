@@ -1411,9 +1411,10 @@ export class CertificationComponent
   }
   toggleCommentSidebar() {
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
-      this.isInquiryMode
+      (!this.sidebarEnabled ||
+        (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+        this.isInquiryMode) &&
+      this.theForm?.get('documentList')?.valid
     ) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
