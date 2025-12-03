@@ -11,8 +11,8 @@ import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ActivatedRoute } from '@angular/router';
-import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
 // report-item-type.enum.ts
 
