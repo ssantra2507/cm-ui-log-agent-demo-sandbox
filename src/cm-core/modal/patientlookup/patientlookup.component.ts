@@ -482,10 +482,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public okButtonFunction(): void {
     if (!this.opening) {
       this.opening = true;
-      if (this.cmFunction.LookupOptions.ReadOnly) {
-        this.cmFunction.FunctionCode = this.inquiryFunctionCode;
+      if (!['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
+        if (this.cmFunction?.LookupOptions?.ReadOnly) {
+          this.cmFunction.FunctionCode = this.inquiryFunctionCode;
+        }
+        this.cmFunction.LookupOptions.ReadOnly = this.cmFunction?.FunctionCode?.endsWith('I') ? true : false;
       }
-      this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
       switch (this.cmFunction.FunctionCode) {
         case 'REG':
         case 'REGI':
@@ -1231,15 +1233,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 this.patientservice.lookUp(inquiryParams),
               ]).pipe(
                 switchMap((secondRes) =>
-                  this.coreService
-                    ?.userHasSecurityForPatient(this.cmFunction.FunctionCode, this.params.PatientOID)
-                    .pipe(
-                      map((security) => ({
-                        patientWithoutEncounterValue: firstRes,
-                        firstPatientEncounterValue: secondRes,
-                        UserSecurity: security,
-                      }))
-                    )
+                  this.checkPatientSecurity(
+                    this.params.PatientOID,
+                    accessRights.entryFunctionCode,
+                    accessRights.inquiryFunctionCode,
+                    this.hasEntryAccess,
+                    this.hasInquiryAccess
+                  ).pipe(
+                    map((security) => ({
+                      patientWithoutEncounterValue: firstRes,
+                      firstPatientEncounterValue: secondRes,
+                      UserSecurity: security,
+                    }))
+                  )
                 )
               );
             })
@@ -1252,10 +1258,21 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             } else {
               this.firstPatientEncounter = true;
               this.selectedPatient = this.results.Patients[0];
-              if (UserSecurity !== '') {
+              if (this.hasEntryAccess && !UserSecurity.entrySecurityMessage) {
+                this.hasSecurityForPatient = false;
+                this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
+              } else if (!UserSecurity.inquirySecurityMessage) {
+                if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
+                  this.securityResponse = true;
+                } else {
+                  this.cmFunction.LookupOptions.ReadOnly = true;
+                }
+              }
+              if (!UserSecurity.hasEntryAccess && !UserSecurity.hasInquiryAccess) {
                 this.hasSecurityForPatient = false;
                 // There is a message regarding Security For Patient
-                this.securityModalOptions.initialState.title = UserSecurity;
+                this.securityModalOptions.initialState.title =
+                  UserSecurity.entrySecurityMessage || UserSecurity.inquirySecurityMessage;
                 this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
               } else {
                 for (let i = 0; i < firstPatientEncounterValue[0]?.Patients?.length; i++) {
@@ -1823,10 +1840,20 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
         }
         if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
-          this.hasSecurityForPatient = false;
+          this.isEncounterLoaded = false;
+          this.hasSecurityForPatient = true;
           if (this.cmFunction?.LookupOptions?.ReadOnly) {
             this.cmFunction.LookupOptions.ReadOnly = false;
           }
+          const tPayload: PatLUParams = {
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            FunctionCode: accessRights.entryFunctionCode,
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            MaxToReturn: 50,
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            PatientOID: event?.data?.OID,
+          };
+          this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
         } else {
           this.hasSecurityForPatient = true;
           const tPayload: PatLUParams = {
@@ -1838,7 +1865,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             PatientOID: event?.data?.OID,
           };
           this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
-          this.setCurrentEncounters(event.data.Encounters);
           if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
             this.securityResponse = true;
           } else {
@@ -1846,6 +1872,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
         }
         this.hasSetCurrentPatient = true;
+        this.setCurrentEncounters();
       });
     } else {
       // Not Registration
@@ -1857,10 +1884,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.hasEntryAccess,
         this.hasInquiryAccess
       ).subscribe((response) => {
-        this.hasSecurityForPatient =
-          response.entrySecurityMessage || response.inquirySecurityMessage === '' ? true : false;
-
         if (!response.hasEntryAccess && !response.hasInquiryAccess) {
+          this.hasSecurityForPatient = false;
           this.securityModalOptions.initialState.title =
             response.entrySecurityMessage || response.inquirySecurityMessage;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
@@ -1870,7 +1895,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (this.cmFunction?.LookupOptions?.ReadOnly) {
             this.cmFunction.LookupOptions.ReadOnly = false;
           }
-        } else if (!response.inquirySecurityMessage) {
+          const tPayload: PatLUParams = {
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            FunctionCode: accessRights.entryFunctionCode,
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            MaxToReturn: 50,
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            PatientOID: event?.data?.OID,
+          };
+          this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
+        } else if (!response.inquirySecurityMessage && accessRights.inquiryFunctionCode) {
           this.isEncounterLoaded = true;
           const tPayload: PatLUParams = {
             // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -1969,8 +2003,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (event.data) {
             if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
               this.setRecentPatient();
-              this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
-            } else if (!securityResult.inquirySecurityMessage) {
+              if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
+                this.securityResponse = true;
+              } else {
+                this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
+              }
+            } else if (!securityResult.inquirySecurityMessage && accessRights.inquiryFunctionCode) {
               this.setRecentPatient(accessRights.inquiryFunctionCode);
               if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
                 this.securityResponse = true;
@@ -2028,7 +2066,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             }
           } else {
             if (this.hasEntryAccess && !response.entrySecurityMessage) {
-              this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
+              if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
+                this.securityResponse = true;
+              } else {
+                this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
+              }
               this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
             } else if (!response.inquirySecurityMessage && accessRights.inquiryFunctionCode) {
               this.checkFacilitySecurity(accessRights.inquiryFunctionCode, event.data.EncOID);
@@ -2681,7 +2723,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         );
       }
     }
-    this.cmFunction.LookupOptions.ReadOnly = false;
+    if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
+      this.securityResponse = true;
+    } else {
+      this.cmFunction.LookupOptions.ReadOnly = false;
+    }
   }
 
   /** clear dob clears the date of birth on a change when the detailed name search is not active. */
