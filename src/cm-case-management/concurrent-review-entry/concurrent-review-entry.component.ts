@@ -1152,7 +1152,6 @@ export class ConcurrentReviewEntryComponent
     ) {
       return;
     }
-    // if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||

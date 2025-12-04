@@ -472,12 +472,12 @@ export class PatientRelationsComponent
   }
 
   toggleCommentSidebar() {
-    // if (
-    //   (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) ||
-    //   (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid)
-    // ) {
-    //   return;
-    // }
+    if (
+      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) ||
+      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid)
+    ) {
+      return;
+    }
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
