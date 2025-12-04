@@ -1839,7 +1839,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
         }
         if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
-          this.isEncounterLoaded = false;
           this.hasSecurityForPatient = true;
           if (this.cmFunction?.LookupOptions?.ReadOnly) {
             this.cmFunction.LookupOptions.ReadOnly = false;
