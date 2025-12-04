@@ -359,13 +359,12 @@ export class ConcurrentReviewEntryComponent
         this.setActiveTab();
       }
     });
-    this.registerForSidebarDocument();
   }
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.registerForSidebarComments();
       if (this.sidebarEnabled) {
-        this.registerForSidebarComments();
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
 
@@ -393,7 +392,6 @@ export class ConcurrentReviewEntryComponent
       this.cd.detectChanges();
     }, 250);
     if (this.documentSidebarEnabled) {
-      this.sidebarCommentService?.setDocumentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.registerForSidebarDocument();
@@ -1148,13 +1146,23 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+    if (
+      (this.documentSidebarEnabled && !this.theForm?.get?.('documentList')?.valid) ||
+      (this.sidebarEnabled && !this.theForm?.get('ReviewerComments')?.valid)
+    ) {
+      return;
+    }
+    // if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
       this.isInquiryMode ||
       this.disableFieldsOnCompleteStatus
     ) {
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -1579,7 +1587,7 @@ export class ConcurrentReviewEntryComponent
 
   toggleDocumentSidebar() {
     if (
-      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.sidebarEnabled && !this.theForm?.get('ReviewerComments')?.valid) ||
       (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
     )
       return;
