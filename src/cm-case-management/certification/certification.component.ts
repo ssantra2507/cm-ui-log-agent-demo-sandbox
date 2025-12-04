@@ -1454,9 +1454,15 @@ export class CertificationComponent
       this.toggleDocumentSidebar();
     }
   }
-  toggleDocumentSidebar(): void {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  toggleDocumentSidebar() {
+    if (
+      !this.documentSidebarEnabled ||
+      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+    }
   }
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
