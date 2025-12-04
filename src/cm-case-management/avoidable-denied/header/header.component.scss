@@ -26,3 +26,13 @@
 .title {
   position: relative;
 }
+/* iPad Air Landscape */
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .headerToolbar-adjust {
+    display: block;
+    margin-left: -1.125rem;
+  }
+  .headerToolbar-adjust .title-container {
+    margin-left: 1.1rem;
+  }
+}
