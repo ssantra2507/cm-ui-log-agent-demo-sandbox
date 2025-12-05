@@ -217,6 +217,7 @@ export class RiskEventComponent
   //This property is used to identify whether copy to QM button is disabled or not - mainly for tab switch scenarios
   isCopyToQmDisabled: boolean = false;
   saveOnly: number;
+  generateDocumentClicked: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -928,19 +929,6 @@ export class RiskEventComponent
         mergeMap(() => {
           // Only save if valid
           if (this.riskEventForm.valid && userFieldsValid) {
-            /** Generate document button click execution block */
-            if (this.documentGenerateSelected !== null) {
-              //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
-              this.AccessLogSaved = true;
-
-              if (this.documentGenerateSelected === 'singleDocument') {
-                this.generateDocumentsComponent.loadSingleDocument();
-              } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.generateDocumentsComponent.loadGroupDocument();
-              }
-              this.documentGenerateSelected = null; // reset document generation selection to null
-              return;
-            }
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
@@ -970,6 +958,18 @@ export class RiskEventComponent
             this.processInvalidSave(RiskEventTabs);
             this.documentGenerateSelected = null; // reset document generation selection to null
           }
+          /** Generate document button click execution block */
+          if (this.documentGenerateSelected !== null) {
+            this.generateDocumentClicked = true;
+            this.AccessLogSaved = true;
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null; // reset document generation selection to null
+            return;
+          }
         })
       )
       .subscribe();
@@ -991,7 +991,7 @@ export class RiskEventComponent
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   public finishSave(saveAndClose: boolean = false): void {
-    this.saveOnly = !saveAndClose || this.CopytoComplianceClicked ? 1 : 0;
+    this.saveOnly = !saveAndClose || this.CopytoComplianceClicked || this.documentGenerateSelected ? 1 : 0;
     if (this.respRequiredAfterSent === undefined || this.respRequiredAfterSent === null) {
       this.respRequiredAfterSent = this.riskEventForm.get('OID').value;
     }
@@ -1019,12 +1019,18 @@ export class RiskEventComponent
             if (this.saveOnly === 0) {
               this.cleanupPage();
               this.router.navigate([this.getReturnRoute()]);
-              this.toastr.success('Save Success!', 'Form Saved Successfully');
+              this.toastService.successToast();
             } else {
               // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-              this.CopytoComplianceClicked
-                ? this.sendData()
-                : (this.toastService.successToast(), (this.byPassEventDuplicate = true));
+              if (this.CopytoComplianceClicked) {
+                this.sendData();
+              } else {
+                if (!this.generateDocumentClicked) {
+                  this.toastService.successToast();
+                  this.byPassEventDuplicate = true;
+                  this.generateDocumentClicked = false;
+                }
+              }
               this.rewriteURL();
               this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
               this.theForm?.markAsPristine();
