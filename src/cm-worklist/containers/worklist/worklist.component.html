@@ -450,7 +450,7 @@
                 name="notes{{ i }}"
                 (ngModelChange)="noteChanged(i, $event)"
                 [disabled]="this.disableControl(i)"
-                (keydown)="($event.keyCode !== 54 && $event.keyCode !== 192 && $event.keyCode !== 220)"
+                (keydown)="blockKeys(i, $event)"
                 class="w-100"
               ></cm-text>
             </div>
