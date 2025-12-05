@@ -1977,18 +1977,3 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     }
   }
 }
-@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
-  .document-list-modal .modal-content {
-    width: calc(100% - -15rem) !important;
-    resize: none;
-    border: none;
-    left: -7.5rem;
-    border-radius: 0px 0px 0 / 0px 0px 0px;
-  }
-  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
-    position: relative;
-    top: 0.625rem;
-    left: -1.813rem;
-    width: calc(100% - -3.5rem) !important;
-  }
-}
