@@ -2499,4 +2499,12 @@ export class WorklistComponent
   identify(data: statusOptions) {
     return data?.OID;
   }
+
+  blockedKeyCodes = [54, 192, 220]; // 54=6, 192=`~, 220=\|
+
+  blockKeys(index: number, event: KeyboardEvent) {
+    if (this.blockedKeyCodes.includes(event.keyCode)) {
+      event.preventDefault();
+    }
+  }
 }
