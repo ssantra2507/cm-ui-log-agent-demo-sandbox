@@ -219,7 +219,7 @@ export class RiskEventComponent
   isCopyToQmDisabled: boolean = false;
   saveOnly: number;
   storageKey: string;
-  
+
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
