@@ -351,7 +351,7 @@ export class EncounterComponent
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
-    private cdRef: ChangeDetectorRef
+    private cdRef:ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -1374,7 +1374,7 @@ export class EncounterComponent
         ),
       }),
       Files: this.getFormArray('Files', deepCloneObj(this.formObject)),
-       documentList: this.getFormArray('documentList',{...deepCloneObj(this.formObject?.documentList),
+      documentList: this.getFormArray('documentList',{...deepCloneObj(this.formObject?.documentList),
       }),
     });
     // there's a special validator on the Procedures / DRGs tab that has to reference the General Tab; adding this manually.
