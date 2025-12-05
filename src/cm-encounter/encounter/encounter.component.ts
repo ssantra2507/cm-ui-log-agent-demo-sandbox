@@ -351,7 +351,7 @@ export class EncounterComponent
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
-    private cdRef:ChangeDetectorRef
+    private cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -895,7 +895,8 @@ export class EncounterComponent
     if (buttonName === 'SaveAndClose') {
       this.saveWarningRef = null;
     }
-    this.saveOnly = saveAndClose || this?.saveWarningRef?.content?.value === 'Save' || this.documentGenerateSelected ? 1 : 0;
+    this.saveOnly =
+      saveAndClose || this?.saveWarningRef?.content?.value === 'Save' || this.documentGenerateSelected ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
@@ -963,7 +964,6 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter, this.saveOnly).subscribe(
       (response) => {
         if (response !== -1) {
-          this.toastService.successToast();
           // audit logs
           if (this.encounter?.OID === 0) {
             this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.encounter);
@@ -982,6 +982,9 @@ export class EncounterComponent
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
             this.child?.theForm.markAsPristine();
+          }
+          if (this.documentGenerateSelected === null) {
+            this.toastService.successToast();
           }
           /** Generate document button click execution block */
           if (this.documentGenerateSelected !== null) {
@@ -1371,8 +1374,7 @@ export class EncounterComponent
         ),
       }),
       Files: this.getFormArray('Files', deepCloneObj(this.formObject)),
-      documentList: this.getFormArray('documentList',{...deepCloneObj(this.formObject?.documentList),
-      }),
+      documentList: this.getFormArray('documentList', { ...deepCloneObj(this.formObject?.documentList) }),
     });
     // there's a special validator on the Procedures / DRGs tab that has to reference the General Tab; adding this manually.
     theForm
