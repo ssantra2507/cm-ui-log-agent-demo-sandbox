@@ -334,7 +334,7 @@ export class PatientRelationsComponent
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
       this.cd.detectChanges();
-    }, 200);
+    });
 
     if (this.sidebarEnabled) {
       this.sidebarCommentService?.setCommentSidebarStatus(false);
@@ -349,7 +349,7 @@ export class PatientRelationsComponent
       setTimeout(() => {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.registerForSidebarDocument();
-      }, 400);
+      }, 250);
     }
   }
 
