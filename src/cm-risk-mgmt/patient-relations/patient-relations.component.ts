@@ -1080,6 +1080,7 @@ export class PatientRelationsComponent
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   loadUFOnSelect(e?: any) {
     if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildPatientRelations();
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     }

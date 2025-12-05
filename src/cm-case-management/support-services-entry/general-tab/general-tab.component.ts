@@ -12,7 +12,7 @@ import {
   ViewEncapsulation,
   signal,
 } from '@angular/core';
-import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import {
@@ -201,41 +201,92 @@ export class GeneralTabComponent
     });
   }
 
-  protected ApplyFilterAgency(dictflag: boolean) {
-    if (
-      !this.agencyFilter().FilterAgencyLookupByType &&
-      !this.agencyFilter().FilterAgencyLookupByRegion &&
-      !this.agencyFilter().FilterAgencyLookupByService &&
-      !this.agencyFilter().FilterAgencyLookupByPayer
-    ) {
-      this.dictAgencyFilter = DictFilter.DefaultValue;
-    } else {
-      this.dictAgencyFilter = DictFilter.HCMSupportAgency;
-      let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
-      hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
-      hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
-      this.updateModelFromForm();
-      hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
-      if (hcmAgencyFilterExtended.hCMSupport.PatientSupportServices === undefined) {
-        hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
+  private isFormValidExceptRecursive(
+    formToInvestigate: FormGroup | FormArray,
+    controlToExcludeName: string[]
+  ): boolean {
+    let isValid = true;
+    Object.keys(formToInvestigate.controls).forEach((field) => {
+      const control = formToInvestigate.get(field);
+
+      // Skip the specified control
+      if (controlToExcludeName.includes(field)) {
+        return;
       }
-      this.subSink.sink = this.apiHCMService.hCMSupportAgencyFilterInit(hcmAgencyFilterExtended).subscribe((result) => {
-        if (!result) this.toastService.genericToast('Failed to apply agency filter', '', 'error');
-      });
-      if (this.theForm.get('Agency').value?.OID) {
-        this.subSink.sink = this.dictionaryService
-          ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
-          ?.subscribe((agencies) => {
-            if (
-              agencies.Results.Dict.filter(
-                (agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID.toString()
-              ).length === 0
-            ) {
-              if (!dictflag) {
-                this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
-              }
-            }
+
+      // Check validity and recursively check nested groups/arrays
+      if (control.invalid) {
+        isValid = false;
+      } else {
+        if (control instanceof FormGroup || control instanceof FormArray) {
+          if (!this.isFormValidExceptRecursive(control, controlToExcludeName)) {
+            isValid = false;
+          }
+        }
+      }
+    });
+    return isValid;
+  }
+
+  protected ApplyFilterAgency(dictflag: boolean): void {
+    let isDateEnteredValid: boolean = false;
+    let isServiceTypeValid: boolean = false;
+    let isFormValidExcept = this.isFormValidExceptRecursive(this.theForm, ['DateEntered', 'ServiceType']);
+    isDateEnteredValid = this.theForm?.controls?.DateEntered?.valid
+      ? true
+      : this.theForm?.controls?.DateEntered?.value === ''
+      ? true
+      : false;
+    isServiceTypeValid = this.theForm?.controls?.ServiceType?.valid
+      ? true
+      : this.theForm?.controls?.ServiceType?.value === ''
+      ? true
+      : false;
+
+    if (!(isFormValidExcept && isDateEnteredValid && isServiceTypeValid) && this.theForm.touched) {
+      this.toastService.genericToast(
+        'Please fix invalid data to check if the agency meets the applied filters',
+        '',
+        'error'
+      );
+    } else {
+      if (
+        !this.agencyFilter().FilterAgencyLookupByType &&
+        !this.agencyFilter().FilterAgencyLookupByRegion &&
+        !this.agencyFilter().FilterAgencyLookupByService &&
+        !this.agencyFilter().FilterAgencyLookupByPayer
+      ) {
+        this.dictAgencyFilter = DictFilter.DefaultValue;
+      } else {
+        this.dictAgencyFilter = DictFilter.HCMSupportAgency;
+        let hcmAgencyFilterExtended: HCMFilterAgencyExtendedData = {};
+        hcmAgencyFilterExtended.agencyFilter = this.agencyFilter();
+        hcmAgencyFilterExtended.hCMSupport = {} as HCMSupport;
+        this.updateModelFromForm();
+        hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{ ...this.theModel }];
+        if (hcmAgencyFilterExtended.hCMSupport.PatientSupportServices === undefined) {
+          hcmAgencyFilterExtended.hCMSupport.PatientSupportServices = [{}];
+        }
+        this.subSink.sink = this.apiHCMService
+          .hCMSupportAgencyFilterInit(hcmAgencyFilterExtended)
+          .subscribe((result) => {
+            if (!result) this.toastService.genericToast('Failed to apply agency filter', '', 'error');
           });
+        if (this.theForm.get('Agency').value?.OID) {
+          this.subSink.sink = this.dictionaryService
+            ?.getDictionary(DictionaryEnum.Agency, { Filter: DictFilter.HCMSupportAgency }, false)
+            ?.subscribe((agencies) => {
+              if (
+                agencies.Results.Dict.filter(
+                  (agency) => agency.OID.toString() === this.theForm.get('Agency').value.OID.toString()
+                ).length === 0
+              ) {
+                if (!dictflag) {
+                  this.theForm.get('Agency').setValue({ OID: 0, Name: '', Code: '' });
+                }
+              }
+            });
+        }
       }
     }
   }

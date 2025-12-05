@@ -22,8 +22,8 @@ export class FocusService {
   /** Finds the Focus ID
    * @param focusid The focus ID (e.g. 20-172) to search on
    */
-  public findFocusID(focusId: string, inquiryMode: boolean) {
-    return this.apiFocusService.focusLookupByIDAllTypes(focusId, inquiryMode);
+  public findFocusID(focusId: string, inquiryMode: boolean, Precheck: boolean = false) {
+    return this.apiFocusService.focusLookupByIDAllTypes(focusId, inquiryMode, Precheck);
   }
 
   /** Finds the Focus ID

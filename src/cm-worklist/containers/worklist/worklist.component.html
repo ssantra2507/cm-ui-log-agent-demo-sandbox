@@ -433,11 +433,7 @@
                 name="1date{{ i }}"
                 (changed)="reviewDateCheck('1', i, $event)"
                 appDateSyntaxValidator
-                [disabled]="
-                  this.disableControl(i) ||
-                  worklist.Status.OID === 1 ||
-                  this.worklistService.isHCM(this.activeRulesObject[this.worklists[i].RuleOID])
-                "
+                [disabled]="this.disableControl(i) || worklist.Status.OID === 1"
                 [currentDateError]="reviewDateErrorText[i]"
               ></cm-date>
               <span *ngIf="reviewDateErrorText[i] !== ''" class="text-invalid">
