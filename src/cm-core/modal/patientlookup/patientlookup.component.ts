@@ -1890,10 +1890,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (!response.hasEntryAccess && !response.hasInquiryAccess) {
           this.hasSecurityForPatient = false;
           this.isEncounterLoaded = false;
-          this.securityResponseValue = response.entrySecurityMessage || response.inquirySecurityMessage;
-          this.securityModalOptions.initialState.title =
-            response.entrySecurityMessage || response.inquirySecurityMessage;
+          this.resetCurrentEncounters();
+
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          return;
         }
         if (this.hasEntryAccess && !response.entrySecurityMessage) {
           this.isEncounterLoaded = false;
