@@ -408,14 +408,13 @@ export class GeneralComponent
   /** get Row Detail Label will set the label for the dependent grid. */
   public getRowDetailLabel(): string {
     const fa = this.getControls(this.theForm, 'Events');
-    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
-    const eventField = currentFormGroup.get('Event');
-    if (eventField) {
-      if (eventField.value) {
-        if (eventField.value.Name) {
-          return 'Details for Provider Attributions - ' + eventField.value.Name;
-        }
-      }
+    const currentFormGroup = fa?.[this?.currentRow] as UntypedFormGroup;
+    const eventField = currentFormGroup?.get('Event');
+    // Use optional chaining for safer property access
+    const eventName = eventField?.value?.Name;
+
+    if (eventName) {
+      return 'Details for Provider Attributions - ' + eventName;
     }
     return 'Details for Provider Attributions - ';
   }

@@ -253,6 +253,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   functionCode: MidasFunctions;
   securityResponse: boolean = false;
   focusReadonly: boolean = false;
+
+  securityResponseValue: string;
   /**
    * class constructor
    *
@@ -870,7 +872,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.isEncounterLoaded = true;
           this.selectedPatient = this.results.Patients[0];
           this.setCurrentPatient({ data: this.selectedPatient }, selEncounter);
-          this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
+          if (!['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
+            this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
+          }
           this.setCurrentEncounters();
 
           if (selEncounter) {
@@ -1325,7 +1329,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     ]).subscribe(
       (response) => {
         for (let i = 0; i < response[0]?.Patients?.length; i++) {
-          if (this.securityResponse) {
+          if (this.securityResponseValue) {
             response[0].Patients[i].Encounters = null;
           } else {
             if (this.hasEntryAccess || this.hasInquiryAccess) {
@@ -1838,6 +1842,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.securityModalOptions.initialState.title =
             securityResult.entrySecurityMessage || securityResult.inquirySecurityMessage;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+          return;
         }
         if (this.hasEntryAccess && !securityResult.entrySecurityMessage) {
           this.hasSecurityForPatient = true;
@@ -1875,7 +1880,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       });
     } else {
       // Not Registration
-      this.isEncounterLoaded = true;
       this.subSink.sink = this.checkPatientSecurity(
         event.data.OID,
         this.entryFunctionCode,
@@ -1885,6 +1889,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       ).subscribe((response) => {
         if (!response.hasEntryAccess && !response.hasInquiryAccess) {
           this.hasSecurityForPatient = false;
+          this.isEncounterLoaded = false;
+          this.securityResponseValue = response.entrySecurityMessage || response.inquirySecurityMessage;
           this.securityModalOptions.initialState.title =
             response.entrySecurityMessage || response.inquirySecurityMessage;
           this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
