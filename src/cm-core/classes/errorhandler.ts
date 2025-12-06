@@ -2,7 +2,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler, Injectable, Injector } from '@angular/core';
 import { from } from 'linq-to-typescript';
-import { HomeService } from 'projects/cm-midas-api';
+import { CoreService, HomeService, ModelError } from 'projects/cm-midas-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import * as StackTrace from 'stacktrace-js';
 import { ToastrService } from 'ngx-toastr';
@@ -13,7 +13,9 @@ export class GlobalErrorHandler implements ErrorHandler {
   private authenticationService: AuthenticationService;
   private toaster: ToastrService;
 
-  constructor(private injector: Injector, private ToastNotification: ToastNotificationService) {
+  constructor(private injector: Injector,
+    private coreService: CoreService,
+    private ToastNotification: ToastNotificationService) {
     setTimeout(() => (this.authenticationService = this.injector.get(AuthenticationService)));
     setTimeout(() => (this.toaster = this.injector.get(ToastrService)));
   }
@@ -23,7 +25,9 @@ export class GlobalErrorHandler implements ErrorHandler {
       // Promise rejection wrapped by zone.js
       error = error.rejection;
     }
-
+    console.log('Global error handler caught an error:', error);
+    this.logErrorToBE(error);
+    
     GlobalErrorHandler.logError(error, true);
 
     if (error instanceof HttpErrorResponse) {
@@ -57,6 +61,39 @@ export class GlobalErrorHandler implements ErrorHandler {
         this.showErrorToast(error);
       }
     }
+  }
+
+  private logErrorToBE(error: any) {
+
+    const errorEntry: ModelError = {
+      DateTime: error.dateTime || new Date().toISOString(),
+      UserOID: error.userId || '',
+      SessionID: error.sessionId || '',
+      ErrorID: error.code || '',
+      PatientOID: error.patientId || '',
+      EncounterOID: error.encounterId || '',
+      EpisodeOID: error.episodeId || '',
+      FuncCode: error.funcCode || null,
+      WorkstationInfo: error.workstationInfo || '',
+      ContextInfo: error.contextInfo || '',
+      OtherInfo: error.otherInfo || '',
+      Message: error.message || '',
+      InnerException: error.innerException || '',
+      Source: error.source || '',
+      Queued: error.queued || false,
+      StackTrace: error.stackTrace || '',
+      AuthenticationSource: error.authenticationSource || '',
+      APIUrlInfo: error.url || '',
+      BrowserInfo: error.browserInfo || '',
+      DeviceInfo: error.deviceInfo || '',
+      StatusCode: error.status || 0,
+      ProductInfo: "CMANGULAR",
+    };
+
+    this.coreService.saveErrorEntry(errorEntry).subscribe({
+      next: (id) => console.log('Error logged with ID:', id),
+      error: (err) => console.error('Failed to log error:', err)
+    });
   }
 
   private showErrorToast(error: HttpErrorResponse) {
