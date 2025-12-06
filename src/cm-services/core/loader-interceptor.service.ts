@@ -2,11 +2,11 @@
 import { Injectable } from '@angular/core';
 import { HttpResponse, HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ModelError } from 'projects/cm-midas-api/model/models';
+import { CoreService } from 'projects/cm-midas-api';
 import { LoaderService } from './loader.service';
 import { ToastNotificationService } from './toast-notification.service';
 
-import { ModelError } from 'projects/cm-midas-api/model/models';
-import { CoreService } from 'projects/cm-midas-api';
 
 /** injectable declaration for loader-interceptor service */
 @Injectable()
@@ -57,7 +57,7 @@ export class LoaderInterceptor implements HttpInterceptor {
     BrowserInfo : error.browserInfo || '' ,
     DeviceInfo : error.deviceInfo || '' ,
     StatusCode : error.status || 0 ,
-    ProductInfo : "CMANGULAR"
+    ProductInfo : 'CMANGULAR'
     };
     this.coreService.saveErrorEntry(errorEntry).subscribe();
   }
