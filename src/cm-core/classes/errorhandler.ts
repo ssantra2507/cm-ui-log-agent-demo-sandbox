@@ -25,9 +25,8 @@ export class GlobalErrorHandler implements ErrorHandler {
       // Promise rejection wrapped by zone.js
       error = error.rejection;
     }
-    console.log('Global error handler caught an error:', error);
     this.logErrorToBE(error);
-    
+
     GlobalErrorHandler.logError(error, true);
 
     if (error instanceof HttpErrorResponse) {
@@ -87,7 +86,7 @@ export class GlobalErrorHandler implements ErrorHandler {
       BrowserInfo: error.browserInfo || '',
       DeviceInfo: error.deviceInfo || '',
       StatusCode: error.status || 0,
-      ProductInfo: "CMANGULAR",
+      ProductInfo: 'CMANGULAR',
     };
 
     this.coreService.saveErrorEntry(errorEntry).subscribe({
