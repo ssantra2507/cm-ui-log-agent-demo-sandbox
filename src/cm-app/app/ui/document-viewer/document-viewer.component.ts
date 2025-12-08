@@ -30,7 +30,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { Observable, forkJoin, Subscription, of, Subject } from 'rxjs';
-import { map, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -152,10 +152,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
+
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.type = params.get('type');
     });
+
     if (this.isTabDevice && this.type === 'group') {
       this.environmentService.ApiToken = localStorage.getItem('APiToken');
     }
@@ -173,6 +175,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     let patientOID;
     let encounterOID;
     let episodeOID;
+
     this.route.queryParamMap
       .pipe(
         takeUntil(this.destroy$),
@@ -182,15 +185,44 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           patientOID = params.get('patientOID');
           encounterOID = params.get('encounterOID');
           episodeOID = params.get('episodeOID');
-          return this.documentReport.getDocument({
-            Name: this.documentName,
-            InquiryMode: false,
-            IncludeReport: true,
-            ReportDisplayed: true,
-          });
+          return this.documentReport
+            .getDocument({
+              Name: this.documentName,
+              InquiryMode: false,
+              IncludeReport: true,
+              ReportDisplayed: true,
+            })
+            .pipe(
+              catchError((error) => {
+                this.loading = false;
+                this.error = true;
+                this.statusMessage = 'Failed to fetch document';
+                this.openMessage(
+                  '',
+                  this.statusMessage,
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
+                return of(null);
+              })
+            );
         }),
-        switchMap((val: ReporTrackDocument) => {
-          if (val.Report?.ReportItems) {
+        switchMap((val: ReporTrackDocument | null) => {
+          if (val == null || val === undefined) {
+            this.loading = false;
+            this.error = true;
+            this.statusMessage = 'Failed to fetch document';
+            this.openMessage(
+              '',
+              this.statusMessage,
+              MessageIcon.error,
+              [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+              true
+            );
+            return;
+          }
+          if (val?.Report?.ReportItems) {
             let reportItems = val.Report?.ReportItems;
             let promptItems = [];
             reportItems.forEach((item) => {
@@ -216,17 +248,40 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           if (val.Report.Message === '') {
             let userPrompts = promptItems;
             this.statusMessage = 'Report generation started...';
-            //If prompts are available then open modal for input and compile report else start compilation of report
-            return this.reporTrackService.apiReporTrackCompilePost({
-              FileName: this.documentName,
-              Report: val,
-              functionCode,
-              patientOID,
-              encounterOID,
-              episodeOID,
-              sessionID,
-              userPrompts,
-            });
+            return this.reporTrackService
+              .apiReporTrackCompilePost({
+                FileName: this.documentName,
+                Report: val,
+                functionCode,
+                patientOID,
+                encounterOID,
+                episodeOID,
+                sessionID,
+                userPrompts,
+              })
+              .pipe(
+                catchError((error) => {
+                  this.error = true;
+                  this.statusMessage = 'Failed to compile documents';
+                  this.openMessage(
+                    '',
+                    this.statusMessage,
+                    MessageIcon.error,
+                    [
+                      {
+                        text: 'OK',
+                        value: 'OK',
+                        buttonType: MessageButtonType.secondary,
+                        action: MessageAction.close,
+                      },
+                    ],
+                    true
+                  );
+                  this.loading = false;
+                  this.spinner.hide();
+                  return of(null);
+                })
+              );
           } else {
             this.loading = false;
             this.error = true;
@@ -274,13 +329,35 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 setTimeout(() => {
                   this.reportService
                     .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
+                    .pipe(
+                      catchError((error) => {
+                        this.error = true;
+                        this.statusMessage = 'Failed to load generated documents';
+                        this.openMessage(
+                          '',
+                          this.statusMessage,
+                          MessageIcon.error,
+                          [
+                            {
+                              text: 'OK',
+                              value: 'OK',
+                              buttonType: MessageButtonType.secondary,
+                              action: MessageAction.close,
+                            },
+                          ],
+                          true
+                        );
+                        this.loading = false;
+                        this.spinner.hide();
+                        return of(null);
+                      })
+                    )
                     .subscribe((response) => {
                       if (response && response.length > 0) {
                         this.files = response;
                         this.filePath = this.files[0];
                         this.numOfDocuments = response?.length;
                         this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-
                         this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
                         this.statusMessage = 'Report loaded successfully';
                       } else {
@@ -304,8 +381,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                       this.loading = false;
                       this.spinner.hide();
                     });
-                }, 1000); // wait 1s
+                }, 1000);
               }
+
               if (notif.type === 0 && notif.status === 'Error') {
                 this.statusMessage = `Report generation failed: ${notif.message}`;
                 this.openMessage(
