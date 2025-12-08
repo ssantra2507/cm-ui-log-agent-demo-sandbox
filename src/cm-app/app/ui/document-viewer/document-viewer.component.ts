@@ -103,6 +103,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   type: string;
+  buttonsDisabled: boolean;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -122,6 +123,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     private envService: EnvironmentService
   ) {
     this.isTabDevice = isIOSDevice();
+    window.addEventListener('storage', this.storageListener);
   }
   openPrompt$<T>(prompts): Observable<T | null> {
     return new Observable((observer) => {
@@ -248,7 +250,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       )
       .subscribe((jobId) => {
         if (jobId) {
-          this.signalRService.startConnection(`${this.envService.HubURL}`,jobId);
+          this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
           this.jobID = jobId;
 
           // Join SignalR group for this jobId
@@ -334,6 +336,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroy$.next();
+    window.removeEventListener('storage', this.storageListener);
     this.destroy$.complete();
     if (this.progressAnimationHandle) {
       cancelAnimationFrame(this.progressAnimationHandle);
@@ -384,20 +387,28 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   ];
 
   toggleDownloadDropdown(event: MouseEvent) {
-    event.stopPropagation();
-    this.showDownloadOptions = !this.showDownloadOptions;
-    if (this.showDownloadOptions) {
-      this.showDocumentListOptions = false;
+    if (!this.buttonsDisabled) {
+      event.stopPropagation();
+      this.showDownloadOptions = !this.showDownloadOptions;
+      if (this.showDownloadOptions) {
+        this.showDocumentListOptions = false;
+      }
+      this.cd.detectChanges();
+    } else {
+      this.toastService.ErrorToast('Session Expired');
     }
-    this.cd.detectChanges();
   }
   toggleDocumentListDropdown(event: MouseEvent) {
-    event.stopPropagation();
-    this.showDocumentListOptions = !this.showDocumentListOptions;
-    if (this.showDocumentListOptions) {
-      this.showDownloadOptions = false;
+    if (!this.buttonsDisabled) {
+      event.stopPropagation();
+      this.showDocumentListOptions = !this.showDocumentListOptions;
+      if (this.showDocumentListOptions) {
+        this.showDownloadOptions = false;
+      }
+      this.cd.detectChanges();
+    } else {
+      this.toastService.ErrorToast('Session Expired');
     }
-    this.cd.detectChanges();
   }
 
   onDownloadOptionSelected(event) {
@@ -790,20 +801,24 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   getDocumentDetails(): void {
     // This method is used to fetch document details data.
-    const documentRequest: GetDocumentRequest = {
-      Name: this.documentName,
-      InquiryMode: this.isInquiry,
-      IncludeReport: true,
-      ReportDisplayed: false,
-    };
-    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
-      if (document) {
-        this.documentDetails = document; // Store the document details
-        this.loadDocDetail(this.documentDetails);
-      } else {
-        this.toastService.ErrorToast('No details found!');
-      }
-    });
+    if (!this.buttonsDisabled) {
+      const documentRequest: GetDocumentRequest = {
+        Name: this.documentName,
+        InquiryMode: false,
+        IncludeReport: true,
+        ReportDisplayed: false,
+      };
+      this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
+        if (document) {
+          this.documentDetails = document; // Store the document details
+          this.loadDocDetail(this.documentDetails);
+        } else {
+          this.toastService.ErrorToast('No details found!');
+        }
+      });
+    } else {
+      this.toastService.ErrorToast('Session Expired');
+    }
   }
 
   public loadDocDetail(documentDetails: extReporTrackDocument): void {
@@ -987,4 +1002,15 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     };
     this.progressAnimationHandle = requestAnimationFrame(step);
   }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-viewer-session') {
+      const loggedOutSessionID = parseInt(localStorage.getItem('LOGOUT_SESSION'));
+      const sessionID = parseInt(this.sessionID);
+      if (loggedOutSessionID === sessionID) {
+        this.buttonsDisabled = true;
+        this.environmentService.ApiToken = null;
+      }
+    }
+  };
 }
