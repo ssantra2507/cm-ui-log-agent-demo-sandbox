@@ -1907,21 +1907,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 
 .left-container:has(cm-encounter-encounter) + .side-bar {
   .sidenav-section {
-    height: calc(100% - 33px) !important;
-  }
-}
-
-.content-wrapper-sidebar-open > cm-quality-management > .container-fluid > .row > .col > .row > .lower-btn-row {
-  padding-right: 2.4rem !important;
-}
-
-.content-wrapper-sidebar-open > cm-quality-review > .container-fluid > .row > .lower-btn-row {
-  padding-right: 2.4rem !important;
-}
-
-.left-container:has(cm-encounter-encounter) + .side-bar {
-  .sidenav-section {
-    height: calc(100% - 33px) !important;
+    height: calc(100% - 1px) !important;
   }
 }
 
