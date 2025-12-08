@@ -605,6 +605,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       });
     });
   }
+  saveEditedDocument() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const iframe: any = document.getElementById('iFrame');
+    if (iframe) iframe.contentWindow.postMessage({ command: 'saveDocument' }, '*');
+  }
 
   downloadAllDocx() {
     if (this.isTabDevice) {
