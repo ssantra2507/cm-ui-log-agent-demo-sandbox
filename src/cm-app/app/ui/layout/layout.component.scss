@@ -68,11 +68,7 @@ body.no-fixed-header-padding {
 }
 
 .left-container:has(cm-quality-management) + .side-bar {
-  height: 91% !important;
-}
-
-.left-container:has(cm-quality-management) + .side-bar {
-  height: 91% !important;
+  height: 91dvh !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -153,9 +149,21 @@ body.no-fixed-header-padding {
   }
 }
 
-.comment-section-visible {
+.sidebar-section-visible {
   .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
     height: calc(100dvh - 6.4rem) !important;
+  }
+}
+.sidebar-section-visible {
+  .left-container:has(
+      cm-app-concurrent-review-entry,
+      cm-app-certification,
+      cm-app-avoidable-denied,
+      cm-app-discharge-planning,
+      cm-app-support-services-entry
+    )
+    + .side-bar {
+    height: calc(100dvh - 6.1rem) !important;
   }
 }
 .side-bar-popout {
@@ -375,7 +383,7 @@ body.no-fixed-header-padding {
     .sidebar-section-visible {
       .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
         + .side-bar {
-        height: calc(50% - 1.75rem) !important;
+        height: calc(50dvh - 1.75rem) !important;
       }
     }
   }
@@ -414,6 +422,42 @@ body.no-fixed-header-padding {
     }
     .left-container-document {
       width: 100%;
+    }
+  }
+}
+.sidebar-comment-row,
+.sidebar-comment-modal {
+  .anchor {
+    position: static;
+    & + .error-section {
+      bottom: 11.5rem;
+      @media only screen and (max-device-height: 780px) and (orientation: landscape) {
+        bottom: 10rem;
+      }
+    }
+  }
+  .new-comment {
+    position: absolute !important;
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+    iframe {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
+    }
+  }
+
+  .default-inquiry-textarea {
+    position: absolute !important;
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+
+    .non-secure-readonly {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
     }
   }
 }
