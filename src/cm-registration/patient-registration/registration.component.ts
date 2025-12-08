@@ -134,6 +134,9 @@ export class RegistrationComponent
   public valueData: ReporTrackDocumentListQuery;
   public functionCodeDocumentList: MidasFunctions;
   public countEffect: EffectRef;
+  public lastDocumentStatus: boolean = false;
+  public isInvalidDocSidebar: boolean = false;
+  public storageKey: string;
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   moduleInfo: ModuleInfo;
@@ -474,6 +477,13 @@ export class RegistrationComponent
   ngAfterViewInit() {
     super.ngAfterViewInit(this.patRegForm, this.patientData);
     this.registerForSidebarDocument();
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   /** Get Patient Data
@@ -926,6 +936,7 @@ export class RegistrationComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
@@ -1001,6 +1012,7 @@ export class RegistrationComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -1077,7 +1089,78 @@ export class RegistrationComponent
       this.renderedUF = true;
     }
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
 
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private documentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
   /** Save Registration Event */
   async saveForm(saveAndCloseStatus: boolean = false) {
     this.updateMandatoryFlags();
@@ -1097,7 +1180,8 @@ export class RegistrationComponent
 
     // Build the local risk event object.
     this.buildPatientData();
-
+    this.processSessionStorageData();
+    this.documentListSave();
     this.invalidTabAndFields.clear();
 
     this.rulesService.setValidationDisplayStatus(true);
@@ -1312,6 +1396,11 @@ export class RegistrationComponent
     }
   }
   toggleDocumentSidebar(): void {
+    if (
+      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
+    )
+      return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
@@ -1459,6 +1548,10 @@ export class RegistrationComponent
     }
   }
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.countEffect.destroy();
+    this.coreService.countOfDocument?.set(false);
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }

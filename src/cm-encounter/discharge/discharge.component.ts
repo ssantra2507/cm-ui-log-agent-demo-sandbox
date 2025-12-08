@@ -128,7 +128,9 @@ export class DischargeComponent
   /** changes tab button flag status */
   private changesTabBtnClicked = false;
   public saveOnly: number;
-
+  public lastDocumentStatus: boolean = false;
+  public isInvalidDocSidebar: boolean = false;
+  public storageKey: string;
   public saveAndClose: boolean;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
@@ -401,9 +403,21 @@ export class DischargeComponent
       }
       this.registerForSidebarDocument();
     }, 100);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
   /** Destroy current instance */
   ngOnDestroy() {
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+    this.documentSidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.countEffect.destroy();
+    this.coreService.countOfDocument?.set(false);
     this.spinner.hide();
     if (this.DRGEndDateSubscription) {
       this.DRGEndDateSubscription.unsubscribe();
@@ -488,7 +502,7 @@ export class DischargeComponent
         this.isProcedureDependentGridExpanded = storedData.isProcedureDependentGridExpanded;
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
-
+        this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
         let desc = '';
         if (this.patient.Info) {
           if (this.patient.Info.Name) {
@@ -505,6 +519,9 @@ export class DischargeComponent
             this.assignFields(fromStorage);
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
+        if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
+        }
       }
     } else {
       this.functionCode = parameters.FunctionCode;
@@ -634,6 +651,7 @@ export class DischargeComponent
       isProcedureDependentGridExpanded: this.isProcedureDependentGridExpanded,
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -680,7 +698,78 @@ export class DischargeComponent
       )
       .subscribe();
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
 
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private documentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
   /** Save Form */
   saveForm(saveAndClose?: boolean) {
     // setTimeout fixes race issue where clicking save with a field selected saves the form
@@ -692,7 +781,8 @@ export class DischargeComponent
 
       // Build the local discharge object.
       this.buildData();
-
+      this.processSessionStorageData();
+      this.documentListSave();
       // Clear invalid tabs and fields prior to save attempt
       this.invalidTabAndFields.clear();
 
@@ -1022,6 +1112,11 @@ export class DischargeComponent
   }
 
   toggleDocumentSidebar(): void {
+     if (
+      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
+    )
+      return;
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.documentSidebarEnabled = false;
@@ -1042,6 +1137,8 @@ export class DischargeComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 

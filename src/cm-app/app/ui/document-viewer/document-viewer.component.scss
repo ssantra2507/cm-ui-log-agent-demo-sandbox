@@ -130,7 +130,7 @@
       }
     }
     .toolbar-controls-row {
-      width: 100%;
+      padding-top: 1rem;
       justify-content: flex-start;
       gap: 0.5rem;
       .btn-group {
@@ -143,7 +143,8 @@
     }
   }
 
-  @media only screen and (orientation: landscape) {
+  /* iPad Pro - landscape mode */
+  @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
     .toolbar-title-row {
       white-space: nowrap;
       overflow: hidden;
@@ -157,23 +158,22 @@
       gap: 0.5rem;
     }
   }
-}
 
-@media only screen and (min-device-width: 1025px) {
-  .toolbar-spacing {
-    height: 4.5rem;
-    padding: 0.75rem;
-    display: flex;
-    align-items: center;
-    background-color: #f2f6fa;
-    gap: 0.5rem;
-
-    .toolbar-controls-row {
+  @media only screen and (min-device-width: 1025px) {
+    .toolbar-spacing {
+      height: 4.5rem;
+      padding: 0.75rem;
+      display: flex;
+      align-items: center;
+      background-color: #f2f6fa;
       gap: 0.5rem;
+
+      .toolbar-controls-row {
+        gap: 0.5rem;
+      }
     }
   }
 }
-
 iframe {
   display: block; /* iframes are inline by default */
   height: 85vh; /* Set height to 100% of the viewport height */

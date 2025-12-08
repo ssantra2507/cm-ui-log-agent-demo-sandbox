@@ -497,9 +497,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     } else if (event.detail === 1) {
       this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
+    this.showDownloadOptions = false;
   }
 
   onDocumentOptionSelected(event) {
+   this.showDocumentListOptions = false;
     if (event.detail === 1) {
       if (this.docAddedList.length === this.files.length) {
         const message = 'All documents have already been added to the Document List';
