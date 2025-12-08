@@ -20,13 +20,15 @@
     left: -0.813rem;
   }
   .bottom-border {
-    position: relative;
-    top: 0.7rem;
+    position: absolute;
+    bottom: 4rem;
+    width: calc(100% - 2rem) !important;
   }
   .popup-footer {
     display: flex;
-    position: relative;
-    top: 0.625rem;
+    position: absolute;
+    bottom: 0;
+    right: 1rem;
     justify-content: flex-end;
     padding: 1rem 0rem 1rem;
   }
