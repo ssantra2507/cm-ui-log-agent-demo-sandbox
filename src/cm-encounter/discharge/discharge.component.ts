@@ -425,6 +425,8 @@ export class DischargeComponent
     if (this.DRGSubscription) {
       this.DRGSubscription.unsubscribe();
     }
+    this.documentSidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }
@@ -503,6 +505,7 @@ export class DischargeComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
+        this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
         let desc = '';
         if (this.patient.Info) {
           if (this.patient.Info.Name) {
