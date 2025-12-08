@@ -289,6 +289,7 @@ export class PatientRelationsComponent
         PatientOID: this.patientOID,
         FunctionCode: this.functionCodeDocumentList,
         EncounterOID: this.encounterOID,
+        NonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
         FocusOID: null,
       };
       this.countOfList(this.valueData);
@@ -332,6 +333,7 @@ export class PatientRelationsComponent
     setTimeout(() => {
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
+      this.cd.detectChanges();
     });
 
     if (this.sidebarEnabled) {
@@ -342,12 +344,12 @@ export class PatientRelationsComponent
         this.registerForSidebarComments();
       }, 100);
     }
+
     if (this.isDocumentSidebarEnabled) {
-      this.sidebarCommentService?.setDocumentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.registerForSidebarDocument();
-      }, 100);
+      }, 250);
     }
   }
 
@@ -470,7 +472,12 @@ export class PatientRelationsComponent
   }
 
   toggleCommentSidebar() {
-    if (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) return;
+    if (
+      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) ||
+      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid)
+    ) {
+      return;
+    }
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
@@ -2109,6 +2116,7 @@ export class PatientRelationsComponent
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
+              nonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
               id: 'sidebarDocument',
             });
           }

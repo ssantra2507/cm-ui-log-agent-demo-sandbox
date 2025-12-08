@@ -11,6 +11,7 @@ import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ActivatedRoute } from '@angular/router';
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
 // report-item-type.enum.ts
@@ -101,7 +102,8 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     public utils: Utilities,
     public deviceService: DeviceDetectorService,
     private route: ActivatedRoute,
-    protected modalRef: BsModalRef
+    protected modalRef: BsModalRef,
+    private authenticationService: AuthenticationService
   ) {
     super();
   }
@@ -371,11 +373,17 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
 
   private generateRDEURL(name: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const userId = this.authenticationService.getUser().OID.toString();
+    const sessionID = this.authenticationService.getSessionId().toString();
+    const type = 'single';
     const params = new URLSearchParams({
       name,
       functionCode: this.functionCode,
       patientOID: this.patientOID,
       encounterOID: this.encounterOID,
+      userId,
+      sessionID,
+      type,
     });
     if (this.episodeOID) {
       params.set('episodeOID', this.episodeOID);

@@ -2222,6 +2222,15 @@ export class WorklistComponent
     }
   }
 
+  /** Entry Setter from Note - Sets isDirty flag when note is changed
+   * @param index - The Index of the row of the worklist for which this change is being made
+   */
+  noteChanged(index: number, event: string): void {
+    if (event) {
+     this.setisDirty(index);
+    }
+  }
+
   /** Populate review date error array */
   populateReviewError() {
     let texts = '';
@@ -2489,5 +2498,13 @@ export class WorklistComponent
   }
   identify(data: statusOptions) {
     return data?.OID;
+  }
+
+  blockedKeyCodes = [54, 192, 220]; // 54=6, 192=`~, 220=\|
+
+  blockKeys(index: number, event: KeyboardEvent) {
+    if (this.blockedKeyCodes.includes(event.keyCode)) {
+      event.preventDefault();
+    }
   }
 }

@@ -213,10 +213,12 @@ export class RiskEventComponent
   hasMandatory: boolean;
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean;
-
+  public lastDocumentStatus: boolean = false;
+  public isInvalidDocSidebar: boolean = false;
   //This property is used to identify whether copy to QM button is disabled or not - mainly for tab switch scenarios
   isCopyToQmDisabled: boolean = false;
   saveOnly: number;
+  storageKey: string;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -259,7 +261,7 @@ export class RiskEventComponent
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
     private apiBEEIntegrationService: BEEIntegrationService,
-    private sidebarCommentService: SidebarCommentsService,
+    protected sidebarCommentService: SidebarCommentsService,
     protected toastService: ToastNotificationService,
     private locationurl: Location,
     private cdRef:ChangeDetectorRef
@@ -415,6 +417,11 @@ export class RiskEventComponent
   }
 
   toggleDocumentSidebar(): void {
+    if (
+      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
+    )
+      return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
@@ -423,6 +430,8 @@ export class RiskEventComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 
@@ -469,6 +478,13 @@ export class RiskEventComponent
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
     }, 100);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   /** Check for dirty form */
@@ -486,11 +502,13 @@ export class RiskEventComponent
   /** Destroy current instance */
   ngOnDestroy() {
     this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.documentSidebarEnabled = false;
     this.riskEventService.setCopyRiskToCompliance(false);
-
+    this.countEffect.destroy();
+    this.coreService.countOfDocument?.set(false);
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
@@ -859,6 +877,79 @@ export class RiskEventComponent
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private documentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
   /** Save Risk Event */
   async saveForm(saveAndClose: boolean = false, buttonName?: string) {
     this.updateMandatoryFlags();
@@ -897,7 +988,8 @@ export class RiskEventComponent
 
     // Build the local risk event object.
     this.buildRiskEvent();
-
+    this.processSessionStorageData();
+    this.documentListSave();
     // Terrible hack needed.
     // Must recurse through all entries in form to individually update validity
     // before saving to make sure the form is not valid if any control needs validity updated.
@@ -1470,6 +1562,7 @@ export class RiskEventComponent
         this.hideSendtoCompliance = storedData?.hideSendtoCompliance;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+        this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
         this.storedRenderedUf = storedData.UserfieldsClicked;
         this.loadedUserFields = true;
         this.hasMandatory = storedData.hasMandatoryField;
@@ -1494,6 +1587,9 @@ export class RiskEventComponent
         }, 10); // JT 20200313 allow isLoading to propagate down.
         if (this.isCopyToQmDisabled) {
           this.riskEventService.notifyQM(true);
+        }
+        if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
         }
       }
     } else {
@@ -1553,7 +1649,7 @@ export class RiskEventComponent
       hideSendtoCompliance: this.hideSendtoCompliance,
       commentSidebarState: this.lastCommentStatus,
       UserfieldsClicked: this.renderedUF,
-      documentSidebarState: this.documentSidebarEnabled,
+      documentSidebarState: this.lastDocumentStatus,
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
@@ -2247,6 +2343,7 @@ export class RiskEventComponent
   }
 
   toggleCommentSidebar() {
+    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.valid) ||
@@ -2430,6 +2527,7 @@ export class RiskEventComponent
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.theDocumentData = response?.Items;
+        (this.theForm.get('documentList') as UntypedFormArray).clear();
         for (let i = 0; i < this.theDocumentData.length; i++) {
           (this.theForm.get('documentList') as UntypedFormArray).push(
             this.documentListForm(this.theDocumentData[i], i)

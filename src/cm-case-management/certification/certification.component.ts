@@ -308,13 +308,13 @@ export class CertificationComponent
       this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
-      }
-      if (this.documentSidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);
+      } else {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.sidebarCommentService.setCommentSidebarStatus(false);
       }
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
-      this.generateModuleInfo();
     }, 0);
     if (this.isInquiryMode) {
       this.readonlyFields = true;
@@ -1420,6 +1420,7 @@ export class CertificationComponent
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
+
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
   }
@@ -1431,6 +1432,8 @@ export class CertificationComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 
@@ -1440,29 +1443,7 @@ export class CertificationComponent
       this.coreService.listOfDocument.set(true);
     }
   };
-  public registerForSidebarDocument() {
-    this.subSink.sink = this.sidebarCommentService
-      .getDocumentSidebarStatus()
-      .pipe(
-        tap((status: boolean) => {
-          this.documentSidebarEnabled = status;
-          if (status) {
-            this.sidebarCommentService.setDocumentDetails({
-              documentList: this.theForm.get('documentList'),
-              patientOID: this.patientOID,
-              encounterOID: this.encounterOID,
-              documentLength: this.documentLength,
-              functionCode: this.functionCode,
-              isInquiryMode: this.isInquiryMode,
-              id: 'sidebarDocument',
-            });
-          }
-        })
-      )
-      .subscribe();
-  }
-  documentListToast(event: number) {
-    this.documentLength = event;
+  documentListToast() {
     if (this.documentLength === 0) {
       this.toastService.genericToast(
         'No documents to display',
@@ -1482,6 +1463,28 @@ export class CertificationComponent
       this.sidebarCommentService.setCommentSidebarStatus(false);
       this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
     }
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
   }
 }
 
