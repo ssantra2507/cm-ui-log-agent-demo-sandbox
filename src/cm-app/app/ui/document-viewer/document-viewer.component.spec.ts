@@ -311,12 +311,12 @@ describe('DocumentViewerComponent', () => {
       spyOn(component, 'loadDocDetail');
 
       component.documentName = 'MyDoc';
-      component.isInquiry = true;
+      component.isInquiry = false;
       component.getDocumentDetails();
 
       expect(mockService.getDocument).toHaveBeenCalledWith({
         Name: 'MyDoc',
-        InquiryMode: true,
+        InquiryMode: false,
         IncludeReport: true,
         ReportDisplayed: false,
       });
