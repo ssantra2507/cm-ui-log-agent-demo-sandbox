@@ -193,7 +193,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               ReportDisplayed: true,
             })
             .pipe(
-              catchError((error) => {
+              catchError(() => {
                 this.loading = false;
                 this.error = true;
                 this.statusMessage = 'Failed to fetch document';
@@ -260,7 +260,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 userPrompts,
               })
               .pipe(
-                catchError((error) => {
+                catchError(() => {
                   this.error = true;
                   this.statusMessage = 'Failed to compile documents';
                   this.openMessage(
@@ -330,7 +330,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   this.reportService
                     .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
                     .pipe(
-                      catchError((error) => {
+                      catchError(() => {
                         this.error = true;
                         this.statusMessage = 'Failed to load generated documents';
                         this.openMessage(
@@ -501,7 +501,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   onDocumentOptionSelected(event) {
-   this.showDocumentListOptions = false;
+    this.showDocumentListOptions = false;
     if (event.detail === 1) {
       if (this.docAddedList.length === this.files.length) {
         const message = 'All documents have already been added to the Document List';
