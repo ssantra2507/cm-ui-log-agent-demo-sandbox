@@ -3,20 +3,18 @@
     <p class="mainTitle">{{ modalData.popupTitle }}</p>
     <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
   </header>
- 
-  <div class="row ms-3 mt-1 me-3 h-100 document-table-wrapper">
+
+  <div class="document-body ms-3 mt-1 me-3">
     <p-table
       #documentsTable
       [value]="pagedDocuments"
       [(selection)]="selectedDocuments"
-      [scrollable]="true"
       [resizableColumns]="true"
       [columns]="cols"
     >
- 
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
-          <th style="width: 3rem">
+          <th class="col-check" scope="col">
             <input
               class="check-box"
               type="checkbox"
@@ -25,32 +23,29 @@
               (change)="toggleSelectAll($event)"
             />
           </th>
- 
           <!-- show original ID -->
-          <th style="width: 4rem">No.</th>
+          <th class="col-no" scope="col">No.</th>
 
           <th
             *ngFor="let col of cols"
             pResizableColumn
-            [ngClass]="{
-              'document-table-header': true,
-              'no-column': col.header === 'No.'
-            }"
+            [ngClass]="{ 'document-table-header': true, 'no-column': col.header === 'No.' }"
+            scope="col"
           >
-          {{ formatHeader(col.header) }}
-
-        </th>
+            {{ formatHeader(col.header) }}
+          </th>
         </tr>
       </ng-template>
- 
+
       <ng-template pTemplate="body" let-rowData>
-        <!-- hide rows that already exist in docAddedList -->
         <tr
           class="document-table-data-row"
-          *ngIf="modalData.action === 'add' &&
-                 (modalData.docAddedList.length === 0 || !modalData.docAddedList.includes(rowData.id))"
+          *ngIf="
+            modalData.action === 'add' &&
+            (modalData.docAddedList.length === 0 || !modalData.docAddedList.includes(rowData.id))
+          "
         >
-          <td>
+          <td class="col-check">
             <input
               class="check-box"
               type="checkbox"
@@ -58,21 +53,16 @@
               (change)="toggleSelection(rowData)"
             />
           </td>
- 
           <!-- Show original ID -->
-          <td>{{ rowData.id }}</td>
- 
+          <td class="col-no">{{ rowData.id }}</td>
+
           <td *ngFor="let col of cols">
             {{ rowData[col.field] }}
           </td>
         </tr>
- 
         <!-- for download action: show all rows -->
-        <tr
-          class="document-table-data-row"
-          *ngIf="modalData.action === 'download'"
-        >
-          <td>
+        <tr class="document-table-data-row" *ngIf="modalData.action === 'download'">
+          <td class="col-check">
             <input
               class="check-box"
               type="checkbox"
@@ -80,9 +70,9 @@
               (change)="toggleSelection(rowData)"
             />
           </td>
- 
-          <td>{{ rowData.id }}</td>
- 
+
+          <td class="col-no">{{ rowData.id }}</td>
+
           <td *ngFor="let col of cols">
             {{ rowData[col.field] }}
           </td>
@@ -90,8 +80,9 @@
       </ng-template>
     </p-table>
   </div>
- 
-  <div class="paging">
+
+  <!-- pagination section -->
+  <div class="document-paging ms-3 mt-2 me-3">
     <sympl-paginator
       compact="true"
       [current]="currentPage + 1"
@@ -100,10 +91,14 @@
       [total]="modalData.documents.length"
     ></sympl-paginator>
   </div>
- 
-  <div class="col-12 p-0 mt-4 border-alloy-subtle border-start-0 border-bottom-0 border-end-0 bottom-border"></div>
- 
-  <footer class="popup-footer d-flex justify-end gap-3 mt-2">
+
+  <!-- bottom border -->
+  <div class="bottom-border-align">
+    <div class="col-12 p-0 border-alloy-subtle border-start-0 border-bottom-0 border-end-0 bottom-border"></div>
+  </div>
+
+  <!-- footer section -->
+  <footer class="popup-footer d-flex justify-end gap-3 mt-2 ms-3">
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
       [text]="modalData.actionBtnText"
