@@ -255,6 +255,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   focusReadonly: boolean = false;
 
   securityResponseValue: string;
+  focusReadonly: boolean = false;
   /**
    * class constructor
    *
@@ -2052,6 +2053,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
             } else if (!response.inquirySecurityMessage && accessRights.inquiryFunctionCode) {
               this.checkFacilitySecurity(accessRights.inquiryFunctionCode, event.data.EncOID);
+              this.focusReadonly = true;
               this.setSecurityResponse();
             }
           }
