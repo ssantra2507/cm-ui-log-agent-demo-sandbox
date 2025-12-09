@@ -2102,7 +2102,6 @@ export class PatientRelationsComponent
   }
 
   public registerForSidebarDocument() {
-    console.log('2132');
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -2131,8 +2130,6 @@ export class PatientRelationsComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
-      console.log('2132');
-      //this.registerForSidebarDocument();
       this.cdRef.markForCheck();
       this.cdRef.detectChanges();
     });
