@@ -569,6 +569,11 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
+    if (this.getSessionId()) {
+      localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
+      localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
+    }
+
     this.clearAppMode();
 
     this.logoutReason = logoutReason;
