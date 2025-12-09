@@ -254,6 +254,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   securityResponse: boolean = false;
 
   securityResponseValue: string;
+  focusReadonly: boolean = false;
   /**
    * class constructor
    *
@@ -2051,6 +2052,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               this.checkFacilitySecurity(this.cmFunction.FunctionCode, event.data.EncOID);
             } else if (!response.inquirySecurityMessage && accessRights.inquiryFunctionCode) {
               this.checkFacilitySecurity(accessRights.inquiryFunctionCode, event.data.EncOID);
+              this.focusReadonly = true;
               this.setSecurityResponse();
             }
           }
@@ -2623,7 +2625,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     if (!this.hasEntryAccess && this.hasInquiryAccess) {
       FunctionCodeOverride = this.inquiryFunctionCode;
     }
-    if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim()) && this.securityResponse) {
+    if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim()) && this.securityResponse && this.focusReadonly) {
       FunctionCodeOverride = this.inquiryFunctionCode;
     }
     const fc = FunctionCodeOverride ? FunctionCodeOverride : this.cmFunction.FunctionCode;
