@@ -465,17 +465,14 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   ];
 
   toggleDownloadDropdown(event: MouseEvent) {
-    if (!this.buttonsDisabled) {
-      event.stopPropagation();
-      this.showDownloadOptions = !this.showDownloadOptions;
-      if (this.showDownloadOptions) {
-        this.showDocumentListOptions = false;
-      }
-      this.cd.detectChanges();
-    } else {
-      this.toastService.ErrorToast('Session Expired');
+    event.stopPropagation();
+    this.showDownloadOptions = !this.showDownloadOptions;
+    if (this.showDownloadOptions) {
+      this.showDocumentListOptions = false;
     }
+    this.cd.detectChanges();
   }
+
   toggleDocumentListDropdown(event: MouseEvent) {
     if (!this.buttonsDisabled) {
       event.stopPropagation();
@@ -485,7 +482,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       }
       this.cd.detectChanges();
     } else {
-      this.toastService.ErrorToast('Session Expired');
+      this.toastService.ErrorToast(
+        'Session Expired. You will not be able to view the document details or add documents to the document list.'
+      );
     }
   }
 
@@ -897,7 +896,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      this.toastService.ErrorToast('Session Expired');
+      this.toastService.ErrorToast(
+        'Session Expired. You will not be able to view the document details or add documents to the document list.'
+      );
     }
   }
 
