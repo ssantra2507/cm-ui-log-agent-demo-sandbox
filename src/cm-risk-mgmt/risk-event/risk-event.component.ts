@@ -651,9 +651,9 @@ export class RiskEventComponent
     this.riskEventForm.controls.potentialliability.setValue(this.riskEvent.Liability);
     this.riskEventForm.controls.physiciannotified.setValue(this.riskEvent.PhysNotified);
 
-    if (this.riskEvent && this.riskEventForm.get('Facility')?.value === this.riskEvent.Facility) {
-      this.uiControlComponentService.formPatchCompleted.set(true);
-    }
+    // if (this.riskEvent && this.riskEventForm.get('Facility')?.value === this.riskEvent.Facility) {
+    //   this.uiControlComponentService.formPatchCompleted.set(true);
+    // }
 
     this.setFormStatus();
 
@@ -2268,10 +2268,7 @@ export class RiskEventComponent
   private hasVisibleMandatoryUserFields(): boolean {
     if (this.extScreenData && this.child) {
       const currentUserFieldData = this.child.userFieldsData();
-      return MandatoryFieldChecker.hasVisibleMandatoryFields(
-        currentUserFieldData,
-        this.riskEventForm
-      );
+      return MandatoryFieldChecker.hasVisibleMandatoryFields(currentUserFieldData, this.riskEventForm);
     }
     return false;
   }
