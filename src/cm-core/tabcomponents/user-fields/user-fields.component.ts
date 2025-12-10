@@ -265,7 +265,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         this.finishInit(false);
         this.UFloadedReady = true;
       } else {
-        this.checkAndTriggerFinishInit();
+        this.checkAndTriggerFinishInit(false);
       }
       this.cd.detectChanges();
     });
@@ -306,8 +306,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
   }
 
-  private checkAndTriggerFinishInit(): void {
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted) {
+  private checkAndTriggerFinishInit(status = true): void {
+    if (this.tabUFLoadedForModule !== false && this.enteredTab && (this.patchCompleted || !status)) {
       this.finishInitTriggered = true;
       this.timerSubscription = timer(500).subscribe(() => {
         if (!this.UFloadedReady) {
@@ -481,6 +481,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       !this.tabUFLoadedForModule &&
       this.UFLoadedForModule
     ) {
+      this.fieldRulesService.setUserFieldLoaded(false);
       return;
     }
     if (this.shouldonLoad()) {
