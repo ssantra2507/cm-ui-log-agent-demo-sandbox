@@ -812,6 +812,16 @@ export class DischargeComponent
     this.subSink.sink = this.encounterService.setDischarge(this.theData, this.saveOnly).subscribe(
       (response) => {
         if (response === 1) {
+          // audit logs
+          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+          this.AccessLogSaved = true;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm.markAsPristine();
+          if (saveAndClose) {
+            this.cleanupPage(this.theData.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          }
           /** Generate document button click execution block */
           if (this.documentGenerateSelected !== null) {
             //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
@@ -827,16 +837,6 @@ export class DischargeComponent
           }
           /** End */
           this.toastService.successToast();
-          // audit logs
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-          this.AccessLogSaved = true;
-          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          this.theForm?.markAsPristine();
-          this.child?.theForm.markAsPristine();
-          if (saveAndClose) {
-            this.cleanupPage(this.theData.LockID);
-            this.router.navigate([this.getReturnRoute()]);
-          }
         } else {
           this.toastService.ErrorToast();
         }
