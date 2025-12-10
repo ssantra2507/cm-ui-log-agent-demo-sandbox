@@ -40,6 +40,7 @@
       <ng-template pTemplate="body" let-rowData>
         <tr
           class="document-table-data-row"
+          [ngClass]="{ 'row-selected': selectedDocuments.includes(rowData) }"
           *ngIf="
             modalData.action === 'add' &&
             (modalData.docAddedList.length === 0 || !modalData.docAddedList.includes(rowData.id))
@@ -61,7 +62,11 @@
           </td>
         </tr>
         <!-- for download action: show all rows -->
-        <tr class="document-table-data-row" *ngIf="modalData.action === 'download'">
+        <tr
+          class="document-table-data-row"
+          [ngClass]="{ 'row-selected': selectedDocuments.includes(rowData) }"
+          *ngIf="modalData.action === 'download'"
+        >
           <td class="col-check">
             <input
               class="check-box"
