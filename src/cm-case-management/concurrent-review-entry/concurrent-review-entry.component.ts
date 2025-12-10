@@ -392,6 +392,7 @@ export class ConcurrentReviewEntryComponent
       this.cd.detectChanges();
     }, 250);
     if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.registerForSidebarDocument();
@@ -1231,6 +1232,7 @@ export class ConcurrentReviewEntryComponent
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
+    this.registerForSidebarDocument();
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeUserFields');
   }
@@ -1609,7 +1611,7 @@ export class ConcurrentReviewEntryComponent
               formOID: null,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
-              isInquiryMode: this.isInquiryMode,
+              isInquiryMode: this.isInquiryMode || this.saveBtnDisabledStatus,
               episodeOID: this.episodeOID,
               id: 'sidebarDocument',
             });
