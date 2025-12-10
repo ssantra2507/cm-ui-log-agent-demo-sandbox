@@ -373,6 +373,8 @@ export class QualityManagementComponent
       };
 
       this.getDocumentCount();
+      this.countOfList(this.valueData);
+      this.registerForSidebarDocument();
       window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityManagementForm.get('documentList')) {
@@ -430,6 +432,11 @@ export class QualityManagementComponent
   }
 
   toggleDocumentSidebar(): void {
+    if (
+      (this.commentSidebarEnabled && !this.qualityManagementForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.qualityManagementForm?.get('documentList')?.valid)
+    )
+      return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     const docListSidebarState = !this.documentSidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(docListSidebarState);
@@ -441,6 +448,7 @@ export class QualityManagementComponent
   }
 
   toggleCommentSidebar() {
+    if (this.documentSidebarEnabled && !this.qualityManagementForm?.get('documentList')?.valid) return;
     this.isDocumentSidebarOpen = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
@@ -454,7 +462,7 @@ export class QualityManagementComponent
           this.documentSidebarEnabled = status;
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
-              documentList: this.theForm.get('documentList'),
+              documentList: this.qualityManagementForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               episodeOID: this.episodeOID,
@@ -479,11 +487,14 @@ export class QualityManagementComponent
         this.qualityManagementForm?.get('_Abstract')?.setValue(this.qmEvent?._Abstract);
       }
       if (this.isDocumentSidebarOpen || this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        setTimeout(() => {
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
+        }, 100);
       }
-      this.registerForSidebarComments();
-      this.registerForSidebarDocument();
     }, 100);
+    this.registerForSidebarComments();
+    this.registerForSidebarDocument();
   }
 
   /** Check for dirty form */
