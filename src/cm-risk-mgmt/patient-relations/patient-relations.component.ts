@@ -6,6 +6,7 @@ import {
   DoCheck,
   effect,
   EffectRef,
+  inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -65,6 +66,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -173,6 +175,8 @@ export class PatientRelationsComponent
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean;
   isInvalidDocSidebar: boolean = false;
+  private commonProperties = inject(CommonPropertiesService);
+  public enableDocumentList: boolean = true;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -323,6 +327,13 @@ export class PatientRelationsComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    //enable document list based on permission
+    if (this.moduleInfo?.PermissionCode) {
+      let midasUser = this.commonProperties.getMidasUser();
+      this.enableDocumentList = midasUser?.AuthFunctions?.some(
+        (authFunctions) => authFunctions.FuncCode === this.moduleInfo.PermissionCode
+      );
+    }
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
