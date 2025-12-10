@@ -1,0 +1,112 @@
+<div class="d-flex justify-content-between">
+  <div [title]="this.chartTitle" class="modal-subtitle overflow-hidden text-truncate text-nowrap px-2 pt-2">
+    {{ this.chartTitle }}
+  </div>
+  <div class="widgetToolbar">
+    <sympl-tools-menu
+      aria-label="tools"
+      aria-labelledby="tools"
+      [items]="!this.dashboardService.isReadOnly ? this.editToolbarItems : this.toolbarItems"
+      (selected)="this.toolbarMenuSelected($event)"
+    ></sympl-tools-menu>
+  </div>
+</div>
+<!--Common Charts (bar, line, etc.)-->
+@if (isCommonChart) {
+<dx-chart
+  [dataSource]="this.dataSource"
+  [palette]="this.chartTheme"
+  [style]="'height: calc(100% - 45px);'"
+  class="px-2"
+  resolveLabelOverlapping="hide"
+  #dxChartComponent
+>
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  <dxo-common-series-settings
+    argumentField="label"
+    name="Indicators"
+    [ignoreEmptyPoints]="false"
+  ></dxo-common-series-settings>
+
+  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+  <dxi-series
+    [valueField]="getSeriesOid(item, facility)"
+    [name]="getSeriesName(item, facility)"
+    [type]="this.chartType"
+  >
+  </dxi-series>
+  } }
+  <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
+  <dxo-legend [visible]="this.includeLegend"></dxo-legend>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-chart>
+}
+<!--Pie Charts (pie and doughnut)-->
+@if (isPieChart) {
+<dx-pie-chart
+  [dataSource]="this.dataSource"
+  [type]="this.chartType"
+  [palette]="this.chartTheme"
+  class="px-2"
+  resolveLabelOverlapping="hide"
+  #dxChartComponent
+  [style]="'height: calc(100% - 45px);'"
+>
+  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+  <dxi-series argumentField="label" [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)">
+    <dxo-label [visible]="this.indicators?.length === 1">
+      <dxo-connector [visible]="true" [width]="1"></dxo-connector>
+    </dxo-label>
+  </dxi-series>
+  } }
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-pie-chart>
+}
+<!--Polar Charts-->
+@if(isPolarChart) {
+<dx-polar-chart
+  [dataSource]="this.dataSource"
+  [palette]="this.chartTheme"
+  class="px-2"
+  #dxChartComponent
+  [style]="'height: calc(100% - 45px);'"
+>
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+  <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
+  } }
+  <dxo-common-series-settings
+    #seriesSettings
+    [type]="chartType?.split('_')[1]"
+    [ignoreEmptyPoints]="true"
+  ></dxo-common-series-settings>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-polar-chart>
+}
+
+<sympl-modal
+  #modalRemoveWidget
+  lang="en"
+  draggable="false"
+  closable=""
+  header="Remove widget"
+  header-icon="si-alert-triangle"
+>
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="body-md">
+      You're about to remove <b>{{ this.chartTitle }}</b> from the dashboard. This change won’t be permanent until the
+      dashboard is saved. To keep this widget, close without saving or discard changes before saving.
+    </div>
+  </storybook-slot-placeholder>
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="modalCancelRemoveWidget()"></sympl-secondary-button>
+    <sympl-primary-button text="Remove widget" (click)="modalConfirmRemoveWidget()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>

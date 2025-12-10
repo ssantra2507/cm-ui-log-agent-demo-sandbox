@@ -978,10 +978,14 @@ export class RiskEventComponent
       !this.disableUserFieldsForm &&
       !this.renderedUF
     ) {
-      await this.child?.processOnSaveRules();
-      this.isInvalidUF = true;
-      this.navigateToUserFieldsTab();
-      return;
+      // Check if mandatory fields will be visible after OnLoad rules
+      const hasVisibleMandatory = this.hasVisibleMandatoryUserFields();
+      if (hasVisibleMandatory) {
+        await this.child?.processOnSaveRules();
+        this.isInvalidUF = true;
+        this.navigateToUserFieldsTab();
+        return;
+      }
     }
     this.isInvalidUF = false;
     if (!this.renderedUF) {
@@ -1676,7 +1680,7 @@ export class RiskEventComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
-      isDeletePermission: this.isDeletePermission
+      isDeletePermission: this.isDeletePermission,
     };
   }
 
@@ -2181,6 +2185,7 @@ export class RiskEventComponent
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   loadUFOnSelect(e?: any) {
     if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildRiskEvent();
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     } else if (e && this.storedRenderedUf) {
@@ -2561,5 +2566,13 @@ export class RiskEventComponent
         this.cdRef.detectChanges();
       }
     });
+  }
+  /** Check if there are visible mandatory fields to avoid unnecessary navigation */
+  private hasVisibleMandatoryUserFields(): boolean {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      return MandatoryFieldChecker.hasVisibleMandatoryFields(currentUserFieldData, this.riskEventForm);
+    }
+    return false;
   }
 }

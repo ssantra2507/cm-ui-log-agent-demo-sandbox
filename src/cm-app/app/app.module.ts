@@ -6,7 +6,6 @@ import { BrowserModule, Title } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive'; // this includes NgIdleModule but includes keepalive providers for easy wireup
 import { NgSelectModule } from '@ng-select/ng-select';
-import { GridsterModule } from 'angular-gridster2';
 import 'focus-within-polyfill';
 import { ModalModule, BsModalService } from 'ngx-bootstrap/modal';
 import { SortableModule } from 'ngx-bootstrap/sortable';
@@ -71,7 +70,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
   ],
   imports: [
     BrowserModule,
-    GridsterModule,
     CmCoreModule,
     HttpClientModule,
     NgIdleKeepaliveModule.forRoot(),

@@ -5,12 +5,14 @@
         type="button"
         text="Save & close"
         class="text-nowrap button-pad float-end"
+        [disabled]="this.dashboardService.isLocked"
         (click)="saveForm(true)"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
         text="Save"
         class="text-nowrap button-pad float-end"
+        [disabled]="this.dashboardService.isLocked"
         (click)="saveForm(false)"
       ></sympl-secondary-button>
       <sympl-tertiary-button

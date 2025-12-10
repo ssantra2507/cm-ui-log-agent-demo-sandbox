@@ -45,7 +45,13 @@ import { updateFormValidity, Utilities, deepCloneObj } from 'src/cm-core/classes
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { Encounter, EncounterStorageEntity, EncounterTabs, GetEncounterTabReference } from 'src/cm-model/public-api';
+import {
+  Encounter,
+  EncounterStorageEntity,
+  EncounterTabs,
+  GetEncounterTabReference,
+  TabHeaders,
+} from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -69,6 +75,7 @@ import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
@@ -91,6 +98,9 @@ export class EncounterComponent
   functionCodeDocumentList: MidasFunctions;
   countEffect: EffectRef;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  private valueChangeSub?: Subscription;
+  public saveClicked: boolean = false;
+  private loadForm: boolean = false;
   /** Encounter Model */
   theModel: EncounterModel;
   /** Risk Event */
@@ -163,6 +173,11 @@ export class EncounterComponent
   public storageKey: string;
 
   moduleInfo: ModuleInfo;
+  public renderedUF: boolean = false;
+  public hasMandatory: boolean;
+  public isInvalidUF: boolean = false;
+  public hasMandatoryUserFields: boolean;
+
   /** the form object of encounter component */
   formObject = {
     GeneralTab: {
@@ -209,7 +224,7 @@ export class EncounterComponent
     HistoryTab: {},
     DiagnosesTab: {},
     ProceduresDRGsTab: {
-      Charge: ['', this.customValidators?.currency()],
+      Charge: ['', this.customValidators?.currency(10)],
       DateOfFollowUp: '',
       DRG: [this.emptyDictEntry, this.DRGValidator()],
       EndDate: '',
@@ -354,7 +369,7 @@ export class EncounterComponent
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
-    private cdRef:ChangeDetectorRef
+    private cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -391,11 +406,15 @@ export class EncounterComponent
 
   /** Initialize current instance */
   ngOnInit() {
+    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
+    if (this.valueChangeSub) {
+      this.valueChangeSub.unsubscribe();
+    }
     // prevent reloads when there's an active subscription.
     if (this.encounterTypeSubscription) {
       this.encounterTypeSubscription.unsubscribe();
@@ -413,6 +432,13 @@ export class EncounterComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     });
 
+    if (this.encounterOID === 0) {
+      setTimeout(() => {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        this.theForm.markAsPristine();
+        this.cd.detectChanges();
+      }, 0);
+    }
     // Get event information
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
@@ -463,6 +489,15 @@ export class EncounterComponent
       this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
         this.setupAppVarsWithPromise(this.encounter, this.theForm).subscribe();
       });
+    }
+  }
+
+  afterUserFieldsLoaded(fromStorage?: boolean): void {
+    if (!fromStorage && this.encounterOID !== 0) {
+      if (this.hasMandatory || this.hasMandatoryUserFields) {
+        this.rulesService.setValidationDisplayStatus(true);
+        this.rulesService.setclikedsaveformStatus(true);
+      }
     }
   }
 
@@ -550,7 +585,9 @@ export class EncounterComponent
           this.theData = this.encounter;
           this.extScreenData = response?.ExtScreenData;
           this.encounter.ExtScreen = response?.ExtScreenData;
-          if (this.theData?.EncounterComments) this.hasOldComments = true;
+          if (this.theData?.EncounterComments) {
+            this.hasOldComments = true;
+          }
           this.assignFields(false);
           const checkEncounterOID =
             this.encounterOID === 0 ? this.EncounterTypeDefaultOID : this.encounter?.EncounterTypeCurrent?.OID;
@@ -558,6 +595,21 @@ export class EncounterComponent
           if (checkEncounterOID) {
             this.getEncounterTypeType(checkEncounterOID);
           }
+          this.theForm?.markAsPristine();
+          this.theForm?.markAsUntouched();
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.saveClicked = false;
+          this.loadForm = false;
+          setTimeout(() => {
+            this.valueChangeSub?.unsubscribe();
+            this.valueChangeSub = this.theForm?.valueChanges.subscribe(() => {
+              if (this.theForm?.dirty) {
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+              } else {
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              }
+            });
+          }, 10);
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -610,6 +662,12 @@ export class EncounterComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if (this.hasMandatoryUserFields) {
+          this.isInvalidUF = true;
+        }
         this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
         let desc = '';
         if (this.patient?.Info?.Name) {
@@ -776,6 +834,9 @@ export class EncounterComponent
     this.theForm?.get('CommentsTab')?.patchValue(this.encounter);
     this.theForm?.get('ProceduresDRGsTab')?.patchValue(this.encounter);
     this.theForm?.patchValue(this.encounter);
+    if (this.encounter && this.theForm?.get('GeneralTab')?.get('EncounterTypeCurrent').value?.Name) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
 
     // Disable Facility and Account Number if the Encounter already exists
     if (this.encounterOID !== 0) {
@@ -844,6 +905,9 @@ export class EncounterComponent
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
+      hasMandatoryField: this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 
@@ -900,6 +964,48 @@ export class EncounterComponent
     }
     return { ByField: tabsRef };
   }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildData();
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
+    if (this.hasMandatory || this.hasMandatoryUserFields) {
+      this.rulesService.setValidationDisplayStatus(true);
+      this.rulesService.setclikedsaveformStatus(true);
+    }
+  }
+
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(currentUserFieldData, this.theForm);
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
+
+  /** Navigate to user fields tab when mandatory fields are detected */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(EncounterTabs.UserFields.toString(), new Set(['UserFields']));
+        // Force user fields to load when navigating to the tab
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
+        }
+      }
+    }
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private extractFiles(files: any[]): any[] {
     return files
@@ -977,6 +1083,18 @@ export class EncounterComponent
 
   /** Save Form */
   async saveForm(saveAndClose: boolean = false, buttonName?: string) {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.rulesService.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields || [],
+      this.extScreenData
+    );
+    if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.navigateToUserFieldsTab();
+      return;
+    }
+    this.isInvalidUF = false;
     this.closeEvent = 'Save';
     if (buttonName === 'SaveAndClose') {
       this.saveWarningRef = null;
@@ -1000,6 +1118,10 @@ export class EncounterComponent
     updateFormValidity(this.theForm);
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.theForm);
+    }
     this.subSink.sink = this.registrationService
       .getIdValidation(this.theForm.get('GeneralTab').get('EncounterIDNumbers').value)
       .subscribe((res) => {
@@ -1069,7 +1191,9 @@ export class EncounterComponent
             this.rewriteURL();
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.theForm?.markAsPristine();
-            this.child?.theForm.markAsPristine();
+            this.theForm?.markAsUntouched();
+            this.child?.theForm?.markAsPristine();
+            this.saveClicked = false;
           }
           if (this.documentGenerateSelected === null) {
             this.toastService.successToast();
@@ -1093,7 +1217,19 @@ export class EncounterComponent
       },
       () => this.toastService.ErrorToast()
     );
-    // });
+  }
+
+  isFormDirty() {
+    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
+    if (isDirty && this.saveClicked && !this.loadForm) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.theForm?.markAsPristine();
+      this.valueChangeSub?.unsubscribe();
+    }
+    const formIsDirty = this.theForm?.dirty;
+    if (!formIsDirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    }
   }
 
   private rewriteURL() {
@@ -1410,6 +1546,9 @@ export class EncounterComponent
     if (this.AccountNumberSubscription) {
       this.AccountNumberSubscription.unsubscribe();
     }
+    if (this.valueChangeSub) {
+      this.valueChangeSub.unsubscribe();
+    }
   }
 
   /** getDefaultForm returns back the default form definition */
@@ -1462,8 +1601,7 @@ export class EncounterComponent
         ),
       }),
       Files: this.getFormArray('Files', deepCloneObj(this.formObject)),
-      documentList: this.getFormArray('documentList',{...deepCloneObj(this.formObject?.documentList),
-      }),
+      documentList: this.getFormArray('documentList', { ...deepCloneObj(this.formObject?.documentList) }),
     });
     // there's a special validator on the Procedures / DRGs tab that has to reference the General Tab; adding this manually.
     theForm
@@ -1945,6 +2083,12 @@ export class EncounterComponent
     });
   }
   ngOnDestroy(): void {
+    if (this.valueChangeSub) {
+      this.valueChangeSub.unsubscribe();
+    }
+    if (this.encounterTypeSubscription) {
+      this.encounterTypeSubscription.unsubscribe();
+    }
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
