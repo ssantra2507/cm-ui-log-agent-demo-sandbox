@@ -6,8 +6,16 @@ import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { ModalResponseButton, Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { saveAs } from 'file-saver';
+import { catchError, of } from 'rxjs';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -28,13 +36,15 @@ export class PdfViewerComponent implements OnInit {
   public pdfBlob;
   public isTabDevice;
   fileName: string;
+  messageRef: BsModalRef;
 
   constructor(
     private http: HttpClient,
     private spinner: NgxSpinnerService,
     private sanitizer: DomSanitizer,
     private documentService: DocumentViewerService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private modalService: BsModalService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -46,16 +56,40 @@ export class PdfViewerComponent implements OnInit {
       this.fileName = params.get('name');
 
       if (this.fileId) {
-        // Call your PDF load function here
-        this.subSink.sink = this.documentService.getFileByOID(this.fileId).subscribe((blob: Blob) => {
-          if (blob) {
-            const blobUrl = URL.createObjectURL(blob);
-            this.pdfBlob = blob;
-            this.pdfSrc = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
-            this.loading = false;
-            this.spinner.hide();
-          }
-        });
+        this.subSink.sink = this.documentService
+          .getFileByOID(this.fileId)
+          .pipe(
+            catchError((error) => {
+              console.error('Error loading PDF:', error);
+              this.loading = false;
+              this.spinner.hide();
+              const message = 'API error:Failed to load pdf';
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+              return of(null); // continue flow
+            })
+          )
+          .subscribe((blob: Blob) => {
+            if (blob) {
+              const blobUrl = URL.createObjectURL(blob);
+              this.pdfBlob = blob;
+              this.pdfSrc = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+              this.loading = false;
+              this.spinner.hide();
+            }
+          });
       }
     });
   }
@@ -69,5 +103,29 @@ export class PdfViewerComponent implements OnInit {
 
   downloadPdf() {
     saveAs(this.pdfBlob, `${this.fileName}.pdf`);
+  }
+
+  openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    responsebuttons: ModalResponseButton[] = [],
+    error: boolean
+  ) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: responsebuttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.messageRef.onHide.subscribe(() => {
+      if (error) {
+        window.close();
+      }
+    });
   }
 }
