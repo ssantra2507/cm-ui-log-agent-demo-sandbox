@@ -1239,7 +1239,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       .pipe(
         tap((v) => console.log('EMITTED FROM SUBJECT:', v)),
         filter((loaded) => loaded === true),
-        distinctUntilChanged(),
         mergeMap(() => {
           let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];
           for (let key of this.userFieldExtraKeys) {

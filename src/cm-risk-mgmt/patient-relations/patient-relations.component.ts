@@ -643,12 +643,12 @@ export class PatientRelationsComponent
     } else {
       this.patientRelationsForm.controls.riskmanagement.setValue(false);
     }
-    if (
-      this.patientRelationsEvent &&
-      this.patientRelationsForm.get('Facility')?.value === this.patientRelationsEvent.Facility
-    ) {
-      this.uiControlComponentService.formPatchCompleted.set(true);
-    }
+    // if (
+    //   this.patientRelationsEvent &&
+    //   this.patientRelationsForm.get('Facility')?.value === this.patientRelationsEvent.Facility
+    // ) {
+    //   this.uiControlComponentService.formPatchCompleted.set(true);
+    // }
 
     this.setFormStatus();
 
