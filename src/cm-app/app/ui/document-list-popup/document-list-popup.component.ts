@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table, TableModule } from 'primeng/table';
+import { ViewEncapsulation } from '@angular/core';
 
 export interface modalData {
   popupTitle: string;
@@ -27,6 +28,7 @@ export interface modalData {
   standalone: true,
   imports: [CommonModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
 })
 export class DocumentListPopupComponent implements OnInit {
   @ViewChild('documentsTable') documentsTable: Table;

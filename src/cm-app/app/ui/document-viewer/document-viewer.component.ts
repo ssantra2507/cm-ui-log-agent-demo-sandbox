@@ -520,7 +520,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         );
       } else {
         this.openDocumentListPopup(
-          `Select Documents to Send to Document List - ${this.documentName} `,
+          `Select Documents to send to document List - ${this.documentName} `,
           'Add selected documents',
           'add'
         );
