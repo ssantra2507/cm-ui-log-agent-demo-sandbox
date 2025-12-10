@@ -334,7 +334,7 @@ export class PatientRelationsComponent
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
       this.cd.detectChanges();
-    });
+    }, 100);
 
     if (this.sidebarEnabled) {
       this.sidebarCommentService?.setCommentSidebarStatus(false);
@@ -346,10 +346,11 @@ export class PatientRelationsComponent
     }
 
     if (this.isDocumentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.registerForSidebarDocument();
-      }, 250);
+      }, 400);
     }
   }
 
@@ -2129,6 +2130,8 @@ export class PatientRelationsComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
   public storageListener = (event: StorageEvent) => {
