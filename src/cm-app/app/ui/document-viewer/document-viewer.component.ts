@@ -8,6 +8,8 @@ import {
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  ViewChild,
+  ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -104,6 +106,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private progressAnimationHandle: number | null = null;
   type: string;
   buttonsDisabled: boolean;
+  @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -429,7 +432,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   onPageChange(event) {
     const page = event.detail.page - 1;
     this.currentPage = event.detail.page;
-
+    this.saveEditedDocument();
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     this.filePath = this.files[page];
@@ -494,6 +497,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
+      this.saveEditedDocument();
       this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
     this.showDownloadOptions = false;
@@ -592,6 +596,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
+        this.saveEditedDocument();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 1,
@@ -646,9 +651,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   downloadCurrentDocx() {
-    this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
-      saveAs(blob, `${this.documentName}.docx`);
-    });
+    this.saveEditedDocument();
+    setTimeout(() => {
+      this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
+        saveAs(blob, `${this.documentName}.docx`);
+      });
+    }, 500);
   }
 
   openDocumentListPopup(title: string, buttonText: string, action: string) {
@@ -695,13 +703,20 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       });
     });
   }
+  saveEditedDocument() {
+    const iframe: HTMLIFrameElement = this.iFrame?.nativeElement;
+    if (iframe) iframe.contentWindow?.postMessage({ command: 'saveDocument' }, '*');
+  }
 
   downloadAllDocx() {
-    if (this.isTabDevice) {
-      this.downloadAllZip();
-    } else {
-      this.downloadMultipleDocsSequential(this.files, 'all');
-    }
+    this.saveEditedDocument();
+    setTimeout(() => {
+      if (this.isTabDevice) {
+        this.downloadAllZip();
+      } else {
+        this.downloadMultipleDocsSequential(this.files, 'all');
+      }
+    }, 500);
   }
 
   downloadAllZip() {
@@ -803,6 +818,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
+        this.saveEditedDocument();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 2,
@@ -980,6 +996,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
+        this.saveEditedDocument();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 3,
