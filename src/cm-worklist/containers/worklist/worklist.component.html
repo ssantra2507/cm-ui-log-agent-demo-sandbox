@@ -448,9 +448,10 @@
               <cm-text
                 [(ngModel)]="worklist.Notes"
                 name="notes{{ i }}"
-                (ngModelChange)="noteChanged(i, $event)"
                 [disabled]="this.disableControl(i)"
                 (keydown)="blockKeys(i, $event)"
+                (paste)="onPaste(i, $event)"
+                (drop)="onDrop(i, $event)"
                 class="w-100"
                 [maxlength]="240"
               ></cm-text>
