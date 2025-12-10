@@ -31,6 +31,7 @@ import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { DocumentViewerExportBody } from 'projects/cm-midas-api/model/documentViewerExportBody';
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
@@ -276,20 +277,31 @@ describe('DocumentViewerComponent', () => {
     expect(component.showDocumentListOptions).toBeFalse();
   });
 
-  it('should download current docx', () => {
+  it('should download current docx', fakeAsync(() => {
     const fakeBlob = new Blob(['test'], {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     });
     component.filePath = '/path/to/file.docx';
     component.documentName = 'TestDoc';
 
+    spyOn(component, 'saveEditedDocument');
+
+    const mockExportBody: DocumentViewerExportBody = {
+      base64: 'abc',
+      filePathBase64: 'dad',
+      documentFormat: 'xyz',
+    };
+
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve(mockExportBody));
+
     mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob) as any);
 
     component.downloadCurrentDocx();
+    tick();
 
     expect(mockService.downloadDocumentViewer).toHaveBeenCalledWith('/path/to/file.docx');
     expect(fileSaver.saveAs).toHaveBeenCalledWith(fakeBlob, 'TestDoc.docx');
-  });
+  }));
 
   xit('should download all docx files', () => {
     const fakeBlob = new Blob(['test'], {
@@ -324,7 +336,7 @@ describe('DocumentViewerComponent', () => {
       expect(component.loadDocDetail).toHaveBeenCalledWith(mockDoc);
     });
   });
-  it('should call addDocumentToDocList when modal closes with Yes', () => {
+  it('should call addDocumentToDocList when modal closes with Yes', fakeAsync(() => {
     component.filePath = 'file.pdf';
     component.numOfDocuments = 10;
     component.currentPage = 3;
@@ -339,6 +351,9 @@ describe('DocumentViewerComponent', () => {
       DocsToAdd: [],
     };
 
+    spyOn(component, 'saveEditedDocument');
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve({} as DocumentViewerExportBody));
+
     mockService.addDocumentToDocList.and.returnValue(of([1]) as any);
 
     // act
@@ -348,8 +363,10 @@ describe('DocumentViewerComponent', () => {
     modalRef.content.value = 'Yes';
     (modalRef.onHide as EventEmitter<any>).emit();
 
+    tick();
+
     expect(mockService.addDocumentToDocList).toHaveBeenCalledWith(expectedRequest);
-  });
+  }));
 
   describe('getReportTypeName', () => {
     it('should return correct names for known report types', () => {
@@ -388,7 +405,7 @@ describe('DocumentViewerComponent', () => {
 
     expect(modalServiceSpy.show).toHaveBeenCalledWith(MessageComponent, { class: 'modal-class' } as any);
   });
-  it('should call addAllDocumentsToList when modal closes with Yes', () => {
+  it('should call addAllDocumentsToList when modal closes with Yes', fakeAsync(() => {
     component.filePath = 'file.pdf';
     component.numOfDocuments = 10;
     component.currentPage = 3;
@@ -404,18 +421,22 @@ describe('DocumentViewerComponent', () => {
       DocsToAdd: [],
     };
 
+    modalRef.content = { value: 'Yes' };
+
+    spyOn(component, 'saveEditedDocument');
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve({} as DocumentViewerExportBody));
+
     mockService.addDocumentToDocList.and.returnValue(of([1, 2]) as any);
 
-    // act
     component.addAllDocumentToList();
 
-    // simulate clicking "Yes" in modal
-    modalRef.content.value = 'Yes';
     (modalRef.onHide as EventEmitter<any>).emit();
+    tick();
 
     expect(mockService.addDocumentToDocList).toHaveBeenCalledWith(expectedRequest);
-  });
-  it('should call addSelectedDocumentsToList when modal closes with Yes', () => {
+  }));
+
+  it('should call addSelectedDocumentsToList when modal closes with Yes', fakeAsync(() => {
     component.filePath = 'file.pdf';
     component.numOfDocuments = 10;
     component.currentPage = 2;
@@ -432,6 +453,9 @@ describe('DocumentViewerComponent', () => {
       DocsToAdd: [1, 2, 3],
     };
 
+    spyOn(component, 'saveEditedDocument');
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve({} as DocumentViewerExportBody));
+
     mockService.addDocumentToDocList.and.returnValue(of([1, 2]) as any);
 
     // act
@@ -440,7 +464,7 @@ describe('DocumentViewerComponent', () => {
     // simulate clicking "Yes" in modal
     modalRef.content.value = 'Yes';
     (modalRef.onHide as EventEmitter<any>).emit();
-
+    tick();
     expect(mockService.addDocumentToDocList).toHaveBeenCalledWith(expectedRequest);
-  });
+  }));
 });
