@@ -981,7 +981,8 @@ export class EncounterComponent
     if (buttonName === 'SaveAndClose') {
       this.saveWarningRef = null;
     }
-    this.saveOnly = saveAndClose || this?.saveWarningRef?.content?.value === 'Save' ? 1 : 0;
+    this.saveOnly =
+      saveAndClose || this?.saveWarningRef?.content?.value === 'Save' || this.documentGenerateSelected ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
@@ -1051,21 +1052,6 @@ export class EncounterComponent
     this.subSink.sink = this.encounterService.setEncounter(this.encounter, this.saveOnly).subscribe(
       (response) => {
         if (response !== -1) {
-          /** Generate document button click execution block */
-          if (this.documentGenerateSelected !== null) {
-            //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
-            this.AccessLogSaved = true;
-
-            if (this.documentGenerateSelected === 'singleDocument') {
-              this.generateDocumentsComponent.loadSingleDocument();
-            } else if (this.documentGenerateSelected === 'groupDocument') {
-              this.generateDocumentsComponent.loadGroupDocument();
-            }
-            this.documentGenerateSelected = null; // reset document generation selection to null
-            return;
-          }
-          /** End */
-          this.toastService.successToast();
           // audit logs
           if (this.encounter?.OID === 0) {
             this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.encounter);
@@ -1085,6 +1071,22 @@ export class EncounterComponent
             this.theForm?.markAsPristine();
             this.child?.theForm.markAsPristine();
           }
+          if (this.documentGenerateSelected === null) {
+            this.toastService.successToast();
+          }
+          /** Generate document button click execution block */
+          if (this.documentGenerateSelected !== null) {
+            //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.qrEvent);
+            this.AccessLogSaved = true;
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null; // reset document generation selection to null
+            return;
+          }
+          /** End */
         } else {
           this.toastService.ErrorToast();
         }
