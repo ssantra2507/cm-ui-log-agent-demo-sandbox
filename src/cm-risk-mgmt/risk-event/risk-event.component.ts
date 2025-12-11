@@ -29,7 +29,6 @@ import {
   ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
-import { DocumentService } from 'src/cm-services/core/document.service';
 import { EMPTY, Observable, of, Subscription, timer } from 'rxjs';
 import { delay, filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -75,7 +74,6 @@ import {
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { formatDate, Location } from '@angular/common';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -241,7 +239,6 @@ export class RiskEventComponent
    * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
    */
   constructor(
-    private documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -266,7 +263,6 @@ export class RiskEventComponent
     protected rulesService: RulesService,
     protected uiControlComponentService: UIControlComponentService,
     private apiBEEIntegrationService: BEEIntegrationService,
-    protected sidebarCommentService: SidebarCommentsService,
     protected toastService: ToastNotificationService,
     private locationurl: Location,
     private cdRef:ChangeDetectorRef,

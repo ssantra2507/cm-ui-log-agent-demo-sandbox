@@ -70,7 +70,6 @@ import {
   RegistrationService,
   RiskEventService,
 } from 'src/cm-services/public-api';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -341,7 +340,7 @@ export class EncounterComponent
    * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
   constructor(
-    private documentService: DocumentService,
+    public documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -368,7 +367,6 @@ export class EncounterComponent
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
     private cdRef: ChangeDetectorRef
   ) {
     super(

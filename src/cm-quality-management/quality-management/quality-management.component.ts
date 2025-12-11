@@ -57,7 +57,6 @@ import {
 } from 'src/cm-model/public-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -228,7 +227,7 @@ export class QualityManagementComponent
    * @param cdRef is the Change Detector service
    */
   constructor(
-    private documentService: DocumentService,
+    public documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -254,7 +253,6 @@ export class QualityManagementComponent
     private locationcur: Location,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
-    protected sidebarCommentService: SidebarCommentsService,
     protected uiControlComponentService: UIControlComponentService,
     private ngZone: NgZone
   ) {

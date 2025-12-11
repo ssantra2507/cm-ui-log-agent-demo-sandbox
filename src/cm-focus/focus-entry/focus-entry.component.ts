@@ -67,7 +67,6 @@ import {
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
@@ -180,7 +179,7 @@ export class FocusEntryComponent
     protected lockingService: LockingService,
     protected cd: ChangeDetectorRef,
     protected coreService: CoreService,
-    protected documentService: DocumentService,
+    public documentService: DocumentService,
     protected accesslogService: AccessLogService,
     protected spinner: NgxSpinnerService,
     private focusService: FocusService,
@@ -192,7 +191,6 @@ export class FocusEntryComponent
     protected toastService: ToastNotificationService,
     private location: Location,
     private menuservice: MenuService,
-    protected sidebarCommentService: SidebarCommentsService,
     private commonProperties: CommonPropertiesService
   ) {
     super(
@@ -284,7 +282,7 @@ export class FocusEntryComponent
 
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
-      this.countOfList();
+      this.countOfList(this.valueData);
       this.coreService.listOfDocument.set(true);
     }
   };
@@ -294,7 +292,17 @@ export class FocusEntryComponent
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);
       }
-      this.registerForSidebarDocument();
+    const docData = {
+      documentList: this.theForm.get('documentList'),
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+      formOID: this.formOID,
+      documentLength: this.documentLength,
+      functionCode: this.functionCodeDocumentList,
+      isInquiryMode: this.isInquiryMode,
+      id: 'sidebarDocument',
+    };
+    this.registerForSidebarDocument(docData);
       this.generateModuleInfo();
     }, 100);
   }
@@ -351,12 +359,6 @@ export class FocusEntryComponent
     window.removeEventListener('storage', this.storageListener);
   }
 
-  public countOfList(valueOfData?) {
-    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
-      this.documentLength = res;
-      this.coreService.countOfDocument?.set(false);
-    });
-  }
 
   /** processes change from Focus Date field */
   public onChangeDateOfFocus = () => {
@@ -533,78 +535,6 @@ export class FocusEntryComponent
     });
     this.coreService.closePill.next(true);
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private extractFiles(files: any[]): any[] {
-    return files
-      .map((file) => {
-        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
-        if (fileOID > 0) {
-          return {
-            File: {
-              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
-              OID: fileOID,
-            },
-          };
-        }
-        return null;
-      })
-      .filter(Boolean); // Removes null values
-  }
-
-  private processSessionStorageData() {
-    const savedData = sessionStorage.getItem(this.storageKey);
-    if (savedData) {
-      const documentData = JSON.parse(savedData);
-      if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
-          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
-          const item = {
-            DocumentOID: docOID,
-            Comment: data.DocumentComment ?? '',
-            OID: docOID,
-            Files: currentFiles,
-          } as unknown as ReporTrackDocumentListItem;
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
-      }
-    }
-  }
-
-  private documentListSave() {
-    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
-    if (documentListArray?.length > 0) {
-      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
-        .map((control) => {
-          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
-          const comment = control.get('DocumentComment')?.value?.trim() || null;
-          const filesArray = control.get('Files') as UntypedFormArray;
-          const currentFiles =
-            filesArray?.controls.length > 0
-              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
-              : [];
-          return {
-            DocumentOID: documentOID,
-            Comment: comment,
-            OID: documentOID,
-            Files: currentFiles,
-          };
-        })
-        .filter((item, index) => {
-          if (!item) return false;
-          const control = documentListArray.at(index);
-          const commentControl = control.get('DocumentComment');
-          const fileControl = control.get('Files');
-          return (commentControl?.dirty || fileControl?.touched) ?? false;
-        });
-
-      if (documentData.length > 0) {
-        documentData.forEach((item) => {
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
-      }
-    }
-  }
 
   /** Save Focus Entry */
   async saveForm(saveAndClose: boolean = false) {
@@ -634,8 +564,8 @@ export class FocusEntryComponent
       // Build the focus event object. theData is now current
       this.BuildFocusEvent();
       // Save document list data directly
-      this.processSessionStorageData();
-      this.documentListSave();
+      this.sharedProcessSessionStorageData();
+      this.sharedDocumentListSave();
 
       // Now save the event
       this.subSink.sink = this.focusService.saveFocusEntry(this.theData, false, this.saveOnly).subscribe(
@@ -1173,48 +1103,48 @@ export class FocusEntryComponent
     }
   }
 
-  documentListToast() {
-    if (this.documentLength === 0) {
-      this.toastService.genericToast(
-        'No documents to display',
-        'No documents have been added to the document list.',
-        'warning'
-      );
-    } else {
-      this.toggleDocumentSidebar();
-    }
-  }
-  toggleDocumentSidebar() {
-    if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('documentList')?.valid) ||
-      this.isInquiryMode
-    ) {
-      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
-    }
-  }
-  public registerForSidebarDocument() {
-    this.subSink.sink = this.sidebarCommentService
-      .getDocumentSidebarStatus()
-      .pipe(
-        tap((status: boolean) => {
-          this.sidebarEnabled = status;
-          if (this.sidebarEnabled) {
-            this.sidebarCommentService.setDocumentDetails({
-              documentList: this.theForm.get('documentList'),
-              patientOID: this.patientOID,
-              encounterOID: this.encounterOID,
-              formOID: this.formOID,
-              documentLength: this.documentLength,
-              functionCode: this.functionCodeDocumentList,
-              isInquiryMode: this.isInquiryMode,
-              id: 'sidebarDocument',
-            });
-          }
-        })
-      )
-      .subscribe();
-  }
+  // documentListToast() {
+  //   if (this.documentLength === 0) {
+  //     this.toastService.genericToast(
+  //       'No documents to display',
+  //       'No documents have been added to the document list.',
+  //       'warning'
+  //     );
+  //   } else {
+  //     this.toggleDocumentSidebar();
+  //   }
+  // }
+  // toggleDocumentSidebar() {
+  //   if (
+  //     !this.sidebarEnabled ||
+  //     (this.sidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+  //     this.isInquiryMode
+  //   ) {
+  //     this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+  //   }
+  // }
+  // public registerForSidebarDocument() {
+  //   this.subSink.sink = this.sidebarCommentService
+  //     .getDocumentSidebarStatus()
+  //     .pipe(
+  //       tap((status: boolean) => {
+  //         this.sidebarEnabled = status;
+  //         if (this.sidebarEnabled) {
+  //           this.sidebarCommentService.setDocumentDetails({
+  //             documentList: this.theForm.get('documentList'),
+  //             patientOID: this.patientOID,
+  //             encounterOID: this.encounterOID,
+  //             formOID: this.formOID,
+  //             documentLength: this.documentLength,
+  //             functionCode: this.functionCodeDocumentList,
+  //             isInquiryMode: this.isInquiryMode,
+  //             id: 'sidebarDocument',
+  //           });
+  //         }
+  //       })
+  //     )
+  //     .subscribe();
+  // }
   generateModuleInfo(): void {
     this.moduleInfo = {
       functionCode: this.route.snapshot.paramMap.get('FunctionCode'),

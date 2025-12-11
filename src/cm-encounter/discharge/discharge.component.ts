@@ -44,7 +44,6 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { deepCloneObj } from 'src/cm-core/classes/utilities';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { EncounterModel } from '../classes/encounter-model';
 
@@ -246,7 +245,7 @@ export class DischargeComponent
    * @param CommonPropertiesService is the instance of CommonPropertiesService
    */
   constructor(
-    private documentService: DocumentService,
+    public documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -270,7 +269,6 @@ export class DischargeComponent
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
     private cdRef:ChangeDetectorRef
   ) {
     super(

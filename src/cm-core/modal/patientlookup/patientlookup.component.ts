@@ -1829,11 +1829,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         } else {
           this.hasSecurityForPatient = true;
           const tPayload: PatLUParams = {
-            // eslint-disable-next-line @typescript-eslint/naming-convention
+
             FunctionCode: accessRights.inquiryFunctionCode,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
             MaxToReturn: 50,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
             PatientOID: event?.data?.OID,
           };
           this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
