@@ -48,7 +48,6 @@ import { debounceTime, filter, of, switchMap } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 
 @Component({
   selector: 'cm-app-document-list',
