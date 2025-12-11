@@ -4,8 +4,8 @@
       <h1 class="page-title mt-0">Discharge Planning</h1>
     </div>
     <div>
-      <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
       <div class="d-flex">
+        <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
         <cm-app-generate-documents
           [Inquiry]="isInquiryMode"
           (isFormValid)="validateForm($event)"
