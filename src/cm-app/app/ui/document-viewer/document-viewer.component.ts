@@ -44,6 +44,7 @@ import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToL
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import * as JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { DocumentViewerExportBody } from 'projects/cm-midas-api/model/documentViewerExportBody';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -155,6 +156,15 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
+    window.addEventListener('message', (event) => {
+      if (!event.data) return;
+      if (event.data.command === 'richEditSaveData') {
+        const { base64, format, encodedPath } = event.data.data;
+        this.documentViewerService.apiDocumentViewerExportPostForm(base64, format, encodedPath).subscribe((res) => {
+          console.log(res.message);
+        });
+      }
+    });
 
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -429,10 +439,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     event.stopPropagation();
   }
 
-  onPageChange(event) {
+  async onPageChange(event) {
     const page = event.detail.page - 1;
     this.currentPage = event.detail.page;
     this.saveEditedDocument();
+    await this.waitForEditedDocumentSave();
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     this.filePath = this.files[page];
@@ -491,13 +502,14 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     }
   }
 
-  onDownloadOptionSelected(event) {
+  async onDownloadOptionSelected(event) {
     if (event.detail === 0) {
       this.downloadCurrentDocx();
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
       this.saveEditedDocument();
+      await this.waitForEditedDocumentSave();
       this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
     this.showDownloadOptions = false;
@@ -593,10 +605,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
         this.saveEditedDocument();
+        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 1,
@@ -650,13 +664,13 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     });
   }
 
-  downloadCurrentDocx() {
+  async downloadCurrentDocx() {
     this.saveEditedDocument();
-    setTimeout(() => {
-      this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
-        saveAs(blob, `${this.documentName}.docx`);
-      });
-    }, 500);
+    await this.waitForEditedDocumentSave();
+
+    this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
+      saveAs(blob, `${this.documentName}.docx`);
+    });
   }
 
   openDocumentListPopup(title: string, buttonText: string, action: string) {
@@ -707,16 +721,27 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     const iframe: HTMLIFrameElement = this.iFrame?.nativeElement;
     if (iframe) iframe.contentWindow?.postMessage({ command: 'saveDocument' }, '*');
   }
+  waitForEditedDocumentSave(): Promise<DocumentViewerExportBody> {
+    return new Promise((resolve) => {
+      const handler = (event: MessageEvent) => {
+        if (event.data?.command === 'richEditSaveData') {
+          window.removeEventListener('message', handler);
+          resolve(event.data.data); // return base64, format, encodedPath
+        }
+      };
+      window.addEventListener('message', handler);
+    });
+  }
 
-  downloadAllDocx() {
+  async downloadAllDocx() {
     this.saveEditedDocument();
-    setTimeout(() => {
-      if (this.isTabDevice) {
-        this.downloadAllZip();
-      } else {
-        this.downloadMultipleDocsSequential(this.files, 'all');
-      }
-    }, 500);
+    await this.waitForEditedDocumentSave();
+
+    if (this.isTabDevice) {
+      this.downloadAllZip();
+    } else {
+      this.downloadMultipleDocsSequential(this.files, 'all');
+    }
   }
 
   downloadAllZip() {
@@ -815,10 +840,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
         this.saveEditedDocument();
+        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 2,
@@ -993,10 +1020,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
         this.saveEditedDocument();
+        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 3,

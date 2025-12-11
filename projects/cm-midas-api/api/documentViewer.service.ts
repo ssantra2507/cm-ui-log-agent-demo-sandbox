@@ -166,7 +166,75 @@ export class DocumentViewerService {
         );
     }
 
+    /**
+     * 
+     * 
+     * @param base64 
+     * @param documentFormat 
+     * @param filePathBase64 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public apiDocumentViewerExportPostForm(base64?: string, documentFormat?: string, filePathBase64?: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public apiDocumentViewerExportPostForm(base64?: string, documentFormat?: string, filePathBase64?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public apiDocumentViewerExportPostForm(base64?: string, documentFormat?: string, filePathBase64?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public apiDocumentViewerExportPostForm(base64?: string, documentFormat?: string, filePathBase64?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
+
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'multipart/form-data'
+        ];
+
+        const canConsumeForm = this.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): void; };
+        let useForm = false;
+        let convertFormParamsToString = false;
+        if (useForm) {
+            formParams = new FormData();
+        } else {
+            formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        }
+
+        if (base64 !== undefined) {
+            formParams = formParams.append('base64', <any>base64) as any || formParams;
+        }
+        if (documentFormat !== undefined) {
+            formParams = formParams.append('documentFormat', <any>documentFormat) as any || formParams;
+        }
+        if (filePathBase64 !== undefined) {
+            formParams = formParams.append('filePathBase64', <any>filePathBase64) as any || formParams;
+        }
+
+        return this.httpClient.request<any>('post',`${this.basePath}/api/DocumentViewer/export`,
+            {
+                body: convertFormParamsToString ? formParams.toString() : formParams,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+    
     /**
      * 
      * 
@@ -370,7 +438,7 @@ export class DocumentViewerService {
                 responseType: 'blob'
             }
         );
-    }
+        }
 
 
     /**
@@ -578,8 +646,8 @@ public getFileByOID(fileOID: number, observe: any = 'body', reportProgress: bool
             reportProgress: reportProgress,
             responseType: 'blob' //  required to get Blob
 
-        }
-    );
-}
+            }
+        );
+    }
 
 }
