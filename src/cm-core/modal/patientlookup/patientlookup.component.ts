@@ -255,7 +255,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   focusReadonly: boolean = false;
 
   securityResponseValue: string;
-  focusReadonly: boolean = false;
   /**
    * class constructor
    *
