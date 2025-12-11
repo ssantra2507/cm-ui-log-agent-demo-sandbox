@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CoreService, UIUXLockStatus } from 'projects/cm-midas-api';
+import { CoreService, LockFunction, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 
 /** Injectable declarator for the locking service */
@@ -11,6 +11,16 @@ import { Observable } from 'rxjs';
 export class LockingService {
   /** Locking Service constructor */
   constructor(private apiCoreService: CoreService) {}
+
+  /** setLock sets a lock in a given function to allow for direct sets
+   * @param file is the file/table reference
+   * @param oid is the object id within the file/table
+   * @param functionCode is the function code for the file (if applicable)
+   * @return observable (LockFunction)
+   */
+  public setLock(file: string, oid: number, functionCode: string = ''): Observable<LockFunction> {
+    return this.apiCoreService.lock(file, oid, functionCode);
+  }
 
   /** removeLock takes a lock and sends it to the database to be removed.
    *  Builds POST request lock:

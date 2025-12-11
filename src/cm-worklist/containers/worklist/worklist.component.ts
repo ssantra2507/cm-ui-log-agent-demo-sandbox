@@ -2222,15 +2222,6 @@ export class WorklistComponent
     }
   }
 
-  /** Entry Setter from Note - Sets isDirty flag when note is changed
-   * @param index - The Index of the row of the worklist for which this change is being made
-   */
-  noteChanged(index: number, event: string): void {
-    if (event) {
-     this.setisDirty(index);
-    }
-  }
-
   /** Populate review date error array */
   populateReviewError() {
     let texts = '';
@@ -2500,11 +2491,40 @@ export class WorklistComponent
     return data?.OID;
   }
 
-  blockedKeyCodes = [54, 192, 220]; // 54=6, 192=`~, 220=\|
+  blockedKeys = ['~', '^', '\\']; // Only actual characters you want to block
 
   blockKeys(index: number, event: KeyboardEvent) {
-    if (this.blockedKeyCodes.includes(event.keyCode)) {
+    const input = event.target as HTMLInputElement;
+    const caretPos = input.selectionStart ?? 0;
+    const text = input.value;
+
+    const key = event.key;
+
+    if (this.blockedKeys.includes(key)) {
       event.preventDefault();
+    }
+
+    // Case 1: Backspace deleting a char - Case 2: Delete deleting a char - Case 3: Any new char enter
+    if ((key === 'Backspace' && caretPos > 0) || (key === 'Delete' && caretPos < text.length) || key.length === 1) {
+      this.setisDirty(index);
+    }
+  }
+
+  onPaste(index: number, event: ClipboardEvent) {
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (/[~^\\]/.test(text)) {
+      event.preventDefault();
+    } else {
+      this.setisDirty(index);
+    }
+  }
+
+  onDrop(index: number, event: DragEvent) {
+    const text = event.dataTransfer?.getData('text') ?? '';
+    if (/[~^\\]/.test(text)) {
+      event.preventDefault();
+    } else {
+      this.setisDirty(index);
     }
   }
 }

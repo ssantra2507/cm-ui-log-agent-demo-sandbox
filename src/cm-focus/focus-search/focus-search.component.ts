@@ -120,6 +120,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   sortField: string = '';
   sortOrder: number = 1;
   pageWorkId: number;
+  userFocusPermissions = '';
   constructor(
     protected router: Router,
     private route: ActivatedRoute,
@@ -143,6 +144,9 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   ngOnInit(): void {
     this.midasUser = this.authservice.getUser();
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    this.handlePermissions();
+    // The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
+    this.userFocusPermissions = `${this.userFocusPermissions}^${this.midasUser.OID}`;
     // clear patient
     this.patientService.clearPatient();
     // Set up to properly call initializePageTracking
@@ -174,6 +178,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     } else if (this.currentPage === 1 && (this.pageSize || this.searchId)) {
       this.searchDictionary(this.pageSize ?? this.addlParams.PageSize, this.searchId);
     } else {
+      this.currentPage = this.currentPage ? this.currentPage : 1;
       setTimeout(() => {
         this.currentPage = this.currentPage ? this.currentPage : 1;
         this.subSink.sink = this.dictService
@@ -255,6 +260,64 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
+  public handlePermissions(): void {
+    const functionCode = this.functionCode; // Assuming `functionCode` is available in the component
+
+    if (functionCode === 'ANGFE') {
+      // Check for FEE (Focus Encounter)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FEE, true, false)) {
+        if (!this.userFocusPermissions.includes('E,')) {
+          this.userFocusPermissions += 'E,';
+        }
+      }
+
+      // Check for FPE (Focus Patient)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPE, true, false)) {
+        if (!this.userFocusPermissions.includes('P,')) {
+          this.userFocusPermissions += 'P,';
+        }
+      }
+      // If FPE not available, check for FCI and add both P and E permissions
+      else if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) {
+          this.userFocusPermissions += 'P,';
+        }
+        if (!this.userFocusPermissions.includes('E,')) {
+          this.userFocusPermissions += 'E,';
+        }
+      }
+
+      // Check for FPRE (Focus Process)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRE, true, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) {
+          this.userFocusPermissions += 'PR,';
+        }
+      }
+      // If FPRE not available, check for FPRI (Focus Process Inquiry)
+      else if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) {
+          this.userFocusPermissions += 'PR,';
+        }
+      }
+    } else if (functionCode === 'ANGFI') {
+      // Check for FCI (Focus Encounter / Patient Type)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FCI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('P,')) {
+          this.userFocusPermissions += 'P,';
+        }
+        if (!this.userFocusPermissions.includes('E,')) {
+          this.userFocusPermissions += 'E,';
+        }
+      }
+
+      // Check for FPRI (Focus Process Inquiry)
+      if (this.authservice.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FPRI, true, false, false)) {
+        if (!this.userFocusPermissions.includes('PR,')) {
+          this.userFocusPermissions += 'PR,';
+        }
+      }
+    }
+  }
   protected getDataToStore(): string | FocusSearch {
     return {
       searchId: this.searchId,
@@ -285,6 +348,7 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
       ...additionalParameters,
       ...{ PageSize: additionalParameters.PageSize, FromFocusList: true },
     };
+    addlParameters.FilterParameter = this.userFocusPermissions;
     this.subSink.sink = this.dictService
       .getDictionary(this.dictionary, addlParameters)
       .pipe(take(1))

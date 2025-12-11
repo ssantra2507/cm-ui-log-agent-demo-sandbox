@@ -5,25 +5,17 @@
       <div class="col-md-1"></div>
       <div class="col-md-2">
         <div class="mt-2 focus-field-ipad-width">
-          <cm-staticdropdown
-            [className]="'unauthFocusSearchbydropdown'"
-            [labelName]="'Search By'"
-            [optionList]="searchOptionList"
-            [value]="focusForm?.get('searchBy')?.value"
-            (dropdownValueChanged)="updatedValue($event)"
-          ></cm-staticdropdown>
+          <cm-staticdropdown [className]="'unauthFocusSearchbydropdown'" [labelName]="'Search By'"
+            [optionList]="searchOptionList" [value]="focusForm?.get('searchBy')?.value"
+            (dropdownValueChanged)="updatedValue($event)"></cm-staticdropdown>
         </div>
       </div>
 
       <div class="col-md-2">
         <div><label for="Facility" class="required focusLabel">Facility</label></div>
         <div class="form-icon-wrapper focus-field-ipad-width">
-          <cm-dictionary
-            formControlName="Facility"
-            dictionary="Facilities"
-            [cmclass]="'form-icon-field'"
-            fieldLabelText="Facility"
-          ></cm-dictionary>
+          <cm-dictionary formControlName="Facility" dictionary="Facilities" [cmclass]="'form-icon-field'"
+            fieldLabelText="Facility"></cm-dictionary>
         </div>
       </div>
       <div class="col-md-2">
@@ -32,10 +24,8 @@
           <cm-date formControlName="StartDate"></cm-date>
         </div>
 
-        <div
-          *ngIf="hasError(focusForm.controls.StartDate) && focusForm.controls.StartDate.touched"
-          class="text-invalid"
-        >
+        <div *ngIf="hasError(focusForm.controls.StartDate) && focusForm.controls.StartDate.touched"
+          class="text-invalid">
           {{ validationError(focusForm.controls.StartDate, 'Start Date', false) }}
         </div>
       </div>
@@ -70,25 +60,16 @@
       <div *ngIf="focusForm?.get('searchBy')?.value === 'Number'" class="col-md-2">
         <div><label for="IDType" class="focusLabel">ID Type</label></div>
         <div class="form-icon-wrapper focus-field-ipad-width">
-          <cm-dictionary
-            formControlName="IDType"
-            dictionary="IDType"
-            [cmclass]="'form-icon-field'"
-            fieldLabelText="ID Type"
-          ></cm-dictionary>
+          <cm-dictionary formControlName="IDType" dictionary="IDType" [cmclass]="'form-icon-field'"
+            fieldLabelText="ID Type"></cm-dictionary>
         </div>
       </div>
 
       <div class="col-md-1">
         <div><label class="focusLabel">&nbsp;</label></div>
         <div>
-          <sympl-primary-button
-            size="sm"
-            type="button"
-            text="Search"
-            (click)="showEncounterLookup()"
-            [disabled]="!focusForm.valid"
-          ></sympl-primary-button>
+          <sympl-primary-button size="sm" type="button" text="Search" (click)="showEncounterLookup()"
+            [disabled]="!focusForm.valid"></sympl-primary-button>
         </div>
       </div>
     </div>
@@ -103,17 +84,9 @@
         <div class="row ms-2 me-2">
           <div class="col">
             <span class="cm-feild-position ps-2 pe-2">{{ this.tableHeader }}</span>
-            <p-table
-              [value]="results.Patients"
-              [scrollable]="true"
-              scrollHeight="50vh"
-              [resizableColumns]="true"
-              [columns]="EncounterColumnHeaders"
-              (onRowSelect)="setPatient($event)"
-              (onRowUnselect)="this.rdeService.removeSelectedPatient()"
-              [selectionMode]="'single'"
-              #table
-            >
+            <p-table [value]="results.Patients" [scrollable]="true" scrollHeight="calc(100dvh - 27.5rem)"
+              [resizableColumns]="true" [columns]="EncounterColumnHeaders" (onRowSelect)="setPatient($event)"
+              (onRowUnselect)="this.rdeService.removeSelectedPatient()" [selectionMode]="'single'" #table>
               <ng-template pTemplate="colgroup" let-columns>
                 <colgroup>
                   <col *ngFor="let col of columns" />
@@ -129,39 +102,35 @@
               <ng-template pTemplate="body" let-encounter let-rowIndex="rowIndex">
                 <tr class="patient-table-data-row custom-border-bottom" [pSelectableRow]="encounter">
                   <td>
-                    <span
-                      [ngClass]="encounter?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
+                    <span [ngClass]="encounter?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
                       [tooltip]="encounter?.Name === '<Blocked>' ? 'Private' : encounter?.Name"
-                      [placement]="+rowIndex === 0 ? 'right' : 'top'"
-                      container="body"
-                      [adaptivePosition]="false"
-                      >{{ fieldMarkupText(encounter.Name).replace(',', ', ') }}</span
-                    >
+                      [placement]="+rowIndex === 0 ? 'right' : 'top'" container="body" [adaptivePosition]="false">{{
+                      fieldMarkupText(encounter.Name).replace(',', ', ') }}</span>
                   </td>
                   <td>
                     <span [ngClass]="encounter.BirthDate === '<Blocked>' ? 'private' : ''">{{
                       fieldMarkupText(encounter.BirthDate)
-                    }}</span>
+                      }}</span>
                   </td>
                   <td>
                     <span [ngClass]="encounter.EncounterTypeName === '<Blocked>' ? 'private' : ''">{{
                       fieldMarkupText(encounter.EncounterTypeName)
-                    }}</span>
+                      }}</span>
                   </td>
                   <td>
                     <span [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''">{{
                       fieldMarkupText(encounter.StartDate)
-                    }}</span>
+                      }}</span>
                   </td>
                   <td>
                     <span [ngClass]="encounter.DischargeDate === '<Blocked>' ? 'private' : ''">{{
                       fieldMarkupText(encounter.DischargeDate)
-                    }}</span>
+                      }}</span>
                   </td>
                   <td>
                     <span [ngClass]="encounter.LocationName === '<Blocked>' ? 'private' : ''">{{
                       fieldMarkupText(encounter.LocationName)
-                    }}</span>
+                      }}</span>
                   </td>
                 </tr>
               </ng-template>
@@ -180,23 +149,11 @@
             <div class="paging-bar" [hidden]="!results.NextExists && !results.PreviousExists">
               <div class="ml-auto me-auto float-end">
                 <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
-                  <sympl-tertiary-button
-                    size="sm"
-                    type="button"
-                    icon="si-chevron-left"
-                    text="Previous"
-                    [disabled]="!results.PreviousExists"
-                    (click)="loadNextPatient(table)"
-                  ></sympl-tertiary-button>
-                  <sympl-tertiary-button
-                    class="patientlookuplistnextpaginationbtn"
-                    size="sm"
-                    type="button"
-                    text="Next"
-                    icon="si-chevron-right"
-                    [disabled]="!results.NextExists"
-                    (click)="loadNextPatient(table)"
-                  ></sympl-tertiary-button>
+                  <sympl-tertiary-button size="sm" type="button" icon="si-chevron-left" text="Previous"
+                    [disabled]="!results.PreviousExists" (click)="loadNextPatient(table)"></sympl-tertiary-button>
+                  <sympl-tertiary-button class="patientlookuplistnextpaginationbtn" size="sm" type="button" text="Next"
+                    icon="si-chevron-right" [disabled]="!results.NextExists"
+                    (click)="loadNextPatient(table)"></sympl-tertiary-button>
                 </div>
               </div>
             </div>

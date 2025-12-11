@@ -1224,13 +1224,14 @@ export class RulesService {
       }
 
       // Fallback: model visibility
-      if (fieldValue === null && !this.context.theModel.isVisible.get(condition.FieldID)) {
-        fieldValue = this.parseFieldValue(this.context.theModel[condition.FieldID]);
+      if (fieldValue === null && !this.context?.theModel?.isVisible.get(condition?.FieldID)) {
+        if(this.context?.theModel)
+        fieldValue = this.parseFieldValue(this.context?.theModel[condition?.FieldID]);
       }
 
       // Fallback: raw data (lazy loading case)
-      if (fieldValue === null && this.context.formRawData?.Data) {
-        const userFieldData = this.context.formRawData.Data.find((d) => d.FieldID === condition.FieldID);
+      if (fieldValue === null && this.context?.formRawData?.Data) {
+        const userFieldData = this.context?.formRawData?.Data.find((d) => d.FieldID === condition?.FieldID);
         if (userFieldData) {
           fieldValue = userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
         }

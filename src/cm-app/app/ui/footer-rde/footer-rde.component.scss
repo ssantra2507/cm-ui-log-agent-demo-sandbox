@@ -49,3 +49,7 @@
 .float-start {
   @include typography-content('bodysm', --alloy-alias-color-text-subtle);
 }
+
+.background-light {
+  background-color: var(--alloy-alias-color-background-default);
+}

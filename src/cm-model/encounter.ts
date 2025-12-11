@@ -84,6 +84,9 @@ export interface EncounterStorageEntity extends PillEntity {
   diagnosistabBtnClicked: boolean;
   procedureTabBtnClicked: boolean;
   isProceduresDependentGridExpanded: boolean;
+  hasMandatoryField:boolean;
+  isInvalidUf:boolean;
+  hasMandatoryUserFieldsRules:boolean;
 }
 
 export interface ObservationStorageEntity extends PillEntity {

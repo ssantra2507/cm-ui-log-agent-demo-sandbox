@@ -6,6 +6,8 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { PdfViewerComponent } from './pdf-viewer.component';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { HttpClientModule } from '@angular/common/http';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { EventEmitter } from '@angular/core';
 
 describe('PdfViewerComponent', () => {
   let component: PdfViewerComponent;
@@ -15,8 +17,16 @@ describe('PdfViewerComponent', () => {
   let mockSanitizer: any;
   let mockDocumentService: any;
   let mockRoute: any;
+  let modalServiceSpy: jasmine.SpyObj<BsModalService>;
+  let modalRef;
 
   beforeEach(async () => {
+    modalRef = new BsModalRef() as any;
+    modalRef.content = { value: '' };
+    modalRef.onHide = new EventEmitter<any>(); // <-- key part
+    modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show'], { onHide: new EventEmitter() });
+    modalServiceSpy.show.and.returnValue(modalRef);
+
     mockSpinner = {
       show: jasmine.createSpy('show'),
       hide: jasmine.createSpy('hide'),
@@ -44,6 +54,7 @@ describe('PdfViewerComponent', () => {
         { provide: DomSanitizer, useValue: mockSanitizer },
         { provide: DocumentViewerService, useValue: mockDocumentService },
         { provide: ActivatedRoute, useValue: mockRoute },
+        { provide: BsModalService, useValue: modalServiceSpy },
       ],
     }).compileComponents();
 

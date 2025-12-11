@@ -392,6 +392,7 @@ export class ConcurrentReviewEntryComponent
       this.cd.detectChanges();
     }, 250);
     if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
       setTimeout(() => {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.registerForSidebarDocument();

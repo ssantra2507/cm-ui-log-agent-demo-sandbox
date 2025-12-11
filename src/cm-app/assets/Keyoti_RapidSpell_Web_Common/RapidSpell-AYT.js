@@ -1176,7 +1176,7 @@ function rsw_resetTBSSize(myIFrame, theTBid, isAYT) {
 function rsw_updatePosition(targetElement, sourceElement) {
   if (
     !rsw_absolutePositionStaticOverlay &&
-    !(sourceElement.style.position && sourceElement.style.position == rsS41[52])
+    !(sourceElement?.style.position && sourceElement.style.position == rsS41[52])
   ) {
     targetElement.style.verticalAlign = rsS41[64];
   } else {

@@ -225,7 +225,7 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected initializePageTracking(parameters?: {}): void {}
 
-  /** Returns lock id (overriden in module component) so we can save it into session storage */
+  /** Returns lock id (overriden in module component, or any other component that imports opencomponent) so we can save it into session storage */
   protected get dataLockId(): number {
     return null;
   }
