@@ -1103,48 +1103,7 @@ export class FocusEntryComponent
     }
   }
 
-  // documentListToast() {
-  //   if (this.documentLength === 0) {
-  //     this.toastService.genericToast(
-  //       'No documents to display',
-  //       'No documents have been added to the document list.',
-  //       'warning'
-  //     );
-  //   } else {
-  //     this.toggleDocumentSidebar();
-  //   }
-  // }
-  // toggleDocumentSidebar() {
-  //   if (
-  //     !this.sidebarEnabled ||
-  //     (this.sidebarEnabled && this.theForm?.get('documentList')?.valid) ||
-  //     this.isInquiryMode
-  //   ) {
-  //     this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
-  //   }
-  // }
-  // public registerForSidebarDocument() {
-  //   this.subSink.sink = this.sidebarCommentService
-  //     .getDocumentSidebarStatus()
-  //     .pipe(
-  //       tap((status: boolean) => {
-  //         this.sidebarEnabled = status;
-  //         if (this.sidebarEnabled) {
-  //           this.sidebarCommentService.setDocumentDetails({
-  //             documentList: this.theForm.get('documentList'),
-  //             patientOID: this.patientOID,
-  //             encounterOID: this.encounterOID,
-  //             formOID: this.formOID,
-  //             documentLength: this.documentLength,
-  //             functionCode: this.functionCodeDocumentList,
-  //             isInquiryMode: this.isInquiryMode,
-  //             id: 'sidebarDocument',
-  //           });
-  //         }
-  //       })
-  //     )
-  //     .subscribe();
-  // }
+
   generateModuleInfo(): void {
     this.moduleInfo = {
       functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
