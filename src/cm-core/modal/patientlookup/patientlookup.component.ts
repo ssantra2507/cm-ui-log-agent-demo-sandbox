@@ -1846,30 +1846,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (this.cmFunction?.LookupOptions?.ReadOnly) {
             this.cmFunction.LookupOptions.ReadOnly = false;
           }
-          const tPayload: PatLUParams = {
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            FunctionCode: accessRights.entryFunctionCode,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            MaxToReturn: 50,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            PatientOID: event?.data?.OID,
-          };
-          this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
+          this.params.PatientOID = event?.data?.OID;
+          this.params.FunctionCode = accessRights.entryFunctionCode;
+          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+          this.setCurrentEncounters(event.data.Encounters);
         } else {
           this.hasSecurityForPatient = true;
-          const tPayload: PatLUParams = {
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            FunctionCode: accessRights.inquiryFunctionCode,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            MaxToReturn: 50,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            PatientOID: event?.data?.OID,
-          };
-          this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
+          this.params.PatientOID = event?.data?.OID;
+          this.params.FunctionCode = accessRights.inquiryFunctionCode;
+          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
+          this.setCurrentEncounters(event.data.Encounters);
           this.setSecurityResponse();
         }
         this.hasSetCurrentPatient = true;
-        this.setCurrentEncounters();
       });
     } else {
       // Not Registration
@@ -1893,26 +1882,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           if (this.cmFunction?.LookupOptions?.ReadOnly) {
             this.cmFunction.LookupOptions.ReadOnly = false;
           }
-          const tPayload: PatLUParams = {
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            FunctionCode: accessRights.entryFunctionCode,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            MaxToReturn: 50,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            PatientOID: event?.data?.OID,
-          };
-          this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
+          this.params.PatientOID = event?.data?.OID;
+          this.params.FunctionCode = accessRights.entryFunctionCode;
+          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
         } else if (!response.inquirySecurityMessage && accessRights.inquiryFunctionCode) {
           this.isEncounterLoaded = true;
-          const tPayload: PatLUParams = {
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            FunctionCode: accessRights.inquiryFunctionCode,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            MaxToReturn: 50,
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            PatientOID: event?.data?.OID,
-          };
-          this.getRecentEncounterWithFacilityRestriction(tPayload, event.data.Name);
+          this.params.PatientOID = event?.data?.OID;
+          this.params.FunctionCode = accessRights.inquiryFunctionCode;
+          this.getRecentEncounterWithFacilityRestriction(this.params, event.data.Name);
           this.setSecurityResponse();
         }
         // the below block code is added for reg bug 1202550 but in 11.2.1 we need to change according to the code
@@ -2625,7 +2602,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     if (!this.hasEntryAccess && this.hasInquiryAccess) {
       FunctionCodeOverride = this.inquiryFunctionCode;
     }
-    if (['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim()) && this.securityResponse && this.focusReadonly) {
+    if (
+      ['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim()) &&
+      this.securityResponse &&
+      this.focusReadonly
+    ) {
       FunctionCodeOverride = this.inquiryFunctionCode;
     }
     const fc = FunctionCodeOverride ? FunctionCodeOverride : this.cmFunction.FunctionCode;
