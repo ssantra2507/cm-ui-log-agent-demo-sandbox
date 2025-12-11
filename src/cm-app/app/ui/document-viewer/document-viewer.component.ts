@@ -723,13 +723,26 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
   waitForEditedDocumentSave(): Promise<DocumentViewerExportBody> {
     return new Promise((resolve) => {
+      let resolved = false;
       const handler = (event: MessageEvent) => {
         if (event.data?.command === 'richEditSaveData') {
+          resolved = true;
           window.removeEventListener('message', handler);
           resolve(event.data.data); // return base64, format, encodedPath
         }
       };
       window.addEventListener('message', handler);
+      //resolving promise when user didn't edit the document
+      setTimeout(() => {
+        if (!resolved) {
+          window.removeEventListener('message', handler);
+          resolve({
+            base64: '',
+            format: '',
+            encodedPath: '',
+          } as DocumentViewerExportBody);
+        }
+      }, 500);
     });
   }
 
