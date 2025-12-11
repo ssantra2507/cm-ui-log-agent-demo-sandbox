@@ -195,10 +195,8 @@
             <tab
               id="UserFields"
               heading="User Fields"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
-              "
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || this.isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
               <div
                 class="container-fluid userfields-tab-overflow"
@@ -236,14 +234,14 @@
               text="Save & close"
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: false })"
-              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR || isInquiryMode"
             ></sympl-primary-button>
             <sympl-secondary-button
               type="button"
               text="Save"
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: true })"
-              [hidden]="functionCode === 'QAI' || isNavigateToQR"
+              [hidden]="functionCode === 'QAI' || isNavigateToQR || isInquiryMode"
             ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"

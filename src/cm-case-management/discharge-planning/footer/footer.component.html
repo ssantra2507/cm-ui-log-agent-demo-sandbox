@@ -14,13 +14,21 @@
         class="text-nowrap button-pad float-end"
         (click)="saveForm(false)"
       ></sympl-secondary-button>
-      }
+
       <sympl-tertiary-button
         type="button"
         text="Cancel"
         class="text-nowrap button-pad float-end"
         (click)="cancelForm()"
       ></sympl-tertiary-button>
+      } @if (isInquiry) {
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm()"
+      ></sympl-secondary-button>
+      }
     </div>
   </div>
 </div>

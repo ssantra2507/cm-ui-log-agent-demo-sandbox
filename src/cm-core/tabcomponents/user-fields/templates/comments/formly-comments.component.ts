@@ -6,6 +6,7 @@ import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { filter, timer } from 'rxjs';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration */
@@ -36,7 +37,8 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   constructor(
     private authenticationService: AuthenticationService,
     public modalService: BsModalService,
-    public rulesService: RulesService
+    public rulesService: RulesService,
+    private uiControlService: UIControlComponentService
   ) {
     super();
   }
@@ -63,7 +65,11 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
     if (this.field) {
       this.fieldDataTypeProp = this.fieldData?.field?.Type;
       this.nospellCheck = this.formControl.value ? false : true;
-      this.checkSpelling();
+      this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
+        if (!skipForDeferedModule) {
+          this.checkSpelling();
+        }
+      });
       if (this.fieldData?.isSecureComments) {
         if (this.formControl && this.formControl?.value) {
           this.secureCommentsDisplay =

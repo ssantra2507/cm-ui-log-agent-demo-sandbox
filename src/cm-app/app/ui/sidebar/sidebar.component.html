@@ -1,25 +1,42 @@
 @if (authenticationService?.isAppModeCM()) {
-<div class="sidenav-section py-0 pe-0 mb-2" id="sideBarSection"
-  [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'">
+<div
+  class="sidenav-section py-0 pe-0 mb-2"
+  id="sideBarSection"
+  [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'"
+>
   <!-- Favorites and Reminder Notes sections-->
-  <div [hidden]="
+  <div
+    [hidden]="
       !checkFavoritesEnabled() ||
       checkNotificationsEnabled() ||
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
       showDocument
-    " class="sidebar-item me-0 ms-0" id="favoritesHeader">
-    <div class="sidebar-item-header expander align-self-center" (click)="toggleFavorites()"
-      [ngClass]="isFavoritesCollapsed ? 'collapsed' : ''" aria-controls="collapseFavorites">
+    "
+    class="sidebar-item me-0 ms-0"
+    id="favoritesHeader"
+  >
+    <div
+      class="sidebar-item-header expander align-self-center"
+      (click)="toggleFavorites()"
+      [ngClass]="isFavoritesCollapsed ? 'collapsed' : ''"
+      aria-controls="collapseFavorites"
+    >
       Favorites
     </div>
     <div class="sidebar-item-add pt-1">
-      <sympl-icon-button icon="si-edit" size="sm" type="button" aria-label="Edit Favorites"
-        (click)="openModal()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-edit"
+        size="sm"
+        type="button"
+        aria-label="Edit Favorites"
+        (click)="openModal()"
+      ></sympl-icon-button>
     </div>
   </div>
-  <div [hidden]="
+  <div
+    [hidden]="
       !checkFavoritesEnabled() ||
       checkNotificationsEnabled() ||
       checkRSSFeedEnabled() ||
@@ -27,16 +44,23 @@
       showComments ||
       showDashboards ||
       showDocument
-    " id="collapseFavorites" class="collapse show"
-    [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'" aria-labelledby="favoritesHeader">
+    "
+    id="collapseFavorites"
+    class="collapse show"
+    [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
+    aria-labelledby="favoritesHeader"
+  >
     <div class="sidenav-item mt-0">
       <div class="sidenav-item-link">
         @for (functionItem of this.favoriteList; track functionItem) {
         <div>
           @if (authenticationService.isFunctionSupported(functionItem?.FunctionCode)) {
-          <div (click)="this.clickEventHandler(functionItem?.ClickAction, $event, functionItem)" [ngClass]="
+          <div
+            (click)="this.clickEventHandler(functionItem?.ClickAction, $event, functionItem)"
+            [ngClass]="
               this.functionItemHasSubFields(functionItem) ? 'sidenav-item-favorite-header' : 'sidenav-item-favorite'
-            ">
+            "
+          >
             <div>
               <span container="body">{{ getItemText(functionItem) }}</span>
             </div>
@@ -56,63 +80,112 @@
       </div>
     </div>
   </div>
-  <div [hidden]="
+  <div
+    [hidden]="
       !checkRemindersEnabled() ||
       checkNotificationsEnabled() ||
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
       showDocument
-    " class="sidebar-item" id="notesHeader">
+    "
+    class="sidebar-item"
+    id="notesHeader"
+  >
     <label class="checkboxControl" [hidden]="!editReminderNotes">
-      <input class="form-check-input" type="checkbox" tooltip="Click to select or unselect all." ng-true-value="true"
-        ng-false-value="false" (click)="toggleRNState()"
+      <input
+        class="form-check-input"
+        type="checkbox"
+        tooltip="Click to select or unselect all."
+        ng-true-value="true"
+        ng-false-value="false"
+        (click)="toggleRNState()"
         [ngClass]="getRNState() ? 'form-check-input checkbox' : getRNState() === false ? '' : 'tri-state-undefined'"
-        [hidden]="!editReminderNotes || !areThereReminderNotes()" />
+        [hidden]="!editReminderNotes || !areThereReminderNotes()"
+      />
     </label>
-    <div class="sidebar-item-header align-self-center mb-0 pb-0" (click)="toggleNotes()"
+    <div
+      class="sidebar-item-header align-self-center mb-0 pb-0"
+      (click)="toggleNotes()"
       [ngClass]="editReminderNotes ? 'pad-rnhead' : isNotesCollapsed ? 'expander collapsed' : 'expander'"
-      aria-controls="collapseNotes">
+      aria-controls="collapseNotes"
+    >
       Reminder Notes
     </div>
 
     <div class="sidebar-item-add pt-1" [hidden]="editReminderNotes">
-      <sympl-icon-button icon="si-edit" size="sm" aria-label="Edit Reminders"
-        (click)="toggleReminderNotesMode()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-edit"
+        size="sm"
+        aria-label="Edit Reminders"
+        (click)="toggleReminderNotesMode()"
+      ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
-      <sympl-icon-button icon="si-trash-2" size="sm" aria-label="Delete Reminder" [disabled]="deleteNoteDisabled()"
-        (click)="deleteReminder()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-trash-2"
+        size="sm"
+        aria-label="Delete Reminder"
+        [disabled]="deleteNoteDisabled()"
+        (click)="deleteReminder()"
+      ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
-      <sympl-icon-button icon="si-plus" size="sm" aria-label="Add Reminder"
-        (click)="AddEditReminderNote(-1)"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-plus"
+        size="sm"
+        aria-label="Add Reminder"
+        (click)="AddEditReminderNote(-1)"
+      ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
-      <sympl-icon-button icon="si-x" size="sm" aria-label="Edit Reminder"
-        (click)="toggleReminderNotesMode()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-x"
+        size="sm"
+        aria-label="Edit Reminder"
+        (click)="toggleReminderNotesMode()"
+      ></sympl-icon-button>
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="false">
-      <sympl-icon-button icon="si-help-circle" size="sm" aria-label="Help"
-        (click)="loadHelpDocument()"></sympl-icon-button>
+      <sympl-icon-button
+        icon="si-help-circle"
+        size="sm"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon-button>
     </div>
   </div>
-  <div [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments || showDocument" id="collapseNotes"
-    class="collapse show" [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
-    aria-labelledby="notesHeader">
+  <div
+    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments || showDocument"
+    id="collapseNotes"
+    class="collapse show"
+    [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
+    aria-labelledby="notesHeader"
+  >
     @if (areThereReminderNotes() > 0) {
     <div>
       <ng-template ngFor let-reminder [ngForOf]="getReminderNotes().Notes" let-i="index">
-        <div class="row ms-0 me-0" [class]="!editReminderNotes ? 'reminder-box-display' : 'reminder-box-edit'"
-          id="Reminder_Row_{{ i }}">
+        <div
+          class="row ms-0 me-0"
+          [class]="!editReminderNotes ? 'reminder-box-display' : 'reminder-box-edit'"
+          id="Reminder_Row_{{ i }}"
+        >
           <div class="sidenav-item my-1 pt-1">
             <div class="input-group w-100">
               <label class="checkboxControl" [hidden]="!editReminderNotes">
-                <input class="form-check-input" type="checkbox" [(ngModel)]="reminder.Select" ng-true-value="true"
-                  ng-false-value="false" />
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  [(ngModel)]="reminder.Select"
+                  ng-true-value="true"
+                  ng-false-value="false"
+                />
               </label>
-              <div class="ms-1 check-box-item" [ngClass]="!editReminderNotes ? 'sidenav-item-notes' : ''"
-                (click)="AddEditReminderNote(i)">
+              <div
+                class="ms-1 check-box-item"
+                [ngClass]="!editReminderNotes ? 'sidenav-item-notes' : ''"
+                (click)="AddEditReminderNote(i)"
+              >
                 {{ reminder.Subject }}
                 <div [hidden]="!editReminderNotes" class="time-stamp">
                   {{ reminder.CreationDate }} {{ reminder.CreationTime }}
@@ -138,9 +211,15 @@
         </div>
         <div class="card-subtitle mb-2">
           {{ this.homeService.getWorkListLabel() }}
-          <sympl-icon-button icon="si-arrow-right-circle" size="sm" type="button" routerLink="/worklist"
-            tooltip="Go to Worklist" aria-label="Go to Worklist"
-            [hidden]="!this.homeService.worklistButtonShown()"></sympl-icon-button>
+          <sympl-icon-button
+            icon="si-arrow-right-circle"
+            size="sm"
+            type="button"
+            routerLink="/worklist"
+            tooltip="Go to Worklist"
+            aria-label="Go to Worklist"
+            [hidden]="!this.homeService.worklistButtonShown()"
+          ></sympl-icon-button>
         </div>
 
         <div *ngFor="let BoardMessage of this.homePageUpdate?.MessageBoardMessages?.Messages">
@@ -189,22 +268,33 @@
           </div>
         </div>
         <div class="col-auto pe-0 pb-1 popout-section">
-          <sympl-tertiary-button type="button" icon="si-arrow-up-right" aria-label="Popout" text="Pop out"
-            (click)="popOutCommentSection()">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          >
           </sympl-tertiary-button>
           <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeSideBar()">
           </sympl-tertiary-button>
         </div>
       </div>
       <div class="row me-1 ms-n2 sidebar-comment-row">
-        <cm-comment fullheight="true" [formControl]="commentsForm" [secure]="commentsDetails?.isSecure ?? false"
-          [override]="commentsDetails?.overrideSecure ?? false" (changed)="commentValueChange($event)"
-          [id]="'sidebarComment'" [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
+        <cm-comment
+          fullheight="true"
+          [formControl]="commentsForm"
+          [secure]="commentsDetails?.isSecure ?? false"
+          [override]="commentsDetails?.overrideSecure ?? false"
+          (changed)="commentValueChange($event)"
+          [id]="'sidebarComment'"
+          [viewonly]="commentsDetails?.isInquiryMode || commentsDetails?.disableFields"
           [commentsCSS]="
             !commentsDetails?.isSecure && (commentsDetails?.isInquiryMode || commentsDetails?.disableFields)
               ? 'non-secure-readonly'
               : ''
-          "></cm-comment>
+          "
+        ></cm-comment>
       </div>
       <div class="popout-ok-btn">
         <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeSideBar()"></sympl-primary-button>
@@ -214,38 +304,63 @@
   } @if (showDocument) {
   <div class="document-template-section bookMarkBarWrap">
     <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
-    <div id="side-bar-section" class="side-bar-wrapper pe-0 ps-0"
-      [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'" [style.margin-top]="sidebarState ? '50px' : '0'">
+    <div
+      id="side-bar-section"
+      class="side-bar-wrapper pe-0 ps-0"
+      [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'"
+      [style.margin-top]="sidebarState ? '50px' : '0'"
+    >
       @if(sidebarState){
       <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
-        <sympl-icon name="si-x" class="col-auto cursorStyle" size="md" aria-label="Close"
-          (click)="closeSideBar()"></sympl-icon>
+        <sympl-icon
+          name="si-x"
+          class="col-auto cursorStyle"
+          size="md"
+          aria-label="Close"
+          (click)="closeSideBar()"
+        ></sympl-icon>
       </div>
       }@else{
       <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn bookMarkBarBtnWrap">
-        <sympl-icon name="si-x" class="col-auto cursorStyle" size="md" aria-label="Close"
-          (click)="closeSideBar()"></sympl-icon>
+        <sympl-icon
+          name="si-x"
+          class="col-auto cursorStyle"
+          size="md"
+          aria-label="Close"
+          (click)="closeSideBar()"
+        ></sympl-icon>
       </div>
       }
       <div class="mx-3 d-flex" [ngClass]="sidebarState ? 'pb-1' : 'review-heading-border align-items-center'">
         <div class="col px-0 pb-1">
-          <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Documents list</div>
+          <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Document list</div>
         </div>
         <div class="col-auto pe-0 pb-1 popout-section">
-          <sympl-tertiary-button type="button" icon="si-arrow-up-right" aria-label="Popout" text="Pop out"
-            (click)="popOutCommentSection()">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          >
           </sympl-tertiary-button>
         </div>
       </div>
 
       <div class="mx-3" [ngClass]="sidebarState ? 'pb-3' : ''">
         @if(documentDetails){
-        <cm-app-document-list [theForm]="documentDetails.documentList" [popOutStatus]="sidebarState"
-          [patientOID]="documentDetails.patientOID" [encounterOID]="documentDetails.encounterOID"
-          [formOID]="documentDetails.formOID" [documentLength]="documentDetails.documentLength"
-          [functionCode]="documentDetails.functionCode" [isInquiryMode]="documentDetails.isInquiryMode"
+        <cm-app-document-list
+          [theForm]="documentDetails.documentList"
+          [popOutStatus]="sidebarState"
+          [patientOID]="documentDetails.patientOID"
+          [encounterOID]="documentDetails.encounterOID"
+          [formOID]="documentDetails.formOID"
+          [documentLength]="documentDetails.documentLength"
+          [functionCode]="documentDetails.functionCode"
+          [isInquiryMode]="documentDetails.isInquiryMode"
           [nonPatientName]="documentDetails.nonPatientName"
-          [episodeOID]="documentDetails.episodeOID"></cm-app-document-list>
+          [episodeOID]="documentDetails.episodeOID"
+        ></cm-app-document-list>
         }
       </div>
     </div>
@@ -255,7 +370,8 @@
   <!-- Dashboards section-->
   @if (showDashboards) {
   <div class="container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
-    <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+    <!-- header -->
+    <div class="row ms-1 me-3 review-heading-border d-flex align-items-center">
       <div class="col px-0 pb-1">
         <div class="body-lg--bold mb-0">Dashboards</div>
       </div>
@@ -264,12 +380,32 @@
         </sympl-tertiary-button>
       </div>
     </div>
-    <div class="row m-2 body-sm">Select a dashboard to edit.</div>
+    <div class="row ms-1 mt-2 me-2 body-sm">Select a dashboard to edit.</div>
+    <!-- Sorting -->
+    <div class="ms-1 me-3 mb-2">
+      <sympl-dropdown
+        lang="en"
+        label="Sort by"
+        value="nameAZ"
+        [options]="this.dashboardSortByList"
+        (symplvalue)="this.changeDashboardSortBy($event.detail)"
+      >
+      </sympl-dropdown>
+    </div>
+    <!-- Selection -->
     <div class="row ms-1 me-3 mb-1 align-items-center">
-      <sympl-list class="px-0" has-separator="" searchable="" search-placeholder="Search dashboards" aria-label="search"
-        max-height="100%" [selectedKey]="this.dashboardService.selectedDashboardOID"
-        (change)="this.dashboardService.loadDashboard($event.detail)"
-        [options]="this.dashboardService.dashboardList"></sympl-list>
+      <sympl-list
+        #listDashboards
+        class="px-0"
+        has-separator=""
+        searchable=""
+        search-placeholder="Search dashboards"
+        aria-label="search"
+        max-height="100%"
+        [selectedKey]="this.dashboardService.selectedDashboardOID"
+        (change)="this.dashboardService.selectDashboard($event.detail)"
+        [options]="this.dashboardService.dashboardList"
+      ></sympl-list>
     </div>
   </div>
   }

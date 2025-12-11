@@ -11,9 +11,9 @@ import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { ISymplBreadcrumbItem } from '@symplr-ux/alloy-components';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PillEntity } from 'src/cm-model/core';
-import { ISymplBreadcrumbItem } from '@symplr-ux/alloy-components';
 import { MidasUser } from 'src/cm-model/user';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -207,7 +207,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
 
     // Get Function Code from Focus
     this.subSink.sink = this.focusService
-      .findFocusID(this.focusId, this.isInquiry)
+      .findFocusID(this.focusId, this.isInquiry, true)
       .pipe(
         take(1),
         switchMap((response) => this.lookUpByFunctionCode(response))
@@ -247,8 +247,10 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
             };
             this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((respons) => {
               newResponseType = respons.Type === 'Encounter' ? ('FEE ' as MidasFunctions) : ('FPE ' as MidasFunctions);
-
               typeCodeFun = newResponseType;
+              if (respons.Type === 'Process') {
+                typeCodeFun = 'FPRE' as MidasFunctions;
+              }
             });
             this.subSink.sink = this.encounterService
               ?.getEncounter(newResponses?.EncounterOID, newResponses?.PatientOID, newResponses?.FunctionCode)
@@ -395,6 +397,15 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
           } else if (
             (this.hasEntryAccess && !this.hasInquiryAccess && this.newInquiryResponse === 4) ||
             (this.hasEntryAccess && this.hasInquiryAccess && this.newInquiryResponse === 4)
+          ) {
+            lookupFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(
+              newestString.trim() as MidasFunctions
+            );
+          } else if (
+            !this.hasEntryAccess &&
+            this.hasInquiryAccess &&
+            newestString.trim() === 'FPRE' &&
+            this.newInquiryResponse === 1
           ) {
             lookupFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(
               newestString.trim() as MidasFunctions

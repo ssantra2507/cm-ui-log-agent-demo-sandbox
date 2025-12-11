@@ -23,7 +23,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { disableControl, hasValue, updateFormValidity, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
+import { disableControl, hasValue, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
 import {
   MessageAction,
@@ -294,8 +294,8 @@ export class GeneralComponent
   /** error Check for Events Grid Data */
   public errorCheck(item?: UntypedFormGroup, itemTemplate?): void {
     if (item) {
-      item.get('DateOfEvent').updateValueAndValidity();
-      item.get('Event').updateValueAndValidity();
+      item.get('DateOfEvent').updateValueAndValidity({ onlySelf: true, emitEvent: false });
+      item.get('Event').updateValueAndValidity({ onlySelf: true });
       if (item.get('DateOfEvent').value === '' && item.get('Event').value.OID === 0) {
         const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
         for (let i = 0; i < ref.length; i++) {
@@ -309,10 +309,10 @@ export class GeneralComponent
             physiciansGroup.controls?.Physician?.value === ''
           ) {
             physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
-            physiciansGroup.updateValueAndValidity();
+            physiciansGroup.updateValueAndValidity({ onlySelf: true, emitEvent: false });
             item.get('DateOfEvent').setValidators(null);
             item.get('Event').setValidators(null);
-            updateFormValidity(item);
+            item.updateValueAndValidity({ onlySelf: true, emitEvent: false });
           }
         }
       }
@@ -431,23 +431,39 @@ export class GeneralComponent
       // in case of Physician rows data being removed manually
       if (
         physiciansGroup.controls?.ServiceCommittee?.value?.OID === 0 &&
-        physiciansGroup.controls?.Physician?.value?.OID === 0
+        physiciansGroup.controls?.Physician?.value?.OID === 0 &&
+        physiciansGroup.controls?.PhysType?.value?.OID === 0 &&
+        physiciansGroup.controls?.QMDisposition?.value?.OID === 0 &&
+        physiciansGroup.controls?.ExpectedDate?.value === ''
       ) {
         physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
+        physiciansGroup.updateValueAndValidity({ onlySelf: true });
+        ref.updateValueAndValidity({ onlySelf: true });
+      } else {
+        physiciansGroup.controls?.ServiceCommittee?.setValidators([this.customValidators.qmConditionallyRequired()]);
         physiciansGroup.updateValueAndValidity();
         ref.updateValueAndValidity();
       }
-
-      const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
-      if (serviceHasError && this.submittedInvalid) {
+      //const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
+      const serviceHasError = physiciansGroup.get('ServiceCommittee')?.value?.Code;
+      if (
+        this.hasValue(physiciansGroup) &&
+        !serviceHasError &&
+        (this.submittedInvalid || physiciansGroup.status === 'INVALID')
+      ) {
         refmsg = 'Service/Committee is required when the row has data';
         break;
       }
-      if (this.hasError(physiciansGroup.get('ExpectedDate'))) {
+      if (this.hasValue(physiciansGroup) && this.hasError(physiciansGroup.get('ExpectedDate'))) {
         refmsg = this.validationError(physiciansGroup.get('ExpectedDate')) as string;
         break;
       }
+      physiciansGroup.updateValueAndValidity();
+      if (serviceHasError) {
+        refmsg = '';
+      }
     }
+    ref.updateValueAndValidity();
     this.attributeErrorMsg = refmsg;
   }
 
@@ -607,7 +623,8 @@ export class GeneralComponent
       newServiceCommitteeField?.value?.OID &&
       Object.keys(newServiceCommitteeField).length &&
       qmDispositionOID &&
-      newServiceCommitteeField?.value?.OID !== oldServiceCommitteeField?.OID
+      newServiceCommitteeField?.value?.OID !== oldServiceCommitteeField?.OID &&
+      oldServiceCommitteeField?.OID !== 0
     ) {
       this.coreService
         .dictPropertyGet(DictionaryEnum.QMDisposition, qmDispositionOID, 'Review', '""')
@@ -899,22 +916,29 @@ export class GeneralComponent
           const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
           for (let i = 0; i < ref.length - 1; i++) {
             const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
-            physicianValue.get('Physician').setValue({ OID: '', Code: '', Name: '' });
-            physicianValue.get('PhysType').setValue({ OID: '', Code: '', Name: '' });
-            physicianValue.get('ServiceCommittee').setValue({ OID: '', Code: '', Name: '' });
-            physicianValue.get('QMDisposition').setValue({ OID: '', Code: '', Name: '' });
+            physicianValue.get('Physician').reset(null, { emitEvent: false });
+            physicianValue.get('PhysType').reset(null, { emitEvent: false });
+            physicianValue.get('ServiceCommittee').reset(null, { emitEvent: false });
+            physicianValue.get('QMDisposition').reset(null, { emitEvent: false });
           }
           fa.removeAt(index);
 
           this.fillLastItem(item, eventGridTemplate);
-          // If removing first item, select next one, else select previous one
-          if (index === 0) {
-            this.setCurrentRow(index, this.defaultGridName);
+
+          // Handle new selection
+          if (fa.length > 0) {
+            const newIndex = index === 0 ? 0 : index - 1;
+            this.setEventGridCurrentRow(newIndex);
           } else {
-            this.setCurrentRow(index - 1, this.defaultGridName);
+            // No events left
+            this.currentRow = -1;
+            this.currentFormGroup = null;
+            this.manageDisabledDGridControls();
           }
+
           this.addOrDeleteItems.next();
           this.theForm.markAsDirty();
+          this.cdRef.detectChanges();
         }
       });
     }

@@ -4,13 +4,9 @@
     <div class="form-row row" [ngStyle]="{ height: !showPatientTable ? '26vh' : 'unset' }">
       <div class="col-md-2 offset-1">
         <div class="mt-2">
-          <cm-staticdropdown
-            [className]="'unauthFocusSearchbydropdown'"
-            [labelName]="'Search By'"
-            [optionList]="searchOptionList"
-            [value]="focusForm?.get('searchBy')?.value"
-            (dropdownValueChanged)="updatedValue($event)"
-          ></cm-staticdropdown>
+          <cm-staticdropdown [className]="'unauthFocusSearchbydropdown'" [labelName]="'Search By'"
+            [optionList]="searchOptionList" [value]="focusForm?.get('searchBy')?.value"
+            (dropdownValueChanged)="updatedValue($event)"></cm-staticdropdown>
         </div>
       </div>
 
@@ -54,36 +50,23 @@
       <div *ngIf="focusForm?.get('searchBy')?.value === 'Number'" class="col-md-2">
         <div><label for="IDType" class="focusLabel">ID Type</label></div>
         <div class="form-icon-wrapper">
-          <cm-dictionary
-            formControlName="IDType"
-            dictionary="IDType"
-            [cmclass]="'form-icon-field'"
-            fieldLabelText="ID Type"
-          ></cm-dictionary>
+          <cm-dictionary formControlName="IDType" dictionary="IDType" [cmclass]="'form-icon-field'"
+            fieldLabelText="ID Type"></cm-dictionary>
         </div>
       </div>
       <div *ngIf="focusForm?.get('searchBy')?.value === 'Number'" class="col-md-2">
         <div><label for="Facility" class="focusLabel">Facility</label></div>
         <div class="form-icon-wrapper">
-          <cm-dictionary
-            formControlName="Facility"
-            dictionary="Facilities"
-            [cmclass]="'form-icon-field'"
-            fieldLabelText="Facility"
-          ></cm-dictionary>
+          <cm-dictionary formControlName="Facility" dictionary="Facilities" [cmclass]="'form-icon-field'"
+            fieldLabelText="Facility"></cm-dictionary>
         </div>
       </div>
 
       <div class="col-md-1">
         <div><label class="focusLabel">&nbsp;</label></div>
         <div>
-          <sympl-primary-button
-            size="sm"
-            type="button"
-            text="Search"
-            (click)="showPatientLookup()"
-            [disabled]="!focusForm.valid"
-          ></sympl-primary-button>
+          <sympl-primary-button size="sm" type="button" text="Search" (click)="showPatientLookup()"
+            [disabled]="!focusForm.valid"></sympl-primary-button>
         </div>
       </div>
     </div>
@@ -98,17 +81,9 @@
         <div class="row ms-2 me-2">
           <div class="col">
             <span class="cm-feild-position ps-2 pe-2">{{ this.tableHeader }}</span>
-            <p-table
-              [value]="results.Patients"
-              [scrollable]="true"
-              scrollHeight="50vh"
-              [resizableColumns]="true"
-              [columns]="PatientColumnHeaders"
-              (onRowSelect)="setPatient($event)"
-              (onRowUnselect)="this.rdeService.removeSelectedPatient()"
-              [selectionMode]="'single'"
-              #table
-            >
+            <p-table [value]="results.Patients" [scrollable]="true" scrollHeight="calc(100dvh - 27.5rem)"
+              [resizableColumns]="true" [columns]="PatientColumnHeaders" (onRowSelect)="setPatient($event)"
+              (onRowUnselect)="this.rdeService.removeSelectedPatient()" [selectionMode]="'single'" #table>
               <ng-template pTemplate="colgroup" let-columns>
                 <colgroup>
                   <col *ngFor="let col of columns" />
@@ -124,37 +99,27 @@
               <ng-template pTemplate="body" let-patient let-rowIndex="rowIndex">
                 <tr class="patient-table-data-row custom-border-bottom" [pSelectableRow]="patient">
                   <td>
-                    <span
-                      [ngClass]="patient?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
+                    <span [ngClass]="patient?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
                       [tooltip]="patient?.Name === '<Blocked>' ? 'Private' : patient?.Name"
-                      [placement]="+rowIndex === 0 ? 'right' : 'top'"
-                      container="body"
-                      [adaptivePosition]="false"
-                    >
+                      [placement]="+rowIndex === 0 ? 'right' : 'top'" container="body" [adaptivePosition]="false">
                       {{ fieldMarkupText(patient?.Name).replace(',', ', ') }}
                     </span>
                   </td>
                   <td>
-                    <span
-                      [ngClass]="patient.BirthDate === '<Blocked>' ? 'private' : ''"
-                      [tooltip]="patient.BirthDate === '<Blocked>' ? 'Private' : ''"
-                    >
+                    <span [ngClass]="patient.BirthDate === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="patient.BirthDate === '<Blocked>' ? 'Private' : ''">
                       {{ fieldMarkupText(patient.BirthDate) }}
                     </span>
                   </td>
                   <td>
-                    <span
-                      [ngClass]="patient.IDNumber1 === '<Blocked>' ? 'private' : ''"
-                      [tooltip]="patient.IDNumber1 === '<Blocked>' ? 'Private' : ''"
-                    >
+                    <span [ngClass]="patient.IDNumber1 === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="patient.IDNumber1 === '<Blocked>' ? 'Private' : ''">
                       {{ fieldMarkupText(patient.IDNumber1) }}
                     </span>
                   </td>
                   <td>
-                    <span
-                      [ngClass]="patient.IDNumber2 === '<Blocked>' ? 'private' : ''"
-                      [tooltip]="patient.IDNumber2 === '<Blocked>' ? 'Private' : ''"
-                    >
+                    <span [ngClass]="patient.IDNumber2 === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="patient.IDNumber2 === '<Blocked>' ? 'Private' : ''">
                       {{ fieldMarkupText(patient.IDNumber2) }}
                     </span>
                   </td>
@@ -175,23 +140,11 @@
             <div class="paging-bar" [hidden]="!results.NextExists && !results.PreviousExists">
               <div class="ml-auto me-auto float-end">
                 <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
-                  <sympl-tertiary-button
-                    size="sm"
-                    type="button"
-                    icon="si-chevron-left"
-                    text="Previous"
-                    [disabled]="!results.PreviousExists"
-                    (click)="loadNextPatient(table)"
-                  ></sympl-tertiary-button>
-                  <sympl-tertiary-button
-                    class="patientlookuplistnextpaginationbtn"
-                    size="sm"
-                    type="button"
-                    text="Next"
-                    icon="si-chevron-right"
-                    [disabled]="!results.NextExists"
-                    (click)="loadNextPatient(table)"
-                  ></sympl-tertiary-button>
+                  <sympl-tertiary-button size="sm" type="button" icon="si-chevron-left" text="Previous"
+                    [disabled]="!results.PreviousExists" (click)="loadNextPatient(table)"></sympl-tertiary-button>
+                  <sympl-tertiary-button class="patientlookuplistnextpaginationbtn" size="sm" type="button" text="Next"
+                    icon="si-chevron-right" [disabled]="!results.NextExists"
+                    (click)="loadNextPatient(table)"></sympl-tertiary-button>
                 </div>
               </div>
             </div>
