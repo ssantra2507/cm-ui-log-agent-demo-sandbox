@@ -4,8 +4,10 @@ import { HttpResponse, HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } fr
 import { Observable } from 'rxjs';
 import { ModelError } from 'projects/cm-midas-api/model/models';
 import { CoreService } from 'projects/cm-midas-api';
+import { CoreService as CommonService } from './core.service';
 import { LoaderService } from './loader.service';
 import { ToastNotificationService } from './toast-notification.service';
+import { AuthenticationService } from './authentication.service';
 
 
 /** injectable declaration for loader-interceptor service */
@@ -15,13 +17,19 @@ import { ToastNotificationService } from './toast-notification.service';
 export class LoaderInterceptor implements HttpInterceptor {
   /** requests - An HTTP request */
   private requests: HttpRequest<any>[] = [];
+  private recentKeys = new Set<string>();
+  private dedupeWindowMs = 5000; // skip duplicates seen in the last 5s
+
 
   /** Constructor for loader interceptor
    * @param loaderService - The loader service, used to listen on whether or not there is an active HTTP request.
    */
   constructor(private loaderService: LoaderService, private ToastNotification: ToastNotificationService,
-    private coreService: CoreService
-  ) {}
+    private coreService: CoreService,
+    private authenticationService: AuthenticationService,
+    private commonService: CommonService,
+  ) {
+  }
 
   /** Remove request - removes HTTP Request from the list of requests
    * @param req - HttpRequest<any>
@@ -34,30 +42,65 @@ export class LoaderInterceptor implements HttpInterceptor {
     this.loaderService.isLoading.next(this.requests.length > 0);
   }
 
-  private logErrorToBE(error: any) {
+
+  private rememberKeyForAWhile(key: string) {
+    this.recentKeys.add(key);
+    setTimeout(() => this.recentKeys.delete(key), this.dedupeWindowMs);
+  }
+
+
+  private makeErrorKey(error): string {
+    const cc = this.commonService.getCommonCodes();
+    // Choose fields that uniquely identify an "same error"
+    return JSON.stringify({
+      code: error?.code,
+      message: error?.message,
+      url: error?.url,
+      status: error?.status,
+      source: error?.source,
+      func: cc.functionCode,
+      patient: cc.patientOID,
+      encounter: cc.encounterOID,
+      episode: cc.episodeOID,
+    });
+  }
+
+  private logErrorToBE(error) {
+    if (!error) {
+      return;
+    }
+    const key = this.makeErrorKey(error);
+    if (this.recentKeys.has(key)) {
+      console.warn('Duplicate error (windowed) skipped');
+      return;
+    }
+    this.rememberKeyForAWhile(key);
+
     const errorEntry: ModelError = {
-    DateTime : error.dateTime || new Date().toISOString() ,
-    UserOID : error.userId || '' ,
-    SessionID : error.sessionId || '' ,
-    ErrorID : error.code || '' ,
-    PatientOID : error.patientId || '' ,
-    EncounterOID : error.encounterId || '' ,
-    EpisodeOID : error.episodeId || '' ,
-    FuncCode : error.funcCode || null ,
-    WorkstationInfo : error.workstationInfo || '' ,
-    ContextInfo : error.contextInfo || '' ,
-    OtherInfo : error.otherInfo || '' ,
-    Message : error.message || '' ,
-    InnerException : error.innerException || '' ,
-    Source : error.source || '' ,
-    Queued : error.queued || false ,
-    StackTrace : error.stackTrace || '' ,
-    AuthenticationSource : error.authenticationSource || '' ,
-    APIUrlInfo : error.url || '' ,
-    BrowserInfo : error.browserInfo || '' ,
-    DeviceInfo : error.deviceInfo || '' ,
-    StatusCode : error.status || 0 ,
-    ProductInfo : 'CMANGULAR'
+      DateTime: new Date().toISOString(),
+      UserOID: this.authenticationService.getUser()?.OID || 0,
+      SessionID: this.authenticationService.getSessionId() || 0,
+      ErrorID: error?.ErrorID || 0,
+      PatientOID: this.commonService.getCommonCodes().patientOID || 0,
+      EncounterOID: this.commonService.getCommonCodes().encounterOID || 0,
+      EpisodeOID: this.commonService.getCommonCodes().episodeOID || 0,
+      FuncCode: this.commonService.getCommonCodes().functionCode || '',
+      WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
+      ContextInfo: error?.ContextInfo || '',
+      OtherInfo: error?.name || '',
+      Message: error?.message || '',
+      InnerException: error?.InnerException || '',
+      Source: error?.Source || '',
+      Queued: error?.Queued || false,
+      StackTrace: error?.StackTrace || '',
+      AuthenticationSource: error?.AuthenticationSource || '',
+      APIUrlInfo: error?.url || '',
+      BrowserInfo: navigator.userAgent,
+      DeviceInfo: `${navigator.platform}, ${window.screen.width}x${window.screen.height}`,
+      StatusCode: error?.status || 0,
+      ProductInfo: 'CMANGULAR',
+      status: 0,
+      url: ''
     };
     this.coreService.saveErrorEntry(errorEntry).subscribe();
   }

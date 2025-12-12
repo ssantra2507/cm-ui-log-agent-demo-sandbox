@@ -388,7 +388,8 @@ export class EncounterComponent
   }
 
   /** Initialize current instance */
-  ngOnInit() {
+  async ngOnInit() {
+    await this.beforeOnInit();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;

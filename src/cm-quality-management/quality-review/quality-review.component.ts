@@ -223,7 +223,8 @@ export class QualityReviewComponent
   }
 
   /** Initialize current instance */
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    await this.beforeOnInit();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;

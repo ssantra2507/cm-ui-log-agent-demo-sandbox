@@ -11,15 +11,17 @@
  */
 import { MidasFunctions } from './midasFunctions';
 
-export interface ModelError { 
+export interface ModelError {
+    status: number;
+    url: string; 
     DateTime?: string;
     UserOID?: number;
     SessionID?: number;
     ErrorID?: number;
-    PatientOID?: number;
-    EncounterOID?: number;
-    EpisodeOID?: number;
-    FuncCode?: MidasFunctions;
+    PatientOID?: string | number;
+    EncounterOID?: string | number;
+    EpisodeOID?: string | number;
+    FuncCode?: string;
     WorkstationInfo?: string;
     ContextInfo?: string;
     OtherInfo?: string;

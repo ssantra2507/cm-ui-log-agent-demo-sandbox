@@ -1604,17 +1604,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID , this.patientOID, this.encounterOID);
 
     this.loadLocalDictionaries();
 
-    let componentKey = this.moduleFunction.GetPillKey(
+    let componentKey = this.moduleFunction?.GetPillKey(
       this.functionCode,
       this.patientOID,
       this.encounterOID,
       this.episodeOID
     );
 
-    let route = this.moduleFunction.GetRouteParams(
+    let route = this.moduleFunction?.GetRouteParams(
       this.moduleFunction.DefaultRoute,
       this.functionCode,
       this.patientOID,
@@ -1623,9 +1624,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     );
 
     const pillParams = {
-      Name: this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode).DisplayName,
+      Name: this.careManagementFunctions?.getFavoriteListDataForItem(this.functionCode).DisplayName,
       Description: '',
-      Route: route.join('/'),
+      Route: route?.join('/'),
       componentKey,
     };
 
