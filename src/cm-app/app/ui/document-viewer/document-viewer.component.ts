@@ -156,15 +156,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loading = true;
-    window.addEventListener('message', (event) => {
-      if (!event.data) return;
-      if (event.data.command === 'richEditSaveData') {
-        const { base64, format, encodedPath } = event.data.data;
-        this.documentViewerService.apiDocumentViewerExportPostForm(base64, format, encodedPath).subscribe((res) => {
-          console.log(res.message);
-        });
-      }
-    });
 
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -723,13 +714,35 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
   waitForEditedDocumentSave(): Promise<DocumentViewerExportBody> {
     return new Promise((resolve) => {
+      let resolved = false;
       const handler = (event: MessageEvent) => {
         if (event.data?.command === 'richEditSaveData') {
-          window.removeEventListener('message', handler);
-          resolve(event.data.data); // return base64, format, encodedPath
+          resolved = true;
+          const { base64, format, encodedPath } = event.data.data;
+          this.subSink.sink = this.documentViewerService
+            .apiDocumentViewerExportPostForm(base64, format, encodedPath)
+            .subscribe(() => {
+              window.removeEventListener('message', handler);
+              resolve({
+                base64,
+                documentFormat: format,
+                filePathBase64: encodedPath,
+              });
+            });
         }
       };
       window.addEventListener('message', handler);
+      //resolving promise when user didn't edit the document
+      setTimeout(() => {
+        if (!resolved) {
+          window.removeEventListener('message', handler);
+          resolve({
+            base64: '',
+            format: '',
+            encodedPath: '',
+          } as DocumentViewerExportBody);
+        }
+      }, 500);
     });
   }
 
