@@ -46,6 +46,11 @@ export class DocumentListPopupComponent implements OnInit {
   public pageSize = 10;
   public currentPage = 0;
   public cols = [];
+  private readonly titleLimit = 25; //tooltip text-character limit value
+  public showTooltipText: string = '';
+  public showTooltipFlag: boolean = false;
+  public tooltipPosition = { top: 0, left: 0 };
+  private focusedElement: HTMLElement | null = null;
 
   @Output() submitClicked = new EventEmitter<number[]>();
 
@@ -143,5 +148,38 @@ export class DocumentListPopupComponent implements OnInit {
   addToDocumentList() {
     this.submitClicked.emit(this.selectedRows); // emits IDs
     this.modalRef.hide();
+  }
+
+  showTitle(text: string | null | undefined): string {
+    if (!text) {
+      return '';
+    }
+    const value = text.toString();
+    return value.length > this.titleLimit ? value : '';
+  }
+
+  //for ipad touch event handling
+  onCellTouchStart(event: TouchEvent): void {
+    const target = event.currentTarget as HTMLElement;
+    const displayText = (target.title || target.innerText || target.textContent || '').trim();
+    if (!displayText || displayText.length <= this.titleLimit) {
+      return;
+    }
+    this.focusedElement = target;
+    this.showTooltipText = displayText;
+    this.showTooltipFlag = true;
+    //for tooltip position
+    const rect = target.getBoundingClientRect();
+    this.tooltipPosition = {
+      top: rect.bottom + 10,
+      left: rect.left + rect.width / 2,
+    };
+    setTimeout(() => {
+      this.showTooltipFlag = false;
+      if (this.focusedElement) {
+        this.focusedElement.blur();
+        this.focusedElement = null;
+      }
+    }, 3000);
   }
 }
