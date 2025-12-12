@@ -2495,11 +2495,11 @@ export class WorklistComponent
   blockedKeys = ['~', '^', '\\']; // Only actual characters you want to block
 
   blockKeys(index: number, event: KeyboardEvent) {
-    const key = event.key;
-    const input = event.target as HTMLInputElement;
-    const caretPos = input.selectionStart ?? 0;
-    const text = input.value;
-    if (this.blockedKeys.includes(event.key)) {
+    const key = event?.key;
+    const input = event?.target as HTMLInputElement;
+    const caretPos = input?.selectionStart ?? 0;
+    const text = input?.value;
+    if (this.blockedKeys.includes(event?.key)) {
       event.preventDefault();
     }
 
