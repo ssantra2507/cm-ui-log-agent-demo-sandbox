@@ -31,6 +31,8 @@
             pResizableColumn
             [ngClass]="{ 'document-table-header': true, 'no-column': col.header === 'No.' }"
             scope="col"
+            [title]="showTitle(formatHeader(col.header))"
+            (touchstart)="onCellTouchStart($event)"
           >
             {{ formatHeader(col.header) }}
           </th>
@@ -57,7 +59,12 @@
           <!-- Show original ID -->
           <td class="col-no">{{ rowData.id }}</td>
 
-          <td *ngFor="let col of cols">
+          <td
+            *ngFor="let col of cols"
+            [title]="showTitle(rowData[col.field])"
+            (touchstart)="onCellTouchStart($event)"
+            class="data-cell"
+          >
             {{ rowData[col.field] }}
           </td>
         </tr>
@@ -78,7 +85,12 @@
 
           <td class="col-no">{{ rowData.id }}</td>
 
-          <td *ngFor="let col of cols">
+          <td
+            *ngFor="let col of cols"
+            [title]="showTitle(rowData[col.field])"
+            (touchstart)="onCellTouchStart($event)"
+            class="data-cell"
+          >
             {{ rowData[col.field] }}
           </td>
         </tr>
@@ -112,4 +124,13 @@
       (click)="addToDocumentList()"
     ></sympl-primary-button>
   </footer>
+
+  <div
+    *ngIf="showTooltipFlag"
+    class="floating-tooltip"
+    [style.top.px]="tooltipPosition.top"
+    [style.left.px]="tooltipPosition.left"
+  >
+    {{ showTooltipText }}
+  </div>
 </section>
