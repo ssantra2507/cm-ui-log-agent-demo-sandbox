@@ -306,7 +306,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
   }
 
-  private checkAndTriggerFinishInit(status = true): void {
+  private checkAndTriggerFinishInit(status: boolean = true): void {
     if (this.tabUFLoadedForModule !== false && this.enteredTab && (this.patchCompleted || !status)) {
       this.finishInitTriggered = true;
       this.timerSubscription = timer(500).subscribe(() => {
@@ -782,8 +782,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.theForm.markAsPristine();
     this.isLoading = false;
     this.loaded.emit(true);
-
-    this.fieldRulesService.setUserFieldLoaded(true);
+    let status = this.patchCompleted ? false : true;
+    this.fieldRulesService.setUserFieldLoaded(status);
     if (!this.deferRenderUntilSelected) {
       this.cd.detectChanges();
     }

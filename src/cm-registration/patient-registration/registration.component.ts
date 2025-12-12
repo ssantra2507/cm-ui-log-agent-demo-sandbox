@@ -626,9 +626,9 @@ export class RegistrationComponent
 
       this.patRegForm.get('Name')?.setValue(`${patientLastName},${patientFirstName}`.substring(0, 80));
     }
-    // if (this.patRegForm && this.patRegForm.get('Name')?.value) {
-    //   this.uiControlComponentService.formPatchCompleted.set(true);
-    // }
+    if (this.patRegForm && this.patRegForm.get('Name')?.value) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
     this.setFormStatus();
 
     setTimeout(() => {
