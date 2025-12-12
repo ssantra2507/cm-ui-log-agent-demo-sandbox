@@ -9,12 +9,16 @@ import { NotificationMessage } from 'src/cm-model/notification-message.model';
 export class SignalRNotificationService {
   private hubConnection!: signalR.HubConnection;
   private notificationSubject = new BehaviorSubject<NotificationMessage | null>(null);
+  private connectionReady!: Promise<void>;
+  private resolveReady!: () => void;
 
   public notifications$ = this.notificationSubject.asObservable();
 
   constructor() {}
 
-  public startConnection = (hubUrl: string,groupName) => {
+  public startConnection = (hubUrl: string, groupName: string) => {
+    this.connectionReady = new Promise((resolve) => (this.resolveReady = resolve));
+
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl)
       .withAutomaticReconnect()
@@ -24,6 +28,7 @@ export class SignalRNotificationService {
       .start()
       .then(() => {
         console.log(`Connection started`);
+        this.resolveReady();
         this.joinGroup(groupName);
         this.listenForNotifications();
       })
@@ -43,7 +48,8 @@ export class SignalRNotificationService {
     return this.hubConnection.state === signalR.HubConnectionState.Connected;
   }
 
-  joinGroup(groupName: string): void {
+  async joinGroup(groupName: string): Promise<void> {
+    await this.connectionReady; // Ensure connection is ready
     this.hubConnection
       .invoke('JoinGroup', groupName)
       .then(() => console.log(`Joined group: ${groupName}`))
