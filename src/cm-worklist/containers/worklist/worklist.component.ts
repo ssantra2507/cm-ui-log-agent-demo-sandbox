@@ -961,6 +961,7 @@ export class WorklistComponent
         if (
           columnType !== SmarTrackWorklistColumnType.AdmitStatus &&
           columnType !== SmarTrackWorklistColumnType.NextReview &&
+          columnType !== SmarTrackWorklistColumnType.Notes &&
           (this.currentRow === this.previousRow || headerClicked)
         ) {
           loadEpisode = true;
@@ -2498,13 +2499,11 @@ export class WorklistComponent
   blockedKeys = ['~', '^', '\\']; // Only actual characters you want to block
 
   blockKeys(index: number, event: KeyboardEvent) {
-    const input = event.target as HTMLInputElement;
-    const caretPos = input.selectionStart ?? 0;
-    const text = input.value;
-
-    const key = event.key;
-
-    if (this.blockedKeys.includes(key)) {
+    const key = event?.key;
+    const input = event?.target as HTMLInputElement;
+    const caretPos = input?.selectionStart ?? 0;
+    const text = input?.value;
+    if (this.blockedKeys.includes(event?.key)) {
       event.preventDefault();
     }
 
