@@ -215,10 +215,7 @@ export class FocusEntryComponent
     );
     this.navStartEventSubscribe();
     this.countEffect = effect(() => {
-      const triggerCount = this.coreService.countOfDocument();
-      if (triggerCount) {
-        this.countOfList(this.valueData);
-      }
+      this.commonEffect();
     });
   }
 
@@ -255,7 +252,8 @@ export class FocusEntryComponent
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
     };
-    this.countOfList(this.valueData);
+    this.setValueData(this.valueData);
+    this.countOfList();
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -274,15 +272,7 @@ export class FocusEntryComponent
     );
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
-    window.addEventListener('storage', this.storageListener);
   }
-
-  public storageListener = (event: StorageEvent) => {
-    if (event.key === 'doc-updated') {
-      this.countOfList(this.valueData);
-      this.coreService.listOfDocument.set(true);
-    }
-  };
 
   ngAfterViewInit() {
     setTimeout(() => {
@@ -344,7 +334,6 @@ export class FocusEntryComponent
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
-    window.removeEventListener('storage', this.storageListener);
   }
 
 

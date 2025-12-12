@@ -222,6 +222,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   finalCleanUpForDocList: boolean = false;
   public documentLength: number;
   public sidebarEnabled: boolean = false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  valueData: any;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -334,7 +336,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       ?.subscribe((data: interQualDataType) =>
         this.appVarOnChange(data.data.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
       );
+    window.addEventListener('storage', this.storageListener);
   }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setValueData(data: any) {
+    this.valueData = data;
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
 
   /** Check for dirty form */
   ngDoCheck(): void {
@@ -404,8 +419,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.toastService.genericToast(errorMessage, '', 'error');
   }
 
-  countOfList(valueOfData?) {
-    this.subSink.sink = this.documentService?.documentCount(valueOfData).subscribe((res) => {
+  countOfList() {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
     });
@@ -437,7 +452,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
-   registerForSidebarDocument(value?) {
+  registerForSidebarDocument(value?) {
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -460,78 +475,78 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       .subscribe();
   }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-     sharedExtractFiles(files: any[]): any[] {
-      return files
-        .map((file) => {
-          const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
-          if (fileOID > 0) {
-            return {
-              File: {
-                Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
-                OID: fileOID,
-              },
-            };
-          }
-          return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sharedExtractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+
+  sharedProcessSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.sharedExtractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  sharedDocumentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.sharedExtractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
         })
-        .filter(Boolean); // Removes null values
-    }
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
 
-     sharedProcessSessionStorageData() {
-      const savedData = sessionStorage.getItem(this.storageKey);
-      if (savedData) {
-        const documentData = JSON.parse(savedData);
-        if (typeof documentData === 'object' && documentData !== null) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
-            const currentFiles = data.Files && Array.isArray(data.Files) ? this.sharedExtractFiles(data.Files) : [];
-            const item = {
-              DocumentOID: docOID,
-              Comment: data.DocumentComment ?? '',
-              OID: docOID,
-              Files: currentFiles,
-            } as unknown as ReporTrackDocumentListItem;
-            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-          });
-        }
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
       }
     }
-
-    sharedDocumentListSave() {
-      const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
-      if (documentListArray?.length > 0) {
-        const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
-          .map((control) => {
-            const documentOID = Number(control.get('DocumentOID')?.value) || 0;
-            const comment = control.get('DocumentComment')?.value?.trim() || null;
-            const filesArray = control.get('Files') as UntypedFormArray;
-            const currentFiles =
-              filesArray?.controls.length > 0
-                ? this.sharedExtractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
-                : [];
-            return {
-              DocumentOID: documentOID,
-              Comment: comment,
-              OID: documentOID,
-              Files: currentFiles,
-            };
-          })
-          .filter((item, index) => {
-            if (!item) return false;
-            const control = documentListArray.at(index);
-            const commentControl = control.get('DocumentComment');
-            const fileControl = control.get('Files');
-            return (commentControl?.dirty || fileControl?.touched) ?? false;
-          });
-
-        if (documentData.length > 0) {
-          documentData.forEach((item) => {
-            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-          });
-        }
-      }
-    }
+  }
 
   public removeWarning() {
     const errorTabsList = this.cmAlloyTabs?.nativeElement?.querySelectorAll('.midastab-invalid');
@@ -781,9 +796,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  commonEffect() {
+    const triggerCount = this.coreService.countOfDocument();
+    if (triggerCount) {
+      this.countOfList();
+    }
+  }
+
   /** Destroy current instance */
   ngOnDestroy() {
     this.spinner?.hide();
+    window.removeEventListener('storage', this.storageListener);
 
     this.attachModalRef?.hide();
 
