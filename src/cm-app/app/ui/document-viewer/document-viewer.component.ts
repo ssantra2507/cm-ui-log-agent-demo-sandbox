@@ -721,8 +721,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           const { base64, format, encodedPath } = event.data.data;
           this.subSink.sink = this.documentViewerService
             .apiDocumentViewerExportPostForm(base64, format, encodedPath)
-            .subscribe((response) => {
-              console.log(response.message);
+            .subscribe(() => {
               window.removeEventListener('message', handler);
               resolve({
                 base64,
