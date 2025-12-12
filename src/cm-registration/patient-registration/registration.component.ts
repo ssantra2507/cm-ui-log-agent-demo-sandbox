@@ -362,7 +362,8 @@ export class RegistrationComponent
   }
 
   /** Initialization Function */
-  ngOnInit() {
+  async ngOnInit() {
+    await this.beforeOnInit();
     this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
