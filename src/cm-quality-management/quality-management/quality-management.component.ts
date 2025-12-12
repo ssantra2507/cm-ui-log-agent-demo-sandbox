@@ -1554,9 +1554,10 @@ export class QualityManagementComponent
     });
     for (let x = 0; x < ref.length; x++) {
       const control = ref.at(x);
-      console.log(control.value);
       if (!this.hasValue(control)) {
-        if (this.afterUserFieldLoadedfncalled === 2) ref.removeAt(x);
+        if (this.afterUserFieldLoadedfncalled === 2 && this.episodeOID !== 0) {
+          ref.removeAt(x);
+        }
       }
     }
     if (!fromStorage && this.qmEvent?.OID !== 0) {
