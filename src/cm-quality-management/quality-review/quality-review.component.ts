@@ -279,6 +279,7 @@ export class QualityReviewComponent
         FocusOID: null,
       };
       this.getDocumentCount();
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
       window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityReviewForm.get('documentList')) {

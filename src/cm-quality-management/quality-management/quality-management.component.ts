@@ -372,9 +372,8 @@ export class QualityManagementComponent
         FocusOID: null,
       };
 
-      this.getDocumentCount();
       this.countOfList(this.valueData);
-      this.registerForSidebarDocument();
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${null}`;
       window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityManagementForm.get('documentList')) {
