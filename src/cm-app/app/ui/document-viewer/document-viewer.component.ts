@@ -719,7 +719,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         if (event.data?.command === 'richEditSaveData') {
           resolved = true;
           const { base64, format, encodedPath } = event.data.data;
-          this.documentViewerService
+          this.subSink.sink = this.documentViewerService
             .apiDocumentViewerExportPostForm(base64, format, encodedPath)
             .subscribe((response) => {
               console.log(response.message);
