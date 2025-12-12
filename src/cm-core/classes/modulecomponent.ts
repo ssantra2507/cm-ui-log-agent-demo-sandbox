@@ -437,7 +437,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
-   registerForSidebarDocument(value) {
+   registerForSidebarDocument(value?) {
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -446,12 +446,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm?.get('documentList'),
-              patientOID: value?.patientOID,
-              encounterOID: value?.encounterOID,
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
               formOID: value?.formOID,
-              documentLength: value?.documentLength ? value?.documentLength : this.documentLength,
-              functionCode: value?.functionCode,
-              isInquiryMode: value?.isInquiryMode,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
+              isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
           }

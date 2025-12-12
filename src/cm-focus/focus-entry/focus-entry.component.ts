@@ -238,7 +238,6 @@ export class FocusEntryComponent
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
     this.functionCodeDocumentList = this.functionCode;
 
     this.functionCodeDocumentList = this.mapFunctionCodeToDocumentList(
@@ -290,16 +289,7 @@ export class FocusEntryComponent
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);
       }
-    const docData = {
-      documentList: this.theForm.get('documentList'),
-      patientOID: this.patientOID,
-      encounterOID: this.encounterOID,
-      formOID: this.formOID,
-      documentLength: this.documentLength,
-      functionCode: this.functionCodeDocumentList,
-      isInquiryMode: this.isInquiryMode,
-      id: 'sidebarDocument',
-    };
+    const docData = {formOID : this.formOID};
     this.registerForSidebarDocument(docData);
       this.generateModuleInfo();
     }, 100);
