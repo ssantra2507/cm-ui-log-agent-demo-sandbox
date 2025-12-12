@@ -62,7 +62,6 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
-import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -218,7 +217,6 @@ export class PatientRelationsComponent
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
     public modalRef: BsModalRef,
-    public documentService: DocumentService,
     private cdRef: ChangeDetectorRef
   ) {
     super(

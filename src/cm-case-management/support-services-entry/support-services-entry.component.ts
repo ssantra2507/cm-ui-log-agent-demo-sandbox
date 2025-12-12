@@ -218,7 +218,6 @@ export class SupportServicesEntryComponent
     helpService: HelpService,
     protected toastService: ToastNotificationService,
     private hcmApiService: HCMService,
-    public documentService: DocumentService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
     private location: Location,

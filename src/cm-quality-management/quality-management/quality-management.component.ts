@@ -55,7 +55,6 @@ import {
   QualityReview,
   TabHeaders,
 } from 'src/cm-model/public-api';
-import { DocumentService } from 'src/cm-services/core/document.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -227,7 +226,7 @@ export class QualityManagementComponent
    * @param cdRef is the Change Detector service
    */
   constructor(
-    public documentService: DocumentService,
+
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,

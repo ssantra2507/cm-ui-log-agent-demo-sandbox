@@ -66,7 +66,6 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { DocumentService } from 'src/cm-services/core/document.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
@@ -179,7 +178,6 @@ export class FocusEntryComponent
     protected lockingService: LockingService,
     protected cd: ChangeDetectorRef,
     protected coreService: CoreService,
-    public documentService: DocumentService,
     protected accesslogService: AccessLogService,
     protected spinner: NgxSpinnerService,
     private focusService: FocusService,

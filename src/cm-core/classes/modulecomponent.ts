@@ -79,8 +79,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public encounterOID = null as number; //not always in use
   /** Episode OID */
   public episodeOID = null as number; //not always in use
-  public documentService = inject(DocumentService);
-  public sidebarCommentService = inject(SidebarCommentsService);
+  protected documentService = inject(DocumentService);
+  protected sidebarCommentService = inject(SidebarCommentsService);
 
   protected tabHeader;
   /** Current Patient */
@@ -220,7 +220,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   timeTab: Date;
   storageKey: string;
   finalCleanUpForDocList: boolean = false;
-  documentLength: number;
+  public documentLength: number;
   public sidebarEnabled: boolean = false;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
@@ -437,7 +437,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
-  public registerForSidebarDocument(value) {
+   registerForSidebarDocument(value) {
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(

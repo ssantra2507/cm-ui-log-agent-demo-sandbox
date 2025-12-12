@@ -257,7 +257,6 @@ export class ConcurrentReviewEntryComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    public documentService: DocumentService,
     public cdRef: ChangeDetectorRef,
     private hcmApiService: HCMService,
     private worklistService: WorklistService,

@@ -27,7 +27,6 @@ import {
   ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
-import { DocumentService } from 'src/cm-services/core/document.service';
 import { tap, EMPTY } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -164,7 +163,6 @@ export class QualityReviewComponent
    * @param cdRef
    */
   constructor(
-    public documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
