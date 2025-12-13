@@ -13,7 +13,10 @@
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
      
-      <cm-app-header (validateFormEmitter)="validateForm($event)" [moduleInfo]="moduleInfo" [documentLength]="documentLength"
+      <cm-app-header         [patientOID]="patientOID"
+      [encounterOID]="encounterOID"
+(validateFormEmitter)="validateForm($event)" [moduleInfo]="moduleInfo"         [documentLength]="documentLength"
+
        [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()" (documentListToastEmitter)="documentListToast()"></cm-app-header>
       <div
         class="container-fluid no-padding alloybody form-background"

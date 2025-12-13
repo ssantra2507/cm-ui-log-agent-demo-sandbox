@@ -83,6 +83,22 @@ body {
   left: -11.375rem;
   border-radius: 0px 0px 0 / 0px 0px 0px;
 }
+/* DocumentViewer Select Document list popup modal adjustment for iPad Air - portrait */
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .document-list-modal .modal-content {
+    width: calc(100% - -15rem) !important;
+    resize: none;
+    border: none;
+    left: -7.5rem;
+    border-radius: 0px 0px 0 / 0px 0px 0px;
+  }
+  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
+    position: relative;
+    top: 0.625rem;
+    left: -1.813rem;
+    width: calc(100% - -3.5rem) !important;
+  }
+}
 
 .hidden-field {
   display: none;
@@ -1885,27 +1901,13 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   + .side-bar {
   .sidenav-section,
   .sidenav-section-Document {
-    height: calc(100% - 33px);
+    height: calc(100dvh - 33px);
   }
 }
 
 .left-container:has(cm-encounter-encounter) + .side-bar {
   .sidenav-section {
-    height: calc(100% - 33px) !important;
-  }
-}
-
-.content-wrapper-sidebar-open > cm-quality-management > .container-fluid > .row > .col > .row > .lower-btn-row {
-  padding-right: 2.4rem !important;
-}
-
-.content-wrapper-sidebar-open > cm-quality-review > .container-fluid > .row > .lower-btn-row {
-  padding-right: 2.4rem !important;
-}
-
-.left-container:has(cm-encounter-encounter) + .side-bar {
-  .sidenav-section {
-    height: calc(100% - 33px) !important;
+    height: calc(100% - 1px) !important;
   }
 }
 
@@ -1938,15 +1940,28 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
   .sidenav-section,
   .sidenav-section-Document {
-    height: calc(100% - 2.1rem);
+    height: calc(100dvh - 2.1rem);
   }
 }
 
 .content-wrapper-sidebar-open > cm-encounter-encounter > .container-fluid > .lower-btn-row {
-  padding-right: 0rem !important;
+  padding-right: 0.9rem !important;
 }
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-encounter-encounter > .container-fluid > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
 .content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
-  padding-right: 0.2rem !important;
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
 }
 
 .content-wrapper-sidebar-open > lib-focus-entry > form > .container-fluid > .row > .lower-btn-row {
@@ -1966,7 +1981,13 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 
 .content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {
-  padding-right: 2.2rem !important;
+  padding-right: 2.4rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {
+    padding-right: 2.1rem !important;
+  }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
@@ -1979,7 +2000,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     + .side-bar {
     .sidenav-section,
     .sidenav-section-Document {
-      height: calc(100% - 0.4rem);
+      height: calc(100dvh - 0.4rem);
     }
   }
 }

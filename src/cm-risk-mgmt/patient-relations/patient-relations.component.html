@@ -10,9 +10,11 @@
             <cm-app-generate-documents [Inquiry]="isInquiryMode" (isFormValid)="validateForm($event)"
               [moduleInfo]="moduleInfo">
             </cm-app-generate-documents>
+            @if(enableDocumentList){
             <sympl-tertiary-button icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
               class="mirror-sympl-tools-menu" (click)="documentListToast()">
             </sympl-tertiary-button>
+            }
             <cm-field-rules-icon></cm-field-rules-icon>
             <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + CountFiles() + ')'"
               (click)="AttachFiles()" class="mirror-sympl-tools-menu">

@@ -3,11 +3,18 @@
   <div class="d-flex flex-column fill-available">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
-      <div class="container-fluid" [ngClass]="
-          isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())
+      <div
+        class="container-fluid"
+        [ngClass]="
+          (isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())) ||
+          sidebarEnabled ||
+          documentSidebarEnabled ||
+          isPortrait ||
+          isIpadAir
             ? 'form-top-bar-ipad'
             : 'form-top-bar'
-        ">
+        "
+      >
         <div class="row">
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section d-flex flex-wrap">

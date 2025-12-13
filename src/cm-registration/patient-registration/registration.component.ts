@@ -134,6 +134,9 @@ export class RegistrationComponent
   public valueData: ReporTrackDocumentListQuery;
   public functionCodeDocumentList: MidasFunctions;
   public countEffect: EffectRef;
+  public lastDocumentStatus: boolean = false;
+  public isInvalidDocSidebar: boolean = false;
+  public storageKey: string;
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   moduleInfo: ModuleInfo;
@@ -323,7 +326,6 @@ export class RegistrationComponent
     { grid: 'Physicians' },
     { grid: 'AdvanceDirective' },
   ];
-  isInquiryModeAccess: boolean;
 
   /**
    * Creates an instance of registration component.
@@ -476,6 +478,13 @@ export class RegistrationComponent
   ngAfterViewInit() {
     super.ngAfterViewInit(this.patRegForm, this.patientData);
     this.registerForSidebarDocument();
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   /** Get Patient Data
@@ -530,7 +539,6 @@ export class RegistrationComponent
     return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
       (response) => {
         this.patient = response;
-        this.isInquiryModeAccess = this.isInquiryAccess();
         // Don't display the patient header with new patient after successful Patient registration.
         if (!newPatient && this.patientOID !== 0) {
           this.patientService.setPatient(this.patient);
@@ -698,9 +706,16 @@ export class RegistrationComponent
     }
     this.patRegForm.get('Age').disable();
     if (this.navParams?.firstName || this.navParams?.lastName) {
-      this.patRegForm
+      const [lastName, firstName] = this.patRegForm
         .get('Name')
-        .setValue((this.navParams?.lastName + ',' + this.navParams?.firstName).substring(0, 80));
+        .value.split(',')
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        .map((x) => x.trim());
+
+      const patientLastName = this.navParams?.lastName || lastName || '';
+      const patientFirstName = this.navParams?.firstName || firstName || '';
+
+      this.patRegForm.get('Name')?.setValue(`${patientLastName},${patientFirstName}`.substring(0, 80));
     }
     if (this.patRegForm && this.patRegForm.get('Name')?.value) {
       this.uiControlComponentService.formPatchCompleted.set(true);
@@ -929,6 +944,7 @@ export class RegistrationComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
@@ -1004,6 +1020,7 @@ export class RegistrationComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -1076,11 +1093,83 @@ export class RegistrationComponent
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   loadUFOnSelect(e?: any) {
     if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildPatientData();
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     }
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
 
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private documentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
   /** Save Registration Event */
   async saveForm(saveAndCloseStatus: boolean = false) {
     this.updateMandatoryFlags();
@@ -1100,7 +1189,8 @@ export class RegistrationComponent
 
     // Build the local risk event object.
     this.buildPatientData();
-
+    this.processSessionStorageData();
+    this.documentListSave();
     this.invalidTabAndFields.clear();
 
     this.rulesService.setValidationDisplayStatus(true);
@@ -1233,7 +1323,6 @@ export class RegistrationComponent
             this.encounterOID = 0;
             this.getPatientFromDB(true);
             this.toastService.successToast();
-            this.cleanupPage(this.patientData.LockID);
 
             // audit logs
             if (this.patientData?.OID === 0) {
@@ -1315,6 +1404,11 @@ export class RegistrationComponent
     }
   }
   toggleDocumentSidebar(): void {
+    if (
+      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
+    )
+      return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
@@ -1461,24 +1555,11 @@ export class RegistrationComponent
       }
     }
   }
-
-  /** checks to see if the user has only Inquiry access
-     * @returns boolean true if user has only Inquiry access
-     */
-  public isInquiryAccess(): boolean {
-    const permission = this.isNonPatient() ? MidasFunctions.NPDEL : MidasFunctions.REGI;
-    return (
-      !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.REG, true, false, true, false) &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
-    );
-  }
-  /** checks to see if the NonPatient is null */
-  private isNonPatient(): boolean {
-    const nonPatientName = this.patientService.getNonPatientName();
-    return nonPatientName !== undefined && nonPatientName !== null && nonPatientName.length > 0;
-  }
-
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.countEffect.destroy();
+    this.coreService.countOfDocument?.set(false);
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }

@@ -308,10 +308,14 @@ export class CertificationComponent
       this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      } else {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.sidebarCommentService.setCommentSidebarStatus(false);
       }
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
-    });
+    }, 0);
     if (this.isInquiryMode) {
       this.readonlyFields = true;
     } else {
@@ -320,10 +324,22 @@ export class CertificationComponent
       });
     }
   }
+  generateModuleInfo(): void {
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+  }
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.documentSidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
     this.cmcasemanagement.expandedRowIndex = 0;
     window.removeEventListener('storage', this.storageListener);
@@ -643,7 +659,7 @@ export class CertificationComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
             if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
             of({})
@@ -1393,16 +1409,18 @@ export class CertificationComponent
         this.theForm?.get('CertificationComments')?.markAsDirty();
       });
   }
-
   toggleCommentSidebar() {
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
-      this.isInquiryMode
+      (!this.sidebarEnabled ||
+        (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+        this.isInquiryMode) &&
+      this.theForm?.get('documentList')?.valid
     ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
+
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
   }
@@ -1414,6 +1432,8 @@ export class CertificationComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
 
@@ -1434,14 +1454,14 @@ export class CertificationComponent
       this.toggleDocumentSidebar();
     }
   }
-
   toggleDocumentSidebar() {
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      !this.documentSidebarEnabled ||
+      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
       this.isInquiryMode
     ) {
-      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
     }
   }
   public registerForSidebarDocument() {
@@ -1449,8 +1469,8 @@ export class CertificationComponent
       .getDocumentSidebarStatus()
       .pipe(
         tap((status: boolean) => {
-          this.sidebarEnabled = status;
-          if (this.sidebarEnabled) {
+          this.documentSidebarEnabled = status;
+          if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,

@@ -32,6 +32,7 @@ import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionari
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
 import { DocumentDetailsComponent } from '../document-details/document-details.component';
 
@@ -144,6 +145,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   public documentDetails: ReporTrackDocument;
   jobID: string;
   isTabDevice: boolean;
+  type: string;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -162,7 +164,8 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     private documentReport: DocumentViewerService,
     protected toastService: ToastNotificationService,
     protected reporTrackService: ReporTrackService,
-    private authenticationService: AuthenticationService
+    private authenticationService: AuthenticationService,
+    private environmentService: EnvironmentService
   ) {
     super();
     this.isTabDevice = isIOSDevice();
@@ -533,6 +536,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 
   onDocument(type: string) {
     this.close();
+    this.type = type;
     if (type === 'single') {
       window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
     } else {
@@ -550,6 +554,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   }
 
   openGroupDocumentIpad() {
+    localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
     const urls: string[] = [];
     const Items = this.SelectedRowGroup?.expandedData?.Items || [];
     for (const item of Items) {
@@ -568,6 +573,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     const userId = this.authenticationService.getUser().OID.toString();
     const sessionID = this.authenticationService.getSessionId().toString();
+    const type = this.type;
     const params = new URLSearchParams({
       name,
       functionCode: this.functionCode,
@@ -575,6 +581,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
       encounterOID: this.encounterOID,
       userId,
       sessionID,
+      type,
     });
     if (this.episodeOID) {
       params.set('episodeOID', this.episodeOID);

@@ -271,6 +271,12 @@ export class SupportServicesEntryComponent
         this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
         this.loadTheData();
         this.rewriteURL();
+        if (this.status === 'New' && this.episodeOID === 0) {
+          setTimeout(() => {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+          }, 0);
+        }
       }
       this.navigationPillsService.fromNewReview = false;
     }
@@ -317,17 +323,23 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
+
+    this.registerForSidebarDocument();
   }
 
   ngAfterViewInit() {
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      }
       this.registerForSidebarDocument();
       this.rulesService.setValidationDisplayStatus(true);
       this.rulesService.setclikedsaveformStatus(true);
@@ -620,13 +632,35 @@ export class SupportServicesEntryComponent
             this.uiControlService?.setRetrigger('episodeUserFields');
             this.retriggerUF = false;
           }
+        } else {
+          this.theForm.patchValue(this.theData || {});
+          this.theForm.markAsPristine();
+          this.theForm.markAsUntouched();
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.saveClicked = false;
+          this.loadForm = false;
+          this.spinner.hide();
         }
+
         this.seriesExtScreenData = {};
         this.episodeExtScreenData = {};
         setTimeout(() => {
           this.seriesExtScreenData = response?.SeriesExtendedScreenData;
           this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
-          this.isFormDirty();
+
+          this.valueChangeSub?.unsubscribe();
+          this.valueChangeSub = this.theForm?.valueChanges.subscribe(() => {
+            if (this.theForm?.dirty) {
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+            } else {
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            }
+          });
+
+          if (this.episodeOID === 0) {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+          }
         }, 10);
         /**
          * Add the extended screen ID for episode userfields..
@@ -906,11 +940,9 @@ export class SupportServicesEntryComponent
     }
   }
   isFormDirty() {
-    let isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
-    if (isDirty && (this.saveClicked || this.loadForm)) {
+    const isDirty = this.theForm?.dirty;
+    if (!isDirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-      this.theForm?.markAsPristine();
-      this.valueChangeSub?.unsubscribe();
     }
   }
 

@@ -366,11 +366,13 @@ export class QualityReviewComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityReviewForm, this.qrEvent);
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(true);
-    }
-    this.registerForSidebarDocument();
-    this.cd.detectChanges();
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
+      this.registerForSidebarDocument();
+      this.cd.detectChanges();
+    }, 100);
   }
 
   /** Check for dirty form */

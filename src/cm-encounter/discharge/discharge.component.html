@@ -17,8 +17,7 @@
               <sympl-tertiary-button
                 [Inquiry]="isInquiryMode"
                 icon="si-folder-open"
-                [disabled]="isInquiryModeAccess"
-                [text]="isInquiryModeAccess ? 'Document list' : 'Document list (' + documentLength + ')'"
+                [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
                 (click)="documentListToast()"
                 [GenerateDocument]="!isInquiryMode"
@@ -157,7 +156,7 @@
     </div>
     <div class="col">
       <div class="row">
-        <div class="col-md-12 lower-btn-row form-lower-button-row">
+        <div class="col-md-12 lower-btn-row-discharge form-lower-button-row">
           <div class="button-section float-end lower-btn-section padding-right">
             <sympl-primary-button
               type="button"

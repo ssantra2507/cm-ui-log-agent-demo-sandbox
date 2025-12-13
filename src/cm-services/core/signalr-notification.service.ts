@@ -14,7 +14,7 @@ export class SignalRNotificationService {
 
   constructor() {}
 
-  public startConnection = (hubUrl: string) => {
+  public startConnection = (hubUrl: string, groupName) => {
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl)
       .withAutomaticReconnect()
@@ -24,6 +24,8 @@ export class SignalRNotificationService {
       .start()
       .then(() => {
         console.log(`Connection started`);
+        this.joinGroup(groupName);
+        this.hubConnection.invoke('ClientReady', groupName);
         this.listenForNotifications();
       })
       .catch((err) => console.log('Error while starting connection: ' + err));

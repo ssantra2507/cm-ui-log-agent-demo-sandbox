@@ -1063,7 +1063,7 @@ export class AvoidableDeniedComponent
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
             if (!this.saveAndCloseStatus) {
               this.saveBtnDisabledStatus = true;
               of({})

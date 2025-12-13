@@ -195,7 +195,7 @@
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                (click)="removeItem(i, item); setInsuranceTabGridLength()"
+                (click)="removeItem(i, item); setInsuranceTabGridLength(); updateFilteredList()"
               >
                 <sympl-icon name="si-trash-2" size="sm"
                   ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip

@@ -7,26 +7,132 @@
   width: 102%;
 }
 .lower-btn-row {
-  padding-right: 2rem;
+  padding-right: 2.65rem;
+}
+.new-encounter-buttons .lower-btn-row {
+  position: relative;
+  top: 0.125rem;
 }
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
   bottom: 2.7rem !important;
+  position: sticky !important;
+}
+.encounter-new-form {
+  min-height: 27rem;
+}
+.encounter-new-form .form-section-nonmodal-expanded {
+  height: calc(100dvh - 23rem);
+}
+.form-section-nonmodal-expanded.ipad-container-padding {
+  padding-right: 0rem !important;
+  padding-left: 0rem !important;
+}
+.new-encounter-expanded .form-area {
+  height: calc(100dvh - 16.5rem);
+}
+.new-encounter-collapsed .form-area {
+  height: calc(100dvh - 13.5rem);
+}
+.new-encounter-expanded .container-fluid.no-padding.fill-available.alloybody.form-background.ipad-container-padding {
+  height: 32.8rem !important;
+}
+.new-encounter-collapsed .container-fluid.no-padding.fill-available.alloybody.form-background.ipad-container-padding {
+  height: 35.1rem !important;
+}
+.existing-encounter-buttons {
+  bottom: 2.5rem !important;
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .new-encounter-expanded .form-area {
+    height: 69.3rem;
+  }
+  .new-encounter-collapsed .form-area {
+    height: 71.5rem;
+  }
+  .existing-encounter-buttons {
+    height: 3.438rem !important;
+  }
+  .existing-encounter-buttons {
+    height: 3.3rem !important;
+  }
+  .new-encounter-buttons .lower-btn-row {
+    position: relative;
+    top: 0rem;
+  }
+  .encounter-new-form .form-section-nonmodal-expanded {
+    height: calc(100dvh - 22rem) !important;
+  }
+  .encounter-new-form {
+    min-height: 22rem;
+  }
+  .new-encounter-buttons .lower-btn-section.padding-right {
+    position: relative;
+    top: -0.125rem;
+  }
   .lower-btn-row {
     padding-right: 0rem;
   }
   .bottom-buttons {
-    height: 5.9rem !important;
+    position: fixed !important;
+    margin-bottom: 0.688rem;
     bottom: 1.4rem !important;
     padding-bottom: 0rem !important;
+  }
+  .button-section.float-end.lower-btn-section.padding-right {
+    position: relative;
+    top: -0.125rem;
+    padding-right: 1.3rem;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .new-encounter-expanded .form-area {
+    height: 47.3rem;
+  }
+  .new-encounter-collapsed .form-area {
+    height: 49.5rem;
+  }
+  .new-encounter-collapsed .new-encounter-buttons.lower-btn-row {
+    position: relative;
+    top: 0.3rem;
+    padding-right: 1.5rem;
+  }
+  .new-encounter-buttons {
+    position: sticky !important;
+    margin-bottom: -0.625rem;
+  }
+  .new-encounter-buttons .lower-btn-row.row.form-lower-button-row {
+    position: relative;
+    top: 0.313rem;
+  }
+  .existing-encounter-buttons .container-fluid.bottom-buttons.global-actions {
+    position: fixed !important;
+  }
+  .existing-encounter-buttons .lower-btn-row.row.form-lower-button-row {
+    position: relative;
+    top: 0.063rem;
+  }
+  .existing-encounter-buttons .button-section {
+    padding-right: 0.7rem;
+  }
+  .new-encounter-buttons .lower-btn-row {
+    position: relative;
+    top: 0rem;
+  }
+  .encounter-new-form .form-section-nonmodal-expanded {
+    height: calc(100dvh - 22rem) !important;
+  }
+  .encounter-new-form {
+    min-height: 22rem;
+  }
+  .new-encounter-buttons .lower-btn-section.padding-right {
+    position: relative;
+    margin-top: 0.063rem;
+    padding-right: 0.7rem;
+  }
   .lower-btn-row {
-    padding-right: 0.8rem;
+    padding-right: 1.5rem;
   }
 }

@@ -6,6 +6,7 @@ import {
   DoCheck,
   effect,
   EffectRef,
+  inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -65,6 +66,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -173,6 +175,8 @@ export class PatientRelationsComponent
   isInvalidUF: boolean = false;
   hasMandatoryUserFields: boolean;
   isInvalidDocSidebar: boolean = false;
+  private commonProperties = inject(CommonPropertiesService);
+  public enableDocumentList: boolean = true;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -290,6 +294,7 @@ export class PatientRelationsComponent
         PatientOID: this.patientOID,
         FunctionCode: this.functionCodeDocumentList,
         EncounterOID: this.encounterOID,
+        NonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
         FocusOID: null,
       };
       this.countOfList(this.valueData);
@@ -323,6 +328,13 @@ export class PatientRelationsComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    //enable document list based on permission
+    if (this.moduleInfo?.PermissionCode) {
+      let midasUser = this.commonProperties.getMidasUser();
+      this.enableDocumentList = midasUser?.AuthFunctions?.some(
+        (authFunctions) => authFunctions.FuncCode === this.moduleInfo.PermissionCode
+      );
+    }
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -333,7 +345,8 @@ export class PatientRelationsComponent
     setTimeout(() => {
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
-    });
+      this.cd.detectChanges();
+    }, 100);
 
     if (this.sidebarEnabled) {
       this.sidebarCommentService?.setCommentSidebarStatus(false);
@@ -342,13 +355,14 @@ export class PatientRelationsComponent
         this.patientRelationsForm?.get('_Abstract')?.setValue(this.patientRelationsEvent?._Abstract);
         this.registerForSidebarComments();
       }, 100);
+    }
 
-      if (this.isDocumentSidebarEnabled) {
-        this.sidebarCommentService?.setDocumentSidebarStatus(false);
-        setTimeout(() => {
-          this.sidebarCommentService?.setDocumentSidebarStatus(true);
-        }, 100);
-      }
+    if (this.isDocumentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
     }
   }
 
@@ -471,7 +485,12 @@ export class PatientRelationsComponent
   }
 
   toggleCommentSidebar() {
-    if (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) return;
+    if (
+      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) ||
+      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid)
+    ) {
+      return;
+    }
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
@@ -1080,6 +1099,7 @@ export class PatientRelationsComponent
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   loadUFOnSelect(e?: any) {
     if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildPatientRelations();
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     }
@@ -2110,6 +2130,7 @@ export class PatientRelationsComponent
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
+              nonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
               id: 'sidebarDocument',
             });
           }
@@ -2122,6 +2143,8 @@ export class PatientRelationsComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
     });
   }
   public storageListener = (event: StorageEvent) => {

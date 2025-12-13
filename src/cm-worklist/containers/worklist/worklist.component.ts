@@ -961,6 +961,7 @@ export class WorklistComponent
         if (
           columnType !== SmarTrackWorklistColumnType.AdmitStatus &&
           columnType !== SmarTrackWorklistColumnType.NextReview &&
+          columnType !== SmarTrackWorklistColumnType.Notes &&
           (this.currentRow === this.previousRow || headerClicked)
         ) {
           loadEpisode = true;
@@ -2107,6 +2108,7 @@ export class WorklistComponent
       this.incomplete = storedData.incomplete;
       this.includecompleted = storedData.includecompleted;
       this.worklists = storedData.worklists;
+      this.worklists.forEach((wl) => (wl.Notes = wl.Notes === '#Null#' ? '' : wl.Notes)); // Handle special case where Notes is '#NULL#' string
       this.cols = storedData.cols;
       this.episodes = storedData.episodes;
       this.paging = storedData.paging;
@@ -2346,6 +2348,9 @@ export class WorklistComponent
    * @returns JSON object with batch payload
    */
   getBatchPayload(): BatchPayload {
+    this.worklists.forEach((worklist) => {
+      worklist.Notes = !worklist.Notes && worklist.WorklistChanged ? '#Null#' : worklist.Notes;
+    });
     return {
       BatchNumber: this.paging.BatchNumber,
       ColumnSettings: this.columnSettings,
@@ -2489,5 +2494,40 @@ export class WorklistComponent
   }
   identify(data: statusOptions) {
     return data?.OID;
+  }
+
+  blockedKeys = ['~', '^', '\\']; // Only actual characters you want to block
+
+  blockKeys(index: number, event: KeyboardEvent) {
+    const key = event?.key;
+    const input = event?.target as HTMLInputElement;
+    const caretPos = input?.selectionStart ?? 0;
+    const text = input?.value;
+    if (this.blockedKeys.includes(event?.key)) {
+      event.preventDefault();
+    }
+
+    // Case 1: Backspace deleting a char - Case 2: Delete deleting a char - Case 3: Any new char enter
+    if ((key === 'Backspace' && caretPos > 0) || (key === 'Delete' && caretPos < text.length) || key.length === 1) {
+      this.setisDirty(index);
+    }
+  }
+
+  onPaste(index: number, event: ClipboardEvent) {
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (/[~^\\]/.test(text)) {
+      event.preventDefault();
+    } else {
+      this.setisDirty(index);
+    }
+  }
+
+  onDrop(index: number, event: DragEvent) {
+    const text = event.dataTransfer?.getData('text') ?? '';
+    if (/[~^\\]/.test(text)) {
+      event.preventDefault();
+    } else {
+      this.setisDirty(index);
+    }
   }
 }

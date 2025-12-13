@@ -309,7 +309,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         },
       },
       {
-        visible: this.sideBarEnabled() && this.authenticationService.getEnvironmentLevel() > 0,
+        visible: this.sideBarEnabled(),
         label: '',
         icon: PrimeIcons.BELL,
         tooltip: 'Notifications',

@@ -178,7 +178,10 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
 
   ngAfterViewInit() {
     this.subSink.sink = this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
-      if (fieldName === this.dictDisplayValue) this.cdRef.detectChanges();
+      if (fieldName === this.dictDisplayValue){
+        this.changed.emit(this.fa.value);
+        this.cdRef.detectChanges();
+      }
     });
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
   }

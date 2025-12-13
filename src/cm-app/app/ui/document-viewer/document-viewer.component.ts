@@ -8,6 +8,8 @@ import {
   Output,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
+  ViewChild,
+  ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -30,7 +32,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { Observable, forkJoin, Subscription, of, Subject } from 'rxjs';
-import { map, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
   MessageAction,
@@ -42,6 +44,7 @@ import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToL
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import * as JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { DocumentViewerExportBody } from 'projects/cm-midas-api/model/documentViewerExportBody';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -102,6 +105,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
+  type: string;
+  buttonsDisabled: boolean;
+  @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -121,6 +127,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     private envService: EnvironmentService
   ) {
     this.isTabDevice = isIOSDevice();
+    window.addEventListener('storage', this.storageListener);
   }
   openPrompt$<T>(prompts): Observable<T | null> {
     return new Observable((observer) => {
@@ -152,6 +159,15 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
     // cleanup subscription on destroy
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      this.type = params.get('type');
+    });
+
+    if (this.isTabDevice && this.type === 'group') {
+      this.environmentService.ApiToken = localStorage.getItem('APiToken');
+    }
+
+    // cleanup subscription on destroy
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.isSingle = params.get('isSingle');
       this.userId = params.get('userId');
       this.sessionID = params.get('sessionID');
@@ -163,7 +179,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     let patientOID;
     let encounterOID;
     let episodeOID;
-    this.signalRService.startConnection(`${this.envService.HubURL}`);
+
     this.route.queryParamMap
       .pipe(
         takeUntil(this.destroy$),
@@ -173,15 +189,44 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           patientOID = params.get('patientOID');
           encounterOID = params.get('encounterOID');
           episodeOID = params.get('episodeOID');
-          return this.documentReport.getDocument({
-            Name: this.documentName,
-            InquiryMode: false,
-            IncludeReport: true,
-            ReportDisplayed: true,
-          });
+          return this.documentReport
+            .getDocument({
+              Name: this.documentName,
+              InquiryMode: false,
+              IncludeReport: true,
+              ReportDisplayed: true,
+            })
+            .pipe(
+              catchError(() => {
+                this.loading = false;
+                this.error = true;
+                this.statusMessage = 'Failed to fetch document';
+                this.openMessage(
+                  '',
+                  this.statusMessage,
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
+                return of(null);
+              })
+            );
         }),
-        switchMap((val: ReporTrackDocument) => {
-          if (val.Report?.ReportItems) {
+        switchMap((val: ReporTrackDocument | null) => {
+          if (val == null || val === undefined) {
+            this.loading = false;
+            this.error = true;
+            this.statusMessage = 'Failed to fetch document';
+            this.openMessage(
+              '',
+              this.statusMessage,
+              MessageIcon.error,
+              [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+              true
+            );
+            return;
+          }
+          if (val?.Report?.ReportItems) {
             let reportItems = val.Report?.ReportItems;
             let promptItems = [];
             reportItems.forEach((item) => {
@@ -207,17 +252,40 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           if (val.Report.Message === '') {
             let userPrompts = promptItems;
             this.statusMessage = 'Report generation started...';
-            //If prompts are available then open modal for input and compile report else start compilation of report
-            return this.reporTrackService.apiReporTrackCompilePost({
-              FileName: this.documentName,
-              Report: val,
-              functionCode,
-              patientOID,
-              encounterOID,
-              episodeOID,
-              sessionID,
-              userPrompts,
-            });
+            return this.reporTrackService
+              .apiReporTrackCompilePost({
+                FileName: this.documentName,
+                Report: val,
+                functionCode,
+                patientOID,
+                encounterOID,
+                episodeOID,
+                sessionID,
+                userPrompts,
+              })
+              .pipe(
+                catchError(() => {
+                  this.error = true;
+                  this.statusMessage = 'Failed to compile documents';
+                  this.openMessage(
+                    '',
+                    this.statusMessage,
+                    MessageIcon.error,
+                    [
+                      {
+                        text: 'OK',
+                        value: 'OK',
+                        buttonType: MessageButtonType.secondary,
+                        action: MessageAction.close,
+                      },
+                    ],
+                    true
+                  );
+                  this.loading = false;
+                  this.spinner.hide();
+                  return of(null);
+                })
+              );
           } else {
             this.loading = false;
             this.error = true;
@@ -241,10 +309,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       )
       .subscribe((jobId) => {
         if (jobId) {
+          this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
           this.jobID = jobId;
 
           // Join SignalR group for this jobId
-          this.signalRService.joinGroup(this.jobID);
+          //this.signalRService.joinGroup(this.jobID);
 
           // Listen for SignalR notifications
           this.signalRService.notifications$.pipe(takeUntil(this.destroy$)).subscribe((notif: NotificationMessage) => {
@@ -264,13 +333,35 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 setTimeout(() => {
                   this.reportService
                     .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
+                    .pipe(
+                      catchError(() => {
+                        this.error = true;
+                        this.statusMessage = 'Failed to load generated documents';
+                        this.openMessage(
+                          '',
+                          this.statusMessage,
+                          MessageIcon.error,
+                          [
+                            {
+                              text: 'OK',
+                              value: 'OK',
+                              buttonType: MessageButtonType.secondary,
+                              action: MessageAction.close,
+                            },
+                          ],
+                          true
+                        );
+                        this.loading = false;
+                        this.spinner.hide();
+                        return of(null);
+                      })
+                    )
                     .subscribe((response) => {
                       if (response && response.length > 0) {
                         this.files = response;
                         this.filePath = this.files[0];
                         this.numOfDocuments = response?.length;
                         this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-
                         this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
                         this.statusMessage = 'Report loaded successfully';
                       } else {
@@ -294,8 +385,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                       this.loading = false;
                       this.spinner.hide();
                     });
-                }, 1000); // wait 1s
+                }, 1000);
               }
+
               if (notif.type === 0 && notif.status === 'Error') {
                 this.statusMessage = `Report generation failed: ${notif.message}`;
                 this.openMessage(
@@ -326,6 +418,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroy$.next();
+    window.removeEventListener('storage', this.storageListener);
     this.destroy$.complete();
     if (this.progressAnimationHandle) {
       cancelAnimationFrame(this.progressAnimationHandle);
@@ -337,10 +430,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     event.stopPropagation();
   }
 
-  onPageChange(event) {
+  async onPageChange(event) {
     const page = event.detail.page - 1;
     this.currentPage = event.detail.page;
-
+    this.saveEditedDocument();
+    await this.waitForEditedDocumentSave();
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     this.filePath = this.files[page];
@@ -383,26 +477,37 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     }
     this.cd.detectChanges();
   }
+
   toggleDocumentListDropdown(event: MouseEvent) {
-    event.stopPropagation();
-    this.showDocumentListOptions = !this.showDocumentListOptions;
-    if (this.showDocumentListOptions) {
-      this.showDownloadOptions = false;
+    if (!this.buttonsDisabled) {
+      event.stopPropagation();
+      this.showDocumentListOptions = !this.showDocumentListOptions;
+      if (this.showDocumentListOptions) {
+        this.showDownloadOptions = false;
+      }
+      this.cd.detectChanges();
+    } else {
+      this.toastService.ErrorToast(
+        'Session Expired. You will not be able to view the document details or add documents to the document list.'
+      );
     }
-    this.cd.detectChanges();
   }
 
-  onDownloadOptionSelected(event) {
+  async onDownloadOptionSelected(event) {
     if (event.detail === 0) {
       this.downloadCurrentDocx();
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
+      this.saveEditedDocument();
+      await this.waitForEditedDocumentSave();
       this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
+    this.showDownloadOptions = false;
   }
 
   onDocumentOptionSelected(event) {
+    this.showDocumentListOptions = false;
     if (event.detail === 1) {
       if (this.docAddedList.length === this.files.length) {
         const message = 'All documents have already been added to the Document List';
@@ -422,7 +527,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         );
       } else {
         this.openDocumentListPopup(
-          `Select Documents to Send to Document List - ${this.documentName} `,
+          `Select Documents to send to document List - ${this.documentName} `,
           'Add selected documents',
           'add'
         );
@@ -491,9 +596,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
+        this.saveEditedDocument();
+        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 1,
@@ -547,7 +655,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     });
   }
 
-  downloadCurrentDocx() {
+  async downloadCurrentDocx() {
+    this.saveEditedDocument();
+    await this.waitForEditedDocumentSave();
+
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
     });
@@ -597,8 +708,48 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       });
     });
   }
+  saveEditedDocument() {
+    const iframe: HTMLIFrameElement = this.iFrame?.nativeElement;
+    if (iframe) iframe.contentWindow?.postMessage({ command: 'saveDocument' }, '*');
+  }
+  waitForEditedDocumentSave(): Promise<DocumentViewerExportBody> {
+    return new Promise((resolve) => {
+      let resolved = false;
+      const handler = (event: MessageEvent) => {
+        if (event.data?.command === 'richEditSaveData') {
+          resolved = true;
+          const { base64, format, encodedPath } = event.data.data;
+          this.subSink.sink = this.documentViewerService
+            .apiDocumentViewerExportPostForm(base64, format, encodedPath)
+            .subscribe(() => {
+              window.removeEventListener('message', handler);
+              resolve({
+                base64,
+                documentFormat: format,
+                filePathBase64: encodedPath,
+              });
+            });
+        }
+      };
+      window.addEventListener('message', handler);
+      //resolving promise when user didn't edit the document
+      setTimeout(() => {
+        if (!resolved) {
+          window.removeEventListener('message', handler);
+          resolve({
+            base64: '',
+            format: '',
+            encodedPath: '',
+          } as DocumentViewerExportBody);
+        }
+      }, 500);
+    });
+  }
 
-  downloadAllDocx() {
+  async downloadAllDocx() {
+    this.saveEditedDocument();
+    await this.waitForEditedDocumentSave();
+
     if (this.isTabDevice) {
       this.downloadAllZip();
     } else {
@@ -702,9 +853,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
+        this.saveEditedDocument();
+        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 2,
@@ -782,20 +936,26 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   getDocumentDetails(): void {
     // This method is used to fetch document details data.
-    const documentRequest: GetDocumentRequest = {
-      Name: this.documentName,
-      InquiryMode: this.isInquiry,
-      IncludeReport: true,
-      ReportDisplayed: false,
-    };
-    this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
-      if (document) {
-        this.documentDetails = document; // Store the document details
-        this.loadDocDetail(this.documentDetails);
-      } else {
-        this.toastService.ErrorToast('No details found!');
-      }
-    });
+    if (!this.buttonsDisabled) {
+      const documentRequest: GetDocumentRequest = {
+        Name: this.documentName,
+        InquiryMode: false,
+        IncludeReport: true,
+        ReportDisplayed: false,
+      };
+      this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
+        if (document) {
+          this.documentDetails = document; // Store the document details
+          this.loadDocDetail(this.documentDetails);
+        } else {
+          this.toastService.ErrorToast('No details found!');
+        }
+      });
+    } else {
+      this.toastService.ErrorToast(
+        'Session Expired. You will not be able to view the document details or add documents to the document list.'
+      );
+    }
   }
 
   public loadDocDetail(documentDetails: extReporTrackDocument): void {
@@ -873,9 +1033,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
+        this.saveEditedDocument();
+        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 3,
@@ -979,4 +1142,15 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     };
     this.progressAnimationHandle = requestAnimationFrame(step);
   }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-viewer-session') {
+      const loggedOutSessionID = parseInt(localStorage.getItem('LOGOUT_SESSION'));
+      const sessionID = parseInt(this.sessionID);
+      if (loggedOutSessionID === sessionID) {
+        this.buttonsDisabled = true;
+        this.environmentService.ApiToken = null;
+      }
+    }
+  };
 }

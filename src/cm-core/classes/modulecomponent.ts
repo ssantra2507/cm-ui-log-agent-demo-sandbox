@@ -1102,21 +1102,23 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               for (const appVar in this.appVarLinkingData) {
                 //get the value from the response.AppVars to get the ColumnPropertyName
                 let respAppVar = response.AppVars.find((item) => item.PropertyName === appVar);
-                Object.keys(theForm.value).forEach((fgControl) => {
-                  if (theForm.get(appVar)) {
-                    this.subscribeAppVar(theForm.get(appVar), appVar, respAppVar?.ColumnPropertyName);
-                  } else if (theForm.get(fgControl)?.controls) {
-                    const fa = theForm.get(fgControl);
-                    if (fa?.get(appVar)) {
-                      this.subscribeAppVar(fa?.get(appVar), appVar, respAppVar?.ColumnPropertyName);
+                if (theForm && theForm.value) {
+                  Object.keys(theForm.value).forEach((fgControl) => {
+                    if (theForm.get(appVar)) {
+                      this.subscribeAppVar(theForm.get(appVar), appVar, respAppVar?.ColumnPropertyName);
+                    } else if (theForm.get(fgControl)?.controls) {
+                      const fa = theForm.get(fgControl);
+                      if (fa?.get(appVar)) {
+                        this.subscribeAppVar(fa?.get(appVar), appVar, respAppVar?.ColumnPropertyName);
+                      }
+                    } else if (!theForm.get(appVar) && appVar === 'Outcome') {
+                      // checking if no control and appvar === outcome, then accessing the control and passing them as parameters to the below method
+                      this.subscribeAppVar(theForm.get('Outcomes'), 'Outcomes', respAppVar?.ColumnPropertyName);
+                    } else if (!theForm.get(appVar) && appVar === 'PatientIDType') {
+                      this.subscribeAppVar(theForm.get('PatientIDNumbers'), appVar, respAppVar?.ColumnPropertyName);
                     }
-                  } else if (!theForm.get(appVar) && appVar === 'Outcome') {
-                    // checking if no control and appvar === outcome, then accessing the control and passing them as parameters to the below method
-                    this.subscribeAppVar(theForm.get('Outcomes'), 'Outcomes', respAppVar?.ColumnPropertyName);
-                  } else if (!theForm.get(appVar) && appVar === 'PatientIDType') {
-                    this.subscribeAppVar(theForm.get('PatientIDNumbers'), appVar, respAppVar?.ColumnPropertyName);
-                  }
-                });
+                  });
+                }
               }
             }
           }
@@ -1582,11 +1584,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public afterSuccessfulSave(
     noAccessLog: boolean = false,
     blockRedirection: boolean = false,
-    deleteSupportEntry: boolean = false
+    deleteSupportEntry: boolean = false,
+    documentGenerateSelected?: string
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
-      this.toastService.successToast();
+      if (documentGenerateSelected === null) {
+        this.toastService.successToast();
+      }
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);

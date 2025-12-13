@@ -363,15 +363,11 @@ export class ConcurrentReviewEntryComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.registerForSidebarComments();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
 
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService?.setDocumentSidebarStatus(true);
-      }
-      this.registerForSidebarComments();
-      this.registerForSidebarDocument();
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateOfReview'),
@@ -395,6 +391,13 @@ export class ConcurrentReviewEntryComponent
       );
       this.cd.detectChanges();
     }, 250);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -1144,13 +1147,22 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+    if (
+      (this.documentSidebarEnabled && !this.theForm?.get?.('documentList')?.valid) ||
+      (this.sidebarEnabled && !this.theForm?.get('ReviewerComments')?.valid)
+    ) {
+      return;
+    }
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
       this.isInquiryMode ||
       this.disableFieldsOnCompleteStatus
     ) {
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -1220,6 +1232,7 @@ export class ConcurrentReviewEntryComponent
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
+    this.registerForSidebarDocument();
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeUserFields');
   }
@@ -1575,7 +1588,7 @@ export class ConcurrentReviewEntryComponent
 
   toggleDocumentSidebar() {
     if (
-      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.sidebarEnabled && !this.theForm?.get('ReviewerComments')?.valid) ||
       (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
     )
       return;
@@ -1598,7 +1611,7 @@ export class ConcurrentReviewEntryComponent
               formOID: null,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
-              isInquiryMode: this.isInquiryMode,
+              isInquiryMode: this.isInquiryMode || this.saveBtnDisabledStatus,
               episodeOID: this.episodeOID,
               id: 'sidebarDocument',
             });
