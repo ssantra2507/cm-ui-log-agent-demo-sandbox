@@ -284,7 +284,7 @@
                         dictionary="CPTMODIFIER"
                         fgName="CPTModifierDetails"
                         [templateItem]="getCptModifiersTemplate()"
-                        [parentArray]="theModel.Procedures[childi]?.CPTModifierDetails"
+                        [parentArray]="theModel?.Procedures[childi]?.CPTModifierDetails"
                         [disabled]="!hasValue(item) || isInquiry"
                         [displayFields]="['Code', 'Name']"
                         [displayBoth]="true"
@@ -338,7 +338,7 @@
             dictionary="Providers"
             fgName="Consultants"
             [templateItem]="consultantsTemplate"
-            [parentArray]="theModel.Consultants"
+            [parentArray]="theModel?.Consultants"
             [disabled]="isInquiry"
             (changed)="onUIControlValueChange('Consultants', $event)"
           ></cm-dictionarymultr>

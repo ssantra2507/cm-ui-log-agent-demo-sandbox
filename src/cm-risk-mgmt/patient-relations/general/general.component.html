@@ -488,7 +488,7 @@
               [disabled]="isInquiry"
               fgName="PatientRelationsParameters"
               [templateItem]="parameterTemplate"
-              [parentArray]="theModel.PatientRelationsParameters"
+              [parentArray]="theModel?.PatientRelationsParameters ?? []"
               (changed)="onUIControlValueChange('PatientRelationsParameters', $event)"
             ></cm-dictionarymultr>
           </div>
