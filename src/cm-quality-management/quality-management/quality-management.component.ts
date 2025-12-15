@@ -1277,7 +1277,7 @@ export class QualityManagementComponent
     });
     for (let x = 0; x < ref.length; x++) {
       const control = ref.at(x);
-      if (!this.hasValue(control) && control.value.Event) {
+      if (!this.hasValue(control) && control?.value?.Event) {
         if (this.afterUserFieldLoadedfncalled === 2 && this.episodeOID !== 0) {
           ref.removeAt(x);
         }
