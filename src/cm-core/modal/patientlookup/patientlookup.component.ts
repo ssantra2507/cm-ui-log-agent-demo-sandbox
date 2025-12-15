@@ -1264,7 +1264,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               this.selectedPatient = this.results.Patients[0];
               if (this.hasEntryAccess && !UserSecurity.entrySecurityMessage) {
                 this.hasSecurityForPatient = false;
+                if(this.cmFunction.LookupOptions){
                 this.cmFunction.LookupOptions.ReadOnly = this.cmFunction.FunctionCode.endsWith('I') ? true : false;
+                }
               } else if (!UserSecurity.inquirySecurityMessage) {
                 this.setSecurityResponse(false,this.cmFunction.FunctionCode);
               }
