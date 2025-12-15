@@ -31,13 +31,15 @@ import { UserFieldsModel } from 'src/cm-model/user-fields';
 })
 /** Core Service declarator */
 export class CoreService {
+
+  // Set common codes
  public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
    this.functionCode = functionCode;
     this.episodeOID = episodeOID;
     this.patientOID = patientOID;
     this.encounterOID = encounterOID;
   }
-
+// Get common codes
   public getCommonCodes() {
     return {functionCode: this.functionCode, episodeOID: this.episodeOID, patientOID: this.patientOID, encounterOID: this.encounterOID};
   }
