@@ -2037,7 +2037,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
 
-  setSecurityResponse(hasValue?, fCodes?) {
+  setSecurityResponse(hasValue?, fCodes?:MidasFunctions) {
     const codes = ['FEE', 'FPE', 'FCI'];
     const functionCode = this.cmFunction.FunctionCode?.trim();
     if (fCodes?.endsWith('I')) {
