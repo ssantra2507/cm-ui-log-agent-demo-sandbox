@@ -56,21 +56,21 @@ export class ErrorLoggingService {
       EpisodeOID: this.commonService.getCommonCodes().episodeOID || 0,
       FuncCode: this.commonService.getCommonCodes().functionCode || '',
       WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
-      ContextInfo: error?.ContextInfo || '',
-      OtherInfo: error?.name || '',
-      Message: error?.message || '',
-      InnerException: error?.InnerException || '',
-      Source: error?.Source || '',
+      ContextInfo: error?.ContextInfo || 'NA',
+      OtherInfo: error?.name || 'NA',
+      Message: error?.message || 'NA',
+      InnerException: error?.InnerException || 'NA',
+      Source: error?.source || 'NA',
       Queued: error?.Queued || false,
-      StackTrace: error?.StackTrace || '',
-      AuthenticationSource: error?.AuthenticationSource || '',
-      APIUrlInfo: error?.url || '',
+      StackTrace: error?.StackTrace || 'NA',
+      AuthenticationSource: this.authenticationService.getUser()?.Name || 'NA',
+      APIUrlInfo: error?.url || 'NA',
       BrowserInfo: navigator.userAgent,
       DeviceInfo: `${navigator.platform}, ${window.screen.width}x${window.screen.height}`,
-      StatusCode: error?.status || 0,
+      StatusCode: error?.statusCode || 0,
       ProductInfo: 'CMANGULAR',
-      status: 0,
-      url: ''
+      status: error?.status || 0,
+      url: 'NA'
     };
     this.coreService.saveErrorEntry(errorEntry).subscribe();
   }
