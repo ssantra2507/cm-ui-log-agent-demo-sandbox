@@ -20,8 +20,8 @@ export class ErrorLoggingService {
     setTimeout(() => this.recentKeys.delete(key), this.dedupeWindowMs);
   }
 
-  private makeErrorKey(error): string {
-    const cc = this.commonService.getCommonCodes();
+  private makeErrorKey(error, cc): string {
+
     return JSON.stringify({
       code: error?.code,
       message: error?.message,
@@ -36,10 +36,11 @@ export class ErrorLoggingService {
   }
 
    logErrorToBE(error) {
+    const cc = this.commonService.getCommonCodes();
     if (!error) {
       return;
     }
-    const key = this.makeErrorKey(error);
+    const key = this.makeErrorKey(error, cc);
     if (this.recentKeys.has(key)) {
       console.warn('Duplicate error (windowed) skipped');
       return;
@@ -51,10 +52,10 @@ export class ErrorLoggingService {
       UserOID: this.authenticationService.getUser()?.OID || 0,
       SessionID: this.authenticationService.getSessionId() || 0,
       ErrorID: error?.ErrorID || 0,
-      PatientOID: this.commonService.getCommonCodes().patientOID || 0,
-      EncounterOID: this.commonService.getCommonCodes().encounterOID || 0,
-      EpisodeOID: this.commonService.getCommonCodes().episodeOID || 0,
-      FuncCode: this.commonService.getCommonCodes().functionCode,
+      PatientOID: cc.patientOID || 0,
+      EncounterOID: cc.encounterOID || 0,
+      EpisodeOID: cc.episodeOID || 0,
+      FuncCode: cc.functionCode,
       WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
       ContextInfo: error?.ContextInfo || 'NA',
       OtherInfo: error?.name || 'NA',
