@@ -54,7 +54,7 @@ export class ErrorLoggingService {
       PatientOID: this.commonService.getCommonCodes().patientOID || 0,
       EncounterOID: this.commonService.getCommonCodes().encounterOID || 0,
       EpisodeOID: this.commonService.getCommonCodes().episodeOID || 0,
-      FuncCode: this.commonService.getCommonCodes().functionCode || '',
+      FuncCode: this.commonService.getCommonCodes().functionCode,
       WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
       ContextInfo: error?.ContextInfo || 'NA',
       OtherInfo: error?.name || 'NA',
@@ -67,10 +67,8 @@ export class ErrorLoggingService {
       APIUrlInfo: error?.url || 'NA',
       BrowserInfo: navigator.userAgent,
       DeviceInfo: `${navigator.platform}, ${window.screen.width}x${window.screen.height}`,
-      StatusCode: error?.statusCode || 0,
+      StatusCode: error?.status || 0,
       ProductInfo: 'CMANGULAR',
-      status: error?.status || 0,
-      url: 'NA'
     };
     this.coreService.saveErrorEntry(errorEntry).subscribe();
   }

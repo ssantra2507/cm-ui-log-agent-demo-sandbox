@@ -32,7 +32,7 @@ import { UserFieldsModel } from 'src/cm-model/user-fields';
 })
 /** Core Service declarator */
 export class CoreService {
- public setCommonCodes(functionCode: string, episodeOID: number, patientOID: number, encounterOID: number) {
+ public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
    this.functionCode = functionCode;
     this.episodeOID = episodeOID;
     this.patientOID = patientOID;
@@ -46,7 +46,7 @@ export class CoreService {
 
   /** The model on user fields */
   private theModel: UserFieldsModel;
-  private functionCode: string;
+  private functionCode: MidasFunctions;
   private episodeOID: number;
   private patientOID: number;
   private encounterOID: number;
