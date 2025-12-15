@@ -1237,7 +1237,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.onAssignedField(fromStorage); // method to override in component
     this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
       .pipe(
-        tap((v) => console.log('EMITTED FROM SUBJECT:', v)),
         filter((loaded) => loaded === true),
         distinctUntilChanged(),
         mergeMap(() => {
