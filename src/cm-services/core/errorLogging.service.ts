@@ -57,7 +57,7 @@ export class ErrorLoggingService {
       EpisodeOID: cc.episodeOID || 0,
       FuncCode: cc.functionCode,
       WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
-      ContextInfo: error?.ContextInfo || 'NA',
+      ContextInfo:  error?.url ? 'API Error' : 'Runtime Error',
       OtherInfo: error?.name || 'NA',
       Message: error?.message || 'NA',
       InnerException: error?.InnerException || 'NA',
