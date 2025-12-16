@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { CoreService, ModelError } from 'projects/cm-midas-api';
+import { CoreService, MidasFunctions, ModelError } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CoreService as CommonService } from 'src/cm-services/core/core.service';
 import { of } from 'rxjs';
@@ -39,7 +39,7 @@ describe('ErrorLoggingService', () => {
     const error = { message: 'Test error', code: 'E1', url: '/api/test', status: 500 };
     const user = { OID: 123 };
     const sessionId = 456;
-    const commonCodes = { patientOID: 1, encounterOID: 2, episodeOID: 3, functionCode: 'FUNC' };
+    const commonCodes = { patientOID: 1, encounterOID: 2, episodeOID: 3, functionCode: MidasFunctions.AUR };
 
     authServiceSpy.getSessionId.and.returnValue(sessionId);
     commonServiceSpy.getCommonCodes.and.returnValue(commonCodes);
@@ -73,7 +73,7 @@ describe('ErrorLoggingService', () => {
           WorklistFunctionsObj: {}
       };
     const sessionId = 456;
-    const commonCodes = { patientOID: 1, encounterOID: 2, episodeOID: 3, functionCode: 'FUNC' };
+    const commonCodes = { patientOID: 1, encounterOID: 2, episodeOID: 3, functionCode: MidasFunctions.AUR };
 
     authServiceSpy.getUser.and.returnValue(user);
     authServiceSpy.getSessionId.and.returnValue(sessionId);
