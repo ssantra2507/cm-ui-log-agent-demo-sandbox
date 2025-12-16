@@ -361,22 +361,21 @@ export class RiskEventComponent
     this.getSecureComments();
 
     // Initialize document list sidebar
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: this.encounterOID,
-        NonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-      if (!this.riskEventForm.get('documentList')) {
-        this.riskEventForm.addControl('documentList', this.fb.array([]));
-      }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      NonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    if (!this.riskEventForm.get('documentList')) {
+      this.riskEventForm.addControl('documentList', this.fb.array([]));
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
 
     this.riskEventService.notifyFromQM
       .pipe(
@@ -530,6 +529,9 @@ export class RiskEventComponent
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
     this.formValueChangeSubscription = [];
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
