@@ -372,21 +372,20 @@ export class DischargeComponent
     }
     window.addEventListener('storage', this.storageListener);
     // Initialize document list sidebar
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
         FunctionCode: 'DC',
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-      if (!this.theForm.get('documentList')) {
-        this.theForm.addControl('documentList', this.fb.array([]));
-      }
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
       EncounterOID: String(this.encounterOID),
@@ -427,6 +426,9 @@ export class DischargeComponent
     }
     this.documentSidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }
@@ -1158,7 +1160,7 @@ export class DischargeComponent
               encounterOID: this.encounterOID,
               formOID: null,
               documentLength: this.documentLength,
-              functionCode: this.functionCodeDocumentList,
+              functionCode: 'EE',
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
