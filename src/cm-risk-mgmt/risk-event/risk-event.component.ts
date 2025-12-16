@@ -1476,6 +1476,10 @@ export class RiskEventComponent
     }
   }
 
+  public favouriteToggle() {
+    return this.authenticationService.getSideBarState();
+  }
+
   /** Get the various flags that indicate whether comments are secured */
   public getSecureComments(): void {
     this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
