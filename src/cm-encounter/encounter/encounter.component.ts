@@ -458,7 +458,6 @@ export class EncounterComponent
     }
     this.getSecureComments();
     // Initialize document list sidebar
-    
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,

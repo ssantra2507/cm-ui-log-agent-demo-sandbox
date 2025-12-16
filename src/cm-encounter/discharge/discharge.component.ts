@@ -1160,7 +1160,7 @@ export class DischargeComponent
               encounterOID: this.encounterOID,
               formOID: null,
               documentLength: this.documentLength,
-              functionCode: "EE",
+              functionCode: 'EE',
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
