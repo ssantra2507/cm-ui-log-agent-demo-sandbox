@@ -84,6 +84,7 @@ import {
   keysBindedWithModel,
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -103,6 +104,7 @@ import { CmCaseManagementService } from '../cm-case-management.service';
 import { MCGTabComponent } from './mcg-tab/mcg-tab.component';
 import { PayerInformationComponent } from './payer-information/payer-information.component';
 import { InterqualMRSTabComponent } from './interqualMRS-tab/interqualMRS-tab.component';
+
 export enum TabNames {
   General = 'General',
   Referral = 'Referral',
@@ -143,6 +145,7 @@ export class ConcurrentReviewEntryComponent
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   /** Container for the episode user fields form */
   public documentGenerateSelectied: string = null;
   public functionCodeDocumentList: MidasFunctions;
@@ -235,6 +238,7 @@ export class ConcurrentReviewEntryComponent
   saveOnly: number;
   public isInvalidDocSidebar: boolean = false;
   public lastDocumentStatus: boolean = false;
+  public isDoclistOpen: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -342,7 +346,6 @@ export class ConcurrentReviewEntryComponent
       FocusOID: null,
     };
     this.countOfList(this.valueData);
-    this.registerForSidebarDocument();
 
     window.addEventListener('storage', this.storageListener);
 
@@ -362,6 +365,10 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
+    setTimeout(() => {
+      this.registerForSidebarDocument();
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+    });
     setTimeout(() => {
       this.registerForSidebarComments();
       if (this.sidebarEnabled) {
@@ -389,15 +396,7 @@ export class ConcurrentReviewEntryComponent
           this.theForm.get('DateTimePA')
         )
       );
-      this.cd.detectChanges();
     }, 250);
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService?.setDocumentSidebarStatus(false);
-      setTimeout(() => {
-        this.sidebarCommentService?.setDocumentSidebarStatus(true);
-        this.registerForSidebarDocument();
-      }, 400);
-    }
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
@@ -597,6 +596,7 @@ export class ConcurrentReviewEntryComponent
       this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
       if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);
+        this.isDoclistOpen = true;
       }
       // below settimeout block temporary fix for concurrent review entry scroll issue
       setTimeout(() => {
@@ -921,7 +921,14 @@ export class ConcurrentReviewEntryComponent
     this.rulesService.setclikedsaveformStatus(true);
     this.spinner?.hide();
 
-    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
+
+    if (this.theForm?.valid && !this.validateMultiplUserFields() && !hasDocumentCommentError) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -1242,6 +1249,7 @@ export class ConcurrentReviewEntryComponent
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.isDoclistOpen = false;
     this.countEffect.destroy();
     this.coreService.countOfDocument?.set(false);
     window.removeEventListener('storage', this.storageListener);
@@ -1624,8 +1632,11 @@ export class ConcurrentReviewEntryComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
-      this.cdRef.markForCheck();
-      this.cdRef.detectChanges();
+      setTimeout(() => {
+        if (this.isDoclistOpen) {
+          this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        }
+      });
     });
   }
 
