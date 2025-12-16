@@ -454,21 +454,20 @@ export class EncounterComponent
     }
     this.getSecureComments();
     // Initialize document list sidebar
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-      if (!this.theForm.get('documentList')) {
-        this.theForm.addControl('documentList', this.fb.array([]));
-      }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
     window.addEventListener('storage', this.storageListener);
     this.cd.markForCheck();
     this.moduleInfo = {
@@ -2092,6 +2091,9 @@ export class EncounterComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.countEffect.destroy();
     this.coreService.countOfDocument?.set(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }

@@ -441,19 +441,18 @@ export class RegistrationComponent
     }
 
     // Initialize document list sidebar
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-      window.addEventListener('storage', this.storageListener);
-    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    window.addEventListener('storage', this.storageListener);
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
 
     // Patient should be gathered by intializePageTracking.
     if (!this.patient) {
@@ -1557,6 +1556,9 @@ export class RegistrationComponent
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.countEffect.destroy();
     this.coreService.countOfDocument?.set(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }
