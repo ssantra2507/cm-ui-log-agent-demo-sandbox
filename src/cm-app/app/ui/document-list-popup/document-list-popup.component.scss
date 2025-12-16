@@ -58,7 +58,7 @@
   th.document-table-header,
   td {
     max-width: 1rem;
-    white-space: nowrap;
+    white-space: normal;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -73,57 +73,12 @@
     width: 100%;
   }
 
-  .p-datatable th,
-  .p-datatable td {
-    word-break: break-word;
-  }
-
   .data-cell {
     max-width: 1rem;
-    white-space: nowrap;
+    white-space: normal;
     overflow: hidden;
     text-overflow: ellipsis;
-    cursor: pointer;
     -webkit-tap-highlight-color: transparent !important;
-  }
-
-  .floating-tooltip {
-    position: fixed;
-    background-color: var(--alloy-alias-color-background-light);
-    color: var(--alloy-alias-color-text-default);
-    padding: 0.75rem 1rem;
-    border-radius: 0.25rem;
-    z-index: 10000;
-    max-width: 18.75rem;
-    word-break: break-word;
-    box-shadow: 0 0.1rem 0.1rem var(--alloy-alias-color-text-strong);
-    animation: slideDown 0.3s ease-in-out;
-    pointer-events: none;
-    transform: translateX(-50%);
-
-    /* Pointer arrow */
-    &::before {
-      content: '';
-      position: absolute;
-      top: -0.8rem;
-      left: 50%;
-      transform: translateX(-50%);
-      border-left: 0.8rem solid transparent;
-      border-right: 0.8rem solid transparent;
-      border-bottom: 0.8rem solid var(--alloy-alias-color-background-default);
-    }
-  }
-
-  //animation for tooltip to appear smoothly
-  @keyframes slideDown {
-    from {
-      opacity: 0;
-      transform: translateX(-50%) translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
   }
 }
 
@@ -166,9 +121,10 @@
 #documentListPopupScreen .p-datatable-wrapper,
 #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
   position: static;
-  height: auto !important;
-  max-height: none !important;
-  overflow: visible !important;
+  max-height: 36rem;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  width: auto !important;
 }
 
 body.modal-open {
@@ -180,7 +136,7 @@ body.modal-open {
 @media only screen and (min-device-width: 1024px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
   .modal:has(#documentListPopupScreen) .modal-dialog,
   .modal-dialog:has(#documentListPopupScreen) {
-    margin-top: 12rem !important;
+    margin-top: 9rem !important;
     width: 85vw !important;
     max-width: calc(100% - 2rem) !important;
     height: auto !important;
@@ -188,12 +144,20 @@ body.modal-open {
     max-height: calc(100vh - 2.5rem) !important;
     transform: none !important;
   }
+  #documentListPopupScreen .p-datatable-wrapper,
+  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
+    position: static;
+    max-height: 38rem;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    width: auto !important;
+  }
 }
 /* iPad Pro - landscape */
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .modal:has(#documentListPopupScreen) .modal-dialog,
   .modal-dialog:has(#documentListPopupScreen) {
-    margin-top: 9rem !important;
+    margin-top: 4rem !important;
     width: 70vw !important;
     max-width: calc(100% - 2rem) !important;
     height: auto !important;
@@ -201,19 +165,35 @@ body.modal-open {
     max-height: calc(100vh - 2.5rem) !important;
     transform: none !important;
   }
+  #documentListPopupScreen .p-datatable-wrapper,
+  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
+    position: static;
+    max-height: 30rem;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    width: auto !important;
+  }
 }
 
 /* iPad Air - Portrait */
 @media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
   .modal:has(#documentListPopupScreen) .modal-dialog,
   .modal-dialog:has(#documentListPopupScreen) {
-    margin-top: 12rem !important;
+    margin-top: 7rem !important;
     width: 85vw !important;
     max-width: calc(100% - 2rem) !important;
     height: auto !important;
     min-height: 0 !important;
     max-height: calc(100vh - 2.5rem) !important;
     transform: none !important;
+  }
+  #documentListPopupScreen .p-datatable-wrapper,
+  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
+    position: static;
+    max-height: 38rem;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    width: auto !important;
   }
 }
 /* iPad Air - landscape */
@@ -227,5 +207,13 @@ body.modal-open {
     min-height: 0 !important;
     max-height: calc(100vh - 2.5rem) !important;
     transform: none !important;
+  }
+  #documentListPopupScreen .p-datatable-wrapper,
+  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
+    position: static;
+    max-height: 27rem;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    width: auto !important;
   }
 }
