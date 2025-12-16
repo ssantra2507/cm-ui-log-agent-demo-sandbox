@@ -484,7 +484,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       this.fieldRulesService.setUserFieldLoaded(false);
       return;
     }
-    if (this.shouldonLoad() && this.patchCompleted) {
+    if (this.shouldonLoad()) {
       this.rulesService.getConditionalFields(rawData.Rules);
     }
     this.rulesService.setOnLoad(true);
@@ -621,7 +621,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           this.establishContext();
         }
         // Only show warning popup if this is the first run (from ngOnInit)
-        if ((isFromOnInit || this.shouldRunRules()) && this.patchCompleted) {
+        if ((isFromOnInit || this.shouldRunRules()) && this.patchCompleted && !this.enteredTab) {
           this.rulesService.clearWarnings();
           this.rulesService
             .processOnLoadRules(isFromOnInit) // Pass isFromOnInit to indicate if this is from ngOnInit
