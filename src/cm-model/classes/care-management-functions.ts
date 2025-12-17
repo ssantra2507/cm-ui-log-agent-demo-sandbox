@@ -1094,7 +1094,6 @@ export class CareManagementFunctions {
       DisplayName: 'Dashboard Management',
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openSysMgmtFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
   ];
 
