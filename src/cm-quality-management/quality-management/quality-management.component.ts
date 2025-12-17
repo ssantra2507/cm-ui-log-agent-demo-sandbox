@@ -226,7 +226,6 @@ export class QualityManagementComponent
    * @param cdRef is the Change Detector service
    */
   constructor(
-
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -1022,7 +1021,6 @@ export class QualityManagementComponent
             this.processInvalidSave();
           }
         });
-      this.onClosePillRemoveDocDetails(this.storageKey);
     } else {
       if (this.qualityManagementForm?.get('_Abstract')?.invalid) {
         this.addInvalidTab('Comments');

@@ -738,7 +738,6 @@ export class QualityReviewComponent
       this.documentListSave();
       this.openitems = this.openItemsService.getItemList();
       const filterdItems = this.openitems.filter((element: CMComponent) => element && !element.isHidden);
-      this.onClosePillRemoveDocDetails(this.storageKey);
       filterdItems.forEach((item) => {
         if (item.name === 'Quality Management - Entry') {
           const componentKey = item.componentKey.split('|');
