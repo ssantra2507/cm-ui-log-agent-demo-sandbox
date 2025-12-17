@@ -261,7 +261,10 @@ export class QualityReviewComponent
     if (!this.qrEvent) {
       this.getQMReviewFromDB();
     }
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    if (!this.qualityReviewForm.get('documentList')) {
+      this.qualityReviewForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -282,9 +285,6 @@ export class QualityReviewComponent
       this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
       window.addEventListener('storage', this.storageListener);
 
-      if (!this.qualityReviewForm.get('documentList')) {
-        this.qualityReviewForm.addControl('documentList', this.fb.array([]));
-      }
       this.setSecureComments();
     }
   }
