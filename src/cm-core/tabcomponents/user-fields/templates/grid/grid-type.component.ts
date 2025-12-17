@@ -787,13 +787,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @param timeDelay
    */
   private displayGridValidations(timeDelay = 100): void {
-    setTimeout(() => {
-      this.processValidations();
-    }, timeDelay);
-    const newIndex = this.formControl.controls.length - 1;
-    const newControl = this.formControl.controls[newIndex];
+    setTimeout(() => this.processValidations(), timeDelay);
 
-    this.attachRowValueChange(newControl);
+    const controls = this.formControl?.controls;
+    if (!controls?.length) return;
+
+    const newIndex = controls.length - 1;
+    this.attachRowValueChange(controls[newIndex]);
   }
   /**
    * Store grid mandatory fields in the ruleservice gridFieldsState
@@ -1008,15 +1008,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   }
 
   private attachRowValueChange(control: AbstractControl): void {
+    if (!control) return;
+
     this.subSink.sink = control.valueChanges.pipe(debounceTime(50)).subscribe(() => {
-      const items = this.formControl.controls;
-      const index = items.indexOf(control);
-
+      // Row might have been removed/reordered
+      const index = this.formControl.controls.indexOf(control);
       if (index === -1) return;
-
-      this.currentRow = index;
-      this.fillLastItem(items, index);
-      this.onChange();
+      this.setCurrentRow(index);
     });
   }
 }
