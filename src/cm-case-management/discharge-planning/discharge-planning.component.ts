@@ -46,7 +46,6 @@ import {
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { delay, filter, map, of, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
@@ -173,7 +172,6 @@ export class DischargePlanningComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private location: Location,
@@ -822,7 +820,7 @@ export class DischargePlanningComponent
       )
       .subscribe();
   }
-  documentListToast(event: number) {
+  documentListToasts(event: number) {
     this.documentLength = event;
     if (this.documentLength === 0) {
       this.toastService.genericToast(

@@ -54,7 +54,6 @@ import {
 } from 'projects/cm-midas-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
@@ -181,7 +180,6 @@ export class AvoidableDeniedComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,

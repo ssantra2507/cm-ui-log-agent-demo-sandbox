@@ -55,7 +55,6 @@ import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -369,7 +368,6 @@ export class RegistrationComponent
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
     private location: Location,
-    private sidebarCommentService: SidebarCommentsService,
     protected uiControlComponentService: UIControlComponentService
   ) {
     super(
