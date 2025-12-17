@@ -58,7 +58,6 @@ import {
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
@@ -262,8 +261,6 @@ export class ConcurrentReviewEntryComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    protected sidebarCommentService: SidebarCommentsService,
-    public documentService: DocumentService,
     public cdRef: ChangeDetectorRef,
     private hcmApiService: HCMService,
     private worklistService: WorklistService,
