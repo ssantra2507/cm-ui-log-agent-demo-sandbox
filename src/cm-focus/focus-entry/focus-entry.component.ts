@@ -220,7 +220,8 @@ export class FocusEntryComponent
   }
 
   /** Initialize current instance */
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    await this.beforeOnInit();
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;

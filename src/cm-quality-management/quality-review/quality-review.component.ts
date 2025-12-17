@@ -219,7 +219,8 @@ export class QualityReviewComponent
   }
 
   /** Initialize current instance */
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    await this.beforeOnInit();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -1092,7 +1093,7 @@ export class QualityReviewComponent
       this.isInquiryMode = true;
       this.disableSummaryActionsForm = true;
       // update the pill to text to show Read Only for the locked quality Review
-      const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex).componentKey;
+      const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex)?.componentKey;
       const updatedComponentKeyValue = thisComponentKey.replace('QAR', this.functionCode);
       this.updateMyFooter({ name: 'Quality Management Review- Read-Only', componentKey: updatedComponentKeyValue });
     } else {

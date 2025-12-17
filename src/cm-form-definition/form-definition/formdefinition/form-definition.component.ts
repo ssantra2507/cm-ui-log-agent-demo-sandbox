@@ -246,7 +246,8 @@ export class FormDefinitionComponent
     }
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    await this.beforeOnInit();
     this.isDataLoaded = false;
     this.fieldTabService.formType = '';
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;

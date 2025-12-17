@@ -313,7 +313,8 @@ export class RiskEventComponent
   }
 
   /** Initialize current instance */
-  ngOnInit() {
+  async ngOnInit() {
+    await this.beforeOnInit();
     this.uiControlComponentService.GenericUF.next(true);
     this.onResize();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;

@@ -2,8 +2,10 @@
 import { Injectable } from '@angular/core';
 import { HttpResponse, HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ErrorLoggingService } from './errorLogging.service';
 import { LoaderService } from './loader.service';
 import { ToastNotificationService } from './toast-notification.service';
+
 
 /** injectable declaration for loader-interceptor service */
 @Injectable()
@@ -16,7 +18,10 @@ export class LoaderInterceptor implements HttpInterceptor {
   /** Constructor for loader interceptor
    * @param loaderService - The loader service, used to listen on whether or not there is an active HTTP request.
    */
-  constructor(private loaderService: LoaderService, private ToastNotification: ToastNotificationService) {}
+  constructor(private loaderService: LoaderService, private ToastNotification: ToastNotificationService,
+    private errorLoggingService: ErrorLoggingService
+  ) {
+  }
 
   /** Remove request - removes HTTP Request from the list of requests
    * @param req - HttpRequest<any>
@@ -27,6 +32,10 @@ export class LoaderInterceptor implements HttpInterceptor {
       this.requests.splice(i, 1);
     }
     this.loaderService.isLoading.next(this.requests.length > 0);
+  }
+
+  private logErrorToBE(error) {
+     this.errorLoggingService.logErrorToBE(error);
   }
 
   /** Intercept - Intercepts HTTP request other than AppStateManager or Session KeepAlive and pushes pushes a behavior subject
@@ -53,6 +62,8 @@ export class LoaderInterceptor implements HttpInterceptor {
         (err) => {
           // removed due to to too many errors coming from ApplicationStateManager console.error('error' + err);
           this.removeRequest(req);
+          // error logging to BE
+          this.logErrorToBE(err);
           observer.error();
           /**for interceptor error handling */
           if (err?.statusText || err?.url) {

@@ -292,7 +292,8 @@ export class QualityManagementComponent
   }
 
   /** Initialize current instance */
-  ngOnInit() {
+  async ngOnInit() {
+    await this.beforeOnInit();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -1934,7 +1935,7 @@ export class QualityManagementComponent
     this.openitems = this.openItemsService.getItemList();
     const filterdItems = this.openitems.filter((element: CMComponent) => element && !element.isHidden);
     filterdItems.forEach((eachPill: CMComponent) => {
-      if (eachPill.route.substr(1) === this.qrRoute) {
+      if (eachPill.route?.substr(1) === this.qrRoute) {
         this.qrPillIndex = eachPill.id;
         IsQRPillOpened = true;
       }
