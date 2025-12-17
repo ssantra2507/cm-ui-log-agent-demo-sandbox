@@ -36,7 +36,6 @@ import {
   ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
-import { DocumentService } from 'src/cm-services/core/document.service';
 import { filter, map, Observable, of, Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -70,7 +69,6 @@ import {
   RegistrationService,
   RiskEventService,
 } from 'src/cm-services/public-api';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -341,7 +339,6 @@ export class EncounterComponent
    * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
   constructor(
-    private documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -368,7 +365,6 @@ export class EncounterComponent
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
     private cdRef: ChangeDetectorRef
   ) {
     super(
@@ -405,7 +401,8 @@ export class EncounterComponent
   }
 
   /** Initialize current instance */
-  ngOnInit() {
+  async ngOnInit() {
+    await this.beforeOnInit();
     this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -458,21 +455,20 @@ export class EncounterComponent
     }
     this.getSecureComments();
     // Initialize document list sidebar
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-      if (!this.theForm.get('documentList')) {
-        this.theForm.addControl('documentList', this.fb.array([]));
-      }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
     window.addEventListener('storage', this.storageListener);
     this.cd.markForCheck();
     this.moduleInfo = {
@@ -2096,6 +2092,9 @@ export class EncounterComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.countEffect.destroy();
     this.coreService.countOfDocument?.set(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }

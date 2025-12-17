@@ -44,8 +44,6 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { deepCloneObj } from 'src/cm-core/classes/utilities';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { DocumentService } from 'src/cm-services/core/document.service';
 import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
@@ -246,7 +244,6 @@ export class DischargeComponent
    * @param CommonPropertiesService is the instance of CommonPropertiesService
    */
   constructor(
-    private documentService: DocumentService,
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -270,7 +267,6 @@ export class DischargeComponent
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
     private cdRef:ChangeDetectorRef
   ) {
     super(
@@ -309,7 +305,8 @@ export class DischargeComponent
    * on init
    * @param suppressNavSubscription Angular supress nav subscription
    */
-  ngOnInit() {
+  async ngOnInit() {
+    await this.beforeOnInit();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const stateNavParams = this.location.getState() as stateNavParams;
@@ -372,21 +369,20 @@ export class DischargeComponent
     }
     window.addEventListener('storage', this.storageListener);
     // Initialize document list sidebar
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
         FunctionCode: 'DC',
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-      if (!this.theForm.get('documentList')) {
-        this.theForm.addControl('documentList', this.fb.array([]));
-      }
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
       EncounterOID: String(this.encounterOID),
@@ -427,6 +423,9 @@ export class DischargeComponent
     }
     this.documentSidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }
@@ -1158,7 +1157,7 @@ export class DischargeComponent
               encounterOID: this.encounterOID,
               formOID: null,
               documentLength: this.documentLength,
-              functionCode: this.functionCodeDocumentList,
+              functionCode: 'EE',
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });

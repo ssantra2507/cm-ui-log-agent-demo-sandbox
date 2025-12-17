@@ -2348,7 +2348,9 @@ export class WorklistComponent
    * @returns JSON object with batch payload
    */
   getBatchPayload(): BatchPayload {
-    this.worklists.forEach((worklist) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    let worklistsclonecopy: SmarTrackWorklist[] = structuredClone(this.worklists);
+    worklistsclonecopy.forEach((worklist) => {
       worklist.Notes = !worklist.Notes && worklist.WorklistChanged ? '#Null#' : worklist.Notes;
     });
     return {
@@ -2357,7 +2359,7 @@ export class WorklistComponent
       TotalBatches: this.paging.TotalBatches,
       TotalCases: this.paging.TotalCases,
       WorkID: this.paging.WorkID,
-      Worklists: this.worklists,
+      Worklists: worklistsclonecopy,
     };
   }
 
@@ -2508,7 +2510,7 @@ export class WorklistComponent
     }
 
     // Case 1: Backspace deleting a char - Case 2: Delete deleting a char - Case 3: Any new char enter
-    if ((key === 'Backspace' && caretPos > 0) || (key === 'Delete' && caretPos < text.length) || key.length === 1) {
+    if ((key === 'Backspace' && caretPos >= 0) || (key === 'Delete' && caretPos < text.length) || key.length === 1) {
       this.setisDirty(index);
     }
   }

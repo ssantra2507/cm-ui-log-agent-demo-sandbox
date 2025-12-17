@@ -11,6 +11,8 @@
       [(selection)]="selectedDocuments"
       [resizableColumns]="true"
       [columns]="cols"
+      [scrollable]="true"
+      scrollHeight="flex"
     >
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
@@ -57,7 +59,7 @@
           <!-- Show original ID -->
           <td class="col-no">{{ rowData.id }}</td>
 
-          <td *ngFor="let col of cols">
+          <td *ngFor="let col of cols" class="data-cell">
             {{ rowData[col.field] }}
           </td>
         </tr>
@@ -78,7 +80,7 @@
 
           <td class="col-no">{{ rowData.id }}</td>
 
-          <td *ngFor="let col of cols">
+          <td *ngFor="let col of cols" class="data-cell">
             {{ rowData[col.field] }}
           </td>
         </tr>

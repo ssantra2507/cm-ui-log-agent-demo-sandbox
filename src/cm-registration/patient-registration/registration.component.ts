@@ -55,7 +55,6 @@ import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -369,7 +368,6 @@ export class RegistrationComponent
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
     private location: Location,
-    private sidebarCommentService: SidebarCommentsService,
     protected uiControlComponentService: UIControlComponentService
   ) {
     super(
@@ -406,7 +404,8 @@ export class RegistrationComponent
   }
 
   /** Initialization Function */
-  ngOnInit() {
+  async ngOnInit() {
+    await this.beforeOnInit();
     this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -443,19 +442,18 @@ export class RegistrationComponent
     }
 
     // Initialize document list sidebar
-    if (this.patientOID !== undefined) {
-      this.valueData = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: this.patientOID,
-        FunctionCode: this.functionCodeDocumentList,
-        EncounterOID: this.encounterOID,
-        FocusOID: null,
-      };
-      this.countOfList(this.valueData);
-      window.addEventListener('storage', this.storageListener);
-    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    window.addEventListener('storage', this.storageListener);
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
 
     // Patient should be gathered by intializePageTracking.
     if (!this.patient) {
@@ -1559,6 +1557,9 @@ export class RegistrationComponent
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.countEffect.destroy();
     this.coreService.countOfDocument?.set(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
   }

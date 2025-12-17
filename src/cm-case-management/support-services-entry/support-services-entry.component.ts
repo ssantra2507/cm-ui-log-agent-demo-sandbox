@@ -56,7 +56,6 @@ import {
   ReporTrackDocumentListItem,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { BehaviorSubject, delay, filter, map, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
@@ -67,6 +66,7 @@ import {
   MessageButtonType,
   MessageAction,
 } from 'src/cm-core/modal/message/message.component';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { Location } from '@angular/common';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
@@ -124,6 +124,7 @@ export class SupportServicesEntryComponent
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   /** Container for the episode user fields form */
   public episodeExtScreenData: UserFormForm = {};
   /** Container for the series user fields form */
@@ -194,6 +195,7 @@ export class SupportServicesEntryComponent
   loadForm: boolean = false;
   public isInvalidDocSidebar: boolean = false;
   public lastDocumentStatus: boolean = false;
+  public isDoclistOpen: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -218,9 +220,7 @@ export class SupportServicesEntryComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
-    public documentService: DocumentService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
     private location: Location,
@@ -328,19 +328,15 @@ export class SupportServicesEntryComponent
   }
 
   ngAfterViewInit() {
-    if (this.documentSidebarEnabled) {
+    setTimeout(() => {
+      this.registerForSidebarDocument();
       this.sidebarCommentService?.setDocumentSidebarStatus(false);
-      setTimeout(() => {
-        this.sidebarCommentService?.setDocumentSidebarStatus(true);
-        this.registerForSidebarDocument();
-      }, 400);
-    }
+    });
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-      this.registerForSidebarDocument();
       this.rulesService.setValidationDisplayStatus(true);
       this.rulesService.setclikedsaveformStatus(true);
       if (this.theForm) {
@@ -361,6 +357,7 @@ export class SupportServicesEntryComponent
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.isDoclistOpen = false;
     super.ngOnDestroy();
     this.subSink.unsubscribe();
     this.countEffect.destroy();
@@ -530,6 +527,7 @@ export class SupportServicesEntryComponent
       this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
       if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(this.documentSidebarEnabled);
+        this.isDoclistOpen = true;
       }
     }
   }
@@ -689,10 +687,19 @@ export class SupportServicesEntryComponent
     this.saveClicked = true;
     this.spinner?.hide();
     this.rulesService.setclikedsaveformStatus(true);
+
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
+
     if (
       this.theForm?.valid &&
       this.child?.theForm?.valid &&
       !this.validateMultiplUserFields() &&
+      !hasDocumentCommentError &&
       (await this.chkAgencyFilterValidation())
     ) {
       this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -1300,7 +1307,31 @@ export class SupportServicesEntryComponent
   // Generate Document Method
   public checkFormValidity(event: string) {
     this.documentGenerateSelectied = event;
-    this.saveForm();
+    // If fields are disabled and form is in "complete" status
+    if (this.disableFieldsOnCompleteStatus) {
+      // Execute document generation logic
+      if (this.documentGenerateSelectied) {
+        const generator = this.headerComponent?.generateDocumentsComponent;
+
+        if (this.documentGenerateSelectied === 'singleDocument') {
+          generator?.loadSingleDocument();
+        } else if (this.documentGenerateSelectied === 'groupDocument') {
+          generator?.loadGroupDocument();
+        }
+
+        // Reset and update UI state
+        this.documentGenerateSelectied = null;
+        this.cd.detectChanges();
+
+        this.theForm?.markAsPristine();
+        this.child?.theForm?.markAsPristine();
+
+        return;
+      }
+    } else {
+      // Normal save logic
+      this.saveForm();
+    }
   }
 
   documentListToast() {
@@ -1354,6 +1385,11 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      setTimeout(() => {
+        if (this.isDoclistOpen) {
+          this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        }
+      });
     });
   }
 

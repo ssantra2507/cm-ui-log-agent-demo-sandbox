@@ -16,7 +16,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Departments"
             [templateItem]="formMode === 'PatientRelations' ? departmentTemplatePR : departmentTemplate"
-            [parentArray]="this.theModel.Departments"
+            [parentArray]="this.theModel?.Departments"
             (changed)="onUIControlValueChange('Departments', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -38,7 +38,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Employees"
             [templateItem]="formMode === 'PatientRelations' ? employeeTemplatePR : employeeTemplate"
-            [parentArray]="this.theModel.Employees"
+            [parentArray]="this.theModel?.Employees"
             (changed)="onUIControlValueChange('Employees', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -65,7 +65,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="AttributionPhysicians"
             [templateItem]="physicianTemplate"
-            [parentArray]="theModel.AttributionPhysicians"
+            [parentArray]="theModel?.AttributionPhysicians"
             (changed)="onUIControlValueChange('AttributionPhysicians', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -78,7 +78,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Physicians"
             [templateItem]="physicianTemplatePR"
-            [parentArray]="theModel.Physicians"
+            [parentArray]="theModel?.Physicians"
             (changed)="onUIControlValueChange('Physicians', $event)"
           ></cm-dictionarymultr>
         </div>
