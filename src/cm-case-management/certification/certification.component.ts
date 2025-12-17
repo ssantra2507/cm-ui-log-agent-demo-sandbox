@@ -63,7 +63,7 @@ import {
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+
 import { BehaviorSubject, delay, filter, map, of, Subscriber, take, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
@@ -124,6 +124,7 @@ export class CertificationComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   saveOnly: number;
+  lastDocumentStatus: boolean;
   public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
@@ -183,8 +184,9 @@ export class CertificationComponent
   functionCodeDocumentList: MidasFunctions;
   public documentLength: number = 0;
   public theDocumentData: ReporTrackDocumentListItem[] = [];
-  public documentSidebarEnabled: boolean = false;
+  public documentSidebarEnabled: boolean;
   countEffect: EffectRef;
+  public isInvalidDocSidebar: boolean;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -212,7 +214,6 @@ export class CertificationComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
@@ -261,14 +262,6 @@ export class CertificationComponent
     this.getSecureComments();
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
-    this.moduleInfo = {
-      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
-      EncounterOID: String(this.encounterOID),
-      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
-      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
-      PageSize: 5,
-      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
-    };
 
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
@@ -280,8 +273,23 @@ export class CertificationComponent
         this.functionCode
       ) as MidasFunctions;
     }
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
     }
     this.valueData = {
       ProviderOID: 0,
@@ -294,6 +302,7 @@ export class CertificationComponent
     };
 
     this.countOfList(this.valueData);
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
     window.addEventListener('storage', this.storageListener);
   }
 
@@ -302,20 +311,25 @@ export class CertificationComponent
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
+
+  // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
     this.loadLastSelectedPayer();
     setTimeout(() => {
       this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      } else {
-        this.sidebarCommentService.setDocumentSidebarStatus(false);
-        this.sidebarCommentService.setCommentSidebarStatus(false);
       }
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
-    }, 0);
+    }, 100);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
     if (this.isInquiryMode) {
       this.readonlyFields = true;
     } else {
@@ -338,10 +352,17 @@ export class CertificationComponent
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.documentSidebarEnabled = false;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
     super.ngOnDestroy();
     this.cmcasemanagement.expandedRowIndex = 0;
+
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
   }
 
@@ -371,6 +392,7 @@ export class CertificationComponent
 
   public getDataToStore(): string | HCMCertificationStorageEntity {
     this.updateModelFromForm();
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -384,6 +406,9 @@ export class CertificationComponent
       theTotalCertDaysCount: this.theTotalCertDaysCount,
       expandedRowIndex: this.cmcasemanagement.expandedRowIndex,
       lastSelectedPayerIndex: this.lastSelectedPayerIndex,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -422,6 +447,11 @@ export class CertificationComponent
       this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
       this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
+      this.documentSidebarEnabled = storedData?.documentSidebarState ?? true;
+      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+      if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
       if (this.submittedInvalid) this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
     }
     // below settimeout block temporary fix for concurrent review entry scroll issue
@@ -654,6 +684,8 @@ export class CertificationComponent
   }
   private saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
+    this.processSessionStorageDataDocList();
+    this.documentListSaveDocList();
     this.subSink.sink = this.hcmApiService
       ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
@@ -673,7 +705,6 @@ export class CertificationComponent
             if (this.documentGenerateSelected !== null) {
               this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
               this.AccessLogSaved = true;
-
               if (this.documentGenerateSelected === 'singleDocument') {
                 this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
               } else if (this.documentGenerateSelected === 'groupDocument') {
@@ -681,6 +712,7 @@ export class CertificationComponent
               }
               this.documentGenerateSelected = null; // reset document generation selection to null
             }
+            this.onClosePillRemoveDocDetails(this.storageKey);
           } else {
             this.toastService.ErrorToast();
           }
@@ -1439,6 +1471,7 @@ export class CertificationComponent
 
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
       this.countOfList();
       this.coreService.listOfDocument.set(true);
     }

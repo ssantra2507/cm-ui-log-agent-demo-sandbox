@@ -4,6 +4,7 @@ import {
   Component,
   EffectRef,
   EventEmitter,
+  HostListener,
   Input,
   OnInit,
   Output,
@@ -26,6 +27,8 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -43,6 +46,8 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   public valueData: ReporTrackDocumentListQuery;
   public documentLength: number;
   public countEffect: EffectRef;
+  isTabDevice: boolean;
+  isPortrait: boolean;
   /** Constructor for current instance
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
@@ -55,6 +60,7 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   @Input() disableFields: boolean;
   @Input() encounterOID;
   @Input() patientOID;
+  @Input() documentSidebarEnabled;
   @Output() toggleSidebarEvent = new EventEmitter();
   @Output() toggleSidebarDocumentEvent = new EventEmitter<number>();
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
@@ -69,7 +75,8 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
     protected sidebarCommentService: SidebarCommentsService,
     protected coreService: CoreService,
     protected toastService: ToastNotificationService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private breakpointObserver: BreakpointObserver
   ) {
     super();
     this.countEffect = effect(() => {
@@ -77,6 +84,14 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
       if (triggerCount) {
         this.countOfList(this.valueData);
       }
+    });
+    this.isTabDevice = isIOSDevice();
+  }
+  @HostListener('window:resize')
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onResize() {
+    this.breakpointObserver.observe(['(max-width: 1024px)']).subscribe((state: BreakpointState) => {
+      this.isPortrait = state.matches ? true : false;
     });
   }
   ngOnInit(): void {
