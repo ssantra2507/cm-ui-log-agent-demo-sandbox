@@ -351,7 +351,7 @@ export class QualityManagementComponent
     this.subSink.sink = this.riskEventService.getQmEventFromRiskCreated().subscribe((response) => {
       this.qmEventCreatedFromRisk = response;
     });
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -369,9 +369,8 @@ export class QualityManagementComponent
         FocusOID: null,
       };
 
-      this.getDocumentCount();
       this.countOfList(this.valueData);
-      this.registerForSidebarDocument();
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
       window.addEventListener('storage', this.storageListener);
 
       if (!this.qualityManagementForm.get('documentList')) {

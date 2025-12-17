@@ -158,6 +158,8 @@ export class AvoidableDeniedComponent
 
   public avoiddeniedaccesslogID: number;
   saveOnly: number;
+  lastDocumentStatus: boolean;
+  isInvalidDocSidebar: boolean;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -225,6 +227,14 @@ export class AvoidableDeniedComponent
     this.getSecureComments();
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
     this.addNewEntry();
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
@@ -234,6 +244,13 @@ export class AvoidableDeniedComponent
     }
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
     }
     this.valueData = {
       ProviderOID: 0,
@@ -249,24 +266,39 @@ export class AvoidableDeniedComponent
   }
 
   ngAfterViewInit() {
+    // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      } else {
-        this.sidebarCommentService.setDocumentSidebarStatus(false);
-        this.sidebarCommentService.setCommentSidebarStatus(false);
       }
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
-    }, 0);
+    }, 100);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
+    super.ngOnDestroy();
+    this.cmcasemanagement.expandedRowIndex = 0;
+
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    window.removeEventListener('storage', this.storageListener);
     this.refCustomGridState = this.cmcasemanagement.customGridState;
 
     super.ngOnDestroy();
@@ -292,9 +324,15 @@ export class AvoidableDeniedComponent
       this.toggleDocumentSidebar();
     }
   }
-  toggleDocumentSidebar(): void {
-    this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  toggleDocumentSidebar() {
+    if (
+      !this.documentSidebarEnabled ||
+      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+    }
   }
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
@@ -611,6 +649,7 @@ export class AvoidableDeniedComponent
 
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
     this.buildDataForStore();
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -627,6 +666,9 @@ export class AvoidableDeniedComponent
       selectedTabIndex: this.selectedTabIndex,
       payersDataCount: this.payersDataCount,
       isNotEmptyForm: this.isNotEmptyForm,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
   private buildDataForStore() {
@@ -681,6 +723,11 @@ export class AvoidableDeniedComponent
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
     this.payersDataCount = storedData?.payersDataCount;
+    this.documentSidebarEnabled = storedData?.documentSidebarState ?? true;
+    this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+    if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -1052,6 +1099,8 @@ export class AvoidableDeniedComponent
 
   public saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
+    this.processSessionStorageDataDocList();
+    this.documentListSaveDocList();
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({
         Data: this.theData,
@@ -1062,6 +1111,7 @@ export class AvoidableDeniedComponent
         (response) => {
           if (response !== -1) {
             this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
+
             if (!this.saveAndCloseStatus) {
               this.saveBtnDisabledStatus = true;
               of({})
@@ -1086,6 +1136,7 @@ export class AvoidableDeniedComponent
               this.theForm?.markAsPristine();
               return;
             }
+            this.onClosePillRemoveDocDetails(this.storageKey);
           } else {
             this.toastService.ErrorToast();
             this.documentGenerateSelected = null;
