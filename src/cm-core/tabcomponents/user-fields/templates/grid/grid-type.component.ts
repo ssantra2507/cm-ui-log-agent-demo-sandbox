@@ -9,7 +9,7 @@ import {
 import { DomSanitizer } from '@angular/platform-browser';
 import { FieldArrayType, FormlyFieldConfig } from '@ngx-formly/core';
 import { ColumnMode, TableColumn } from '@swimlane/ngx-datatable';
-import { filter } from 'rxjs/operators';
+import { debounceTime, filter } from 'rxjs/operators';
 import { hasValue, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldData, RulesService } from 'src/cm-services/core/rules.service';
@@ -790,6 +790,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     setTimeout(() => {
       this.processValidations();
     }, timeDelay);
+    const newIndex = this.formControl.controls.length - 1;
+    const newControl = this.formControl.controls[newIndex];
+
+    this.attachRowValueChange(newControl);
   }
   /**
    * Store grid mandatory fields in the ruleservice gridFieldsState
@@ -1001,5 +1005,18 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   sanitizeHtml(data: string) {
     return this.sanitizer.bypassSecurityTrustHtml(data);
+  }
+
+  private attachRowValueChange(control: AbstractControl): void {
+    this.subSink.sink = control.valueChanges.pipe(debounceTime(50)).subscribe(() => {
+      const items = this.formControl.controls;
+      const index = items.indexOf(control);
+
+      if (index === -1) return;
+
+      this.currentRow = index;
+      this.fillLastItem(items, index);
+      this.onChange();
+    });
   }
 }
