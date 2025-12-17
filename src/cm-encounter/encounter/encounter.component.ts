@@ -401,8 +401,7 @@ export class EncounterComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit() {
-    await this.beforeOnInit();
+  ngOnInit() {
     this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });

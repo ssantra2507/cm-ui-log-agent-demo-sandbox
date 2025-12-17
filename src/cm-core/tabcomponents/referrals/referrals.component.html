@@ -364,7 +364,7 @@
                   lookuptitle="Actions"
                   fgName="Actions"
                   [templateItem]="this.actionTemplate"
-                  [parentArray]="theModel?.Referrals && theModel.Referrals[childi]?.Actions"
+                  [parentArray]="theModel.Referrals && theModel.Referrals[childi]?.Actions"
                   [disabled]="!hasValue(currentFormGroup) || isInquiry || disableReferralsForm"
                   (changed)="onUIControlValueChange('Actions', $event)"
                 ></cm-dictionarymultr>
