@@ -2348,7 +2348,9 @@ export class WorklistComponent
    * @returns JSON object with batch payload
    */
   getBatchPayload(): BatchPayload {
-    this.worklists.forEach((worklist) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    let worklistsclonecopy: SmarTrackWorklist[] = structuredClone(this.worklists);
+    worklistsclonecopy.forEach((worklist) => {
       worklist.Notes = !worklist.Notes && worklist.WorklistChanged ? '#Null#' : worklist.Notes;
     });
     return {
@@ -2357,7 +2359,7 @@ export class WorklistComponent
       TotalBatches: this.paging.TotalBatches,
       TotalCases: this.paging.TotalCases,
       WorkID: this.paging.WorkID,
-      Worklists: this.worklists,
+      Worklists: worklistsclonecopy,
     };
   }
 
