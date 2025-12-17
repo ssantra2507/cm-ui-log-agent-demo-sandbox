@@ -100,6 +100,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   DocsToAdd: number[];
   docAddedList: number[] = [];
   isTabDevice: boolean;
+  wasEdited: boolean = false;
+  editedPages = new Set<number>();
   userId: string;
   sessionID: string;
   private destroy$ = new Subject<void>();
@@ -433,8 +435,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   async onPageChange(event) {
     const page = event.detail.page - 1;
     this.currentPage = event.detail.page;
-    this.saveEditedDocument();
-    await this.waitForEditedDocumentSave();
+    await this.saveAndSyncDocument();
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     this.filePath = this.files[page];
@@ -499,17 +500,18 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
-      this.saveEditedDocument();
-      await this.waitForEditedDocumentSave();
+      await this.saveAndSyncDocument();
       this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
     this.showDownloadOptions = false;
   }
 
-  onDocumentOptionSelected(event) {
+  async onDocumentOptionSelected(event) {
     this.showDocumentListOptions = false;
     if (event.detail === 1) {
-      if (this.docAddedList.length === this.files.length) {
+      await this.saveAndSyncDocument();
+      const hasEditedDocs = this.editedPages.size > 0;
+      if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
         const message = 'All documents have already been added to the Document List';
         this.openMessage(
           message,
@@ -533,7 +535,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         );
       }
     } else if (event.detail === 0) {
-      if (this.docAddedList.includes(this.currentPage)) {
+      await this.saveAndSyncDocument();
+      if (this.docAddedList.includes(this.currentPage) && !this.wasEdited) {
         const message = 'Current document has already been added to the Document List';
         this.openMessage(
           message,
@@ -553,7 +556,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         this.addCurrentDocumentToList();
       }
     } else {
-      if (this.docAddedList.length === this.files.length) {
+      await this.saveAndSyncDocument();
+      const hasEditedDocs = this.editedPages.size > 0;
+      if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
         const message = 'All documents have already been added to the Document List';
         this.openMessage(
           message,
@@ -570,6 +575,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           false
         );
       } else {
+        await this.saveAndSyncDocument();
         this.addAllDocumentToList();
       }
     }
@@ -597,11 +603,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
     // eslint-disable-next-line @typescript-eslint/no-misused-promises
-    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
-        this.saveEditedDocument();
-        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 1,
@@ -631,6 +635,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             );
             localStorage.setItem('doc-updated', Date.now().toString());
             this.addNumberToArray([this.currentPage]);
+            this.editedPages.delete(this.currentPage);
+            this.wasEdited = false;
           } else {
             this.documentList = false;
             const message = 'Item already added to document list';
@@ -656,9 +662,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   async downloadCurrentDocx() {
-    this.saveEditedDocument();
-    await this.waitForEditedDocumentSave();
-
+    await this.saveAndSyncDocument();
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
     });
@@ -674,7 +678,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       }));
 
       // STEP 2: Filter documents not in docAddedList
-      const filteredDocuments = this.documents.filter((d) => !this.docAddedList.includes(d.id));
+      const filteredDocuments = this.documents.filter((d) => {
+        const alreadyAdded = this.docAddedList.includes(d.id);
+        const wasEdited = this.editedPages.has(d.id);
+        return !alreadyAdded || wasEdited;
+      });
 
       // OPEN POPUP WITH FILTERED DOCUMENTS
       this.popupRef = this.modalService.show(DocumentListPopupComponent, {
@@ -721,7 +729,14 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           const { base64, format, encodedPath } = event.data.data;
           this.subSink.sink = this.documentViewerService
             .apiDocumentViewerExportPostForm(base64, format, encodedPath)
-            .subscribe(() => {
+            .subscribe((res) => {
+              if (res?.isEdited) {
+                this.editedPages.add(this.currentPage);
+                this.wasEdited = true;
+                this.docAddedList = this.docAddedList.filter((id) => id !== this.currentPage);
+              } else {
+                this.wasEdited = false;
+              }
               window.removeEventListener('message', handler);
               resolve({
                 base64,
@@ -747,9 +762,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   async downloadAllDocx() {
-    this.saveEditedDocument();
-    await this.waitForEditedDocumentSave();
-
+    await this.saveAndSyncDocument();
     if (this.isTabDevice) {
       this.downloadAllZip();
     } else {
@@ -854,11 +867,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
     // eslint-disable-next-line @typescript-eslint/no-misused-promises
-    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
-        this.saveEditedDocument();
-        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 2,
@@ -894,6 +905,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               );
               localStorage.setItem('doc-updated', Date.now().toString());
               this.addNumberToArray(this.DocsToAdd);
+              this.DocsToAdd.forEach((page) => this.editedPages.delete(page));
+              this.wasEdited = false;
             } else {
               this.documentList = false;
               const message = 'All documents have already been added to the Document List';
@@ -1034,11 +1047,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
     // eslint-disable-next-line @typescript-eslint/no-misused-promises
-    const closePillSubscription = saveWarningRef.onHide.subscribe(async () => {
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
-        this.saveEditedDocument();
-        await this.waitForEditedDocumentSave();
         this.documentList = true;
         const request: GetAddDocToListRequest = {
           SelectedOption: 3,
@@ -1075,6 +1086,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               this.files.forEach((file, index) => {
                 this.addNumberToArray([index + 1]);
               });
+              this.editedPages.clear();
+              this.wasEdited = false;
               localStorage.setItem('doc-updated', Date.now().toString());
             } else {
               this.documentList = false;
@@ -1153,4 +1166,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       }
     }
   };
+
+  /**
+   * Saves the current document and waits until export completes.
+   */
+  private async saveAndSyncDocument(): Promise<void> {
+    this.saveEditedDocument();
+    await this.waitForEditedDocumentSave();
+  }
 }
