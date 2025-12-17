@@ -274,13 +274,16 @@ export class AvoidableDeniedComponent
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      }
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
-      this.moduleInfo = this.generateModuleInfoDocList();
-    }, 0);
+    }, 100);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   ngOnDestroy(): void {
