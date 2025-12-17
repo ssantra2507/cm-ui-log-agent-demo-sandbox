@@ -14,7 +14,7 @@
         [disabled]="isInquiry || disableOutcomesForm"
         fgName="Outcomes"
         [templateItem]="outcomeTemplate"
-        [parentArray]="theModel?.Outcomes"
+        [parentArray]="theModel.Outcomes"
         (changed)="onUIControlValueChange('Outcomes', $event)"
       ></cm-dictionarymultr>
     </div>
