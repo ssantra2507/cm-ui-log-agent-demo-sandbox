@@ -138,7 +138,7 @@ export class DischargePlanningComponent
   private saveAndCloseStatus: boolean = false;
   private subscription: Subscription;
   public documentLength: number;
-  private documentSidebarEnabled: boolean = false;
+  public documentSidebarEnabled: boolean = false;
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
   public agencyTypeDataDict: DictLookupAndLookupResults;

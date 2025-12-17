@@ -2508,7 +2508,7 @@ export class WorklistComponent
     }
 
     // Case 1: Backspace deleting a char - Case 2: Delete deleting a char - Case 3: Any new char enter
-    if ((key === 'Backspace' && caretPos > 0) || (key === 'Delete' && caretPos < text.length) || key.length === 1) {
+    if ((key === 'Backspace' && caretPos >= 0) || (key === 'Delete' && caretPos < text.length) || key.length === 1) {
       this.setisDirty(index);
     }
   }

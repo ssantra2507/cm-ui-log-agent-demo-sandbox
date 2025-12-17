@@ -67,6 +67,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 
 /** component declaration for the Patient Relations component */
 @Component({
@@ -82,6 +83,7 @@ export class PatientRelationsComponent
 {
   /**Generate Document button related  */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   moduleInfo: ModuleInfo;
   documentGenerateSelectied: string = null;
   /**End */
@@ -169,6 +171,7 @@ export class PatientRelationsComponent
   theDocumentData: ReporTrackDocumentListItem[] = [];
   storageKey: string;
   countEffect: EffectRef;
+  public isDoclistOpen: boolean = false;
 
   renderedUF: boolean = false;
   hasMandatory: boolean;
@@ -344,8 +347,8 @@ export class PatientRelationsComponent
     setTimeout(() => {
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
-      this.cd.detectChanges();
-    }, 100);
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+    });
 
     if (this.sidebarEnabled) {
       this.sidebarCommentService?.setCommentSidebarStatus(false);
@@ -355,21 +358,14 @@ export class PatientRelationsComponent
         this.registerForSidebarComments();
       }, 100);
     }
-
-    if (this.isDocumentSidebarEnabled) {
-      this.sidebarCommentService?.setDocumentSidebarStatus(false);
-      setTimeout(() => {
-        this.sidebarCommentService?.setDocumentSidebarStatus(true);
-        this.registerForSidebarDocument();
-      }, 400);
-    }
   }
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.sidebarCommentService?.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.isDoclistOpen = false;
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
     super.ngOnDestroy();
@@ -937,6 +933,13 @@ export class PatientRelationsComponent
     // before saving to make sure the form is not valid if any control needs validity updated.
     updateFormValidity(this.patientRelationsForm);
 
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
+
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
     if (!this.disableUserFieldsForm) {
@@ -958,7 +961,7 @@ export class PatientRelationsComponent
         take(1),
         mergeMap(() => {
           // Only save if valid
-          if (this.patientRelationsForm.valid && userFieldsValid) {
+          if (this.patientRelationsForm.valid && userFieldsValid && !hasDocumentCommentError) {
             this.submittedInvalid = false;
             // Clean up the Secure Comments
             for (const referral of this.patientRelationsEvent.Referrals) {
@@ -1573,7 +1576,8 @@ export class PatientRelationsComponent
         this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
         if (this.isInvalidDocSidebar || this.isDocumentSidebarEnabled) {
-          this.sidebarCommentService.setDocumentSidebarStatus(this.isDocumentSidebarEnabled);
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
+          this.isDoclistOpen = true;
         }
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
@@ -2142,8 +2146,11 @@ export class PatientRelationsComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
-      this.cdRef.markForCheck();
-      this.cdRef.detectChanges();
+      setTimeout(() => {
+        if (this.isDoclistOpen) {
+          this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        }
+      });
     });
   }
   public storageListener = (event: StorageEvent) => {
@@ -2154,7 +2161,7 @@ export class PatientRelationsComponent
   };
 
   private documentListSave() {
-    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    const documentListArray = this.patientRelationsForm.get('documentList') as UntypedFormArray;
     if (documentListArray?.length > 0) {
       const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
         .map((control) => {

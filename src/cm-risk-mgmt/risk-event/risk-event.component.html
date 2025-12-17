@@ -6,8 +6,11 @@
       <div
         class="container-fluid"
         [ngClass]="
-          (isCopyToComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopytoQMPermission())) ||
-          sidebarEnabled ||
+          (isCopyToComplianceEnabled &&
+            hasSecurityEnabled() &&
+            (hasDeletePermission() || hasCopytoQMPermission()) &&
+            sidebarEnabled) ||
+         favouriteToggle() ||
           documentSidebarEnabled ||
           isPortrait ||
           isIpadAir
