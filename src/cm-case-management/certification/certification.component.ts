@@ -303,6 +303,7 @@ export class CertificationComponent
     };
 
     this.countOfList(this.valueData);
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
     window.addEventListener('storage', this.storageListener);
   }
 
@@ -1471,6 +1472,7 @@ export class CertificationComponent
 
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
       this.countOfList();
       this.coreService.listOfDocument.set(true);
     }
