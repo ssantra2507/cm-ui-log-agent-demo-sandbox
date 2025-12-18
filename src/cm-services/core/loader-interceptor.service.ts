@@ -5,7 +5,6 @@ import { Observable } from 'rxjs';
 import { ErrorLoggingService } from './errorLogging.service';
 import { LoaderService } from './loader.service';
 import { ToastNotificationService } from './toast-notification.service';
-import { AuthenticationService } from './authentication.service';
 
 
 /** injectable declaration for loader-interceptor service */
