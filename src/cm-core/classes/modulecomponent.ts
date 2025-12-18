@@ -859,7 +859,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   onClosePillRemoveDocDetails(storageKey = this.storageKey) {
-    console.log(storageKey);
     if (storageKey) {
       Object.keys(sessionStorage).forEach((key) => {
         if (key.startsWith(storageKey)) {
