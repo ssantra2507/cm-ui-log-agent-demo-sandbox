@@ -323,8 +323,6 @@ export class SupportServicesEntryComponent
     this.subSink.sink = this.theForm.get('ReferralStatus').valueChanges.subscribe((value) => {
       this.theForm.get('Status').setValue(value);
     });
-
-    this.registerForSidebarDocument();
   }
 
   ngAfterViewInit() {
@@ -482,6 +480,7 @@ export class SupportServicesEntryComponent
     this.disableFieldsOnCompleteStatus = false;
     this.theForm.enable();
     this.registerForSidebarComments();
+    this.registerForSidebarDocument();
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeSupportUserFields');
     this.saveClicked = false;
@@ -1373,7 +1372,7 @@ export class SupportServicesEntryComponent
               episodeOID: this.episodeOID,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
-              isInquiryMode: this.isInquiryMode,
+              isInquiryMode: this.isInquiryMode || this.saveBtnDisabledStatus,
               id: 'sidebarDocument',
             });
           }
