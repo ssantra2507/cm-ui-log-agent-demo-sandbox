@@ -6,7 +6,7 @@ import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
 import { EMPTY, Observable, of } from 'rxjs';
 import { filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -207,8 +207,12 @@ export class PatientRelationsComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit() {
-    await this.beforeOnInit();
+   ngOnInit() {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });

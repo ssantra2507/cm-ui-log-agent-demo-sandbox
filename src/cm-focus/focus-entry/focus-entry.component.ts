@@ -175,8 +175,12 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   }
 
   /** Initialize current instance */
-  async ngOnInit(): Promise<void> {
-    await this.beforeOnInit();
+   ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;

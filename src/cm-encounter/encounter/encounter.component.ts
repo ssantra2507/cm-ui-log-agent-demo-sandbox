@@ -27,6 +27,7 @@ import {
   DictLookupResults,
   DictTerm,
   IDNoCheckDuplicateEncounter,
+  MidasFunctions,
   MultipleDictLookupResults,
   PatientPatientIDNumbers,
 } from 'projects/cm-midas-api';
@@ -368,9 +369,13 @@ export class EncounterComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit() {
+   ngOnInit() {
     this.uiControlComponentService.GenericUF.next(true);
-    await this.beforeOnInit();
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
