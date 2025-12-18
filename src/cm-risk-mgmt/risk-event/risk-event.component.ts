@@ -79,8 +79,8 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
-import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 /** Component declarator for the risk event component. */
 @Component({
   selector: 'app-risk-event',
@@ -811,6 +811,7 @@ export class RiskEventComponent
     const { documentList, ...eventCopy } = this.riskEventForm as RiskEvent & {
       documentList?: unknown;
     };
+    console.log(documentList);
     this.riskEventForm.patchValue(eventCopy);
     this.riskEventForm.controls.potentialliability.setValue(this.riskEvent.Liability);
     this.riskEventForm.controls.physiciannotified.setValue(this.riskEvent.PhysNotified);
@@ -1050,7 +1051,7 @@ export class RiskEventComponent
         take(1),
         mergeMap(() => {
           // Only save if valid
-          if (this.riskEventForm.valid && userFieldsValid) {
+          if (this.riskEventForm.valid && userFieldsValid && !hasDocumentCommentError) {
             if (this.CopytoComplianceClicked) {
               this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
             }
