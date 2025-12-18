@@ -1007,8 +1007,6 @@ export class QualityManagementComponent
       }
 
       // Save document list data directly
-      this.processSessionStorageData();
-      this.documentListSave();
 
       const episodeOID = this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID;
 
@@ -1224,6 +1222,9 @@ export class QualityManagementComponent
           ExtScreenData: this.qmEvent.ExtScreen,
           SaveOnly: this.saveOnly,
         };
+        this.processSessionStorageData();
+        this.documentListSave();
+
         this.subSink.sink = this.qmEventService.setQualityManagement(event).subscribe(
           (response) => {
             if (response > 0) {
