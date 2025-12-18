@@ -232,6 +232,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   generateListOfDocuments(forAddDocumentToList?: boolean) {
+    let hasError = false;
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
@@ -256,7 +257,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
             if (targetIndex >= 0) {
               this.gridComponent?.rowExpand(targetIndex, true);
               this.currentIndex = targetIndex;
-              this.navigateButtons(true);
+              hasError = this.savedData.invalidDocumentOID ? true : false;
+              this.navigateButtons(hasError);
             }
           }, 100);
         }
