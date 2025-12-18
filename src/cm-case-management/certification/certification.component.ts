@@ -712,7 +712,6 @@ export class CertificationComponent
               }
               this.documentGenerateSelected = null; // reset document generation selection to null
             }
-            this.onClosePillRemoveDocDetails(this.storageKey);
           } else {
             this.toastService.ErrorToast();
           }
