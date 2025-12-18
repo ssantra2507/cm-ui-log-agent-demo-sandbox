@@ -53,10 +53,7 @@
   <div class="right-containter pr-2" *ngIf="this.authenticationService.isAppModeCM()">
     <!-- mirrors symplr utility menu notifcation count indicator -->
     <!-- styling uses distance BACK from <sympl-account-menu> element since this distance is static based on where product wants notification (bell) icon to display -->
-    <div
-      *ngIf="this.homeService.getNotificationIndicator() && this.authenticationService.getEnvironmentLevel() > 0"
-      class="sympl-utility-bar__indicator"
-    >
+    <div *ngIf="this.homeService.getNotificationIndicator()" class="sympl-utility-bar__indicator">
       <div class="sympl-utility-bar__indicator__inner"></div>
     </div>
     <sympl-account-menu

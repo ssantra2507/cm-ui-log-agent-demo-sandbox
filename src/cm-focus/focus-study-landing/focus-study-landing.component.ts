@@ -11,7 +11,7 @@ import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
+import { ISymplBreadcrumbItem } from '@symplr-ux/alloy-components';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PillEntity } from 'src/cm-model/core';
 import { MidasUser } from 'src/cm-model/user';
@@ -46,7 +46,7 @@ type InitParams = {
   styleUrl: './focus-study-landing.component.scss',
 })
 export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity> implements OnInit, OnDestroy {
-  protected breadCrumbData: ISymplrBreadCrumb[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
+  protected breadCrumbData: ISymplBreadcrumbItem[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** object containing user information and preferences */

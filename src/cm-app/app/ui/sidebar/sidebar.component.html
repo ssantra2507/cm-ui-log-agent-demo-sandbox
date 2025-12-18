@@ -227,7 +227,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled()) {
+  @if (checkRSSFeedEnabled() && !showDashboards) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -298,7 +298,8 @@
   <!-- Dashboards section-->
   @if (showDashboards) {
   <div class="container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
-    <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+    <!-- header -->
+    <div class="row ms-1 me-3 review-heading-border d-flex align-items-center">
       <div class="col px-0 pb-1">
         <div class="body-lg--bold mb-0">Dashboards</div>
       </div>
@@ -307,28 +308,31 @@
         </sympl-tertiary-button>
       </div>
     </div>
-    <div class="row ms-1 me-3 mb-1">
-      <div class="col px-0 py-1">
-        <span class="float-end">
-          <sympl-secondary-button
-            icon="si-plus"
-            text="Add new dashboard"
-            (click)="this.dashboardService.addDashboard()"
-            aria-label="Add new dashboard"
-          >
-          </sympl-secondary-button>
-        </span>
-      </div>
+    <div class="row ms-1 mt-2 me-2 body-sm">Select a dashboard to edit.</div>
+    <!-- Sorting -->
+    <div class="ms-1 me-3 mb-2">
+      <sympl-dropdown
+        lang="en"
+        label="Sort by"
+        value="nameAZ"
+        [options]="this.dashboardSortByList"
+        (symplvalue)="this.changeDashboardSortBy($event.detail)"
+      >
+      </sympl-dropdown>
     </div>
+    <!-- Selection -->
     <div class="row ms-1 me-3 mb-1 align-items-center">
       <sympl-list
+        #listDashboards
         class="px-0"
         has-separator=""
         searchable=""
-        search-on-header=""
         search-placeholder="Search dashboards"
-        aria-label="List label"
-        [options]="this.dashboardService.listDashboards"
+        aria-label="search"
+        max-height="100%"
+        [selectedKey]="this.dashboardService.selectedDashboardOID"
+        (change)="this.dashboardService.selectDashboard($event.detail)"
+        [options]="this.dashboardService.dashboardList"
       ></sympl-list>
     </div>
   </div>

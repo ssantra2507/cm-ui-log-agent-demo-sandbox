@@ -9,7 +9,7 @@ import {
   OnInit,
   Output,
   Renderer2,
-  ViewEncapsulation,
+  ViewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -42,6 +42,7 @@ import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -51,7 +52,6 @@ type UICMFunction = FunctionListItem & CMFunction;
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss'],
-  encapsulation: ViewEncapsulation.None,
 })
 
 /** Export class for the Sidebar Component */
@@ -104,6 +104,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
+  public dashboardSortByList: ISymplDropdownOption[] = [
+    { key: 'nameAZ', text: 'Name (A to Z)' },
+    { key: 'nameZA', text: 'Name (Z to A)' },
+    { key: 'oidZA', text: 'Create date (Newest first)' },
+    { key: 'oidAZ', text: 'Create date (Oldest first)' },
+  ];
+
+  // eslint-disable-next-line no-undef
+  @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
@@ -154,6 +164,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     });
     this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
       this.accessRSSList.next(latestRSSFeeds);
+    });
+    // Subscription to reset dashboard list if save dashboard on change is canceled.
+    this.subSink.sink = this.dashboardService.resetSidebarList$.subscribe((resetList) => {
+      if (resetList) {
+        // set selectedKey back to selectedDashboardOID, delay a bit for DOM to render
+        setTimeout(() => {
+          this.listRefDashboards.nativeElement.selectedKey = this.dashboardService.selectedDashboardOID;
+        }, 100);
+      }
     });
   }
 
@@ -631,6 +650,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeDashboards() {
     this.dashboardService?.setDashboardSidebarStatus(false);
+  }
+
+  changeDashboardSortBy(key: 'nameAZ' | 'nameZA' | 'oidAZ' | 'oidZA') {
+    this.dashboardService?.updateDashboardList(
+      key.includes('name') ? 'name' : 'oid',
+      key.includes('AZ') ? 'asc' : 'desc'
+    );
   }
 
   setHomePageUpdate(homePage: HomePageUpdate) {

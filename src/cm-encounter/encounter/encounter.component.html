@@ -203,15 +203,11 @@
                   </div>
                 </div>
               </tab>
-              <tab
-                id="UserFields"
-                heading="User Fields"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="
-                  ((isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
-                    ? 'midastab'
-                    : 'midastab-invalid') + (EncounterTypeCached === null ? ' hide' : '')
-                "
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
+              [customClass]="(!isTabValid('UserFields')||this.isInvalidUF) ? 'midastab-invalid' : 'midastab' + (EncounterTypeCached === null ? ' hide' : '')"
               >
                 <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">
                   <div

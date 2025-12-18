@@ -1,6 +1,5 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { GridsterConfig } from 'angular-gridster2';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -59,16 +58,12 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   private isInEditMode: boolean = false;
   showEditor: boolean = false;
 
-  public dashboardOptions: GridsterConfig;
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
   /** Variable for Clients Only URL */
   private clientOnlyURL: string;
 
   public homePageUpdate: HomePageUpdate;
-
-  /** Dashboard Properties */
-  public hasDashboards: boolean = false;
 
   /** Construct Home Page
    * @param authenticationService is the service that manages authentication
@@ -106,6 +101,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     this.midasUser = this.authenticationService.getUser();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
 
+    /** Initialize dashboard data */
+    this.dashboardService.setDashboardData();
+
     await this.loadClientOnlyURL();
 
     this.initializePageTracking();
@@ -134,6 +132,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
+    this.dashboardService.isLoaded = false;
   }
 
   /** Get User Preferences
@@ -153,11 +152,6 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
         (err) => console.log(err)
       );
     }
-  }
-
-  /** TEMPORARY - REMOVE ONCE DASHBOARD API AVAILABLE FOR CHECKING IF USER HAS DASHBOARDS ASSINGED */
-  toggleDashboardViewer() {
-    this.hasDashboards = !this.hasDashboards;
   }
 
   setHomePageUpdate(homePage: HomePageUpdate) {

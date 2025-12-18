@@ -1,0 +1,11 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+:host ::ng-deep {
+  .widgetToolbar {
+    .sympl-tools-menu {
+      flex-wrap: nowrap;
+    }
+  }
+}

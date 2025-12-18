@@ -7,6 +7,7 @@ import {
   ChangeDetectorRef,
   Component,
   DoCheck,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
@@ -29,7 +30,7 @@ import { filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { isIOSDevice, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import {
   MessageAction,
@@ -46,6 +47,7 @@ import {
   QMEventStorageEntity,
   QMEventTabs,
   QualityReview,
+  TabHeaders,
 } from 'src/cm-model/public-api';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -66,6 +68,8 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 @Component({
   selector: 'cm-quality-management',
@@ -166,6 +170,12 @@ export class QualityManagementComponent
   public qmEventCreatedFromRisk: boolean = false;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
+
+  public renderedUF: boolean = false;
+  public hasMandatory: boolean;
+  public isInvalidUF: boolean = false;
+  public hasMandatoryUserFields: boolean;
+
   public afterUserFieldLoadedfncalled = 0;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -218,7 +228,9 @@ export class QualityManagementComponent
     private locationcur: Location,
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    protected uiControlComponentService: UIControlComponentService,
+    private ngZone: NgZone
   ) {
     super(
       authenticationService,
@@ -259,6 +271,8 @@ export class QualityManagementComponent
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
     this.displayTabs = true;
     this.qualityManagementForm = this.getDefaultQMForm();
+    this.theForm = this.qualityManagementForm;
+    this.uiControlComponentService.GenericUF.next(true);
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.loadLocalDictionaries();
     this.loadParameters();
@@ -486,6 +500,12 @@ export class QualityManagementComponent
         this.qrRoute = storedData.qrRoute;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         this.qmEventCreatedFromRisk = storedData.qmEventCreatedFromRisk;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if (this.hasMandatoryUserFields) {
+          this.isInvalidUF = true;
+        }
         let desc = '';
         if (this.patient) {
           this.patientService.setPatient(this.patient);
@@ -630,13 +650,53 @@ export class QualityManagementComponent
     );
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildQMData();
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
+  }
+
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.qualityManagementForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
+
+  /** Navigate to user fields tab when mandatory fields are detected */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(QMEventTabs.UserFields.toString(), new Set(['UserFields']));
+        // Force user fields to load when navigating to the tab
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
+        }
+      }
+    }
+  }
+
   /** Save Quality Management Event */
-  async saveForm(qualityReview?: QualityReview) {
+  saveForm(qualityReview?: QualityReview) {
+    // Set save state immediately
     this.isSaveBtnClicked = qualityReview?.savedStatus;
     this.closeEvent = this.isSaveBtnClicked ? 'Save' : 'SaveClose';
     this.saveOnly = this.isSaveBtnClicked ? 1 : null;
     this.saveClicked = true;
-    this.buildQMData();
 
     // Clear invalid tabs and fields prior to save attempt
     if (this.invalidTabAndFields?.clear) {
@@ -645,12 +705,41 @@ export class QualityManagementComponent
 
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
-    updateFormValidity(this.qualityManagementForm);
-    // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
-    if (this.child) {
-      updateFormValidity(this.child?.theForm);
-    }
 
+    // Defer heavy operations to next tick to prevent UI blocking
+    this.ngZone.runOutsideAngular(() => {
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises, @typescript-eslint/require-await
+      setTimeout(async () => {
+        this.ngZone.run(async () => {
+          await this.performSaveValidation(qualityReview);
+        });
+      }, 0);
+    });
+  }
+
+  private async performSaveValidation(qualityReview?: QualityReview) {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.rulesService.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields || [],
+      this.extScreenData
+    );
+    if (
+      this.qualityManagementForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.disableUserFieldsForm &&
+      !this.renderedUF
+    ) {
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.navigateToUserFieldsTab();
+      return;
+    }
+    this.isInvalidUF = false;
+
+    // Validate forms
+    this.qualityManagementForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
+    // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
+    this.child?.theForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
     if (!this.disableUserFieldsForm) {
@@ -659,7 +748,15 @@ export class QualityManagementComponent
         userFieldsValid = false;
       }
     }
+    // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.qualityManagementForm);
+    }
+
     if (this.qualityManagementForm.valid && userFieldsValid) {
+      // Build QM data only when actually saving
+      this.buildQMData();
+
       if (this.qmEvent?._Abstract.charCodeAt(0) === 4) {
         this.qmEvent._Abstract = this.qmEvent._Abstract.substr(1);
       }
@@ -968,16 +1065,16 @@ export class QualityManagementComponent
     for (let i = 0; i < fa.length; i++) {
       // If any row in events grid has had all data removed manually and dependent data is present, display modal to confirm delete
       if (
-        fa.value[i].DateOfEvent === '' &&
-        fa.value[i].Event?.OID === 0 &&
-        fa.value[i].Outcome?.OID === 0 &&
-        fa.value[i].Significance?.OID === 0 &&
-        fa.value[i].QMReviewer?.OID === 0
+        fa.value[i]?.DateOfEvent === '' &&
+        fa.value[i]?.Event?.OID === 0 &&
+        fa.value[i]?.Outcome?.OID === 0 &&
+        fa.value[i]?.Significance?.OID === 0 &&
+        fa.value[i]?.QMReviewer?.OID === 0
       ) {
         // OriginalIndexValue is only set when data has been previously saved.
         if (fa.value[i].OriginalIndexValue !== '') {
           // Physicians grid has data.
-          if (fa.value[i].Physicians?.length > 1) {
+          if (fa.value[i]?.Physicians?.length > 1) {
             confirmEventDelete = true;
           }
         }
@@ -1016,8 +1113,8 @@ export class QualityManagementComponent
 
   // building QMData form
   public buildQMData(): void {
-      this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
-      this.cleanUpForm();
+    this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
+    this.cleanUpForm();
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
@@ -1066,6 +1163,9 @@ export class QualityManagementComponent
       qrRoute: this.qrRoute,
       qmEventCreatedFromRisk: this.qmEventCreatedFromRisk,
       commentSidebarState: this.lastCommentStatus,
+      hasMandatoryField: this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 
@@ -1156,6 +1256,9 @@ export class QualityManagementComponent
     }
 
     this.qualityManagementForm.patchValue(this.qmEvent);
+    if (this.qmEvent && this.patient?.Info.PatientOID) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
     this.createQmReview();
     this.setFormStatus();
 
@@ -1172,15 +1275,20 @@ export class QualityManagementComponent
         }
       }
     });
-    for(let x=0;x<ref.length;x++){
+    for (let x = 0; x < ref.length; x++) {
       const control = ref.at(x);
-      console.log(control.value);
-      if (!this.hasValue(control)) {
-        if(this.afterUserFieldLoadedfncalled === 2) ref.removeAt(x);
+      if (!this.hasValue(control) && control?.value?.Event) {
+        if (this.afterUserFieldLoadedfncalled === 2 && this.episodeOID !== 0) {
+          ref.removeAt(x);
+        }
       }
     }
     if (!fromStorage && this.qmEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.qmEvent);
+      if (this.hasMandatory || this.hasMandatoryUserFields) {
+        this.rulesService.setValidationDisplayStatus(true);
+        this.rulesService.setclikedsaveformStatus(true);
+      }
     }
   }
 
@@ -1464,7 +1572,7 @@ export class QualityManagementComponent
 
   /** Create review for every qmDisposition control value  */
   private createQmReview(): void {
-    this.buildQMData();
+    // removed buildQMData from here since it is being called in loadUFOnSelect method, which is called before this method.
     let eventsArray = this.qualityManagementForm.get('Events')?.value;
     for (let i = 0; i < eventsArray?.length; i++) {
       let physiciansObj = {};
