@@ -414,6 +414,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 this.cd.detectChanges();
               }
             }
+            this.cd.detectChanges();
           });
         }
       });
