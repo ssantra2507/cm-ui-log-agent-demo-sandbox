@@ -749,7 +749,13 @@ export class PatientRelationsComponent
         referral.RefToEmployee = referral.RefToEmployee;
       }
     }
-    this.patientRelationsForm.patchValue(this.patientRelationsEvent);
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { documentList, ...eventCopy } = this.patientRelationsEvent as PatientRelationsEvent & {
+      documentList?: unknown;
+    };
+
+    this.patientRelationsForm.patchValue(eventCopy);
 
     if (this.patientRelationsEvent.PhysNotified) {
       this.patientRelationsForm.controls.physiciannotified.setValue(true);
