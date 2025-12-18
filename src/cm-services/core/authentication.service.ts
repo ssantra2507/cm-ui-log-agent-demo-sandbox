@@ -406,7 +406,7 @@ export class AuthenticationService {
     this.keepAlive.start();
     this.keepAlive.onPingResponse.subscribe(
       (response) => {
-        if (response.body?.Terminate) {
+        if (response?.body?.Terminate) {
           console.log('Session Terminated from Server');
           this.logout(LogoutReason.SessionExpired);
         }

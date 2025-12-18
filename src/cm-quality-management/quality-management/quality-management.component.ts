@@ -475,7 +475,7 @@ export class QualityManagementComponent
       '|' +
       parameters.EpisodeOID;
 
-    const route = '/qualitymanagement/qualitymanagement/' + componentKey.split('|').join('/');
+    const route = '/qualitymanagement/qualitymanagement/' + componentKey?.split('|').join('/');
     const pillParams = { Name: 'Quality Management - Entry', Description: '', Route: route, componentKey };
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
@@ -1387,7 +1387,7 @@ export class QualityManagementComponent
 
   /** setInquiryMode - Used to enable/disable read only inquiry mode for quality management events and update pill properties accordingly */
   public setInquiryMode(): void {
-    const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex).componentKey;
+    const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex)?.componentKey;
     if (this.functionCode === 'QAI' || this.qmEvent.LockID === 0 || this.navParams?.fromRiskMgmt) {
       this.qualityManagementForm.enable();
       this.isInquiryMode = true;
