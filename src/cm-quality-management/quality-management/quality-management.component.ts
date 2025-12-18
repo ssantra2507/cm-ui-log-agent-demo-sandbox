@@ -226,7 +226,6 @@ export class QualityManagementComponent
    * @param cdRef is the Change Detector service
    */
   constructor(
-
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
@@ -292,8 +291,7 @@ export class QualityManagementComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit() {
-    await this.beforeOnInit();
+  ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -352,7 +350,10 @@ export class QualityManagementComponent
     this.subSink.sink = this.riskEventService.getQmEventFromRiskCreated().subscribe((response) => {
       this.qmEventCreatedFromRisk = response;
     });
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    if (!this.qualityManagementForm.get('documentList')) {
+      this.qualityManagementForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -371,12 +372,8 @@ export class QualityManagementComponent
       };
 
       this.countOfList(this.valueData);
-      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
       window.addEventListener('storage', this.storageListener);
-
-      if (!this.qualityManagementForm.get('documentList')) {
-        this.qualityManagementForm.addControl('documentList', this.fb.array([]));
-      }
     }
   }
 
@@ -391,6 +388,7 @@ export class QualityManagementComponent
 
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
       this.countOfList();
       this.coreService.listOfDocument.set(true);
     }
@@ -1023,7 +1021,6 @@ export class QualityManagementComponent
             this.processInvalidSave();
           }
         });
-      this.onClosePillRemoveDocDetails(this.storageKey);
     } else {
       if (this.qualityManagementForm?.get('_Abstract')?.invalid) {
         this.addInvalidTab('Comments');
@@ -1935,7 +1932,7 @@ export class QualityManagementComponent
     this.openitems = this.openItemsService.getItemList();
     const filterdItems = this.openitems.filter((element: CMComponent) => element && !element.isHidden);
     filterdItems.forEach((eachPill: CMComponent) => {
-      if (eachPill.route?.substr(1) === this.qrRoute) {
+      if (eachPill.route.substr(1) === this.qrRoute) {
         this.qrPillIndex = eachPill.id;
         IsQRPillOpened = true;
       }

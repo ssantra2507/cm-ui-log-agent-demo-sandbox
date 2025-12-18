@@ -219,8 +219,7 @@ export class QualityReviewComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit(): Promise<void> {
-    await this.beforeOnInit();
+  ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -258,7 +257,10 @@ export class QualityReviewComponent
     if (!this.qrEvent) {
       this.getQMReviewFromDB();
     }
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    if (!this.qualityReviewForm.get('documentList')) {
+      this.qualityReviewForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -279,9 +281,6 @@ export class QualityReviewComponent
       this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
       window.addEventListener('storage', this.storageListener);
 
-      if (!this.qualityReviewForm.get('documentList')) {
-        this.qualityReviewForm.addControl('documentList', this.fb.array([]));
-      }
       this.setSecureComments();
     }
   }
@@ -739,7 +738,6 @@ export class QualityReviewComponent
       this.documentListSave();
       this.openitems = this.openItemsService.getItemList();
       const filterdItems = this.openitems.filter((element: CMComponent) => element && !element.isHidden);
-      this.onClosePillRemoveDocDetails(this.storageKey);
       filterdItems.forEach((item) => {
         if (item.name === 'Quality Management - Entry') {
           const componentKey = item.componentKey.split('|');
@@ -1093,7 +1091,7 @@ export class QualityReviewComponent
       this.isInquiryMode = true;
       this.disableSummaryActionsForm = true;
       // update the pill to text to show Read Only for the locked quality Review
-      const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex)?.componentKey;
+      const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex).componentKey;
       const updatedComponentKeyValue = thisComponentKey.replace('QAR', this.functionCode);
       this.updateMyFooter({ name: 'Quality Management Review- Read-Only', componentKey: updatedComponentKeyValue });
     } else {

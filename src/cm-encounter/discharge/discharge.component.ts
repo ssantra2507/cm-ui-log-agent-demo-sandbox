@@ -305,8 +305,7 @@ export class DischargeComponent
    * on init
    * @param suppressNavSubscription Angular supress nav subscription
    */
-  async ngOnInit() {
-    await this.beforeOnInit();
+  ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const stateNavParams = this.location.getState() as stateNavParams;
