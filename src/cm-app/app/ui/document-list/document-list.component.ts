@@ -99,6 +99,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   targetPage: any;
   listOfDocumentEffect: EffectRef;
+  indexAndDocId: (string | number)[]=[-1, -1];
+  expandedDocumentOID: number;
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -230,6 +232,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   generateListOfDocuments(forAddDocumentToList?: boolean) {
+    let hasError = false;
     this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
       if (response) {
         this.tableParam.documentTotalCount = response.PageCount;
@@ -240,16 +243,22 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           this.coreService.listOfDocument.set(false);
         }
         this.restorePageData();
-        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID) {
+         if (this.gridComponent && this.currentIndex >= 0) {
+           let collpaseIndex: number = -1;
+           this.gridComponent.closeRowExpansion(collpaseIndex);
+         }
+        this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID ||(this.savedData.expandedDocumentOID[1])) {
           setTimeout(() => {
             const formArray = this.theForm as unknown as UntypedFormArray;
             const targetIndex = formArray.controls.findIndex(
-              (control) => control.get('DocumentOID')?.value === this.savedData.invalidDocumentOID
+              (control) => control.get('DocumentOID')?.value === (this.savedData.invalidDocumentOID||this.savedData.expandedDocumentOID[1])
             );
             if (targetIndex >= 0) {
               this.gridComponent?.rowExpand(targetIndex, true);
               this.currentIndex = targetIndex;
-              this.navigateButtons(true);
+              hasError = this.savedData.invalidDocumentOID ? true : false;
+              this.navigateButtons(hasError);
             }
           }, 100);
         }
@@ -267,7 +276,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   public getSelectedRowIndex(event: number) {
-    const invalidComment = this.validateDocumentComments();
+    const invalidComment = this.validateDocumentComments(event);
+    if(event>=0){
+    this.indexAndDocId = [Number(event), Number(invalidComment.documentOID)];
+    }
+    if (this.storageKey){
+    const expandedDoc = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    expandedDoc.expandedDocumentOID = this.indexAndDocId;
+    sessionStorage.setItem(this.storageKey, JSON.stringify(expandedDoc));
+    }
     if (invalidComment.hasError) {
       this.currentIndex = invalidComment.firstErrorIndex;
       this.setCommentsTemplate(this.currentIndex);
@@ -610,17 +627,18 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     return index >= formArray.length - 4 && formArray.length > 0;
   }
 
-  validateDocumentComments(): { hasError: boolean; firstErrorIndex: number } {
+  validateDocumentComments(index?:number): { hasError: boolean; firstErrorIndex: number; documentOID?: number | null } {
     const formArray = this.theForm as unknown as UntypedFormArray;
     let hasError = false;
     let firstErrorIndex = -1;
 
     if (!formArray || !formArray.length) {
-      return { hasError, firstErrorIndex };
+      return { hasError, firstErrorIndex,documentOID: null  };
     }
 
     for (let i = 0; i < formArray.length; i++) {
       const documentCommentControl = formArray.at(i).get('DocumentComment');
+      this.expandedDocumentOID = formArray.at(i).get('DocumentOID')?.value;
       if (documentCommentControl) {
         documentCommentControl.updateValueAndValidity();
         if (documentCommentControl.invalid) {
@@ -628,11 +646,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           if (firstErrorIndex === -1) {
             firstErrorIndex = i;
           }
+        }else if(index === i){
+          return { hasError:false, firstErrorIndex:-1, documentOID: this.expandedDocumentOID };
         }
       }
     }
 
-    return { hasError, firstErrorIndex };
+    return { hasError, firstErrorIndex, documentOID: this.expandedDocumentOID };
   }
 
   private saveCurrentPageData(): void {
@@ -640,6 +660,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const formArray = this.theForm as unknown as UntypedFormArray;
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     const validation = this.validateDocumentComments();
+
+    existingData.expandedDocumentOID = [-1,-1];
+
 
     formArray.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
