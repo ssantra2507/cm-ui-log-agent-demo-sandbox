@@ -73,7 +73,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   messageRef: BsModalRef;
 
   frameSource;
-
+  hasReloadedOnFailure: boolean;
   fileIndex: number = 0;
   iframeUrlDoc: string;
   public bsModalRef: BsModalRef;
@@ -391,19 +391,28 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               }
 
               if (notif.type === 0 && notif.status === 'Error') {
-                this.statusMessage = `Report generation failed: ${notif.message}`;
-                this.openMessage(
-                  '',
-                  notif.message,
-                  MessageIcon.error,
-                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-                  true
-                );
-                this.error = true;
-                this.loading = false;
-                this.spinner.hide();
+                if (notif.message === 'Compilaton stopped.There is some issue with the report.') {
+                  if (!this.hasReloadedOnFailure) {
+                    this.hasReloadedOnFailure = true;
+                    setTimeout(() => {
+                      window.location.reload();
+                    }, 1000);
+                  }
+                } else {
+                  this.statusMessage = `Report generation failed: ${notif.message}`;
+                  this.openMessage(
+                    '',
+                    notif.message,
+                    MessageIcon.error,
+                    [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                    true
+                  );
+                  this.error = true;
+                  this.loading = false;
+                  this.spinner.hide();
+                }
+                this.cd.detectChanges();
               }
-              this.cd.detectChanges();
             }
           });
         }
