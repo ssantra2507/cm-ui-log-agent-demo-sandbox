@@ -209,11 +209,28 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = this.savedData.invalidPage || 1;
+
+    let funCodes = this.functionCode.endsWith('I')
+      ? this.authenticationService.cmFunctions.getEditFromView(this.functionCode)
+      : this.functionCode;
+      let codeArray = Array.isArray(funCodes)
+        ? funCodes
+        : typeof funCodes === 'string' && funCodes.includes(',')
+        ? funCodes.split(',').map((Arcodes) => Arcodes.trim())
+        : [funCodes];
+
+    const codes = ['FEE', 'FPE', 'FCI'];
+    if (codes?.some((Comparecode) => String(funCodes)?.includes(Comparecode)) && codeArray.length > 1) {
+      this.subSink.sink = this.coreService.focusFunctionCode.subscribe((funCode) => {
+        funCodes = funCode;
+      });
+    }
+    //changing the function code to entry function code to get the values of the list, still it will be opened in inquiry mode as we are making form readonly as per inquiry access and parallel lock mode access
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
-      FunctionCode: this.functionCode,
+      FunctionCode: funCodes.trim(),
       PatientOID: this.patientOID,
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
