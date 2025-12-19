@@ -374,6 +374,7 @@ export class RiskEventComponent
     if (!this.riskEventForm.get('documentList')) {
       this.riskEventForm.addControl('documentList', this.fb.array([]));
     }
+    console.log(this.episodeOID);
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
 
     this.riskEventService.notifyFromQM
@@ -2564,7 +2565,6 @@ export class RiskEventComponent
   public storageListener = (event: StorageEvent) => {
     if (event.key === 'doc-updated') {
       this.countOfList(this.valueData);
-      this.generateDocumentList();
     }
   };
   generateDocumentList() {
