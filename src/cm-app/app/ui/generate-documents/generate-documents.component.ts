@@ -42,6 +42,7 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
   @ViewChild('groupDocument', { static: true }) groupDocument!: ElementRef;
 
   @Input() Inquiry: boolean;
+  @Input() disabledGenerateDocument: boolean;
   @Input() moduleInfo!: ModuleInfo;
   @Output() isFormValid = new EventEmitter<string>();
   @Output() modalClick = new EventEmitter<void>();
