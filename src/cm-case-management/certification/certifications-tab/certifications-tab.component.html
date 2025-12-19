@@ -211,7 +211,7 @@
           <ng-template pTemplate="rowexpansion" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
             <tr formGroupName="{{ index }}">
               <td [attr.colspan]="isLargeScreen ? '9' : '7'" class="expandedBackground">
-                <div class="p-grid p-fluid ipad-width">
+                <div class="p-grid p-fluid rowExpand ipad-width">
                   <div class="row mx-0 mt-1" (click)="certificationGrid?.valid ? closeRowExpansion(index) : ''">
                     <div class="ps-0 col-md-6 d-flex">
                       @if(certificationGrid?.invalid){
