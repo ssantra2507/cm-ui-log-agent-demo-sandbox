@@ -286,6 +286,11 @@ export class DashboardService {
         if (!this.selectedDashboardOID) {
           this.loadDashboard(Number(this.dashboardList[0]?.key));
         }
+      } else {
+        // No dashboards returned, reset all memory items
+        this.totalDashboards = 0;
+        this.dashboards = [];
+        this.dashboardList = [];
       }
     });
   }
