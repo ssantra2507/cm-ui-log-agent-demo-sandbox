@@ -808,11 +808,12 @@ export class RiskEventComponent
         }
       }
     }
-    const { documentList, ...eventCopy } = this.riskEventForm as RiskEvent & {
+    this.riskEventForm.patchValue(this.riskEvent);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { documentList, ...eventCopy } = this.riskEventForm as UntypedFormGroup & {
       documentList?: unknown;
     };
-    console.log(documentList);
-    this.riskEventForm.patchValue(eventCopy);
+    // this.riskEventForm.patchValue(eventCopy);
     this.riskEventForm.controls.potentialliability.setValue(this.riskEvent.Liability);
     this.riskEventForm.controls.physiciannotified.setValue(this.riskEvent.PhysNotified);
 
