@@ -350,9 +350,7 @@ export class QualityManagementComponent
     this.subSink.sink = this.riskEventService.getQmEventFromRiskCreated().subscribe((response) => {
       this.qmEventCreatedFromRisk = response;
     });
-    if (!this.qualityManagementForm.get('documentList')) {
-      this.qualityManagementForm.addControl('documentList', this.fb.array([]));
-    }
+
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode.endsWith('I')) {
@@ -370,10 +368,13 @@ export class QualityManagementComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
-
+      this.getDocumentCount();
       this.countOfList(this.valueData);
-      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+      this.registerForSidebarDocument();
       window.addEventListener('storage', this.storageListener);
+      if (!this.qualityManagementForm.get('documentList')) {
+        this.qualityManagementForm.addControl('documentList', this.fb.array([]));
+      }
     }
   }
 
@@ -476,20 +477,22 @@ export class QualityManagementComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityManagementForm, this.qmEvent);
+    // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       if (this.commentSidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
         this.qualityManagementForm?.get('_Abstract')?.setValue(this.qmEvent?._Abstract);
       }
-      if (this.isDocumentSidebarOpen || this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(false);
-        setTimeout(() => {
-          this.sidebarCommentService.setDocumentSidebarStatus(true);
-        }, 100);
-      }
+      this.registerForSidebarComments();
+      this.registerForSidebarDocument();
     }, 100);
-    this.registerForSidebarComments();
-    this.registerForSidebarDocument();
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   /** Check for dirty form */
@@ -1004,8 +1007,6 @@ export class QualityManagementComponent
       }
 
       // Save document list data directly
-      this.processSessionStorageData();
-      this.documentListSave();
 
       const episodeOID = this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID;
 
@@ -1221,6 +1222,9 @@ export class QualityManagementComponent
           ExtScreenData: this.qmEvent.ExtScreen,
           SaveOnly: this.saveOnly,
         };
+        this.processSessionStorageData();
+        this.documentListSave();
+
         this.subSink.sink = this.qmEventService.setQualityManagement(event).subscribe(
           (response) => {
             if (response > 0) {

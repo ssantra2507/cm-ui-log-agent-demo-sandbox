@@ -60,6 +60,8 @@ export class CoreService {
 
   public listOfDocument = signal<boolean>(null);
 
+  public focusFunctionCode = new BehaviorSubject<string>(null);
+
   /** Delete Uploaded File
    * @param itemOID File ID
    * @returns Delete result

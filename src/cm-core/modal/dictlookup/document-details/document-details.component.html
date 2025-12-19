@@ -285,7 +285,7 @@
                 <div class="col m-2 pe-1">
                     @if (reportType) {
                     <sympl-primary-button size="sm" type="button" class="float-end ms-3" text="Generate document"
-                        (click)="onDocument(data?.Report.Name)"></sympl-primary-button>
+                        (click)="onDocument(data?.Report?.FriendlyName !== '' ? data?.Report?.FriendlyName : data?.Report.Name)"></sympl-primary-button>
                     }
                     <sympl-secondary-button size="sm" type="button" class="float-end" text="Cancel"
                         (click)="close()"></sympl-secondary-button>

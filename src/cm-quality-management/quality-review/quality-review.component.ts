@@ -368,7 +368,7 @@ export class QualityReviewComponent
       }
       this.registerForSidebarDocument();
       this.cd.detectChanges();
-    }, 100);
+    }, 400);
   }
 
   /** Check for dirty form */
