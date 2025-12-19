@@ -1,5 +1,15 @@
 import { Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, effect, EffectRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  effect,
+  EffectRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -267,7 +277,7 @@ export class DischargeComponent
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    private cdRef:ChangeDetectorRef
+    private cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -373,7 +383,7 @@ export class DischargeComponent
       OrgOID: 0,
       CommitteeOID: 0,
       PatientOID: this.patientOID,
-        FunctionCode: 'DC',
+      FunctionCode: 'EE',
       EncounterOID: this.encounterOID,
       FocusOID: null,
     };
@@ -990,7 +1000,7 @@ export class DischargeComponent
       SeverityTab: this.fb.group({
         ..._cloneDeep(this.formObject).SeverityTab,
       }),
-      documentList: this.getFormArray('documentList',{...deepCloneObj(this.formObject?.documentList)})
+      documentList: this.getFormArray('documentList', { ...deepCloneObj(this.formObject?.documentList) }),
     });
   }
 
@@ -1113,7 +1123,7 @@ export class DischargeComponent
   }
 
   toggleDocumentSidebar(): void {
-     if (
+    if (
       (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
       (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
     )
