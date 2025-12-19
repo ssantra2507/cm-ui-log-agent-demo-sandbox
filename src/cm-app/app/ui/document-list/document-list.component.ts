@@ -293,10 +293,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   public getSelectedRowIndex(event: number) {
+    if(event !== undefined){
     const invalidComment = this.validateDocumentComments(event);
-    if(event>=0){
     this.indexAndDocId = [Number(event), Number(invalidComment.documentOID)];
-    }
     if (this.storageKey){
     const expandedDoc = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     expandedDoc.expandedDocumentOID = this.indexAndDocId;
@@ -332,6 +331,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 505px !important');
       }
     }
+  }
   }
 
   public collapseAttempted() {

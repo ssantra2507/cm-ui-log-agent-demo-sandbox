@@ -1423,7 +1423,7 @@ export class SupportServicesEntryComponent
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
           const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
           const item = {
             DocumentOID: docOID,
