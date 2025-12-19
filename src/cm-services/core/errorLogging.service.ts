@@ -36,9 +36,9 @@ export class ErrorLoggingService {
     });
   }
 
-  logErrorToBE(error) {
+  async logErrorToBE(error) {
     const cc = this.commonService.getCommonCodes();
-    const simpleBrowserInfo = this.detectBrowser();
+    const simpleBrowserInfo = await this.getFullBrowserInfo();
     if (!error) {
       return;
     }
@@ -81,27 +81,58 @@ export class ErrorLoggingService {
     let browserName = 'Unknown Browser';
     let browserversion = 'Unknown Version';
 
-    // Order matters for detection as many browsers include 'Chrome' or 'Safari' in their UA string
     if (userAgent.indexOf('Opera') > -1 || userAgent.indexOf('OPR') > -1) {
       browserName = 'Opera';
-      browserversion = userAgent.match(/(Opera|OPR)\/(\d+\.\d+)/)?.[2] || browserversion;
+      browserversion = userAgent.match(/(Opera|OPR)\/([\d\.]+)/)?.[2] || browserversion;
     } else if (userAgent.indexOf('Edg') > -1) { // Edge (Chromium)
       browserName = 'Edge';
-      browserversion = userAgent.match(/Edg\/(\d+\.\d+)/)?.[1] || browserversion;
+      browserversion = userAgent.match(/Edg\/([\d\.]+)/)?.[1] || browserversion;
     } else if (userAgent.indexOf('Chrome') > -1) {
       browserName = 'Chrome';
-      browserversion = userAgent.match(/Chrome\/(\d+\.\d+)/)?.[1] || browserversion;
+      browserversion = userAgent.match(/Chrome\/([\d\.]+)/)?.[1] || browserversion;
     } else if (userAgent.indexOf('Safari') > -1) {
       browserName = 'Safari';
-      browserversion = userAgent.match(/Version\/(\d+\.\d+)/)?.[1] || browserversion;
+      browserversion = userAgent.match(/Version\/([\d\.]+)/)?.[1] || browserversion;
     } else if (userAgent.indexOf('Firefox') > -1) {
       browserName = 'Firefox';
-      browserversion = userAgent.match(/Firefox\/(\d+\.\d+)/)?.[1] || browserversion;
+      browserversion = userAgent.match(/Firefox\/([\d\.]+)/)?.[1] || browserversion;
     } else if (userAgent.indexOf('MSIE') > -1 || userAgent.indexOf('Trident') > -1) { // IE
       browserName = 'Internet Explorer';
-      browserversion = userAgent.match(/(MSIE |rv:)(\d+\.\d+)/)?.[2] || browserversion;
+      browserversion = userAgent.match(/(MSIE |rv:)([\d\.]+)/)?.[2] || browserversion;
     }
 
     return { name: browserName, version: browserversion, browserAgent: userAgent };
   }
+
+  async getFullBrowserInfo() {
+    let browserName = 'Unknown Browser';
+    let browserversion = 'Unknown Version';
+
+    if (navigator.userAgentData) {
+      try {
+        const uaData = navigator.userAgentData;
+        const ua = await uaData.getHighEntropyValues([
+          'architecture',
+          'model',
+          'platform',
+          'platformVersion',
+          'fullVersionList',
+          'uaFullVersion'
+        ]);
+
+        // Use the first brand as the main browser
+        const primaryBrand = (ua.fullVersionList as Array<{ brand: string; version: string }>)[0];
+        browserName = primaryBrand?.brand || 'Unknown Browser';
+        browserversion = primaryBrand?.version || (ua.uaFullVersion as string) || 'Unknown Version';
+
+        return { name: browserName, version: browserversion, browserAgent: JSON.stringify(ua.fullVersionList) };
+      } catch (error) {
+        console.error('Error getting high-entropy values:', error);
+        // Fallback to basic userAgent string if high-entropy fails or is blocked
+      }
+    }
+    // Fallback for older browsers or if above fails
+    return this.detectBrowser();
+  }
+
 }
