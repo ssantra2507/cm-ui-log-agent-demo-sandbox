@@ -93,6 +93,10 @@
   position: relative;
 }
 
+.form-adjust-web {
+  margin-top: 1.6rem;
+}
+
 // iPad Air && Pro landscape fixed
 @media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
   .form-adjust {

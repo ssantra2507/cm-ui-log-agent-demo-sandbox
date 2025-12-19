@@ -101,7 +101,7 @@
   background-color: var(--alloy-comp-color-table-background-light);
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .ipad-width {
+  .rowExpand .ipad-width {
     width: calc(100vw - 7rem);
   }
 }
