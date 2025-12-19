@@ -251,6 +251,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
               if (respons.Type === 'Process') {
                 typeCodeFun = 'FPRE' as MidasFunctions;
               }
+              this.coreService.focusFunctionCode.next(typeCodeFun);
             });
             this.subSink.sink = this.encounterService
               ?.getEncounter(newResponses?.EncounterOID, newResponses?.PatientOID, newResponses?.FunctionCode)
