@@ -36,6 +36,7 @@
               >
               </sympl-tertiary-button>
               <cm-app-generate-documents
+                [disabled]="loaderService.isLoading | async"
                 [Inquiry]="isInquiryMode"
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"

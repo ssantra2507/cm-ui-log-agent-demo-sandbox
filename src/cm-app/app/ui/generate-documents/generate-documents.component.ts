@@ -82,8 +82,8 @@ export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {
         switchMap((exists) => {
           if (!exists) {
             this.toastService.genericToast(
-              'No document Linked',
-              'No document groups found for the selected function code.',
+              'No documents linked',
+              'There are currently no documents associated with this function.',
               'warning'
             );
             return EMPTY;
