@@ -383,7 +383,7 @@ export class DischargeComponent
       OrgOID: 0,
       CommitteeOID: 0,
       PatientOID: this.patientOID,
-      FunctionCode: 'EE',
+      FunctionCode: 'DC',
       EncounterOID: this.encounterOID,
       FocusOID: null,
     };
