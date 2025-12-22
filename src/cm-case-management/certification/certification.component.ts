@@ -684,8 +684,8 @@ export class CertificationComponent
   }
   private saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
-    this.processSessionStorageDataDocList();
-    this.documentListSaveDocList();
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     this.subSink.sink = this.hcmApiService
       ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
