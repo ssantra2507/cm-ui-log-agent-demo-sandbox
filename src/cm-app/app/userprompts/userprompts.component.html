@@ -15,7 +15,6 @@
           <div class="w-100">
             <label>{{field}}</label>
             <cm-text [formControlName]="field" [placeholder]="field" [id]="field"></cm-text>
-
           </div>
           <span *ngIf="userPromptForm?.get(field)?.hasError('invalidCacheCharacters')"
             class="text-invalid pt-1 error--spl-char">
