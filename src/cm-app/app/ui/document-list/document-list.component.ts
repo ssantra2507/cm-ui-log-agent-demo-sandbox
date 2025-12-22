@@ -423,7 +423,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle page change event */
   public onPageChange(event?): void {
-    if (this.gridComponent && (this.currentIndex || this.savedData.expandedDocumentOID[0]) >= 0) {
+    if (this.gridComponent && (this.currentIndex>=0 || this.savedData.expandedDocumentOID?.[0]) >= 0) {
       let collpaseIndex: number = -1;
       this.gridComponent.closeRowExpansion(collpaseIndex);
     }
