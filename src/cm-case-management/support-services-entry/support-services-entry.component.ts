@@ -982,13 +982,22 @@ export class SupportServicesEntryComponent
   }
 
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+    if (
+      (this.documentSidebarEnabled && !this.theForm?.get?.('documentList')?.valid) ||
+      (this.sidebarEnabled && !this.theForm?.get('SupportComments')?.valid)
+    ) {
+      return;
+    }
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('SupportComments')?.valid) ||
       this.isInquiryMode ||
       this.disableFieldsOnCompleteStatus
     ) {
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -1347,7 +1356,7 @@ export class SupportServicesEntryComponent
 
   toggleDocumentSidebar() {
     if (
-      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
+      (this.sidebarEnabled && !this.theForm?.get('SupportComments')?.valid) ||
       (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
     )
       return;
@@ -1423,7 +1432,7 @@ export class SupportServicesEntryComponent
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
           const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
           const item = {
             DocumentOID: docOID,
