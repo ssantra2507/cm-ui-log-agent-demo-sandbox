@@ -1,8 +1,9 @@
 import { Component, OnInit, OnDestroy, SecurityContext, Output, EventEmitter } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DomSanitizer } from '@angular/platform-browser';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 /** component declarator for the prompt control. */
 @Component({
@@ -30,7 +31,8 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
    */
   constructor(
     public userPromptsRef: BsModalRef,
-    private santizer: DomSanitizer
+    private santizer: DomSanitizer,
+    protected customValidators: CMValidators
   ) {
     super();
   }
@@ -45,10 +47,8 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
    */
   createForm(prompts):FormGroup{
     const group = {};
-   //regex to not allow special characters
-    const noSpecialChars = Validators.pattern(/^[a-zA-Z0-9 ]+$/);
     prompts.forEach(field=>{
-      group[field] = new FormControl('', [Validators.required, noSpecialChars]);
+      group[field] = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
     });
     return new FormGroup(group);
   }
