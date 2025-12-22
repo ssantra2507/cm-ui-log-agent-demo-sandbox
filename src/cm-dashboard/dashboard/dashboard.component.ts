@@ -486,6 +486,8 @@ export class DashboardComponent
   }
   /** closes Dashboard Definition Modal */
   modalCancelDashboardDefinition() {
+    // Reset change dashboard notification in case opened via Add new dashboard
+    this.dashboardService.changeDashboard(null);
     this.modalRefDashboardDefinition.nativeElement.close();
   }
   /** adds new dashboard given form values */
