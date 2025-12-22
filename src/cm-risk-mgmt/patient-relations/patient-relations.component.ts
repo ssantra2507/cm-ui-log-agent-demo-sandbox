@@ -1035,7 +1035,6 @@ export class PatientRelationsComponent
           .subscribe(
             (response) => {
               if (response) {
-                this.onClosePillRemoveDocDetails(this.storageKey);
                 this.patientRelationsForm.get('OID')?.setValue(response);
                 /** Generate document button click execution block */
                 if (this.documentGenerateSelectied !== null) {
@@ -1078,6 +1077,7 @@ export class PatientRelationsComponent
                 }
 
                 if (saveAndClose) {
+                  this.onClosePillRemoveDocDetails(this.storageKey);
                   this.cleanupPage(this.patientRelationsEvent.LockID);
                   this.router.navigate([this.getReturnRoute()]);
                 } else {

@@ -771,7 +771,6 @@ export class ConcurrentReviewEntryComponent
           /** Generate document button click execution block */
           if (this.documentGenerateSelectied !== null) {
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-            this.onClosePillRemoveDocDetails(this.storageKey);
 
             if (this.documentGenerateSelectied === 'singleDocument') {
               this.headerComponent?.generateDocumentsComponent.loadSingleDocument();
@@ -815,6 +814,7 @@ export class ConcurrentReviewEntryComponent
       this.edit = false;
 
       if (this.closeEvent === 'SaveClose') {
+        this.onClosePillRemoveDocDetails(this.storageKey);
         this.afterSuccessfulSave(true);
       } else {
         if (!documentGenerateSelectied) {
