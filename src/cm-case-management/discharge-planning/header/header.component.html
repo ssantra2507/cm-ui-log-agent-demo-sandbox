@@ -9,10 +9,10 @@
     >
       <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
       <cm-app-generate-documents
-        [Inquiry]="isInquiryMode"
+        [Inquiry]="isInquiry"
         (isFormValid)="validateForm($event)"
         [moduleInfo]="moduleInfo"
-        [GenerateDocument]="isInquiryMode"
+        [GenerateDocument]="isInquiry"
       >
       </cm-app-generate-documents>
       <sympl-tertiary-button
