@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, SecurityContext, Output, EventEmitter } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DomSanitizer } from '@angular/platform-browser';
