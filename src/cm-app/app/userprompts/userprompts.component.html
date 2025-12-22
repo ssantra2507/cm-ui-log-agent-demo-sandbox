@@ -17,10 +17,10 @@
             <cm-text [formControlName]="field" [placeholder]="field" [id]="field"></cm-text>
 
           </div>
-          <div class="text-danger mt-1" *ngIf="userPromptForm.get(field)?.dirty">
-            <div *ngIf="userPromptForm.get(field)?.hasError('required')">This field is required.</div>
-            <div *ngIf="userPromptForm.get(field)?.hasError('pattern')">Special characters are not allowed.</div>
-          </div>
+          <span *ngIf="userPromptForm?.get(field)?.hasError('invalidCacheCharacters')"
+            class="text-invalid pt-1 error--spl-char">
+            {{ ' Cannot contain ' + (userPromptForm?.get(field)?.errors?.invalidCacheCharacters) }}
+          </span>
         </ng-container>
         <div class="button-section lower-btn-section text-end mt-4 mb-3 p-0">
           <div class="button-section">
