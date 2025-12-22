@@ -374,7 +374,7 @@ export class RiskEventComponent
     if (!this.riskEventForm.get('documentList')) {
       this.riskEventForm.addControl('documentList', this.fb.array([]));
     }
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
 
     this.riskEventService.notifyFromQM
       .pipe(
@@ -465,6 +465,7 @@ export class RiskEventComponent
               documentList: this.riskEventForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
+              episodeOID: this.episodeOID,
               formOID: null,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
@@ -808,12 +809,12 @@ export class RiskEventComponent
         }
       }
     }
-    this.riskEventForm.patchValue(this.riskEvent);
+
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { documentList, ...eventCopy } = this.riskEventForm as UntypedFormGroup & {
+    const { documentList, ...eventCopy } = this.riskEvent as RiskEvent & {
       documentList?: unknown;
     };
-    // this.riskEventForm.patchValue(eventCopy);
+    this.riskEventForm.patchValue(eventCopy);
     this.riskEventForm.controls.potentialliability.setValue(this.riskEvent.Liability);
     this.riskEventForm.controls.physiciannotified.setValue(this.riskEvent.PhysNotified);
 
@@ -1610,6 +1611,7 @@ export class RiskEventComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        this.documentLength = storedData.documentLength;
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
@@ -1697,6 +1699,7 @@ export class RiskEventComponent
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       isDeletePermission: this.isDeletePermission,
+      documentLength: this.documentLength
     };
   }
 
@@ -2003,7 +2006,6 @@ export class RiskEventComponent
         NonPTWorkPhone: ['', this.customValidators.noInvalidCacheCharacters()],
         NonPTCellPhone: ['', this.customValidators.noInvalidCacheCharacters()],
         Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
-        documentList: this.fb.array([]),
       },
       { validator: this.validateTab() }
     );
