@@ -307,7 +307,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   private checkAndTriggerFinishInit(status: boolean = true): void {
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && (this.patchCompleted || !status)) {
+    status = this.UFLoadedForModule ? false : true;
+    if (this.tabUFLoadedForModule !== false && this.enteredTab && (this.patchCompleted || !status) && this.UFLoadedForModule) {
       this.finishInitTriggered = true;
       this.timerSubscription = timer(500).subscribe(() => {
         if (!this.UFloadedReady) {
@@ -621,7 +622,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           this.establishContext();
         }
         // Only show warning popup if this is the first run (from ngOnInit)
-        if ((isFromOnInit || this.shouldRunRules()) && this.patchCompleted && !this.enteredTab) {
+        if ((isFromOnInit || this.shouldRunRules()) && (!this.enteredTab || this.UFLoadedForModule === undefined)) {
           this.rulesService.clearWarnings();
           this.rulesService
             .processOnLoadRules(isFromOnInit) // Pass isFromOnInit to indicate if this is from ngOnInit
