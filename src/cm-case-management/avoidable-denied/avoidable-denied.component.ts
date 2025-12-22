@@ -1042,8 +1042,8 @@ export class AvoidableDeniedComponent
 
   public saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
-    this.processSessionStorageDataDocList();
-    this.documentListSaveDocList();
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({
         Data: this.theData,
