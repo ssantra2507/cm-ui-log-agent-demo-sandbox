@@ -164,4 +164,5 @@ export interface RiskEventStorageEntity extends PillEntity {
   isCopyToQmDisabled?: boolean;
   isDeletePermission: boolean;
   isInvalidDocSidebar?: boolean;
+  documentLength?: number;
 }
