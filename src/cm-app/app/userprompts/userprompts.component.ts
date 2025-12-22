@@ -45,9 +45,11 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
    */
   createForm(prompts):FormGroup{
     const group = {};
+   //regex to not allow special characters
+    const noSpecialChars = Validators.pattern(/^[a-zA-Z0-9 ]+$/);
     prompts.forEach(field=>{
-      group[field] = new FormControl('',[Validators.required]);
-    })
+      group[field] = new FormControl('', [Validators.required, noSpecialChars]);
+    });
     return new FormGroup(group);
   }
   /** Destroy method clears anything that needs to go away when the page closes */

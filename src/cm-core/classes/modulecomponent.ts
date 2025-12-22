@@ -1609,7 +1609,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
 
-    if (displayMessage && this.invalidTabAndFields.size > 1) {
+    if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
       this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
     }

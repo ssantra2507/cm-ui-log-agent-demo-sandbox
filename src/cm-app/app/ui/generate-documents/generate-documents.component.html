@@ -1,7 +1,7 @@
 <div class="d-flex">
   @if(enableGenerateDocument) {
   <sympl-tertiary-button icon="si-file-plus-2" [text]="'Generate documents'" class="mirror-sympl-tools-menu"
-    [disabled]="Inquiry" (click)="toolsMenuSelected()">
+    [disabled]="Inquiry || disabledGenerateDocument" (click)="toolsMenuSelected()">
   </sympl-tertiary-button>
   }
 </div>
