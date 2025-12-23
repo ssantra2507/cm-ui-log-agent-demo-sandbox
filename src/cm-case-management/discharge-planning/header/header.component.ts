@@ -29,6 +29,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
+import { LoaderService } from 'src/cm-services/core/loader.service';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -44,7 +45,7 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   /** Inquiry mode (always false) */
   isInquiryMode = false;
   public valueData: ReporTrackDocumentListQuery;
-  public documentLength: number;
+
   public countEffect: EffectRef;
   isTabDevice: boolean;
   isPortrait: boolean;
@@ -55,7 +56,7 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
   functionCode: MidasFunctions = MidasFunctions.URDP;
   @Input() moduleInfo: ModuleInfo;
   @Output() validateFormEmitter = new EventEmitter<string>();
-
+  @Input() documentLength;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
   @Input() encounterOID;
@@ -76,7 +77,8 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
     protected coreService: CoreService,
     protected toastService: ToastNotificationService,
     private sanitizer: DomSanitizer,
-    private breakpointObserver: BreakpointObserver
+    private breakpointObserver: BreakpointObserver,
+    protected loaderService: LoaderService
   ) {
     super();
     this.countEffect = effect(() => {
