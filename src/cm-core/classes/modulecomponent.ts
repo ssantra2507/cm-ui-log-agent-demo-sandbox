@@ -1610,9 +1610,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
-      //below logic is for getting all the details from the invalid fields and to display toast as single or multiple. eg for invalidTabAndFields =  {"General" => Set(1)} key:"General"value:Set(1) {'StartDate'} 
-      //then, if only one field is invalid, then it will show a focused message otherwise it will show a generic message as multiple
-      // Count total invalid fields across all tabs and find only single field name if only one
       let totalInvalidFields = 0;
       let singleFieldName: string = null;
       for (const [, fieldSet] of this.invalidTabAndFields) {
