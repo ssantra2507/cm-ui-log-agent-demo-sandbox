@@ -9,6 +9,7 @@
     >
       <app-hcm-careport-launch [functionCode]="functionCode"></app-hcm-careport-launch>
       <cm-app-generate-documents
+        [disabledGenerateDocument]="loaderService.isLoading | async"
         [Inquiry]="isInquiry"
         (isFormValid)="validateForm($event)"
         [moduleInfo]="moduleInfo"

@@ -4,10 +4,12 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  effect,
   viewChild,
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray } from '@angular/forms';
@@ -64,6 +66,7 @@ import { getDischargePlanningTabReferences } from 'src/cm-model/hcm-model';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { dischargeGridStateManagement } from '../cm-case-management';
 import { CmCaseManagementService } from '../cm-case-management.service';
@@ -138,6 +141,10 @@ export class DischargePlanningComponent
   private subscription: Subscription;
   public documentLength: number;
   public documentSidebarEnabled: boolean = false;
+  public finalCleanUpForDocList: boolean = false;
+  public isInvalidDocSidebar: boolean;
+  public sidebarDocEnabled: boolean;
+  public countEffect: EffectRef;
   /** Current Agency Grid */
   public agencyDataDict: DictLookupAndLookupResults;
   public agencyTypeDataDict: DictLookupAndLookupResults;
@@ -151,6 +158,7 @@ export class DischargePlanningComponent
   public documentGenerateSelected: string = null;
   public moduleInfo: ModuleInfo;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -202,6 +210,9 @@ export class DischargePlanningComponent
 
     this.formName = 'Discharge Planning';
     this.isTabDevice = isIOSDevice();
+    this.countEffect = effect(() => {
+      this.commonEffect();
+    });
   }
 
   public async ngOnInit() {
@@ -216,6 +227,17 @@ export class DischargePlanningComponent
         this.customTableSelection[data.gridname] = data.event;
       }
     });
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCode,
+      EncounterOID: this.encounterOID,
+    };
+    this.setValueData(this.valueData);
+    this.countOfList();
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
   }
 
   ngAfterViewInit() {
@@ -223,7 +245,7 @@ export class DischargePlanningComponent
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
-      if (this.documentSidebarEnabled) {
+      if (this.sidebarDocEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);
       }
       this.registerForSidebarComments();
@@ -236,8 +258,12 @@ export class DischargePlanningComponent
     this.subscription?.unsubscribe();
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.documentSidebarEnabled = false;
+    this.documentSidebarEnabled = this.sidebarDocEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    this.countEffect.destroy();
     super.ngOnDestroy();
   }
 
@@ -406,7 +432,7 @@ export class DischargePlanningComponent
     }
     const formValue = this.theForm.value;
     this.theData = { ...this.theData, ...formValue };
-
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -418,6 +444,9 @@ export class DischargePlanningComponent
       },
       selectedTabIndex: this.selectedTabIndex,
       customGridState: this.customTableSelection,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.documentSidebarEnabled,
       sdohDataInfo: this.sdohComp.saveDatatoStore(),
     };
   }
@@ -457,6 +486,12 @@ export class DischargePlanningComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.selectedTabIndex = storedData?.selectedTabIndex;
       this.isSaveClicked = storedData?.submittedInvalid;
+      this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
+      this.documentLength = storedData?.documentLength;
+      this.sidebarDocEnabled = storedData?.documentSidebarState ?? true;
+      if (this.isInvalidDocSidebar || this.sidebarDocEnabled) {
+        this.toggleDocumentSidebar();
+      }
       let localReference;
 
       localReference = structuredClone(this.theData);
@@ -600,6 +635,12 @@ export class DischargePlanningComponent
     this.isSaveClicked = true;
     this.saveClicked = true;
     this.spinner?.hide();
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
     if (this.child) {
       this.updateFormValidity(this.child.theForm);
     }
@@ -608,8 +649,12 @@ export class DischargePlanningComponent
     if (
       this.theForm.valid &&
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
-      !this.isLoading
+      !this.isLoading &&
+      !hasDocumentCommentError
     ) {
+      // Save document list data directly
+      this.sharedProcessSessionStorageData();
+      this.sharedDocumentListSave();
       this.formatCommentsFormControls();
       this.theData.DischargePlanningComments = this.theForm.get('DischargePlanningComments')?.value;
       this.saveData(saveAndClose);
@@ -629,6 +674,7 @@ export class DischargePlanningComponent
         this.isAccordionExpanded.detailsAccordion = true;
       }
       this.processInvalidSave(HCMDischargePlanningTabs, true);
+      this.toastService.ErrorToast();
       this.selectInvalidField = true;
       this.documentGenerateSelected = null; // reset document generation selection to null
     }
@@ -648,6 +694,11 @@ export class DischargePlanningComponent
           if (response > 0) {
             this.theData.OID = response;
           }
+          if (this.saveAndCloseStatus) {
+            this.onClosePillRemoveDocDetails(this.storageKey);
+          }
+
+          this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
           if (this.documentGenerateSelected !== null) {
             this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
@@ -661,7 +712,6 @@ export class DischargePlanningComponent
             this.theForm?.markAsPristine();
             return;
           }
-          this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
 
           of({})
             .pipe(delay(10), take(1))
@@ -804,12 +854,13 @@ export class DischargePlanningComponent
       .getDocumentSidebarStatus()
       .pipe(
         tap((status: boolean) => {
-          this.documentSidebarEnabled = status;
+          this.sidebarDocEnabled = status;
           if (status) {
             this.sidebarCommentService.setDocumentDetails({
               documentList: this.theForm.get('documentList'),
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
+              episodeOID: this.episodeOID,
               documentLength: this.documentLength,
               functionCode: this.functionCode,
               isInquiryMode: this.isInquiryMode,
@@ -834,12 +885,12 @@ export class DischargePlanningComponent
   }
   toggleDocumentSidebar() {
     if (
-      !this.documentSidebarEnabled ||
-      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      !this.sidebarDocEnabled ||
+      (this.sidebarDocEnabled && this.theForm?.get('documentList')?.valid) ||
       this.isInquiryMode
     ) {
       this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarDocEnabled);
     }
   }
   validateForm(event) {
