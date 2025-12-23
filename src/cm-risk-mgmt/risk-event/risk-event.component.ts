@@ -222,8 +222,6 @@ export class RiskEventComponent
   saveOnly: number;
   generateDocumentClicked: boolean = false;
   storageKey: string;
-  isIpadAir: boolean;
-  isPortrait: boolean;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
