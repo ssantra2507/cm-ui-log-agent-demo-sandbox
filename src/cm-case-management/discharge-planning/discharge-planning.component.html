@@ -20,6 +20,7 @@
         (toggleSidebarEvent)="toggleCommentSidebar()"
         (toggleSidebarDocumentEvent)="documentListToasts($event)"
         (validateFormEmitter)="validateForm($event)"
+        [documentLength]="documentLength"
         [moduleInfo]="moduleInfo"
         [documentSidebarEnabled]="documentSidebarEnabled"
       ></cm-app-header>
@@ -161,7 +162,7 @@
   </div>
   <cm-app-footer
     (saveCallback)="saveForm($event)"
-    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog); onClosePillFromCancel(this.storageKey)"
     [isInquiry]="isInquiryMode"
   ></cm-app-footer>
 </form>
