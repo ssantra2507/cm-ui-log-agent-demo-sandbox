@@ -70,8 +70,7 @@ import { CMValidators } from './validators';
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   extends OpenComponent<S>
-  implements OnDestroy, AfterViewInit, OnInit, DoCheck, AfterViewChecked
-{
+  implements OnDestroy, AfterViewInit, OnInit, DoCheck, AfterViewChecked {
   /** Current Patient ID */
   public patientOID: number;
   public resetSubSink = new SubSink();
@@ -226,7 +225,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   valueData: any;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
-  protected resetFormArrays(): void {}
+  protected resetFormArrays(): void { }
 
   /** onAssignedField called after form data was loaded from storage or from web api*/
   protected onAssignedField(fromStorage?: boolean): void {
@@ -255,23 +254,23 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** saveForm function required. */
   public abstract saveForm(): void;
   /**This method is used to delete index DB reference */
-  public deleteDataFromStorage() {}
+  public deleteDataFromStorage() { }
 
   /**This method is used to update existing index DB reference with new Data */
-  public updateIndexDBData() {}
+  public updateIndexDBData() { }
 
   /** cleanUpForm function required. */
   protected abstract cleanUpForm(): void;
 
-  protected loadLocalDictionaries() {}
+  protected loadLocalDictionaries() { }
 
   /** tabReference is the JSON object containing validation fields for tabs */
-  protected tabReference: { ByField; ByTab? };
+  protected tabReference: { ByField; ByTab?};
 
   /** Method to return tab reference object with tabs/fields for validation.
    * Only fields that are need validation needs to be included
    * Return null if processInvaliSave method will be not used */
-  protected abstract getTabReferences(): { ByField; ByTab? };
+  protected abstract getTabReferences(): { ByField; ByTab?};
 
   public subSink = new SubSink();
   /**cpt copyright message for module */
@@ -1611,7 +1610,26 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
-      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      //below logic is for getting all the details from the invalid fields and to display toast as single or multiple. eg for invalidTabAndFields =  {"General" => Set(1)} key:"General"value:Set(1) {'StartDate'} 
+      //then, if only one field is invalid, then it will show a focused message otherwise it will show a generic message as multiple
+      // Count total invalid fields across all tabs and find only single field name if only one
+      let totalInvalidFields = 0;
+      let singleFieldName: string = null;
+      for (const [, fieldSet] of this.invalidTabAndFields) {
+        const setSize = fieldSet?.size ?? 0;
+        totalInvalidFields += setSize;
+        if (setSize === 1 && singleFieldName === null) {
+          singleFieldName = Array.from(fieldSet)[0];
+        }
+      }
+
+      if (totalInvalidFields === 1 && singleFieldName) {
+        // Exactly one invalid field in the whole form — show a focused message
+        this.toastService.genericToast('Cannot Save Form', `A problem was found`, 'error');
+      } else {
+        // Multiple problems found (either multiple fields or multiple tabs)
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
     }
     //enable the save button
     this.saveClicked = false;
@@ -1837,7 +1855,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Override if your module have comments and you need to assign secure and override flags */
-  protected async setSecureCommentsSettings() {}
+  protected async setSecureCommentsSettings() { }
 
   /** Returns reactive form definition for component */
   protected getReactiveForm(): UntypedFormGroup {
@@ -1845,11 +1863,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Override to load and assign theData and user fields from database */
-  protected loadTheData() {}
+  protected loadTheData() { }
 
   /** Called when data is loading from session storage. Assign the data, user fields and otherucstom flags from your pill entity  */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected assignDataFromStorage(storedData: S): void {}
+  protected assignDataFromStorage(storedData: S): void { }
 
   /** Returns true if user fields are valid, false if not */
   protected async isUserFieldsValid() {
