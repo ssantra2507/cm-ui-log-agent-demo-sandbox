@@ -15,10 +15,12 @@
             >
             </cm-app-generate-documents>
             <sympl-tertiary-button
+              [disabled]="isOnlyInquiryAccess"
               icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
+              [text]="isOnlyInquiryAccess ? 'Document list' : 'Document list (' + documentLength + ')'"
               class="mirror-sympl-tools-menu"
               (click)="documentListToast()"
+              [disabled]="isOnlyInquiryAccess"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
