@@ -486,8 +486,8 @@ export class DischargePlanningComponent
       this.symplrAccordionState = storedData?.accordionState?.symplrAccordionState;
       this.selectedTabIndex = storedData?.selectedTabIndex;
       this.isSaveClicked = storedData?.submittedInvalid;
-      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
-      this.documentLength = storedData.documentLength;
+      this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
+      this.documentLength = storedData?.documentLength;
       this.sidebarDocEnabled = storedData?.documentSidebarState ?? true;
       if (this.isInvalidDocSidebar || this.sidebarDocEnabled) {
         this.toggleDocumentSidebar();
