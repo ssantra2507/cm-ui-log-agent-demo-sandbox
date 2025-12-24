@@ -576,7 +576,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     const type = this.type;
     const params = new URLSearchParams({
       name,
-      functionCode: this.functionCode,
+      functionCode: this.functionCode === 'DC' ? 'EE' : this.functionCode,
       patientOID: this.patientOID,
       encounterOID: this.encounterOID,
       userId,
