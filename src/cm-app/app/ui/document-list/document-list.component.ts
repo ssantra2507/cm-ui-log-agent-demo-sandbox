@@ -203,6 +203,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       };
     }
   }
+  countOfList() {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      if(res){
+      this.tableParam.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      }
+    });
+  }
   ngOnInit(): void {
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
@@ -256,7 +264,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
+        this.countOfList();
         if (forAddDocumentToList) {
+          this.coreService.countOfDocument.set(true);
           this.coreService.listOfDocument.set(false);
         }
         this.restorePageData();
@@ -423,7 +433,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle page change event */
   public onPageChange(event?): void {
-    if (this.gridComponent && (this.currentIndex || this.savedData.expandedDocumentOID[0]) >= 0) {
+    if (this.gridComponent && (this.currentIndex>=0 || this.savedData?.expandedDocumentOID?.[0]) >= 0) {
       let collpaseIndex: number = -1;
       this.gridComponent.closeRowExpansion(collpaseIndex);
     }
