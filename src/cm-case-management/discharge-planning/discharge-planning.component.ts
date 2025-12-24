@@ -44,6 +44,7 @@ import {
   HCMDischPlanning,
   HCMDischPlanningExtendedScreenTuple,
   HCMService,
+  MidasFunctions,
   MultipleDictLookupResults,
   UserFormForm,
 } from 'projects/cm-midas-api';
@@ -232,7 +233,7 @@ export class DischargePlanningComponent
       OrgOID: 0,
       CommitteeOID: 0,
       PatientOID: this.patientOID,
-      FunctionCode: this.functionCode,
+      FunctionCode: MidasFunctions.URDP,
       EncounterOID: this.encounterOID,
     };
     this.setValueData(this.valueData);

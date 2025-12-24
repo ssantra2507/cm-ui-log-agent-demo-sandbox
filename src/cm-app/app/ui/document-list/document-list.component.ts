@@ -205,8 +205,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
   countOfList() {
     this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      if(res){
       this.tableParam.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      }
     });
   }
   ngOnInit(): void {
