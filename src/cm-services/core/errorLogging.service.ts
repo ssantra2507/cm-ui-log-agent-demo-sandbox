@@ -65,7 +65,7 @@ export class ErrorLoggingService {
       InnerException: error?.InnerException || 'NA',
       Source: error?.source || 'NA',
       Queued: error?.Queued || false,
-      StackTrace: error?.StackTrace || 'NA',
+      StackTrace: error?.StackTrace || error?.stack || 'NA',
       AuthenticationSource: this.authenticationService.getUser()?.Name || 'NA',
       APIUrlInfo: error?.url || 'NA',
       BrowserInfo: `Browser: ${simpleBrowserInfo.name}, Version: ${simpleBrowserInfo.version}`,
