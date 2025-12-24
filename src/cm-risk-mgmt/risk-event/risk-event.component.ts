@@ -995,10 +995,6 @@ export class RiskEventComponent
       }
     }
     this.isInvalidUF = false;
-    if (!this.renderedUF) {
-      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
-      this.renderedUF = true;
-    }
     this.closeEvent = 'Save';
     this.saveClicked = true;
     if (buttonName === 'SaveAndClose') {
