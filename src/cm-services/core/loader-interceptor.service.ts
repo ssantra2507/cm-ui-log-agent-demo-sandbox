@@ -34,9 +34,6 @@ export class LoaderInterceptor implements HttpInterceptor {
     this.loaderService.isLoading.next(this.requests.length > 0);
   }
 
-  private logErrorToBE(error) {
-     this.errorLoggingService.logErrorToBE(error);
-  }
 
   /** Intercept - Intercepts HTTP request other than AppStateManager or Session KeepAlive and pushes pushes a behavior subject
    * @param req - HttPRequest<any> - HTTP request to interrogate
@@ -62,8 +59,6 @@ export class LoaderInterceptor implements HttpInterceptor {
         (err) => {
           // removed due to to too many errors coming from ApplicationStateManager console.error('error' + err);
           this.removeRequest(req);
-          // error logging to BE
-          this.logErrorToBE(err);
           observer.error();
           /**for interceptor error handling */
           if (err?.statusText || err?.url) {
