@@ -2,7 +2,6 @@
 import { Injectable } from '@angular/core';
 import { HttpResponse, HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ErrorLoggingService } from './errorLogging.service';
 import { LoaderService } from './loader.service';
 import { ToastNotificationService } from './toast-notification.service';
 
@@ -18,8 +17,8 @@ export class LoaderInterceptor implements HttpInterceptor {
   /** Constructor for loader interceptor
    * @param loaderService - The loader service, used to listen on whether or not there is an active HTTP request.
    */
-  constructor(private loaderService: LoaderService, private ToastNotification: ToastNotificationService,
-    private errorLoggingService: ErrorLoggingService
+  constructor(private loaderService: LoaderService,
+    private ToastNotification: ToastNotificationService
   ) {
   }
 
