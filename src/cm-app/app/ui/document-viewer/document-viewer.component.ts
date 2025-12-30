@@ -236,9 +236,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               if (item.DisplayName.includes('Prompt')) {
                 const match = item.DisplayName.match(/^Prompt\s*(\d+)\s*(.*)$/i);
                 if (match) {
-                  const number = parseInt(match[1], 10);
-                  const label = (match[2]?.trim() || null); 
-                  promptItems[number-1] = label;
+                  const matchedNumber = parseInt(match[1], 10);
+                  const label = (match[2]?.trim() || null);
+                  promptItems[matchedNumber-1] = label;
                 } else {
                    promptItems.push(null);
                 }
