@@ -1,6 +1,6 @@
 import { Injectable, SecurityContext, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { HelpService as ApiHelpService, MidasPlusProduct } from 'projects/cm-midas-api';
+import { HelpService as ApiHelpService, FieldHelp, MidasPlusProduct } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -47,7 +47,7 @@ export class HelpService extends CleanUpComponent {
     return this.apiHelpService.getTopicMapID(topicName);
   }
 
-  public getTopicMapIDMultiple(functionName: string, formName: string, product: MidasPlusProduct): Observable<any> {
+  public getTopicMapIDMultiple(functionName: string, formName: string, product: MidasPlusProduct): Observable<FieldHelp> {
     return this.apiHelpService.getFieldHelp(product, functionName, formName);
   }
 

@@ -110,7 +110,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   type: string;
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
-  functionCode: any;
+  functionCode: string | null;
 
   constructor(
     private cd: ChangeDetectorRef,
