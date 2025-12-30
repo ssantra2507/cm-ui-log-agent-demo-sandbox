@@ -86,7 +86,6 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
   * pass the paramters based on the function code
   */
   public loadHelpDocument(): void {
-    console.log('Function Code for Help:', this.functionCode);
     if (this.functionCode === MidasFunctions.RE) {
       // Risk Management
       this.helpService.getFieldHelp('Risk Event Entry', 'UserPrompts', 'CareMgmt');

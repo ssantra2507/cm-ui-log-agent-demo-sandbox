@@ -143,7 +143,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         'change-password-modal'
       );
       const bsModalRef = this.modalService.show(UserpromptsComponent, modalOptions);
-      console.log(this.functionCode);
       bsModalRef.content?.save.subscribe((userPrompts) => {
         observer.next(userPrompts);
         observer.complete();
