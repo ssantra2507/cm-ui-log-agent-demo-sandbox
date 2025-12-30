@@ -4,7 +4,8 @@
       {{ title }}
     </div>
     <div class="col-3 modal-header text-end px-1 pt-3 pb-4">
-      <sympl-icon name="si-help-circle" size="md" class="mr-1" aria-label="Help"></sympl-icon>
+      <sympl-icon name="si-help-circle" size="md" class="mr-1" aria-label="Help"
+        (click)="loadHelpDocument()"></sympl-icon>
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
