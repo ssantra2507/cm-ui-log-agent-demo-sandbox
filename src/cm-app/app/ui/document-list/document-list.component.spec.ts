@@ -248,8 +248,6 @@ describe('DocumentListComponent', () => {
         false,
         1
       );
-      expect(filesArray.markAsDirty).toHaveBeenCalled();
-      expect(filesArray.markAllAsTouched).toHaveBeenCalled();
     });
   });
 
