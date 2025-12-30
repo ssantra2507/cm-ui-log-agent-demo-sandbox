@@ -395,7 +395,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               }
 
               if (notif.type === 0 && notif.status === 'Error') {
-                if (notif.message === 'Compilaton stopped.There is some issue with the report.') {
+                if (
+                  notif.message === 'Compilaton stopped.There is some issue with the report.' ||
+                  notif.message === 'FileStreamData not found.' ||
+                  notif.message.includes('Compile Query')
+                ) {
                   if (!this.hasReloadedOnFailure) {
                     this.hasReloadedOnFailure = true;
                     setTimeout(() => {

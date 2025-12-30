@@ -184,6 +184,9 @@ export interface HCMDischargePlanningStorageEntity extends PillEntity {
   selectedTabIndex: number;
   customGridState: dischargeGridStateManagement;
   sdohDataInfo: sdohDataInfo;
+  documentLength?: number;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 /** HCMDischargePlanningTabs enum for validation checking and navigation */

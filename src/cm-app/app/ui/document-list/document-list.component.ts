@@ -203,6 +203,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       };
     }
   }
+  countOfList() {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      if(res){
+      this.tableParam.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      }
+    });
+  }
   ngOnInit(): void {
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
@@ -257,6 +265,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
         if (forAddDocumentToList) {
+          this.countOfList();
+          this.coreService.countOfDocument.set(true);
           this.coreService.listOfDocument.set(false);
         }
         this.restorePageData();
