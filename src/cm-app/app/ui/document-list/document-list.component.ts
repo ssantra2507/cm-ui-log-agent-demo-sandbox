@@ -217,7 +217,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = this.savedData.invalidPage || 1;
-
+    this.subSink.sink = this.coreService.fileDirty.subscribe((res)=>
+    {
+      if(res && !this.isInquiryMode)
+      {
+        const formArray = (this.theForm as unknown as FormArray)?.at(this.currentIndex) as FormGroup;
+        formArray?.get('Files')?.markAsDirty();
+        formArray?.get('Files')?.markAllAsTouched();
+      }
+    });
     let funCodes = this.functionCode.endsWith('I')
       ? this.authenticationService.cmFunctions.getEditFromView(this.functionCode)
       : this.functionCode;
@@ -420,11 +428,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.currentIndex
       );
     }
-    const formArray = (this.theForm as unknown as FormArray).at(this.currentIndex) as FormGroup;
-    formArray.get('Files').markAsDirty();
-    formArray.get('Files').markAllAsTouched();
   }
-
   /** countFiles */
   public CountFiles(): number {
     const currentRowForm = this.getCurrentRowForm();
