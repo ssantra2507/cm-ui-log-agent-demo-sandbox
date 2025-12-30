@@ -232,12 +232,16 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             let reportItems = val.Report?.ReportItems;
             let promptItems = [];
             reportItems.forEach((item) => {
+              if (!item.DisplayName) return;
               if (item.DisplayName.includes('Prompt')) {
-                promptItems.push(
-                  item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/)
-                    ? item.DisplayName.match(/^Prompt\s*\d+\s*(.*)$/)[1]
-                    : null
-                );
+                const match = item.DisplayName.match(/^Prompt\s*(\d+)\s*(.*)$/i);
+                if (match) {
+                  const number = parseInt(match[1], 10);
+                  const label = (match[2]?.trim() || null); 
+                  promptItems[number-1] = label;
+                } else {
+                   promptItems.push(null);
+                }
               }
             });
             if (promptItems.length > 0) {
@@ -465,7 +469,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  viewDetails() {}
+  viewDetails() { }
 
   // Download Options
   downloadOptions = [
