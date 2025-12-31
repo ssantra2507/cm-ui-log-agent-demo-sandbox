@@ -4,6 +4,8 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DomSanitizer } from '@angular/platform-browser';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { MidasFunctions } from 'projects/cm-midas-api';
 
 /** component declarator for the prompt control. */
 @Component({
@@ -17,12 +19,15 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 export class UserpromptsComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /** title for window */
   title: string;
+  /**function code */
+  functionCode: string;
   /** Error Message */
   errorMessage = '';
   /**Prompts */
   prompts;
   /** Form data object */
-  userPromptForm!:FormGroup;
+
+  userPromptForm!: FormGroup;
   @Output() save = new EventEmitter();
 
   /** Construct modal panel for prompt feature
@@ -32,7 +37,8 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
   constructor(
     public userPromptsRef: BsModalRef,
     private santizer: DomSanitizer,
-    protected customValidators: CMValidators
+    protected customValidators: CMValidators,
+    protected helpService: HelpService,
   ) {
     super();
   }
@@ -45,9 +51,9 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
    * @param prompts dynamic fields coming as prompts
    * @returns FormGroup
    */
-  createForm(prompts):FormGroup{
+  createForm(prompts): FormGroup {
     const group = {};
-    prompts.forEach(field=>{
+    prompts.forEach(field => {
       group[field] = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
     });
     return new FormGroup(group);
@@ -73,5 +79,21 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
   /** Sanitizes the input to reove ant html */
   public sanitizeHTML(data) {
     return this.santizer.sanitize(SecurityContext?.HTML, data);
+  }
+
+  /**
+  * Loads Help Documentation
+  * pass the paramters based on the function code
+  */
+  public loadHelpDocument(): void {
+    if (this.functionCode === MidasFunctions.RE) {
+      // Risk Management
+      this.helpService.getFieldHelp('Risk Event Entry', 'UserPrompts', 'CareMgmt');
+    } else if (this.functionCode === MidasFunctions.EE) {
+      this.helpService.getFieldHelp(null, null, null);
+    } else {
+      // fallback: call with empty strings
+      this.helpService.getFieldHelp('', '', 'CareMgmt');
+    }
   }
 }

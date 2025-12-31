@@ -110,6 +110,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   type: string;
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
+  functionCode: string | null;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -137,11 +138,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         {
           title: 'Insert Text',
           prompts,
+          functionCode: this.functionCode
         },
         'change-password-modal'
       );
       const bsModalRef = this.modalService.show(UserpromptsComponent, modalOptions);
-
       bsModalRef.content?.save.subscribe((userPrompts) => {
         observer.next(userPrompts);
         observer.complete();
@@ -191,6 +192,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           patientOID = params.get('patientOID');
           encounterOID = params.get('encounterOID');
           episodeOID = params.get('episodeOID');
+          this.functionCode = functionCode
           return this.documentReport
             .getDocument({
               Name: this.documentName,
@@ -469,7 +471,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  viewDetails() {}
+  viewDetails() { }
 
   // Download Options
   downloadOptions = [
