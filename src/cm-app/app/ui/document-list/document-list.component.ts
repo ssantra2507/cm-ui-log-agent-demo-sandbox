@@ -283,11 +283,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
            this.gridComponent.closeRowExpansion(collpaseIndex);
          }
         this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID ||(this.savedData.expandedDocumentOID[1])) {
+        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID ||(this.savedData?.expandedDocumentOID?.[1])) {
           setTimeout(() => {
             const formArray = this.theForm as unknown as UntypedFormArray;
             const targetIndex = formArray.controls.findIndex(
-              (control) => control.get('DocumentOID')?.value === (this.savedData.invalidDocumentOID||this.savedData.expandedDocumentOID[1])
+              (control) => control.get('DocumentOID')?.value === (this.savedData.invalidDocumentOID||this.savedData?.expandedDocumentOID?.[1])
             );
             if (targetIndex >= 0) {
               this.gridComponent?.rowExpand(targetIndex, true);
