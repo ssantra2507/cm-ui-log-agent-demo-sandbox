@@ -675,7 +675,6 @@ export class DischargePlanningComponent
         this.isAccordionExpanded.detailsAccordion = true;
       }
       this.processInvalidSave(HCMDischargePlanningTabs, true);
-      this.toastService.ErrorToast();
       this.selectInvalidField = true;
       this.documentGenerateSelected = null; // reset document generation selection to null
     }
