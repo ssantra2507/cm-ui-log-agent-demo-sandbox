@@ -815,7 +815,7 @@ export class ConcurrentReviewEntryComponent
 
       if (this.closeEvent === 'SaveClose') {
         this.onClosePillRemoveDocDetails(this.storageKey);
-        this.afterSuccessfulSave(true);
+        this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, documentGenerateSelectied);
       } else {
         if (!documentGenerateSelectied) {
           this.toastService.successToast();
