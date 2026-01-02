@@ -50,7 +50,7 @@ import _ from 'lodash';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
-import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
+import { delay, distinctUntilChanged, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -1237,6 +1237,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.onAssignedField(fromStorage); // method to override in component
     this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
       .pipe(
+        filter((loaded) => loaded === true),
+        distinctUntilChanged(),
         mergeMap(() => {
           let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];
           for (let key of this.userFieldExtraKeys) {
