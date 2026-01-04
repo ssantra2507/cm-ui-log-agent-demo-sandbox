@@ -919,10 +919,8 @@ export class SupportServicesEntryComponent
           }, 0);
         }
       }
-      if (this.closeEvent === 'SaveClose') {
-        this.afterSuccessfulSave(true);
-      } else if (this.closeEvent === 'SaveAddEntry') {
-        this.afterSuccessfulSave(true, true, false);
+      this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, documentGenerateSelectied);
+      if (this.closeEvent === 'SaveAddEntry') {
         this.cleanupPage(this.theData.LockID);
         // this.openModuleForm(this.encounterOID, this.patientOID, 0, '');
         this.navigationPillsService.openReviewInNewPill(
