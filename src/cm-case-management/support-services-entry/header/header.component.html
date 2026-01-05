@@ -1,49 +1,42 @@
-<div class="container-fluid form-top-bar">
-  <div class="col-md-12 main-title-container align-items-center">
+<div class="container-fluid">
+  <div class="col-md-12 main-title-container align-items-center flex-wrap d-flex">
     <div class="title title-container">
       <h1 class="page-title mt-0">Support Services</h1>
+      @if (!(documentSidebarEnabled || isTabDevice || isPortrait)) {
       <sympl-tools-menu class="ms-2" (click)="supportServicesHistory()" [items]="items"></sympl-tools-menu>
       @if (showEntry) {
       <div class="list-dropdown" [(appOutSideClick)]="showEntry">
-        <cm-app-list-dropdown
-          [isDirty]="isDirty"
-          [theData]="theData"
-          [theForm]="theForm"
-          (selectedEpisode)="loadReview($event)"
-          [listReviews]="listReviews"
-          [formIdentifier]="formIdentifier"
-          [messageRef]="messageRef"
-          [disabled]="disablelist"
-          [dropdownHeader]="'Select another support entry'"
-        ></cm-app-list-dropdown>
+        <cm-app-list-dropdown [isDirty]="isDirty" [theData]="theData" [theForm]="theForm"
+          (selectedEpisode)="loadReview($event)" [listReviews]="listReviews" [formIdentifier]="formIdentifier"
+          [messageRef]="messageRef" [disabled]="disablelist"
+          [dropdownHeader]="'Select another support entry'"></cm-app-list-dropdown>
       </div>
       }
+      }
     </div>
-    <div class="d-flex">
-      <cm-app-generate-documents
-        [Inquiry]="isInquiry"
-        (isFormValid)="checkFormValidity($event)"
-        [moduleInfo]="moduleInfo"
-      >
+    <div class="d-flex float-end flex-wrap"
+      [ngClass]="documentSidebarEnabled || isTabDevice || isPortrait ? 'form-top-bar-ipad' : 'form-top-bar'">
+      @if (documentSidebarEnabled || isTabDevice || isPortrait) {
+      <sympl-tools-menu class="ms-2" (click)="supportServicesHistory()" [items]="items"></sympl-tools-menu>
+      @if (showEntry) {
+      <div class="list-dropdown" [(appOutSideClick)]="showEntry">
+        <cm-app-list-dropdown [isDirty]="isDirty" [theData]="theData" [theForm]="theForm"
+          (selectedEpisode)="loadReview($event)" [listReviews]="listReviews" [formIdentifier]="formIdentifier"
+          [messageRef]="messageRef" [disabled]="disablelist"
+          [dropdownHeader]="'Select another support entry'"></cm-app-list-dropdown>
+      </div>
+      }
+      }
+      <cm-app-generate-documents [Inquiry]="isInquiry" (isFormValid)="checkFormValidity($event)"
+        [moduleInfo]="moduleInfo">
       </cm-app-generate-documents>
-      <sympl-tertiary-button
-        icon="si-folder-open"
-        [text]="'Document list (' + documentLength + ')'"
-        class="mirror-sympl-tools-menu"
-        (click)="documentListToast()"
-      >
+      <sympl-tertiary-button icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
+        class="mirror-sympl-tools-menu" (click)="documentListToast()">
       </sympl-tertiary-button>
-      <app-hcm-careport-launch
-        [functionCode]="functionCode"
-        [disableFields]="disableFields || isInquiry"
-      ></app-hcm-careport-launch>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu"
-        aria-label="Open Attachments modal"
-        (click)="loadHelpDocument()"
-      >
+      <app-hcm-careport-launch [functionCode]="functionCode"
+        [disableFields]="disableFields || isInquiry"></app-hcm-careport-launch>
+      <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
+        aria-label="Open Attachments modal" (click)="loadHelpDocument()">
       </sympl-tertiary-button>
     </div>
   </div>
