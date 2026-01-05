@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild, HostListener } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -8,8 +8,10 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
 import { ListDropdownComponent } from 'src/cm-app/app/ui/list-dropdown/list-dropdown.component';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -44,6 +46,7 @@ export class HeaderComponent {
 
   @Output() isFormValid = new EventEmitter<String>();
   @Input() moduleInfo: ModuleInfo;
+  @Input() documentSidebarEnabled;
   @Output() documentListToastEmitter = new EventEmitter<string>();
   @Input() documentLength: number;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
@@ -59,13 +62,25 @@ export class HeaderComponent {
       icon: 'si-history',
     },
   ];
+  public isTabDevice: boolean = false;
+  isPortrait: boolean;
   constructor(
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
+    private breakpointObserver: BreakpointObserver,
     protected helpService: HelpService
-  ) {}
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
   public supportServicesHistory() {
     this.showEntry = !this.showEntry;
+  }
+  @HostListener('window:resize')
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onResize() {
+    this.breakpointObserver.observe(['(max-width: 1024px)']).subscribe((state: BreakpointState) => {
+      this.isPortrait = state.matches ? true : false;
+    });
   }
 
   /**
