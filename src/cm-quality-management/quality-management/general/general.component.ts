@@ -445,9 +445,29 @@ export class GeneralComponent
       }
       //const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
       const serviceHasError = physiciansGroup.get('ServiceCommittee')?.value?.Code;
+      let serviceHasErrorFlag = true;
+      const physician = physiciansGroup.controls?.Physician?.value?.OID;
+      const physType = physiciansGroup.controls?.PhysType?.value?.OID;
+      const qmDisposition = physiciansGroup.controls?.QMDisposition?.value?.OID;
+      const ExpectedDate = physiciansGroup.controls?.ExpectedDate?.value;
+      if (!serviceHasError) {
+        if (physician === 0 && physType === 0 && qmDisposition === 0 && ExpectedDate === '') {
+          serviceHasErrorFlag = false; // false - skipping if condition below such that no inline errors are shown
+          physiciansGroup.controls?.ServiceCommittee?.setErrors(null);
+          physiciansGroup.controls?.ServiceCommittee?.clearValidators();
+        } else if (
+          (physician !== 0 && physician !== undefined) ||
+          (physType !== 0 && physType !== undefined) ||
+          (qmDisposition !== 0 && qmDisposition !== undefined) ||
+          (ExpectedDate !== '' && ExpectedDate !== undefined)
+        ) {
+          physiciansGroup.controls?.ServiceCommittee?.setErrors({ conditionallyRequired: true });
+        }
+      }
       if (
         this.hasValue(physiciansGroup) &&
         !serviceHasError &&
+        serviceHasErrorFlag &&
         (this.submittedInvalid || physiciansGroup.status === 'INVALID')
       ) {
         refmsg = 'Service/Committee is required when the row has data';
@@ -458,8 +478,9 @@ export class GeneralComponent
         break;
       }
       physiciansGroup.updateValueAndValidity();
-      if (serviceHasError) {
+      if (serviceHasError || !serviceHasErrorFlag) {
         refmsg = '';
+        serviceHasErrorFlag = true;
       }
     }
     ref.updateValueAndValidity();
