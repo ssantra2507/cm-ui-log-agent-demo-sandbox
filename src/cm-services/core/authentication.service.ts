@@ -569,7 +569,7 @@ export class AuthenticationService {
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
     this.clearAppMode();
-
+    this.modalService.hide();
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {
