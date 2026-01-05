@@ -2240,7 +2240,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             focusType = 'Process';
         }
       }
-      if (this.cmFunction.FunctionCode?.trim() === 'FPE') {
+      if (this.cmFunction.FunctionCode?.trim() === 'FPE'|| this.cmFunction.FunctionCode?.trim() === 'FEE') {
         if (this.securityResponse && this.focusReadonly) {
           this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         } else {

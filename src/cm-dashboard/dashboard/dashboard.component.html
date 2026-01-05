@@ -51,7 +51,7 @@
               this.dashboardService.selectedDashboard?.Widgets?.length > 0 ? 'height: calc(100dvh - 13rem);' : ''
             "
           >
-            @if(this.dashboardService.dashboards) {
+            @if(this.dashboardService?.totalDashboards) {
             <div class="row">
               <div class="col ml-3 mb-2 px-0 dashboard-header">
                 <div class="row pt-2">
@@ -98,28 +98,29 @@
                   </sympl-secondary-button>
                 </span>
               </div>
-            </div>
-            <!-- Gridster Component-->
-            @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
-            <div style="display: block; width: 100%; height: calc(100dvh - 20.5rem); overflow: auto">
-              <gridster class="dashboard-editor" [options]="dashboardOptions">
-                @for (item of this.dashboardService.selectedDashboard?.Widgets; track item) {
-                <gridster-item [item]="item" [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'">
-                  <cm-widget-dynamic [gridsterItem]="item" [resizeEvent]="resizeEvent"></cm-widget-dynamic>
-                </gridster-item>
-                }
-              </gridster>
+              <!-- Gridster Component-->
+              @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
+              <div style="display: block; width: 100%; height: calc(100dvh - 20.5rem); overflow: auto">
+                <gridster class="dashboard-editor" [options]="dashboardOptions">
+                  @for (item of this.dashboardService.selectedDashboard?.Widgets; track item) {
+                  <gridster-item [item]="item" [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'">
+                    <cm-widget-dynamic [gridsterItem]="item" [resizeEvent]="resizeEvent"></cm-widget-dynamic>
+                  </gridster-item>
+                  }
+                </gridster>
+              </div>
+              } @else {
+              <!-- No Widgets Defined-->
+              <div class="no-dashboard-container dashboard-border d-flex align-items-center justify-content-center">
+                <div class="col-md-12 form-icon-wrapper">
+                  <p class="unhappy-text text-center p-3">
+                    No widgets have been added. To start adding widgets, select "Add widget"
+                  </p>
+                </div>
+              </div>
+              }
             </div>
             } @else {
-            <!-- No Widgets Defined-->
-            <div class="no-dashboard-container dashboard-border d-flex align-items-center justify-content-center">
-              <div class="col-md-12 form-icon-wrapper">
-                <p class="unhappy-text text-center p-3">
-                  No widgets have been added. To start adding widgets, select "Add widget"
-                </p>
-              </div>
-            </div>
-            } } @else {
             <!-- No Dashboards Defined -->
             <div class="no-dashboard-container dashboard-border d-flex align-items-center justify-content-center">
               <div class="col-md-12 form-icon-wrapper">
