@@ -1441,7 +1441,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected addInvalidTab(tabKey: string, fieldName?: string): void {
     if (tabKey) {
       let fieldArray = this.invalidTabAndFields.get(tabKey);
-      console.log(fieldArray);
       if (!fieldArray) {
         fieldArray = new Set<string>();
       }
@@ -1524,7 +1523,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
-    console.log(this.tabReference);
     // User submitted an invalid form
     this.submittedInvalid = true;
     let firstInvalidField = this.getFirstInvalidField(
@@ -1612,7 +1610,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         firstInvalidControl?.focus();
       }
     }
-    console.log(this.invalidTabAndFields);
+
     if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
       let totalInvalidFields = 0;
@@ -1624,7 +1622,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           singleFieldName = Array.from(fieldSet)[0];
         }
       }
-      console.log(totalInvalidFields, singleFieldName);
+
       if (totalInvalidFields === 1 && singleFieldName) {
         // Exactly one invalid field in the whole form — show a focused message
         this.toastService.genericToast('Cannot Save Form', `A problem was found`, 'error');
