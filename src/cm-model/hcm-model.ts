@@ -53,7 +53,7 @@ export function getHCMCertificationTabReferences() {
     ByField: {
       // PayerDetails tab
       PayerStatus: HCMCertificationTabs.PayerDetails,
-      AuthorizationNo: HCMCertificationTabs.PayerDetails,
+      AuthorizationNo: HCMCertificationTabs.Certifications,
       Payer: HCMCertificationTabs.PayerDetails,
       CertificationRequired: HCMCertificationTabs.PayerDetails,
       CoverageOption: HCMCertificationTabs.PayerDetails,
