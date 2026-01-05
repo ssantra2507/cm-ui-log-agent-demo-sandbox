@@ -582,9 +582,7 @@ export class CertificationComponent
     this.rulesService.setclikedsaveformStatus(true);
     this.saveClicked = true;
     this.spinner?.hide();
-    if (this.invalidTabAndFields?.clear) {
-      this.invalidTabAndFields.clear();
-    }
+
     const duplicatePayerType =
       this.primaryCount === 0
         ? 'principal'
@@ -680,7 +678,8 @@ export class CertificationComponent
     if (this.theForm.get('CertificationComments')?.invalid) {
       this.addInvalidTab('Comments');
     }
-    this.processInvalidSave(HCMCertificationTabs, true, this.getCertification, true);
+
+    this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex), true);
     if (!this.isTabValid('Certifications')) this.selectTab(0);
     this.selectInvalidField = true;
   }

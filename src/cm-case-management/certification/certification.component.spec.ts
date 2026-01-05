@@ -518,10 +518,10 @@ describe('CertificationComponent', () => {
   describe('switch to invalid field tab', () => {
     it('should switch to invalid field tab and focus on the first invalid field', fakeAsync(() => {
       spyOn(component, 'getInvalidFieldsForCurrentPayer').and.returnValue([
-        { field: 'AuthorizationNo', fullField: 'AuthorizationNo', label: 'Authorization No' },
+        { field: 'PayerStatus', fullField: 'PayerStatus', label: 'PayerStatus' },
       ]);
       spyOn(component, 'getTabReferences').and.callThrough();
-      spyOn(component, 'extractBaseFieldName').and.returnValue('AuthorizationNo');
+      spyOn(component, 'extractBaseFieldName').and.returnValue('PayerStatus');
       spyOn(component, 'getActiveCertTabIndex').and.returnValue(0); // Assuming the current tab index is 0
       spyOn(component, 'selectTab').and.callThrough();
 
