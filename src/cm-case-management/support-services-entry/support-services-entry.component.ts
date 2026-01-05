@@ -914,8 +914,10 @@ export class SupportServicesEntryComponent
           }, 0);
         }
       }
-      this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, documentGenerateSelectied);
-      if (this.closeEvent === 'SaveAddEntry') {
+      if (this.closeEvent === 'SaveClose') {
+        this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, documentGenerateSelectied);
+      } else if (this.closeEvent === 'SaveAddEntry') {
+        this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, documentGenerateSelectied);
         this.cleanupPage(this.theData.LockID);
         // this.openModuleForm(this.encounterOID, this.patientOID, 0, '');
         this.navigationPillsService.openReviewInNewPill(
@@ -1430,16 +1432,18 @@ export class SupportServicesEntryComponent
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
-          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
-          const item = {
-            DocumentOID: docOID,
-            Comment: data.DocumentComment ?? '',
-            OID: docOID,
-            Files: currentFiles,
-          } as unknown as ReporTrackDocumentListItem;
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
+        Object.entries(documentData)
+          .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+            const item = {
+              DocumentOID: docOID,
+              Comment: data.DocumentComment ?? '',
+              OID: docOID,
+              Files: currentFiles,
+            } as unknown as ReporTrackDocumentListItem;
+            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+          });
       }
     }
   }
