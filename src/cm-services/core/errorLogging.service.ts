@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { CoreService, ModelError } from 'projects/cm-midas-api';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { CoreService, ModelError, SystemInfo } from 'projects/cm-midas-api';
+import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
 import { CoreService as CommonService } from 'src/cm-services/core/core.service';
 
 
@@ -9,12 +9,18 @@ import { CoreService as CommonService } from 'src/cm-services/core/core.service'
 export class ErrorLoggingService {
   private recentKeys = new Set<string>();
   private dedupeWindowMs = 5000;
+  systemDetails: SystemInfo;
+  info: string;
+  aboutInfo: string;
 
   constructor(
     private coreService: CoreService,
     private authenticationService: AuthenticationService,
-    private commonService: CommonService
-  ) { }
+    private commonService: CommonService,
+    public homeService: HomeService
+  ) {
+    this.getSystemDetails();
+   }
 
   private rememberKeyForAWhile(key: string) {
     this.recentKeys.add(key);
@@ -60,7 +66,7 @@ export class ErrorLoggingService {
       FuncCode: cc.functionCode,
       WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
       ContextInfo: error?.url ? 'API Error' : 'Runtime Error',
-      OtherInfo: error?.name || 'NA',
+      OtherInfo: this.info || 'NA',
       Message: error?.message || 'NA',
       InnerException: error?.InnerException || 'NA',
       Source: error?.source || 'NA',
@@ -133,6 +139,26 @@ export class ErrorLoggingService {
     }
     // Fallback for older browsers or if above fails
     return this.detectBrowser();
+  }
+
+  getSystemDetails() {
+    this.homeService.getSystemInfo().subscribe(
+      (response) => {
+        if (response) {
+          this.systemDetails = response;
+          this.info =
+            `Cache Server: ${this.systemDetails.ServerName?.toLowerCase() || ''} ` +
+            `Cache Database: ${this.systemDetails.Namespace || ''} ` +
+            `Cache Version: ${this.systemDetails.CacheVersion || ''} ` +
+            `Deployment Patch Level: ${this.systemDetails.Patchlevel || ''} ` +
+            `Dictionary Update Version: ${this.systemDetails.DictUpdVersion || ''}`;
+
+        } else {
+          this.info = 'Problem in getting the System Data';
+        }
+      },
+      (err) => console.log(err)
+    );
   }
 
 }
