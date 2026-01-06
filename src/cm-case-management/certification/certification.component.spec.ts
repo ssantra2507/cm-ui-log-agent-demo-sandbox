@@ -1119,7 +1119,7 @@ describe('CertificationComponent', () => {
         expect(formGroup.contains('contextVisible')).toBe(true);
         expect(formGroup.contains('isNew')).toBe(true);
         expect(formGroup.contains('FieldID')).toBe(true);
-        expect(formGroup.contains('AuthorizationNo')).toBe(true);
+        expect(formGroup.contains('CertAuthorizationNo')).toBe(true);
         expect(formGroup.contains('CertDays')).toBe(true);
         expect(formGroup.contains('CertificationHistoryComments')).toBe(true);
         expect(formGroup.contains('Company')).toBe(true);

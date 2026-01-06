@@ -623,11 +623,25 @@ export class CertificationComponent
         if (cert?.CertificationHistory?.length)
           cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID']);
       });
+      this.theData = this.renameCertAuthorizationNo(this.theData);
       this.saveData(saveAndClose);
     } else {
       this.checkInvalidSave();
       this.documentGenerateSelected = null; // reset document generation selection to null
     }
+  }
+
+  renameCertAuthorizationNo(payload) {
+    payload.Certification?.forEach((cert) => {
+      cert.CertificationHistory?.forEach((history) => {
+        if ('CertAuthorizationNo' in history) {
+          history.AuthorizationNo = history.CertAuthorizationNo;
+          delete history.CertAuthorizationNo;
+        }
+      });
+    });
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return payload;
   }
 
   public isNewValueUpdate(): void {
@@ -1267,6 +1281,7 @@ export class CertificationComponent
         data.isNew = false;
       }
       data.FieldID = index;
+      data.CertAuthorizationNo = data.AuthorizationNo;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
   }
@@ -1295,7 +1310,7 @@ export class CertificationComponent
       contextVisible: new FormControl(false),
       isNew: [''],
       FieldID: [],
-      AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
+      CertAuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
       Company: ['', [this.customValidators.noInvalidCacheCharacters()]],

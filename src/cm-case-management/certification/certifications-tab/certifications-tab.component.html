@@ -174,7 +174,7 @@
                 [id]="'cm_AuthorizationNo' + index"
                 (click)="rowExpand(index)"
               >
-                {{ certificationGrid?.get('AuthorizationNo')?.value || '—' }}
+                {{ certificationGrid?.get('CertAuthorizationNo')?.value || '—' }}
               </td>
 
               <td
@@ -347,20 +347,20 @@
                       >
                         <label [ngClass]="MandatoryControls ? 'required' : ''">Auth. no.</label>
                         <cm-text
-                          formControlName="AuthorizationNo"
+                          formControlName="CertAuthorizationNo"
                           [maxlength]="30"
                           [minlength]="0"
                           [cmclass]="
-                            certificationGrid?.get('AuthorizationNo').invalid &&
-                            (certificationGrid?.get('AuthorizationNo').touched || statusChange)
+                            certificationGrid?.get('CertAuthorizationNo').invalid &&
+                            (certificationGrid?.get('CertAuthorizationNo').touched || statusChange)
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
                         ></cm-text>
-                        @if( (certificationGrid?.get('AuthorizationNo' ).invalid &&
-                        (certificationGrid?.get('AuthorizationNo').touched || statusChange))){
+                        @if( (certificationGrid?.get('CertAuthorizationNo' ).invalid &&
+                        (certificationGrid?.get('CertAuthorizationNo').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('AuthorizationNo'))
+                          validationError(certificationGrid?.get('CertAuthorizationNo'))
                         }}</span>
                         }
                       </div>
