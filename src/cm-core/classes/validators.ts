@@ -1625,7 +1625,12 @@ export class CMValidators {
       }
       const selectedName = dashboardService.selectedDashboard.Name;
       const result = dashboardService.dashboards.find((d) => d.Name === control.value);
-      return !result || result?.Name === selectedName ? null : { duplicateDashboardName: true };
+      // Get changing dashboard oid: null = Editing current dashboard, 0 = Adding new dashboard
+      const changingDasbhoardOid = dashboardService.changeDashboardOid?.getValue();
+      // Return duplicate dashboard name validation error if name is equal to an existing name in database AND NOT editing currently selected dashboard
+      return !result || (result?.Name === selectedName && changingDasbhoardOid === null)
+        ? null
+        : { duplicateDashboardName: true };
     };
   }
 }

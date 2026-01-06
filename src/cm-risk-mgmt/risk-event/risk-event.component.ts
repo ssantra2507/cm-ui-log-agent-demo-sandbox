@@ -191,6 +191,7 @@ export class RiskEventComponent
   //This property is used to identify whether copy to QM button is disabled or not - mainly for tab switch scenarios
   isCopyToQmDisabled: boolean = false;
   saveOnly: number;
+  handleInlineOnSave: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -334,6 +335,16 @@ export class RiskEventComponent
     });
 
     this.tabHeader = RiskTabHeaders;
+    this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
+      .pipe(
+        tap(() => {
+          if ((this.hasMandatory || this.hasMandatoryUserFields)&& this.handleInlineOnSave) {
+            this.rulesService.setValidationDisplayStatus(true);
+            this.rulesService.setclikedsaveformStatus(true);
+          }
+        })
+      )
+      .subscribe();
   }
 
   riskEventStatus() {
@@ -678,10 +689,6 @@ export class RiskEventComponent
 
     if (!fromStorage && this.theData?.OID) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
-      if (this.hasMandatory || this.hasMandatoryUserFields) {
-        this.rulesService.setValidationDisplayStatus(true);
-        this.rulesService.setclikedsaveformStatus(true);
-      }
     }
   }
 
@@ -742,6 +749,7 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm(saveAndClose: boolean = false, buttonName?: string) {
+    this.handleInlineOnSave = true;
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
     if (
@@ -1334,6 +1342,7 @@ export class RiskEventComponent
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
+        this.handleInlineOnSave = storedData?.handleInlineOnSave;
         this.isCopyToQmDisabled = storedData?.isCopyToQmDisabled;
         let desc = '';
         this.patient = storedData.patient;
@@ -1413,6 +1422,7 @@ export class RiskEventComponent
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       isCopyToQmDisabled: this.isCopyToQmDisabled,
+      handleInlineOnSave : this.handleInlineOnSave,
     };
   }
 
@@ -2273,10 +2283,7 @@ export class RiskEventComponent
   private hasVisibleMandatoryUserFields(): boolean {
     if (this.extScreenData && this.child) {
       const currentUserFieldData = this.child.userFieldsData();
-      return MandatoryFieldChecker.hasVisibleMandatoryFields(
-        currentUserFieldData,
-        this.riskEventForm
-      );
+      return MandatoryFieldChecker.hasVisibleMandatoryFields(currentUserFieldData, this.riskEventForm);
     }
     return false;
   }
