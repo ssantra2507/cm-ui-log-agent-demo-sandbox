@@ -1022,7 +1022,6 @@ export class RiskEventComponent
       this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
     }
 
-    console.log('hasDocumentCommentError', hasDocumentCommentError);
     /**
      * isLoading becomes true as some endpoints are in progress for first attempt causing not to save the form.
      * Watching over the value and then saving the data when isLoading becomes false.
@@ -1813,7 +1812,6 @@ export class RiskEventComponent
 
     this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
       next: (response) => {
-        console.log('Data sent to BEE', response);
         const message = 'This record was copied to symplr Compliance.';
         this.spinner.hide();
         this.toastService.genericToast('Copied successfully', message, 'success');
