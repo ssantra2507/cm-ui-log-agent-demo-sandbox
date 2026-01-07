@@ -1610,23 +1610,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
-      let totalInvalidFields = 0;
-      let singleFieldName: string = null;
-      for (const [, fieldSet] of this.invalidTabAndFields) {
-        const setSize = fieldSet?.size ?? 0;
-        totalInvalidFields += setSize;
-        if (setSize === 1 && singleFieldName === null) {
-          singleFieldName = Array.from(fieldSet)[0];
-        }
-      }
-
-      if (totalInvalidFields === 1 && singleFieldName) {
-        // Exactly one invalid field in the whole form — show a focused message
-        this.toastService.genericToast('Cannot Save Form', `A problem was found`, 'error');
-      } else {
-        // Multiple problems found (either multiple fields or multiple tabs)
-        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
-      }
+      this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
     }
     //enable the save button
     this.saveClicked = false;
