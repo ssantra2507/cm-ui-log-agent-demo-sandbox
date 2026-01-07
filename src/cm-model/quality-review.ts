@@ -32,11 +32,25 @@ export function GetQREventTabReference() {
   // ByTab is only used for validation purposes, so we will suppress fields that do not require validation.
   return {
     ByField: {
-      ReviewSeries: QREventTabs.Process,
+      Comments: QREventTabs.Process,
       Events: QREventTabs.Summary,
+      DateOfReview: QREventTabs.Process,
+      PeerReviewer: QREventTabs.Process,
+      RoutingDate: QREventTabs.Process,
+      RoutingDisposition: QREventTabs.Process,
+      ServiceCommitteeReferral: QREventTabs.Process,
+      Template: QREventTabs.Process,
     },
     ByTab: {
-      'Process/Comments': ['ReviewSeries'],
+      'Process/Comments': [
+        'Comments',
+        'DateOfReview',
+        'PeerReviewer',
+        'RoutingDate',
+        'RoutingDisposition',
+        'ServiceCommitteeReferral',
+        'Template',
+      ],
       'Summary/Actions': ['Events'],
     },
   };

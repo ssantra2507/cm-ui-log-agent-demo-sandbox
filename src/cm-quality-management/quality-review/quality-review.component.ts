@@ -614,49 +614,46 @@ export class QualityReviewComponent
 
   /** getDefaultQRForm - Returns the default form, so it can be moved out of the variable declarations above */
   public getDefaultQRForm(): UntypedFormGroup {
-    return this.fb.group(
-      {
-        ServiceCommittee: [''],
-        QMNo: [''],
-        UpdateBy: [''],
-        Events: this.fb.array([
-          this.fb.group({
-            Event: [''],
-            Outcome: [''],
-            Actions: this.fb.array([
-              this.fb.group({
-                Physician: [''],
-                ActionDate: ['', [this.customValidators.dateSyntaxValidator()]],
-                FinalDisposition: [''],
-                StdOfCare: [''],
-                MajorIssue: [''],
-              }),
-            ]),
-          }),
-        ]),
-        ReviewSeries: this.fb.array([
-          this.fb.group({
-            Comments: ['', this.customValidators.noInvalidCacheCharacters()],
-            DateOfReview: ['', [this.customValidators.dateSyntaxValidator()]],
-            PeerReviewer: [''],
-            ReviewType: [''],
-            ServiceCommitteeReviewing: [''],
-            RoutingDispositions: this.fb.array([
-              this.fb.group({
-                RoutingDate: ['', this.customValidators.dateSyntaxValidator()],
-                RoutingDisposition: ['', this.customValidators.conditionallyRequired()],
-                ServiceCommitteeReferral: ['', this.customValidators.conditionallyRequired()],
-                Template: [''],
-                ReviewExists: [''],
-              }),
-            ]),
-            Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
-            NewReview: [''],
-          }),
-        ]),
-      },
-      { validator: this.validateTab() }
-    );
+    return this.fb.group({
+      ServiceCommittee: [''],
+      QMNo: [''],
+      UpdateBy: [''],
+      Events: this.fb.array([
+        this.fb.group({
+          Event: [''],
+          Outcome: [''],
+          Actions: this.fb.array([
+            this.fb.group({
+              Physician: [''],
+              ActionDate: ['', [this.customValidators.dateSyntaxValidator()]],
+              FinalDisposition: [''],
+              StdOfCare: [''],
+              MajorIssue: [''],
+            }),
+          ]),
+        }),
+      ]),
+      ReviewSeries: this.fb.array([
+        this.fb.group({
+          Comments: ['', this.customValidators.noInvalidCacheCharacters()],
+          DateOfReview: ['', [this.customValidators.dateSyntaxValidator()]],
+          PeerReviewer: [''],
+          ReviewType: [''],
+          ServiceCommitteeReviewing: [''],
+          RoutingDispositions: this.fb.array([
+            this.fb.group({
+              RoutingDate: ['', this.customValidators.dateSyntaxValidator()],
+              RoutingDisposition: ['', this.customValidators.conditionallyRequired()],
+              ServiceCommitteeReferral: ['', this.customValidators.conditionallyRequired()],
+              Template: [''],
+              ReviewExists: [''],
+            }),
+          ]),
+          Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+          NewReview: [''],
+        }),
+      ]),
+    });
   }
 
   // building QMData form
@@ -739,7 +736,7 @@ export class QualityReviewComponent
       });
       this.finishSave(saveAndCloseStatus);
     } else {
-      this.processInvalidSave(QREventTabs);
+      this.processInvalidSave(QREventTabs, true, this.qualityReviewForm, true);
       this.documentGenerateSelected = null; // reset document generation selection to null
       return EMPTY;
     }
