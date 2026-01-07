@@ -1812,7 +1812,7 @@ export class RiskEventComponent
 
     this.apiBEEIntegrationService.apiBEEIntegrationSendComplainceDataToBEEEndpointPost(payloader).subscribe({
       next: (response) => {
-        console.log('Data sent to BEE', response)
+        console.log('Data sent to BEE', response);
         const message = 'This record was copied to symplr Compliance.';
         this.spinner.hide();
         this.toastService.genericToast('Copied successfully', message, 'success');
