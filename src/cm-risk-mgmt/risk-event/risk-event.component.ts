@@ -925,8 +925,6 @@ export class RiskEventComponent
 
     // Build the local risk event object.
     this.buildRiskEvent();
-    this.sharedProcessSessionStorageData();
-    this.sharedDocumentListSave();
     // Terrible hack needed.
     // Must recurse through all entries in form to individually update validity
     // before saving to make sure the form is not valid if any control needs validity updated.
@@ -1032,6 +1030,8 @@ export class RiskEventComponent
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
     }
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     this.checkReferrals()
       .pipe(
         take(1),
