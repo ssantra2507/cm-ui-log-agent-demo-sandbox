@@ -3,7 +3,6 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
-  DoCheck,
   effect,
   EffectRef,
   OnDestroy,
@@ -68,7 +67,7 @@ type stateNavParams = { navParams: navParams };
 /** Discharge Component used for the Discharge Page from the Encounter menu */
 export class DischargeComponent
   extends ModuleComponent<Encounter, DischargeStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit, DoCheck
+  implements OnInit, OnDestroy, AfterViewInit
 {
   public documentSidebarEnabled: boolean = false;
   public documentLength: number = 0;
@@ -213,27 +212,13 @@ export class DischargeComponent
       CostCenter: [this.emptyDictEntry, this.customValidators.conditionallyRequired()],
       CostCenterAmount: ['', this.customValidators.currency()],
     },
-    documentList: this.fb.array([]),
+    documentList: null,
   };
-
-  /** Procedures form array of discharge component */
-  proceduresFormArray = this.fb.array([
-    this.fb.group({
-      ..._cloneDeep(this.formObject).Procedures,
-      CPTModifierDetails: this.getFormArrayGroup(
-        'CPTModifierDetails',
-        _cloneDeep(this.formObject),
-        _cloneDeep(this.formObject).CPTModifierDetailsValidators
-      ),
-    }),
-  ]);
-
-  /** Encounter Form */
-  theForm = this.getDefaultForm();
 
   /** procedures tab expand/collapse toggle */
   public isProcedureDependentGridExpanded = true;
   documentGenerateSelected: string = null;
+  proceduresFormArray: UntypedFormArray;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -277,7 +262,6 @@ export class DischargeComponent
     protected uiControlComponentService: UIControlComponentService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    private cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -325,6 +309,22 @@ export class DischargeComponent
         this.outpatientCheck = this.navParams.outpatientCheck;
       }
     }
+
+     /** Procedures form array of discharge component */
+  this.proceduresFormArray = this.fb.array([
+    this.fb.group({
+      ...this.formObject.Procedures,
+      CPTModifierDetails:
+      this.getFormArrayGroup(
+        'CPTModifierDetails',
+       this.formObject,
+       this.formObject.CPTModifierDetailsValidators
+      ),
+    }),
+  ]);
+
+     /** Encounter Form */
+  this.theForm = this.getDefaultForm();
 
     this.encounterModel = new EncounterModel();
     this.loadLocalDictionaries();
@@ -1077,8 +1077,8 @@ export class DischargeComponent
     this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
-      this.cdRef.markForCheck();
-      this.cdRef.detectChanges();
+      this.cd.markForCheck();
+      this.cd.detectChanges();
     });
   }
 
@@ -1126,8 +1126,8 @@ export class DischargeComponent
           );
         }
         this.documentLength = this.theDocumentData.length;
-        this.cdRef.markForCheck();
-        this.cdRef.detectChanges();
+        this.cd.markForCheck();
+        this.cd.detectChanges();
       }
     });
   }
