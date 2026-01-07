@@ -623,25 +623,11 @@ export class CertificationComponent
         if (cert?.CertificationHistory?.length)
           cert.CertificationHistory = this.clearEmptyArrays(cert.CertificationHistory, ['isNew', 'FieldID']);
       });
-      this.theData = this.renameCertAuthorizationNo(this.theData);
       this.saveData(saveAndClose);
     } else {
       this.checkInvalidSave();
       this.documentGenerateSelected = null; // reset document generation selection to null
     }
-  }
-
-  renameCertAuthorizationNo(payload) {
-    payload.Certification?.forEach((cert) => {
-      cert.CertificationHistory?.forEach((history) => {
-        if ('CertAuthorizationNo' in history) {
-          history.AuthorizationNo = history.CertAuthorizationNo;
-          delete history.CertAuthorizationNo;
-        }
-      });
-    });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return payload;
   }
 
   public isNewValueUpdate(): void {
@@ -692,8 +678,7 @@ export class CertificationComponent
     if (this.theForm.get('CertificationComments')?.invalid) {
       this.addInvalidTab('Comments');
     }
-
-    this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex), true);
+    this.processInvalidSave(HCMCertificationTabs, true, this.getCertification?.at(this.selectedPayerIndex));
     if (!this.isTabValid('Certifications')) this.selectTab(0);
     this.selectInvalidField = true;
   }
@@ -1281,7 +1266,6 @@ export class CertificationComponent
         data.isNew = false;
       }
       data.FieldID = index;
-      data.CertAuthorizationNo = data.AuthorizationNo;
       this.getCertificationHistoryData(certificationIndex).push(this.populateCertificateHistoryControls());
     });
   }
@@ -1310,7 +1294,7 @@ export class CertificationComponent
       contextVisible: new FormControl(false),
       isNew: [''],
       FieldID: [],
-      CertAuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
+      AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       CertDays: ['', this.customValidators.noInvalidCacheCharacters()],
       CertificationHistoryComments: ['', this.customValidators.noInvalidCacheCharacters()],
       Company: ['', [this.customValidators.noInvalidCacheCharacters()]],
