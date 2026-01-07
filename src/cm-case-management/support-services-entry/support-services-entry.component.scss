@@ -92,20 +92,3 @@
   bottom: 2px;
   position: relative;
 }
-
-.form-adjust-web {
-  margin-top: 1.6rem;
-}
-
-// iPad Air && Pro landscape fixed
-@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
-  .form-adjust {
-    margin-top: 1.6rem;
-  }
-}
-/* iPad Air 5 Portrait ONLY */
-@media only screen and (min-width: 820px) and (max-width: 834px) and (orientation: portrait) {
-  .form-adjust {
-    margin-top: 1.6rem;
-  }
-}
