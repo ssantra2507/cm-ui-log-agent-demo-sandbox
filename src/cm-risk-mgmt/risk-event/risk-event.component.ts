@@ -998,8 +998,6 @@ export class RiskEventComponent
 
     // Build the local risk event object.
     this.buildRiskEvent();
-    this.processSessionStorageData();
-    this.documentListSave();
     // Terrible hack needed.
     // Must recurse through all entries in form to individually update validity
     // before saving to make sure the form is not valid if any control needs validity updated.
@@ -1024,6 +1022,7 @@ export class RiskEventComponent
       this.rulesService.processSetValueRules(this.extScreenData, this.riskEventForm);
     }
 
+    console.log('hasDocumentCommentError', hasDocumentCommentError);
     /**
      * isLoading becomes true as some endpoints are in progress for first attempt causing not to save the form.
      * Watching over the value and then saving the data when isLoading becomes false.
@@ -1105,6 +1104,8 @@ export class RiskEventComponent
       this.extScreenData.EpisodeOID = this.respRequiredAfterSent;
       this.riskEvent.OID = this.respRequiredAfterSent;
     }
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     this.checkReferrals()
       .pipe(
         take(1),
