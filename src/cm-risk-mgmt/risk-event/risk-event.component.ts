@@ -265,7 +265,7 @@ export class RiskEventComponent
     private apiBEEIntegrationService: BEEIntegrationService,
     protected toastService: ToastNotificationService,
     private locationurl: Location,
-    private cdRef:ChangeDetectorRef,
+    private cdRef: ChangeDetectorRef,
     private breakpointObserver: BreakpointObserver
   ) {
     super(
@@ -884,79 +884,6 @@ export class RiskEventComponent
     } else {
       this.isInquiryMode = false;
       this.riskEventForm.enable();
-    }
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private extractFiles(files: any[]): any[] {
-    return files
-      .map((file) => {
-        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
-        if (fileOID > 0) {
-          return {
-            File: {
-              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
-              OID: fileOID,
-            },
-          };
-        }
-        return null;
-      })
-      .filter(Boolean); // Removes null values
-  }
-
-  private processSessionStorageData() {
-    const savedData = sessionStorage.getItem(this.storageKey);
-    if (savedData) {
-      const documentData = JSON.parse(savedData);
-      if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
-          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
-          const item = {
-            DocumentOID: docOID,
-            Comment: data.DocumentComment ?? '',
-            OID: docOID,
-            Files: currentFiles,
-          } as unknown as ReporTrackDocumentListItem;
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
-      }
-    }
-  }
-
-  private documentListSave() {
-    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
-    if (documentListArray?.length > 0) {
-      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
-        .map((control) => {
-          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
-          const comment = control.get('DocumentComment')?.value?.trim() || null;
-          const filesArray = control.get('Files') as UntypedFormArray;
-          const currentFiles =
-            filesArray?.controls.length > 0
-              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
-              : [];
-          return {
-            DocumentOID: documentOID,
-            Comment: comment,
-            OID: documentOID,
-            Files: currentFiles,
-          };
-        })
-        .filter((item, index) => {
-          if (!item) return false;
-          const control = documentListArray.at(index);
-          const commentControl = control.get('DocumentComment');
-          const fileControl = control.get('Files');
-          return (commentControl?.dirty || fileControl?.touched) ?? false;
-        });
-
-      if (documentData.length > 0) {
-        documentData.forEach((item) => {
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
-      }
     }
   }
 
@@ -1680,7 +1607,7 @@ export class RiskEventComponent
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       isDeletePermission: this.isDeletePermission,
-      documentLength: this.documentLength
+      documentLength: this.documentLength,
     };
   }
 

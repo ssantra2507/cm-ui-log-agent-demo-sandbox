@@ -575,7 +575,7 @@ export class AuthenticationService {
     }
 
     this.clearAppMode();
-
+    this.modalService.hide();
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {
