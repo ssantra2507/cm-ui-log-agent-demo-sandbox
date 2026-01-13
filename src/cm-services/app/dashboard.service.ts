@@ -286,6 +286,11 @@ export class DashboardService {
         if (!this.selectedDashboardOID) {
           this.loadDashboard(Number(this.dashboardList[0]?.key));
         }
+      } else {
+        // No dashboards returned, reset all memory items
+        this.totalDashboards = 0;
+        this.dashboards = [];
+        this.dashboardList = [];
       }
     });
   }
@@ -340,10 +345,12 @@ export class DashboardService {
       this.lockingService.removeLock(this.lock?.LockID);
     }
     // Lock new dashboard
-    this.lockingService.setLock('MidasPlus.Dashboard', newDashboardOid).subscribe((response) => {
-      this.lock = response;
-      this.setLock(response);
-    });
+    if (newDashboardOid) {
+      this.lockingService.setLock('MidasPlus.Dashboard', newDashboardOid).subscribe((response) => {
+        this.lock = response;
+        this.setLock(response);
+      });
+    }
   }
 
   /** Sets selected dashboard user references

@@ -17,6 +17,7 @@
     "lib": ["ES2022", "dom"],
     "useDefineForClassFields": false
   },
+  "include": ["src"],
   "angularCompilerOptions": {
     "fullTemplateTypeCheck": false,
     "strictInjectionParameters": false,

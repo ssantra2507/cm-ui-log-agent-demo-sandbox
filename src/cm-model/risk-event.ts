@@ -165,4 +165,5 @@ export interface RiskEventStorageEntity extends PillEntity {
   isDeletePermission: boolean;
   isInvalidDocSidebar?: boolean;
   documentLength?: number;
+  handleInlineOnSave?: boolean;
 }

@@ -222,6 +222,7 @@ export class RiskEventComponent
   saveOnly: number;
   generateDocumentClicked: boolean = false;
   storageKey: string;
+  handleInlineOnSave: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -302,7 +303,12 @@ export class RiskEventComponent
   }
 
   /** Initialize current instance */
-  ngOnInit() {
+   ngOnInit() {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -390,9 +396,19 @@ export class RiskEventComponent
     });
     window.addEventListener('storage', this.storageListener);
     this.tabHeader = RiskTabHeaders;
-  }
 
-  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
+      .pipe(
+        tap(() => {
+          if ((this.hasMandatory || this.hasMandatoryUserFields)&& this.handleInlineOnSave) {
+            this.rulesService.setValidationDisplayStatus(true);
+            this.rulesService.setclikedsaveformStatus(true);
+          }
+        })
+      )
+      .subscribe();
+  }
+    documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index || ''],
       DocumentOID: [data?.DocumentOID || 0],
@@ -463,7 +479,6 @@ export class RiskEventComponent
       )
       .subscribe();
   }
-
   riskEventStatus() {
     this.subSink.sink = this.theForm?.valueChanges.subscribe(() => {
       this.subSink.sink = this.setupAppVarsWithPromise(this.riskEvent, this.theForm).subscribe();
@@ -825,10 +840,6 @@ export class RiskEventComponent
 
     if (!fromStorage && this.theData?.OID) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.riskEvent);
-      if (this.hasMandatory || this.hasMandatoryUserFields) {
-        this.rulesService.setValidationDisplayStatus(true);
-        this.rulesService.setclikedsaveformStatus(true);
-      }
     }
   }
 
@@ -889,6 +900,7 @@ export class RiskEventComponent
 
   /** Save Risk Event */
   async saveForm(saveAndClose: boolean = false, buttonName?: string) {
+    this.handleInlineOnSave = true;
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
     if (
@@ -1523,6 +1535,7 @@ export class RiskEventComponent
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
+        this.handleInlineOnSave = storedData?.handleInlineOnSave;
         this.isCopyToQmDisabled = storedData?.isCopyToQmDisabled;
         let desc = '';
         this.patient = storedData.patient;
@@ -1608,6 +1621,7 @@ export class RiskEventComponent
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       isDeletePermission: this.isDeletePermission,
       documentLength: this.documentLength,
+      handleInlineOnSave : this.handleInlineOnSave,
     };
   }
 
