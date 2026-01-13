@@ -265,7 +265,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         this.finishInit(false);
         this.UFloadedReady = true;
       } else {
-        this.checkAndTriggerFinishInit();
+        this.checkAndTriggerFinishInit(false);
       }
       this.cd.detectChanges();
     });
@@ -306,8 +306,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
   }
 
-  private checkAndTriggerFinishInit(): void {
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && this.patchCompleted) {
+  private checkAndTriggerFinishInit(status: boolean = true): void {
+    status = this.UFLoadedForModule ? false : true;
+    if (this.tabUFLoadedForModule !== false && this.enteredTab && (this.patchCompleted || !status) && this.UFLoadedForModule) {
       this.finishInitTriggered = true;
       this.timerSubscription = timer(500).subscribe(() => {
         if (!this.UFloadedReady) {
@@ -481,6 +482,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       !this.tabUFLoadedForModule &&
       this.UFLoadedForModule
     ) {
+      this.fieldRulesService.setUserFieldLoaded(false);
       return;
     }
     if (this.shouldonLoad()) {
@@ -620,7 +622,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           this.establishContext();
         }
         // Only show warning popup if this is the first run (from ngOnInit)
-        if (isFromOnInit || this.shouldRunRules()) {
+        if ((isFromOnInit || this.shouldRunRules()) && (!this.enteredTab || this.UFLoadedForModule === undefined)) {
           this.rulesService.clearWarnings();
           this.rulesService
             .processOnLoadRules(isFromOnInit) // Pass isFromOnInit to indicate if this is from ngOnInit
@@ -781,8 +783,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.theForm.markAsPristine();
     this.isLoading = false;
     this.loaded.emit(true);
-
-    this.fieldRulesService.setUserFieldLoaded(true);
+    let status = this.patchCompleted ? false : true;
+    this.fieldRulesService.setUserFieldLoaded(status);
     if (!this.deferRenderUntilSelected) {
       this.cd.detectChanges();
     }

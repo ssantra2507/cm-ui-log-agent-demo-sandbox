@@ -52,7 +52,7 @@ import _ from 'lodash';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
-import { delay, filter, map, mergeMap, take, tap } from 'rxjs/operators';
+import { delay, distinctUntilChanged, filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -1416,6 +1416,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.onAssignedField(fromStorage); // method to override in component
     this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
       .pipe(
+        filter((loaded) => loaded === true),
+        distinctUntilChanged(),
         mergeMap(() => {
           let calls = [this.setupAppVarsWithPromise(this.theData, this.theForm)];
           for (let key of this.userFieldExtraKeys) {
@@ -1768,17 +1770,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID , this.patientOID, this.encounterOID);
 
     this.loadLocalDictionaries();
 
-    let componentKey = this.moduleFunction.GetPillKey(
+    let componentKey = this.moduleFunction?.GetPillKey(
       this.functionCode,
       this.patientOID,
       this.encounterOID,
       this.episodeOID
     );
 
-    let route = this.moduleFunction.GetRouteParams(
+    let route = this.moduleFunction?.GetRouteParams(
       this.moduleFunction.DefaultRoute,
       this.functionCode,
       this.patientOID,
@@ -1787,9 +1790,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     );
 
     const pillParams = {
-      Name: this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode).DisplayName,
+      Name: this.careManagementFunctions?.getFavoriteListDataForItem(this.functionCode).DisplayName,
       Description: '',
-      Route: route.join('/'),
+      Route: route?.join('/'),
       componentKey,
     };
 

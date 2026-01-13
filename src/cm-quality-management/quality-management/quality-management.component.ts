@@ -291,7 +291,12 @@ export class QualityManagementComponent
   }
 
   /** Initialize current instance */
-  ngOnInit() {
+   ngOnInit() {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -634,7 +639,7 @@ export class QualityManagementComponent
       '|' +
       parameters.EpisodeOID;
 
-    const route = '/qualitymanagement/qualitymanagement/' + componentKey.split('|').join('/');
+    const route = '/qualitymanagement/qualitymanagement/' + componentKey?.split('|').join('/');
     const pillParams = { Name: 'Quality Management - Entry', Description: '', Route: route, componentKey };
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
@@ -1497,7 +1502,7 @@ export class QualityManagementComponent
     });
     for (let x = 0; x < ref.length; x++) {
       const control = ref.at(x);
-      if (!this.hasValue(control)) {
+      if (!this.hasValue(control) && control?.value?.Event) {
         if (this.afterUserFieldLoadedfncalled === 2 && this.episodeOID !== 0) {
           ref.removeAt(x);
         }
@@ -1602,7 +1607,7 @@ export class QualityManagementComponent
 
   /** setInquiryMode - Used to enable/disable read only inquiry mode for quality management events and update pill properties accordingly */
   public setInquiryMode(): void {
-    const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex).componentKey;
+    const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex)?.componentKey;
     if (this.functionCode === 'QAI' || this.qmEvent.LockID === 0 || this.navParams?.fromRiskMgmt) {
       this.qualityManagementForm.enable();
       this.isInquiryMode = true;
@@ -1881,7 +1886,7 @@ export class QualityManagementComponent
     this.openitems = this.openItemsService.getItemList();
     const filterdItems = this.openitems.filter((element: CMComponent) => element && !element.isHidden);
     filterdItems.forEach((eachPill: CMComponent) => {
-      if (eachPill.route.substr(1) === this.qrRoute) {
+      if (eachPill.route?.substr(1) === this.qrRoute) {
         this.qrPillIndex = eachPill.id;
         IsQRPillOpened = true;
       }

@@ -252,9 +252,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   spellCheckerInit = false;
   functionCode: MidasFunctions;
   securityResponse: boolean = false;
-  focusReadonly: boolean = false;
 
   securityResponseValue: string;
+  focusReadonly: boolean = false;
   /**
    * class constructor
    *
@@ -2039,7 +2039,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
 
-  setSecurityResponse(hasValue?, fCodes?) {
+  setSecurityResponse(hasValue?, fCodes?:MidasFunctions) {
     const codes = ['FEE', 'FPE', 'FCI'];
     const functionCode = this.cmFunction.FunctionCode?.trim();
     if (fCodes?.endsWith('I')) {
@@ -2240,7 +2240,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             focusType = 'Process';
         }
       }
-      if (this.cmFunction.FunctionCode?.trim() === 'FPE') {
+      if (this.cmFunction.FunctionCode?.trim() === 'FPE'|| this.cmFunction.FunctionCode?.trim() === 'FEE') {
         if (this.securityResponse && this.focusReadonly) {
           this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         } else {

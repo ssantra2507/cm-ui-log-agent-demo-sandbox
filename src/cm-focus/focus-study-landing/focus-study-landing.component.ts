@@ -5,8 +5,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusLookupByIDAllTypesResult, MidasFunctions, PatLUResultsFunctionSpecific } from 'projects/cm-midas-api';
-import { Observable, of } from 'rxjs';
+import {
+  FocusLookupByIDAllTypesResult,
+  FunctionLevel,
+  MidasFunctions,
+  PatLUResultsFunctionSpecific,
+} from 'projects/cm-midas-api';
+import { forkJoin, Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -26,6 +31,14 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { PatientSecurityResult } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 
 export interface FocusSearchEntity extends PillEntity {
   focusId: string;
@@ -59,6 +72,16 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   focusId = '';
   functionCode: string;
   /** Boolean going to form */
+  private securityModalOptions = Utilities.getModalOptions<MessageComponent>(
+    {
+      title: '',
+      icon: MessageIcon.warning,
+      responseButtons: [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ],
+    },
+    'message-dialog'
+  );
   goingToForm = false;
   /**  Previous Focus ID: Used as a search parameter  */
   previousFocusId = '';
@@ -79,6 +102,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   nv: Navigation;
   /** object containing message panel */
   messageRef: BsModalRef;
+  focusType: FunctionLevel;
 
   /**
    * Creates an instance of TokenAuthenticationComponent.
@@ -222,6 +246,57 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     this.focusIdErrorMessage = 'Focus ID not found';
     this.goingToForm = false;
   }
+
+  checkPatientSecurity(
+    patientOID: number,
+    entryFunctionCode: MidasFunctions,
+    inquiryFunctionCode: MidasFunctions,
+    hasEntryAccess: boolean,
+    hasInquiryAccess: boolean
+  ): Observable<PatientSecurityResult> {
+    const messages: Observable<string>[] = [];
+
+    if (entryFunctionCode) {
+      messages.push(this.coreService.userHasSecurityForPatient(entryFunctionCode, patientOID));
+    }
+
+    if (inquiryFunctionCode) {
+      messages.push(this.coreService.userHasSecurityForPatient(inquiryFunctionCode, patientOID));
+    }
+
+    if (messages.length === 0) {
+      // No function codes available
+      return of({
+        hasEntryAccess: false,
+        hasInquiryAccess: false,
+        entrySecurityMessage: null,
+        inquirySecurityMessage: null,
+        recommendedFunctionCode: null,
+      });
+    }
+
+    return forkJoin(messages).pipe(
+      map((responses) => {
+        let entrySecurityMessage = '';
+        let inquirySecurityMessage = '';
+
+        let responseIndex = 0;
+        if (entryFunctionCode) {
+          entrySecurityMessage = responses[responseIndex++];
+        }
+        if (inquiryFunctionCode) {
+          inquirySecurityMessage = responses[responseIndex];
+        }
+
+        return {
+          hasEntryAccess: hasEntryAccess && entryFunctionCode && entrySecurityMessage === '',
+          hasInquiryAccess: hasInquiryAccess && inquiryFunctionCode && inquirySecurityMessage === '',
+          entrySecurityMessage,
+          inquirySecurityMessage,
+        };
+      })
+    );
+  }
   /**
    * lookUpByFunctionCode
    * @param response - api response of findFocusID
@@ -230,7 +305,9 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   private lookUpByFunctionCode(response: FocusLookupByIDAllTypesResult): Observable<unknown> {
     if (response?.FunctionCode) {
       const securityFunctionCode = response?.FunctionCode === 'FPRI' ? 'FPRE' : response?.FunctionCode;
-
+      const accessRights = this.checkFunctionAccess(response?.FunctionCode);
+      this.hasEntryAccess = accessRights.hasEntryAccess;
+      this.hasInquiryAccess = accessRights.hasInquiryAccess;
       return this.patientService.lookUpByFunction(securityFunctionCode, this.focusId).pipe(
         tap((lookupResponse: FocusLookupByIDAllTypesResult) => {
           let newResponses =
@@ -258,17 +335,40 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
               ?.pipe(
                 switchMap((encounterResponse) => {
                   const newFacility = encounterResponse?.Data?.Facility?.Name;
-                  return this.isFacilityRestricted(newFacility).pipe(
-                    tap((inquiryResponse) => {
+                  return forkJoin(
+                    this.isFacilityRestricted(newFacility),
+                    this.checkPatientSecurity(
+                      response.PatientOID,
+                      accessRights.entryFunctionCode,
+                      accessRights.inquiryFunctionCode,
+                      this.hasEntryAccess,
+                      this.hasInquiryAccess
+                    )
+                  ).pipe(
+                    tap(([inquiryResponse, security]) => {
+                      let payerRestriction: boolean = false;
+                      if (!security.hasEntryAccess && !security.hasInquiryAccess && typeCodeFun !== 'FPRE') {
+                        this.securityModalOptions.initialState.title =
+                          security.entrySecurityMessage || security.inquirySecurityMessage;
+                        this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+                        return;
+                      }
+                      if (this.hasEntryAccess && !security.entrySecurityMessage && typeCodeFun !== 'FPRE') {
+                        typeCodeFun = accessRights.entryFunctionCode;
+                        payerRestriction = true;
+                      } else if (!security.inquirySecurityMessage && typeCodeFun !== 'FPRE') {
+                        typeCodeFun = accessRights.inquiryFunctionCode;
+                        payerRestriction = true;
+                      }
                       this.newInquiryResponse = inquiryResponse.reason;
                       if (
                         inquiryResponse.reason === 3 ||
                         inquiryResponse.reason === 4 ||
                         (typeCodeFun?.trim() === 'FPE' && inquiryResponse.reason === 1)
                       ) {
-                        this.actionAfterLookUpByFunction(newResponses, response, typeCodeFun);
+                        this.actionAfterLookUpByFunction(newResponses, response, typeCodeFun, payerRestriction);
                       } else {
-                        this.actionAfterLookUpByFunction(lookupResponse, response, typeCodeFun);
+                        this.actionAfterLookUpByFunction(lookupResponse, response, typeCodeFun, payerRestriction);
                       }
                     })
                   );
@@ -339,7 +439,8 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
   private actionAfterLookUpByFunction(
     lookupResponse: PatLUResultsFunctionSpecific,
     response: FocusLookupByIDAllTypesResult,
-    type: MidasFunctions
+    type: MidasFunctions,
+    payerRestriction?: Boolean
   ) {
     if (lookupResponse?.EpisodeOID > 0) {
       // Episode found
@@ -356,6 +457,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
           // Redirect user to Focus Lookup
           const lookupFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(response?.FunctionCode);
           this.goToForm(lookupFunctionCode, initParams);
+          this.purgeSelf();
           this.focusIdErrorMessage = '';
         } else {
           // Episode is blocked by sub-level securities
@@ -411,6 +513,8 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
             lookupFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(
               newestString.trim() as MidasFunctions
             );
+          } else if (newestString.trim() === 'FCI' && payerRestriction) {
+            lookupFunctionCode = newestString;
           }
           if (
             !this.hasEntryAccess &&
@@ -470,16 +574,17 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
     entryFunctionCode: MidasFunctions;
   } {
     let funcCode;
-    // const isFocusCodeMatch = funcCode === ('FEE,FPE' as MidasFunctions);
-    // if (isFocusCodeMatch) {
     funcCode = type;
-    //   // this.cmFunction.FunctionCode = funcCode;
-    // }
 
     const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode.trim());
-    let entryFunctionCode = funcCode.trim();
-
+    const inquiryFunctionCode = funcCode.endsWith('I')
+      ? funcCode.trim()
+      : this.authenticationService.cmFunctions.getViewFromEdit(funcCode.trim());
+    let entryFunctionCode = !funcCode.endsWith('I')
+      ? funcCode.trim()
+      : this.authenticationService.cmFunctions.getEditFromView(funcCode.trim());
+    entryFunctionCode =
+      this.focusType === FunctionLevel.Patient ? ('FPE' as MidasFunctions) : ('FEE' as MidasFunctions);
     return {
       hasEntryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === funcCode.trim()) ?? false,
       hasInquiryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryFunctionCode) ?? false,
