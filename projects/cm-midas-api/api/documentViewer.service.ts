@@ -24,6 +24,7 @@ import { GetDocumentRequest } from '../model/getDocumentRequest';
 import { ReporTrackDataSourceDictRequest } from '../model/reporTrackDataSourceDictRequest';
 import { ReporTrackDocument } from '../model/reporTrackDocument';
 import { ReporTrackGroupItemList } from '../model/reporTrackGroupItemList';
+import { WorkerRuntimeStatusRequest } from '../model/workerRuntimeStatusRequest';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -234,7 +235,7 @@ export class DocumentViewerService {
             }
         );
     }
-    
+
     /**
      * 
      * 
@@ -603,7 +604,7 @@ export class DocumentViewerService {
         );
     }
 
-        /**
+    /**
      * 
      * 
      * @param fileOID 
@@ -619,33 +620,124 @@ public getFileByOID(fileOID: number, observe: any = 'body', reportProgress: bool
         throw new Error('Required parameter fileOID was null or undefined when calling getFileByOID.');
     }
 
-    let headers = this.defaultHeaders;
+        let headers = this.defaultHeaders;
 
-    // authentication (Bearer) required
-    if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-        headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-    }
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
 
-    // to determine the Accept header
-    let httpHeaderAccepts: string[] = [
-    ];
-    const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-    if (httpHeaderAcceptSelected != undefined) {
-        headers = headers.set('Accept', httpHeaderAcceptSelected);
-    }
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
 
-    // to determine the Content-Type header
-    const consumes: string[] = [
-    ];
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
 
     return this.httpClient.request('get',`${this.basePath}/api/DocumentViewer/GetFileByOID/${encodeURIComponent(String(fileOID))}`,
-        {
-            withCredentials: this.configuration.withCredentials,
-            headers: headers,
-            observe: observe,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
             reportProgress: reportProgress,
             responseType: 'blob' //  required to get Blob
 
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public workerRuntimeStatusUpdate(body?: WorkerRuntimeStatusRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public workerRuntimeStatusUpdate(body?: WorkerRuntimeStatusRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public workerRuntimeStatusUpdate(body?: WorkerRuntimeStatusRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public workerRuntimeStatusUpdate(body?: WorkerRuntimeStatusRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<any>('post',`${this.basePath}/api/DocumentViewer/WorkerRuntimeStatusUpdate`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public workerStatus(observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public workerStatus(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public workerStatus(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public workerStatus(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/DocumentViewer/WorkerStatus`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
             }
         );
     }
