@@ -59,7 +59,7 @@ type InitParams = {
   styleUrl: './focus-study-landing.component.scss',
 })
 export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity> implements OnInit, OnDestroy {
-  protected breadCrumbData: ISymplBreadcrumbItem[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
+  public breadCrumbData: ISymplBreadcrumbItem[] = [{ key: 'Focus Studies', text: 'Focus Studies' }]; // Default values need to set
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** object containing user information and preferences */
@@ -328,6 +328,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
               if (respons.Type === 'Process') {
                 typeCodeFun = 'FPRE' as MidasFunctions;
               }
+              this.coreService.focusFunctionCode.next(typeCodeFun);
             });
             this.subSink.sink = this.encounterService
               ?.getEncounter(newResponses?.EncounterOID, newResponses?.PatientOID, newResponses?.FunctionCode)
@@ -363,7 +364,7 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
                       if (
                         inquiryResponse.reason === 3 ||
                         inquiryResponse.reason === 4 ||
-                        (typeCodeFun.trim() === 'FPE' && inquiryResponse.reason === 1)
+                        (typeCodeFun?.trim() === 'FPE' && inquiryResponse.reason === 1)
                       ) {
                         this.actionAfterLookUpByFunction(newResponses, response, typeCodeFun, payerRestriction);
                       } else {

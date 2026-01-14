@@ -5,6 +5,7 @@ import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -15,20 +16,21 @@ import { RiskEventComponent } from './risk-event/risk-event.component';
 import { RiskMgmtRoutingModule } from './risk-mgmt-routing.module';
 
 @NgModule({
-    declarations: [RiskEventComponent, GeneralComponent, PatientRelationsComponent, PatientRelationsGeneralComponent],
-    imports: [
-        CommonModule,
-        RiskMgmtRoutingModule,
-        FormsModule,
-        ReactiveFormsModule,
-        TypeaheadModule.forRoot(),
-        TabsModule.forRoot(),
-        BsDatepickerModule.forRoot(),
-        TooltipModule.forRoot(),
-        CmCoreModule,
-        NgxSpinnerModule,
-    ],
-    providers: [CMValidators],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA]
+  declarations: [RiskEventComponent, GeneralComponent, PatientRelationsComponent, PatientRelationsGeneralComponent],
+  imports: [
+    CommonModule,
+    RiskMgmtRoutingModule,
+    FormsModule,
+    ReactiveFormsModule,
+    TypeaheadModule.forRoot(),
+    TabsModule.forRoot(),
+    BsDatepickerModule.forRoot(),
+    TooltipModule.forRoot(),
+    CmCoreModule,
+    NgxSpinnerModule,
+    GenerateDocumentsComponent,
+  ],
+  providers: [CMValidators],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CmRiskMgmtModule {}

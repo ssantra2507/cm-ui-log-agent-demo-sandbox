@@ -1,0 +1,111 @@
+// Import Color Variables
+@import '../../../../../src/cm-app/variables.scss';
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+.btn-add-term {
+  border-radius: 20px;
+  height: 28px;
+}
+
+.dict-multi-label {
+  letter-spacing: 0;
+}
+
+.th-head-text {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.min-h-230-px {
+  min-height: 338px;
+  max-height: 49vh;
+  overflow-y: auto;
+  .page-content {
+    overflow: auto;
+
+    @media only screen and (orientation: portrait) {
+      max-height: 65vh;
+    }
+
+    &.mh-45-vh {
+      max-height: 44vh;
+
+      @media only screen and (orientation: portrait) {
+        max-height: 60vh;
+      }
+    }
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .min-h-230-px {
+    min-height: 300px;
+    max-height: 40vh;
+  }
+}
+
+.border-top {
+  border-top: 0.063rem solid var(--alloy-comp-color-table-border-default);
+}
+
+.button-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 1040;
+  background-color: #fff;
+  // box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.03);
+}
+.detail-card {
+  background-color: #f2f6fa;
+}
+.mt-20-per {
+  margin: 26%;
+}
+
+.cardTitle {
+  @include typography-content(bodylgbold, --alloy-alias-color-text-strong);
+}
+.card-subheading {
+  @include typography-content(bodysmbold, --alloy-alias-color-text-strong);
+}
+.card-subheading-text {
+  @include typography-content(bodymd, --alloy-alias-color-text-strong);
+}
+.popup-header {
+  @include commonStyles(display flex, align-items start, justify-content space-between);
+  .mainTitle {
+    font-size: 0.875 !important;
+    @include typography-content(bodymdbold, --alloy-alias-color-text-strong);
+  }
+  .bottom-border {
+    position: relative;
+    top: 0.7rem;
+  }
+}
+.margin-Tracer {
+  margin-right: 0.75rem;
+}
+
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .margin-Tracer {
+    margin-right: -0.45rem;
+  }
+}
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .margin-Tracer {
+    margin-right: 0.35rem;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .margin-Tracer {
+    margin-right: 0.55rem;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .margin-Tracer {
+    margin-right: 1.2rem;
+  }
+}
+
+::ng-deep .wrap-table td {
+  white-space: normal !important;
+  word-break: break-word;
+}

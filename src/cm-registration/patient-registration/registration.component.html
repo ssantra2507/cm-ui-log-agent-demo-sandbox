@@ -5,8 +5,24 @@
     <div class="container-fluid risk-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+          <div class="button-section float-end ipad-button-section d-flex">
             <cm-field-rules-icon></cm-field-rules-icon>
+
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="true"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [GenerateDocument]="!isInquiryMode"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -188,8 +204,8 @@
             </tab>
             <tab
               heading="User Fields"
-                (selectTab)="onTabSelect($event);loadUFOnSelect($event)"
-               [customClass]="(!isTabValid('UserFields')||this.isInvalidUF) ? 'midastab-invalid' : 'midastab'"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || this.isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
               <div
                 class="container-fluid userfields-tab-overflow"

@@ -37,6 +37,7 @@
     "@angular/platform-browser": "^17.2.4",
     "@angular/platform-browser-dynamic": "^17.2.4",
     "@angular/router": "^17.2.4",
+    "@microsoft/signalr": "^9.0.6",
     "@devexpress/analytics-core": "^24.2.6",
     "@ng-bootstrap/ng-bootstrap": "^16.0.0",
     "@ng-idle/core": "^14.0.0",

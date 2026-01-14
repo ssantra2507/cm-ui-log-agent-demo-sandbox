@@ -51,7 +51,7 @@
 .accordion-content .sympl-tab--selected {
   padding: 1rem 0;
 }
-.add_icon {
+.add_icon_cert {
   margin-top: -20px !important;
 }
 .border-gap {
@@ -101,7 +101,7 @@
   background-color: var(--alloy-comp-color-table-background-light);
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .ipad-width {
+  .rowExpand .ipad-width {
     width: calc(100vw - 7rem);
   }
 }

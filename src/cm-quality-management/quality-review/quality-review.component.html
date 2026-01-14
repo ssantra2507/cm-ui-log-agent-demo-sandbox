@@ -2,10 +2,27 @@
 <div class="d-flex flex-column fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
+
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+          <div class="button-section float-end px-5 ipad-button-section d-flex">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="isInquiryMode"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              [disabled]="isOnlyInquiryAccess"
+              icon="si-folder-open"
+              [text]="isOnlyInquiryAccess ? 'Document list' : 'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [disabled]="isOnlyInquiryAccess"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -153,14 +170,14 @@
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== midasFunctions.QARI && !isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"
         ></sympl-secondary-button>
       </div>
     </div>

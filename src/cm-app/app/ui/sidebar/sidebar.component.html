@@ -1,9 +1,18 @@
 @if (authenticationService?.isAppModeCM()) {
-<div class="sidenav-section py-0 pe-0 mb-2" id="sideBarSection">
+<div
+  class="sidenav-section py-0 pe-0 mb-2"
+  id="sideBarSection"
+  [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'"
+>
   <!-- Favorites and Reminder Notes sections-->
   <div
     [hidden]="
-      !checkFavoritesEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments || showDashboards
+      !checkFavoritesEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      showComments ||
+      showDashboards ||
+      showDocument
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -33,7 +42,8 @@
       checkRSSFeedEnabled() ||
       isFavoritesCollapsed ||
       showComments ||
-      showDashboards
+      showDashboards ||
+      showDocument
     "
     id="collapseFavorites"
     class="collapse show"
@@ -72,7 +82,12 @@
   </div>
   <div
     [hidden]="
-      !checkRemindersEnabled() || checkNotificationsEnabled() || checkRSSFeedEnabled() || showComments || showDashboards
+      !checkRemindersEnabled() ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      showComments ||
+      showDashboards ||
+      showDocument
     "
     class="sidebar-item"
     id="notesHeader"
@@ -141,14 +156,7 @@
     </div>
   </div>
   <div
-    [hidden]="
-      !checkRemindersEnabled() ||
-      checkNotificationsEnabled() ||
-      checkRSSFeedEnabled() ||
-      isNotesCollapsed ||
-      showComments ||
-      showDashboards
-    "
+    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments || showDocument"
     id="collapseNotes"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
@@ -194,7 +202,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -246,11 +254,11 @@
   <!-- Comments section-->
   @if (showComments) {
   <div class="comments-template-section">
-    <div class="popout-overlay modal-backdrop" (click)="closeComments()"></div>
-    <div id="comments-section" class="comments-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+    <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
       @if(sidebarState){
       <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
-        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeComments()"></sympl-icon>
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeSideBar()"></sympl-icon>
       </div>
       }
       <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
@@ -268,7 +276,7 @@
             (click)="popOutCommentSection()"
           >
           </sympl-tertiary-button>
-          <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeComments()">
+          <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeSideBar()">
           </sympl-tertiary-button>
         </div>
       </div>
@@ -289,7 +297,71 @@
         ></cm-comment>
       </div>
       <div class="popout-ok-btn">
-        <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeComments()"></sympl-primary-button>
+        <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeSideBar()"></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  } @if (showDocument) {
+  <div class="document-template-section bookMarkBarWrap">
+    <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
+    <div
+      id="side-bar-section"
+      class="side-bar-wrapper pe-0 ps-0"
+      [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'"
+      [style.margin-top]="sidebarState ? '50px' : '0'"
+    >
+      @if(sidebarState){
+      <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
+        <sympl-icon
+          name="si-x"
+          class="col-auto cursorStyle"
+          size="md"
+          aria-label="Close"
+          (click)="closeSideBar()"
+        ></sympl-icon>
+      </div>
+      }@else{
+      <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn bookMarkBarBtnWrap">
+        <sympl-icon
+          name="si-x"
+          class="col-auto cursorStyle"
+          size="md"
+          aria-label="Close"
+          (click)="closeSideBar()"
+        ></sympl-icon>
+      </div>
+      }
+      <div class="mx-3 d-flex" [ngClass]="sidebarState ? 'pb-1' : 'review-heading-border align-items-center'">
+        <div class="col px-0 pb-1">
+          <div class="header-text mb-0 review-comments" [id]="'sidebarDocument'">Document list</div>
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          >
+          </sympl-tertiary-button>
+        </div>
+      </div>
+
+      <div class="mx-3" [ngClass]="sidebarState ? 'pb-3' : ''">
+        @if(documentDetails){
+        <cm-app-document-list
+          [theForm]="documentDetails.documentList"
+          [popOutStatus]="sidebarState"
+          [patientOID]="documentDetails.patientOID"
+          [encounterOID]="documentDetails.encounterOID"
+          [formOID]="documentDetails.formOID"
+          [documentLength]="documentDetails.documentLength"
+          [functionCode]="documentDetails.functionCode"
+          [isInquiryMode]="documentDetails.isInquiryMode"
+          [nonPatientName]="documentDetails.nonPatientName"
+          [episodeOID]="documentDetails.episodeOID"
+        ></cm-app-document-list>
+        }
       </div>
     </div>
   </div>

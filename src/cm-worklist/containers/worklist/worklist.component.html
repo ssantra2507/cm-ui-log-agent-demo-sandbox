@@ -3,8 +3,13 @@
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
   <div class="alloybody form-header-row row">
     <!-- Top Left Worklist Options -->
-    <sympl-icon-button icon="si-edit" class="ms-1 my-auto w-auto ps-0" size="sm" aria-label="Worklist Options"
-      (click)="openWorklistOptions(false, false, this.isDirty)"></sympl-icon-button>
+    <sympl-icon-button
+      icon="si-edit"
+      class="ms-1 my-auto w-auto ps-0"
+      size="sm"
+      aria-label="Worklist Options"
+      (click)="openWorklistOptions(false, false, this.isDirty)"
+    ></sympl-icon-button>
     <div class="col form-group my-auto p-0">
       <!-- Specific Worklist Selector -->
       <div class="row p-0 m-0">
@@ -35,52 +40,103 @@
     <div class="col-auto my-auto pe-0">
       <div class="button-section float-end d-flex align-items-center">
         <label class="checkboxinput p-0 d-flex align-items-center">
-          <input class="form-check-input" type="checkbox" name="chkIncludeCompleted" id="chkIncludeCompleted"
-            value="true" [(ngModel)]="includecompleted" (click)="loadWorklistRules()" ng-true-value="true"
-            ng-false-value="false" />
+          <input
+            class="form-check-input"
+            type="checkbox"
+            name="chkIncludeCompleted"
+            id="chkIncludeCompleted"
+            value="true"
+            [(ngModel)]="includecompleted"
+            (click)="loadWorklistRules()"
+            ng-true-value="true"
+            ng-false-value="false"
+          />
           <span class="checkboxlabel">Include Completed</span>
         </label>
         <ng-container [ngSwitch]="this.isDirty">
-          <sympl-tertiary-button *ngSwitchCase="true" icon="si-save" text="Save and Refresh"
-            class="mirror-sympl-tools-menu" (click)="loadWorklistRules()">
+          <sympl-tertiary-button
+            *ngSwitchCase="true"
+            icon="si-save"
+            text="Save and Refresh"
+            class="mirror-sympl-tools-menu"
+            (click)="loadWorklistRules()"
+          >
           </sympl-tertiary-button>
-          <sympl-tertiary-button *ngSwitchDefault icon="si-refresh-cw" text="Refresh" class="mirror-sympl-tools-menu"
-            (click)="loadWorklistRules()">
+          <sympl-tertiary-button
+            *ngSwitchDefault
+            icon="si-refresh-cw"
+            text="Refresh"
+            class="mirror-sympl-tools-menu"
+            (click)="loadWorklistRules()"
+          >
           </sympl-tertiary-button>
         </ng-container>
-        <sympl-tertiary-button icon="si-wrench" text="Configure" class="mirror-sympl-tools-menu"
-          (click)="openWorklistConfig()">
+        <sympl-tertiary-button
+          icon="si-wrench"
+          text="Configure"
+          class="mirror-sympl-tools-menu"
+          (click)="openWorklistConfig()"
+        >
         </sympl-tertiary-button>
-        <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
-          (click)="loadHelpDocument()">
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          class="mirror-sympl-tools-menu"
+          (click)="loadHelpDocument()"
+        >
         </sympl-tertiary-button>
       </div>
     </div>
   </div>
 </div>
 <div class="container-fluid no-padding" [hidden]="!worklistloaderror">
-  <div class="unhappy-text d-flex justify-content-center align-items-center"
-    [ngClass]="worklistloaderror ? 'wl-unhappy-placement' : ''">
+  <div
+    class="unhappy-text d-flex justify-content-center align-items-center"
+    [ngClass]="worklistloaderror ? 'wl-unhappy-placement' : ''"
+  >
     {{ this.worklistloaderror }}
   </div>
 </div>
 
-<div class="d-flex flex-column worklist-table ipad-height" [ngClass]="{
+<div
+  class="d-flex flex-column worklist-table ipad-height"
+  [ngClass]="{
     'ipad-height': !headerExpanded,
     'ipad-height-expanded': headerExpanded,
     'force-hide': worklistloaderror
-  }">
+  }"
+>
   <form #searchForm="ngForm">
     <!-- Main Worklist Table Area -->
-    <p-table *ngIf="worklists" #wlTable [value]="worklists" [hidden]="worklistloaderror"
-      [frozenWidth]="this.frozenWidth" [frozenColumns]="cols.frozen" [scrollable]="true" [scrollHeight]="flex"
-      [resizableColumns]="true" [columns]="cols.unfrozen" columnResizeMode="expand" reorderableColumns="true"
-      (onColResize)="trackColResize()" (onColReorder)="trackColReorder($event)" class="wlTable">
+    <p-table
+      *ngIf="worklists"
+      #wlTable
+      [value]="worklists"
+      [hidden]="worklistloaderror"
+      [frozenWidth]="this.frozenWidth"
+      [frozenColumns]="cols.frozen"
+      [scrollable]="true"
+      [scrollHeight]="flex"
+      [resizableColumns]="true"
+      [columns]="cols.unfrozen"
+      columnResizeMode="expand"
+      reorderableColumns="true"
+      (onColResize)="trackColResize()"
+      (onColReorder)="trackColReorder($event)"
+      class="wlTable"
+    >
       <ng-template pTemplate="header" let-columns>
         <!--  Table Top Bar Body (Unfrozen Section) -->
         <tr class="worklist-table-header-row pt-0 pb-1">
-          <th *ngFor="let col of cols.frozen; last as isLast" class="p-1 pt-0 align-bottom" [ngSwitch]="col.ColumnType"
-            [ngClass]="'worklist-table-header'" name="fh" pFrozenColumn [style.height.px]="40">
+          <th
+            *ngFor="let col of cols.frozen; last as isLast"
+            class="p-1 pt-0 align-bottom"
+            [ngSwitch]="col.ColumnType"
+            [ngClass]="'worklist-table-header'"
+            name="fh"
+            pFrozenColumn
+            [style.height.px]="40"
+          >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
               <div>Name</div>
               <div>Worklist Item</div>
@@ -90,9 +146,16 @@
             </span>
             <span *ngIf="isLast" class="p-column-freeze-marker custom-freez-marker"></span>
           </th>
-          <th *ngFor="let col of cols.unfrozen" class="p-1 pt-0 p-unfrozen-header align-bottom cursor-move"
-            [ngSwitch]="col.ColumnType" pReorderableColumn pResizableColumn [ngClass]="'worklist-table-header'"
-            name="hd" [style.height.px]="40">
+          <th
+            *ngFor="let col of cols.unfrozen"
+            class="p-1 pt-0 p-unfrozen-header align-bottom cursor-move"
+            [ngSwitch]="col.ColumnType"
+            pReorderableColumn
+            pResizableColumn
+            [ngClass]="'worklist-table-header'"
+            name="hd"
+            [style.height.px]="40"
+          >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
               <div>Name</div>
               <div>Worklist Item</div>
@@ -105,58 +168,111 @@
       </ng-template>
       <ng-template pTemplate="body" let-worklist let-columns let-i="rowIndex">
         <!-- Row Header Section Body (Unfrozen Section) -->
-        <tr *ngIf="
+        <tr
+          *ngIf="
             i === 0 ||
             worklist.Rule === 'FPRE' ||
             worklist.Rule === 'FPRI' ||
             worklist.EncounterOID !== worklists[i - 1].EncounterOID ||
             worklist.PatientOID !== worklists[i - 1].PatientOID ||
             (worklist.NonPatientID && worklist.PatientName !== worklists[i - 1].PatientName)
-          " class="worklist-table-data-row" [ngClass]="this.getSelectedAreaClass(i, 'header')"
-          class="worklist-section-header-row" [style.height.px]="40">
-          <td pFrozenColumn *ngFor="let colitem of cols.frozen; index as colnumber; last as isLast"
-            [ngSwitch]="colitem.ColumnType" (click)="setCurrentRow(i)" class="px-1"
-            [ngClass]="isLast ? 'frozen-border' : ''">
-            <span [style.width.px]="colitem?.Width" appLongPress [tooltip]="getFormattedPatientName(worklist)"
-              [isDisabled]="utils.isBsTooltipHidden" #PatientName="bs-tooltip" (longPress)="PatientName.show()"
-              (hideTooltip)="PatientName.hide()" [tooltipAppendToBody]="true"
+          "
+          class="worklist-table-data-row"
+          [ngClass]="this.getSelectedAreaClass(i, 'header')"
+          class="worklist-section-header-row"
+          [style.height.px]="40"
+        >
+          <td
+            pFrozenColumn
+            *ngFor="let colitem of cols.frozen; index as colnumber; last as isLast"
+            [ngSwitch]="colitem.ColumnType"
+            (click)="setCurrentRow(i)"
+            class="px-1"
+            [ngClass]="isLast ? 'frozen-border' : ''"
+          >
+            <span
+              [style.width.px]="colitem?.Width"
+              appLongPress
+              [tooltip]="getFormattedPatientName(worklist)"
+              [isDisabled]="utils.isBsTooltipHidden"
+              #PatientName="bs-tooltip"
+              (longPress)="PatientName.show()"
+              (hideTooltip)="PatientName.hide()"
+              [tooltipAppendToBody]="true"
               *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              class="patient-header-data-w worklist-section-header text-truncate worklist-section-header-row-header">
+              class="patient-header-data-w worklist-section-header text-truncate worklist-section-header-row-header"
+            >
               {{ getFormattedPatientName(worklist) }}
             </span>
-            <span *ngSwitchDefault class="worklist-section-header text-nowrap worklist-section-header-row-header"
-              [style.width.px]="colitem?.Width">
+            <span
+              *ngSwitchDefault
+              class="worklist-section-header text-nowrap worklist-section-header-row-header"
+              [style.width.px]="colitem?.Width"
+            >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
             </span>
-            <span *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus" class="text-lightgrey"
-              [style.width.px]="colitem?.Width">
-              <sympl-tertiary-button type="button" text="Readmit" size="sm" class="px-1 float-left"
+            <span
+              *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
+              class="text-lightgrey"
+              [style.width.px]="colitem?.Width"
+            >
+              <sympl-tertiary-button
+                type="button"
+                text="Readmit"
+                size="sm"
+                class="px-1 float-left"
                 [hidden]="!worklist?.ReadmitFlag"
-                (click)="openReadmissionHistory(worklist.PatientOID, worklist.EncounterOID, worklist.PatientName)"></sympl-tertiary-button>
+                (click)="openReadmissionHistory(worklist.PatientOID, worklist.EncounterOID, worklist.PatientName)"
+              ></sympl-tertiary-button>
               <span [hidden]="!worklist?.ReadmitFlag || !worklist?.DischargedFlag">, </span>
               <span [hidden]="!worklist?.DischargedFlag">Discharged</span>
             </span>
-            <span *ngIf="isLast"
-              class="p-column-freeze-marker position-absolute custom-freez-marker cursor-default"></span>
+            <span
+              *ngIf="isLast"
+              class="p-column-freeze-marker position-absolute custom-freez-marker cursor-default"
+            ></span>
           </td>
-          <td pResizableColumn *ngFor="let colitem of cols.unfrozen; index as colnumber" (click)="setCurrentRow(i)"
-            class="px-1">
-            <span *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
-              class="worklist-section-header worklist-section-header-row-body" [style.width.px]="colitem?.Width">
+          <td
+            pResizableColumn
+            *ngFor="let colitem of cols.unfrozen; index as colnumber"
+            (click)="setCurrentRow(i)"
+            class="px-1"
+          >
+            <span
+              *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
+              class="worklist-section-header worklist-section-header-row-body"
+              [style.width.px]="colitem?.Width"
+            >
               {{ getFormattedPatientName(worklist) }}
             </span>
-            <div appLongPress triggers="" [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true)"
-              #otherTooltip="bs-tooltip" (longPress)="otherTooltip.show()" (hideTooltip)="otherTooltip.hide()"
-              [tooltipAppendToBody]="true" [hidden]="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
+            <div
+              *ngIf="colitem.ColumnType !== SmarTrackWorklistColumnType.Notes"
+              appLongPress
+              triggers=""
+              [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true)"
+              #otherTooltip="bs-tooltip"
+              (longPress)="otherTooltip.show()"
+              (hideTooltip)="otherTooltip.hide()"
+              [tooltipAppendToBody]="true"
+              [hidden]="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
               class="worklist-section-header text-nowrap worklist-section-header-row-body work-list-truncate"
-              [style.width.px]="colitem?.Width">
+              [style.width.px]="colitem?.Width"
+            >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
             </div>
-            <span *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus" class="text-lightgrey"
-              [style.width.px]="colitem?.Width">
-              <sympl-tertiary-button type="button" text="Readmit" size="sm" class="float-left px-1"
+            <span
+              *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
+              class="text-lightgrey"
+              [style.width.px]="colitem?.Width"
+            >
+              <sympl-tertiary-button
+                type="button"
+                text="Readmit"
+                size="sm"
+                class="float-left px-1"
                 [hidden]="!worklist?.ReadmitFlag"
-                (click)="openReadmissionHistory(worklist.PatientOID, worklist.EncounterOID, worklist.PatientName)"></sympl-tertiary-button>
+                (click)="openReadmissionHistory(worklist.PatientOID, worklist.EncounterOID, worklist.PatientName)"
+              ></sympl-tertiary-button>
               <span [hidden]="!worklist?.ReadmitFlag || !worklist?.DischargedFlag">, </span>
               <span [hidden]="!worklist?.DischargedFlag">Discharged</span>
             </span>
@@ -164,100 +280,188 @@
         </tr>
 
         <!-- Row Data Section Body (Unfrozen Section) -->
-        <tr [ngClass]="[
+        <tr
+          [ngClass]="[
             this.getSelectedAreaClass(i, 'data'),
             currentRow === i ? 'worklist-current-row worklist-current-row-header' : ''
-          ]" [style.height.px]="40" placement="auto">
-          <td pFrozenColumn *ngFor="let colitem of cols.frozen; index as colnumber; last as isLast"
-            [ngSwitch]="colitem.ColumnType" (click)="wlRowClick(i, colitem.ColumnType)"
+          ]"
+          [style.height.px]="40"
+          placement="auto"
+        >
+          <td
+            pFrozenColumn
+            *ngFor="let colitem of cols.frozen; index as colnumber; last as isLast"
+            [ngSwitch]="colitem.ColumnType"
+            (click)="wlRowClick(i, colitem.ColumnType)"
             class="px-1 text-nowrap pointer worklist-section-data-row-header bg-white"
-            [ngClass]="isLast ? 'frozen-border' : ''">
-            <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"
-              [style.width.px]="colitem?.Width"><br /><br /></span>
+            [ngClass]="isLast ? 'frozen-border' : ''"
+          >
+            <span
+              *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"
+              [style.width.px]="colitem?.Width"
+              ><br /><br
+            /></span>
             <span *ngSwitchCase="SmarTrackWorklistColumnType.AdmitStatus">
-              <ng-select [searchable]="false" [clearable]="false" class="status-control" id="status{{ i }}"
-                [(ngModel)]="worklist.Status.OID" name="status{{ i }}" (change)="this.updateStatus(i)"
+              <ng-select
+                [searchable]="false"
+                [clearable]="false"
+                class="status-control"
+                id="status{{ i }}"
+                [(ngModel)]="worklist.Status.OID"
+                name="status{{ i }}"
+                (change)="this.updateStatus(i)"
                 [disabled]="this.disableControl(i)"
-                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name">
+                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
+              >
                 <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat?.OID">{{
                   stat?.Name
-                  }}</ng-option>
+                }}</ng-option>
               </ng-select>
             </span>
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px"
-              [style.width.px]="colitem?.Width">
-              <cm-date [(ngModel)]="worklist.NextReviewDate" name="2date{{ i }}"
-                (changed)="reviewDateCheck('2', i, $event)" appDateSyntaxValidator
+            <span
+              *ngSwitchCase="SmarTrackWorklistColumnType.NextReview"
+              class="input-group-custom w-120-px"
+              [style.width.px]="colitem?.Width"
+            >
+              <cm-date
+                [(ngModel)]="worklist.NextReviewDate"
+                name="2date{{ i }}"
+                (changed)="reviewDateCheck('2', i, $event)"
+                appDateSyntaxValidator
                 [currentDateError]="reviewDateErrorText[i]"
-                [disabled]="this.disableControl(i) || worklist.Status.OID === 1"></cm-date>
+                [disabled]="this.disableControl(i) || worklist.Status.OID === 1"
+              ></cm-date>
               <span *ngIf="reviewDateErrorText[i] !== ''" class="text-invalid">
                 {{ reviewDateErrorText[i] }}
               </span>
             </span>
 
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              (click)="headerClick($event, i, colitem.ColumnType)" [style.width.px]="colitem.Width - 50">
-              <span class="worklist-item-text" appLongPress (hideTooltip)="columnItem.hide()"
-                (longPress)="columnItem.show()" #columnItem="bs-tooltip"
+            <span
+              *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
+              (click)="headerClick($event, i, colitem.ColumnType)"
+              [style.width.px]="colitem.Width - 50"
+            >
+              <span
+                class="worklist-item-text"
+                appLongPress
+                (hideTooltip)="columnItem.hide()"
+                (longPress)="columnItem.show()"
+                #columnItem="bs-tooltip"
                 [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false)"
-                [isDisabled]="utils.isBsTooltipHidden" [tooltipAppendToBody]="true"
-                [style.max-width.px]="colitem.Width - 10" [allowClick]="true">
+                [isDisabled]="utils.isBsTooltipHidden"
+                [tooltipAppendToBody]="true"
+                [style.max-width.px]="colitem.Width - 10"
+                [allowClick]="true"
+              >
                 {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
               </span>
             </span>
 
-            <span *ngSwitchDefault class="text-nowrap" appLongPress (hideTooltip)="ColumnType.hide()"
-              (longPress)="ColumnType.show()" #ColumnType="bs-tooltip"
+            <span
+              *ngSwitchDefault
+              class="text-nowrap"
+              appLongPress
+              (hideTooltip)="ColumnType.hide()"
+              (longPress)="ColumnType.show()"
+              #ColumnType="bs-tooltip"
               [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType)"
-              [isDisabled]="utils.isBsTooltipHidden" [tooltipAppendToBody]="true"
-              (click)="headerClick($event, i, colitem.ColumnType)" [style.width.px]="colitem?.Width"
-              [allowClick]="true">
+              [isDisabled]="utils.isBsTooltipHidden"
+              [tooltipAppendToBody]="true"
+              (click)="headerClick($event, i, colitem.ColumnType)"
+              [style.width.px]="colitem?.Width"
+              [allowClick]="true"
+            >
               <span class="worklist-item-text" id="ColumnType{{ i }}" [style.maxwidth.px]="colitem.Width - 35">
                 <!-- {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }} -->
               </span>
             </span>
 
             <div *ngIf="colnumber === 0" class="btn-group float-end dropstart">
-              <sympl-icon id="extra-menu-button{{ i }}" name="si-more-horizontal"
-                class="multi-select-menu action-button-dropdown" size="sm" class="pr-4" (click)="menuButtonClick()"
-                [hidden]="!hasSpecialInstructions(i)" data-bs-toggle="dropdown" type="button" aria-haspopup="true"
-                aria-expanded="false"></sympl-icon>
+              <sympl-icon
+                id="extra-menu-button{{ i }}"
+                name="si-more-horizontal"
+                class="multi-select-menu action-button-dropdown"
+                size="sm"
+                class="pr-4"
+                (click)="menuButtonClick()"
+                [hidden]="!hasSpecialInstructions(i)"
+                data-bs-toggle="dropdown"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+              ></sympl-icon>
               <ul id="extra-menu{{ i }}" class="dropdown-menu dropdown-menu-right" role="menu">
                 <li role="menuitem" [hidden]="!hasSpecialInstructions(i)">
                   <button class="dropdown-item" (click)="openSpecialInstructions(i)">Special Instructions</button>
                 </li>
               </ul>
             </div>
-            <span *ngIf="isLast"
-              class="p-column-freeze-marker position-absolute custom-freez-marker cursor-default"></span>
+            <span
+              *ngIf="isLast"
+              class="p-column-freeze-marker position-absolute custom-freez-marker cursor-default"
+            ></span>
           </td>
-          <td *ngFor="let colitem of cols.unfrozen; index as colnumber" (click)="wlRowClick(i, colitem.ColumnType)"
-            class="text-nowrap pointer px-1 worklist-section-data-row-body" [style.min-width.px]="120">
+          <td
+            *ngFor="let colitem of cols.unfrozen; index as colnumber"
+            (click)="wlRowClick(i, colitem.ColumnType)"
+            class="text-nowrap pointer px-1 worklist-section-data-row-body"
+            [style.min-width.px]="120"
+          >
             <div *ngIf="colitem?.ColumnType === SmarTrackWorklistColumnType?.AdmitStatus" class="text-nowrap">
-              <ng-select [searchable]="false" [clearable]="false" class="status-control" id="status{{ i }}"
-                [(ngModel)]="worklist.Status.OID" name="1status{{ i }}" (change)="this.updateStatus(i)"
-                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name">
+              <ng-select
+                [searchable]="false"
+                [clearable]="false"
+                class="status-control"
+                id="status{{ i }}"
+                [(ngModel)]="worklist.Status.OID"
+                name="1status{{ i }}"
+                (change)="this.updateStatus(i)"
+                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
+              >
                 <ng-option *ngFor="let stat of worklist?.statuslist; trackBy: identify" [value]="stat?.OID">{{
                   stat?.Name
-                  }}</ng-option>
+                }}</ng-option>
               </ng-select>
             </div>
             <!-- worklist.Status.OID check below is == deliberately as the type on the '1' may be numeric or string -->
-            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview"
-              class="input-group-custom w-120-px">
-              <cm-date [(ngModel)]="worklist.NextReviewDate" name="1date{{ i }}"
-                (changed)="reviewDateCheck('1', i, $event)" appDateSyntaxValidator [disabled]="
-                  this.disableControl(i) ||
-                  worklist.Status.OID === 1
-                " [currentDateError]="reviewDateErrorText[i]"></cm-date>
+            <div
+              *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview"
+              class="input-group-custom w-120-px"
+            >
+              <cm-date
+                [(ngModel)]="worklist.NextReviewDate"
+                name="1date{{ i }}"
+                (changed)="reviewDateCheck('1', i, $event)"
+                appDateSyntaxValidator
+                [disabled]="this.disableControl(i) || worklist.Status.OID === 1"
+                [currentDateError]="reviewDateErrorText[i]"
+              ></cm-date>
               <span *ngIf="reviewDateErrorText[i] !== ''" class="text-invalid">
                 {{ reviewDateErrorText[i] }}
               </span>
             </div>
-            <div [hidden]="
+            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Notes" class="input-group-custom">
+              <cm-text
+                [(ngModel)]="worklist.Notes"
+                name="notes{{ i }}"
+                [disabled]="this.disableControl(i)"
+                (keydown)="blockKeys(i, $event)"
+                (paste)="onPaste(i, $event)"
+                (drop)="onDrop(i, $event)"
+                class="w-100"
+                [maxlength]="240"
+              ></cm-text>
+            </div>
+            <div
+              [hidden]="
                 colitem.ColumnType === SmarTrackWorklistColumnType.NextReview &&
                 colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus
-              " class="nowrap" [style.min-width.px]="120" [style.width.px]="colitem?.Width" style="overflow: hidden">
+              "
+              class="nowrap"
+              [style.min-width.px]="120"
+              [style.width.px]="colitem?.Width"
+              style="overflow: hidden"
+            >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
             </div>
           </td>
@@ -276,31 +480,82 @@
     <div [hidden]="paging.TotalBatches < 1 || paging.TotalBatches === null">
       <div class="float-end">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
-          <button type="button" class="btn paging-button" [disabled]="paging.BatchNumber === 1"
-            (click)="triggerBatchLoad(1)" appLongPress [allowClick]="true" tooltip="First Page" #firstPage="bs-tooltip"
-            (clickOutside)="firstPage.hide()" (touchend)="firstPage.hide()" (longPress)="firstPage.show()"
-            (hideTooltip)="firstPage.hide()" [tooltipAppendToBody]="true">
+          <button
+            type="button"
+            class="btn paging-button"
+            [disabled]="paging.BatchNumber === 1"
+            (click)="triggerBatchLoad(1)"
+            appLongPress
+            [allowClick]="true"
+            tooltip="First Page"
+            #firstPage="bs-tooltip"
+            (clickOutside)="firstPage.hide()"
+            (touchend)="firstPage.hide()"
+            (longPress)="firstPage.show()"
+            (hideTooltip)="firstPage.hide()"
+            [tooltipAppendToBody]="true"
+          >
             <sympl-icon name="si-chevrons-left" size="sm"></sympl-icon>
           </button>
-          <button type="button" class="btn paging-button" [disabled]="paging.BatchNumber === 1"
-            (click)="triggerBatchLoad(paging.BatchNumber - 1)" appLongPress [allowClick]="true" tooltip="Previous Page"
-            #prevPage="bs-tooltip" (clickOutside)="prevPage.hide()" (touchend)="prevPage.hide()"
-            (longPress)="prevPage.show()" (hideTooltip)="prevPage.hide()" [tooltipAppendToBody]="true">
+          <button
+            type="button"
+            class="btn paging-button"
+            [disabled]="paging.BatchNumber === 1"
+            (click)="triggerBatchLoad(paging.BatchNumber - 1)"
+            appLongPress
+            [allowClick]="true"
+            tooltip="Previous Page"
+            #prevPage="bs-tooltip"
+            (clickOutside)="prevPage.hide()"
+            (touchend)="prevPage.hide()"
+            (longPress)="prevPage.show()"
+            (hideTooltip)="prevPage.hide()"
+            [tooltipAppendToBody]="true"
+          >
             <sympl-icon name="si-chevron-left" size="sm"></sympl-icon>
           </button>
-          <input id="pager" type="number" class="form-control-inline paging-input" [(ngModel)]="paging.BatchNumber"
-            min="1" [max]="paging.TotalBatches" (ngModelChange)="loadBatchByPage($event)" />
+          <input
+            id="pager"
+            type="number"
+            class="form-control-inline paging-input"
+            [(ngModel)]="paging.BatchNumber"
+            min="1"
+            [max]="paging.TotalBatches"
+            (ngModelChange)="loadBatchByPage($event)"
+          />
           <label for="pager" class="paging-text">of {{ paging.TotalBatches }}</label>
-          <button type="button" class="btn paging-button" [disabled]="paging.BatchNumber === paging.TotalBatches"
-            (click)="triggerBatchLoad(paging.BatchNumber + 1)" appLongPress [allowClick]="true" tooltip="Next Page"
-            #nextPage="bs-tooltip" (clickOutside)="nextPage.hide()" (touchend)="nextPage.hide()"
-            (longPress)="nextPage.show()" (hideTooltip)="nextPage.hide()" [tooltipAppendToBody]="true">
+          <button
+            type="button"
+            class="btn paging-button"
+            [disabled]="paging.BatchNumber === paging.TotalBatches"
+            (click)="triggerBatchLoad(paging.BatchNumber + 1)"
+            appLongPress
+            [allowClick]="true"
+            tooltip="Next Page"
+            #nextPage="bs-tooltip"
+            (clickOutside)="nextPage.hide()"
+            (touchend)="nextPage.hide()"
+            (longPress)="nextPage.show()"
+            (hideTooltip)="nextPage.hide()"
+            [tooltipAppendToBody]="true"
+          >
             <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
           </button>
-          <button type="button" class="btn paging-button" [disabled]="paging.BatchNumber === paging.TotalBatches"
-            (click)="triggerBatchLoad(paging.TotalBatches)" appLongPress [allowClick]="true" tooltip="Last Page"
-            #lastPage="bs-tooltip" (clickOutside)="lastPage.hide()" (touchend)="lastPage.hide()"
-            (longPress)="lastPage.show()" (hideTooltip)="lastPage.hide()" [tooltipAppendToBody]="true">
+          <button
+            type="button"
+            class="btn paging-button"
+            [disabled]="paging.BatchNumber === paging.TotalBatches"
+            (click)="triggerBatchLoad(paging.TotalBatches)"
+            appLongPress
+            [allowClick]="true"
+            tooltip="Last Page"
+            #lastPage="bs-tooltip"
+            (clickOutside)="lastPage.hide()"
+            (touchend)="lastPage.hide()"
+            (longPress)="lastPage.show()"
+            (hideTooltip)="lastPage.hide()"
+            [tooltipAppendToBody]="true"
+          >
             <sympl-icon name="si-chevrons-right" size="sm"></sympl-icon>
           </button>
         </div>

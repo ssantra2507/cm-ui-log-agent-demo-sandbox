@@ -40,6 +40,17 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
   }
 
   ngAfterViewInit() {
+    const rdeoverflow = document.querySelector('.rde-overflow');
+    const ctrlwidth = Number(this.field?.data?.fieldWidth?.replace('px', ''));
+    if (
+      rdeoverflow?.scrollWidth &&
+      rdeoverflow?.scrollWidth !== undefined &&
+      rdeoverflow.scrollWidth < ctrlwidth &&
+      !this.field?.data?.inGrid
+    ) {
+      rdeoverflow.classList.add('rde-overflow-x-scroll');
+      rdeoverflow.classList.remove('rde-overflow');
+    }
     setTimeout(() => {
       if (this.field?.validators?.validation) {
         this.formControl.addValidators([...this.field.validators.validation]);

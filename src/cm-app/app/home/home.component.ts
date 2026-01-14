@@ -276,6 +276,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                       (guidHyperlinkObject.functionCode === 'URSE' || guidHyperlinkObject.functionCode === 'URSI') &&
                       accessGUID
                     ) {
+                      guidHyperlinkObject.episodeOID = 0;
                       this.launchFeature(guidHyperlinkObject);
                     } else {
                       this.subSink.sink = this.coreService

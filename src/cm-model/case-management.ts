@@ -114,6 +114,9 @@ export interface HCMCertificationStorageEntity extends PillEntity {
   expandedRowIndex?: number;
   lastSelectedPayerIndex?: number;
   commentSidebarState?: boolean;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
+  documentLength?: number;
 }
 
 /** HCMCertificationTabs enum for validation checking and navigation */
@@ -140,6 +143,9 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
   selectedTabIndex: number;
   payersDataCount: number;
   isNotEmptyForm: boolean;
+  isInvalidDocSidebar: boolean;
+  documentSidebarState: boolean;
+  documentLength: number;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */
@@ -178,6 +184,9 @@ export interface HCMDischargePlanningStorageEntity extends PillEntity {
   selectedTabIndex: number;
   customGridState: dischargeGridStateManagement;
   sdohDataInfo: sdohDataInfo;
+  documentLength?: number;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 /** HCMDischargePlanningTabs enum for validation checking and navigation */
@@ -208,6 +217,8 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   status?: string;
   loadData?: HCMSupportHCMExtendSupportScreen;
   edit?: boolean;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */

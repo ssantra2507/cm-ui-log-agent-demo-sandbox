@@ -160,7 +160,9 @@ export interface PatientRelationsStorageEntity extends PillEntity {
   interviewsTabBtnClicked: boolean;
   isReferralsDependentFieldExpanded: boolean;
   isInterviewsDependentFieldExpanded: boolean;
-  hasMandatoryField:boolean;
-  isInvalidUf:boolean;
-  hasMandatoryUserFieldsRules:boolean;
+  documentSidebarState?: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+  isInvalidDocSidebar?: boolean;
 }

@@ -19,4 +19,7 @@ export interface FocusStorageEntity extends PillEntity {
   qualifyingCriteria: string;
   displayLoadLastValues: boolean;
   lastEntryEpisodeOID: number;
+  isInvalidDocSidebar?: boolean;
+  documentLength?: number;
+  documentSidebarState?: boolean;
 }

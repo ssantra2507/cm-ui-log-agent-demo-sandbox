@@ -21,6 +21,7 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 import { LayoutComponent } from './layout/layout.component';
 import { HeaderComponent } from './header/header.component';
 import { FooterComponent } from './footer/footer.component';
+import { DocumentListComponent } from './document-list/document-list.component';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -50,6 +51,7 @@ import { FooterComponent } from './footer/footer.component';
     CmIntegrationModule,
     MenubarModule,
     MegaMenuModule,
+    DocumentListComponent,
   ],
   exports: [LayoutComponent],
 })
