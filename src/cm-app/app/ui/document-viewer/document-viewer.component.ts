@@ -138,7 +138,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         {
           title: 'Insert Text',
           prompts,
-          functionCode: this.functionCode
+          functionCode: this.functionCode,
         },
         'change-password-modal'
       );
@@ -192,7 +192,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           patientOID = params.get('patientOID');
           encounterOID = params.get('encounterOID');
           episodeOID = params.get('episodeOID');
-          this.functionCode = functionCode
+          this.functionCode = functionCode;
           return this.documentReport
             .getDocument({
               Name: this.documentName,
@@ -239,10 +239,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 const match = item.DisplayName.match(/^Prompt\s*(\d+)\s*(.*)$/i);
                 if (match) {
                   const matchedNumber = parseInt(match[1], 10);
-                  const label = (match[2]?.trim() || null);
-                  promptItems[matchedNumber-1] = label;
+                  const label = match[2]?.trim() || null;
+                  promptItems[matchedNumber - 1] = label;
                 } else {
-                   promptItems.push(null);
+                  promptItems.push(null);
                 }
               }
             });
@@ -254,8 +254,32 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               return of([val, {} as { [key: string]: string }] as const);
             }
           }
-          return of([val, []] as const);
         }),
+        switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) =>
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          this.documentViewerService.workerStatus().pipe(
+            switchMap((status) => {
+              if (!status?.isWorkerRunning) {
+                this.loading = false;
+                this.error = true;
+                this.spinner.hide();
+
+                this.openMessage(
+                  '',
+                  'Service is currently unavailable. Please try again later or contact your admin if the issue persists.',
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
+
+                return of(null);
+              }
+
+              return of([val, promptItems] as const);
+            })
+          )
+        ),
+
         switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) => {
           if (val.Report.Message === '') {
             let userPrompts = promptItems;
@@ -475,7 +499,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  viewDetails() { }
+  viewDetails() {}
 
   // Download Options
   downloadOptions = [
