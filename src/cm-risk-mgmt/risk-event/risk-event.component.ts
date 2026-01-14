@@ -303,7 +303,7 @@ export class RiskEventComponent
   }
 
   /** Initialize current instance */
-   ngOnInit() {
+  ngOnInit() {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
@@ -400,7 +400,7 @@ export class RiskEventComponent
     this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
       .pipe(
         tap(() => {
-          if ((this.hasMandatory || this.hasMandatoryUserFields)&& this.handleInlineOnSave) {
+          if ((this.hasMandatory || this.hasMandatoryUserFields) && this.handleInlineOnSave) {
             this.rulesService.setValidationDisplayStatus(true);
             this.rulesService.setclikedsaveformStatus(true);
           }
@@ -408,7 +408,7 @@ export class RiskEventComponent
       )
       .subscribe();
   }
-    documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index || ''],
       DocumentOID: [data?.DocumentOID || 0],
@@ -1412,8 +1412,8 @@ export class RiskEventComponent
     }
   }
 
-  public favouriteToggle() {
-    return this.authenticationService.getSideBarState();
+  get isSidebarActive(): boolean {
+    return this.documentSidebarEnabled || this.sidebarEnabled || this.authenticationService.getSideBarState();
   }
 
   /** Get the various flags that indicate whether comments are secured */
@@ -1621,7 +1621,7 @@ export class RiskEventComponent
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       isDeletePermission: this.isDeletePermission,
       documentLength: this.documentLength,
-      handleInlineOnSave : this.handleInlineOnSave,
+      handleInlineOnSave: this.handleInlineOnSave,
     };
   }
 
