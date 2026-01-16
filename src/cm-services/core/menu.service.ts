@@ -54,7 +54,7 @@ export class MenuService {
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private helpservice:  HelpService,
+    private helpservice: HelpService,
     protected toastService: ToastNotificationService,
     private authService: AuthService,
     private sessionStorage: SessionStorageService
@@ -131,6 +131,8 @@ export class MenuService {
           cmFunction.DisplayName === 'Focus Study' &&
           this.megaMenuArray[index - 1]?.DisplayName === 'Data Vision'
         ) {
+          megaMenuItems[0].items[index - 1].push(rows[0]);
+        } else if (this.megaMenuArray[index]?.DisplayName === 'Reporting' && cmFunction.DisplayName === 'Reporting') {
           megaMenuItems[0].items[index - 1].push(rows[0]);
         } else {
           megaMenuItems[0].items.push(columns);

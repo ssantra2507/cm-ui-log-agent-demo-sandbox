@@ -44,6 +44,7 @@ import { LoginComponent } from './login/login.component';
 import { RdeLoginComponent } from './rde/component/rde-login/rde-login.component';
 import { SettingsComponent } from './settings/settings.component';
 import { UserpromptsComponent } from './userprompts/userprompts.component';
+import { DocumentlistUtilityComponent } from 'src/cm-reporting/documentlist-utility/documentlist-utility/documentlist-utility.component';
 
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
 export function getRuntimeEnvironment(environmentService: EnvironmentService) {
@@ -103,6 +104,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     SymplFormBindingModule,
     ToastComponent,
     DashboardComponent,
+    DocumentlistUtilityComponent,
   ],
   providers: [
     { provide: APP_INITIALIZER, useFactory: getRuntimeEnvironment, deps: [EnvironmentService], multi: true },

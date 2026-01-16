@@ -658,6 +658,21 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static DocumentListUtillity: CMModuleFunction = {
+    IDEdit: MidasFunctions.CMDL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'documentlist/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CMDL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -997,6 +1012,13 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayCode: 'Reporting',
+      FunctionCode: MidasFunctions.CMDL,
+      DisplayName: 'Document list',
+      ClickAction: 'openFocusLookup',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       ClickAction: 'openFormDefinitionLookup',
@@ -1326,6 +1348,16 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.ANGFI,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.CMDL,
+        DisplayName: 'Reporting',
+        icon: 'si-file-bar-chart-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.CMDL,
           },
         ],
       },
