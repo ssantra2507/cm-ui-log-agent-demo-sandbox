@@ -1,0 +1,36 @@
+<div class="container-fluid form-section">
+  <div class="row mx-0">
+    <div class="col modal-header px-1 pt-3 pb-4" appDraggable>
+      {{ title }}
+    </div>
+    <div class="col-3 modal-header text-end px-1 pt-3 pb-4">
+      <sympl-icon name="si-help-circle" size="md" class="mr-1" aria-label="Help"
+        (click)="loadHelpDocument()"></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+    </div>
+  </div>
+  <form [formGroup]="userPromptForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div class="row m-0">
+      <div class="modal-body px-1 py-0">
+        <ng-container *ngFor="let field of prompts">
+          <div class="w-100">
+            <label>{{field}}</label>
+            <cm-text [formControlName]="field" [placeholder]="field" [id]="field"></cm-text>
+          </div>
+          <span *ngIf="userPromptForm?.get(field)?.hasError('invalidCacheCharacters')"
+            class="text-invalid pt-1 error--spl-char">
+            {{ ' Cannot contain ' + (userPromptForm?.get(field)?.errors?.invalidCacheCharacters) }}
+          </span>
+        </ng-container>
+        <div class="button-section lower-btn-section text-end mt-4 mb-3 p-0">
+          <div class="button-section">
+            <sympl-secondary-button type="button" text="Close" class="m-2 text-nowrap button-pad"
+              (click)="close()"></sympl-secondary-button>
+            <sympl-primary-button type="button" text="OK" class="m-2 text-nowrap button-pad float-end"
+              (click)="sendPrompts()" [disabled]="userPromptForm.invalid"></sympl-primary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

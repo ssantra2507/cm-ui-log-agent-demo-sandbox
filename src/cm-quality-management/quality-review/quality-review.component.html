@@ -2,45 +2,40 @@
 <div class="d-flex flex-column fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
+
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
+          <div class="button-section float-end px-5 ipad-button-section d-flex">
+            <cm-app-generate-documents [Inquiry]="isInquiryMode" (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo" [GenerateDocument]="isInquiryMode">
+            </cm-app-generate-documents>
+            <sympl-tertiary-button [disabled]="isOnlyInquiryAccess" icon="si-folder-open"
+              [text]="isOnlyInquiryAccess ? 'Document list' : 'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu" (click)="documentListToast()" [disabled]="isOnlyInquiryAccess">
+            </sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()">
             </sympl-tertiary-button>
           </div>
         </div>
       </div>
     </div>
     <!-- main form pane -->
-    <div
-      #mainform
-      class="container-fluid no-padding fill-available alloybody form-background quality-review-form ipad-container-padding"
-    >
+    <div #mainform
+      class="container-fluid no-padding fill-available alloybody form-background quality-review-form ipad-container-padding">
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area" *ngIf="displayTabs">
           <!-- Quality Review Referrence Date  and QM No -->
-          <form
-            [formGroup]="qualityReviewForm"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="off"
-            spellcheck="false"
-          >
+          <form [formGroup]="qualityReviewForm" autocomplete="off" autocorrect="off" autocapitalize="off"
+            spellcheck="false">
             <div class="row pt-3 pe-2 mb-md-2 quality-review-row">
               <div [ngClass]="{ 'col-sm-5': !isIOSDevice(), 'col-sm-4': isIOSDevice() }">
                 <div class="form-header page-title pt-1">Quality Review</div>
               </div>
-              <div
-                class="col-lg-3 py-0 px-0 qm-number-container"
-                [ngClass]="{ 'col-sm-2': !isIOSDevice(), 'col-sm-3': isIOSDevice() }"
-              >
+              <div class="col-lg-3 py-0 px-0 qm-number-container"
+                [ngClass]="{ 'col-sm-2': !isIOSDevice(), 'col-sm-3': isIOSDevice() }">
                 <div class="row">
                   <div class="col-lg-5 col-md-5 text-wrap qm-number-label">
                     <label for="qmNo" class="ps-md-1 ps-lg-4">QM No.</label>
@@ -56,70 +51,37 @@
                     <label for="serviceCommitte">Service/Committee</label>
                   </div>
                   <div class="col-lg-6 col-md-7 ps-0 pe-sm-2 form-icon-wrapper service-dictionary">
-                    <cm-dictionarylocal
-                      formControlName="ServiceCommittee"
-                      name="serviceCommittee"
-                      container="body"
-                      class="w-100"
-                      [dictdata]="serviceCommitte"
-                      [readonly]="true"
-                    ></cm-dictionarylocal>
+                    <cm-dictionarylocal formControlName="ServiceCommittee" name="serviceCommittee" container="body"
+                      class="w-100" [dictdata]="serviceCommitte" [readonly]="true"></cm-dictionarylocal>
                   </div>
                 </div>
               </div>
             </div>
           </form>
           <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
-            <tab
-              heading="Process/Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Process') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-quality-review-process-comments
-                  [theForm]="qualityReviewForm"
-                  [theModel]="qrEvent"
-                  [qmoutcomes]="qmoutcomes"
-                  [significances]="significances"
-                  [qmphysiciantype]="qmphysiciantype"
-                  [serviceCommitte]="serviceCommitte"
-                  [qmDisposition]="qmDisposition"
-                  [qmReviewer]="qmReviewer"
-                  [qmReviewTemplate]="qmReviewTemplate"
-                  [qmStdOfCare]="qmStdOfCare"
-                  [qmMajorIssue]="qmMajorIssue"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureAbstract"
-                  [reviewSeries]="reviewSeries"
-                  [submittedInvalid]="submittedInvalid"
-                  [disableProcessCommentsForm]="disableProcessCommentsForm"
+            <tab heading="Process/Comments" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Process') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-quality-review-process-comments [theForm]="qualityReviewForm" [theModel]="qrEvent"
+                  [qmoutcomes]="qmoutcomes" [significances]="significances" [qmphysiciantype]="qmphysiciantype"
+                  [serviceCommitte]="serviceCommitte" [qmDisposition]="qmDisposition" [qmReviewer]="qmReviewer"
+                  [qmReviewTemplate]="qmReviewTemplate" [qmStdOfCare]="qmStdOfCare" [qmMajorIssue]="qmMajorIssue"
+                  [secureOverride]="secureOverride" [secureAbstract]="secureAbstract" [reviewSeries]="reviewSeries"
+                  [submittedInvalid]="submittedInvalid" [disableProcessCommentsForm]="disableProcessCommentsForm"
                   [isInquiry]="isInquiryMode || disableProcessCommentsForm"
-                  formTitle="Quality Review"
-                ></cm-quality-review-process-comments>
+                  formTitle="Quality Review"></cm-quality-review-process-comments>
               </div>
             </tab>
 
-            <tab
-              heading="Summary/Actions"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Summary') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-quality-review-summary-actions
-                  [theForm]="qualityReviewForm"
-                  [theModel]="qrEvent"
-                  [qmDisposition]="qmDisposition"
-                  [qmStdOfCare]="qmStdOfCare"
-                  [qmMajorIssue]="qmMajorIssue"
+            <tab heading="Summary/Actions" (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Summary') ? 'midastab' : 'midastab-invalid'">
+              <div class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
+                <cm-quality-review-summary-actions [theForm]="qualityReviewForm" [theModel]="qrEvent"
+                  [qmDisposition]="qmDisposition" [qmStdOfCare]="qmStdOfCare" [qmMajorIssue]="qmMajorIssue"
                   [disableSummaryActionsForm]="disableSummaryActionsForm"
-                  [isInquiry]="isInquiryMode || disableSummaryActionsForm"
-                ></cm-quality-review-summary-actions>
+                  [isInquiry]="isInquiryMode || disableSummaryActionsForm"></cm-quality-review-summary-actions>
               </div>
             </tab>
           </tabset>
@@ -130,38 +92,22 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar bottom-buttons">
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
       <div class="button-section float-end lower-btn-section padding-right">
-        <sympl-primary-button
-          type="button"
-          text="Save & close"
-          class="text-nowrap button-pad float-end"
+        <sympl-primary-button type="button" text="Save & close" class="text-nowrap button-pad float-end"
           (click)="saveForm(true)"
-          [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"></sympl-primary-button>
+        <sympl-secondary-button type="button" text="Save" class="text-nowrap button-pad float-end"
           (click)="saveForm(false)"
+          [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"></sympl-secondary-button>
+        <sympl-tertiary-button type="button" text="Cancel" class="text-nowrap button-pad float-end"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-        ></sympl-secondary-button>
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
-        ></sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad float-end"
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"></sympl-tertiary-button>
+        <sympl-secondary-button type="button" text="Close" class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== midasFunctions.QARI && !isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
-        ></sympl-secondary-button>
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"></sympl-secondary-button>
       </div>
     </div>
   </div>

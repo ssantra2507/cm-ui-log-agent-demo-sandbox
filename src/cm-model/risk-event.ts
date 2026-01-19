@@ -135,6 +135,7 @@ export function GetRiskEventTabReference() {
   };
 }
 export interface RiskEventStorageEntity extends PillEntity {
+  documentSidebarState: boolean;
   functionCode: MidasFunctions;
   isInquiryMode: boolean;
   encounterOID: number;
@@ -156,9 +157,13 @@ export interface RiskEventStorageEntity extends PillEntity {
   isDataSentToComplaince: boolean;
   dataSentToComplainceToastMessage: string;
   hideSendtoCompliance: boolean;
-  UserfieldsClicked:boolean;
-  hasMandatoryField:boolean;
-  isInvalidUf:boolean;
-  hasMandatoryUserFieldsRules:boolean;
+  UserfieldsClicked: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
   isCopyToQmDisabled?: boolean;
+  isDeletePermission: boolean;
+  isInvalidDocSidebar?: boolean;
+  documentLength?: number;
+  handleInlineOnSave?: boolean;
 }

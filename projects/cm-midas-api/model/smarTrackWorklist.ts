@@ -276,4 +276,5 @@ export interface SmarTrackWorklist {
     MBSuscAntiMicr?: string;
     MBSuscSensitivity?: string;
     MBSuscValue?: string;
+    Notes?: string;
 }

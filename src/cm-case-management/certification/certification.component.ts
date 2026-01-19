@@ -11,6 +11,8 @@ import {
   Output,
   ViewChild,
   ViewEncapsulation,
+  effect,
+  EffectRef,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -19,6 +21,7 @@ import {
   FormControl,
   FormGroup,
   UntypedFormArray,
+  UntypedFormGroup,
   Validators,
 } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -54,10 +57,13 @@ import {
   EncounterPayer,
   EncounterPayerExtendedScreenTuple,
   HCMService,
+  MidasFunctions,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+
 import { BehaviorSubject, delay, filter, map, of, Subscriber, take, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
@@ -83,6 +89,9 @@ import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outs
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getHCMCertificationTabReferences } from 'src/cm-model/hcm-model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
@@ -115,6 +124,7 @@ export class CertificationComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   saveOnly: number;
+  lastDocumentStatus: boolean;
   public getTabReferences(): { ByField; ByTab? } {
     return getHCMCertificationTabReferences();
   }
@@ -131,6 +141,12 @@ export class CertificationComponent
 
   @ViewChild('certificationTabs') certificationTabs;
   @ViewChild('certificationContainer') private certificationContainer: ElementRef<HTMLElement>;
+  @ViewChild(GenerateDocumentsComponent, { static: false }) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
+
+  documentGenerateSelected: string = null;
+  moduleInfo: ModuleInfo;
+
   /* Switch Payer menu header and icon*/
   items = [
     {
@@ -164,6 +180,13 @@ export class CertificationComponent
   public disableTabsAndFields: boolean = false;
   public readonlyFields: boolean;
   public certificationaccesslogID: number;
+  public valueData: ReporTrackDocumentListQuery;
+  functionCodeDocumentList: MidasFunctions;
+  public documentLength: number = 0;
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public documentSidebarEnabled: boolean;
+  countEffect: EffectRef;
+  public isInvalidDocSidebar: boolean;
 
   @HostListener('window:orientationchange')
   onOrientationChange() {
@@ -172,6 +195,8 @@ export class CertificationComponent
 
   constructor(
     authenticationService: AuthenticationService,
+    public documentService: DocumentService,
+    public cdRef: ChangeDetectorRef,
     patientService: PatientService,
     fb: FormBuilder,
     router: Router,
@@ -189,7 +214,6 @@ export class CertificationComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
@@ -197,7 +221,7 @@ export class CertificationComponent
     public modalRef: BsModalRef,
     public cmcasemanagement: CmCaseManagementService,
     private elementRef: ElementRef,
-    protected toastService:ToastNotificationService,
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -224,6 +248,12 @@ export class CertificationComponent
 
     this.formName = 'Certification';
     this.isTabDevice = isIOSDevice();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   public async ngOnInit() {
@@ -232,15 +262,55 @@ export class CertificationComponent
     this.getSecureComments();
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
+
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(filter(() => this.showSwitchPayerList))
       .subscribe(() => this.shiftPayerlistLeft());
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+
+    this.countOfList(this.valueData);
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    window.addEventListener('storage', this.storageListener);
   }
 
   onDuplicatePayerDetected(hasDuplicate: boolean): void {
     this.hasDuplicatePayer = hasDuplicate;
   }
+
+  // eslint-disable-next-line @typescript-eslint/require-await
 
   // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
@@ -251,7 +321,15 @@ export class CertificationComponent
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-    });
+      this.registerForSidebarDocument();
+    }, 100);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
     if (this.isInquiryMode) {
       this.readonlyFields = true;
     } else {
@@ -260,12 +338,32 @@ export class CertificationComponent
       });
     }
   }
+  generateModuleInfo(): void {
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+  }
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
     super.ngOnDestroy();
     this.cmcasemanagement.expandedRowIndex = 0;
+
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    window.removeEventListener('storage', this.storageListener);
   }
 
   /* Form Model */
@@ -284,6 +382,7 @@ export class CertificationComponent
       PrecertPrincipalPayer: [''],
       PrecertSecondaryPayer: [''],
       Files: this.fb.array([]),
+      documentList: this.fb.array([]),
     });
   }
 
@@ -293,6 +392,7 @@ export class CertificationComponent
 
   public getDataToStore(): string | HCMCertificationStorageEntity {
     this.updateModelFromForm();
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -306,6 +406,9 @@ export class CertificationComponent
       theTotalCertDaysCount: this.theTotalCertDaysCount,
       expandedRowIndex: this.cmcasemanagement.expandedRowIndex,
       lastSelectedPayerIndex: this.lastSelectedPayerIndex,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -344,6 +447,11 @@ export class CertificationComponent
       this.cmcasemanagement.expandedRowIndex = storedData?.expandedRowIndex ?? 0;
       this.lastSelectedPayerIndex = storedData.lastSelectedPayerIndex ?? 0;
       this.addAdditionalControls();
+      this.documentSidebarEnabled = storedData?.documentSidebarState ?? true;
+      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+      if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
       if (this.submittedInvalid) this.getCertification.at(this.selectedPayerIndex)?.get('PayerStatus')?.markAsTouched();
     }
     // below settimeout block temporary fix for concurrent review entry scroll issue
@@ -518,6 +626,7 @@ export class CertificationComponent
       this.saveData(saveAndClose);
     } else {
       this.checkInvalidSave();
+      this.documentGenerateSelected = null; // reset document generation selection to null
     }
   }
 
@@ -575,12 +684,14 @@ export class CertificationComponent
   }
   private saveData(saveAndClose?: boolean) {
     this.saveOnly = !saveAndClose ? 1 : null;
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     this.subSink.sink = this.hcmApiService
       ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
             if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
 
             of({})
@@ -591,8 +702,18 @@ export class CertificationComponent
                 this.theForm?.markAsPristine();
                 this.child?.theForm.markAsPristine();
               });
+            if (this.documentGenerateSelected !== null) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+              this.AccessLogSaved = true;
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null; // reset document generation selection to null
+            }
           } else {
-           this.toastService.ErrorToast();
+            this.toastService.ErrorToast();
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
@@ -1319,18 +1440,83 @@ export class CertificationComponent
         this.theForm?.get('CertificationComments')?.markAsDirty();
       });
   }
-
   toggleCommentSidebar() {
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
-      this.isInquiryMode
+      (!this.sidebarEnabled ||
+        (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+        this.isInquiryMode) &&
+      this.theForm?.get('documentList')?.valid
     ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
+
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+  }
+  validateForm(event) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
+  documentListToast() {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar() {
+    if (
+      !this.documentSidebarEnabled ||
+      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+    }
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
   }
 }
 

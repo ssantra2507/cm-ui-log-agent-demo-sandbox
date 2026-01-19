@@ -439,6 +439,14 @@ export class FormEntryComponent
       this.subSink.sink = this.rdeService
         .postRDEUserForm(this.extScreenData, this.accessLogID)
         .subscribe((response) => {
+          if (!response?.Result?.Status && response?.Result?.Message?.includes('Duplicate Event No')) {
+            this.toastService.genericToast(
+              'Cannot Save Form',
+              'A record with this event number already exists.',
+              'error'
+            );
+            return;
+          }
           this.episodeOID = response.EpisodeOID;
           this.patientService.clearPatient();
           this.emrLinkingService.resetParameters();

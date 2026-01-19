@@ -15,7 +15,14 @@
       <cm-app-header
         [isInquiry]="isInquiryMode"
         [theForm]="theForm"
+        [patientOID]="patientOID"
+        [encounterOID]="encounterOID"
         (toggleSidebarEvent)="toggleCommentSidebar()"
+        (toggleSidebarDocumentEvent)="documentListToasts($event)"
+        (validateFormEmitter)="validateForm($event)"
+        [documentLength]="documentLength"
+        [moduleInfo]="moduleInfo"
+        [documentSidebarEnabled]="documentSidebarEnabled"
       ></cm-app-header>
       <div
         class="container-fluid no-padding alloybody form-background"
@@ -155,7 +162,7 @@
   </div>
   <cm-app-footer
     (saveCallback)="saveForm($event)"
-    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog); onClosePillFromCancel(this.storageKey)"
     [isInquiry]="isInquiryMode"
   ></cm-app-footer>
 </form>

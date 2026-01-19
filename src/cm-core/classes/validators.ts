@@ -13,6 +13,7 @@ import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { delay, map, Observable, of } from 'rxjs';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { hasValue, isEmpty } from './utilities';
 
 export type ValidationFnReturnType = (control: AbstractControl) => { [key: string]: string | boolean };
@@ -1605,6 +1606,31 @@ export class CMValidators {
       }
       // JT 20200317 if we get here, cool.  no errors in the hex code validation.
       return null;
+    };
+  }
+
+  /** Validator for duplicate dashboard name
+   * @param dashboardService is the Dashboard Service
+   */
+  noDuplicateDashboardName(dashboardService: DashboardService) {
+    return (control: AbstractControl): { duplicateDashboardName: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null || control.value === undefined) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      const selectedName = dashboardService.selectedDashboard.Name;
+      const result = dashboardService.dashboards.find((d) => d.Name === control.value);
+      // Get changing dashboard oid: null = Editing current dashboard, 0 = Adding new dashboard
+      const changingDasbhoardOid = dashboardService.changeDashboardOid?.getValue();
+      // Return duplicate dashboard name validation error if name is equal to an existing name in database AND NOT editing currently selected dashboard
+      return !result || (result?.Name === selectedName && changingDasbhoardOid === null)
+        ? null
+        : { duplicateDashboardName: true };
     };
   }
 }

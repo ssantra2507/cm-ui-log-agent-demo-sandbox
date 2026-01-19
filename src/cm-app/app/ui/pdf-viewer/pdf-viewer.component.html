@@ -1,0 +1,38 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div class="doc-name-text">{{fileName}}</div>
+@if (!loading) {
+  <div class="d-flex">
+  <sympl-paginator
+  compact="true"
+  [current]="page || 1"
+  (paginate)="onPageChange($event)"
+  page-size="1"
+  [total]="numOfDocuments"
+></sympl-paginator> 
+ <sympl-tertiary-button
+  icon="si-file-down"
+  class="mirror-sympl-tools-menu"
+  (click)="downloadPdf()"
+  ></sympl-tertiary-button>
+  </div>
+<ngx-extended-pdf-viewer
+  [src]="pdfSrc?.changingThisBreaksApplicationSecurity"
+  useBrowserLocale="true"
+  [showRotateButton]="false"
+  [showOpenFileButton]="false"
+  [showSecondaryToolbarButton]="false"
+  [showSidebarButton]="false"
+  [sidebarVisible]="false"
+  [showSidebarOnLoad]="false"
+  [showZoomButtons]="false"
+[showPrintButton]="false"
+[showDownloadButton]="false"
+[showToolBar]="false"
+[(page)]="page"
+(pagesLoaded)="onPagesLoaded($event)"
+
+></ngx-extended-pdf-viewer> 
+
+
+
+}

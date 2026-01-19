@@ -80,6 +80,12 @@ export class WorklistColumns {
       [SmarTrackWorklistColumnType.AdmitStatus]: 'AdmitStatus',
     },
     {
+      ColumnType: SmarTrackWorklistColumnType.Notes,
+      IsPatientRow: true,
+      AssociatedFunctions: [],
+      [SmarTrackWorklistColumnType.Notes]: 'Notes',
+    },
+    {
       ColumnType: SmarTrackWorklistColumnType.AttendingPhysician,
       IsPatientRow: true,
       AssociatedFunctions: [],
@@ -1411,7 +1417,6 @@ export class WorklistColumns {
       return '';
     }
     const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
-
     if (patientRow && items.IsPatientRow) {
       return data[items[columnType as string]] as string;
     }

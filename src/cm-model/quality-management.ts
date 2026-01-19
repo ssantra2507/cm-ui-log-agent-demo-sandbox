@@ -95,6 +95,10 @@ export interface OpenButtonDetails {
 }
 
 export interface QMEventStorageEntity extends PillEntity {
+  isDocumentSidebarOpen?: boolean;
+  documentLength?: number;
+  isInvalidDocSidebar: boolean;
+  documentSidebarState?: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   formValue?: any;
   formDirtyState?: boolean;
@@ -118,6 +122,9 @@ export interface QMEventStorageEntity extends PillEntity {
   isNavigateToQR: boolean;
   qrRoute: string;
   qmEventCreatedFromRisk?: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
 }
 
 export interface DrugTherapyStorageEntity extends PillEntity {

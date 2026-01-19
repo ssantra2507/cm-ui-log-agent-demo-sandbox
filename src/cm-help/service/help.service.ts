@@ -1,6 +1,6 @@
 import { Injectable, SecurityContext, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { HelpService as ApiHelpService, MidasPlusProduct } from 'projects/cm-midas-api';
+import { HelpService as ApiHelpService, FieldHelp, MidasPlusProduct } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -36,9 +36,7 @@ export class HelpService extends CleanUpComponent {
 
   public qualityInquiry = signal<Boolean>(false);
 
-  public getFieldHelp(functionName: string, formName: string, product: MidasPlusProduct) {
-    return this.apiHelpService.getFieldHelp(product, functionName, formName);
-  }
+
   /** getTopicMapID will return the  Map ID for a given Topic Name
    * by reading and parsing the CareMgmt.h file provided by the Help Documentation team. This file exists under Help Folder
    * @param topicName is the topic Name. For ex: PatientExplorer_PatExplorer
@@ -48,6 +46,12 @@ export class HelpService extends CleanUpComponent {
   public getTopicMapID(topicName: string): Observable<number> {
     return this.apiHelpService.getTopicMapID(topicName);
   }
+
+  public getTopicMapIDMultiple(functionName: string, formName: string, product: MidasPlusProduct): Observable<FieldHelp> {
+    return this.apiHelpService.getFieldHelp(product, functionName, formName);
+  }
+
+
   /**This method will navigate the Users to the Help Documentaion
    *based on the Topic and MapID provided by the Help documentation team
    * @param topic is the topic Name in the CareMgmt.h file For ex: PatientExplorer_PatExplorer
@@ -74,6 +78,24 @@ export class HelpService extends CleanUpComponent {
     }
   }
 
+  public navigateHelpDocMultiple(functionName: string, formName: string, product: MidasPlusProduct): void {
+    if (functionName) {
+      this.getTopicMapIDMultiple(functionName, formName, product).subscribe((response) => {
+        if (response) {
+          let anchor = document.getElementById('h_link') as HTMLAnchorElement;
+          if (anchor) {
+            anchor.href = this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`);
+            setTimeout(() => {
+              anchor.click();
+            });
+          }
+        }
+      });
+    } else {
+      window.open(this.sanitizer.sanitize(SecurityContext.URL, this.helpDocBaseURL), '_blank', 'noreferrer');
+    }
+  }
+
   /** Method to navigate to the Help Documentation for a given topic Name
    * @param topicName is the Topic Name from CareMgmt.h file. This file is under wwwroot\help folder in the Web API Project
    * For ex In a line in the CareMgmt.h file #define RiskEvent_RiskMgmt 19, RiskEvent_RiskMgmt indicates the topic name for a Risk Event entry
@@ -83,7 +105,11 @@ export class HelpService extends CleanUpComponent {
     this.navigatetoHelpDoc(topicName);
   }
 
-  public getQualityMngtEntry(qualityInquiryValue:boolean){
-   this.qualityInquiry.set(qualityInquiryValue);
+  public getFieldHelp(functionName: string, formName: string, product: MidasPlusProduct): void {
+    this.navigateHelpDocMultiple(functionName, formName, product);
+  }
+
+  public getQualityMngtEntry(qualityInquiryValue: boolean) {
+    this.qualityInquiry.set(qualityInquiryValue);
   }
 }

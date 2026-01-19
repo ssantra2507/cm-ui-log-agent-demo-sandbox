@@ -60,6 +60,8 @@ export function GetEncounterTabReference() {
 }
 
 export interface EncounterStorageEntity extends PillEntity {
+  documentSidebarState: boolean;
+  isInvalidDocSidebar?: boolean;
   functionCode: MidasFunctions;
   encounterOID: number;
   patientOID: number;
@@ -82,6 +84,9 @@ export interface EncounterStorageEntity extends PillEntity {
   diagnosistabBtnClicked: boolean;
   procedureTabBtnClicked: boolean;
   isProceduresDependentGridExpanded: boolean;
+  hasMandatoryField:boolean;
+  isInvalidUf:boolean;
+  hasMandatoryUserFieldsRules:boolean;
 }
 
 export interface ObservationStorageEntity extends PillEntity {

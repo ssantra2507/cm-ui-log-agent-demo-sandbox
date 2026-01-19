@@ -253,37 +253,6 @@ export class HomeService {
     return this.apiHomeService.getHomePage(reviewerOID, product);
   }
 
-  // /** getDashboards calls into the home service and retrieves the Dashboards for session user.
-  //  * @return UIUXDashboardList obervable (HTTP Get)
-  //  */
-  // public getDashboards(): Observable<UIUXDashboardList> {
-  //   return this.apiHomeService.getDashboards();
-  // }
-
-  // /** Save Dashboard
-  //  * @param UIUXDashboardsDashboard - The instance of dashboard object to save
-  //  * @return observable with success/fail value for DB deletion
-  //  */
-  // public setDashboard(dashboard: UIUXDashboardsDashboard): Observable<string> {
-  //   return this.apiHomeService.setDashboard(dashboard);
-  // }
-
-  // /** Rename Dashboard
-  //  * @param dashboardOID - number - The OID value of the dashboard to rename
-  //  * @param newTitle - string - The new title of the dashboard
-  //  * @return observable with success/fail value for DB deletion
-  //  */
-  // public renameDashboard(dashboardOID: number, newTitle: string): Observable<string> {
-  //   return this.apiHomeService.renameDashboard(dashboardOID, newTitle);
-  // }
-
-  // /** Delete Dashboard
-  //  * @param dashboardOID - number - The OID value of the dashboard to delete
-  //  * @return observable with success/fail value for DB deletion
-  //  */
-  // public deleteDashboard(dashboardOID: number): Observable<string> {
-  //   return this.apiHomeService.deleteDashboard(dashboardOID);
-  // }
   /** Save User Preferences
    * @param showFeed Flag indicating whether RSS feed should be displayed
    * @param rssFeed object containing URL for RSS feed

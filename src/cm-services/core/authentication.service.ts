@@ -130,7 +130,7 @@ export class AuthenticationService {
     private localStorage: LocalStorageService,
     private titleService: Title,
     private indexDBService: IndexDbService,
-    private toastService: ToastNotificationService,
+    private toastService: ToastNotificationService
   ) {
     // Populate the cmFunctions property with the Care Management function list
     this.cmFunctions = new CareManagementFunctions();
@@ -196,10 +196,11 @@ export class AuthenticationService {
 
     // User timed out
     idle.onTimeout.subscribe(() => {
+      this.authService.logout();
       if (this.openItemsService.getDirtyItemsCount() > 0) {
-            this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
-            this.idleReset();
-      }else{
+        this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
+        this.idleReset();
+      } else {
         this.authService.logout();
         this.logout(LogoutReason.Timeout);
       }
@@ -247,11 +248,11 @@ export class AuthenticationService {
         if (this.idleModalRef.content.value === 'stay') {
           this.idleReset();
         }
-        if(this.idleModalRef.content.value === 'Cancel'){
+        if (this.idleModalRef.content.value === 'Cancel') {
           if (this.openItemsService.getDirtyItemsCount() > 0) {
             this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
             this.idleReset();
-          }else{
+          } else {
             this.logoutCheck();
           }
         }
@@ -282,7 +283,7 @@ export class AuthenticationService {
     let isRDELogin = localStorage.getItem('isRDELogin');
     let isCMLogin = localStorage.getItem('isCMLogin');
     this.authService.getAuthType().subscribe((authType: string) => {
-      if (authType === 'SSO' && isLoggedIn === 'y' && (isRDELogin !== 'y' && isCMLogin === 'y')) {
+      if (authType === 'SSO' && isLoggedIn === 'y' && isRDELogin !== 'y' && isCMLogin === 'y') {
         this.authService.validateSSOUserSession(stateUrl).subscribe((response) => {
           window.location.href = response?.url;
         });
@@ -406,7 +407,7 @@ export class AuthenticationService {
     this.keepAlive.start();
     this.keepAlive.onPingResponse.subscribe(
       (response) => {
-        if (response.body?.Terminate) {
+        if (response?.body?.Terminate) {
           console.log('Session Terminated from Server');
           this.logout(LogoutReason.SessionExpired);
         }
@@ -568,8 +569,13 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
-    this.clearAppMode();
+    if (this.getSessionId()) {
+      localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
+      localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
+    }
 
+    this.clearAppMode();
+    this.modalService.hide();
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {

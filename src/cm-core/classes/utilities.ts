@@ -413,7 +413,9 @@ export class Utilities {
     if (field.hasError('invalidPhone')) {
       return 'Enter a valid Phone';
     }
-
+    if (field.hasError('duplicateDashboardName')) {
+      return 'A dashboard with this name already exists';
+    }
     return '';
   }
 
@@ -1043,8 +1045,8 @@ export class Utilities {
       let bValue;
 
       if (config?.isDictionary) {
-        aValue = (a instanceof FormGroup && a.get(field)) ? a.get(field)?.value?.Name : a?.Name;
-        bValue = (b instanceof FormGroup && b.get(field)) ? b.get(field)?.value?.Name : b?.Name;
+        aValue = a instanceof FormGroup && a.get(field) ? a.get(field)?.value?.Name : a?.Name;
+        bValue = b instanceof FormGroup && b.get(field) ? b.get(field)?.value?.Name : b?.Name;
       } else {
         aValue = (a as FormGroup).get(field)?.value;
         bValue = (b as FormGroup).get(field)?.value;
