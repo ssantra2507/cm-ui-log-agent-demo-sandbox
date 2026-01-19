@@ -1,0 +1,153 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<form *ngIf="theForm" [formGroup]="theForm" (ngSubmit)="onViewGraph()" autocomplete="off" autocorrect="off"
+  autocapitalize="off" spellcheck="false" class="container-fluid py-3">
+  <!-- Page header -->
+
+  <div class="container-fluid no-padding alloybody form-background">
+    <div class="d-flex flex-column pt-4 pb-1 scrollbar">
+      <div class="form-header page-title">Indicators</div>
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
+      <!-- Tabs -->
+      <div class="pt-3 pb-3 px-3">
+        <div formGroupName="GraphTab">
+          <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
+            <!-- Graph tab -->
+
+            <!--  All controls inside GraphTab context -->
+
+            <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="true">
+              <!-- Row 1: Start month / End month -->
+              <div class="row g-3">
+                <div class="col-lg-3 col-md-6">
+                  <label class="form-label">Start month <span class="text-danger">*</span></label>
+
+                  <cm-date formControlName="startMonth" [readonly]="false" [cmclass]="
+                      theForm?.get('startMonth')?.invalid && theForm?.get('startMonth')?.touched
+                        ? 'form-icon-field-invalid'
+                        : 'form-icon-field'
+                    "></cm-date>
+                  <div class="invalid-feedback d-block" *ngIf="
+                      theForm.get('GraphTab.startMonth')?.touched &&
+                      theForm.get('GraphTab.startMonth')?.hasError('required')
+                    ">
+                    Start month is required.
+                  </div>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                  <label class="form-label">End month <span class="text-danger">*</span></label>
+                  <!-- <input type="month" class="form-control" formControlName="endMonth" aria-describedby="endMonthHelp" /> -->
+                  <cm-date formControlName="endMonth" [readonly]="false" [cmclass]="
+                      theForm?.get('endMonth')?.invalid && theForm?.get('endMonth')?.touched
+                        ? 'form-icon-field-invalid'
+                        : 'form-icon-field'
+                    "></cm-date>
+                  <!-- group level month range error -->
+                  <div class="invalid-feedback d-block"
+                    *ngIf="theForm.get('GraphTab')?.touched && theForm.get('GraphTab')?.hasError('monthRange')">
+                    End month must be the same or after the start month.
+                  </div>
+                </div>
+
+                <!-- Trend -->
+                <div class="col-lg-3 col-md-6 trend-dropdown">
+                  <sympl-dropdown lang="en" [label]="labelTrend" formControlName="trend" required
+                    [options]="trendOptions" (symplChange)="changeTrend($event.detail.value)">
+                  </sympl-dropdown>
+                </div>
+
+                <!-- Number of comparison years + Reference by fiscal year -->
+                <div class="col-lg-3 col-md-6">
+                  <label class="form-label">Number of comparison years</label>
+                  <input type="number" min="0" max="10" class="form-control"
+                    formControlName="numberOfComparisonYears" />
+                  <div class="invalid-feedback d-block" *ngIf="
+                      theForm.get('GraphTab.numberOfComparisonYears')?.touched &&
+                      theForm.get('GraphTab.numberOfComparisonYears')?.hasError('min')
+                    ">
+                    Must be 0 or greater.
+                  </div>
+                  <div class="invalid-feedback d-block" *ngIf="
+                      theForm.get('GraphTab.numberOfComparisonYears')?.touched &&
+                      theForm.get('GraphTab.numberOfComparisonYears')?.hasError('max')
+                    ">
+                    Must be 10 or less.
+                  </div>
+                  <div class="form-check mt-2">
+                    <input id="refFiscal" type="checkbox" class="form-check-input"
+                      formControlName="referenceByFiscalYear" />
+                    <label for="refFiscal" class="form-check-label">Reference by fiscal year</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 2: Indicator / Facility + Select all -->
+              <div class="row g-3 align-items-start">
+                <!-- Indicator lookup -->
+                <div class="col-lg-6">
+                  <div class="multiline-frame multi-height multi-margin" [formGroupName]="'indicator'">
+                    <label class="pb-1 label-padding-concurrent">Indicator<span class="text-danger">*</span></label>
+                    <cm-dictionarymultr dictionary="SmarTrackRules" fgName="SmarTrackRules"
+                      [parentArray]="multiSelect?.SmarTrackRules"
+                      [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" displayField="SmarTrackRules"
+                      [disabled]="false" fieldLabelText="Indicator">
+                    </cm-dictionarymultr>
+                  </div>
+                  <div class="invalid-feedback d-block" *ngIf="
+                      theForm.get('GraphTab.indicator.id')?.touched &&
+                      theForm.get('GraphTab.indicator.id')?.hasError('required')
+                    ">
+                    Please select at least one indicator.
+                  </div>
+                </div>
+
+                <!-- Facility lookup + Select all -->
+                <div class="col-lg-6">
+                  <div class="multiline-frame multi-height multi-margin facility-container"
+                    [formGroupName]="'facilities'">
+                    <label class="pb-1 label-padding-concurrent">Facility<span class="text-danger">*</span></label>
+                    <cm-dictionarymultr dictionary="Facility" fgName="facilities"
+                      [parentArray]="multiSelect?.facilities" [templateItem]="{ facility: [''], facilityName: '' }"
+                      displayField="facility" [disabled]="false" fieldLabelText="Facility">
+                    </cm-dictionarymultr>
+                  </div>
+
+                  <!-- group-level error: either facility.id or selectAllFacilities -->
+                  <div class="invalid-feedback d-block"
+                    *ngIf="theForm.get('GraphTab')?.touched && theForm.get('GraphTab')?.hasError('facilityOrAll')">
+                    Select a facility or choose "Select all facilities".
+                  </div>
+                </div>
+              </div>
+            </sympl-tab>
+
+            <!--  End of GraphTab context -->
+          </sympl-tabs>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <div class="row">
+    <!-- <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div> -->
+    <div class="col">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section padding-right">
+            <sympl-primary-button type="button" text="View Graph" class="text-nowrap button-pad float-end"
+              (click)="saveForm()"></sympl-primary-button>
+            <sympl-tertiary-button type="button" text="Clear" class="text-nowrap button-pad float-end"
+              (click)="cleanUpForm()"></sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

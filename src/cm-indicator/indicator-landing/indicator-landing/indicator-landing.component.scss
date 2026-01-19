@@ -1,0 +1,14 @@
+.trend-dropdown {
+  position: relative;
+  top: 7px;
+}
+
+/* Desktop only */
+@media (min-width: 1024px) {
+  .facility-container {
+    min-height: 10rem;
+    height: auto; /* expands with items */
+    max-height: calc(100vh - 500px); /* cap at viewport */
+    overflow-y: auto; /* scroll only when needed */
+  }
+}
