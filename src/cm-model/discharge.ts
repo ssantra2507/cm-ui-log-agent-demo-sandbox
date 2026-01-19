@@ -15,4 +15,6 @@ export interface DischargeStorageEntity extends PillEntity {
   proceduresTabBtnClicked: boolean;
   changesTabBtnClicked: boolean;
   isProcedureDependentGridExpanded: boolean;
+  isInvalidDocSidebar?: boolean;
+  documentSidebarState?: boolean;
 }

@@ -1176,7 +1176,7 @@ function rsw_resetTBSSize(myIFrame, theTBid, isAYT) {
 function rsw_updatePosition(targetElement, sourceElement) {
   if (
     !rsw_absolutePositionStaticOverlay &&
-    !(sourceElement.style.position && sourceElement.style.position == rsS41[52])
+    !(sourceElement?.style.position && sourceElement.style.position == rsS41[52])
   ) {
     targetElement.style.verticalAlign = rsS41[64];
   } else {
@@ -9803,6 +9803,12 @@ function rsw_switchTB(id) {
   var ifr = rs_s3.getElementById(id + rsS41[35]);
   var shtb = rs_s3.getElementById(id);
   if (shtb.tagName == rsS41[273] && rapidSpell.ayt_checkLabels) return rsw_getTBSFromID(id, false);
+  
+  // Prevent iframe attachment to sympl-number-field inputs
+  if (shtb && (shtb?.closest('sympl-number-field') || shtb?.closest('sympl-paginator'))) {
+    return rsw_getTBSFromID(id, false);
+  }
+  
   rsw_updatePosition(ifr, shtb);
 
   rsw_resetTBSSize(ifr, id, true);

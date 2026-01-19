@@ -6,8 +6,22 @@
       <div class="container-fluid form-top-bar">
         <div class="row">
           <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section">
+            <div class="button-section float-end ipad-button-section d-flex">
               <cm-field-rules-icon></cm-field-rules-icon>
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                (isFormValid)="validateForm($event)"
+                [moduleInfo]="moduleInfo"
+                [GenerateDocument]="!isInquiryMode"
+              >
+              </cm-app-generate-documents>
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+              >
+              </sympl-tertiary-button>
               <sympl-tertiary-button
                 icon="si-paperclip"
                 [text]="'Attachments (' + CountFiles() + ')'"
@@ -206,11 +220,11 @@
               <tab
                 id="UserFields"
                 heading="User Fields"
-                (selectTab)="onTabSelect($event)"
+                (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
                 [customClass]="
-                  ((isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
-                    ? 'midastab'
-                    : 'midastab-invalid') + (EncounterTypeCached === null ? ' hide' : '')
+                  !isTabValid('UserFields') || this.isInvalidUF
+                    ? 'midastab-invalid'
+                    : 'midastab' + (EncounterTypeCached === null ? ' hide' : '')
                 "
               >
                 <div [ngClass]="{ 'encounter-new-form': encounterOID === 0 }">

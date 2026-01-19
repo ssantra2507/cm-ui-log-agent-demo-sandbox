@@ -2,6 +2,83 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
+:host ::ng-deep {
+  .sympl-modal {
+    width: 33vw;
+  }
+  .sympl-modal__content {
+    overflow: hidden;
+  }
+  .sympl-modal__header {
+    // over-ride bootstrap styling to set alloy style
+    h5 {
+      font-size: 1.25rem;
+    }
+  }
+  .add-widget-modal {
+    .sympl-modal__dialog {
+      overflow: visible !important;
+    }
+    .sympl-modal {
+      width: 40vw;
+    }
+    // checkbox fixes
+    .sympl-checkbox--hidden {
+      display: none !important;
+    }
+    .sympl-virtual-checkbox__box {
+      height: 1.125rem !important;
+      width: 1.125rem !important;
+    }
+    .sympl-checkbox {
+      padding-left: 0.125rem;
+      label {
+        padding-top: 0rem !important;
+      }
+    }
+  }
+  .color-palette-callout {
+    .sympl-callout__content {
+      overflow-y: hidden;
+    }
+  }
+  // Hide close button on message bar within Assigned Viewers overlay panel
+  //  This will not be needed in future Alloy version (1.45.0)
+  sympl-overlay-panel {
+    sympl-message-bar {
+      sympl-action-button {
+        display: none;
+      }
+    }
+  }
+  .sympl-list-item__secondary-text {
+    display: none;
+  }
+}
+
+.check-box-row {
+  margin-top: 0.75rem !important;
+  margin-bottom: 0.125rem !important;
+}
+
+.color-swab {
+  height: 15px;
+  width: 15px;
+}
+
+.form-section-nonmodal {
+  height: calc(100dvh - 8.5rem);
+}
+
+.dashboard-border {
+  border: 1px solid var(--alloy-alias-color-border-midtone);
+}
+
+.dashboard-header {
+  background-color: var(--alloy-alias-color-background-default);
+  border: 1px solid var(--alloy-alias-color-border-midtone);
+}
+
 .dashboard-name {
   @include typography-content('headingsm', --alloy-alias-color-text-default);
 }
@@ -14,10 +91,24 @@
 
 .no-dashboard-container {
   background-color: var(--alloy-alias-color-background-light);
-  height: 88%;
   border-radius: 0.125rem !important;
 }
 
 .unhappy-text {
   @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+}
+
+.dashboard-viewer {
+  background-color: unset;
+  padding: 5px 5px !important;
+}
+
+.dashboard-editor {
+  padding: 5px 5px !important;
+}
+
+.cellitem {
+  border: lightgrey;
+  border-width: 1px;
+  border-style: solid;
 }

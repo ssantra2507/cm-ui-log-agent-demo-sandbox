@@ -13,6 +13,15 @@
 .fixed-header-padding {
   padding-top: 48px;
 }
+.isHCM-active {
+  height: calc(100% - 5.25rem) !important;
+}
+// Remove padding only if the special class is present on body
+body.no-fixed-header-padding {
+  .fixed-header-padding {
+    padding-top: 0 !important;
+  }
+}
 .layout-container.content-outer {
   height: 100%;
   width: 100%;
@@ -58,6 +67,10 @@
   height: calc(100vh - 9.2rem);
 }
 
+.left-container:has(cm-quality-management) + .side-bar {
+  height: 91dvh !important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .rdeFormHeaderIpad {
     margin-left: -5px;
@@ -83,7 +96,7 @@
 }
 
 @media (max-width: 1024px) {
-  .comment-section-visible {
+  .sidebar-section-visible {
     .main-content-row {
       display: block;
     }
@@ -104,8 +117,14 @@
   .left-container {
     width: 75%;
   }
+  .side-bar-document {
+    width: 31.5%;
+  }
+  .left-container-document {
+    width: 68.5%;
+  }
 }
-.comment-section-visible {
+.sidebar-section-visible {
   .side-bar {
     height: calc(100dvh - 8.4rem) !important;
     .new-comment {
@@ -130,13 +149,34 @@
   }
 }
 
-.comment-section-visible {
+.sidebar-section-visible {
   .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
     height: calc(100dvh - 6.4rem) !important;
   }
 }
-.comment-popout {
-  div.comments-template-section {
+.sidebar-section-visible {
+  .left-container:has(
+      cm-app-concurrent-review-entry,
+      cm-app-certification,
+      cm-app-avoidable-denied,
+      cm-app-discharge-planning,
+      cm-app-support-services-entry
+    )
+    + .side-bar {
+    height: calc(100dvh - 6.1rem) !important;
+  }
+}
+.side-bar-popout {
+  div.document-template-section {
+    .side-bar-wrapper {
+      height: 624px !important;
+      @media screen and (width: 1920px) and (height: 1080px) {
+        height: 526px !important;
+      }
+    }
+  }
+  div.comments-template-section,
+  div.document-template-section {
     position: fixed;
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);
@@ -147,7 +187,7 @@
     .popout-ok-btn {
       display: block;
     }
-    .comments-wrapper {
+    .side-bar-wrapper {
       position: absolute;
       height: calc(100% - 6.25rem);
       background: var(--bs-white);
@@ -184,27 +224,37 @@
       }
     }
   }
-  .left-container {
+  .left-container,
+  .left-container-document {
     width: 100%;
   }
-  .side-bar {
+  .side-bar,
+  .side-bar-document {
     width: 0;
   }
 }
 
-.layout-container-div.comment-section-visible {
+.layout-container-div.sidebar-section-visible {
   min-height: 100dvh;
 }
 
 @media (max-width: 1024px) {
   .sidebar-is-open {
-    .comment-section-visible {
+    .sidebar-section-visible {
       .left-container,
       .side-bar {
         position: static;
         width: 100%;
         height: calc(50% - 3.59rem) !important;
         overflow: auto;
+      }
+      .left-container-document,
+      .side-bar-document {
+        position: static;
+        width: 100%;
+        height: calc(56% - 1.59rem) !important;
+        overflow-y: auto;
+        overflow-x: hidden;
       }
       .patientdetails-collapsed,
       .patientdetails-expanded {
@@ -234,7 +284,8 @@
           max-height: calc(50dvh - 171px);
         }
       }
-      .sidenav-section {
+      .sidenav-section,
+      .sidenav-section-Document {
         height: 100%;
         margin-bottom: 0 !important;
         border: 0;
@@ -264,11 +315,26 @@
     height: calc(50% - 2.75rem) !important;
   }
 }
+/* iPad Air Landscape */
+@media only screen and (max-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .isHCM-active {
+    height: calc(100% - 5.29rem) !important;
+  }
+}
+/* iPad Pro Landscape */
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .isHCM-active {
+    height: calc(100% - 5.29rem) !important;
+  }
+}
 
 //target ipad devices
 @media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .quality-review-active {
+    height: 55.6rem !important;
+  }
   .sidebar-is-open {
-    .comment-section-visible {
+    .sidebar-section-visible {
       .anchor {
         position: static;
         & + .error-section {
@@ -278,6 +344,22 @@
       div.new-comment {
         bottom: 12rem;
       }
+    }
+  }
+  .sidebar-is-open {
+    .side-bar-document {
+      width: 36%;
+    }
+    .left-container-document {
+      width: 64%;
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
     }
   }
 }
@@ -296,10 +378,20 @@
     }
   }
 }
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .sidebar-is-open {
+    .sidebar-section-visible {
+      .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
+        + .side-bar {
+        height: calc(50dvh - 1.75rem) !important;
+      }
+    }
+  }
+}
 
 @media (max-width: 1024px) {
   .sidebar-is-open {
-    .comment-section-visible {
+    .sidebar-section-visible {
       cm-encounter-encounter,
       cm-risk-mgmt-patient-relations,
       app-risk-event,
@@ -312,6 +404,60 @@
           background: var(--alloy-alias-color-background-default);
         }
       }
+    }
+  }
+}
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .sidebar-is-open {
+    .side-bar-document {
+      width: 42%;
+    }
+    .left-container-document {
+      width: 58%;
+    }
+  }
+  .side-bar-popout {
+    .side-bar-document {
+      width: 0;
+    }
+    .left-container-document {
+      width: 100%;
+    }
+  }
+}
+.sidebar-comment-row,
+.sidebar-comment-modal {
+  .anchor {
+    position: static;
+    & + .error-section {
+      bottom: 11.5rem;
+      @media only screen and (max-device-height: 780px) and (orientation: landscape) {
+        bottom: 10rem;
+      }
+    }
+  }
+  .new-comment {
+    position: absolute !important;
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+    iframe {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
+    }
+  }
+
+  .default-inquiry-textarea {
+    position: absolute !important;
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+
+    .non-secure-readonly {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
     }
   }
 }

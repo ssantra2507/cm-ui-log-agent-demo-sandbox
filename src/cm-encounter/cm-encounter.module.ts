@@ -9,6 +9,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastComponent } from 'src/cm-core/toast/toast.component';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { DischargeComponent } from './discharge/discharge.component';
 import { EncounterComponent } from './encounter/encounter.component';
 import { EncounterRoutingModule } from './cm-encounter-routing.module';
@@ -22,6 +23,7 @@ import { DischargeChangesComponent } from './discharge/changes/changes.component
 import { DischargeSeverityComponent } from './discharge/severity/severity.component';
 import { HistoryComponent } from './encounter/history/history.component';
 import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-drgs.component';
+
 
 /** Encounter Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -51,6 +53,7 @@ import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-
     CmCoreModule,
     NgxSpinnerModule,
     ToastComponent,
+    GenerateDocumentsComponent
   ],
   providers: [CMValidators],
   exports: [],

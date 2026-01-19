@@ -20,6 +20,11 @@
 .sComp-toast-msg {
   margin-left: 0.25rem;
 }
+.document-sidebar-active {
+  position: relative;
+  top: -0.625rem;
+  width: 102%;
+}
 @media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) {
   .form-top-bar-ipad {
     height: auto;
@@ -40,7 +45,7 @@
 }
 @media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) {
   .form-top-bar-ipad {
-    height: 40px;
+    height: 74px;
   }
 }
 @media only screen and (device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
@@ -77,6 +82,14 @@
 
 .bottom-buttons {
   background-color: var(--alloy-alias-color-background-default);
+}
+
+.form-section-nonmodal.sidebar-active{
+  height: calc(100dvh - 22.5rem)
+}
+
+.form-section-nonmodal-expanded.sidebar-active{
+  height: calc(100dvh - 28rem)
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {

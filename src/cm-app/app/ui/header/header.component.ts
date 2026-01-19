@@ -84,6 +84,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public homePageMaintenanceAccess: boolean = false;
 
   public sidebarCommentOn: boolean = false;
+  sidebarDocument: boolean = false;
 
   public sidebarDashboardsOn: boolean = false;
 
@@ -129,6 +130,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.subSink.sink = this.sidebarCommentService.getCommentSidebarStatus().subscribe((state: boolean) => {
       this.sidebarCommentOn = state;
+      this.sidebarDocument = this.sidebarCommentOn ? this.sidebarCommentOn : this.sidebarDocument;
+      this.changeDetector.detectChanges();
+    });
+
+    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
+      this.sidebarDocument = state;
+      this.sidebarCommentOn = this.sidebarDocument ? this.sidebarDocument : this.sidebarCommentOn;
       this.changeDetector.detectChanges();
     });
 
@@ -197,6 +205,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public sidebarTogglerChange(clickedIcon: string): void {
     // Set Other Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.dashboardService.setDashboardSidebarStatus(false);
     this.homeService.sidebarRSSFeedOn = false;
     // Do not toggle sidebar if user clicks between Favorites and Notifications display
@@ -300,7 +309,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         },
       },
       {
-        visible: this.sideBarEnabled() && this.authenticationService.getEnvironmentLevel() > 0,
+        visible: this.sideBarEnabled(),
         label: '',
         icon: PrimeIcons.BELL,
         tooltip: 'Notifications',

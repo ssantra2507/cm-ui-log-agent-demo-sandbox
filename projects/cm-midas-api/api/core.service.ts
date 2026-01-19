@@ -38,6 +38,9 @@ import { MidasPlusProduct } from '../model/midasPlusProduct';
 import { ModelError } from '../model/modelError';
 import { MultipleDictLookupResults } from '../model/multipleDictLookupResults';
 import { PayerRequirements } from '../model/payerRequirements';
+import { ReporTrackDocumentList } from '../model/reporTrackDocumentList';
+import { ReporTrackDocumentListItem } from '../model/reporTrackDocumentListItem';
+import { ReporTrackDocumentListQuery } from '../model/reporTrackDocumentListQuery';
 import { SecureCommentInfo } from '../model/secureCommentInfo';
 import { SystemInfo } from '../model/systemInfo';
 import { UIUXEnvironmentConfiguration } from '../model/uIUXEnvironmentConfiguration';
@@ -655,6 +658,219 @@ export class CoreService {
     /**
      * 
      * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public documentCMDocListGetCount(body?: ReporTrackDocumentListQuery, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Core/DocumentCMDocListGetCount`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentCMDocListSet(body?: ReporTrackDocumentListItem, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/Core/DocumentCMDocListSet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentCMHasList(body?: ReporTrackDocumentListQuery, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentCMHasList(body?: ReporTrackDocumentListQuery, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentCMHasList(body?: ReporTrackDocumentListQuery, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentCMHasList(body?: ReporTrackDocumentListQuery, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/Core/DocumentCMHasList`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param ItemOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentListDelete(ItemOID?: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentListDelete(ItemOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentListDelete(ItemOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentListDelete(ItemOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ItemOID !== undefined && ItemOID !== null) {
+            queryParameters = queryParameters.set('ItemOID', <any>ItemOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/Core/documentListDelete`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param fileOID 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -909,6 +1125,60 @@ export class CoreService {
 
         return this.httpClient.request<DictLookupResults>('get',`${this.basePath}/api/Core/dictionary/page/${encodeURIComponent(String(workId))}/${encodeURIComponent(String(pageId))}`,
             {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackDocumentList>;
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackDocumentList>>;
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackDocumentList>>;
+    public getDocumentList(body?: ReporTrackDocumentListQuery, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<ReporTrackDocumentList>('post',`${this.basePath}/api/Core/GetDocumentList`,
+            {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -1719,6 +1989,64 @@ export class CoreService {
         ];
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/Core/episode/exists/${encodeURIComponent(String(focusOID))}/${encodeURIComponent(String(episodeOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param file 
+     * @param lfn 
+     * @param funcCode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public lock(file?: string, lfn?: number, funcCode?: string, observe?: 'body', reportProgress?: boolean): Observable<LockFunction>;
+    public lock(file?: string, lfn?: number, funcCode?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<LockFunction>>;
+    public lock(file?: string, lfn?: number, funcCode?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<LockFunction>>;
+    public lock(file?: string, lfn?: number, funcCode?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+
+        let headers = this.defaultHeaders;
+        if (file !== undefined && file !== null) {
+            headers = headers.set('file', String(file));
+        }
+        if (lfn !== undefined && lfn !== null) {
+            headers = headers.set('lfn', String(lfn));
+        }
+        if (funcCode !== undefined && funcCode !== null) {
+            headers = headers.set('funcCode', String(funcCode));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<LockFunction>('post',`${this.basePath}/api/Core/Lock`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

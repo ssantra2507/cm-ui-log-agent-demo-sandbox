@@ -92,3 +92,17 @@
 .required {
   padding-left: 10px;
 }
+
+// ipad Air
+// iPad Air 5 landscape fixed
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .form-adjust {
+    margin-top: 1.6rem;
+  }
+}
+/* iPad Air 5 Portrait ONLY */
+@media only screen and (min-width: 820px) and (max-width: 834px) and (orientation: portrait) {
+  .form-adjust {
+    margin-top: 1.6rem;
+  }
+}

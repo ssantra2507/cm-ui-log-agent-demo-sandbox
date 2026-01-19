@@ -10,6 +10,14 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { setTheme } from 'ngx-bootstrap/utils';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { AuthService } from 'projects/cm-midas-api';
+import { licenseKey } from 'src/cm-dashboard/devextreme-license';
+import config from 'devextreme/core/config';
+
+// Pass constant to config method for DevExtreme
+//  See: https://js.devexpress.com/Angular/Documentation/Guide/Common/Licensing/ for more info.
+config({
+  licenseKey,
+});
 
 /** application component, this is the main component for the Care Management Angular application */
 @Component({

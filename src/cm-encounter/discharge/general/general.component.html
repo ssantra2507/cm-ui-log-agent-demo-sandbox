@@ -276,7 +276,7 @@
               [disabled]="isInquiry"
               fgName="APC"
               [templateItem]="APCTemplate"
-              [parentArray]="theModel.APC"
+              [parentArray]="theModel?.APC"
               [displayFields]="['Code', 'Name']"
               (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
               (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
@@ -285,7 +285,8 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="ml-auto col-lg-10 col-md-12 p-0 ps-lg-3 ps-md-4">
+          <div class="col-lg-2 col-md-12"></div>
+          <div class="col-lg-10 col-md-12">
             <span *ngIf="isInvalid('APC')" class="text-invalid">Duplicate entries found.</span>
           </div>
         </div>
@@ -308,7 +309,8 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="ml-lg-auto ps-3 ms-md-1 col-lg-10 col-md-12">
+          <div class="col-lg-2 col-md-12"></div>
+          <div class="align-validation col-lg-10 col-md-12">
             <span *ngIf="isInvalid('DRG')" class="text-invalid text-wrap">{{
               validationError(theForm.get('DRG'), 'DRG')
             }}</span>

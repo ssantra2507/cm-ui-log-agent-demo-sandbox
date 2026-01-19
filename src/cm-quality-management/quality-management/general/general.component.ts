@@ -23,7 +23,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { disableControl, hasValue, updateFormValidity, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
+import { disableControl, hasValue, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
 import {
   MessageAction,
@@ -294,8 +294,8 @@ export class GeneralComponent
   /** error Check for Events Grid Data */
   public errorCheck(item?: UntypedFormGroup, itemTemplate?): void {
     if (item) {
-      item.get('DateOfEvent').updateValueAndValidity();
-      item.get('Event').updateValueAndValidity();
+      item.get('DateOfEvent').updateValueAndValidity({ onlySelf: true, emitEvent: false });
+      item.get('Event').updateValueAndValidity({ onlySelf: true });
       if (item.get('DateOfEvent').value === '' && item.get('Event').value.OID === 0) {
         const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
         for (let i = 0; i < ref.length; i++) {
@@ -309,10 +309,10 @@ export class GeneralComponent
             physiciansGroup.controls?.Physician?.value === ''
           ) {
             physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
-            physiciansGroup.updateValueAndValidity();
+            physiciansGroup.updateValueAndValidity({ onlySelf: true, emitEvent: false });
             item.get('DateOfEvent').setValidators(null);
             item.get('Event').setValidators(null);
-            updateFormValidity(item);
+            item.updateValueAndValidity({ onlySelf: true, emitEvent: false });
           }
         }
       }
@@ -408,14 +408,13 @@ export class GeneralComponent
   /** get Row Detail Label will set the label for the dependent grid. */
   public getRowDetailLabel(): string {
     const fa = this.getControls(this.theForm, 'Events');
-    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
-    const eventField = currentFormGroup.get('Event');
-    if (eventField) {
-      if (eventField.value) {
-        if (eventField.value.Name) {
-          return 'Details for Provider Attributions - ' + eventField.value.Name;
-        }
-      }
+    const currentFormGroup = fa?.[this?.currentRow] as UntypedFormGroup;
+    const eventField = currentFormGroup?.get('Event');
+    // Use optional chaining for safer property access
+    const eventName = eventField?.value?.Name;
+
+    if (eventName) {
+      return 'Details for Provider Attributions - ' + eventName;
     }
     return 'Details for Provider Attributions - ';
   }
@@ -437,16 +436,40 @@ export class GeneralComponent
         physiciansGroup.controls?.ExpectedDate?.value === ''
       ) {
         physiciansGroup.controls?.ServiceCommittee?.setValidators(null);
-        physiciansGroup.updateValueAndValidity();
-        ref.updateValueAndValidity();
-      }else{
+        physiciansGroup.updateValueAndValidity({ onlySelf: true });
+        ref.updateValueAndValidity({ onlySelf: true });
+      } else {
         physiciansGroup.controls?.ServiceCommittee?.setValidators([this.customValidators.qmConditionallyRequired()]);
         physiciansGroup.updateValueAndValidity();
         ref.updateValueAndValidity();
       }
       //const serviceHasError = physiciansGroup.get('ServiceCommittee').hasError('conditionallyRequired');
       const serviceHasError = physiciansGroup.get('ServiceCommittee')?.value?.Code;
-      if (this.hasValue(physiciansGroup)&& !serviceHasError && (this.submittedInvalid|| physiciansGroup.status === 'INVALID')) {
+      let serviceHasErrorFlag = true;
+      const physician = physiciansGroup.controls?.Physician?.value?.OID;
+      const physType = physiciansGroup.controls?.PhysType?.value?.OID;
+      const qmDisposition = physiciansGroup.controls?.QMDisposition?.value?.OID;
+      const ExpectedDate = physiciansGroup.controls?.ExpectedDate?.value;
+      if (!serviceHasError) {
+        if (physician === 0 && physType === 0 && qmDisposition === 0 && ExpectedDate === '') {
+          serviceHasErrorFlag = false; // false - skipping if condition below such that no inline errors are shown
+          physiciansGroup.controls?.ServiceCommittee?.setErrors(null);
+          physiciansGroup.controls?.ServiceCommittee?.clearValidators();
+        } else if (
+          (physician !== 0 && physician !== undefined) ||
+          (physType !== 0 && physType !== undefined) ||
+          (qmDisposition !== 0 && qmDisposition !== undefined) ||
+          (ExpectedDate !== '' && ExpectedDate !== undefined)
+        ) {
+          physiciansGroup.controls?.ServiceCommittee?.setErrors({ conditionallyRequired: true });
+        }
+      }
+      if (
+        this.hasValue(physiciansGroup) &&
+        !serviceHasError &&
+        serviceHasErrorFlag &&
+        (this.submittedInvalid || physiciansGroup.status === 'INVALID')
+      ) {
         refmsg = 'Service/Committee is required when the row has data';
         break;
       }
@@ -455,8 +478,9 @@ export class GeneralComponent
         break;
       }
       physiciansGroup.updateValueAndValidity();
-      if(serviceHasError){
+      if (serviceHasError || !serviceHasErrorFlag) {
         refmsg = '';
+        serviceHasErrorFlag = true;
       }
     }
     ref.updateValueAndValidity();

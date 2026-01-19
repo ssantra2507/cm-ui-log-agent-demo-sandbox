@@ -1,5 +1,6 @@
-.lower-btn-row {
-  padding-right: 3.4rem;
+.lower-btn-row-discharge {
+  padding-right: 0px !important;
+  background: var(--alloy-alias-color-background-default);
 }
 
 .bottom-buttons {
@@ -7,19 +8,19 @@
 }
 
 @media screen and (max-width: 1024px) {
-  .lower-btn-row {
+  .lower-btn-row-discharge {
     padding-right: 2rem !important;
   }
 }
 
 @media screen and (max-width: 820px) {
-  .lower-btn-row {
+  .lower-btn-row-discharge {
     padding-right: 1.4rem !important;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
-  .lower-btn-row {
-    padding-right: 3rem;
+  .lower-btn-row-discharge {
+    padding-right: 2.8rem;
   }
 }

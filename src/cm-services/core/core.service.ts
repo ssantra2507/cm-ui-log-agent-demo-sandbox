@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import _remove from 'lodash/remove';
 import {
@@ -18,6 +18,7 @@ import {
   UserFormGetParams,
   SecureCommentInfo,
   CommentTemplateFunction,
+  ReporTrackDocumentListItem,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
@@ -31,9 +32,26 @@ import { UserFieldsModel } from 'src/cm-model/user-fields';
 })
 /** Core Service declarator */
 export class CoreService {
+
+  // Set common codes
+ public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
+   this.functionCode = functionCode;
+    this.episodeOID = episodeOID;
+    this.patientOID = patientOID;
+    this.encounterOID = encounterOID;
+  }
+// Get common codes
+  public getCommonCodes() {
+    return {functionCode: this.functionCode, episodeOID: this.episodeOID, patientOID: this.patientOID, encounterOID: this.encounterOID};
+  }
+
+
   /** The model on user fields */
   private theModel: UserFieldsModel;
-
+  private functionCode: MidasFunctions;
+  private episodeOID: number;
+  private patientOID: number;
+  private encounterOID: number;
   private static parametersCache = new Map<string, string>();
 
   /** Constructor for current instance */
@@ -55,6 +73,31 @@ export class CoreService {
     }
   }
 
+  public countOfDocument = signal<boolean>(null);
+
+  public listOfDocument = signal<boolean>(null);
+
+  public fileDirty =  new BehaviorSubject<Boolean>(false);
+
+  public focusFunctionCode = new BehaviorSubject<string>(null);
+
+  /** Delete Uploaded File
+   * @param itemOID File ID
+   * @returns Delete result
+   */
+  public documentListDelete(itemOID: number) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentListDelete(itemOID);
+  }
+
+  /** Save Document List
+   * @param itemOID File ID
+   * @returns Save result
+   */
+  public documentCMDocListSet(item: ReporTrackDocumentListItem) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentCMDocListSet(item);
+  }
   public closePill = new BehaviorSubject<boolean>(null);
 
   /** loadPayerRequirement retrieves payer requirements.

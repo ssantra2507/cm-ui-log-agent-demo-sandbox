@@ -354,7 +354,11 @@ export class CommentComponent
     this.PatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.EpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
     //For static comment section we need this on page load then rapid shell will be integrated with text area. otherwise static textarea will get issue.
-    Utilities.refreshKeyotiControls();
+     this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
+        if (!skipForDeferedModule) {
+          Utilities.refreshKeyotiControls();
+        }
+      });
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
       .subscribe((tb) => {
