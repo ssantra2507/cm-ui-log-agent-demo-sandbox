@@ -105,9 +105,6 @@ export class DocumentlistUtilityComponent
     const fromStorage = this.getOrInitializePill(pillParams);
 
     if (fromStorage) {
-      const storedData = this.getStoredData();
-      if (storedData) {
-      }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
