@@ -83,7 +83,7 @@ export class DocumentlistUtilityComponent
   }
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     // clear patient
     this.patientService.clearPatient();
     // Set up to properly call initializePageTracking
