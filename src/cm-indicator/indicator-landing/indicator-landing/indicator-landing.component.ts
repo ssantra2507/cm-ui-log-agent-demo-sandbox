@@ -7,22 +7,34 @@ import { CoreService as ApiCoreService } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { SubSink } from 'subsink';
 import { NgxSpinnerModule } from 'ngx-spinner';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { PillEntity } from 'src/cm-model/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { OpenitemsService } from 'src/cm-services/public-api';
 
+export interface IndicatorStorageEntity extends PillEntity {
+  Title: string;
+}
 @Component({
   selector: 'cm-app-indicator-landing',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
-  styleUrl: './indicator-landing.component.scss'
+  styleUrl: './indicator-landing.component.scss',
 })
-
 export class IndicatorLandingComponent
-  implements OnInit, OnDestroy, AfterViewInit {
+  extends OpenComponent<IndicatorStorageEntity>
+  implements OnInit, OnDestroy, AfterViewInit
+{
+  protected getDataToStore(): string | IndicatorStorageEntity {
+    return this.title;
+  }
 
+  title: string = 'Indicator';
 
   @Input() multiSelect;
-
 
   public trendOptions: ISymplDropdownOption[] = [
     { key: 'Monthly', text: 'Monthly' },
@@ -45,17 +57,22 @@ export class IndicatorLandingComponent
   selectAllFacilities: boolean;
   selectAllFacilitiesChange: boolean;
 
-
   constructor(
+    protected modalService: BsModalService,
+    protected router: Router,
+    private route: ActivatedRoute,
+    protected openItemsService: OpenitemsService,
+
     private apiCoreService: ApiCoreService,
     protected toastService: ToastNotificationService,
-    private location: Location,
+    private location: Location
   ) {
-
+    super(openItemsService, modalService, router);
   }
 
-
   ngOnInit(): void {
+    const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    this.initializePageTracking({ FunctionCode: functionCode });
     this.theForm = this.getDefaultForm();
     this.getSiteParameters();
   }
@@ -66,58 +83,68 @@ export class IndicatorLandingComponent
       this.spHasValue = sp.length > 0;
       // Apply enable/disable after SP state is known
 
-      this.updateReferenceByFYControl(
-        this.getTrendName(this.theForm.get('GraphTab.trend')?.value)
-      );
-
+      this.updateReferenceByFYControl(this.getTrendName(this.theForm.get('GraphTab?.trend')?.value));
     });
-
   }
 
+  initializePageTracking(parameters) {
+    const route = this.router.url;
+    const pillParams = {
+      Name: 'Indicator',
+      Description: '',
+      Route: route,
+      componentKey: parameters.FunctionCode + '|',
+    };
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      this.openItemsService.setItemRoute(this.footerItemIndex, route);
+    }
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.closeForm();
+      }
+    });
+    this.updateMyFooter({ description: 'Graph' });
+  }
 
   getDefaultForm(): UntypedFormGroup {
+    const graphTab = this.fb.group({
+      startMonth: ['', [Validators.required]],
+      endMonth: [' ', [Validators.required]],
 
-    const graphTab = this.fb.group(
-      {
-        startMonth: ['', [Validators.required]],
-        endMonth: [' ', [Validators.required]],
+      // Dropdown
+      trend: [this.trendOptions[0].key, [Validators.required]],
 
-        // Dropdown
-        trend: [this.trendOptions[0].key, [Validators.required]],
-
-        // Numeric input
-        numberOfComparisonYears: [
-          0,
-          [
-            Validators.min(0),
-            Validators.max(9),
-            Validators.pattern(/^\d+$/), // integer only
-          ],
+      // Numeric input
+      numberOfComparisonYears: [
+        0,
+        [
+          Validators.min(0),
+          Validators.max(9),
+          Validators.pattern(/^\d+$/), // integer only
         ],
+      ],
 
-        // Checkboxes
-        referenceByFiscalYear: [{ value: false, disabled: false }],
-        selectAllFacilities: [],
+      // Checkboxes
+      referenceByFiscalYear: [{ value: false, disabled: false }],
+      selectAllFacilities: [],
 
-        // Lookups (search fields)
-        indicator: this.fb.array([]),
+      // Lookups (search fields)
+      indicator: this.fb.array([]),
 
-        facility: this.fb.array([]),
-      }
-    );
-
+      facility: this.fb.array([]),
+    });
 
     return this.fb.group({
       GraphTab: graphTab,
     });
   }
 
-
   onTrendChange(value): void {
     const trendName = this.getTrendName(value);
     this.updateReferenceByFYControl(trendName);
   }
-
 
   getTrendName(value?): string {
     if (value) {
@@ -126,9 +153,8 @@ export class IndicatorLandingComponent
   }
 
   updateReferenceByFYControl(trendValue) {
-
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
-    const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
+    const refFiscalCtrl = this.theForm?.get('GraphTab?.referenceByFiscalYear');
     if (refFiscalCtrl) {
       if (shouldDisable) {
         refFiscalCtrl.disable({ emitEvent: true });
@@ -137,7 +163,6 @@ export class IndicatorLandingComponent
       }
     }
   }
-
 
   private shouldDisableRefByFY(trendValue): boolean {
     // If site param doesn't exist → always disable
@@ -151,9 +176,7 @@ export class IndicatorLandingComponent
     return trend === 'Monthly' || trend === 'Period';
   }
 
-
-
-  protected getTabReferences(): { ByField; ByTab?} {
+  protected getTabReferences(): { ByField; ByTab? } {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -176,8 +199,6 @@ export class IndicatorLandingComponent
     return { ByField, ByTab };
   }
 
-
-
   closeForm(): void {
     this.location.back();
   }
@@ -185,12 +206,8 @@ export class IndicatorLandingComponent
     this.location.back();
   }
 
-
-  ngOnDestroy(): void {
-
-  }
-  ngAfterViewInit(): void {
-  }
+  ngOnDestroy(): void {}
+  ngAfterViewInit(): void {}
 
   onClear(): void {
     this.theForm.reset();
@@ -213,12 +230,11 @@ export class IndicatorLandingComponent
     //this.selectAllFacilitiesChange.emit(checked);
   }
 
-
   onIndicatorChange(selected): void {
     const indicators = this.extractIndicators(selected);
 
-    const fa = this.theForm.get('GraphTab.indicator') as UntypedFormArray;
-    indicators.forEach(i => {
+    const fa = this.theForm.get('GraphTab?.indicator') as UntypedFormArray;
+    indicators.forEach((i) => {
       fa.push(
         this.fb.group({
           OID: i.OID,
@@ -229,13 +245,12 @@ export class IndicatorLandingComponent
     });
   }
 
-
   private extractIndicators(selected) {
     if (!Array.isArray(selected)) return [];
 
     return selected
-      .filter(r => r?.SmarTrackRules && r.SmarTrackRules.OID)
-      .map(r => ({
+      .filter((r) => r?.SmarTrackRules && r.SmarTrackRules.OID)
+      .map((r) => ({
         OID: r.SmarTrackRules.OID,
         Code: r.SmarTrackRules.Code,
         Name: r.SmarTrackRules.Name,
@@ -250,7 +265,7 @@ export class IndicatorLandingComponent
       value = value.slice(0, 2) + '/' + value.slice(2, 6);
     }
     input.value = value;
-    this.theForm.get(`GraphTab.${field}`)?.setValue(value, { emitEvent: false });
+    this.theForm.get(`GraphTab?.${field}`)?.setValue(value, { emitEvent: false });
   }
 
   onViewGraph(): void {

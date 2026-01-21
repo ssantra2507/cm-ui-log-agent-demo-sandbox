@@ -65,8 +65,11 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   {
-    path: 'indicators/:code',
-    loadComponent: () => import('src/cm-indicator/indicator-landing/indicator-landing/indicator-landing.component').then((m) => m.IndicatorLandingComponent),
+    path: 'indicators/:FunctionCode',
+    loadComponent: () =>
+      import('src/cm-indicator/indicator-landing/indicator-landing/indicator-landing.component').then(
+        (m) => m.IndicatorLandingComponent
+      ),
     canActivate: [AuthenticationGuard],
   },
   {
