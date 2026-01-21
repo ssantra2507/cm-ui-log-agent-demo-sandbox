@@ -23,11 +23,12 @@
                 <div class="col-lg-3 col-md-6">
                   <label class="form-label">Start month <span class="text-danger">*</span></label>
 
-                  <cm-date formControlName="startMonth" [readonly]="false" [cmclass]="
-                      theForm?.get('startMonth')?.invalid && theForm?.get('startMonth')?.touched
-                        ? 'form-icon-field-invalid'
-                        : 'form-icon-field'
-                    "></cm-date>
+                  <input type="text" formControlName="startMonth" class="form-control" placeholder="MM/YYYY"
+                    pattern="^(0[1-9]|1[0-2])\/\d{4}$" maxlength="7" [readonly]="false"
+                    (input)="formatMonthYear($event, 'startMonth')" [ngClass]="{
+                      'form-icon-field-invalid': theForm?.get('GraphTab.startMonth')?.invalid && theForm?.get('GraphTab.startMonth')?.touched,
+                      'form-icon-field': !(theForm?.get('GraphTab.startMonth')?.invalid && theForm?.get('GraphTab.startMonth')?.touched)
+                    }" />
                   <div class="invalid-feedback d-block" *ngIf="
                       theForm.get('GraphTab.startMonth')?.touched &&
                       theForm.get('GraphTab.startMonth')?.hasError('required')
@@ -39,11 +40,18 @@
                 <div class="col-lg-3 col-md-6">
                   <label class="form-label">End month <span class="text-danger">*</span></label>
                   <!-- <input type="month" class="form-control" formControlName="endMonth" aria-describedby="endMonthHelp" /> -->
-                  <cm-date formControlName="endMonth" [readonly]="false" [cmclass]="
-                      theForm?.get('endMonth')?.invalid && theForm?.get('endMonth')?.touched
-                        ? 'form-icon-field-invalid'
-                        : 'form-icon-field'
-                    "></cm-date>
+                  <input type="text" formControlName="endMonth" class="form-control" placeholder="MM/YYYY"
+                    pattern="^(0[1-9]|1[0-2])\/\d{4}$" maxlength="7" [readonly]="false"
+                    (input)="formatMonthYear($event, 'endMonth')" [ngClass]="{
+                      'form-icon-field-invalid': theForm?.get('GraphTab.endMonth')?.invalid && theForm?.get('GraphTab.endMonth')?.touched,
+                      'form-icon-field': !(theForm?.get('GraphTab.endMonth')?.invalid && theForm?.get('GraphTab.endMonth')?.touched)
+                    }" />
+                  <div class="invalid-feedback d-block" *ngIf="
+                      theForm.get('GraphTab.endMonth')?.touched &&
+                      theForm.get('GraphTab.endMonth')?.hasError('required')
+                    ">
+                    End month is required.
+                  </div>
                   <!-- group level month range error -->
                   <div class="invalid-feedback d-block"
                     *ngIf="theForm.get('GraphTab')?.touched && theForm.get('GraphTab')?.hasError('monthRange')">
@@ -54,15 +62,14 @@
                 <!-- Trend -->
                 <div class="col-lg-3 col-md-6 trend-dropdown">
                   <sympl-dropdown lang="en" [label]="labelTrend" formControlName="trend" required
-                    [options]="trendOptions" (symplChange)="changeTrend($event.detail.value)">
+                    [options]="trendOptions" value="trendOptions[0].key" (symplvalue)="onTrendChange($event.detail)">
                   </sympl-dropdown>
                 </div>
 
                 <!-- Number of comparison years + Reference by fiscal year -->
                 <div class="col-lg-3 col-md-6">
                   <label class="form-label">Number of comparison years</label>
-                  <input type="number" min="0" max="10" class="form-control"
-                    formControlName="numberOfComparisonYears" />
+                  <input type="number" min="0" max="9" class="form-control" formControlName="numberOfComparisonYears" />
                   <div class="invalid-feedback d-block" *ngIf="
                       theForm.get('GraphTab.numberOfComparisonYears')?.touched &&
                       theForm.get('GraphTab.numberOfComparisonYears')?.hasError('min')
@@ -76,9 +83,9 @@
                     Must be 10 or less.
                   </div>
                   <div class="form-check mt-2">
-                    <input id="refFiscal" type="checkbox" class="form-check-input"
+                    <input id="refFiscal" type="checkbox" class="form-check-input "
                       formControlName="referenceByFiscalYear" />
-                    <label for="refFiscal" class="form-check-label">Reference by fiscal year</label>
+                    <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
                   </div>
                 </div>
               </div>
@@ -92,14 +99,8 @@
                     <cm-dictionarymultr dictionary="SmarTrackRules" fgName="SmarTrackRules"
                       [parentArray]="multiSelect?.SmarTrackRules"
                       [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" displayField="SmarTrackRules"
-                      [disabled]="false" fieldLabelText="Indicator">
-                    </cm-dictionarymultr>
-                  </div>
-                  <div class="invalid-feedback d-block" *ngIf="
-                      theForm.get('GraphTab.indicator.id')?.touched &&
-                      theForm.get('GraphTab.indicator.id')?.hasError('required')
-                    ">
-                    Please select at least one indicator.
+                      [disabled]="false" fieldLabelText="Indicator"
+                      (changed)="onIndicatorChange($event)"></cm-dictionarymultr>
                   </div>
                 </div>
 
@@ -107,7 +108,17 @@
                 <div class="col-lg-6">
                   <div class="multiline-frame multi-height multi-margin facility-container"
                     [formGroupName]="'facilities'">
-                    <label class="pb-1 label-padding-concurrent">Facility<span class="text-danger">*</span></label>
+
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="pb-1 label-padding-concurrent">Facility<span class="text-danger">*</span></label>
+                      <div class="form-check d-flex align-items-center gap-1">
+                        <input type="checkbox" class="form-check-input" id="selectAllFacilities"
+                          [checked]="selectAllFacilities" (change)="onSelectAllToggle($event.target.checked)" />
+                        <label class="form-check-label" for="selectAllFacilities">
+                          Select all facilities
+                        </label>
+                      </div>
+                    </div>
                     <cm-dictionarymultr dictionary="Facility" fgName="facilities"
                       [parentArray]="multiSelect?.facilities" [templateItem]="{ facility: [''], facilityName: '' }"
                       displayField="facility" [disabled]="false" fieldLabelText="Facility">
@@ -142,7 +153,7 @@
         <div class="col-md-12 lower-btn-row form-lower-button-row">
           <div class="button-section float-end lower-btn-section padding-right">
             <sympl-primary-button type="button" text="View Graph" class="text-nowrap button-pad float-end"
-              (click)="saveForm()"></sympl-primary-button>
+              (click)="onViewGraph()"></sympl-primary-button>
             <sympl-tertiary-button type="button" text="Clear" class="text-nowrap button-pad float-end"
               (click)="cleanUpForm()"></sympl-tertiary-button>
           </div>

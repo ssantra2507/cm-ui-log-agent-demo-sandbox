@@ -1,40 +1,23 @@
-import { CommonModule, DatePipe, Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, UntypedFormGroup, ValidatorFn, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { NgxSpinnerService } from 'ngx-spinner';
-import { ToastrService } from 'ngx-toastr';
-import { HCMService, HCMSupport, MidasFunctions, WorklistService } from 'projects/cm-midas-api';
-import { PatientService } from 'src/cm-services/core/patient.service';
-import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { CMValidators } from 'src/cm-core/classes/validators';
+import { CommonModule, Location } from '@angular/common';
+import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { HCMSupportServicesStorageEntity } from 'src/cm-model/case-management';
-import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
-import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
-import { LoaderService } from 'src/cm-services/core/loader.service';
-import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CoreService as ApiCoreService } from 'projects/cm-midas-api/';
-import { AuthenticationService, OpenitemsService, LockingService, AccessLogService, DictionaryService, CoreService } from 'src/cm-services/public-api';
-import { HelpService } from 'src/cm-help/service/help.service';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { SubSink } from 'subsink';
+import { NgxSpinnerModule } from 'ngx-spinner';
 
 @Component({
   selector: 'cm-app-indicator-landing',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
   styleUrl: './indicator-landing.component.scss'
 })
-export class IndicatorLandingComponent extends ModuleComponent<HCMSupport, HCMSupportServicesStorageEntity>
+
+export class IndicatorLandingComponent
   implements OnInit, OnDestroy, AfterViewInit {
 
 
@@ -45,7 +28,8 @@ export class IndicatorLandingComponent extends ModuleComponent<HCMSupport, HCMSu
     { key: 'Monthly', text: 'Monthly' },
     { key: 'Quarterly', text: 'Quarterly' },
     { key: 'Semiannually', text: 'Semiannually' },
-    { key: 'Annually', text: 'Annually' }
+    { key: 'Annually', text: 'Annually' },
+    { key: 'Period', text: 'Period' },
   ];
 
   public labelTrend: SymplLabelData = {
@@ -53,83 +37,53 @@ export class IndicatorLandingComponent extends ModuleComponent<HCMSupport, HCMSu
     hoverText: 'Choose how changes over time are calculated based on the selected period.',
   };
 
+  theForm: UntypedFormGroup;
+  fb: FormBuilder = new FormBuilder();
+  protected subSink = new SubSink();
+  disableFiscalYearOptions: boolean = true;
+  spHasValue: boolean = false;
+  selectAllFacilities: boolean;
+  selectAllFacilitiesChange: boolean;
+
 
   constructor(
-    authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
-    private datePipe: DatePipe,
-    patientService: PatientService,
-    fb: FormBuilder,
-    router: Router,
-    route: ActivatedRoute,
-    toastr: ToastrService,
-    modalService: BsModalService,
-    private cmCaseManagementService: CmCaseManagementService,
-    openItemsService: OpenitemsService,
-    customValidators: CMValidators,
-    private navigationPillsService: NavigatePillsService,
-    lockingService: LockingService,
-    cd: ChangeDetectorRef,
-    coreService: CoreService,
-    accesslogService: AccessLogService,
-    fieldRulesService: FieldRulesService,
-    loaderService: LoaderService,
-    rulesService: RulesService,
-    spinner: NgxSpinnerService,
-    helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private sidebarCommentService: SidebarCommentsService,
-    private hcmApiService: HCMService,
-    private dictionaryService: DictionaryService,
-    private worklistService: WorklistService,
     private location: Location,
-    private uiControlService?: UIControlComponentService
   ) {
-    super(
-      authenticationService,
-      patientService,
-      fb,
-      router,
-      route,
-      toastr,
-      modalService,
-      openItemsService,
-      customValidators,
-      lockingService,
-      cd,
-      coreService,
-      accesslogService,
-      fieldRulesService,
-      loaderService,
-      rulesService,
-      spinner,
-      CMFunctionsTree.SupportServices,
-      helpService,
-      toastService
-    );
 
   }
 
 
   ngOnInit(): void {
     this.theForm = this.getDefaultForm();
+    this.getSiteParameters();
+  }
+
+  getSiteParameters(): void {
+    this.subSink.sink = this.apiCoreService?.getSiteParameter('IND-FISCAL YEAR START MONTH').subscribe((response) => {
+      const sp = (response ?? '').toString().trim();
+      this.spHasValue = sp.length > 0;
+      // Apply enable/disable after SP state is known
+
+      this.updateReferenceByFYControl(
+        this.getTrendName(this.theForm.get('GraphTab.trend')?.value)
+      );
+
+    });
 
   }
 
 
   getDefaultForm(): UntypedFormGroup {
 
-    const today = new Date();
-    const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), 1);
-
     const graphTab = this.fb.group(
       {
-
-        startMonth: [oneYearAgo, [Validators.required]],
-        endMonth: [today, [Validators.required]],
+        startMonth: ['', [Validators.required]],
+        endMonth: [' ', [Validators.required]],
 
         // Dropdown
-        trend: ['', [Validators.required]],
+        trend: [this.trendOptions[0].key, [Validators.required]],
 
         // Numeric input
         numberOfComparisonYears: [
@@ -142,27 +96,13 @@ export class IndicatorLandingComponent extends ModuleComponent<HCMSupport, HCMSu
         ],
 
         // Checkboxes
-        referenceByFiscalYear: [false],
-        selectAllFacilities: [false],
+        referenceByFiscalYear: [{ value: false, disabled: false }],
+        selectAllFacilities: [],
 
         // Lookups (search fields)
-        indicator: this.fb.group({
-          id: [null, Validators.required], // enforce selection
-          display: [''],                   // label shown in the box
-          type: [''],                      // optional metadata
-        }),
+        indicator: this.fb.array([]),
 
-        facility: this.fb.group({
-          // id: [null],        // required iff selectAllFacilities = false
-          // display: [''],
-        }),
-      },
-      {
-        // Group validators
-        // validators: [
-        //   this.monthRangeValidator('startMonth', 'endMonth'),
-        //   this.facilityOrAllValidator('facility', 'selectAllFacilities'),
-        // ],
+        facility: this.fb.array([]),
       }
     );
 
@@ -172,28 +112,48 @@ export class IndicatorLandingComponent extends ModuleComponent<HCMSupport, HCMSu
     });
   }
 
-  protected toggleSelectAllFacilities(on: boolean): void {
-    // const graphTab = this.theForm?.get('GraphTab');
-    // if (!graphTab) return;
-    // graphTab.get('selectAllFacilities')?.setValue(on, { emitEvent: true });
 
-    // if (on) {
-    //   graphTab.get('facility')?.patchValue({ id: null, display: '' });
-    // }
-    // graphTab.updateValueAndValidity({ emitEvent: true });
-  }
-
-  changeTrend(value: string): void {
-    // const trendControl = this.theForm.get('GraphTab.trend');
-    // if (trendControl) {
-    //   trendControl.setValue(value);
-    // }
+  onTrendChange(value): void {
+    const trendName = this.getTrendName(value);
+    this.updateReferenceByFYControl(trendName);
   }
 
 
+  getTrendName(value?): string {
+    if (value) {
+      return typeof value === 'string' ? value : '';
+    }
+  }
+
+  updateReferenceByFYControl(trendValue) {
+
+    const shouldDisable = this.shouldDisableRefByFY(trendValue);
+    const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
+    if (refFiscalCtrl) {
+      if (shouldDisable) {
+        refFiscalCtrl.disable({ emitEvent: true });
+      } else {
+        refFiscalCtrl.enable({ emitEvent: false });
+      }
+    }
+  }
 
 
-  protected getTabReferences(): { ByField: any; ByTab?: any } {
+  private shouldDisableRefByFY(trendValue): boolean {
+    // If site param doesn't exist → always disable
+    if (!this.spHasValue) {
+      return true;
+    }
+
+    const trend = this.getTrendName(trendValue);
+
+    // Disable only for Monthly & Period
+    return trend === 'Monthly' || trend === 'Period';
+  }
+
+
+
+  protected getTabReferences(): { ByField; ByTab?} {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -225,10 +185,6 @@ export class IndicatorLandingComponent extends ModuleComponent<HCMSupport, HCMSu
     this.location.back();
   }
 
-  protected getDataToStore(): string | HCMSupportServicesStorageEntity {
-    throw new Error('Method not implemented.');
-  }
-
 
   ngOnDestroy(): void {
 
@@ -252,12 +208,63 @@ export class IndicatorLandingComponent extends ModuleComponent<HCMSupport, HCMSu
     // Implement indicator lookup logic here
   }
 
-  onViewGraph(): void {
-
+  onSelectAllToggle(checked: boolean) {
+    this.selectAllFacilities = checked;
+    //this.selectAllFacilitiesChange.emit(checked);
   }
 
-  saveForm(): void {
+
+  onIndicatorChange(selected): void {
+    const indicators = this.extractIndicators(selected);
+
+    const fa = this.theForm.get('GraphTab.indicator') as UntypedFormArray;
+    indicators.forEach(i => {
+      fa.push(
+        this.fb.group({
+          OID: i.OID,
+          Code: i.Code,
+          Name: i.Name,
+        })
+      );
+    });
+  }
+
+
+  private extractIndicators(selected) {
+    if (!Array.isArray(selected)) return [];
+
+    return selected
+      .filter(r => r?.SmarTrackRules && r.SmarTrackRules.OID)
+      .map(r => ({
+        OID: r.SmarTrackRules.OID,
+        Code: r.SmarTrackRules.Code,
+        Name: r.SmarTrackRules.Name,
+      }));
+  }
+
+  formatMonthYear(event: Event, field) {
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/[^0-9]/g, '');
+
+    if (value.length > 2) {
+      value = value.slice(0, 2) + '/' + value.slice(2, 6);
+    }
+    input.value = value;
+    this.theForm.get(`GraphTab.${field}`)?.setValue(value, { emitEvent: false });
+  }
+
+  onViewGraph(): void {
     // Implement view graph logic here
+
+    // if (this.theForm.invalid) {
+    //   this.theForm.markAllAsTouched();
+    //   return;
+    // }
+    const graph = this.theForm.get('GraphTab')?.getRawValue();
+
+    console.log('Graph Form Values:', graph, this.multiSelect);
+
+    // Build your payload here…
   }
 
   cleanUpForm(): void {

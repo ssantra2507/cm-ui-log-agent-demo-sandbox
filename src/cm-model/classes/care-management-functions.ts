@@ -658,7 +658,23 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static Indicator: CMModuleFunction = {
+    IDEdit: MidasFunctions.GIND,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/indicators/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.GIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
+
 
 /** Reference Class for all Care Management Functions */
 export class CareManagementFunctions {
@@ -1095,6 +1111,11 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openSysMgmtFunction',
     },
+    {
+      DisplayName: 'Indicators',
+      FunctionCode: MidasFunctions.GIND,
+      ClickAction: 'openSysMgmtFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1403,6 +1424,9 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.DBM,
           },
+          {
+            FunctionCode: MidasFunctions.GIND,
+          }
         ],
       },
     ];
