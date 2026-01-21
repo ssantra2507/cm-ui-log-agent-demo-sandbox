@@ -383,7 +383,7 @@ export class RiskEventComponent
     this.ConfirmPopModal = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
       this.riskEventValue = value;
       if (this.riskEventValue) {
-        this.isNewForm = !!this.riskEventForm.value?.OID;
+        this.isNewForm = this.riskEventForm?.value?.OID ? false : true;
         this.CopytoComplianceClicked = true;
         const isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
         if (this.riskEventForm.dirty || isDirty || this.isNewForm) {
