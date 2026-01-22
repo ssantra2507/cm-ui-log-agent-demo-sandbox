@@ -1258,8 +1258,11 @@ export class QualityManagementComponent
     let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
     this.updateMyFooter({ componentKey });
     const newUrl = this.router?.serializeUrl(currentUrlTree);
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    const openItem = this.openItemsService.cmItemList?.OpenItems[this.footerItemIndex];
+    if (openItem) {
+      openItem.route = newUrl;
+      openItem.componentKey = componentKey;
+    }
     this.locationcur.go(newUrl);
   }
 

@@ -220,12 +220,12 @@ export class QualityReviewComponent
   }
 
   /** Initialize current instance */
-   ngOnInit(): void {
+  ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
-    this.coreService.setCommonCodes(this.functionCode, this.episodeOID , this.patientOID, this.encounterOID);
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -532,7 +532,7 @@ export class QualityReviewComponent
         if (this.patient) {
           this.patientService.setPatient(this.patient);
           if (this.patient.Info && this.patient.Info.Name) {
-            desc += this.patient.Info.Name.replace(',', ', ');
+            desc += this.patient.Info.Name?.replace(',', ', ');
           }
         }
         this.updateMyFooter({ description: desc });
@@ -575,7 +575,7 @@ export class QualityReviewComponent
         let encType = '';
         if (this.patient.Info) {
           if (this.patient.Info.Name) {
-            desc += this.patient.Info.Name.replace(',', ', ');
+            desc += this.patient.Info.Name?.replace(',', ', ');
           }
           encStartDate = this.patient?.Info?.EncStartDate ? this.patient?.Info?.EncStartDate : '';
           encType = this.patient?.Info?.EncType ? this.patient?.Info?.EncType : '';
@@ -1077,7 +1077,7 @@ export class QualityReviewComponent
       this.disableSummaryActionsForm = true;
       // update the pill to text to show Read Only for the locked quality Review
       const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex)?.componentKey;
-      const updatedComponentKeyValue = thisComponentKey.replace('QAR', this.functionCode);
+      const updatedComponentKeyValue = thisComponentKey?.replace('QAR', this.functionCode);
       this.updateMyFooter({ name: 'Quality Management Review- Read-Only', componentKey: updatedComponentKeyValue });
     } else {
       this.isInquiryMode = false;
