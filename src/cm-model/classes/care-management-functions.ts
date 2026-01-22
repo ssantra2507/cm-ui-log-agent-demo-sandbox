@@ -34,6 +34,7 @@ export class CMFunction {
   LookupOptions?: PatientLookupOptions;
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
+  columnSection?: number;
 }
 
 export enum FeatureLevel {
@@ -1262,6 +1263,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
+        columnSection: 0,
       },
       {
         FunctionCode: MidasFunctions.QAE,
@@ -1281,6 +1283,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.QARI,
           },
         ],
+        columnSection: 1,
       },
       {
         FunctionCode: MidasFunctions.URE,
@@ -1318,6 +1321,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.URSI,
           },
         ],
+        columnSection: 2,
       },
       {
         FunctionCode: MidasFunctions.RE,
@@ -1337,6 +1341,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.PRI,
           },
         ],
+        columnSection: 3,
       },
       {
         FunctionCode: MidasFunctions.ANGFE,
@@ -1350,6 +1355,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.ANGFI,
           },
         ],
+        columnSection: 4,
       },
       {
         FunctionCode: MidasFunctions.CMDL,
@@ -1360,6 +1366,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.CMDL,
           },
         ],
+        columnSection: 4,
       },
     ];
 
