@@ -1592,11 +1592,15 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleDocumentSidebar() {
+    const reviewerCtrl = this.theForm?.get('ReviewerComments');
+    const docCtrl = this.theForm?.get('documentList');
+
     if (
-      (this.sidebarEnabled && !this.theForm?.get('ReviewerComments')?.valid) ||
-      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
-    )
+      (this.sidebarEnabled && reviewerCtrl?.enabled && reviewerCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
+    }
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
