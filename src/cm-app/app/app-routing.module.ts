@@ -48,7 +48,7 @@ export const routes: Routes = [
   {
     path: 'documentlist/:FunctionCode',
     loadComponent: () =>
-      import('src/cm-reporting/documentlist-utility/documentlist-utility/documentlist-utility.component').then(
+      import('src/cm-reporting/documentlist-utility/documentlist-utility.component').then(
         (m) => m.DocumentlistUtilityComponent
       ),
     canActivate: [AuthenticationGuard],
