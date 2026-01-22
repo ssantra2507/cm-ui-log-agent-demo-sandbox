@@ -1448,7 +1448,6 @@ export class CertificationComponent
       (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
       (this.sidebarEnabled && supportCtrl?.enabled && supportCtrl?.invalid)
     ) {
-      console.log('Invalid sidebar state, cannot toggle.');
       return;
     }
 
