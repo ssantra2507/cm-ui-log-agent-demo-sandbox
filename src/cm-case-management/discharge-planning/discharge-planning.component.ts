@@ -746,12 +746,15 @@ export class DischargePlanningComponent
   }
 
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+    const docCtrl = this.theForm?.get('documentList');
+    const discCtrl = this.theForm?.get('DischargePlanningComments');
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('DischargePlanningComments')?.valid) ||
-      this.isInquiryMode
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && discCtrl?.enabled && discCtrl?.invalid)
     ) {
+      return;
+    }
+    if (!this.sidebarEnabled || (this.sidebarEnabled && discCtrl?.valid) || this.isInquiryMode) {
       if (this.documentSidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(false);
         this.documentSidebarEnabled = false;
@@ -887,14 +890,17 @@ export class DischargePlanningComponent
     }
   }
   toggleDocumentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const discCtrl = this.theForm?.get('DischargePlanningComments');
     if (
-      !this.sidebarDocEnabled ||
-      (this.sidebarDocEnabled && this.theForm?.get('documentList')?.valid) ||
-      this.isInquiryMode
+      (this.sidebarEnabled && discCtrl?.enabled && discCtrl?.invalid) ||
+      (this.sidebarDocEnabled && docCtrl?.enabled && docCtrl?.invalid)
     ) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarDocEnabled);
+      return;
     }
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarDocEnabled);
   }
   validateForm(event) {
     this.documentGenerateSelected = event;
