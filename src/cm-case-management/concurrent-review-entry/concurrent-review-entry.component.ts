@@ -1151,9 +1151,12 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const concurrentCtrl = this.theForm?.get('ReviewerComments');
+
     if (
-      (this.documentSidebarEnabled && !this.theForm?.get?.('documentList')?.valid) ||
-      (this.sidebarEnabled && !this.theForm?.get('ReviewerComments')?.valid)
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && concurrentCtrl?.enabled && concurrentCtrl?.invalid)
     ) {
       return;
     }
@@ -1592,11 +1595,11 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleDocumentSidebar() {
-    const reviewerCtrl = this.theForm?.get('ReviewerComments');
+    const concurrentCtrl = this.theForm?.get('ReviewerComments');
     const docCtrl = this.theForm?.get('documentList');
 
     if (
-      (this.sidebarEnabled && reviewerCtrl?.enabled && reviewerCtrl?.invalid) ||
+      (this.sidebarEnabled && concurrentCtrl?.enabled && concurrentCtrl?.invalid) ||
       (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
     ) {
       return;

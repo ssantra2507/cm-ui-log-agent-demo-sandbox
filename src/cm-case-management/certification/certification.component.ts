@@ -1442,11 +1442,11 @@ export class CertificationComponent
   }
   toggleCommentSidebar() {
     const docCtrl = this.theForm?.get('documentList');
-    const supportCtrl = this.theForm?.get('CertificationComments');
+    const CertificationCtrl = this.theForm?.get('CertificationComments');
 
     if (
       (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
-      (this.sidebarEnabled && supportCtrl?.enabled && supportCtrl?.invalid)
+      (this.sidebarEnabled && CertificationCtrl?.enabled && CertificationCtrl?.invalid)
     ) {
       return;
     }
@@ -1500,11 +1500,11 @@ export class CertificationComponent
     }
   }
   toggleDocumentSidebar() {
-    const reviewerCtrl = this.theForm?.get('CertificationComments');
+    const CertificationCtrl = this.theForm?.get('CertificationComments');
     const docCtrl = this.theForm?.get('documentList');
 
     if (
-      (this.sidebarEnabled && reviewerCtrl?.enabled && reviewerCtrl?.invalid) ||
+      (this.sidebarEnabled && CertificationCtrl?.enabled && CertificationCtrl?.invalid) ||
       (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
     ) {
       return;
