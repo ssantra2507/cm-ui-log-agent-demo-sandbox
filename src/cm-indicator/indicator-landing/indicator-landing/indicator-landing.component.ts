@@ -1,9 +1,9 @@
 import { CommonModule, Location } from '@angular/common';
-import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CoreService as ApiCoreService } from 'projects/cm-midas-api/';
+import { CoreService as ApiCoreService, DictLookupParameters } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { SubSink } from 'subsink';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -11,7 +11,9 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { OpenitemsService } from 'src/cm-services/public-api';
+import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictionaryMultRComponent } from 'src/cm-core/controls/dictionarymultr/dictionarymultr.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -28,6 +30,13 @@ export class IndicatorLandingComponent
   extends OpenComponent<IndicatorStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  @ViewChild('facilityDict') facilityDict?: DictionaryMultRComponent;
+  facilityList = [];
+  facilityListLength: number = 0;
+  public addlParams: DictLookupParameters = {};
+  multiDictPlaceholder: string;
+  disableFacilityLookup: boolean;
+
   protected getDataToStore(): string | IndicatorStorageEntity {
     return this.title;
   }
@@ -62,7 +71,7 @@ export class IndicatorLandingComponent
     protected router: Router,
     private route: ActivatedRoute,
     protected openItemsService: OpenitemsService,
-
+    private dictionaryService: DictionaryService,
     private apiCoreService: ApiCoreService,
     protected toastService: ToastNotificationService,
     private location: Location
@@ -111,11 +120,8 @@ export class IndicatorLandingComponent
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group({
       startMonth: ['', [Validators.required]],
-      endMonth: [' ', [Validators.required]],
-
-      // Dropdown
-      trend: [this.trendOptions[0].key, [Validators.required]],
-
+      endMonth: ['', [Validators.required]],
+      trend: ['Monthly', [Validators.required]],
       // Numeric input
       numberOfComparisonYears: [
         0,
@@ -125,15 +131,12 @@ export class IndicatorLandingComponent
           Validators.pattern(/^\d+$/), // integer only
         ],
       ],
-
       // Checkboxes
       referenceByFiscalYear: [{ value: false, disabled: false }],
       selectAllFacilities: [],
-
       // Lookups (search fields)
       indicator: this.fb.array([]),
-
-      facility: this.fb.array([]),
+      facilities: this.fb.array([]),
     });
 
     return this.fb.group({
@@ -206,28 +209,58 @@ export class IndicatorLandingComponent
     this.location.back();
   }
 
-  ngOnDestroy(): void {}
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
   ngAfterViewInit(): void {}
 
   onClear(): void {
     this.theForm.reset();
   }
 
-  clearFacility(): void {
-    //this.setFacility(null, { forceSelectAllOff: true });
-  }
-
-  openFacilityLookup(): void {
-    // Implement facility lookup logic here
-  }
-
-  openIndicatorLookup(): void {
-    // Implement indicator lookup logic here
-  }
-
   onSelectAllToggle(checked: boolean) {
-    this.selectAllFacilities = checked;
-    //this.selectAllFacilitiesChange.emit(checked);
+    if (checked) {
+      this.setFacilityList();
+    }
+  }
+
+  setFacilityList() {
+    const additionalParameters: DictLookupParameters = { ...this.addlParams };
+
+    if (additionalParameters.PageSize == null) {
+      additionalParameters.PageSize = 50; // default page size
+    }
+
+    if (additionalParameters.SearchColumn == null) {
+      additionalParameters.SearchColumn = 'Description';
+    }
+
+    this.subSink.sink = this.dictionaryService
+      .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
+      .subscribe((response) => {
+        if (!response?.Results?.Dict) {
+          // Optionally push a “no data” placeholder
+          this.facilityDict?.placeholder$.next('No facilities found');
+          return;
+        }
+
+        this.facilityList = response.Results.Dict.map((item) => ({
+          key: item.OID,
+          text: item.DisplayValue,
+        }));
+
+        const placeholder = `All Facilities Selected (${this.facilityList.length})`;
+
+        // If the child is not yet instantiated, defer until it is.
+        if (this.facilityDict) {
+          this.facilityDict.placeholder$.next(placeholder);
+        } else {
+          // In case setFacilityList runs before the view is ready
+          queueMicrotask(() => this.facilityDict?.placeholder$.next(placeholder));
+        }
+        this.disableFacilityLookup = true;
+      });
   }
 
   onIndicatorChange(selected): void {
@@ -235,7 +268,7 @@ export class IndicatorLandingComponent
 
     const fa = this.theForm.get('GraphTab?.indicator') as UntypedFormArray;
     indicators.forEach((i) => {
-      fa.push(
+      fa?.push(
         this.fb.group({
           OID: i.OID,
           Code: i.Code,

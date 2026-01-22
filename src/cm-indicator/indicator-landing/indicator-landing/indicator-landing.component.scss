@@ -8,6 +8,17 @@
   bottom: 5px;
 }
 
+.facility-label {
+  position: relative;
+  bottom: 2px;
+  right: 5px;
+}
+
+.ind-scrollbar {
+  overflow-y: auto;
+  height: calc(100vh - 15.4rem); /* adjust as needed */
+}
+
 /* Desktop only */
 @media (min-width: 1024px) {
   .facility-container {

@@ -13,12 +13,12 @@
   <!-- Page header -->
 
   <div class="container-fluid no-padding alloybody form-background">
-    <div class="d-flex flex-column pt-4 pb-1 scrollbar">
+    <div class="d-flex flex-column pt-4 pb-1">
       <div class="form-header page-title">Indicators</div>
     </div>
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
       <!-- Tabs -->
-      <div class="pt-3 pb-3 px-3">
+      <div class="pt-3 pb-3 px-3 ind-scrollbar">
         <div formGroupName="GraphTab">
           <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
             <!-- Graph tab -->
@@ -104,8 +104,8 @@
                     [label]="labelTrend"
                     formControlName="trend"
                     required
+                    [value]="theForm.get('GraphTab.trend')?.value"
                     [options]="trendOptions"
-                    value="trendOptions[0].key"
                     (symplvalue)="onTrendChange($event.detail)"
                   >
                   </sympl-dropdown>
@@ -178,18 +178,22 @@
                           class="form-check-input"
                           id="selectAllFacilities"
                           [checked]="selectAllFacilities"
+                          [multiDictPlaceholder]="multiDictPlaceholder"
                           (change)="onSelectAllToggle($event.target.checked)"
                         />
-                        <label class="form-check-label" for="selectAllFacilities"> Select all facilities </label>
+                        <label class="form-check-label facility-label" for="selectAllFacilities">
+                          Select all facilities
+                        </label>
                       </div>
                     </div>
                     <cm-dictionarymultr
                       dictionary="Facility"
                       fgName="facilities"
+                      #facilityDict
                       [parentArray]="multiSelect?.facilities"
                       [templateItem]="{ facility: [''], facilityName: '' }"
                       displayField="facility"
-                      [disabled]="false"
+                      [disabled]="disableFacilityLookup"
                       fieldLabelText="Facility"
                     >
                     </cm-dictionarymultr>
