@@ -2214,9 +2214,9 @@ export class PatientRelationsComponent
     if (savedData) {
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         Object.entries(documentData)
           .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           .forEach(([docOID, data]: [string, any]) => {
             const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
             const item = {
