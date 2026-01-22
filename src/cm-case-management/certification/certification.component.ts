@@ -1441,16 +1441,13 @@ export class CertificationComponent
       });
   }
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
-      this.isInquiryMode
+      (!this.sidebarEnabled ||
+        (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+        this.isInquiryMode) &&
+      this.theForm?.get('documentList')?.valid
     ) {
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(false);
-        this.documentSidebarEnabled = false;
-      }
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
