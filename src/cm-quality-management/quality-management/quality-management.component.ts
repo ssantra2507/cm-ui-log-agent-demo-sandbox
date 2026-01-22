@@ -291,7 +291,15 @@ export class QualityManagementComponent
   }
 
   /** Initialize current instance */
-   ngOnInit() {
+  ngOnInit() {
+    if (!this.encounterOID) {
+      this.initializePageTracking({
+        FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+        EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
+        PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+        EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      });
+    }
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
@@ -309,14 +317,6 @@ export class QualityManagementComponent
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.loadLocalDictionaries();
     this.loadParameters();
-    if (!this.encounterOID) {
-      this.initializePageTracking({
-        FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
-        EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
-        PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
-        EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
-      });
-    }
     this.moduleInfo = {
       functionCode: this?.route?.snapshot?.paramMap?.get('FunctionCode'),
       EncounterOID: String(this.encounterOID),
