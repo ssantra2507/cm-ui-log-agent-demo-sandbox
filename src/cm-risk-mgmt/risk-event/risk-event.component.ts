@@ -434,12 +434,18 @@ export class RiskEventComponent
   }
 
   toggleDocumentSidebar(): void {
+    const abstractCtrl = this.riskEventForm?.get('_Abstract');
+    const docCtrl = this.riskEventForm?.get('documentList');
+
     if (
-      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
-      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
-    )
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
+    }
+
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
@@ -2311,13 +2317,27 @@ export class RiskEventComponent
   }
 
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+    //if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+
+    const abstractCtrl = this.riskEventForm?.get('_Abstract');
+    const docCtrl = this.riskEventForm?.get('documentList');
+
+    if (
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid)
+    ) {
+      return;
+    }
+
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.valid) ||
       this.isInquiryMode
     ) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
