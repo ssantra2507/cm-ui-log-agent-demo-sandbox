@@ -256,7 +256,7 @@ export class PatientRelationsComponent
   }
 
   /** Initialize current instance */
-   ngOnInit() {
+  ngOnInit() {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
@@ -481,9 +481,12 @@ export class PatientRelationsComponent
   }
 
   toggleCommentSidebar() {
+    const docCtrl = this.patientRelationsForm?.get('documentList');
+    const abstractCtrl = this.patientRelationsForm?.get('_Abstract');
+
     if (
-      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) ||
-      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid)
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid)
     ) {
       return;
     }
@@ -2113,11 +2116,15 @@ export class PatientRelationsComponent
     }
   }
   toggleDocumentSidebar() {
+    const abstractCtrl = this.patientRelationsForm?.get('_Abstract');
+    const docCtrl = this.patientRelationsForm?.get('documentList');
+
     if (
-      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid) ||
-      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid)
-    )
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid) ||
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
+    }
 
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
@@ -2208,16 +2215,18 @@ export class PatientRelationsComponent
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
-          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
-          const item = {
-            DocumentOID: docOID,
-            Comment: data.DocumentComment ?? '',
-            OID: docOID,
-            Files: currentFiles,
-          } as unknown as ReporTrackDocumentListItem;
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
+        Object.entries(documentData)
+          .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+            const item = {
+              DocumentOID: docOID,
+              Comment: data.DocumentComment ?? '',
+              OID: docOID,
+              Files: currentFiles,
+            } as unknown as ReporTrackDocumentListItem;
+            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+          });
       }
     }
   }
