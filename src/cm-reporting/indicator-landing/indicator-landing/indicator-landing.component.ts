@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -28,7 +28,7 @@ export interface IndicatorStorageEntity extends PillEntity {
 })
 export class IndicatorLandingComponent
   extends OpenComponent<IndicatorStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy
 {
   @ViewChild('facilityDict') facilityDict?: DictionaryMultRComponent;
   facilityList = [];
@@ -192,8 +192,6 @@ export class IndicatorLandingComponent
     this.subSink.unsubscribe();
   }
 
-  ngAfterViewInit(): void {}
-
   onSelectAllToggle(checked: boolean) {
     if (checked) {
       this.setFacilityList();
@@ -295,26 +293,19 @@ export class IndicatorLandingComponent
 
   formatMonthYear(event: Event, field: string) {
     const input = event.target as HTMLInputElement;
-
     //  Keep only digits and limit to 6 (MMYYYY)
     let digits = (input.value || '').replace(/\D/g, '').slice(0, 6);
-
     // Split into month and year parts
     let mm = digits.slice(0, 2);
     const yyyy = digits.slice(2, 6);
-
     // Enforce month constraints only when we have at least one digit for month
     if (mm.length === 2) {
       let monthNum = parseInt(mm, 10);
-
-    
       if (!monthNum) {
         monthNum = 1;
       }
-
       if (monthNum < 1) monthNum = 1;
       if (monthNum > 12) monthNum = 12;
-
       mm = monthNum.toString().padStart(2, '0');
     }
 
@@ -328,11 +319,7 @@ export class IndicatorLandingComponent
   }
 
   onViewGraph(): void {
-    const graph = this.indicatorGraphForm.get('GraphTab')?.getRawValue();
-
-    console.log('Graph Form Values:', graph, this.multiSelect);
-
-    // Build your payload here…
+    //const graph = this.indicatorGraphForm.get('GraphTab')?.getRawValue();
   }
 
   cleanUpForm(): void {
