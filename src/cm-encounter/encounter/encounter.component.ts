@@ -1943,9 +1943,6 @@ export class EncounterComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
-    this.sidebarCommentService.setDocumentDetails({
-      documentList: this.theForm.get('documentList'),
-    });
   }
 
   public countOfList(valueOfData?) {
