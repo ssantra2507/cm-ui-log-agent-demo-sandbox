@@ -31,7 +31,6 @@ import { TokenInterceptorService } from 'src/cm-services/public-api';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { DashboardComponent } from 'src/cm-dashboard/dashboard/dashboard.component';
-import { DocumentlistUtilityComponent } from 'src/cm-reporting/documentlist-utility/documentlist-utility.component';
 import { UiModule } from '../app/ui/ui.module';
 import { AboutComponent } from './about/about.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
@@ -104,7 +103,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     SymplFormBindingModule,
     ToastComponent,
     DashboardComponent,
-    DocumentlistUtilityComponent,
   ],
   providers: [
     { provide: APP_INITIALIZER, useFactory: getRuntimeEnvironment, deps: [EnvironmentService], multi: true },
