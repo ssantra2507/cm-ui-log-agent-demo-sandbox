@@ -34,6 +34,7 @@ export class CMFunction {
   LookupOptions?: PatientLookupOptions;
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
+  columnSection?: number;
 }
 
 export enum FeatureLevel {
@@ -90,8 +91,8 @@ export class CMFunctionsTree {
     GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
       return functionCode + '|' + patientOID;
     },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number) => {
-      return [baseRoute, functionCode, patientOID];
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
   public static Encounter: CMModuleFunction = {
@@ -1131,6 +1132,7 @@ export class CareManagementFunctions {
       DisplayName: 'Dashboard Management',
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openSysMgmtFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Indicators',
@@ -1281,6 +1283,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
+        columnSection: 0,
       },
       {
         FunctionCode: MidasFunctions.QAE,
@@ -1300,6 +1303,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.QARI,
           },
         ],
+        columnSection: 1,
       },
       {
         FunctionCode: MidasFunctions.URE,
@@ -1337,6 +1341,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.URSI,
           },
         ],
+        columnSection: 2,
       },
       {
         FunctionCode: MidasFunctions.RE,
@@ -1356,6 +1361,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.PRI,
           },
         ],
+        columnSection: 3,
       },
       {
         FunctionCode: MidasFunctions.ANGFE,
@@ -1369,6 +1375,18 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.ANGFI,
           },
         ],
+        columnSection: 4,
+      },
+      {
+        FunctionCode: MidasFunctions.CMDL,
+        DisplayName: 'Reporting',
+        icon: 'si-file-bar-chart-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.CMDL,
+          },
+        ],
+        columnSection: 4,
       },
       {
         FunctionCode: MidasFunctions.CMDL,

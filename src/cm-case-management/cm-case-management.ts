@@ -64,6 +64,15 @@ export interface pTableParameters {
     searchPlaceholder?: string;
     searchValue?: string;
   };
+  actionsButton?: Boolean;
+  pagination?: Boolean;
+  tooltipEnable?: Boolean;
+  expandViewGrid?: Boolean; // To avoid the expand view of the grid
+  documentTotalCount?: number;
+  currentPage?: number;
+  documentLength?: number;
+  documentList?: boolean;
+  isPortrait?: boolean;
 }
 export interface expandRowDetail {
   ID: number;

@@ -1,15 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild } from '@angular/core';
 import { ConcurrentReviewHistoryComponent } from 'src/cm-case-management/concurrent-review-history/concurrent-review-history.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, ConcurrentReviewHistoryComponent, OutSideClickDirective],
+  imports: [
+    CommonModule,
+    CmCoreModule,
+    ConcurrentReviewHistoryComponent,
+    OutSideClickDirective,
+    GenerateDocumentsComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
@@ -23,6 +31,11 @@ export class HeaderComponent {
   /** Focus Entry Form */
   @Input() theForm: UntypedFormGroup;
   @Output() getEpisode = new EventEmitter<String>();
+  @Output() isFormValid = new EventEmitter<String>();
+  @Input() moduleInfo: ModuleInfo;
+  @Output() documentListToastEmitter = new EventEmitter<string>();
+  @Input() documentLength: number;
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
   items = [
@@ -59,5 +72,12 @@ export class HeaderComponent {
   public sendEpisode(episode) {
     this.reviewHistory();
     this.getEpisode?.emit(episode);
+  }
+  public checkFormValidity(event: string) {
+    this.isFormValid?.emit(event);
+  }
+
+  documentListToast() {
+    this.documentListToastEmitter.emit();
   }
 }

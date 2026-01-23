@@ -7,6 +7,7 @@ import {
   DoCheck,
   EventEmitter,
   HostListener,
+  inject,
   OnDestroy,
   OnInit,
   Optional,
@@ -26,6 +27,7 @@ import {
   ExtendedScreenAppVar,
   FunctionDefn,
   MidasFunctions,
+  ReporTrackDocumentListItem,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
@@ -54,6 +56,8 @@ import { delay, distinctUntilChanged, filter, map, mergeMap, take, tap } from 'r
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
@@ -66,8 +70,7 @@ import { CMValidators } from './validators';
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   extends OpenComponent<S>
-  implements OnDestroy, AfterViewInit, OnInit, DoCheck, AfterViewChecked
-{
+  implements OnDestroy, AfterViewInit, OnInit, DoCheck, AfterViewChecked {
   /** Current Patient ID */
   public patientOID: number;
   public resetSubSink = new SubSink();
@@ -75,6 +78,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public encounterOID = null as number; //not always in use
   /** Episode OID */
   public episodeOID = null as number; //not always in use
+  protected documentService = inject(DocumentService);
+  protected sidebarCommentService = inject(SidebarCommentsService);
 
   protected tabHeader;
   /** Current Patient */
@@ -212,9 +217,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public moreOrLessButtonStateFlags = new Map<string, boolean>();
   timeProcess: Date;
   timeTab: Date;
+  storageKey: string;
+  finalCleanUpForDocList: boolean = false;
+  public documentLength: number;
+  public sidebarEnabled: boolean = false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  valueData: any;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
-  protected resetFormArrays(): void {}
+  protected resetFormArrays(): void { }
 
   /** onAssignedField called after form data was loaded from storage or from web api*/
   protected onAssignedField(fromStorage?: boolean): void {
@@ -243,23 +254,23 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** saveForm function required. */
   public abstract saveForm(): void;
   /**This method is used to delete index DB reference */
-  public deleteDataFromStorage() {}
+  public deleteDataFromStorage() { }
 
   /**This method is used to update existing index DB reference with new Data */
-  public updateIndexDBData() {}
+  public updateIndexDBData() { }
 
   /** cleanUpForm function required. */
   protected abstract cleanUpForm(): void;
 
-  protected loadLocalDictionaries() {}
+  protected loadLocalDictionaries() { }
 
   /** tabReference is the JSON object containing validation fields for tabs */
-  protected tabReference: { ByField; ByTab? };
+  protected tabReference: { ByField; ByTab?};
 
   /** Method to return tab reference object with tabs/fields for validation.
    * Only fields that are need validation needs to be included
    * Return null if processInvaliSave method will be not used */
-  protected abstract getTabReferences(): { ByField; ByTab? };
+  protected abstract getTabReferences(): { ByField; ByTab?};
 
   public subSink = new SubSink();
   /**cpt copyright message for module */
@@ -324,7 +335,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       ?.subscribe((data: interQualDataType) =>
         this.appVarOnChange(data.data.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
       );
+    window.addEventListener('storage', this.storageListener);
   }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  setValueData(data: any) {
+    this.valueData = data;
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
 
   /** Check for dirty form */
   ngDoCheck(): void {
@@ -392,6 +416,135 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       errorMessage = error.message ?? 'Unknown Error';
     }
     this.toastService.genericToast(errorMessage, '', 'error');
+  }
+
+  countOfList() {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+    });
+  }
+
+  documentListToast() {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar() {
+    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
+      if (state) {
+        this.sidebarEnabled = state;
+      }
+    });
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.sidebarEnabled);
+    }
+  }
+
+  registerForSidebarDocument(value?) {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm?.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: value?.formOID,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sharedExtractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+
+  sharedProcessSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.sharedExtractFiles(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  sharedDocumentListSave() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.sharedExtractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
   }
 
   public removeWarning() {
@@ -642,9 +795,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  commonEffect() {
+    const triggerCount = this.coreService.countOfDocument();
+    if (triggerCount) {
+      this.countOfList();
+    }
+  }
+
   /** Destroy current instance */
   ngOnDestroy() {
     this.spinner?.hide();
+    window.removeEventListener('storage', this.storageListener);
 
     this.attachModalRef?.hide();
 
@@ -692,6 +853,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  onClosePillFromCancel(storageKey) {
+    this.storageKey = storageKey;
+  }
+
+  onClosePillRemoveDocDetails(storageKey = this.storageKey) {
+    if (storageKey) {
+      Object.keys(sessionStorage).forEach((key) => {
+        if (key.startsWith(storageKey)) {
+          sessionStorage.removeItem(key);
+        }
+      });
+    }
+    this.finalCleanUpForDocList = true;
+  }
   /** Cancel Form
    * @param theForm is the form
    * @param theData is the form data
@@ -749,6 +924,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                 delay(10),
                 tap(() => {
                   this.saveForm();
+                  setTimeout(() => {
+                    this.onClosePillRemoveDocDetails(this.storageKey);
+                  }, 0);
                 })
               );
               let tooltipDelaySubscription = tooltipDelayPattern.subscribe(() => {
@@ -787,6 +965,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
     this.router.navigate([this.getReturnRoute()]);
+    this.onClosePillRemoveDocDetails(this.storageKey);
   }
 
   /** setFormStatus - Used to set form clean or dirty programmatically */
@@ -1431,7 +1610,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
 
-    if (displayMessage && this.invalidTabAndFields.size > 1) {
+    if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
       this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
     }
@@ -1566,11 +1745,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public afterSuccessfulSave(
     noAccessLog: boolean = false,
     blockRedirection: boolean = false,
-    deleteSupportEntry: boolean = false
+    deleteSupportEntry: boolean = false,
+    documentGenerateSelected?: string
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
-      this.toastService.successToast();
+      if (documentGenerateSelected === null) {
+        this.toastService.successToast();
+      }
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);
     if (!noAccessLog) this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
@@ -1657,7 +1839,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Override if your module have comments and you need to assign secure and override flags */
-  protected async setSecureCommentsSettings() {}
+  protected async setSecureCommentsSettings() { }
 
   /** Returns reactive form definition for component */
   protected getReactiveForm(): UntypedFormGroup {
@@ -1665,11 +1847,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Override to load and assign theData and user fields from database */
-  protected loadTheData() {}
+  protected loadTheData() { }
 
   /** Called when data is loading from session storage. Assign the data, user fields and otherucstom flags from your pill entity  */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected assignDataFromStorage(storedData: S): void {}
+  protected assignDataFromStorage(storedData: S): void { }
 
   /** Returns true if user fields are valid, false if not */
   protected async isUserFieldsValid() {
@@ -1793,5 +1975,87 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       _.isEqual(value, this.emptyDictEntryAlt) ||
       (typeof value !== 'object' && !value);
     return !!res;
+  }
+  processSessionStorageDataDocList() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Object.entries(documentData).forEach(([docOID, data]: [string, any]) => {
+          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFilesDocList(data.Files) : [];
+          const item = {
+            DocumentOID: docOID,
+            Comment: data.DocumentComment ?? '',
+            OID: docOID,
+            Files: currentFiles,
+          } as unknown as ReporTrackDocumentListItem;
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFilesDocList(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+
+  documentListSaveDocList() {
+    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFilesDocList(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+  generateModuleInfoDocList() {
+    return {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
   }
 }

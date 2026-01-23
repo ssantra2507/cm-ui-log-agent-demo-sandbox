@@ -12,9 +12,16 @@
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
-      <cm-app-header [isInquiry]="isInquiryMode" (toggleSidebarEvent)="toggleCommentSidebar()"></cm-app-header>
+      <cm-app-header
+        [isInquiry]="isInquiryMode"
+        [moduleInfo]="moduleInfo"
+        [documentLength]="documentLength"
+        (toggleSidebarEvent)="toggleCommentSidebar()"
+        (validateFormEvent)="validateForm($event)"
+        (documentListToastEmitter)="documentListToast()"
+      ></cm-app-header>
       <div
-        class="container-fluid no-padding alloybody form-background"
+        class="container-fluid no-padding alloybody form-background form-adjust"
         [(appSelectFirstInvalid)]="focusInvalidField"
         [delay]="100"
       >

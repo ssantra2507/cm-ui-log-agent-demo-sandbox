@@ -1,9 +1,23 @@
 <div class="container-fluid form-top-bar">
-  <div class="col-md-12 main-title-container">
+  <div class="col-md-12 main-title-container headerToolbar-adjust">
     <div class="title title-container review-header">
       <h1 class="page-title mt-0">Avoidable/Denied Days</h1>
     </div>
-    <div>
+    <div class="button-group d-flex align-items-center">
+      <cm-app-generate-documents
+        [Inquiry]="isInquiry"
+        (isFormValid)="validateForm($event)"
+        [moduleInfo]="moduleInfo"
+        [GenerateDocument]="isInquiry"
+      >
+      </cm-app-generate-documents>
+      <sympl-tertiary-button
+        icon="si-folder-open"
+        [text]="'Document list (' + documentLength + ')'"
+        class="mirror-sympl-tools-menu"
+        (click)="documentListToast()"
+      >
+      </sympl-tertiary-button>
       <sympl-tertiary-button
         icon="si-message-square"
         text="Comments"

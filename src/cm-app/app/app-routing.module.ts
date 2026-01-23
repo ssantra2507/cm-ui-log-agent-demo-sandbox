@@ -8,6 +8,8 @@ import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.c
 import { PageNotFoundComponent } from './page-not-found.component';
 import { RedirectionComponent } from './resetpassword/redirection/redirection.component';
 import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
+import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
+import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
 export const routes: Routes = [
   {
     path: '',
@@ -42,6 +44,15 @@ export const routes: Routes = [
     path: 'focusstudy',
     loadChildren: () => import('src/cm-focus/cm-focus.module').then((m) => m.CmFocusModule),
     canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'documentlist/:FunctionCode',
+    loadComponent: () =>
+      import('src/cm-reporting/documentlist-utility/documentlist-utility.component').then(
+        (m) => m.DocumentlistUtilityComponent
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
   },
   {
     path: 'preview',
@@ -136,6 +147,14 @@ export const routes: Routes = [
     path: 'casemanagement',
     loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
     canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'document-viewer',
+    component: DocumentViewerComponent,
+  },
+  {
+    path: 'pdf-viewer',
+    component: PdfViewerComponent,
   },
   {
     path: 'casemanagement/concurrentreview/mcgexit',

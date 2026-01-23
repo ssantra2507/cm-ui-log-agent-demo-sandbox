@@ -466,7 +466,8 @@ export class GeneralComponent
       }
       if (
         this.hasValue(physiciansGroup) &&
-        !serviceHasError && serviceHasErrorFlag &&
+        !serviceHasError &&
+        serviceHasErrorFlag &&
         (this.submittedInvalid || physiciansGroup.status === 'INVALID')
       ) {
         refmsg = 'Service/Committee is required when the row has data';

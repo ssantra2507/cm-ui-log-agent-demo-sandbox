@@ -1,0 +1,33 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.doc-name {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+  padding-bottom: 0.2rem;
+  line-height: 2rem !important;
+  padding-left: 0.15rem;
+}
+.doc-name-text {
+  @extend .doc-name;
+}
+
+ngx-extended-pdf-viewer #toolbarViewerRight {
+  float: left !important;
+}
+
+ngx-extended-pdf-viewer #toolbarViewerLeft {
+  margin-left: 4rem !important;
+}
+
+ngx-extended-pdf-viewer button:focus {
+  outline: none !important;
+  border: none !important;
+}
+
+ngx-extended-pdf-viewer .toolbar {
+  display: none !important;
+}
+
+.sympl-paginator {
+  margin-left: 4rem !important;
+}

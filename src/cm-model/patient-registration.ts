@@ -20,6 +20,8 @@ export interface RegistrationStorageEntity extends PillEntity {
   hasMandatoryField:boolean;
   isInvalidUf:boolean;
   hasMandatoryUserFieldsRules:boolean;
+  documentSidebarState: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 export interface MemberRelationsStorageEntity extends PillEntity {

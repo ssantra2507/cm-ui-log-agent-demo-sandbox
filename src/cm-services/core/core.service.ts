@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import _remove from 'lodash/remove';
 import {
@@ -18,6 +18,7 @@ import {
   UserFormGetParams,
   SecureCommentInfo,
   CommentTemplateFunction,
+  ReporTrackDocumentListItem,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
@@ -72,6 +73,31 @@ export class CoreService {
     }
   }
 
+  public countOfDocument = signal<boolean>(null);
+
+  public listOfDocument = signal<boolean>(null);
+
+  public fileDirty =  new BehaviorSubject<Boolean>(false);
+
+  public focusFunctionCode = new BehaviorSubject<string>(null);
+
+  /** Delete Uploaded File
+   * @param itemOID File ID
+   * @returns Delete result
+   */
+  public documentListDelete(itemOID: number) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentListDelete(itemOID);
+  }
+
+  /** Save Document List
+   * @param itemOID File ID
+   * @returns Save result
+   */
+  public documentCMDocListSet(item: ReporTrackDocumentListItem) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentCMDocListSet(item);
+  }
   public closePill = new BehaviorSubject<boolean>(null);
 
   /** loadPayerRequirement retrieves payer requirements.

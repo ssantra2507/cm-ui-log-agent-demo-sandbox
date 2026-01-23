@@ -38,6 +38,28 @@ modal-container .modal-dialog {
   }
 }
 
+modal-container .modal-dialog {
+  @media only screen and (orientation: portrait) {
+    height: 92vh;
+  }
+
+  @media only screen and (orientation: landscape) {
+    height: 90vh;
+  }
+}
+
+modal-container .generate-document,
+modal-container .document-details {
+  height: auto;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: fit-content;
+  min-height: -webkit-fill-available;
+}
+
 .modal-content {
   border: 0;
   border-radius: 10px;
@@ -65,9 +87,48 @@ modal-container .modal-dialog {
   max-height: -webkit-fill-available;
 }
 
+.document-details .modal-content {
+  width: calc(96dvh / 1.1);
+}
 .large-modal-content .p-datatable .p-datatable-tbody > tr > td {
   padding-top: 7px;
   padding-bottom: 7px;
+}
+.generate-document .p-datatable .p-datatable-tbody > tr > td {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+
+.generate-document,
+.document-details {
+  .p-datatable .p-datatable-tbody > tr:first-child {
+    border-top: none;
+  }
+}
+.generate-document .background-color {
+  .p-datatable .p-datatable-tbody > tr:first-child {
+    border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+  }
+}
+.expanded-row .p-datatable {
+  width: 52dvh;
+}
+
+.generate-document,
+.document-details {
+  th.Action {
+    border-top: var(--alloy-comp-color-table-background-subtle) !important;
+    border-right: var(--alloy-comp-color-table-background-subtle) !important;
+    border-bottom: var(--alloy-comp-color-table-background-subtle) !important;
+  }
+}
+.generate-document,
+.document-details {
+  th:first-child {
+    border-top: var(--alloy-comp-color-table-background-subtle) !important;
+    border-left: var(--alloy-comp-color-table-background-subtle) !important;
+    border-bottom: var(--alloy-comp-color-table-background-subtle) !important;
+  }
 }
 
 .change-password-modal .modal-content {
@@ -276,6 +337,27 @@ modal-container .modal-dialog {
   overflow-y: auto;
   min-width: min(642px, 95vw);
   min-height: min(490px, 92vh);
+}
+
+.generate-document,
+.document-details {
+  .modal-content {
+    @extend .large-modal-content;
+    height: 100%;
+    overflow-x: hidden;
+  }
+}
+
+.document-details {
+  .modal-content {
+    overflow-y: hidden;
+  }
+}
+
+.generate-document {
+  .modal-content {
+    overflow-y: auto;
+  }
 }
 
 cm-core-detailmessage {

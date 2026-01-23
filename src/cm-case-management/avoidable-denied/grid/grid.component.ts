@@ -9,12 +9,14 @@ import {
   HostListener,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   Renderer2,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import {
   AbstractControl,
   FormArray,
@@ -38,6 +40,8 @@ import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -45,12 +49,12 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   selector: 'cm-app-grid',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CmCoreModule, CommonModule, NgTemplateOutlet],
+  imports: [CmCoreModule, CommonModule, NgTemplateOutlet, TooltipModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements OnInit, AfterViewInit, OnChanges {
+export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -62,6 +66,8 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   @Input() entrySelectedRow;
   @Input() requiredExpandRowValidation: boolean = false;
   @Input() enableSearch: boolean = false;
+  @Input() sortFieldDocument: string;
+  @Input() sortOrderDocument: number;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -69,8 +75,13 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   @Output() newRowAdded = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
+  public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
-
+  @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
+  @Output() sortChange = new EventEmitter<SortEvent>();
+  public isIpadAir: boolean = false;
+  public isQualityManagementRoute: boolean = false;
+  public isQualityReviewRoute: boolean = false;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -83,17 +94,39 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   formArray$;
   totalRows = 0;
   isSuTable;
+  pageEvent: SymplPaginationEvent;
+  currentPage: number;
+  pageSize: number;
   // Custom sorting icon variables
   sortField: string = '';
   sortOrder: number = 1;
+  PaginateFieldSort: string;
+  isPortrait: boolean;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder
+    protected fb: UntypedFormBuilder,
+    private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
+  }
+  ngOnInit() {
+    this.updateRouteFlags();
+    this.setDefaultMenuItems();
+
+    this.subSink.add(
+      this.router.events.subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.updateRouteFlags();
+        }
+      })
+    );
+  }
+  private updateRouteFlags(): void {
+    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    this.isQualityReviewRoute = this.router.url.includes('qualityreview');
   }
 
   @HostListener('document:mouseup')
@@ -117,11 +150,11 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
       }
     });
   }
-  ngOnInit() {
-    this.setDefaultMenuItems();
-  }
 
   ngOnChanges() {
+    if (this.pTableParam.documentList && this.theForm.valid) {
+      this.tableHeight = this.pTableParam.tableHeight;
+    }
     of({})
       .pipe(delay(100))
       .subscribe(() => {
@@ -133,6 +166,10 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
           this.triggerSearch(this.pTableParam?.searchData?.searchValue);
         }
       });
+  }
+
+  ngOnDestroy() {
+    this.subSink.unsubscribe();
   }
 
   searchValue(formGroup, searchVal) {
@@ -229,14 +266,19 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   }
 
   public scrollToTop() {
-    of({})
-      .pipe(delay(this.isTabDevice ? 500 : 50))
-      .subscribe(() => {
-        const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
-        if (InputField !== null) {
+    requestAnimationFrame(() => {
+      const InputField =
+        this.selectedRow === 0 || (this.isTabDevice && this.pTableParam?.documentLength && this.pTableParam?.isPortrait)
+          ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
+          : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
+      if (InputField !== null) {
+        if (!this.pTableParam.expandViewGrid) {
           (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+        } else {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
         }
-      });
+      }
+    });
   }
 
   public isAnObject(val: object | string | number): boolean {
@@ -260,7 +302,7 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
   }
 
   public onRowExpand(state) {
-    if (state) {
+    if (state && !this.pTableParam.expandViewGrid) {
       this.tableHeight = 'none';
     } else {
       this.tableHeight = this.pTableParam.tableHeight;
@@ -316,12 +358,33 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
       });
   }
 
-  customSort(event: SortEvent) {
-    this.sortField = event.field;
-    this.sortOrder = event.order;
+  customSort(event?: SortEvent) {
+    if (event) {
+      this.sortField = event.field;
+      this.sortOrder = event.order;
+    }
+
+    // For paginated grids, emit sort event to parent component
+    if (this.pTableParam?.pagination) {
+      const sortEvents: SortEvent = {
+        field: this.sortField,
+        order: this.sortOrder,
+      };
+      this.sortChange.emit(sortEvents);
+      return;
+    }
+
+    // For non-paginated grids, handle sorting locally
     let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
+    const sortEvent: SortEvent =
+      event ||
+      ({
+        field: this.PaginateFieldSort,
+        order: this.sortOrder,
+      } as SortEvent);
+
     const sortedObject = Utilities.customSort(
-      event,
+      sortEvent,
       this.theForm?.controls,
       this.pTableParam?.headerConfigSort
     ) as unknown;
@@ -593,5 +656,17 @@ export class GridComponent implements OnInit, AfterViewInit, OnChanges {
       this.modalService,
       []
     );
+  }
+  protected disableTooltip(selector: string | HTMLElement) {
+    let cm_TooltipElement =
+      typeof selector === 'string' ? this.elementRef?.nativeElement?.querySelector(selector) : selector;
+    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+  }
+  onPageChange(event?: CustomEvent<SymplPaginationEvent>): void {
+    this.pageEvent = event.detail;
+    this.pageSize = this.pageEvent.pageSize;
+    this.currentPage = this.pageEvent.page;
+    this.sortOrder = 1;
+    this.pageChange.emit({ page: this.currentPage, pageSize: this.pageSize });
   }
 }

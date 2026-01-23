@@ -11,6 +11,12 @@
 .qmmidas-main ul li a {
   padding: 0.5rem 0.75rem !important;
 }
+.sidenav-section,
+.sidenav-section-Document {
+  background-color: var(--alloy-alias-color-background-light);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-bottom: none;
+}
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .qm-number-container {

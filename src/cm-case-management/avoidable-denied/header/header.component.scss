@@ -1,20 +1,38 @@
 .main-title-container {
   justify-content: space-between;
   display: flex;
+  align-items: center;
 }
 
 .title-container {
   display: flex;
+  align-items: center;
 }
 
-.list-dropdown{
- position: absolute;
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.list-dropdown {
+  position: absolute;
   z-index: 1;
   right: auto;
-  top:2.688rem;
+  top: 2.688rem;
   left: 13.625rem;
 }
 
-.title{
+.title {
   position: relative;
+}
+/* iPad Air Landscape */
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .headerToolbar-adjust {
+    display: block;
+    margin-left: -1.125rem;
+  }
+  .headerToolbar-adjust .title-container {
+    margin-left: 1.1rem;
+  }
 }

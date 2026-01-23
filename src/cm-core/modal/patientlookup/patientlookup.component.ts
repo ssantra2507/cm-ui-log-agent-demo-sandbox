@@ -2297,6 +2297,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.entryResponse = undefined;
         this.inquiryResponse = undefined;
         this.hasSecurityForEncounter = true;
+        this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
         this.subSink.sink = this.coreService
           .getEpisodes(
             this.cmFunction.FunctionCode,

@@ -60,6 +60,13 @@
   overflow-y: auto;
 }
 
+.sidenav-section-Document {
+  padding: 8px 8px 8px 0;
+  width: 100%;
+  height: calc(100% - 3px);
+  overflow-y: hidden;
+}
+
 .tri-state-checkboxRemainder {
   position: absolute;
   border: 1px $mediumgrey solid;
@@ -203,7 +210,8 @@
 }
 
 @media (max-width: 799px) {
-  .sidenav-section {
+  .sidenav-section,
+  .sidenav-section-Document {
     background-color: white;
     z-index: 999;
     position: absolute;
@@ -211,7 +219,8 @@
   }
 }
 
-.sidenav-section {
+.sidenav-section,
+.sidenav-section-Document {
   @include commonStyles(background-color var(--alloy-alias-color-background-light));
   @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-subtle));
   .sidebar-item {
@@ -248,4 +257,101 @@
   padding-top: 0.56rem;
   padding-bottom: 0.56rem;
   @include border(--alloy-alias-color-border-midtone, 'top');
+}
+
+.sidebar-comment-row,
+.sidebar-comment-modal {
+  .anchor {
+    position: static;
+    & + .error-section {
+      bottom: 11.5rem;
+      @media only screen and (max-device-height: 780px) and (orientation: landscape) {
+        bottom: 10rem;
+      }
+    }
+  }
+  .new-comment {
+    position: absolute !important;
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+    iframe {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
+    }
+  }
+
+  .default-inquiry-textarea {
+    position: absolute !important;
+    bottom: 12rem;
+    height: auto !important;
+    min-height: calc(50dvh - 23.6rem);
+
+    .non-secure-readonly {
+      height: 100% !important;
+      width: 100% !important;
+      min-height: 100% !important;
+    }
+  }
+}
+.header-text {
+  @include typography-content(headingxssemibold, --alloy-alias-color-text-strong);
+  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+}
+.popoutWidth {
+  width: 57vw;
+}
+.popup-side-right {
+  padding-right: 11px;
+}
+.cursorStyle {
+  cursor: pointer;
+}
+@media only screen and (max-device-width: 1024px) {
+  .popoutWidth {
+    width: 71vw !important;
+  }
+}
+@media only screen and (max-device-width: 1024px) and (orientation: portrait) {
+  .popoutWidth {
+    width: 80vw !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (orientation: portrait) {
+  .popoutWidth {
+    width: 92vw !important;
+  }
+  .side-bar-wrapper {
+    max-width: 760px !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (orientation: landscape) {
+  .popoutWidth {
+    width: 80vw !important;
+  }
+}
+
+@media (max-height:795px) {
+  .bookMarkBarWrap {
+    bottom: 25px !important;
+    position: relative;
+  }
+
+  .bookMarkBarBtnWrap {
+    top: 12px;
+    position: relative;
+  }
+}
+
+@media (min-height: 796px) and (max-height:806px) {
+  .bookMarkBarWrap {
+    bottom: 18px !important;
+    position: relative;
+  }
+
+  .bookMarkBarBtnWrap {
+    top: 8px;
+    position: relative;
+  }
 }
