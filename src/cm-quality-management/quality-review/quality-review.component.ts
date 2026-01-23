@@ -221,19 +221,6 @@ export class QualityReviewComponent
 
   /** Initialize current instance */
   ngOnInit(): void {
-    if (!this.encounterOID) {
-      this.initializePageTracking({
-        FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
-        EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
-        PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
-        EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
-      });
-    }
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
-    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
-    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
-    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -244,6 +231,14 @@ export class QualityReviewComponent
     this.qrPatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.qrEncounterOID = this.route.snapshot.paramMap.get('EncounterOID');
     this.qrEpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
+    if (!this.encounterOID) {
+      this.initializePageTracking({
+        FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+        EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
+        PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+        EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      });
+    }
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
       EncounterOID: String(this.encounterOID),
@@ -525,6 +520,7 @@ export class QualityReviewComponent
         this.documentLength = storedData.documentLength;
         this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
         this.sidebarEnabled = storedData?.documentSidebarState ?? true;
+        this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
         if (this.isInvalidDocSidebar || this.sidebarEnabled) {
           this.toggleDocumentSidebar();
         }
