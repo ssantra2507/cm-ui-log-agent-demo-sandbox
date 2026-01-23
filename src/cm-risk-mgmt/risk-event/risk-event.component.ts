@@ -2317,8 +2317,6 @@ export class RiskEventComponent
   }
 
   toggleCommentSidebar() {
-    //if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
-
     const abstractCtrl = this.riskEventForm?.get('_Abstract');
     const docCtrl = this.riskEventForm?.get('documentList');
 
