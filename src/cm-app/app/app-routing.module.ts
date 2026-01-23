@@ -47,10 +47,7 @@ export const routes: Routes = [
   },
   {
     path: 'reporting',
-    loadChildren: () =>
-      import('src/cm-reporting/cm-reporting.routes').then(
-        (m) => m.REPORTS_ROUTES
-      ),
+    loadChildren: () => import('src/cm-reporting/cm-reporting.routes').then((m) => m.REPORTS_ROUTES),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
@@ -74,14 +71,6 @@ export const routes: Routes = [
     loadComponent: () => import('src/cm-app/app/home/home.component').then((m) => m.HomeComponent),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
-  },
-  {
-    path: 'indicators/:FunctionCode',
-    loadComponent: () =>
-      import('src/cm-indicator/indicator-landing/indicator-landing/indicator-landing.component').then(
-        (m) => m.IndicatorLandingComponent
-      ),
-    canActivate: [AuthenticationGuard],
   },
   {
     path: 'worklist',

@@ -678,7 +678,7 @@ export class CMFunctionsTree {
   public static Indicator: CMModuleFunction = {
     IDEdit: MidasFunctions.GIND,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/indicators/',
+    DefaultRoute: 'reporting/indicators/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.GIND],
@@ -1057,6 +1057,13 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.QA,
     },
     {
+      DisplayCode: 'Reporting',
+      FunctionCode: MidasFunctions.GIND,
+      DisplayName: 'Indicators',
+      ClickAction: 'openFocusLookup',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       ClickAction: 'openFormDefinitionLookup',
@@ -1155,11 +1162,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openSysMgmtFunction',
       inDevelopmentStatus: EnvironmentType.QA,
-    },
-    {
-      DisplayName: 'Indicators',
-      FunctionCode: MidasFunctions.GIND,
-      ClickAction: 'openSysMgmtFunction',
     },
   ];
 
@@ -1410,21 +1412,11 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.GRPT,
           },
-        ],
-        columnSection: 4,
-      },
-      {
-        FunctionCode: MidasFunctions.CMDL,
-        DisplayName: 'Reporting',
-        icon: 'si-file-bar-chart-2',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.CMDL,
-          },
           {
             FunctionCode: MidasFunctions.GIND,
           },
         ],
+        columnSection: 4,
       },
     ];
 
