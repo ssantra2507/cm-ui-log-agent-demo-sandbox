@@ -46,6 +46,15 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'documentlist/:FunctionCode',
+    loadComponent: () =>
+      import('src/cm-reporting/documentlist-utility/documentlist-utility.component').then(
+        (m) => m.DocumentlistUtilityComponent
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
   },

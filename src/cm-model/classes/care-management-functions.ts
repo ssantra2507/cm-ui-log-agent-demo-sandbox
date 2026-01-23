@@ -34,6 +34,7 @@ export class CMFunction {
   LookupOptions?: PatientLookupOptions;
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
+  columnSection?: number;
 }
 
 export enum FeatureLevel {
@@ -658,6 +659,21 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  public static DocumentListUtillity: CMModuleFunction = {
+    IDEdit: MidasFunctions.CMDL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'documentlist/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CMDL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -997,6 +1013,13 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayCode: 'Reporting',
+      FunctionCode: MidasFunctions.CMDL,
+      DisplayName: 'Document list',
+      ClickAction: 'openFocusLookup',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       ClickAction: 'openFormDefinitionLookup',
@@ -1240,6 +1263,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
+        columnSection: 0,
       },
       {
         FunctionCode: MidasFunctions.QAE,
@@ -1259,6 +1283,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.QARI,
           },
         ],
+        columnSection: 1,
       },
       {
         FunctionCode: MidasFunctions.URE,
@@ -1296,6 +1321,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.URSI,
           },
         ],
+        columnSection: 2,
       },
       {
         FunctionCode: MidasFunctions.RE,
@@ -1315,6 +1341,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.PRI,
           },
         ],
+        columnSection: 3,
       },
       {
         FunctionCode: MidasFunctions.ANGFE,
@@ -1328,6 +1355,18 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.ANGFI,
           },
         ],
+        columnSection: 4,
+      },
+      {
+        FunctionCode: MidasFunctions.CMDL,
+        DisplayName: 'Reporting',
+        icon: 'si-file-bar-chart-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.CMDL,
+          },
+        ],
+        columnSection: 4,
       },
     ];
 
