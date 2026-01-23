@@ -987,9 +987,12 @@ export class SupportServicesEntryComponent
   }
 
   toggleCommentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const supportCtrl = this.theForm?.get('SupportComments');
+
     if (
-      (this.documentSidebarEnabled && !this.theForm?.get?.('documentList')?.valid) ||
-      (this.sidebarEnabled && !this.theForm?.get('SupportComments')?.valid)
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && supportCtrl?.enabled && supportCtrl?.invalid)
     ) {
       return;
     }
@@ -1360,11 +1363,15 @@ export class SupportServicesEntryComponent
   }
 
   toggleDocumentSidebar() {
+    const supportCtrl = this.theForm?.get('SupportComments');
+    const docCtrl = this.theForm?.get('documentList');
+
     if (
-      (this.sidebarEnabled && !this.theForm?.get('SupportComments')?.valid) ||
-      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
-    )
+      (this.sidebarEnabled && supportCtrl?.enabled && supportCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
+    }
 
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
