@@ -1,8 +1,8 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
 <form
-  *ngIf="theForm"
-  [formGroup]="theForm"
+  *ngIf="indicatorGraphForm"
+  [formGroup]="indicatorGraphForm"
   (ngSubmit)="onViewGraph()"
   autocomplete="off"
   autocorrect="off"
@@ -42,17 +42,19 @@
                     (input)="formatMonthYear($event, 'startMonth')"
                     [ngClass]="{
                       'form-icon-field-invalid':
-                        theForm?.get('GraphTab.startMonth')?.invalid && theForm?.get('GraphTab?.startMonth')?.touched,
+                        indicatorGraphForm?.get('GraphTab.startMonth')?.invalid &&
+                        indicatorGraphForm?.get('GraphTab?.startMonth')?.touched,
                       'form-icon-field': !(
-                        theForm?.get('GraphTab?.startMonth')?.invalid && theForm?.get('GraphTab?.startMonth')?.touched
+                        indicatorGraphForm?.get('GraphTab?.startMonth')?.invalid &&
+                        indicatorGraphForm?.get('GraphTab?.startMonth')?.touched
                       )
                     }"
                   />
                   <div
                     class="invalid-feedback d-block"
                     *ngIf="
-                      theForm.get('GraphTab?.startMonth')?.touched &&
-                      theForm.get('GraphTab?.startMonth')?.hasError('required')
+                      indicatorGraphForm.get('GraphTab?.startMonth')?.touched &&
+                      indicatorGraphForm.get('GraphTab?.startMonth')?.hasError('required')
                     "
                   >
                     Start month is required.
@@ -73,17 +75,19 @@
                     (input)="formatMonthYear($event, 'endMonth')"
                     [ngClass]="{
                       'form-icon-field-invalid':
-                        theForm?.get('GraphTab?.endMonth')?.invalid && theForm?.get('GraphTab?.endMonth')?.touched,
+                        indicatorGraphForm?.get('GraphTab?.endMonth')?.invalid &&
+                        indicatorGraphForm?.get('GraphTab?.endMonth')?.touched,
                       'form-icon-field': !(
-                        theForm?.get('GraphTab?.endMonth')?.invalid && theForm?.get('GraphTab?.endMonth')?.touched
+                        indicatorGraphForm?.get('GraphTab?.endMonth')?.invalid &&
+                        indicatorGraphForm?.get('GraphTab?.endMonth')?.touched
                       )
                     }"
                   />
                   <div
                     class="invalid-feedback d-block"
                     *ngIf="
-                      theForm.get('GraphTab?.endMonth')?.touched &&
-                      theForm.get('GraphTab?.endMonth')?.hasError('required')
+                      indicatorGraphForm.get('GraphTab?.endMonth')?.touched &&
+                      indicatorGraphForm.get('GraphTab?.endMonth')?.hasError('required')
                     "
                   >
                     End month is required.
@@ -91,7 +95,10 @@
                   <!-- group level month range error -->
                   <div
                     class="invalid-feedback d-block"
-                    *ngIf="theForm.get('GraphTab')?.touched && theForm.get('GraphTab')?.hasError('monthRange')"
+                    *ngIf="
+                      indicatorGraphForm.get('GraphTab')?.touched &&
+                      indicatorGraphForm.get('GraphTab')?.hasError('monthRange')
+                    "
                   >
                     End month must be the same or after the start month.
                   </div>
@@ -104,7 +111,7 @@
                     [label]="labelTrend"
                     formControlName="trend"
                     required
-                    [value]="theForm.get('GraphTab.trend')?.value"
+                    [value]="indicatorGraphForm.get('GraphTab.trend')?.value"
                     [options]="trendOptions"
                     (symplvalue)="onTrendChange($event.detail)"
                   >
@@ -118,8 +125,8 @@
                   <div
                     class="invalid-feedback d-block"
                     *ngIf="
-                      theForm.get('GraphTab?.numberOfComparisonYears')?.touched &&
-                      theForm.get('GraphTab?.numberOfComparisonYears')?.hasError('min')
+                      indicatorGraphForm.get('GraphTab?.numberOfComparisonYears')?.touched &&
+                      indicatorGraphForm.get('GraphTab?.numberOfComparisonYears')?.hasError('min')
                     "
                   >
                     Must be 0 or greater.
@@ -127,8 +134,8 @@
                   <div
                     class="invalid-feedback d-block"
                     *ngIf="
-                      theForm.get('GraphTab?.numberOfComparisonYears')?.touched &&
-                      theForm.get('GraphTab?.numberOfComparisonYears')?.hasError('max')
+                      indicatorGraphForm.get('GraphTab?.numberOfComparisonYears')?.touched &&
+                      indicatorGraphForm.get('GraphTab?.numberOfComparisonYears')?.hasError('max')
                     "
                   >
                     Must be 10 or less.
@@ -173,8 +180,8 @@
                         <input
                           type="checkbox"
                           class="form-check-input"
+                          formControlName="selectAllFacilitiesCheckBox"
                           id="selectAllFacilities"
-                          [checked]="selectAllFacilities"
                           (change)="onSelectAllToggle($event.target.checked)"
                         />
                         <label class="form-check-label facility-label" for="selectAllFacilities">
@@ -199,7 +206,10 @@
                   <!-- group-level error: either facility.id or selectAllFacilities -->
                   <div
                     class="invalid-feedback d-block"
-                    *ngIf="theForm.get('GraphTab')?.touched && theForm.get('GraphTab')?.hasError('facilityOrAll')"
+                    *ngIf="
+                      indicatorGraphForm.get('GraphTab')?.touched &&
+                      indicatorGraphForm.get('GraphTab')?.hasError('facilityOrAll')
+                    "
                   >
                     Select a facility or choose "Select all facilities".
                   </div>

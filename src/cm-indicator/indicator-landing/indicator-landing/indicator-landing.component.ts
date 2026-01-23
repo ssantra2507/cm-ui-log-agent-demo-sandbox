@@ -57,13 +57,12 @@ export class IndicatorLandingComponent
     hoverText: 'Choose how changes over time are calculated based on the selected period.',
   };
 
-  theForm: UntypedFormGroup;
+  indicatorGraphForm: UntypedFormGroup;
   fb: FormBuilder = new FormBuilder();
   protected subSink = new SubSink();
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
-  selectAllFacilitiesChange: boolean;
 
   constructor(
     protected modalService: BsModalService,
@@ -81,7 +80,7 @@ export class IndicatorLandingComponent
   ngOnInit(): void {
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.initializePageTracking({ FunctionCode: functionCode });
-    this.theForm = this.getDefaultForm();
+    this.indicatorGraphForm = this.getDefaultForm();
     this.getSiteParameters();
   }
 
@@ -89,14 +88,14 @@ export class IndicatorLandingComponent
     this.subSink.sink = this.apiCoreService?.getSiteParameter('IND-FISCAL YEAR START MONTH').subscribe((response) => {
       const sp = (response ?? '').toString().trim();
       this.spHasValue = sp.length > 0;
-      this.updateReferenceByFYControl(this.getTrendName(this.theForm.get('GraphTab.trend')?.value));
+      this.updateReferenceByFYControl(this.getTrendName(this.indicatorGraphForm.get('GraphTab.trend')?.value));
     });
   }
 
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
-      Name: 'Indicator',
+      Name: this.title,
       Description: '',
       Route: route,
       componentKey: parameters.FunctionCode + '|',
@@ -121,7 +120,7 @@ export class IndicatorLandingComponent
       trend: ['Monthly', [Validators.required]],
       numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
       referenceByFiscalYear: [{ value: false, disabled: false }],
-      selectAllFacilities: [],
+      selectAllFacilitiesCheckBox: [false],
       indicator: this.fb.array([]),
       facilities: this.fb.array([]),
     });
@@ -144,7 +143,7 @@ export class IndicatorLandingComponent
 
   updateReferenceByFYControl(trendValue) {
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
-    const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
+    const refFiscalCtrl = this.indicatorGraphForm?.get('GraphTab.referenceByFiscalYear');
     if (refFiscalCtrl) {
       if (shouldDisable) {
         refFiscalCtrl.disable({ emitEvent: true });
@@ -155,14 +154,10 @@ export class IndicatorLandingComponent
   }
 
   private shouldDisableRefByFY(trendValue): boolean {
-    // If site param doesn't exist → always disable
     if (!this.spHasValue) {
       return true;
     }
-
     const trend = this.getTrendName(trendValue);
-
-    // Disable only for Monthly & Period
     return trend === 'Monthly' || trend === 'Period';
   }
 
@@ -178,7 +173,7 @@ export class IndicatorLandingComponent
       'GraphTab.indicator.type': 'graph',
       'GraphTab.facility.id': 'graph',
       'GraphTab.facility.display': 'graph',
-      'GraphTab.selectAllFacilities': 'graph',
+      'GraphTab.selectAllFacilitiesCheckBox': 'graph',
     };
 
     const ByTab: Record<string, string[]> = Object.entries(ByField).reduce((acc, [field, tab]) => {
@@ -192,19 +187,12 @@ export class IndicatorLandingComponent
   closeForm(): void {
     this.location.back();
   }
-  cancelForm(): void {
-    this.location.back();
-  }
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
   }
 
   ngAfterViewInit(): void {}
-
-  onClear(): void {
-    this.theForm.reset();
-  }
 
   onSelectAllToggle(checked: boolean) {
     if (checked) {
@@ -219,7 +207,7 @@ export class IndicatorLandingComponent
     const additionalParameters: DictLookupParameters = { ...this.addlParams };
 
     if (additionalParameters.PageSize == null) {
-      additionalParameters.PageSize = 50; // default page size
+      additionalParameters.PageSize = 50;
     }
 
     if (additionalParameters.SearchColumn == null) {
@@ -230,7 +218,6 @@ export class IndicatorLandingComponent
       .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
       .subscribe((response) => {
         if (!response?.Results?.Dict) {
-          // Optionally push a “no data” placeholder
           this.facilityDict?.placeholder$.next('No facilities found');
           return;
         }
@@ -257,19 +244,18 @@ export class IndicatorLandingComponent
 
   onIndicatorChange(selected): void {
     const indicators = this.extractIndicators(selected);
-    const fa = this.theForm.get('GraphTab.indicator') as UntypedFormArray;
+    const fa = this.indicatorGraphForm.get('GraphTab.indicator') as UntypedFormArray;
     this.createformArrayItems(indicators, fa);
   }
 
   onFacilityAllSelect(facilityList): void {
-    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
+    const fa = this.indicatorGraphForm.get('GraphTab.facilities') as UntypedFormArray;
     this.createformArrayItems(facilityList, fa);
   }
 
   onFacilityChange(selected): void {
     const facilities = this.extractFacilities(selected);
-
-    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
+    const fa = this.indicatorGraphForm.get('GraphTab.facilities') as UntypedFormArray;
     this.createformArrayItems(facilities, fa);
   }
 
@@ -334,19 +320,17 @@ export class IndicatorLandingComponent
       mm = monthNum.toString().padStart(2, '0');
     }
 
-    // Build formatted value as MM/YYYY (only insert "/" after 2 digits)
     let formatted = mm;
     if (digits.length > 2) {
       formatted += '/' + yyyy;
     }
 
-    // Reflect to the input without re-triggering form events
     input.value = formatted;
-    this.theForm.get(`GraphTab.${field}`)?.setValue(formatted, { emitEvent: false });
+    this.indicatorGraphForm.get(`GraphTab.${field}`)?.setValue(formatted, { emitEvent: false });
   }
 
   onViewGraph(): void {
-    const graph = this.theForm.get('GraphTab')?.getRawValue();
+    const graph = this.indicatorGraphForm.get('GraphTab')?.getRawValue();
 
     console.log('Graph Form Values:', graph, this.multiSelect);
 
@@ -354,6 +338,11 @@ export class IndicatorLandingComponent
   }
 
   cleanUpForm(): void {
-    this.theForm.reset();
+    this.indicatorGraphForm.reset();
+    const ctrl = this.indicatorGraphForm.get('GraphTab.selectAllFacilitiesCheckBox');
+    ctrl?.markAsPristine();
+    ctrl?.markAsUntouched();
+    ctrl?.updateValueAndValidity({ emitEvent: false });
+    this.onSelectAllToggle(false);
   }
 }

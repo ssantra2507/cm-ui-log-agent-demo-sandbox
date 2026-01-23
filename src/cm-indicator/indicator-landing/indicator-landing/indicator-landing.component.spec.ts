@@ -128,9 +128,9 @@ describe('IndicatorLandingComponent', () => {
 
   it('should create and initialize the default form', () => {
     expect(component).toBeTruthy();
-    expect(component.theForm).toBeTruthy();
+    expect(component.indicatorGraphForm).toBeTruthy();
 
-    const graph = component.theForm.get('GraphTab');
+    const graph = component.indicatorGraphForm.get('GraphTab');
     expect(graph).toBeTruthy();
 
     // Default controls present
@@ -159,7 +159,7 @@ describe('IndicatorLandingComponent', () => {
   it('getSiteParameters → disables referenceByFiscalYear when SP is empty', () => {
     // default of('') is returned from mock
     // updateReferenceByFYControl is called inside getSiteParameters during ngOnInit
-    const refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
+    const refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue(); // because spHasValue=false
   });
 
@@ -169,12 +169,12 @@ describe('IndicatorLandingComponent', () => {
     component.getSiteParameters();
 
     // With trend = Monthly → should be disabled
-    let refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
+    let refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue();
 
     // Change trend to Quarterly → should enable
     component.onTrendChange('Quarterly');
-    refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
+    refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeFalse();
 
     // Change to Period → should disable
@@ -195,19 +195,19 @@ describe('IndicatorLandingComponent', () => {
     inputEl.value = '00/2024';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
     expect(inputEl.value).toBe('01/2024');
-    expect(component.theForm.get('GraphTab.startMonth')?.value).toBe('01/2024');
+    expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('01/2024');
 
     // Case: "13" → becomes "12"
     inputEl.value = '132024';
     component.formatMonthYear({ target: inputEl } as any, 'endMonth');
     expect(inputEl.value).toBe('12/2024');
-    expect(component.theForm.get('GraphTab.endMonth')?.value).toBe('12/2024');
+    expect(component.indicatorGraphForm.get('GraphTab.endMonth')?.value).toBe('12/2024');
 
     // Case: single-digit month and fewer digits → "5" -> "5" (no slash)
     inputEl.value = '5';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
     expect(inputEl.value).toBe('5');
-    expect(component.theForm.get('GraphTab.startMonth')?.value).toBe('5');
+    expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('5');
 
     // Case: non-digits are stripped; max 6 digits kept
     inputEl.value = 'ab12-20xx24!!99';
@@ -225,7 +225,7 @@ describe('IndicatorLandingComponent', () => {
 
     component.onIndicatorChange(selected);
 
-    const fa = component.theForm.get('GraphTab.indicator') as any;
+    const fa = component.indicatorGraphForm.get('GraphTab.indicator') as any;
     expect(fa.length).toBe(2);
     expect(fa.at(0).value).toEqual({ OID: 'I1', Code: 'IC1', Name: 'Ind 1' });
     expect(fa.at(1).value).toEqual({ OID: 'I2', Code: 'IC2', Name: 'Ind 2' });
@@ -240,7 +240,7 @@ describe('IndicatorLandingComponent', () => {
 
     component.onFacilityChange(selected);
 
-    const fa = component.theForm.get('GraphTab.facilities') as any;
+    const fa = component.indicatorGraphForm.get('GraphTab.facilities') as any;
     expect(fa.length).toBe(2);
     expect(fa.at(0).value).toEqual({ OID: 'F1', Code: 'FC1', Name: 'Fac 1' });
     expect(fa.at(1).value).toEqual({ OID: 'F2', Code: 'FC2', Name: 'Fac 2' });
@@ -271,7 +271,7 @@ describe('IndicatorLandingComponent', () => {
       expect(component.facilityList.length).toBe(2);
       expect(component.facilityList[0]).toEqual({ OID: 'F1', Code: 'C1', Name: 'Facility One' });
 
-      const fa = component.theForm.get('GraphTab.facilities') as any;
+      const fa = component.indicatorGraphForm.get('GraphTab.facilities') as any;
       expect(fa.length).toBe(2);
 
       // Placeholder should reflect count
@@ -314,31 +314,17 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('onClear resets the form', () => {
-    component.theForm.get('GraphTab.startMonth')?.setValue('01/2024');
-    component.theForm.get('GraphTab.endMonth')?.setValue('02/2024');
-    component.theForm.get('GraphTab.trend')?.setValue('Quarterly');
+    component.indicatorGraphForm.get('GraphTab.startMonth')?.setValue('01/2024');
+    component.indicatorGraphForm.get('GraphTab.endMonth')?.setValue('02/2024');
+    component.indicatorGraphForm.get('GraphTab.trend')?.setValue('Quarterly');
 
-    component.onClear();
+    component.cleanUpForm();
 
-    const graph = component.theForm.get('GraphTab')!;
+    const graph = component.indicatorGraphForm.get('GraphTab')!;
     // After reset, these will be null or default control states
     expect(graph.get('startMonth')?.value).toBeNull();
     expect(graph.get('endMonth')?.value).toBeNull();
     // trend may reset to null depending on Angular Forms behavior for reset()
     expect(graph.get('trend')?.value).toBeNull();
-  });
-
-  it('closeForm and cancelForm navigate back via Location', () => {
-    component.closeForm();
-    expect(locationSvc.back).toHaveBeenCalled();
-
-    component.cancelForm();
-    expect(locationSvc.back).toHaveBeenCalledTimes(2);
-  });
-
-  it('onViewGraph logs graph form values (non-throwing)', () => {
-    spyOn(console, 'log');
-    component.onViewGraph();
-    expect(console.log).toHaveBeenCalled();
   });
 });
