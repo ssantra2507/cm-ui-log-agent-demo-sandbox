@@ -307,16 +307,14 @@ export class IndicatorLandingComponent
     if (mm.length === 2) {
       let monthNum = parseInt(mm, 10);
 
-      // Handle "00" or NaN → default to "01"
+    
       if (!monthNum) {
         monthNum = 1;
       }
 
-      // Clamp month to [1..12]
       if (monthNum < 1) monthNum = 1;
       if (monthNum > 12) monthNum = 12;
 
-      // Re-pad to 2 digits
       mm = monthNum.toString().padStart(2, '0');
     }
 

@@ -6,12 +6,10 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Location } from '@angular/common';
 
-// ===== Mock types that the component relies on =====
 enum DictionaryEnum {
   Facilities = 'Facilities',
 }
 
-// Minimal shape for Dict response
 interface DictItem {
   OID: string;
   Code: string;
@@ -93,15 +91,13 @@ describe('IndicatorLandingComponent', () => {
         { provide: BsModalService, useClass: MockBsModalService },
         { provide: Location, useClass: MockLocation },
       ],
-      // If your test bed can resolve the OpenComponent base and
-      // template URLs, NO_ERRORS_SCHEMA is enough to ignore unknown tags.
-      // If your project uses strict templates, consider declaring a dummy child.
+     
       schemas: [NO_ERRORS_SCHEMA],
     })
-      // The component expects DI tokens with actual classes (not strings), so we retrieve instances from TestBed
+     
       .compileComponents();
 
-    // Resolve actual instances
+    
     router = TestBed.inject(Router) as unknown as MockRouter;
     activatedRoute = TestBed.inject(ActivatedRoute) as unknown as MockActivatedRoute;
     openItemsService = TestBed.inject('OpenitemsService' as any) as MockOpenItemsService;
@@ -111,14 +107,14 @@ describe('IndicatorLandingComponent', () => {
     modalService = TestBed.inject(BsModalService) as unknown as MockBsModalService;
     locationSvc = TestBed.inject(Location) as unknown as MockLocation;
 
-    // Create Component Fixture
+   
     const fixture = TestBed.createComponent(IndicatorLandingComponent);
     component = fixture.componentInstance;
 
-    // Provide a mock @ViewChild to capture placeholder changes
+   
     (component as any).facilityDict = new MockDictionaryMultRComponent();
 
-    // Standard init
+ 
     component.ngOnInit();
   });
 
@@ -157,27 +153,22 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('getSiteParameters → disables referenceByFiscalYear when SP is empty', () => {
-    // default of('') is returned from mock
-    // updateReferenceByFYControl is called inside getSiteParameters during ngOnInit
     const refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue(); // because spHasValue=false
   });
 
   it('getSiteParameters → enables/disables referenceByFiscalYear based on trend and SP', () => {
-    // Return a non-empty site parameter
+  
     apiCoreService.getSiteParameter.and.returnValue(of('  10 '));
     component.getSiteParameters();
-
-    // With trend = Monthly → should be disabled
     let refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue();
 
-    // Change trend to Quarterly → should enable
+   
     component.onTrendChange('Quarterly');
     refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeFalse();
 
-    // Change to Period → should disable
     component.onTrendChange('Period');
     expect(refFiscalCtrl?.disabled).toBeTrue();
   });
@@ -190,29 +181,24 @@ describe('IndicatorLandingComponent', () => {
 
   it('formatMonthYear should sanitize and pad month, insert "/" and clamp month between 01..12', () => {
     const inputEl = document.createElement('input');
-
-    // Case: "00" → becomes "01"
     inputEl.value = '00/2024';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
     expect(inputEl.value).toBe('01/2024');
     expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('01/2024');
 
-    // Case: "13" → becomes "12"
     inputEl.value = '132024';
     component.formatMonthYear({ target: inputEl } as any, 'endMonth');
     expect(inputEl.value).toBe('12/2024');
     expect(component.indicatorGraphForm.get('GraphTab.endMonth')?.value).toBe('12/2024');
 
-    // Case: single-digit month and fewer digits → "5" -> "5" (no slash)
+  
     inputEl.value = '5';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
     expect(inputEl.value).toBe('5');
     expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('5');
 
-    // Case: non-digits are stripped; max 6 digits kept
     inputEl.value = 'ab12-20xx24!!99';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
-    // digits kept = "122024" => "12/2024"
     expect(inputEl.value).toBe('12/2024');
   });
 
@@ -220,7 +206,7 @@ describe('IndicatorLandingComponent', () => {
     const selected = [
       { SmarTrackRules: { OID: 'I1', Code: 'IC1', Name: 'Ind 1' } },
       { SmarTrackRules: { OID: 'I2', Code: 'IC2', Name: 'Ind 2' } },
-      { SmarTrackRules: null }, // filtered out
+      { SmarTrackRules: null }, 
     ];
 
     component.onIndicatorChange(selected);
@@ -235,7 +221,7 @@ describe('IndicatorLandingComponent', () => {
     const selected = [
       { facility: { OID: 'F1', Code: 'FC1', Name: 'Fac 1' } },
       { facility: { OID: 'F2', Code: 'FC2', Name: 'Fac 2' } },
-      { facility: null }, // filtered out
+      { facility: null }, 
     ];
 
     component.onFacilityChange(selected);
@@ -265,19 +251,13 @@ describe('IndicatorLandingComponent', () => {
 
     component.setFacilityList();
 
-    // setFacilityList uses synchronous .subscribe and queueMicrotask in one branch.
-    // Allow microtasks to flush.
     setTimeout(() => {
       expect(component.facilityList.length).toBe(2);
       expect(component.facilityList[0]).toEqual({ OID: 'F1', Code: 'C1', Name: 'Facility One' });
 
       const fa = component.indicatorGraphForm.get('GraphTab.facilities') as any;
       expect(fa.length).toBe(2);
-
-      // Placeholder should reflect count
       expect(placeholders[placeholders.length - 1]).toBe('All Facilities Selected (2)');
-
-      // Lookup disabled
       expect(component.disableFacilityLookup).toBeTrue();
       done();
     }, 0);
@@ -321,10 +301,8 @@ describe('IndicatorLandingComponent', () => {
     component.cleanUpForm();
 
     const graph = component.indicatorGraphForm.get('GraphTab')!;
-    // After reset, these will be null or default control states
     expect(graph.get('startMonth')?.value).toBeNull();
     expect(graph.get('endMonth')?.value).toBeNull();
-    // trend may reset to null depending on Angular Forms behavior for reset()
     expect(graph.get('trend')?.value).toBeNull();
   });
 });

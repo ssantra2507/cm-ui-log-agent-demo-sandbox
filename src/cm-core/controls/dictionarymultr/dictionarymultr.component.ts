@@ -67,11 +67,8 @@ export class DictionaryMultRComponent
 
   readonly placeholder$ = new BehaviorSubject<string>(' ');
 
-  /** Bound in template; updated from placeholder$ */
   placeholder = '';
-
   private destroy$ = new Subject<void>();
-
   expandForItem = -1;
 
   tWidth: number = 0;
@@ -187,7 +184,6 @@ export class DictionaryMultRComponent
   ngOnInit(): void {
     this.placeholder$.pipe(takeUntil(this.destroy$)).subscribe((text) => {
       this.placeholder = text ?? '';
-      // For OnPush, ensure the view reflects the new placeholder
       this.cdRef.markForCheck();
     });
   }
