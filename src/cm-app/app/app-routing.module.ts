@@ -46,10 +46,10 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
-    path: 'documentlist/:FunctionCode',
-    loadComponent: () =>
-      import('src/cm-reporting/documentlist-utility/documentlist-utility.component').then(
-        (m) => m.DocumentlistUtilityComponent
+    path: 'reporting',
+    loadChildren: () =>
+      import('src/cm-reporting/cm-reporting.routes').then(
+        (m) => m.REPORTS_ROUTES
       ),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',

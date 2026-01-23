@@ -663,7 +663,7 @@ export class CMFunctionsTree {
   public static DocumentListUtillity: CMModuleFunction = {
     IDEdit: MidasFunctions.CMDL,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: 'documentlist/',
+    DefaultRoute: 'reporting/documentlist/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.CMDL],
@@ -682,6 +682,21 @@ export class CMFunctionsTree {
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.GIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static UserDocumentProcessing: CMModuleFunction = {
+    IDEdit: MidasFunctions.GRPT,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/userdocumentprocessing/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.GRPT],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1035,6 +1050,13 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.QA,
     },
     {
+      DisplayCode: 'Reporting',
+      FunctionCode: MidasFunctions.GRPT,
+      DisplayName: 'User Report Processing',
+      ClickAction: 'openFocusLookup',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       ClickAction: 'openFormDefinitionLookup',
@@ -1384,6 +1406,9 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.CMDL,
+          },
+          {
+            FunctionCode: MidasFunctions.GRPT,
           },
         ],
         columnSection: 4,
