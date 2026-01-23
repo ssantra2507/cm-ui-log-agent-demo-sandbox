@@ -2025,7 +2025,7 @@ export class EncounterComponent
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
-    //this.documentSidebarEnabled = false;
+    this.documentSidebarEnabled = false;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.countEffect.destroy();
     this.coreService.countOfDocument?.set(false);
