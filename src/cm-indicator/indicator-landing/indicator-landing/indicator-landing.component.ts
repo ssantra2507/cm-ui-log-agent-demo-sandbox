@@ -34,7 +34,6 @@ export class IndicatorLandingComponent
   facilityList = [];
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
-  multiDictPlaceholder: string;
   disableFacilityLookup: boolean;
 
   protected getDataToStore(): string | IndicatorStorageEntity {
@@ -90,9 +89,7 @@ export class IndicatorLandingComponent
     this.subSink.sink = this.apiCoreService?.getSiteParameter('IND-FISCAL YEAR START MONTH').subscribe((response) => {
       const sp = (response ?? '').toString().trim();
       this.spHasValue = sp.length > 0;
-      // Apply enable/disable after SP state is known
-
-      this.updateReferenceByFYControl(this.getTrendName(this.theForm.get('GraphTab?.trend')?.value));
+      this.updateReferenceByFYControl(this.getTrendName(this.theForm.get('GraphTab.trend')?.value));
     });
   }
 
@@ -122,19 +119,9 @@ export class IndicatorLandingComponent
       startMonth: ['', [Validators.required]],
       endMonth: ['', [Validators.required]],
       trend: ['Monthly', [Validators.required]],
-      // Numeric input
-      numberOfComparisonYears: [
-        0,
-        [
-          Validators.min(0),
-          Validators.max(9),
-          Validators.pattern(/^\d+$/), // integer only
-        ],
-      ],
-      // Checkboxes
+      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
       referenceByFiscalYear: [{ value: false, disabled: false }],
       selectAllFacilities: [],
-      // Lookups (search fields)
       indicator: this.fb.array([]),
       facilities: this.fb.array([]),
     });
@@ -157,7 +144,7 @@ export class IndicatorLandingComponent
 
   updateReferenceByFYControl(trendValue) {
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
-    const refFiscalCtrl = this.theForm?.get('GraphTab?.referenceByFiscalYear');
+    const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
     if (refFiscalCtrl) {
       if (shouldDisable) {
         refFiscalCtrl.disable({ emitEvent: true });
@@ -222,6 +209,9 @@ export class IndicatorLandingComponent
   onSelectAllToggle(checked: boolean) {
     if (checked) {
       this.setFacilityList();
+    } else {
+      this.disableFacilityLookup = false;
+      this.facilityDict?.placeholder$.next('');
     }
   }
 
@@ -246,10 +236,12 @@ export class IndicatorLandingComponent
         }
 
         this.facilityList = response.Results.Dict.map((item) => ({
-          key: item.OID,
-          text: item.DisplayValue,
+          OID: item.OID,
+          Code: item.Code,
+          Name: item.DisplayValue,
         }));
 
+        this.onFacilityAllSelect(this.facilityList);
         const placeholder = `All Facilities Selected (${this.facilityList.length})`;
 
         // If the child is not yet instantiated, defer until it is.
@@ -265,22 +257,47 @@ export class IndicatorLandingComponent
 
   onIndicatorChange(selected): void {
     const indicators = this.extractIndicators(selected);
+    const fa = this.theForm.get('GraphTab.indicator') as UntypedFormArray;
+    this.createformArrayItems(indicators, fa);
+  }
 
-    const fa = this.theForm.get('GraphTab?.indicator') as UntypedFormArray;
-    indicators.forEach((i) => {
-      fa?.push(
+  onFacilityAllSelect(facilityList): void {
+    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
+    this.createformArrayItems(facilityList, fa);
+  }
+
+  onFacilityChange(selected): void {
+    const facilities = this.extractFacilities(selected);
+
+    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
+    this.createformArrayItems(facilities, fa);
+  }
+
+  createformArrayItems(selectedItems, formArrayName): void {
+    selectedItems.forEach((f) => {
+      formArrayName?.push(
         this.fb.group({
-          OID: i.OID,
-          Code: i.Code,
-          Name: i.Name,
+          OID: f.OID,
+          Code: f.Code,
+          Name: f.Name,
         })
       );
     });
   }
 
+  private extractFacilities(selected) {
+    if (!Array.isArray(selected)) return [];
+    return selected
+      .filter((r) => r?.facility && r.facility.OID)
+      .map((r) => ({
+        OID: r.facility.OID,
+        Code: r.facility.Code,
+        Name: r.facility.Name,
+      }));
+  }
+
   private extractIndicators(selected) {
     if (!Array.isArray(selected)) return [];
-
     return selected
       .filter((r) => r?.SmarTrackRules && r.SmarTrackRules.OID)
       .map((r) => ({
@@ -290,24 +307,45 @@ export class IndicatorLandingComponent
       }));
   }
 
-  formatMonthYear(event: Event, field) {
+  formatMonthYear(event: Event, field: string) {
     const input = event.target as HTMLInputElement;
-    let value = input.value.replace(/[^0-9]/g, '');
 
-    if (value.length > 2) {
-      value = value.slice(0, 2) + '/' + value.slice(2, 6);
+    //  Keep only digits and limit to 6 (MMYYYY)
+    let digits = (input.value || '').replace(/\D/g, '').slice(0, 6);
+
+    // Split into month and year parts
+    let mm = digits.slice(0, 2);
+    const yyyy = digits.slice(2, 6);
+
+    // Enforce month constraints only when we have at least one digit for month
+    if (mm.length === 2) {
+      let monthNum = parseInt(mm, 10);
+
+      // Handle "00" or NaN → default to "01"
+      if (!monthNum) {
+        monthNum = 1;
+      }
+
+      // Clamp month to [1..12]
+      if (monthNum < 1) monthNum = 1;
+      if (monthNum > 12) monthNum = 12;
+
+      // Re-pad to 2 digits
+      mm = monthNum.toString().padStart(2, '0');
     }
-    input.value = value;
-    this.theForm.get(`GraphTab?.${field}`)?.setValue(value, { emitEvent: false });
+
+    // Build formatted value as MM/YYYY (only insert "/" after 2 digits)
+    let formatted = mm;
+    if (digits.length > 2) {
+      formatted += '/' + yyyy;
+    }
+
+    // Reflect to the input without re-triggering form events
+    input.value = formatted;
+    this.theForm.get(`GraphTab.${field}`)?.setValue(formatted, { emitEvent: false });
   }
 
   onViewGraph(): void {
-    // Implement view graph logic here
-
-    // if (this.theForm.invalid) {
-    //   this.theForm.markAllAsTouched();
-    //   return;
-    // }
     const graph = this.theForm.get('GraphTab')?.getRawValue();
 
     console.log('Graph Form Values:', graph, this.multiSelect);

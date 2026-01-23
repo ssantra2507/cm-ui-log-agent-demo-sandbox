@@ -149,7 +149,7 @@
               <div class="row g-3 align-items-start">
                 <!-- Indicator lookup -->
                 <div class="col-lg-6">
-                  <div class="multiline-frame multi-height multi-margin" [formGroupName]="'indicator'">
+                  <div class="multiline-frame multi-height multi-margin dict-container" [formGroupName]="'indicator'">
                     <label class="pb-1 label-padding-concurrent">Indicator<span class="text-danger">*</span></label>
                     <cm-dictionarymultr
                       dictionary="SmarTrackRules"
@@ -166,10 +166,7 @@
 
                 <!-- Facility lookup + Select all -->
                 <div class="col-lg-6">
-                  <div
-                    class="multiline-frame multi-height multi-margin facility-container"
-                    [formGroupName]="'facilities'"
-                  >
+                  <div class="multiline-frame multi-height multi-margin dict-container" [formGroupName]="'facilities'">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                       <label class="pb-1 label-padding-concurrent">Facility<span class="text-danger">*</span></label>
                       <div class="form-check d-flex align-items-center gap-1">
@@ -178,7 +175,6 @@
                           class="form-check-input"
                           id="selectAllFacilities"
                           [checked]="selectAllFacilities"
-                          [multiDictPlaceholder]="multiDictPlaceholder"
                           (change)="onSelectAllToggle($event.target.checked)"
                         />
                         <label class="form-check-label facility-label" for="selectAllFacilities">
@@ -195,6 +191,7 @@
                       displayField="facility"
                       [disabled]="disableFacilityLookup"
                       fieldLabelText="Facility"
+                      (changed)="onFacilityChange($event)"
                     >
                     </cm-dictionarymultr>
                   </div>
