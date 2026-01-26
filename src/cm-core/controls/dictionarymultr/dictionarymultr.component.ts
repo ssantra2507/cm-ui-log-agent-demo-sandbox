@@ -1,4 +1,13 @@
-import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  ChangeDetectorRef,
+  HostBinding,
+  Input,
+  OnChanges,
+  OnInit,
+  AfterViewInit,
+  OnDestroy,
+} from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -15,6 +24,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
+import { BehaviorSubject, Subject, takeUntil } from 'rxjs';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -38,7 +48,10 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
  * we believe that this is the best implementation for this control.  Once a form has a multiple dictionary on it we consider it
  * somewhat complex so forcing the reactive model on those forms will be considered a best practice.
  */
-export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit, OnDestroy {
+export class DictionaryMultRComponent
+  extends CommonDictionaryComponent
+  implements OnChanges, AfterViewInit, OnDestroy, OnInit
+{
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -52,6 +65,10 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
 
   @Input() public applyInvalidClass: boolean = false;
 
+  readonly placeholder$ = new BehaviorSubject<string>(' ');
+
+  placeholder = '';
+  private destroy$ = new Subject<void>();
   expandForItem = -1;
 
   tWidth: number = 0;
@@ -164,6 +181,13 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     };
   }
 
+  ngOnInit(): void {
+    this.placeholder$.pipe(takeUntil(this.destroy$)).subscribe((text) => {
+      this.placeholder = text ?? '';
+      this.cdRef.markForCheck();
+    });
+  }
+
   /** ngOnChanges method handles change events.
    * @param changes is an object which represents an array of property strings eq. {[property:'someproperty']}
    */
@@ -178,7 +202,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
 
   ngAfterViewInit() {
     this.subSink.sink = this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
-      if (fieldName === this.dictDisplayValue){
+      if (fieldName === this.dictDisplayValue) {
         this.changed.emit(this.fa.value);
         this.cdRef.detectChanges();
       }

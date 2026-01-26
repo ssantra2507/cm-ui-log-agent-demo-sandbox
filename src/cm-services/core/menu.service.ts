@@ -54,7 +54,7 @@ export class MenuService {
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private helpservice:  HelpService,
+    private helpservice: HelpService,
     protected toastService: ToastNotificationService,
     private authService: AuthService,
     private sessionStorage: SessionStorageService
@@ -85,56 +85,62 @@ export class MenuService {
     }
     if (this.megaMenuArray.length > 0) {
       let mnuArray = new Array<CMFunction>();
+      const sectionMap = new Map<number, CMFunction[]>();
+
+      for (const fn of this.megaMenuArray) {
+        const section = fn.columnSection;
+
+        let functions = sectionMap.get(section);
+        if (!functions) {
+          functions = [];
+          sectionMap.set(section, functions);
+        }
+
+        functions.push(fn);
+      }
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
-      for (const [index, cmFunction] of this.megaMenuArray.entries()) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      for (const [columnSection, functions] of sectionMap) {
         const columns = new Array<MenuItem>();
         const rows = new Array<MenuItem>();
-        const i = { items: [] } as MenuItem;
-        // Create Header Row
-        i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
-        // Loop cmFunction SubMenus to set remaining row items
-        // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
-        // The below lines of code required for Focus Entry/Inquiry access because for Focus
-        // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
-        for (const sub of cmFunction.SubMenus) {
+
+        for (const cmFunction of functions) {
+          const i: MenuItem = { items: [] };
+          // Create Header Row
+          i.items.push({
+            label: cmFunction.DisplayName,
+            icon: cmFunction.icon,
+          });
+          // Loop cmFunction SubMenus to set remaining row items
           // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
-          const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
-          if (editItem) {
-            mnuArray.push(sub);
-            i.items.push(this.buildMenuItem(sub, true));
-          } else {
-            // If not Entry/Edit function, then check if Inquiry function
-            const viewItem = this.cmFunctions?.viewFunctions.find((viewFunc) => viewFunc === sub?.FunctionCode);
-            if (viewItem) {
-              // check if the Display Names match for both the Entries.
-              const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
-              if (!viewEntry || viewEntry === undefined) {
-                // entry item/menu  do not exist meaning User has only Inquiry access
-                i.items.push(this.buildMenuItem(sub, true));
+          // The below lines of code required for Focus Entry/Inquiry access because for Focus
+          // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
+          for (const sub of cmFunction.SubMenus) {
+            // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
+            const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
+            if (editItem) {
+              mnuArray.push(sub);
+              i.items.push(this.buildMenuItem(sub, true));
+            } else {
+              // If not Entry/Edit function, then check if Inquiry function
+              const viewItem = this.cmFunctions?.viewFunctions.find((viewFunc) => viewFunc === sub?.FunctionCode);
+              if (viewItem) {
+                // check if the Display Names match for both the Entries.
+                const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
+                if (!viewEntry || viewEntry === undefined) {
+                  // entry item/menu  do not exist meaning User has only Inquiry access
+                  i.items.push(this.buildMenuItem(sub, true));
+                }
               }
             }
           }
+          // Push Items into MenuItem[] rows array
+          rows.push(i);
         }
-        // Push Items into MenuItem[] rows array
-        rows.push(i);
         // Push MenuItem[] rows array into MenuItem[] columns array
-        columns.push(rows[0]);
+        columns.push(...rows);
         // Push MenuItem[] columns array into MegaMenuItem[] array
-        //  Some columns allow for two module sections (e.g. QM and CM)
-        //  Use comparisons between coupled modules to determine positioning in column, if applicable
-        if (
-          cmFunction.DisplayName === 'Case Management' &&
-          this.megaMenuArray[index - 1]?.DisplayName === 'Quality Management'
-        ) {
-          megaMenuItems[0].items[index - 1].push(rows[0]);
-        } else if (
-          cmFunction.DisplayName === 'Focus Study' &&
-          this.megaMenuArray[index - 1]?.DisplayName === 'Data Vision'
-        ) {
-          megaMenuItems[0].items[index - 1].push(rows[0]);
-        } else {
-          megaMenuItems[0].items.push(columns);
-        }
+        megaMenuItems[0].items.push(columns);
       }
     }
     return megaMenuItems;
