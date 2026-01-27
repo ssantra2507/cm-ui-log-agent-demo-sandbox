@@ -243,7 +243,8 @@ export class IndicatorLandingComponent
   }
 
   closeForm(): void {
-    this.location.back();
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
   }
 
   ngOnDestroy(): void {
