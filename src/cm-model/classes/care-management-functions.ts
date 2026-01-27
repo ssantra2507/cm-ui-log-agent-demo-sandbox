@@ -678,7 +678,7 @@ export class CMFunctionsTree {
   public static UserDocumentProcessing: CMModuleFunction = {
     IDEdit: MidasFunctions.GRPT,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: 'reporting/userdocumentprocessing/',
+    DefaultRoute: 'reporting/userreportprocessing/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.GRPT],
