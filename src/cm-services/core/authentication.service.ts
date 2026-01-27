@@ -425,7 +425,7 @@ export class AuthenticationService {
     // Get GUI TIMEOUT Site Parameters and configure/start idle service (if value exists)
     this.coreService.getSiteParameter('GUI TIMEOUT SCREEN').subscribe((parameter) => {
       if (parameter) {
-        this.idle.setIdle(Number(10));
+        this.idle.setIdle(Number(parameter));
         this.idle.watch();
       }
     });
@@ -573,7 +573,7 @@ export class AuthenticationService {
       localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
     }
-    this.modalService.hide();
+    
     this.clearAppMode();
     this.modalService.hide();
     this.logoutReason = logoutReason;
