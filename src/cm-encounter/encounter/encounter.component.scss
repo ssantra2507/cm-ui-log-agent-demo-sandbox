@@ -16,7 +16,7 @@
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
   bottom: 2.7rem !important;
-  position: sticky !important;
+  position: absolute;
 }
 .encounter-new-form {
   min-height: 27rem;
