@@ -69,6 +69,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
   @Input() nonPatientName: string = null;
+  @Input() dummyData:ReporTrackDocumentListQuery;
+  @Input() useDummy:boolean = false;
   isTabDevice: boolean;
   currentPage: number = 1;
   public subSink = new SubSink();
@@ -217,23 +219,21 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = this.savedData.invalidPage || 1;
-    this.subSink.sink = this.coreService.fileDirty.subscribe((res)=>
-    {
-      if(res && !this.isInquiryMode)
-      {
+    this.subSink.sink = this.coreService.fileDirty.subscribe((res) => {
+      if (res && !this.isInquiryMode) {
         const formArray = (this.theForm as unknown as FormArray)?.at(this.currentIndex) as FormGroup;
         formArray?.get('Files')?.markAsDirty();
         formArray?.get('Files')?.markAllAsTouched();
       }
     });
-    let funCodes = this.functionCode.endsWith('I')
+    let funCodes = this.functionCode?.endsWith('I')
       ? this.authenticationService.cmFunctions.getEditFromView(this.functionCode)
       : this.functionCode;
-      let codeArray = Array.isArray(funCodes)
-        ? funCodes
-        : typeof funCodes === 'string' && funCodes.includes(',')
-        ? funCodes.split(',').map((Arcodes) => Arcodes.trim())
-        : [funCodes];
+    let codeArray = Array.isArray(funCodes)
+      ? funCodes
+      : typeof funCodes === 'string' && funCodes.includes(',')
+      ? funCodes.split(',').map((Arcodes) => Arcodes.trim())
+      : [funCodes];
 
     const codes = ['FEE', 'FPE', 'FCI'];
     if (codes?.some((Comparecode) => String(funCodes)?.includes(Comparecode)) && codeArray.length > 1) {
@@ -246,17 +246,22 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
-      FunctionCode: funCodes.trim(),
+      FunctionCode: funCodes?.trim(),
       PatientOID: this.patientOID,
       EncounterOID: this.encounterOID,
       FocusOID: this.formOID,
       CurPage: this.targetPage,
       PageSize: 10,
       Product: 'Angular',
-      NonPatientName:this.nonPatientName
+      NonPatientName: this.nonPatientName,
     };
+    if (this.useDummy) {
+      this.valueData = this.dummyData;
+      this.generateListOfDocuments(true);
+    } else {
+      this.generateListOfDocuments();
+    }
     this.currentPage = this.targetPage;
-    this.generateListOfDocuments();
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {
         this.saveCurrentPageData();
@@ -286,7 +291,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         if (this.savedData.invalidPage && this.savedData.invalidDocumentOID ||(this.savedData?.expandedDocumentOID?.[1])) {
           setTimeout(() => {
             const formArray = this.theForm as unknown as UntypedFormArray;
-            const targetIndex = formArray.controls.findIndex(
+            const targetIndex = formArray?.controls.findIndex(
               (control) => control.get('DocumentOID')?.value === (this.savedData.invalidDocumentOID||this.savedData?.expandedDocumentOID?.[1])
             );
             if (targetIndex >= 0) {
@@ -513,7 +518,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   private createFormArrayFromItems(items): void {
     const formArray = this.theForm as unknown as UntypedFormArray;
-    formArray.clear();
+    formArray?.clear();
 
     items?.forEach((item, index) => {
       const filesArray = this.fb.array(
@@ -532,7 +537,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         Files: filesArray,
         Document: item.Document,
       });
-      formArray.push(formGroup);
+      formArray?.push(formGroup);
     });
   }
   private getTableHeight(): string {
@@ -695,7 +700,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     existingData.expandedDocumentOID = [-1,-1];
 
 
-    formArray.controls.forEach((control) => {
+    formArray?.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
       const comment = control.get('DocumentComment')?.value;
       const files = control.get('Files')?.value;
@@ -721,7 +726,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       existingData.invalidPage = this.currentPage;
       existingData.invalidDocumentOID = this.invalidDocumentOID;
     } else {
-      formArray.controls.forEach((control) => {
+      formArray?.controls.forEach((control) => {
         const docOID = control.get('DocumentOID')?.value;
         const comment = control.get('DocumentComment')?.value;
         if (docOID === existingData.invalidDocumentOID) {
@@ -770,7 +775,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (savedData) {
       const documentData = JSON.parse(savedData);
       const formArray = this.theForm as unknown as UntypedFormArray;
-      formArray.controls.forEach((control) => {
+      formArray?.controls.forEach((control) => {
         const docOID = control.get('DocumentOID')?.value;
         const data = documentData[docOID];
         if (data) {

@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
-import { FormBuilder, FormsModule } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -22,11 +22,21 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-
+import { ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
+import { ReactiveFormsModule } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+export const Options = {
+  Patient: '1',
+  Encounter: '2',
+  Document: '3',
+  'Document Group': '4',
+  Function: '5',
+} as const;
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgxSpinnerModule, CmCoreModule],
+  imports: [CommonModule, FormsModule, NgxSpinnerModule, CmCoreModule, ReactiveFormsModule, DocumentListComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './documentlist-utility.component.html',
   styleUrl: './documentlist-utility.component.scss',
@@ -36,6 +46,46 @@ export class DocumentlistUtilityComponent
   implements OnInit
 {
   private midasUser: MidasUser;
+
+  public docOptions: ISymplRadioGroupOption[] = [
+    {
+      key: Options.Patient,
+      text: 'Patient',
+    },
+    {
+      key: Options.Encounter,
+      text: 'Encounter',
+    },
+    {
+      key: Options.Document,
+      text: 'Document',
+    },
+    {
+      key: Options?.['Document Group'],
+      text: 'Document Group',
+    },
+    {
+      key: Options.Function,
+      text: 'Function',
+    },
+  ];
+  public hasResults: boolean = false;
+  public radioSelected: string;
+  public docOptionSelection: string;
+  public submittedInvalid: boolean = false;
+  public dummyData: ReporTrackDocumentListQuery = {
+    CommitteeOID: 0,
+    CurPage: 1,
+    EncounterOID: 0,
+    FocusOID: 856,
+    FunctionCode: 'FPE',
+    OrgOID: 0,
+    PageSize: 4,
+    PatientOID: 18591,
+    Product: 'Angular',
+    ProviderOID: 0,
+  };
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -82,6 +132,9 @@ export class DocumentlistUtilityComponent
     );
   }
   ngOnInit() {
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
     this.midasUser = this.authenticationService.getUser();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     // clear patient
@@ -90,7 +143,69 @@ export class DocumentlistUtilityComponent
     if (this.midasUser?.SessionID) {
       this.initializePageTracking({ functionCode: this.functionCode });
     }
+    this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
   }
+
+  protected getReactiveForm(): FormGroup {
+    return this.fb.group({
+      patientName: ['', Validators.required],
+
+      generatedFrom: [
+        '',
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators?.notAfterOtherDateValidator('generatedTo', 'generated to date'),
+        ],
+      ],
+      generatedTo: [
+        '',
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('generatedFrom', 'generated from date'),
+        ],
+      ],
+      documentList: this.fb.array([]),
+    });
+  }
+
+  getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+    this.radioSelected = radio.detail ?? Options.Patient;
+    this.docOptionSelection = this.docUtilSelected[this.radioSelected];
+    this.updateMyFooter({ description: `${this.docOptionSelection} search` });
+  }
+
+  public docUtilSelected = Object.fromEntries(Object.entries(Options).map(([key, value]) => [value, key]));
+
+  submitToSearch() {
+    this.submittedInvalid = this.theForm.invalid ? true : false;
+    if (!this.submittedInvalid) {
+      this.hasResults = true;
+    }
+  }
+
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+
+  validationOfDate() {
+    this.theForm.get('generatedFrom').updateValueAndValidity();
+    this.theForm.get('generatedTo').updateValueAndValidity();
+  }
+
+  resetForm() {
+    this.hasResults = false;
+    this.theForm.reset({
+      patientName: '',
+      generatedFrom: '',
+      generatedTo: '',
+    });
+    this.theForm.markAllAsTouched();
+    this.theForm.updateValueAndValidity();
+    if (this.submittedInvalid) this.submittedInvalid = true;
+  }
+
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    * @params parameters - JSON object of parameters from URL.
    */
@@ -109,10 +224,10 @@ export class DocumentlistUtilityComponent
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'Patient search' });
   }
   closeForm() {
     this.purgeSelf();
