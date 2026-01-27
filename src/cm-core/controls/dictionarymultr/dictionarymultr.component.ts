@@ -4,7 +4,6 @@ import {
   HostBinding,
   Input,
   OnChanges,
-  OnInit,
   AfterViewInit,
   OnDestroy,
 } from '@angular/core';
@@ -24,7 +23,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
-import { BehaviorSubject, Subject, takeUntil } from 'rxjs';
+import { Observable } from 'rxjs';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -50,8 +49,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
  */
 export class DictionaryMultRComponent
   extends CommonDictionaryComponent
-  implements OnChanges, AfterViewInit, OnDestroy, OnInit
-{
+  implements OnChanges, AfterViewInit, OnDestroy {
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -65,10 +63,8 @@ export class DictionaryMultRComponent
 
   @Input() public applyInvalidClass: boolean = false;
 
-  readonly placeholder$ = new BehaviorSubject<string>(' ');
+  @Input() placeholder$?: Observable<string>;
 
-  placeholder = '';
-  private destroy$ = new Subject<void>();
   expandForItem = -1;
 
   tWidth: number = 0;
@@ -179,13 +175,6 @@ export class DictionaryMultRComponent
     this.onChangeFn = () => {
       this.findDuplicates();
     };
-  }
-
-  ngOnInit(): void {
-    this.placeholder$.pipe(takeUntil(this.destroy$)).subscribe((text) => {
-      this.placeholder = text ?? '';
-      this.cdRef.markForCheck();
-    });
   }
 
   /** ngOnChanges method handles change events.

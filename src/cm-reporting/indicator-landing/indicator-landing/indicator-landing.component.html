@@ -172,15 +172,15 @@
 
                 <!-- Facility lookup + Select all -->
                 <div class="col-lg-6">
-                  <div class="multiline-frame multi-height multi-margin dict-container" [formGroupName]="'facilities'">
+                  <div class="multiline-frame multi-height multi-margin dict-container" >
                     <div class="d-flex align-items-center justify-content-between mb-1">
                       <label class="pb-1 label-padding-concurrent">Facility<span class="text-danger">*</span></label>
                       <div class="form-check d-flex align-items-center gap-1">
                         <input
+                          id="selectAllFacilities"
                           type="checkbox"
                           class="form-check-input"
                           formControlName="selectAllFacilitiesCheckBox"
-                          id="selectAllFacilities"
                           (change)="onSelectAllToggle($event.target.checked)"
                         />
                         <label class="form-check-label facility-label" for="selectAllFacilities">
@@ -188,6 +188,7 @@
                         </label>
                       </div>
                     </div>
+                    <div [formGroupName]="'facilities'">
                     <cm-dictionarymultr
                       dictionary="Facility"
                       fgName="facilities"
@@ -198,8 +199,10 @@
                       [disabled]="disableFacilityLookup"
                       fieldLabelText="Facility"
                       (changed)="onFacilityChange($event)"
+                      [placeholder$]="placeholder$"
                     >
                     </cm-dictionarymultr>
+                  </div>
                   </div>
 
                   <!-- group-level error: either facility.id or selectAllFacilities -->

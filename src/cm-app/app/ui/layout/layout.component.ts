@@ -84,7 +84,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
     this.subSink.sink = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
-        this.hidePatientHeader = e.url.includes('/formdefinition/') || e.url.includes('/indicators/');
+        this.hidePatientHeader = e.url.includes('/formdefinition/');
       }
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();

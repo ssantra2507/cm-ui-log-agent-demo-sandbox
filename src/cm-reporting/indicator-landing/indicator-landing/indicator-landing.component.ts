@@ -1,22 +1,39 @@
-import { CommonModule, Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { CommonModule, DatePipe, Location } from '@angular/common';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CoreService as ApiCoreService, DictLookupParameters } from 'projects/cm-midas-api/';
+import { CoreService as ApiCoreService, DictLookupParameters, HCMService, MidasFunctions, WorklistService } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
-import { SubSink } from 'subsink';
-import { NgxSpinnerModule } from 'ngx-spinner';
-import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { PillEntity } from 'src/cm-model/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
+import { AccessLogService, AuthenticationService, CoreService, DictionaryService, LockingService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { DictionaryMultRComponent } from 'src/cm-core/controls/dictionarymultr/dictionarymultr.component';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { ToastrService } from 'ngx-toastr';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { BehaviorSubject } from 'rxjs';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
+}
+
+export interface IndicatorEntity {
+  OID?: number;
+  LockID?: number;
+  LockMessage?: string;
+  ExtScreenID?: string;
+
 }
 @Component({
   selector: 'cm-app-indicator-landing',
@@ -27,10 +44,11 @@ export interface IndicatorStorageEntity extends PillEntity {
   styleUrl: './indicator-landing.component.scss',
 })
 export class IndicatorLandingComponent
-  extends OpenComponent<IndicatorStorageEntity>
-  implements OnInit, OnDestroy
-{
-  @ViewChild('facilityDict') facilityDict?: DictionaryMultRComponent;
+  extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
+  implements OnInit, OnDestroy {
+  placeholderSubject = new BehaviorSubject<string>('');
+  placeholder$ = this.placeholderSubject.asObservable();
+
   facilityList = [];
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
@@ -59,26 +77,66 @@ export class IndicatorLandingComponent
 
   indicatorGraphForm: UntypedFormGroup;
   fb: FormBuilder = new FormBuilder();
-  protected subSink = new SubSink();
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
 
   constructor(
-    protected modalService: BsModalService,
-    protected router: Router,
-    private route: ActivatedRoute,
-    protected openItemsService: OpenitemsService,
-    private dictionaryService: DictionaryService,
+    authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
+    private datePipe: DatePipe,
+    patientService: PatientService,
+    fb: FormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    private cmCaseManagementService: CmCaseManagementService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    private navigationPillsService: NavigatePillsService,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private location: Location
+    private hcmApiService: HCMService,
+    private dictionaryService: DictionaryService,
+    private worklistService: WorklistService,
+    private location: Location,
+    private uiControlService?: UIControlComponentService
   ) {
-    super(openItemsService, modalService, router);
+    super(authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.SupportServices,
+      helpService,
+      toastService);
   }
 
   ngOnInit(): void {
-    const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    // clear patient
+    this.patientService.clearPatient();
     this.initializePageTracking({ FunctionCode: functionCode });
     this.indicatorGraphForm = this.getDefaultForm();
     this.getSiteParameters();
@@ -161,7 +219,7 @@ export class IndicatorLandingComponent
     return trend === 'Monthly' || trend === 'Period';
   }
 
-  protected getTabReferences(): { ByField; ByTab? } {
+  protected getTabReferences(): { ByField; ByTab?} {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -197,7 +255,7 @@ export class IndicatorLandingComponent
       this.setFacilityList();
     } else {
       this.disableFacilityLookup = false;
-      this.facilityDict?.placeholder$.next('');
+      this.placeholderSubject.next('');
     }
   }
 
@@ -216,7 +274,7 @@ export class IndicatorLandingComponent
       .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
       .subscribe((response) => {
         if (!response?.Results?.Dict) {
-          this.facilityDict?.placeholder$.next('No facilities found');
+          this.placeholderSubject.next('No facilities found');
           return;
         }
 
@@ -227,15 +285,8 @@ export class IndicatorLandingComponent
         }));
 
         this.onFacilityAllSelect(this.facilityList);
-        const placeholder = `All Facilities Selected (${this.facilityList.length})`;
 
-        // If the child is not yet instantiated, defer until it is.
-        if (this.facilityDict) {
-          this.facilityDict.placeholder$.next(placeholder);
-        } else {
-          // In case setFacilityList runs before the view is ready
-          queueMicrotask(() => this.facilityDict?.placeholder$.next(placeholder));
-        }
+
         this.disableFacilityLookup = true;
       });
   }
@@ -247,6 +298,8 @@ export class IndicatorLandingComponent
   }
 
   onFacilityAllSelect(facilityList): void {
+    const placeholder = `All Facilities Selected (${this.facilityList.length})`;
+    this.placeholderSubject.next(placeholder);
     const fa = this.indicatorGraphForm.get('GraphTab.facilities') as UntypedFormArray;
     this.createformArrayItems(facilityList, fa);
   }
@@ -319,15 +372,15 @@ export class IndicatorLandingComponent
   }
 
   onViewGraph(): void {
-    //const graph = this.indicatorGraphForm.get('GraphTab')?.getRawValue();
+    const graph = this.indicatorGraphForm.get('GraphTab')?.getRawValue();
   }
 
   cleanUpForm(): void {
     this.indicatorGraphForm.reset();
-    const ctrl = this.indicatorGraphForm.get('GraphTab.selectAllFacilitiesCheckBox');
-    ctrl?.markAsPristine();
-    ctrl?.markAsUntouched();
-    ctrl?.updateValueAndValidity({ emitEvent: false });
     this.onSelectAllToggle(false);
+  }
+
+  public saveForm(): void {
+    //will implement later
   }
 }
