@@ -1,0 +1,30 @@
+.trend-dropdown {
+  position: relative;
+  top: 7px;
+}
+
+.fiscal-year-label {
+  position: relative;
+  bottom: 5px;
+}
+
+.facility-label {
+  position: relative;
+  bottom: 2px;
+  right: 5px;
+}
+
+.ind-scrollbar {
+  overflow-y: auto;
+  height: calc(100vh - 15.4rem);
+}
+
+/* Desktop only */
+@media (min-width: 1024px) {
+  .dict-container {
+    min-height: 10rem;
+    height: auto;
+    max-height: calc(100vh - 500px); 
+    overflow-y: auto; 
+  }
+}

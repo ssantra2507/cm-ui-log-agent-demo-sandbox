@@ -675,6 +675,21 @@ export class CMFunctionsTree {
     },
   };
 
+  public static Indicator: CMModuleFunction = {
+    IDEdit: MidasFunctions.GIND,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicators/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.GIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static UserDocumentProcessing: CMModuleFunction = {
     IDEdit: MidasFunctions.GRPT,
     FeatureLevel: FeatureLevel.System,
@@ -1042,6 +1057,13 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.QA,
     },
     {
+      DisplayCode: 'Reporting',
+      FunctionCode: MidasFunctions.GIND,
+      DisplayName: 'Indicators',
+      ClickAction: 'openFocusLookup',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       ClickAction: 'openFormDefinitionLookup',
@@ -1389,6 +1411,9 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GRPT,
+          },
+          {
+            FunctionCode: MidasFunctions.GIND,
           },
         ],
         columnSection: 4,
