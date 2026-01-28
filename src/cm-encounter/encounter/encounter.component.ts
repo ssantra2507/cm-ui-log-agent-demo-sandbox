@@ -401,7 +401,7 @@ export class EncounterComponent
   }
 
   /** Initialize current instance */
-   ngOnInit() {
+  ngOnInit() {
     this.uiControlComponentService.GenericUF.next(true);
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
@@ -975,6 +975,9 @@ export class EncounterComponent
     if (this.hasMandatory || this.hasMandatoryUserFields) {
       this.rulesService.setValidationDisplayStatus(true);
       this.rulesService.setclikedsaveformStatus(true);
+    } else {
+      this.rulesService.setValidationDisplayStatus(false);
+      this.rulesService.setclikedsaveformStatus(false);
     }
   }
 
@@ -1894,12 +1897,20 @@ export class EncounterComponent
   }
 
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+    const docCtrl = this.theForm?.get('documentList');
+    const encounterCtrl = this.theForm?.get('CommentsTab')?.get('EncounterComments');
+
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('CommentsTab')?.get('EncounterComments')?.valid) ||
-      this.isInquiryMode
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && encounterCtrl?.enabled && encounterCtrl?.invalid)
     ) {
+      return;
+    }
+    if (!this.sidebarEnabled || (this.sidebarEnabled && encounterCtrl?.valid) || this.isInquiryMode) {
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -1922,25 +1933,19 @@ export class EncounterComponent
   }
 
   toggleDocumentSidebar(): void {
+    const encounterCtrl = this.theForm?.get('CommentsTab')?.get('EncounterComments');
+    const docCtrl = this.theForm?.get('documentList');
+
     if (
-      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
-      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
-    )
-      return;
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
+      (this.sidebarEnabled && encounterCtrl?.enabled && encounterCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
     }
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.sidebarEnabled = false;
-    }
-    this.sidebarCommentService.setDocumentDetails({
-      documentList: this.theForm.get('documentList'),
-    });
-    this.sidebarCommentService.setDocumentSidebarStatus(true);
-    this.documentSidebarEnabled = true;
+
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
   public countOfList(valueOfData?) {

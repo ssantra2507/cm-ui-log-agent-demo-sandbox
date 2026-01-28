@@ -730,7 +730,7 @@ export class DischargeComponent
       this.sharedDocumentListSave();
       // Clear invalid tabs and fields prior to save attempt
       this.invalidTabAndFields.clear();
-
+      this.isLoading = false;
       // Only save if valid
       if (this.theForm.valid && !this.isLoading) {
         // TODO: Check for duplicate Account Numbers?

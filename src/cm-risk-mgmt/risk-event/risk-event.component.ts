@@ -383,7 +383,7 @@ export class RiskEventComponent
     this.ConfirmPopModal = this.riskEventService.getCopyRiskToCompliance().subscribe((value) => {
       this.riskEventValue = value;
       if (this.riskEventValue) {
-        this.isNewForm = !!this.riskEventForm.value?.OID;
+        this.isNewForm = this.riskEventForm?.value?.OID ? false : true;
         this.CopytoComplianceClicked = true;
         const isDirty = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty');
         if (this.riskEventForm.dirty || isDirty || this.isNewForm) {
@@ -434,12 +434,18 @@ export class RiskEventComponent
   }
 
   toggleDocumentSidebar(): void {
+    const abstractCtrl = this.riskEventForm?.get('_Abstract');
+    const docCtrl = this.riskEventForm?.get('documentList');
+
     if (
-      (this.sidebarEnabled && !this.theForm?.get('_Abstract')?.valid) ||
-      (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid)
-    )
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
+    }
+
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
@@ -2311,13 +2317,25 @@ export class RiskEventComponent
   }
 
   toggleCommentSidebar() {
-    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) return;
+    const abstractCtrl = this.riskEventForm?.get('_Abstract');
+    const docCtrl = this.riskEventForm?.get('documentList');
+
+    if (
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid)
+    ) {
+      return;
+    }
+
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.riskEventForm?.get('_Abstract')?.valid) ||
       this.isInquiryMode
     ) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }

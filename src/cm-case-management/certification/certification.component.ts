@@ -184,7 +184,7 @@ export class CertificationComponent
   functionCodeDocumentList: MidasFunctions;
   public documentLength: number = 0;
   public theDocumentData: ReporTrackDocumentListItem[] = [];
-  public documentSidebarEnabled: boolean;
+  public documentSidebarEnabled: boolean = false;
   countEffect: EffectRef;
   public isInvalidDocSidebar: boolean;
 
@@ -1441,10 +1441,20 @@ export class CertificationComponent
       });
   }
   toggleCommentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const CertificationCtrl = this.theForm?.get('CertificationComments');
+
     if (
-      (!this.sidebarEnabled ||
-        (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
-        this.isInquiryMode) &&
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && CertificationCtrl?.enabled && CertificationCtrl?.invalid)
+    ) {
+      return;
+    }
+
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.theForm?.get('CertificationComments')?.valid) ||
+      this.isInquiryMode ||
       this.theForm?.get('documentList')?.valid
     ) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -1487,15 +1497,27 @@ export class CertificationComponent
     }
   }
   toggleDocumentSidebar() {
+    const CertificationCtrl = this.theForm?.get('CertificationComments');
+    const docCtrl = this.theForm?.get('documentList');
+
+    if (
+      (this.sidebarEnabled && CertificationCtrl?.enabled && CertificationCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      return;
+    }
+
     if (
       !this.documentSidebarEnabled ||
       (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
       this.isInquiryMode
     ) {
+      this.sidebarEnabled = false;
       this.sidebarCommentService.setCommentSidebarStatus(false);
       this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
     }
   }
+
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
