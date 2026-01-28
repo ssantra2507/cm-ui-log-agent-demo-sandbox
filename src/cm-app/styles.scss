@@ -1271,7 +1271,7 @@ body.sidebar-is-open .reviewer-dictionary {
   padding-top: 0.5rem;
 }
 .lower-button-bar {
-  position: sticky;
+  position: fixed;
   bottom: 2.38rem;
 }
 
@@ -1287,7 +1287,7 @@ body.sidebar-is-open .reviewer-dictionary {
     background: var(--alloy-alias-color-background-default);
   }
   .lower-button-bar {
-    position: sticky;
+    position: fixed;
     right: 0;
     bottom: 2.38rem;
     z-index: 900;
