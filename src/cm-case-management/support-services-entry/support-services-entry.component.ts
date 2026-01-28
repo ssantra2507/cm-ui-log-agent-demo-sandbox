@@ -489,6 +489,7 @@ export class SupportServicesEntryComponent
       if (item) {
         this.theForm.markAsTouched();
         this.theForm.markAsDirty();
+        this.isDirty = true;
       }
     });
   }
