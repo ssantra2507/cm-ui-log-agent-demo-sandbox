@@ -224,6 +224,7 @@ a.app-title:hover {
   position: fixed;
   width: 100%;
   z-index: 999;
+  flex-wrap: nowrap;
 }
 
 @media (max-width: 840px) {
