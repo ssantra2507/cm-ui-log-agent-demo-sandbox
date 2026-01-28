@@ -1457,7 +1457,10 @@ export class CertificationComponent
       this.isInquiryMode ||
       this.theForm?.get('documentList')?.valid
     ) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
