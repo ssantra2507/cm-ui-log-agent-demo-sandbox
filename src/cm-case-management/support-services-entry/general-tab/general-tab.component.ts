@@ -10,7 +10,6 @@ import {
   OnInit,
   Output,
   ViewEncapsulation,
-  inject,
   signal,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
@@ -42,7 +41,6 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CoreService } from 'src/cm-services/public-api';
 import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
 @Component({
   selector: 'cm-app-general-tab',
@@ -68,6 +66,7 @@ export class GeneralTabComponent
   @Input() submittedInvalid;
   @Input() disableFields: boolean;
   @Input() multiSelect;
+  @Input() isFormDirty:boolean;
 
   @Input() certPayer: Array<HCMSupportCertificationPayer>;
   @Input() isStorageData: boolean;
@@ -75,7 +74,6 @@ export class GeneralTabComponent
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
   userOID: number;
-  public coreservice = inject(CoreService);
   agencyFilter = signal<HCMFilterAgency>(null);
   dictAgencyFilter: string = '';
 
@@ -84,7 +82,6 @@ export class GeneralTabComponent
   currentFormGroup: UntypedFormGroup = null;
   public asterisksMessage: string;
   public agencyModal: Agency;
-  public propDirty: boolean;
 
   constructor(
     protected modalService: BsModalService,
@@ -134,9 +131,6 @@ export class GeneralTabComponent
       if (this.theForm.controls.DateOfService.value === '' && !this.theForm.controls.Completed.value) {
         this.theForm.controls.DateOfService.setValue(value);
       }
-    });
-    this.subSink.sink = this.coreservice.isDirtyPill.subscribe((isdirty) => {
-      this.propDirty = isdirty;
     });
   }
 
@@ -248,7 +242,7 @@ export class GeneralTabComponent
       ? true
       : false;
 
-    if (!(isFormValidExcept && isDateEnteredValid && isServiceTypeValid) && this.theForm.touched && this.propDirty) {
+    if (!(isFormValidExcept && isDateEnteredValid && isServiceTypeValid) && this.theForm.touched && this.isFormDirty) {
       this.toastService.genericToast(
         'Please fix invalid data to check if the agency meets the applied filters',
         '',
