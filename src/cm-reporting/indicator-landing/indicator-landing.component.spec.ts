@@ -1,0 +1,308 @@
+import { TestBed } from '@angular/core/testing';
+import { IndicatorLandingComponent } from './indicator-landing.component';
+import { of, Subject } from 'rxjs';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Router, ActivatedRoute } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Location } from '@angular/common';
+
+enum DictionaryEnum {
+  Facilities = 'Facilities',
+}
+
+interface DictItem {
+  OID: string;
+  Code: string;
+  DisplayValue: string;
+}
+
+interface DictResponse {
+  Results?: {
+    Dict?: DictItem[];
+  };
+}
+
+// ===== Mock Services =====
+class MockRouter {
+  url = '/indicator/landing?FunctionCode=TEST-FN';
+  navigate = jasmine.createSpy('navigate');
+}
+
+class MockActivatedRoute {
+  snapshot = {
+    paramMap: {
+      get: (key: string) => (key === 'FunctionCode' ? 'TEST-FN' : null),
+    },
+  };
+}
+
+class MockOpenItemsService {
+  // Emits when pills are closed
+  pillCloseEvent = new Subject<{ id: number }>();
+  setItemRoute = jasmine.createSpy('setItemRoute');
+}
+
+class MockDictionaryService {
+  getDictionary = jasmine.createSpy('getDictionary').and.returnValue(of<DictResponse>({ Results: { Dict: [] } }));
+}
+
+class MockApiCoreService {
+  getSiteParameter = jasmine.createSpy('getSiteParameter').and.returnValue(of('')); // default, overridden per test
+}
+
+class MockToastNotificationService {
+  show = jasmine.createSpy('show');
+}
+
+class MockBsModalService {}
+
+class MockLocation {
+  back = jasmine.createSpy('back');
+}
+
+// Minimal test double for DictionaryMultRComponent just to capture placeholder changes
+class MockDictionaryMultRComponent {
+  placeholder$ = new Subject<string>();
+}
+
+describe('IndicatorLandingComponent', () => {
+  let component: IndicatorLandingComponent;
+
+  // Mocks
+  let router: MockRouter;
+  let activatedRoute: MockActivatedRoute;
+  let openItemsService: MockOpenItemsService;
+  let dictionaryService: MockDictionaryService;
+  let apiCoreService: MockApiCoreService;
+  let toastService: MockToastNotificationService;
+  let modalService: MockBsModalService;
+  let locationSvc: MockLocation;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [IndicatorLandingComponent], // standalone component
+      providers: [
+        { provide: Router, useClass: MockRouter },
+        { provide: ActivatedRoute, useClass: MockActivatedRoute },
+        { provide: 'OpenitemsService', useClass: MockOpenItemsService }, // in case you alias differently, adjust accordingly
+        { provide: 'DictionaryService', useClass: MockDictionaryService },
+        { provide: 'ApiCoreService', useClass: MockApiCoreService },
+        { provide: 'ToastNotificationService', useClass: MockToastNotificationService },
+        { provide: BsModalService, useClass: MockBsModalService },
+        { provide: Location, useClass: MockLocation },
+      ],
+     
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+     
+      .compileComponents();
+
+    
+    router = TestBed.inject(Router) as unknown as MockRouter;
+    activatedRoute = TestBed.inject(ActivatedRoute) as unknown as MockActivatedRoute;
+    openItemsService = TestBed.inject('OpenitemsService' as any) as MockOpenItemsService;
+    dictionaryService = TestBed.inject('DictionaryService' as any) as MockDictionaryService;
+    apiCoreService = TestBed.inject('ApiCoreService' as any) as MockApiCoreService;
+    toastService = TestBed.inject('ToastNotificationService' as any) as MockToastNotificationService;
+    modalService = TestBed.inject(BsModalService) as unknown as MockBsModalService;
+    locationSvc = TestBed.inject(Location) as unknown as MockLocation;
+
+   
+    const fixture = TestBed.createComponent(IndicatorLandingComponent);
+    component = fixture.componentInstance;
+
+   
+    (component as any).facilityDict = new MockDictionaryMultRComponent();
+
+ 
+    component.ngOnInit();
+  });
+
+  afterEach(() => {
+    component?.ngOnDestroy();
+  });
+
+  it('should create and initialize the default form', () => {
+    expect(component).toBeTruthy();
+    expect(component.indicatorGraphForm).toBeTruthy();
+
+    const graph = component.indicatorGraphForm.get('GraphTab');
+    expect(graph).toBeTruthy();
+
+    // Default controls present
+    expect(graph?.get('startMonth')).toBeTruthy();
+    expect(graph?.get('endMonth')).toBeTruthy();
+    expect(graph?.get('trend')?.value).toBe('Monthly');
+
+    // Numeric control with validators
+    const compYearsCtrl = graph?.get('numberOfComparisonYears');
+    expect(compYearsCtrl).toBeTruthy();
+    compYearsCtrl?.setValue(-1);
+    expect(compYearsCtrl?.valid).toBeFalse();
+    compYearsCtrl?.setValue(10);
+    expect(compYearsCtrl?.valid).toBeFalse();
+    compYearsCtrl?.setValue(3.5);
+    expect(compYearsCtrl?.valid).toBeFalse();
+    compYearsCtrl?.setValue(3);
+    expect(compYearsCtrl?.valid).toBeTrue();
+
+    // Checkboxes and arrays
+    expect(graph?.get('referenceByFiscalYear')).toBeTruthy();
+    expect(graph?.get('indicator')).toBeTruthy();
+    expect(graph?.get('facilities')).toBeTruthy();
+  });
+
+  it('getSiteParameters → disables referenceByFiscalYear when SP is empty', () => {
+    const refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
+    expect(refFiscalCtrl?.disabled).toBeTrue(); // because spHasValue=false
+  });
+
+  it('getSiteParameters → enables/disables referenceByFiscalYear based on trend and SP', () => {
+  
+    apiCoreService.getSiteParameter.and.returnValue(of('  10 '));
+    component.getSiteParameters();
+    let refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
+    expect(refFiscalCtrl?.disabled).toBeTrue();
+
+   
+    component.onTrendChange('Quarterly');
+    refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
+    expect(refFiscalCtrl?.disabled).toBeFalse();
+
+    component.onTrendChange('Period');
+    expect(refFiscalCtrl?.disabled).toBeTrue();
+  });
+
+  it('onTrendChange should call updateReferenceByFYControl with the trend name', () => {
+    const spy = spyOn(component as any, 'updateReferenceByFYControl').and.callThrough();
+    component.onTrendChange('Annually');
+    expect(spy).toHaveBeenCalledWith('Annually');
+  });
+
+  it('formatMonthYear should sanitize and pad month, insert "/" and clamp month between 01..12', () => {
+    const inputEl = document.createElement('input');
+    inputEl.value = '00/2024';
+    component.formatMonthYear({ target: inputEl } as any, 'startMonth');
+    expect(inputEl.value).toBe('01/2024');
+    expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('01/2024');
+
+    inputEl.value = '132024';
+    component.formatMonthYear({ target: inputEl } as any, 'endMonth');
+    expect(inputEl.value).toBe('12/2024');
+    expect(component.indicatorGraphForm.get('GraphTab.endMonth')?.value).toBe('12/2024');
+
+  
+    inputEl.value = '5';
+    component.formatMonthYear({ target: inputEl } as any, 'startMonth');
+    expect(inputEl.value).toBe('5');
+    expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('5');
+
+    inputEl.value = 'ab12-20xx24!!99';
+    component.formatMonthYear({ target: inputEl } as any, 'startMonth');
+    expect(inputEl.value).toBe('12/2024');
+  });
+
+  it('onIndicatorChange populates FormArray indicator with OID/Code/Name', () => {
+    const selected = [
+      { SmarTrackRules: { OID: 'I1', Code: 'IC1', Name: 'Ind 1' } },
+      { SmarTrackRules: { OID: 'I2', Code: 'IC2', Name: 'Ind 2' } },
+      { SmarTrackRules: null }, 
+    ];
+
+    component.onIndicatorChange(selected);
+
+    const fa = component.indicatorGraphForm.get('GraphTab.indicator') as any;
+    expect(fa.length).toBe(2);
+    expect(fa.at(0).value).toEqual({ OID: 'I1', Code: 'IC1', Name: 'Ind 1' });
+    expect(fa.at(1).value).toEqual({ OID: 'I2', Code: 'IC2', Name: 'Ind 2' });
+  });
+
+  it('onFacilityChange populates FormArray facilities with OID/Code/Name', () => {
+    const selected = [
+      { facility: { OID: 'F1', Code: 'FC1', Name: 'Fac 1' } },
+      { facility: { OID: 'F2', Code: 'FC2', Name: 'Fac 2' } },
+      { facility: null }, 
+    ];
+
+    component.onFacilityChange(selected);
+
+    const fa = component.indicatorGraphForm.get('GraphTab.facilities') as any;
+    expect(fa.length).toBe(2);
+    expect(fa.at(0).value).toEqual({ OID: 'F1', Code: 'FC1', Name: 'Fac 1' });
+    expect(fa.at(1).value).toEqual({ OID: 'F2', Code: 'FC2', Name: 'Fac 2' });
+  });
+
+  it('setFacilityList loads facilities, populates form, sets placeholder, and disables lookup', (done) => {
+    const dictResults: DictItem[] = [
+      { OID: 'F1', Code: 'C1', DisplayValue: 'Facility One' },
+      { OID: 'F2', Code: 'C2', DisplayValue: 'Facility Two' },
+    ];
+
+    dictionaryService.getDictionary.and.returnValue(
+      of<DictResponse>({
+        Results: { Dict: dictResults },
+      })
+    );
+
+    const placeholders: string[] = [];
+    (component as any).facilityDict.placeholder$.subscribe((p: string) => {
+      placeholders.push(p);
+    });
+
+    component.setFacilityList();
+
+    setTimeout(() => {
+      expect(component.facilityList.length).toBe(2);
+      expect(component.facilityList[0]).toEqual({ OID: 'F1', Code: 'C1', Name: 'Facility One' });
+
+      const fa = component.indicatorGraphForm.get('GraphTab.facilities') as any;
+      expect(fa.length).toBe(2);
+      expect(placeholders[placeholders.length - 1]).toBe('All Facilities Selected (2)');
+      expect(component.disableFacilityLookup).toBeTrue();
+      done();
+    }, 0);
+  });
+
+  it('setFacilityList with no data sets "No facilities found" placeholder', (done) => {
+    dictionaryService.getDictionary.and.returnValue(of<DictResponse>({ Results: { Dict: undefined } }));
+
+    const placeholders: string[] = [];
+    (component as any).facilityDict.placeholder$.subscribe((p: string) => placeholders.push(p));
+
+    component.setFacilityList();
+
+    setTimeout(() => {
+      expect(placeholders[placeholders.length - 1]).toBe('No facilities found');
+      done();
+    }, 0);
+  });
+
+  it('onSelectAllToggle(false) re-enables lookup and clears placeholder', () => {
+    const placeholders: string[] = [];
+    (component as any).facilityDict.placeholder$.subscribe((p: string) => placeholders.push(p));
+
+    component.onSelectAllToggle(false);
+
+    expect(component.disableFacilityLookup).toBeFalse();
+    expect(placeholders[placeholders.length - 1]).toBe('');
+  });
+
+  it('onSelectAllToggle(true) triggers setFacilityList', () => {
+    const spy = spyOn(component, 'setFacilityList').and.callThrough();
+    component.onSelectAllToggle(true);
+    expect(spy).toHaveBeenCalled();
+  });
+
+  it('onClear resets the form', () => {
+    component.indicatorGraphForm.get('GraphTab.startMonth')?.setValue('01/2024');
+    component.indicatorGraphForm.get('GraphTab.endMonth')?.setValue('02/2024');
+    component.indicatorGraphForm.get('GraphTab.trend')?.setValue('Quarterly');
+
+    component.cleanUpForm();
+
+    const graph = component.indicatorGraphForm.get('GraphTab')!;
+    expect(graph.get('startMonth')?.value).toBeNull();
+    expect(graph.get('endMonth')?.value).toBeNull();
+    expect(graph.get('trend')?.value).toBeNull();
+  });
+});
