@@ -398,8 +398,6 @@ body.no-fixed-header-padding {
       cm-quality-management {
         .global-actions {
           position: fixed !important;
-          bottom: 1.1rem;
-          padding-bottom: 1.25rem;
           z-index: 9;
           background: var(--alloy-alias-color-background-default);
         }
