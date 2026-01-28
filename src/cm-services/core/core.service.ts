@@ -81,6 +81,8 @@ export class CoreService {
 
   public focusFunctionCode = new BehaviorSubject<string>(null);
 
+  public isDirtyPill = new BehaviorSubject<boolean>(null);
+
   /** Delete Uploaded File
    * @param itemOID File ID
    * @returns Delete result

@@ -489,6 +489,8 @@ export class SupportServicesEntryComponent
       if (item) {
         this.theForm.markAsTouched();
         this.theForm.markAsDirty();
+        let checkDirtyForm = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
+        this.coreService.isDirtyPill.next(checkDirtyForm);
       }
     });
   }
@@ -624,6 +626,8 @@ export class SupportServicesEntryComponent
           } else {
             this.theForm.enable();
           }
+          let checkDirtyForm = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
+          this.coreService.isDirtyPill.next(checkDirtyForm);
           this.updateFormData();
           if (this.retriggerUF) {
             this.uiControlService?.setRetrigger('episodeUserFields');
@@ -943,6 +947,8 @@ export class SupportServicesEntryComponent
 
       this.submittedInvalid = false;
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      let checkDirtyForm = this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
+      this.coreService.isDirtyPill.next(checkDirtyForm);
       this.theForm?.markAsPristine();
       this.child?.theForm.markAsPristine();
 
