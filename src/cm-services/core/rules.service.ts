@@ -2796,7 +2796,7 @@ export class RulesService {
       }
 
       // Recursively check nested fields
-      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields, extScreenData)) {
         return true;
       }
 
