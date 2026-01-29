@@ -69,6 +69,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
   @Input() nonPatientName: string = null;
+  // using these dummyvariables to show the behavior of grid data on search and clear action button
+  // will be removed once we integrate actual api based on document, group document , function, patient and encounter
   @Input() dummyData:ReporTrackDocumentListQuery;
   @Input() useDummy:boolean = false;
   isTabDevice: boolean;
