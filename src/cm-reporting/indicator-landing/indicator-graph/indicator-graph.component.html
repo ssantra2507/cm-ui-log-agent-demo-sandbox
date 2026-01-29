@@ -47,9 +47,8 @@
 
         <!-- Trend -->
         <div class="col-lg-3 col-md-6 trend-dropdown">
-            <sympl-dropdown lang="en" [label]="labelTrend" formControlName="trend" required
-                [value]="graphForm.get('trend')?.value" [options]="trendOptions"
-                (symplvalue)="onTrendChange($event.detail)">
+            <sympl-dropdown lang="en" [label]="labelTrend" required [value]="graphForm.get('trend')?.value"
+                [options]="trendOptions" (symplvalue)="onTrendChange($event.detail)">
             </sympl-dropdown>
         </div>
 

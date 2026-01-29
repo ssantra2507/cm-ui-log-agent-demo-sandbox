@@ -180,6 +180,7 @@ export class IndicatorLandingComponent
 
   onTrendChange(value): void {
     const trendName = this.getTrendName(value);
+    this.theForm.get('GraphTab.trend')?.setValue(value);
     this.updateReferenceByFYControl(trendName);
   }
 
