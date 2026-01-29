@@ -992,6 +992,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   getDocumentDetails(): void {
+    this.showDownloadOptions = false;
+    this.showDocumentListOptions = false;
     // This method is used to fetch document details data.
     if (!this.buttonsDisabled) {
       const documentRequest: GetDocumentRequest = {
