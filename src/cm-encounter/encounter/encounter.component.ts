@@ -975,6 +975,9 @@ export class EncounterComponent
     if (this.hasMandatory || this.hasMandatoryUserFields) {
       this.rulesService.setValidationDisplayStatus(true);
       this.rulesService.setclikedsaveformStatus(true);
+    } else {
+      this.rulesService.setValidationDisplayStatus(false);
+      this.rulesService.setclikedsaveformStatus(false);
     }
   }
 
