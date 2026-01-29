@@ -749,15 +749,15 @@ export class DischargePlanningComponent
     const docCtrl = this.theForm?.get('documentList');
     const discCtrl = this.theForm?.get('DischargePlanningComments');
     if (
-      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarDocEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
       (this.sidebarEnabled && discCtrl?.enabled && discCtrl?.invalid)
     ) {
       return;
     }
     if (!this.sidebarEnabled || (this.sidebarEnabled && discCtrl?.valid) || this.isInquiryMode) {
-      if (this.documentSidebarEnabled) {
+      if (this.sidebarDocEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(false);
-        this.documentSidebarEnabled = false;
+        this.sidebarDocEnabled = false;
       }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
