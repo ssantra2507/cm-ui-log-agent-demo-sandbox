@@ -61,7 +61,12 @@
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
             <div class="form-header page-title">Encounter</div>
-            <tabset type="pills" justified="true" #formTabs>
+            <tabset
+              type="pills"
+              [class.details-not-available]="patient?.Info?.EncType === ''"
+              justified="true"
+              #formTabs
+            >
               <tab
                 id="GeneralTab"
                 heading="General"
@@ -254,7 +259,7 @@
 
 <div
   [ngClass]="{ 'new-encounter-buttons': encounterOID === 0, 'existing-encounter-buttons': encounterOID !== 0 }"
-  class="container-fluid bottom-buttons global-actions"
+  class="container-fluid bottom-buttons global-actions lower-button-bar"
 >
   <div class="col-md-12 lower-btn-row d-flex align-items-center form-lower-button-row">
     <div
