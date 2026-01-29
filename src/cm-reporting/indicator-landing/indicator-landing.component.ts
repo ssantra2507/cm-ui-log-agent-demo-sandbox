@@ -387,7 +387,7 @@ export class IndicatorLandingComponent
   }
 
   onViewGraph(): void {
-    const graph = this.theForm.get('GraphTab')?.getRawValue();
+    //const graph = this.theForm.get('GraphTab')?.getRawValue();
   }
 
   cleanUpForm(): void {
