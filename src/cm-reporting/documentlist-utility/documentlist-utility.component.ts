@@ -26,13 +26,6 @@ import { ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/a
 import { ReactiveFormsModule } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
-export const Options = {
-  Patient: '1',
-  Encounter: '2',
-  Document: '3',
-  'Document Group': '4',
-  Function: '5',
-} as const;
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -49,23 +42,23 @@ export class DocumentlistUtilityComponent
 
   public docOptions: ISymplRadioGroupOption[] = [
     {
-      key: Options.Patient,
+      key: '1',
       text: 'Patient',
     },
     {
-      key: Options.Encounter,
+      key: '2',
       text: 'Encounter',
     },
     {
-      key: Options.Document,
+      key: '3',
       text: 'Document',
     },
     {
-      key: Options?.['Document Group'],
+      key: '4',
       text: 'Document Group',
     },
     {
-      key: Options.Function,
+      key: '5',
       text: 'Function',
     },
   ];
@@ -171,12 +164,15 @@ export class DocumentlistUtilityComponent
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
-    this.radioSelected = radio.detail ?? Options.Patient;
-    this.docOptionSelection = this.docUtilSelected[this.radioSelected];
+    this.radioSelected = radio.detail ?? this.docOptions[0].key;
+    this.docOptionSelection = this.docUtilSelected(this.radioSelected);
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
   }
 
-  public docUtilSelected = Object.fromEntries(Object.entries(Options).map(([key, value]) => [value, key]));
+  public docUtilSelected(radioKey:string): string {
+    const option = this.docOptions.find((keyValue) => keyValue.key === radioKey);
+    return option?.text;
+  }
 
   submitToSearch() {
     this.submittedInvalid = this.theForm.invalid ? true : false;
