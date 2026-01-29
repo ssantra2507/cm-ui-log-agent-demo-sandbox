@@ -1,9 +1,9 @@
-import { CommonModule, DatePipe, Location } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CoreService as ApiCoreService, DictLookupParameters, HCMService, MidasFunctions, WorklistService } from 'projects/cm-midas-api/';
+import { CoreService as ApiCoreService, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { PillEntity } from 'src/cm-model/core';
@@ -13,16 +13,14 @@ import { AccessLogService, AuthenticationService, CoreService, DictionaryService
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ToastrService } from 'ngx-toastr';
-import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
-import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
+import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -38,7 +36,7 @@ export interface IndicatorEntity {
 @Component({
   selector: 'cm-app-indicator-landing',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule, IndicatorGraphComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
   styleUrl: './indicator-landing.component.scss',
@@ -53,14 +51,14 @@ export class IndicatorLandingComponent
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
   disableFacilityLookup: boolean;
+  private allFacilitiesCountCache?: number;
+  private isCountingAll = false;
 
   protected getDataToStore(): string | IndicatorStorageEntity {
     return this.title;
   }
 
   title: string = 'Indicator';
-
-  @Input() multiSelect;
 
   public trendOptions: ISymplDropdownOption[] = [
     { key: 'Monthly', text: 'Monthly' },
@@ -75,7 +73,6 @@ export class IndicatorLandingComponent
     hoverText: 'Choose how changes over time are calculated based on the selected period.',
   };
 
-  indicatorGraphForm: UntypedFormGroup;
   fb: FormBuilder = new FormBuilder();
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
@@ -84,17 +81,14 @@ export class IndicatorLandingComponent
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
-    private datePipe: DatePipe,
     patientService: PatientService,
     fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
     modalService: BsModalService,
-    private cmCaseManagementService: CmCaseManagementService,
     openItemsService: OpenitemsService,
     customValidators: CMValidators,
-    private navigationPillsService: NavigatePillsService,
     lockingService: LockingService,
     cd: ChangeDetectorRef,
     coreService: CoreService,
@@ -105,11 +99,7 @@ export class IndicatorLandingComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
-    private worklistService: WorklistService,
-    private location: Location,
-    private uiControlService?: UIControlComponentService
   ) {
     super(authenticationService,
       patientService,
@@ -138,7 +128,7 @@ export class IndicatorLandingComponent
     // clear patient
     this.patientService.clearPatient();
     this.initializePageTracking({ FunctionCode: functionCode });
-    this.indicatorGraphForm = this.getDefaultForm();
+    this.theForm = this.getDefaultForm();
     this.getSiteParameters();
   }
 
@@ -146,7 +136,7 @@ export class IndicatorLandingComponent
     this.subSink.sink = this.apiCoreService?.getSiteParameter('IND-FISCAL YEAR START MONTH').subscribe((response) => {
       const sp = (response ?? '').toString().trim();
       this.spHasValue = sp.length > 0;
-      this.updateReferenceByFYControl(this.getTrendName(this.indicatorGraphForm.get('GraphTab.trend')?.value));
+      this.updateReferenceByFYControl(this.getTrendName(this.theForm.get('GraphTab.trend')?.value));
     });
   }
 
@@ -201,7 +191,7 @@ export class IndicatorLandingComponent
 
   updateReferenceByFYControl(trendValue) {
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
-    const refFiscalCtrl = this.indicatorGraphForm?.get('GraphTab.referenceByFiscalYear');
+    const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
     if (refFiscalCtrl) {
       if (shouldDisable) {
         refFiscalCtrl.disable({ emitEvent: true });
@@ -242,22 +232,55 @@ export class IndicatorLandingComponent
     return { ByField, ByTab };
   }
 
-  closeForm(): void {
-    this.purgeSelf();
-    this.router.navigate([this.getReturnRoute()]);
+  onIndicatorChange(selected): void {
+    const indicators = this.extractIndicators(selected);
+    const fa = this.theForm.get('GraphTab.indicator') as UntypedFormArray;
+    this.createformArrayItems(indicators, fa);
   }
 
-  ngOnDestroy(): void {
-    this.subSink.unsubscribe();
+  private extractIndicators(selected) {
+    if (!Array.isArray(selected)) return [];
+    return selected
+      .filter((r) => r?.SmarTrackRules && r.SmarTrackRules.OID)
+      .map((r) => ({
+        OID: r.SmarTrackRules.OID,
+        Code: r.SmarTrackRules.Code,
+        Name: r.SmarTrackRules.Name,
+      }));
   }
 
-  onSelectAllToggle(checked: boolean) {
-    if (checked) {
-      this.setFacilityList();
-    } else {
-      this.disableFacilityLookup = false;
-      this.placeholderSubject.next('');
-    }
+
+  onFacilityChange(selected): void {
+    const facilities = this.extractFacilities(selected);
+    console.log(facilities);
+    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
+    this.createformArrayItems(facilities, fa);
+  }
+
+  private extractFacilities(selected) {
+    if (!Array.isArray(selected)) return [];
+    return selected
+      .filter((r) => r?.facility && r.facility.OID)
+      .map((r) => ({
+        OID: r.facility.OID,
+        Code: r.facility.Code,
+        Name: r.facility.Name,
+      }));
+  }
+
+
+  createformArrayItems(selectedItems, formArrayName): void {
+    if (!Array.isArray(selectedItems)) return;
+
+    selectedItems.forEach((f) => {
+      formArrayName?.push(
+        this.fb.group({
+          OID: f.OID,
+          Code: f.Code,
+          Name: f.Name,
+        })
+      );
+    });
   }
 
   setFacilityList() {
@@ -286,68 +309,94 @@ export class IndicatorLandingComponent
         }));
 
         this.onFacilityAllSelect(this.facilityList);
-
-
         this.disableFacilityLookup = true;
       });
-  }
-
-  onIndicatorChange(selected): void {
-    const indicators = this.extractIndicators(selected);
-    const fa = this.indicatorGraphForm.get('GraphTab.indicator') as UntypedFormArray;
-    this.createformArrayItems(indicators, fa);
   }
 
   onFacilityAllSelect(facilityList): void {
     const placeholder = `All Facilities Selected (${this.facilityList.length})`;
     this.placeholderSubject.next(placeholder);
-    const fa = this.indicatorGraphForm.get('GraphTab.facilities') as UntypedFormArray;
+    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
     this.createformArrayItems(facilityList, fa);
   }
 
-  onFacilityChange(selected): void {
-    const facilities = this.extractFacilities(selected);
-    const fa = this.indicatorGraphForm.get('GraphTab.facilities') as UntypedFormArray;
-    this.createformArrayItems(facilities, fa);
-  }
+  onSelectAllToggle = (checked: boolean) => {
+    if (checked) {
+      this.placeholderSubject.next('Selecting all facilities...');
+      this.disableFacilityLookup = true;
+      if (this.allFacilitiesCountCache != null) {
+        this.placeholderSubject.next(`All facilities selected (${this.allFacilitiesCountCache})`);
+        return;
+      }
 
-  createformArrayItems(selectedItems, formArrayName): void {
-    selectedItems.forEach((f) => {
-      formArrayName?.push(
-        this.fb.group({
-          OID: f.OID,
-          Code: f.Code,
-          Name: f.Name,
+      this.fetchAllFacilitiesCount()
+        .then(count => {
+          this.allFacilitiesCountCache = count;
+          this.placeholderSubject.next(`All facilities selected (${count})`);
         })
-      );
+        .catch(err => {
+          console.error('Failed to get facilities count', err);
+          this.placeholderSubject.next('All facilities selected');
+        });
+
+    } else {
+      this.placeholderSubject.next('');
+      this.disableFacilityLookup = false;
+    }
+  };
+
+  fetchAllFacilitiesCount(): Promise<number> {
+    if (this.isCountingAll) {
+      return Promise.resolve(this.allFacilitiesCountCache ?? 0);
+    }
+    this.isCountingAll = true;
+
+    const additionalParameters: DictLookupParameters = { ...this.addlParams };
+
+    if (additionalParameters.PageSize == null) additionalParameters.PageSize = 50;
+    if (additionalParameters.SearchColumn == null) additionalParameters.SearchColumn = 'Description';
+
+    return new Promise<number>((resolve, reject) => {
+      const sub = this.dictionaryService
+        .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
+        .subscribe({
+          next: (response) => {
+            const total =
+              (Array.isArray(response?.Results?.Dict) ? response.Results.Dict.length : 0);
+
+            resolve(Number(total) || 0);
+          },
+          error: (err) => reject(err),
+          complete: () => {
+            this.isCountingAll = false;
+            sub?.unsubscribe();
+          },
+        });
+
+      this.subSink.sink = sub;
     });
   }
 
-  private extractFacilities(selected) {
-    if (!Array.isArray(selected)) return [];
-    return selected
-      .filter((r) => r?.facility && r.facility.OID)
-      .map((r) => ({
-        OID: r.facility.OID,
-        Code: r.facility.Code,
-        Name: r.facility.Name,
-      }));
+  closeForm(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
   }
 
-  private extractIndicators(selected) {
-    if (!Array.isArray(selected)) return [];
-    return selected
-      .filter((r) => r?.SmarTrackRules && r.SmarTrackRules.OID)
-      .map((r) => ({
-        OID: r.SmarTrackRules.OID,
-        Code: r.SmarTrackRules.Code,
-        Name: r.SmarTrackRules.Name,
-      }));
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
+  onViewGraph(): void {
+    const graph = this.theForm.get('GraphTab')?.getRawValue();
+  }
+
+  cleanUpForm(): void {
+    this.onReset();
+    this.onSelectAllToggle(false);
   }
 
   formatMonthYear(event: Event, field: string) {
     const input = event.target as HTMLInputElement;
-    //  Keep only digits and limit to 6 (MMYYYY)
     let digits = (input.value || '').replace(/\D/g, '').slice(0, 6);
     // Split into month and year parts
     let mm = digits.slice(0, 2);
@@ -369,16 +418,27 @@ export class IndicatorLandingComponent
     }
 
     input.value = formatted;
-    this.indicatorGraphForm.get(`GraphTab.${field}`)?.setValue(formatted, { emitEvent: false });
+    this.theForm.get(`GraphTab.${field}`)?.setValue(formatted, { emitEvent: false });
   }
 
-  onViewGraph(): void {
-    //const graph = this.indicatorGraphForm.get('GraphTab')?.getRawValue();
-  }
-
-  cleanUpForm(): void {
-    this.indicatorGraphForm.reset();
-    this.onSelectAllToggle(false);
+  onReset(): void {
+    this.theForm.reset(
+      {
+        startMonth: '',
+        endMonth: '',
+        trend: 'Monthly',
+        numberOfComparisonYears: 0,
+        referenceByFiscalYear: false,
+        selectAllFacilitiesCheckBox: false,
+      },
+      { emitEvent: false }
+    );
+    this.theForm.setControl('indicator', this.fb.array([]));
+    this.theForm.setControl('facilities', this.fb.array([]));
+    this.theForm.markAsPristine();
+    this.theForm.markAsUntouched();
+    this.theForm.updateValueAndValidity({ emitEvent: true });
+    this.cd.markForCheck();
   }
 
   public saveForm(): void {

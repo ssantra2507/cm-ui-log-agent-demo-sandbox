@@ -54,7 +54,7 @@ class MockToastNotificationService {
   show = jasmine.createSpy('show');
 }
 
-class MockBsModalService {}
+class MockBsModalService { }
 
 class MockLocation {
   back = jasmine.createSpy('back');
@@ -91,13 +91,13 @@ describe('IndicatorLandingComponent', () => {
         { provide: BsModalService, useClass: MockBsModalService },
         { provide: Location, useClass: MockLocation },
       ],
-     
+
       schemas: [NO_ERRORS_SCHEMA],
     })
-     
+
       .compileComponents();
 
-    
+
     router = TestBed.inject(Router) as unknown as MockRouter;
     activatedRoute = TestBed.inject(ActivatedRoute) as unknown as MockActivatedRoute;
     openItemsService = TestBed.inject('OpenitemsService' as any) as MockOpenItemsService;
@@ -107,14 +107,14 @@ describe('IndicatorLandingComponent', () => {
     modalService = TestBed.inject(BsModalService) as unknown as MockBsModalService;
     locationSvc = TestBed.inject(Location) as unknown as MockLocation;
 
-   
+
     const fixture = TestBed.createComponent(IndicatorLandingComponent);
     component = fixture.componentInstance;
 
-   
+
     (component as any).facilityDict = new MockDictionaryMultRComponent();
 
- 
+
     component.ngOnInit();
   });
 
@@ -124,9 +124,9 @@ describe('IndicatorLandingComponent', () => {
 
   it('should create and initialize the default form', () => {
     expect(component).toBeTruthy();
-    expect(component.indicatorGraphForm).toBeTruthy();
+    expect(component.theForm).toBeTruthy();
 
-    const graph = component.indicatorGraphForm.get('GraphTab');
+    const graph = component.theForm.get('GraphTab');
     expect(graph).toBeTruthy();
 
     // Default controls present
@@ -153,20 +153,20 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('getSiteParameters → disables referenceByFiscalYear when SP is empty', () => {
-    const refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
+    const refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue(); // because spHasValue=false
   });
 
   it('getSiteParameters → enables/disables referenceByFiscalYear based on trend and SP', () => {
-  
+
     apiCoreService.getSiteParameter.and.returnValue(of('  10 '));
     component.getSiteParameters();
-    let refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
+    let refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue();
 
-   
+
     component.onTrendChange('Quarterly');
-    refFiscalCtrl = component.indicatorGraphForm.get('GraphTab.referenceByFiscalYear');
+    refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeFalse();
 
     component.onTrendChange('Period');
@@ -184,18 +184,18 @@ describe('IndicatorLandingComponent', () => {
     inputEl.value = '00/2024';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
     expect(inputEl.value).toBe('01/2024');
-    expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('01/2024');
+    expect(component.theForm.get('GraphTab.startMonth')?.value).toBe('01/2024');
 
     inputEl.value = '132024';
     component.formatMonthYear({ target: inputEl } as any, 'endMonth');
     expect(inputEl.value).toBe('12/2024');
-    expect(component.indicatorGraphForm.get('GraphTab.endMonth')?.value).toBe('12/2024');
+    expect(component.theForm.get('GraphTab.endMonth')?.value).toBe('12/2024');
 
-  
+
     inputEl.value = '5';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
     expect(inputEl.value).toBe('5');
-    expect(component.indicatorGraphForm.get('GraphTab.startMonth')?.value).toBe('5');
+    expect(component.theForm.get('GraphTab.startMonth')?.value).toBe('5');
 
     inputEl.value = 'ab12-20xx24!!99';
     component.formatMonthYear({ target: inputEl } as any, 'startMonth');
@@ -206,12 +206,12 @@ describe('IndicatorLandingComponent', () => {
     const selected = [
       { SmarTrackRules: { OID: 'I1', Code: 'IC1', Name: 'Ind 1' } },
       { SmarTrackRules: { OID: 'I2', Code: 'IC2', Name: 'Ind 2' } },
-      { SmarTrackRules: null }, 
+      { SmarTrackRules: null },
     ];
 
     component.onIndicatorChange(selected);
 
-    const fa = component.indicatorGraphForm.get('GraphTab.indicator') as any;
+    const fa = component.theForm.get('GraphTab.indicator') as any;
     expect(fa.length).toBe(2);
     expect(fa.at(0).value).toEqual({ OID: 'I1', Code: 'IC1', Name: 'Ind 1' });
     expect(fa.at(1).value).toEqual({ OID: 'I2', Code: 'IC2', Name: 'Ind 2' });
@@ -221,12 +221,12 @@ describe('IndicatorLandingComponent', () => {
     const selected = [
       { facility: { OID: 'F1', Code: 'FC1', Name: 'Fac 1' } },
       { facility: { OID: 'F2', Code: 'FC2', Name: 'Fac 2' } },
-      { facility: null }, 
+      { facility: null },
     ];
 
     component.onFacilityChange(selected);
 
-    const fa = component.indicatorGraphForm.get('GraphTab.facilities') as any;
+    const fa = component.theForm.get('GraphTab.facilities') as any;
     expect(fa.length).toBe(2);
     expect(fa.at(0).value).toEqual({ OID: 'F1', Code: 'FC1', Name: 'Fac 1' });
     expect(fa.at(1).value).toEqual({ OID: 'F2', Code: 'FC2', Name: 'Fac 2' });
@@ -255,7 +255,7 @@ describe('IndicatorLandingComponent', () => {
       expect(component.facilityList.length).toBe(2);
       expect(component.facilityList[0]).toEqual({ OID: 'F1', Code: 'C1', Name: 'Facility One' });
 
-      const fa = component.indicatorGraphForm.get('GraphTab.facilities') as any;
+      const fa = component.theForm.get('GraphTab.facilities') as any;
       expect(fa.length).toBe(2);
       expect(placeholders[placeholders.length - 1]).toBe('All Facilities Selected (2)');
       expect(component.disableFacilityLookup).toBeTrue();
@@ -294,13 +294,13 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('onClear resets the form', () => {
-    component.indicatorGraphForm.get('GraphTab.startMonth')?.setValue('01/2024');
-    component.indicatorGraphForm.get('GraphTab.endMonth')?.setValue('02/2024');
-    component.indicatorGraphForm.get('GraphTab.trend')?.setValue('Quarterly');
+    component.theForm.get('GraphTab.startMonth')?.setValue('01/2024');
+    component.theForm.get('GraphTab.endMonth')?.setValue('02/2024');
+    component.theForm.get('GraphTab.trend')?.setValue('Quarterly');
 
     component.cleanUpForm();
 
-    const graph = component.indicatorGraphForm.get('GraphTab')!;
+    const graph = component.theForm.get('GraphTab')!;
     expect(graph.get('startMonth')?.value).toBeNull();
     expect(graph.get('endMonth')?.value).toBeNull();
     expect(graph.get('trend')?.value).toBeNull();
