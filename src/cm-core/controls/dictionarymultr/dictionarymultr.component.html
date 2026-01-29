@@ -46,6 +46,7 @@
             [typeaheadMinLength]="1"
             triggers="pointerenter:pointerout:click hover"
             container="body"
+            [placeholder]="(placeholder$ | async) ?? ''"
             [adaptivePosition]="false"
             [ngClass]="
               (duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm) || applyInvalidClass
