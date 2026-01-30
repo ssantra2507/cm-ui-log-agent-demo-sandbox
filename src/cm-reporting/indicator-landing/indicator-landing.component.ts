@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CoreService as ApiCoreService, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
-import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
+import { CoreService as ApiCoreService, DictItem, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { PillEntity } from 'src/cm-model/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,6 +20,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
@@ -48,6 +49,10 @@ export class IndicatorLandingComponent
   placeholder$ = this.placeholderSubject.asObservable();
 
   facilityList = [];
+  public multiSelectData = {
+    indicator: [],
+    facilities: []
+  };
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
   disableFacilityLookup: boolean;
@@ -68,10 +73,6 @@ export class IndicatorLandingComponent
     { key: 'Period', text: 'Period' },
   ];
 
-  public labelTrend: SymplLabelData = {
-    text: 'Trend',
-    hoverText: 'Choose how changes over time are calculated based on the selected period.',
-  };
 
   fb: FormBuilder = new FormBuilder();
   disableFiscalYearOptions: boolean = true;
@@ -169,8 +170,12 @@ export class IndicatorLandingComponent
       numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
       referenceByFiscalYear: [{ value: false, disabled: false }],
       selectAllFacilitiesCheckBox: [false],
-      indicator: this.fb.array([]),
-      facilities: this.fb.array([]),
+      indicators: this.fb.array(
+        [this.emptyDictEntry],
+        [this.customValidators?.noDuplicateValidator('indicators')]
+      ),
+      facilities: this.fb.array([this.emptyDictEntry],
+        [this.customValidators?.noDuplicateValidator('facilities')]),
     });
 
     return this.fb.group({
@@ -233,94 +238,6 @@ export class IndicatorLandingComponent
     return { ByField, ByTab };
   }
 
-  onIndicatorChange(selected): void {
-    const indicators = this.extractIndicators(selected);
-    const fa = this.theForm.get('GraphTab.indicator') as UntypedFormArray;
-    this.createformArrayItems(indicators, fa);
-  }
-
-  private extractIndicators(selected) {
-    if (!Array.isArray(selected)) return [];
-    return selected
-      .filter((r) => r?.SmarTrackRules && r.SmarTrackRules.OID)
-      .map((r) => ({
-        OID: r.SmarTrackRules.OID,
-        Code: r.SmarTrackRules.Code,
-        Name: r.SmarTrackRules.Name,
-      }));
-  }
-
-
-  onFacilityChange(selected): void {
-    const facilities = this.extractFacilities(selected);
-    console.log(facilities);
-    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
-    this.createformArrayItems(facilities, fa);
-  }
-
-  private extractFacilities(selected) {
-    if (!Array.isArray(selected)) return [];
-    return selected
-      .filter((r) => r?.facility && r.facility.OID)
-      .map((r) => ({
-        OID: r.facility.OID,
-        Code: r.facility.Code,
-        Name: r.facility.Name,
-      }));
-  }
-
-
-  createformArrayItems(selectedItems, formArrayName): void {
-    if (!Array.isArray(selectedItems)) return;
-
-    selectedItems.forEach((f) => {
-      formArrayName?.push(
-        this.fb.group({
-          OID: f.OID,
-          Code: f.Code,
-          Name: f.Name,
-        })
-      );
-    });
-  }
-
-  setFacilityList() {
-    const additionalParameters: DictLookupParameters = { ...this.addlParams };
-
-    if (additionalParameters.PageSize == null) {
-      additionalParameters.PageSize = 50;
-    }
-
-    if (additionalParameters.SearchColumn == null) {
-      additionalParameters.SearchColumn = 'Description';
-    }
-
-    this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
-      .subscribe((response) => {
-        if (!response?.Results?.Dict) {
-          this.placeholderSubject.next('No facilities found');
-          return;
-        }
-
-        this.facilityList = response.Results.Dict.map((item) => ({
-          OID: item.OID,
-          Code: item.Code,
-          Name: item.DisplayValue,
-        }));
-
-        this.onFacilityAllSelect(this.facilityList);
-        this.disableFacilityLookup = true;
-      });
-  }
-
-  onFacilityAllSelect(facilityList): void {
-    const placeholder = `All Facilities Selected (${this.facilityList.length})`;
-    this.placeholderSubject.next(placeholder);
-    const fa = this.theForm.get('GraphTab.facilities') as UntypedFormArray;
-    this.createformArrayItems(facilityList, fa);
-  }
-
   onSelectAllToggle = (checked: boolean) => {
     if (checked) {
       this.placeholderSubject.next('Selecting all facilities...');
@@ -364,7 +281,7 @@ export class IndicatorLandingComponent
           next: (response) => {
             const total =
               (Array.isArray(response?.Results?.Dict) ? response.Results.Dict.length : 0);
-
+            this.facilityList.push(...(response?.Results?.Dict ?? []));
             resolve(Number(total) || 0);
           },
           error: (err) => reject(err),
@@ -387,9 +304,49 @@ export class IndicatorLandingComponent
     this.subSink.unsubscribe();
   }
 
+
   onViewGraph(): void {
-    //const graph = this.theForm.get('GraphTab')?.getRawValue();
+    const graph = this.theForm.get('GraphTab')?.getRawValue();
+
+    const indicators: DictItem[] = (graph.indicators || [])
+      .filter(r => r?.SmarTrackRules?.OID)
+      .map(r => ({
+        OID: Number(r.SmarTrackRules.OID),
+        Name: r.SmarTrackRules.Name,
+        Code: r.SmarTrackRules.Code,
+      }));
+
+    const facilitiesSelected: DictItem[] = (graph.facilities || [])
+      .filter(r => r?.facility?.OID)
+      .map(r => ({
+        OID: Number(r.facility.OID),
+        Name: r.facility.Name,
+        Code: r.facility.Code
+      }));
+
+    const buildPayload = {
+      Indicators: indicators,
+
+      Facilities: {
+        AllFacilities: !!graph.selectAllFacilitiesCheckBox,
+        ...(graph.selectAllFacilitiesCheckBox
+          ? { Facilities: this.facilityList }
+          : { Facilities: facilitiesSelected }),
+      },
+
+      Trend: graph.trend,
+      ByFiscalYear: graph.referenceByFiscalYear,
+      CurrentTypeOID: 0,
+      StartDate: graph.startMonth,
+      EndDate: graph.endMonth,
+      NoofComparisonPeriods: graph.numberOfComparisonYears,
+      ProfileType: 'Provider',
+    } as SmarTrackCompile;
+
+
+    //send payload for graph loading
   }
+
 
   cleanUpForm(): void {
     this.onReset();

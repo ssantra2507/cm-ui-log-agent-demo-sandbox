@@ -1,7 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -36,15 +36,12 @@ export class IndicatorGraphComponent {
   @Input({ required: true }) graphForm!: UntypedFormGroup;
 
   @Input() trendOptions: ISymplDropdownOption[] = [];
-  @Input() labelTrend!: SymplLabelData;
   @Input() disableFacilityLookup = false;
 
   /** Whatever the dictionary components need for their input values */
-  @Input() multiSelect;
+  @Input() multiSelectData;
   @Output() trendChange = new EventEmitter<TrendKey>();
   @Output() monthInput = new EventEmitter<{ event: Event; field: 'startMonth' | 'endMonth' }>();
-  @Output() facilityChange = new EventEmitter<FacilityDto[]>();
-  @Output() indicatorChange = new EventEmitter<IndicatorDto[]>();
   @Output() selectAllToggle = new EventEmitter<boolean>();
 
 

@@ -47,8 +47,8 @@
 
         <!-- Trend -->
         <div class="col-lg-3 col-md-6 trend-dropdown">
-            <sympl-dropdown lang="en" [label]="labelTrend" required [value]="graphForm.get('trend')?.value"
-                [options]="trendOptions" (symplvalue)="onTrendChange($event.detail)">
+            <sympl-dropdown lang="en" label="Trend" [value]="graphForm.get('trend')?.value" [options]="trendOptions"
+                (symplvalue)="onTrendChange($event.detail)">
             </sympl-dropdown>
         </div>
 
@@ -80,13 +80,12 @@
     <div class="row g-3 align-items-start">
         <!-- Indicator lookup -->
         <div class="col-lg-6">
-            <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="indicator">
+            <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="indicators">
                 <label class="pb-1 label-padding-concurrent">Indicator<span class="text-danger">*</span></label>
-                <cm-dictionarymultr dictionary="SmarTrackRules" fgName="SmarTrackRules"
-                    [parentArray]="multiSelect?.SmarTrackRules"
-                    [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" displayField="SmarTrackRules"
-                    [disabled]="false" fieldLabelText="Indicator"
-                    (changed)="indicatorChange.emit($event)"></cm-dictionarymultr>
+                <cm-dictionarymultr dictionary="SmarTrackRules" fgName="indicators"
+                    [parentArray]="multiSelectData?.indicators"
+                    [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" [disabled]="false"
+                    fieldLabelText="Indicator"></cm-dictionarymultr>
             </div>
         </div>
 
@@ -104,10 +103,10 @@
                     </div>
                 </div>
                 <div formArrayName="facilities">
-                    <cm-dictionarymultr dictionary="Facility" fgName="facilities" #facilityDict
-                        [parentArray]="multiSelect?.facilities" [templateItem]="{ facility: [''], facilityName: '' }"
-                        displayField="facility" [disabled]="disableFacilityLookup" fieldLabelText="Facility"
-                        (changed)="facilityChange.emit($event)" [placeholder$]="placeholder$">
+                    <cm-dictionarymultr dictionary="Facility" fgName="facilities"
+                        [parentArray]="multiSelectData?.facilities"
+                        [templateItem]="{ facility: [''], facilityName: '' }" displayField="facility"
+                        [disabled]="disableFacilityLookup" fieldLabelText="Facility" [placeholder$]="placeholder$">
                     </cm-dictionarymultr>
                 </div>
             </div>
