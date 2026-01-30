@@ -181,6 +181,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private finishInitTriggered = false;
   private UFloadedReady: boolean = false;
   private timerSubscription: Subscription;
+  isfromOninitCheck: boolean;
+  triggeronLoad: boolean;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -441,8 +443,25 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
       }
-      this.rulesService.processRuleByAppVarID(appVarID);
+      if (this.isfromOninitCheck && this.triggerOnce()) {
+        this.rulesService
+          .processOnLoadRules(this.isfromOninitCheck) // Pass isFromOnInit to indicate if this is from defer modules
+          .then(() => {
+            console.log('user fields rules trigger');
+          })
+          .catch((error) => {
+            console.log(error);
+          });
+      } else {
+        this.rulesService.processRuleByAppVarID(appVarID);
+      }
     }
+  }
+
+    triggerOnce(): boolean {
+    if (this.triggeronLoad) return false;
+    this.triggeronLoad = true;
+    return true;
   }
 
   /** Inits model */
@@ -486,6 +505,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       return;
     }
     if (this.shouldonLoad()) {
+      this.isfromOninitCheck = isFromOnInit;
       this.rulesService.getConditionalFields(rawData.Rules);
     }
     this.rulesService.setOnLoad(true);
