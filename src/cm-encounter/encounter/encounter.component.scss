@@ -11,7 +11,6 @@
 }
 .new-encounter-buttons .lower-btn-row {
   position: relative;
-  top: 0.125rem;
 }
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
@@ -43,6 +42,9 @@
 }
 .existing-encounter-buttons {
   bottom: 2.4rem !important;
+}
+.details-not-available .form-section-nonmodal-expanded {
+  height: calc(100dvh - 22.2rem) !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {

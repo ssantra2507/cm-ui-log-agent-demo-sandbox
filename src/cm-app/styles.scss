@@ -85,13 +85,14 @@ body {
 }
 
 /* set footer width depends on sidebar favorites*/
-body.sidebar-is-open cm-encounter-encounter .bottom-buttons {
+
+body.sidebar-is-open .lower-button-bar {
   width: 75%;
   right: 25%;
   left: 0;
 }
 /* set footer width depends on sidebar comments */
-body .sidebar-section-visible cm-encounter-encounter .bottom-buttons {
+body .sidebar-section-visible .lower-button-bar {
   left: 0 !important;
   right: 0 !important;
   width: 100% !important;
