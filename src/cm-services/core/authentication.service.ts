@@ -854,6 +854,9 @@ export class AuthenticationService {
     if (this.midasUser) {
       if (checkAuth && this.midasUser.AuthFunctionsObj) {
         accessCode?.split(',').forEach((fc) => {
+          if((fc === 'GIND') && (this.midasUser.AuthFunctionsObj['GIND'] >= 0 || this.midasUser.AuthFunctionsObj['RIND'] >= 0)){
+            hasAccess = true;
+          }
           if (this.midasUser.AuthFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }
