@@ -3,7 +3,7 @@
   <div class="d-flex flex-column fill-available">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
-      <div class="container-fluid">
+      <div class="container-fluid height-auto">
         <div class="row">
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section d-flex flex-wrap me-5 ms-5">
@@ -58,10 +58,12 @@
               <tab heading="General" (selectTab)="onTabSelect($event)"
                 [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
-                      'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded,
-                      'sidebar-active': isSidebarActive
+                      'form-section-nonmodal': !patientService.expanded ,
+                      'form-section-nonmodal-expanded': patientService.expanded ,
+                      'sidebar-active': isSidebarActive,
+                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
+                  {{patientService.expanded}} - {{isCopyToComplianceEnabled}}
                   <cm-risk-event-general [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [functionCode]="functionCode" [isLoading]="isLoading"
                     [isEventDetailLoaded]="isEventDataLoaded" [isInquiry]="isInquiryMode || disableGeneralForm"
@@ -73,8 +75,9 @@
                 [customClass]="isTabValid('Witnesses') ? 'midastab' : 'midastab-invalid'">
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded,
-                      'sidebar-active': isSidebarActive
+                      'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
+                      'sidebar-active': isSidebarActive,
+                      iscopytoCompliance: isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-witnesses [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [disableWitnessesForm]="disableWitnessesForm"
@@ -85,8 +88,9 @@
                 [customClass]="isTabValid('Outcomes') ? 'midastab' : 'midastab-invalid'">
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded,
-                      'sidebar-active': isSidebarActive
+                      'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
+                      'sidebar-active': isSidebarActive,
+                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-outcomes [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [interventions]="interventions"
@@ -99,8 +103,9 @@
                 [customClass]="isTabValid('Attribution') ? 'midastab' : 'midastab-invalid'">
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded,
-                      'sidebar-active': isSidebarActive
+                      'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
+                      'sidebar-active': isSidebarActive,
+                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-attribution [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [isInquiry]="isInquiryMode || disableAttributionForm"
@@ -112,8 +117,9 @@
                 [customClass]="isTabValid('Referrals') ? 'midastab' : 'midastab-invalid'">
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded,
-                      'sidebar-active': isSidebarActive
+                      'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
+                      'sidebar-active': isSidebarActive,
+                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-referrals [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [dispositions]="dispositions" [departments]="departments"
@@ -130,8 +136,9 @@
                 [customClass]="isTabValid('NonPatient') ? 'midastab' : 'midastab-invalid'">
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded,
-                      'sidebar-active': isSidebarActive
+                      'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
+                      'sidebar-active': isSidebarActive,
+                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-non-patient [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [disableNonpatientForm]="disableNonpatientForm"
@@ -164,8 +171,7 @@
       ? 'risk-page risk-footer'
       : ''
   ">
-  <div class="col-md-12 lower-btn-row row form-lower-button-row"
-    [ngClass]="documentSidebarEnabled ? 'document-sidebar-active' : ''">
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="button-section float-end lower-btn-section padding-right">
       <sympl-primary-button type="button" text="Save & close" class="text-nowrap button-pad float-end"
         (click)="saveForm(true, 'SaveAndClose')" [hidden]="isInquiryMode"></sympl-primary-button>
