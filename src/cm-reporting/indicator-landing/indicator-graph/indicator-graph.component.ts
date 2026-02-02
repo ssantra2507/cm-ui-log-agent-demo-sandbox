@@ -1,10 +1,11 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
-import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { UntypedFormGroup, ReactiveFormsModule, FormsModule, AbstractControl, FormArray } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgxSpinnerModule } from 'ngx-spinner';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 
 export type TrendKey = 'Monthly' | 'Quarterly' | 'Semiannually' | 'Annually' | 'Period';
@@ -41,7 +42,6 @@ export class IndicatorGraphComponent {
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
   @Output() trendChange = new EventEmitter<TrendKey>();
-  @Output() monthInput = new EventEmitter<{ event: Event; field: 'startMonth' | 'endMonth' }>();
   @Output() selectAllToggle = new EventEmitter<boolean>();
 
 
@@ -53,6 +53,33 @@ export class IndicatorGraphComponent {
     const target = event.target as HTMLInputElement | null;
     this.selectAllToggle.emit(!!target?.checked);
   }
+
+  get comparisonYearsError(): string | null {
+    const control = this.graphForm.get('numberOfComparisonYears');
+
+    if (!control || !control.touched || !control.invalid) {
+      return null;
+    }
+
+    if (control.hasError('min') || control.hasError('max')) {
+      return 'Number of comparison years must be between 0 and 9.';
+    }
+
+    return null;
+  }
+
+  validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+
+  get indicators(): FormArray {
+    return this.graphForm.get('indicators') as FormArray;
+  }
+
+  get facilities(): FormArray {
+    return this.graphForm.get('facilities') as FormArray;
+  }
+
 }
 
 

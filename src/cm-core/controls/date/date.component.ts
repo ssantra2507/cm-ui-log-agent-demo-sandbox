@@ -76,6 +76,8 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
     }
   }
 
+  @Input() monthYearOnly = false;
+
   /** Bootstrap date picker instance */
   @ViewChild(BsDatepickerDirective, { static: false }) private datepicker: BsDatepickerDirective;
 
@@ -139,6 +141,14 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
 
   /** ngAfterViewInit - Adds scroll event listener and marks the page as loaded */
   public ngAfterViewInit(): void {
+    if (this.monthYearOnly) {
+      this.dpConfig = {
+        ...this.dpConfig,
+        dateInputFormat: 'MM/YYYY',
+        minMode: 'month',
+        showWeekNumbers: false
+      };
+    }
     window.addEventListener('scroll', this.onScroll, true);
     window.addEventListener('resize', this.onscreenResize, true);
     this.hasBeenInitialized = true;
@@ -342,6 +352,17 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
 
   /** Handle Change Event */
   public bsChange(event): void {
+
+    if (this.monthYearOnly) {
+      if (this.monthYearOnly && event instanceof Date) {
+        const month = (event.getMonth() + 1).toString().padStart(2, '0');
+        const year = event.getFullYear();
+
+        this.value = `${month}/${year}`;
+        this.bsValue = event;
+        return;
+      }
+    }
     if (this.inp && this.hasBeenInitialized) {
       if (this.inp.nativeElement.value === '') {
         this.value = '';
@@ -525,7 +546,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
       }
       // setTimeout fixes a race issue by preventing function from finishing before values are finished setting
       // so that values are all set before validation checks run.
-      setTimeout(() => {}, 10);
+      setTimeout(() => { }, 10);
       this.previousValue = this.value;
     }
 
@@ -575,23 +596,23 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /**align/avoid datepicker to go off screen especially for left/right side*/
   preventDatepickerOffScreen() {
     const datePickerModalEl = document.querySelector('.theme-default');
-   if (datePickerModalEl) {
-    const datePickerModalBoundryVal = datePickerModalEl.getBoundingClientRect();
-    const leftSideInRange =
-      datePickerModalBoundryVal?.left >= 0 && datePickerModalBoundryVal?.left <= window.innerWidth;
-    const rightSideInRange =
-      datePickerModalBoundryVal?.right >= 0 && datePickerModalBoundryVal?.right <= window.innerWidth;
-    if (leftSideInRange === false) {
-      datePickerModalEl.setAttribute('style', `left:${Math.round(Math.abs(datePickerModalBoundryVal?.left)) + 20}px;`);
-    } else if (rightSideInRange === false) {
-      datePickerModalEl.setAttribute(
-        'style',
-        `right:${Math.round(Math.abs(datePickerModalBoundryVal?.right)) - window.innerWidth + 20}px`
-      );
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      datePickerModalEl.hasAttribute('style') ? datePickerModalEl.removeAttribute('style') : null;
+    if (datePickerModalEl) {
+      const datePickerModalBoundryVal = datePickerModalEl.getBoundingClientRect();
+      const leftSideInRange =
+        datePickerModalBoundryVal?.left >= 0 && datePickerModalBoundryVal?.left <= window.innerWidth;
+      const rightSideInRange =
+        datePickerModalBoundryVal?.right >= 0 && datePickerModalBoundryVal?.right <= window.innerWidth;
+      if (leftSideInRange === false) {
+        datePickerModalEl.setAttribute('style', `left:${Math.round(Math.abs(datePickerModalBoundryVal?.left)) + 20}px;`);
+      } else if (rightSideInRange === false) {
+        datePickerModalEl.setAttribute(
+          'style',
+          `right:${Math.round(Math.abs(datePickerModalBoundryVal?.right)) - window.innerWidth + 20}px`
+        );
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        datePickerModalEl.hasAttribute('style') ? datePickerModalEl.removeAttribute('style') : null;
+      }
     }
-   }
   }
 }

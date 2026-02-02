@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService as ApiCoreService, DictItem, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
@@ -172,16 +172,42 @@ export class IndicatorLandingComponent
       selectAllFacilitiesCheckBox: [false],
       indicators: this.fb.array(
         [this.emptyDictEntry],
-        [this.customValidators?.noDuplicateValidator('indicators')]
+        [this.customValidators?.noDuplicateValidator('SmarTrackRules')]
       ),
       facilities: this.fb.array([this.emptyDictEntry],
-        [this.customValidators?.noDuplicateValidator('facilities')]),
-    });
+        [this.customValidators?.noDuplicateValidator('facility')]),
+
+    },
+      { validators: this.monthRangeValidator }
+    );
 
     return this.fb.group({
       GraphTab: graphTab,
     });
   }
+
+
+  monthRangeValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+    const start = group.get('startMonth')?.value;
+    const end = group.get('endMonth')?.value;
+
+    if (!start || !end) {
+      return null; // required validator will handle empty
+    }
+
+    // Expect MM/YYYY
+    const [sm, sy] = start.split('/').map(Number);
+    const [em, ey] = end.split('/').map(Number);
+
+    if (!sm || !sy || !em || !ey) {
+      return { invalidMonthFormat: true };
+    }
+
+    const startValue = sy * 12 + sm;
+    const endValue = ey * 12 + em;
+
+    return endValue < startValue ? { invalidMonthRange: true } : null;
+  };
 
   onTrendChange(value): void {
     const trendName = this.getTrendName(value);
@@ -305,24 +331,28 @@ export class IndicatorLandingComponent
   }
 
 
+  mapToDictItem(
+    source: { OID: unknown; Name: unknown; Code: unknown }
+  ): DictItem {
+    return {
+      OID: Number(source.OID),
+      Name: String(source.Name),
+      Code: String(source.Code),
+    };
+  }
+
+
   onViewGraph(): void {
     const graph = this.theForm.get('GraphTab')?.getRawValue();
 
-    const indicators: DictItem[] = (graph.indicators || [])
-      .filter(r => r?.SmarTrackRules?.OID)
-      .map(r => ({
-        OID: Number(r.SmarTrackRules.OID),
-        Name: r.SmarTrackRules.Name,
-        Code: r.SmarTrackRules.Code,
-      }));
+    const indicators: DictItem[] = (graph.indicators ?? [])
+      .filter((r): r is { SmarTrackRules: DictItem } => !!r?.SmarTrackRules?.OID)
+      .map(r => this.mapToDictItem(r.SmarTrackRules));
 
-    const facilitiesSelected: DictItem[] = (graph.facilities || [])
-      .filter(r => r?.facility?.OID)
-      .map(r => ({
-        OID: Number(r.facility.OID),
-        Name: r.facility.Name,
-        Code: r.facility.Code
-      }));
+    const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
+      .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
+      .map(r => this.mapToDictItem(r.facility));
+
 
     const buildPayload = {
       Indicators: indicators,
@@ -343,40 +373,15 @@ export class IndicatorLandingComponent
       ProfileType: 'Provider',
     } as SmarTrackCompile;
 
+    //keeping the console for validation when next page integration done will remove it
+    console.log(buildPayload);
 
-    //send payload for graph loading
   }
 
 
   cleanUpForm(): void {
     this.onReset();
     this.onSelectAllToggle(false);
-  }
-
-  formatMonthYear(event: Event, field: string) {
-    const input = event.target as HTMLInputElement;
-    let digits = (input.value || '').replace(/\D/g, '').slice(0, 6);
-    // Split into month and year parts
-    let mm = digits.slice(0, 2);
-    const yyyy = digits.slice(2, 6);
-    // Enforce month constraints only when we have at least one digit for month
-    if (mm.length === 2) {
-      let monthNum = parseInt(mm, 10);
-      if (!monthNum) {
-        monthNum = 1;
-      }
-      if (monthNum < 1) monthNum = 1;
-      if (monthNum > 12) monthNum = 12;
-      mm = monthNum.toString().padStart(2, '0');
-    }
-
-    let formatted = mm;
-    if (digits.length > 2) {
-      formatted += '/' + yyyy;
-    }
-
-    input.value = formatted;
-    this.theForm.get(`GraphTab.${field}`)?.setValue(formatted, { emitEvent: false });
   }
 
   onReset(): void {

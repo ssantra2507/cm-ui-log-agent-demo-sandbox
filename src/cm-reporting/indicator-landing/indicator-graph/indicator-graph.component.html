@@ -5,46 +5,29 @@
         <div class="col-lg-3 col-md-6">
             <label class="form-label">Start month <span class="text-danger">*</span></label>
 
-            <input type="text" formControlName="startMonth" class="form-control" placeholder="MM/YYYY"
-                pattern="^(0[1-9]|1[0-2])\/\d{4}$" maxlength="7" [readonly]="false"
-                (input)="monthInput.emit({ event: $event, field: 'startMonth' })" [ngClass]="{
-                      'form-icon-field-invalid':
-                        graphForm?.get('startMonth')?.invalid &&
-                        graphForm?.get('startMonth')?.touched,
-                      'form-icon-field': !(
-                        graphForm?.get('startMonth')?.invalid &&
-                        graphForm?.get('startMonth')?.touched
-                      )
-                    }" />
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('startMonth')?.touched &&
-                      graphForm.get('startMonth')?.hasError('required')
-                    ">
-                Start month is required.
-            </div>
+            <cm-date formControlName="startMonth" [monthYearOnly]="true" [cmclass]="(graphForm.get('startMonth')?.invalid && graphForm.get('startMonth')?.touched) || 
+            (graphForm?.hasError('invalidMonthRange') && 
+             (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
+            ? 'form-icon-field-invalid' 
+            : 'form-icon-field'"></cm-date>
         </div>
 
         <div class="col-lg-3 col-md-6">
             <label class="form-label">End month <span class="text-danger">*</span></label>
-            <input type="text" formControlName="endMonth" class="form-control" placeholder="MM/YYYY"
-                pattern="^(0[1-9]|1[0-2])\/\d{4}$" maxlength="7" [readonly]="false"
-                (input)="monthInput.emit({ event: $event, field: 'endMonth' })" [ngClass]="{
-                      'form-icon-field-invalid':
-                        graphForm?.get('endMonth')?.invalid &&
-                        graphForm?.get('endMonth')?.touched,
-                      'form-icon-field': !(
-                        graphForm?.get('endMonth')?.invalid &&
-                        graphForm?.get('endMonth')?.touched
-                      )
-                    }" />
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('endMonth')?.touched &&
-                      graphForm.get('endMonth')?.hasError('required')
-                    ">
-                End month is required.
-            </div>
+            <cm-date formControlName="endMonth" [monthYearOnly]="true" [cmclass]="(graphForm.get('endMonth')?.invalid && graphForm.get('endMonth')?.touched) || 
+            (graphForm?.hasError('invalidMonthRange') && 
+             (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
+            ? 'form-icon-field-invalid' 
+            : 'form-icon-field'"></cm-date>
         </div>
 
+
+        @if (graphForm?.hasError('invalidMonthRange') &&
+        (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched)) {
+        <div class="text-danger mt-1">
+            End month cannot be earlier than start month.
+        </div>
+        }
         <!-- Trend -->
         <div class="col-lg-3 col-md-6 trend-dropdown">
             <sympl-dropdown lang="en" label="Trend" [value]="graphForm.get('trend')?.value" [options]="trendOptions"
@@ -55,19 +38,14 @@
         <!-- Number of comparison years + Reference by fiscal year -->
         <div class="col-lg-3 col-md-6">
             <label class="form-label">Number of comparison years</label>
-            <input type="number" min="0" max="9" class="form-control" formControlName="numberOfComparisonYears" />
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('numberOfComparisonYears')?.touched &&
-                      graphForm.get('numberOfComparisonYears')?.hasError('min')
-                    ">
-                Must be 0 or greater.
+            <input type="number" min="0" max="9" class="form-control" formControlName="numberOfComparisonYears"
+                [class.is-invalid]="graphForm.get('numberOfComparisonYears')?.touched
+                      && graphForm.get('numberOfComparisonYears')?.invalid" />
+            @if (comparisonYearsError) {
+            <div class="invalid-feedback d-block">
+                {{ comparisonYearsError }}
             </div>
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('numberOfComparisonYears')?.touched &&
-                      graphForm.get('numberOfComparisonYears')?.hasError('max')
-                    ">
-                Must be 10 or less.
-            </div>
+            }
             <div class="form-check mt-2">
                 <input id="refFiscal" type="checkbox" class="form-check-input"
                     formControlName="referenceByFiscalYear" />
@@ -87,6 +65,12 @@
                     [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" [disabled]="false"
                     fieldLabelText="Indicator"></cm-dictionarymultr>
             </div>
+            @if (indicators?.touched && indicators?.invalid) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                {{ validationError(indicators) }}
+            </span>
+            }
+
         </div>
 
         <!-- Facility lookup + Select all -->
@@ -110,6 +94,11 @@
                     </cm-dictionarymultr>
                 </div>
             </div>
+            @if (facilities?.touched && facilities?.invalid) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                {{ validationError(facilities) }}
+            </span>
+            }
 
             <!-- graphForm-level error: either facility.id or selectAllFacilities -->
             <!-- <div class="invalid-feedback d-block" *ngIf="
