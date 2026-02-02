@@ -17,7 +17,7 @@ export const REPORTS_ROUTES: Routes = [
       import('./indicator-landing/indicator-landing.component').then((m) => m.IndicatorLandingComponent),
   },
   {
-    path: 'indicator-graph/:FunctionCode',
+    path: 'display-graph/:FunctionCode',
     loadComponent: () =>
       import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
   },

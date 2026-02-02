@@ -118,6 +118,7 @@ export class MenuService {
           for (const sub of cmFunction.SubMenus) {
             // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
             const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
+            console.log(editItem, sub.FunctionCode);
             if (editItem) {
               mnuArray.push(sub);
               i.items.push(this.buildMenuItem(sub, true));

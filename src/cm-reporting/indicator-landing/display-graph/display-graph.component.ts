@@ -109,6 +109,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   ngOnInit(): void {
     console.log('indicator');
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    console.log(this.openItemsService.cmItemList.OpenItems);
 
     this.initializePageTracking({ FunctionCode: this.functionCode });
 
@@ -122,7 +123,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     const route = this.router.url;
     const pillParams = {
       Name: 'Graph',
-      Description: '',
+      Description: 'IndicatorGraph',
       Route: route,
       componentKey: parameters.FunctionCode + '|',
     };
@@ -132,6 +133,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      console.log(event, this.footerItemIndex);
       if (event?.id === this.footerItemIndex) {
         this.closeForm();
       }
@@ -139,7 +141,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.updateMyFooter({ description: 'IndicatorGraph' });
   }
   closeForm(): void {
-    // this.location.back();
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
   }
 
   loadIndicatorGraph(): void {

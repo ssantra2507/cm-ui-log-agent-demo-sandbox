@@ -676,12 +676,12 @@ export class CMFunctionsTree {
   };
 
   public static Indicator: CMModuleFunction = {
-    IDEdit: MidasFunctions.GIND,
+    IDEdit: MidasFunctions.IND,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: 'reporting/indicators/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.GIND],
+    GlobalReference: [MidasFunctions.IND],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1058,7 +1058,7 @@ export class CareManagementFunctions {
     },
     {
       DisplayCode: 'Reporting',
-      FunctionCode: MidasFunctions.GIND,
+      FunctionCode: MidasFunctions.IND,
       DisplayName: 'Indicators',
       ClickAction: 'openFocusLookup',
       inDevelopmentStatus: EnvironmentType.QA,
@@ -1413,7 +1413,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.GRPT,
           },
           {
-            FunctionCode: MidasFunctions.GIND,
+            FunctionCode: MidasFunctions.IND,
           },
         ],
         columnSection: 4,
