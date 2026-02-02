@@ -701,13 +701,30 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
     existingData.expandedDocumentOID = [-1,-1];
 
+    this.saveAndDeleteIterate(formArray, existingData, false);
 
+    if (validation.hasError && validation.firstErrorIndex >= 0) {
+      const formArrays = this.theForm as unknown as UntypedFormArray;
+      this.invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
+
+      existingData.invalidPage = this.currentPage;
+      existingData.invalidDocumentOID = this.invalidDocumentOID;
+    } else {
+      this.saveAndDeleteIterate(formArray, existingData, true);
+      delete existingData.invalidPage;
+      delete existingData.invalidDocumentOID;
+    }
+
+    sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
+  }
+
+  saveAndDeleteIterate(formArray, existingData, deleteOrSave?: boolean) {
     formArray?.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
       const comment = control.get('DocumentComment')?.value;
       const files = control.get('Files')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
-      if (docOID) {
+      if (docOID && !deleteOrSave) {
         if ((valuechange && comment?.trim()) || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
           if (!valuechange) {
             control.get('Files').markAsDirty();
@@ -718,30 +735,12 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
             Files: files,
           };
         }
+      } else if (docOID === existingData.invalidDocumentOID && deleteOrSave) {
+        if (!comment) {
+          delete existingData[existingData.invalidDocumentOID];
+        }
       }
     });
-
-    if (validation.hasError && validation.firstErrorIndex >= 0) {
-      const formArrays = this.theForm as unknown as UntypedFormArray;
-      this.invalidDocumentOID = formArrays.at(validation.firstErrorIndex).get('DocumentOID')?.value;
-
-      existingData.invalidPage = this.currentPage;
-      existingData.invalidDocumentOID = this.invalidDocumentOID;
-    } else {
-      formArray?.controls.forEach((control) => {
-        const docOID = control.get('DocumentOID')?.value;
-        const comment = control.get('DocumentComment')?.value;
-        if (docOID === existingData.invalidDocumentOID) {
-          if (!comment) {
-            delete existingData[existingData.invalidDocumentOID];
-          }
-        }
-      });
-      delete existingData.invalidPage;
-      delete existingData.invalidDocumentOID;
-    }
-
-    sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
   }
 
   private saveInvalidPageData(): void {
