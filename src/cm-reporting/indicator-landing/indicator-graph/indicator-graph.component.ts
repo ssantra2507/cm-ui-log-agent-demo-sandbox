@@ -38,7 +38,7 @@ export class IndicatorGraphComponent {
 
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() disableFacilityLookup = false;
-
+  @Input() submittedInvalid: boolean;
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
   @Output() trendChange = new EventEmitter<TrendKey>();
@@ -68,8 +68,8 @@ export class IndicatorGraphComponent {
     return null;
   }
 
-  validationError(field: AbstractControl): string | boolean {
-    return Utilities.validationError(field);
+  validationError(field: AbstractControl, fieldLabel: string, submittedInvalid): string | boolean {
+    return Utilities.validationError(field, fieldLabel, submittedInvalid);
   }
 
   get indicators(): FormArray {

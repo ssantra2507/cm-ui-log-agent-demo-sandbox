@@ -47,6 +47,7 @@ export class IndicatorLandingComponent
   implements OnInit, OnDestroy {
   placeholderSubject = new BehaviorSubject<string>('');
   placeholder$ = this.placeholderSubject.asObservable();
+  submittedInvalid = false;
 
   facilityList = [];
   public multiSelectData = {
@@ -166,16 +167,17 @@ export class IndicatorLandingComponent
     const graphTab = this.fb.group({
       startMonth: ['', [Validators.required]],
       endMonth: ['', [Validators.required]],
-      trend: ['Monthly', [Validators.required]],
+      trend: ['Monthly'],
       numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
       referenceByFiscalYear: [{ value: false, disabled: false }],
       selectAllFacilitiesCheckBox: [false],
       indicators: this.fb.array(
         [this.emptyDictEntry],
-        [this.customValidators?.noDuplicateValidator('SmarTrackRules')]
+        [this.dictionaryRequiredValidator('SmarTrackRules')
+          , this.customValidators?.noDuplicateValidator('SmarTrackRules')]
       ),
       facilities: this.fb.array([this.emptyDictEntry],
-        [this.customValidators?.noDuplicateValidator('facility')]),
+        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]),
 
     },
       { validators: this.monthRangeValidator }
@@ -208,6 +210,23 @@ export class IndicatorLandingComponent
 
     return endValue < startValue ? { invalidMonthRange: true } : null;
   };
+
+  dictionaryRequiredValidator(dictKey: string) {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = control.value;
+
+      if (!Array.isArray(value)) {
+        return { required: true };
+      }
+
+      const hasValidEntry = value.some(
+        item => item?.[dictKey]?.OID
+      );
+
+      return hasValidEntry ? null : { required: true };
+    };
+  }
+
 
   onTrendChange(value): void {
     const trendName = this.getTrendName(value);
@@ -343,6 +362,18 @@ export class IndicatorLandingComponent
 
 
   onViewGraph(): void {
+
+    const graphTab = this.theForm.get('GraphTab');
+    this.submittedInvalid = true;
+    graphTab?.markAllAsTouched();
+    graphTab?.markAsDirty();
+    graphTab?.updateValueAndValidity({ emitEvent: false });
+
+
+    if (graphTab?.invalid) {
+      return;
+    }
+
     const graph = this.theForm.get('GraphTab')?.getRawValue();
 
     const indicators: DictItem[] = (graph.indicators ?? [])

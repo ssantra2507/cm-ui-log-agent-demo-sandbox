@@ -10,6 +10,14 @@
              (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
             ? 'form-icon-field-invalid' 
             : 'form-icon-field'"></cm-date>
+            <div>
+                @if (graphForm.get('startMonth')?.hasError('required') &&
+                graphForm.get('startMonth')?.touched) {
+                <div class="text-danger">
+                    Start month is required.
+                </div>
+                }
+            </div>
         </div>
 
         <div class="col-lg-3 col-md-6">
@@ -19,15 +27,23 @@
              (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
             ? 'form-icon-field-invalid' 
             : 'form-icon-field'"></cm-date>
+            <div>
+                @if (graphForm.get('endMonth')?.hasError('required') &&
+                graphForm.get('endMonth')?.touched) {
+                <div class="text-danger">
+                    End month is required.
+                </div>
+                }
+
+                @if (graphForm?.hasError('invalidMonthRange') &&
+                (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched)) {
+                <div class="text-danger">
+                    End month cannot be earlier than start month.
+                </div>
+                }
+            </div>
         </div>
 
-
-        @if (graphForm?.hasError('invalidMonthRange') &&
-        (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched)) {
-        <div class="text-danger mt-1">
-            End month cannot be earlier than start month.
-        </div>
-        }
         <!-- Trend -->
         <div class="col-lg-3 col-md-6 trend-dropdown">
             <sympl-dropdown lang="en" label="Trend" [value]="graphForm.get('trend')?.value" [options]="trendOptions"
@@ -60,14 +76,16 @@
         <div class="col-lg-6">
             <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="indicators">
                 <label class="pb-1 label-padding-concurrent">Indicator<span class="text-danger">*</span></label>
+                {{ multiSelectData | json}}
                 <cm-dictionarymultr dictionary="SmarTrackRules" fgName="indicators"
                     [parentArray]="multiSelectData?.indicators"
                     [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" [disabled]="false"
                     fieldLabelText="Indicator"></cm-dictionarymultr>
+
             </div>
             @if (indicators?.touched && indicators?.invalid) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-                {{ validationError(indicators) }}
+                {{ validationError(graphForm.get('indicators'),'Indicator',submittedInvalid) }}
             </span>
             }
 
@@ -94,9 +112,10 @@
                     </cm-dictionarymultr>
                 </div>
             </div>
+
             @if (facilities?.touched && facilities?.invalid) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-                {{ validationError(facilities) }}
+                {{ validationError(graphForm.get('facilities'),'Facility',submittedInvalid) }}
             </span>
             }
 

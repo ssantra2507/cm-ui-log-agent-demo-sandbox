@@ -16,7 +16,7 @@
             <!-- Graph tab -->
             <cm-app-indicator-graph [graphForm]="theForm.get('GraphTab')" [multiSelectData]="multiSelectData"
               [trendOptions]="trendOptions" [placeholder$]="placeholder$" (trendChange)="onTrendChange($event)"
-              [disableFacilityLookup]="disableFacilityLookup"
+              [disableFacilityLookup]="disableFacilityLookup" [submittedInvalid]="submittedInvalid"
               (selectAllToggle)="onSelectAllToggle($event)"></cm-app-indicator-graph>
           </sympl-tab>
           <!--  End of GraphTab context -->
