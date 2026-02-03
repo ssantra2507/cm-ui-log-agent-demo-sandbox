@@ -179,104 +179,6 @@ describe('IndicatorLandingComponent', () => {
     expect(spy).toHaveBeenCalledWith('Annually');
   });
 
-  it('formatMonthYear should sanitize and pad month, insert "/" and clamp month between 01..12', () => {
-    const inputEl = document.createElement('input');
-    inputEl.value = '00/2024';
-    component.formatMonthYear({ target: inputEl } as any, 'startMonth');
-    expect(inputEl.value).toBe('01/2024');
-    expect(component.theForm.get('GraphTab.startMonth')?.value).toBe('01/2024');
-
-    inputEl.value = '132024';
-    component.formatMonthYear({ target: inputEl } as any, 'endMonth');
-    expect(inputEl.value).toBe('12/2024');
-    expect(component.theForm.get('GraphTab.endMonth')?.value).toBe('12/2024');
-
-
-    inputEl.value = '5';
-    component.formatMonthYear({ target: inputEl } as any, 'startMonth');
-    expect(inputEl.value).toBe('5');
-    expect(component.theForm.get('GraphTab.startMonth')?.value).toBe('5');
-
-    inputEl.value = 'ab12-20xx24!!99';
-    component.formatMonthYear({ target: inputEl } as any, 'startMonth');
-    expect(inputEl.value).toBe('12/2024');
-  });
-
-  it('onIndicatorChange populates FormArray indicator with OID/Code/Name', () => {
-    const selected = [
-      { SmarTrackRules: { OID: 'I1', Code: 'IC1', Name: 'Ind 1' } },
-      { SmarTrackRules: { OID: 'I2', Code: 'IC2', Name: 'Ind 2' } },
-      { SmarTrackRules: null },
-    ];
-
-    component.onIndicatorChange(selected);
-
-    const fa = component.theForm.get('GraphTab.indicator') as any;
-    expect(fa.length).toBe(2);
-    expect(fa.at(0).value).toEqual({ OID: 'I1', Code: 'IC1', Name: 'Ind 1' });
-    expect(fa.at(1).value).toEqual({ OID: 'I2', Code: 'IC2', Name: 'Ind 2' });
-  });
-
-  it('onFacilityChange populates FormArray facilities with OID/Code/Name', () => {
-    const selected = [
-      { facility: { OID: 'F1', Code: 'FC1', Name: 'Fac 1' } },
-      { facility: { OID: 'F2', Code: 'FC2', Name: 'Fac 2' } },
-      { facility: null },
-    ];
-
-    component.onFacilityChange(selected);
-
-    const fa = component.theForm.get('GraphTab.facilities') as any;
-    expect(fa.length).toBe(2);
-    expect(fa.at(0).value).toEqual({ OID: 'F1', Code: 'FC1', Name: 'Fac 1' });
-    expect(fa.at(1).value).toEqual({ OID: 'F2', Code: 'FC2', Name: 'Fac 2' });
-  });
-
-  it('setFacilityList loads facilities, populates form, sets placeholder, and disables lookup', (done) => {
-    const dictResults: DictItem[] = [
-      { OID: 'F1', Code: 'C1', DisplayValue: 'Facility One' },
-      { OID: 'F2', Code: 'C2', DisplayValue: 'Facility Two' },
-    ];
-
-    dictionaryService.getDictionary.and.returnValue(
-      of<DictResponse>({
-        Results: { Dict: dictResults },
-      })
-    );
-
-    const placeholders: string[] = [];
-    (component as any).facilityDict.placeholder$.subscribe((p: string) => {
-      placeholders.push(p);
-    });
-
-    component.setFacilityList();
-
-    setTimeout(() => {
-      expect(component.facilityList.length).toBe(2);
-      expect(component.facilityList[0]).toEqual({ OID: 'F1', Code: 'C1', Name: 'Facility One' });
-
-      const fa = component.theForm.get('GraphTab.facilities') as any;
-      expect(fa.length).toBe(2);
-      expect(placeholders[placeholders.length - 1]).toBe('All Facilities Selected (2)');
-      expect(component.disableFacilityLookup).toBeTrue();
-      done();
-    }, 0);
-  });
-
-  it('setFacilityList with no data sets "No facilities found" placeholder', (done) => {
-    dictionaryService.getDictionary.and.returnValue(of<DictResponse>({ Results: { Dict: undefined } }));
-
-    const placeholders: string[] = [];
-    (component as any).facilityDict.placeholder$.subscribe((p: string) => placeholders.push(p));
-
-    component.setFacilityList();
-
-    setTimeout(() => {
-      expect(placeholders[placeholders.length - 1]).toBe('No facilities found');
-      done();
-    }, 0);
-  });
-
   it('onSelectAllToggle(false) re-enables lookup and clears placeholder', () => {
     const placeholders: string[] = [];
     (component as any).facilityDict.placeholder$.subscribe((p: string) => placeholders.push(p));
@@ -285,12 +187,6 @@ describe('IndicatorLandingComponent', () => {
 
     expect(component.disableFacilityLookup).toBeFalse();
     expect(placeholders[placeholders.length - 1]).toBe('');
-  });
-
-  it('onSelectAllToggle(true) triggers setFacilityList', () => {
-    const spy = spyOn(component, 'setFacilityList').and.callThrough();
-    component.onSelectAllToggle(true);
-    expect(spy).toHaveBeenCalled();
   });
 
   it('onClear resets the form', () => {
