@@ -80,12 +80,20 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   }
 
   protected updateReviewDateForNewForm(): void {
-    if (this.formStatus === 'New' && !this.theForm?.get('TimeOfReview').value) {
+    if (
+      this.formStatus === 'New' &&
+      !this.theForm?.get('TimeOfReview').value &&
+      !this.theForm?.get('DateOfReview').value
+    ) {
       this.theForm?.get('DateOfReview').setValue(this.currentDate);
       this.theForm?.get('TimeOfReview').setValue(this.currentTime);
       let latestCurrentDate = !this.reviewDate ? '' : formatDate(this.reviewDate, 'MM/dd/yyyy', 'en');
       this.disableDateOfReview = latestCurrentDate === this.currentDate ? true : false;
-    } else if (this.formStatus === 'Pending' || this.formStatus === 'Complete') {
+    } else if (
+      this.formStatus === 'Pending' ||
+      this.formStatus === 'Complete' ||
+      (this.formStatus === 'New' && this.theForm?.get('DateOfReview').value !== this.currentDate)
+    ) {
       this.disableDateOfReview = true;
     }
   }
