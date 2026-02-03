@@ -1,9 +1,10 @@
 <form [formGroup]="theForm">
   <div class="general-container">
+    <div class="sub-heading">Review</div>
     <p class="required pt-1 pb-3 asterisk-text">{{ asterisksMessage }}</p>
     <div class="d-flex">
       <div class="pr-2 form-icon-wrapper">
-        <label class="pb-1 required">Start date</label>
+        <label class="pb-1 required">Review date</label>
         <cm-date formControlName="DateOfReview" [readonly]="disableDateOfReview" (changed)="onUichange()" [cmclass]="
             theForm?.get('DateOfReview').invalid && theForm?.get('DateOfReview').touched
               ? 'form-icon-field-invalid'
@@ -21,38 +22,19 @@
         }
       </div>
       <div class="pl-1 form-icon-wrapper">
-        <label class="pb-1 required">End date</label>
-        <cm-date formControlName="DateOfReview" [readonly]="disableDateOfReview" (changed)="onUichange()" [cmclass]="
-            theForm?.get('DateOfReview').invalid && theForm?.get('DateOfReview').touched
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
-          "></cm-date>
-        @if( theForm?.get('DateOfReview' ).invalid && theForm?.get('DateOfReview').touched){
+        <label class="pb-1">Review time</label>
+        <cm-time formControlName="TimeOfReview" [readonly]="disableFields || isInquiry"
+          [cmclass]="theForm?.get('TimeOfReview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"></cm-time>
+        @if( theForm?.get('TimeOfReview' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('DateOfReview'))
+          validationError(theForm?.get('TimeOfReview'))
           }}</span>
-        } @if(reviewDateBeforeEncStartDate && theForm?.get('DateOfReview').valid && !disableDateOfReview){
-        <span class="d-block text-alloy-warning pt-1 text-warning">
-          <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
-          <span class="position-relative warning-align">Prior to the encounter start date</span>
-        </span>
         }
-      </div>
-      <div class="pl-1 form-icon-wrapper">
-        <div class="col-3 form-icon-wrapper staticdropdown mr-3">
-          <label class="pb-1">Trend</label>
-          <cm-staticdropdown [Isdisabled]="isInquiry ? true : null" [optionList]="genderOptionList"
-            [value]="theForm?.get('SDOHSex')?.value"></cm-staticdropdown>
-        </div>
-      </div>
-      <div class="pl-1 form-icon-wrapper">
-        <label>Auth. no.</label>
-        <cm-text formControlName="AuthorizationNo" [maxlength]="30" [minlength]="0"></cm-text>
       </div>
     </div>
-    <div class=" d-flex justify-content-between pt-3">
+    <div class="d-flex justify-content-between pt-3">
       <div class="flex-fill pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1 required">Profile</label>
+        <label class="pb-1 required">Review by</label>
         <cm-dictionary dictionary="Employees" container="body" fieldLabelText="Review by" formControlName="ReviewedBy"
           [readonly]="disableFields || isInquiry" [cmclass]="
             theForm?.get('ReviewedBy').invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'

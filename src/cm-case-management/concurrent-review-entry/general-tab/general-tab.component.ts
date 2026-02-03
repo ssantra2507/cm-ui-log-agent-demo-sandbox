@@ -31,7 +31,6 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   @Input() reviewDate: string;
   @Input() formStatus: string;
   @Input() disableFields: boolean;
-  public genderOptionList = [];
   @Input() submittedInvalid: boolean = false;
   @Output() public validateDate: EventEmitter<void> = new EventEmitter<void>();
   protected reviewDateBeforeEncStartDate: boolean = false;
@@ -51,12 +50,6 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
     this.updateCareDateForWorklist();
     this.checkReviewDate();
     this.checkCareDate();
-    this.genderOptionList = [
-      { key: 'M', text: 'Monthly' },
-      { key: 'F', text: 'Yearly' },
-      { key: 'U', text: 'Weekly' },
-      { key: 'O', text: 'Other' },
-    ];
   }
 
   ngOnChanges() {
