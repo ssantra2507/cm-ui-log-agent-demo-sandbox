@@ -76,11 +76,11 @@
         <div class="col-lg-6">
             <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="indicators">
                 <label class="pb-1 label-padding-concurrent">Indicator<span class="text-danger">*</span></label>
-                {{ multiSelectData | json}}
                 <cm-dictionarymultr dictionary="SmarTrackRules" fgName="indicators"
                     [parentArray]="multiSelectData?.indicators"
                     [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" [disabled]="false"
-                    fieldLabelText="Indicator"></cm-dictionarymultr>
+                    [preserveRowsOnReset]="true" fieldLabelText="Indicator"
+                    [resetRowsTrigger]="rowResetTrigger"></cm-dictionarymultr>
 
             </div>
             @if (indicators?.touched && indicators?.invalid) {
@@ -108,7 +108,8 @@
                     <cm-dictionarymultr dictionary="Facility" fgName="facilities"
                         [parentArray]="multiSelectData?.facilities"
                         [templateItem]="{ facility: [''], facilityName: '' }" displayField="facility"
-                        [disabled]="disableFacilityLookup" fieldLabelText="Facility" [placeholder$]="placeholder$">
+                        [disabled]="disableFacilityLookup" fieldLabelText="Facility"
+                        [resetRowsTrigger]="rowResetTrigger" [placeholder$]="placeholder$">
                     </cm-dictionarymultr>
                 </div>
             </div>

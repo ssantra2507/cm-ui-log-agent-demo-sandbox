@@ -43,6 +43,8 @@ export class IndicatorGraphComponent {
   @Input() multiSelectData;
   @Output() trendChange = new EventEmitter<TrendKey>();
   @Output() selectAllToggle = new EventEmitter<boolean>();
+  @Input() rowResetTrigger?: Observable<void>;
+
 
 
   onTrendChange(val) {

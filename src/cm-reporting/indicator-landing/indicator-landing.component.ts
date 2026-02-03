@@ -19,7 +19,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 
@@ -59,6 +59,7 @@ export class IndicatorLandingComponent
   disableFacilityLookup: boolean;
   private allFacilitiesCountCache?: number;
   private isCountingAll = false;
+  public rowResetTrigger$ = new Subject<void>();
 
   protected getDataToStore(): string | IndicatorStorageEntity {
     return this.title;
@@ -285,6 +286,7 @@ export class IndicatorLandingComponent
 
   onSelectAllToggle = (checked: boolean) => {
     if (checked) {
+      this.rowResetTrigger$.next();
       this.placeholderSubject.next('Selecting all facilities...');
       this.disableFacilityLookup = true;
       if (this.allFacilitiesCountCache != null) {
@@ -427,6 +429,7 @@ export class IndicatorLandingComponent
       },
       { emitEvent: false }
     );
+    this.rowResetTrigger$.next();
     this.theForm.setControl('indicator', this.fb.array([]));
     this.theForm.setControl('facilities', this.fb.array([]));
     this.theForm.markAsPristine();
