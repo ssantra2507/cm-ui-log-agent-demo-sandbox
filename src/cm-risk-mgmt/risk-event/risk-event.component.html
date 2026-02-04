@@ -63,7 +63,6 @@
                       'sidebar-active': isSidebarActive,
                       'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
-                  {{patientService.expanded}} - {{isCopyToComplianceEnabled}}
                   <cm-risk-event-general [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [functionCode]="functionCode" [isLoading]="isLoading"
                     [isEventDetailLoaded]="isEventDataLoaded" [isInquiry]="isInquiryMode || disableGeneralForm"
