@@ -48,6 +48,13 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   public fromCalendar = false;
 
   public dpConfig: Partial<BsDatepickerConfig> = new BsDatepickerConfig();
+  @Input() monthYearOnly = false;
+
+  private readonly monthYearConfig: Partial<BsDatepickerConfig> = {
+    dateInputFormat: 'MM/YYYY',
+    minMode: 'month',
+  };
+
 
   /** Constructor for new instance */
   constructor(public deviceService: DeviceDetectorService, private cdRef: ChangeDetectorRef) {
@@ -76,7 +83,8 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
     }
   }
 
-  @Input() monthYearOnly = false;
+
+
 
   /** Bootstrap date picker instance */
   @ViewChild(BsDatepickerDirective, { static: false }) private datepicker: BsDatepickerDirective;
@@ -141,14 +149,11 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
 
   /** ngAfterViewInit - Adds scroll event listener and marks the page as loaded */
   public ngAfterViewInit(): void {
-    if (this.monthYearOnly) {
-      this.dpConfig = {
-        ...this.dpConfig,
-        dateInputFormat: 'MM/YYYY',
-        minMode: 'month',
-        showWeekNumbers: false
-      };
-    }
+
+    this.dpConfig = {
+      ...this.dpConfig,
+      ...(this.monthYearOnly ? this.monthYearConfig : {})
+    };
     window.addEventListener('scroll', this.onScroll, true);
     window.addEventListener('resize', this.onscreenResize, true);
     this.hasBeenInitialized = true;
