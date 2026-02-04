@@ -310,7 +310,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   private checkAndTriggerFinishInit(status: boolean = true): void {
     status = this.UFLoadedForModule ? false : true;
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && (this.patchCompleted || !status) && this.UFLoadedForModule) {
+    if (
+      this.tabUFLoadedForModule !== false &&
+      this.enteredTab &&
+      (this.patchCompleted || !status) &&
+      this.UFLoadedForModule
+    ) {
       this.finishInitTriggered = true;
       this.timerSubscription = timer(500).subscribe(() => {
         if (!this.UFloadedReady) {
@@ -458,7 +463,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
   }
 
-    triggerOnce(): boolean {
+  triggerOnce(): boolean {
     if (this.triggeronLoad) return false;
     this.triggeronLoad = true;
     return true;
@@ -1822,6 +1827,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         }
       case BaseFieldTypes.Comments:
       case BaseFieldTypes.WordProcessing:
+        if (this.theModel.isMandatory.get(field.FieldID)) {
+          customValidators.push(Validators.required);
+        }
         customValidators.push(this.customValidators.noInvalidCacheCharacters());
         break;
       case BaseFieldTypes.DateField:
