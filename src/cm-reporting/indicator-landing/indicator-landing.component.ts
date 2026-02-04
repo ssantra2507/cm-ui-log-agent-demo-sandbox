@@ -21,6 +21,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -78,6 +79,12 @@ export class IndicatorLandingComponent
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
 
+  protected tabAccess = {
+    graphs: false,
+    profiles: false,
+    manualEntry: false,
+  };
+
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -100,6 +107,7 @@ export class IndicatorLandingComponent
     helpService: HelpService,
     protected toastService: ToastNotificationService,
     private dictionaryService: DictionaryService,
+    protected commonPropertiesService: CommonPropertiesService
   ) {
     super(authenticationService,
       patientService,
@@ -130,6 +138,13 @@ export class IndicatorLandingComponent
     this.initializePageTracking({ FunctionCode: functionCode });
     this.theForm = this.getDefaultForm();
     this.getSiteParameters();
+    this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
+    this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
+    this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
+  }
+
+  protected getIndicatorTabAccess(funCode: string): boolean {
+    return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
   getSiteParameters(): void {
