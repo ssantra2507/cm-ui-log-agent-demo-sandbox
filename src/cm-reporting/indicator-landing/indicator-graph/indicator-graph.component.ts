@@ -38,7 +38,7 @@ export class IndicatorGraphComponent {
 
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() disableFacilityLookup = false;
-  @Input() submittedInvalid: boolean;
+  @Input() submittedIGForm: boolean;
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
   @Output() trendChange = new EventEmitter<TrendKey>();
@@ -71,6 +71,16 @@ export class IndicatorGraphComponent {
   }
 
   validationError(field: AbstractControl, fieldLabel: string, submittedInvalid): string | boolean {
+    const error = Utilities.validationError(field, fieldLabel, submittedInvalid);
+
+    if (
+      submittedInvalid &&
+      field?.hasError('required') &&
+      (!error || error === 'Required' || error === `${fieldLabel} is required`)
+    ) {
+      return `Please select at least one ${fieldLabel}`;
+    }
+
     return Utilities.validationError(field, fieldLabel, submittedInvalid);
   }
 

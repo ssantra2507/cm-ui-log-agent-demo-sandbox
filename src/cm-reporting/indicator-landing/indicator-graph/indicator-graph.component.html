@@ -13,9 +13,9 @@
             <div>
                 @if (graphForm.get('startMonth')?.hasError('required') &&
                 graphForm.get('startMonth')?.touched) {
-                <div class="text-danger">
-                    Start month is required.
-                </div>
+                <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                    Start Month is required
+                </span>
                 }
             </div>
         </div>
@@ -30,9 +30,9 @@
             <div>
                 @if (graphForm.get('endMonth')?.hasError('required') &&
                 graphForm.get('endMonth')?.touched) {
-                <div class="text-danger">
-                    End month is required.
-                </div>
+                <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                    End Month is required
+                </span>
                 }
 
                 @if (graphForm?.hasError('invalidMonthRange') &&
@@ -54,12 +54,21 @@
         <!-- Number of comparison years + Reference by fiscal year -->
         <div class="col-lg-3 col-md-6">
             <label class="form-label">Number of comparison years</label>
-            <input type="number" min="0" max="9" class="form-control" formControlName="numberOfComparisonYears"
-                [class.is-invalid]="graphForm.get('numberOfComparisonYears')?.touched
-                      && graphForm.get('numberOfComparisonYears')?.invalid" />
+            <cm-text formControlName="numberOfComparisonYears" [maxlength]="30" [minlength]="0" [cmclass]="
+                (graphForm.get('numberOfComparisonYears')?.invalid &&  graphForm.get('numberOfComparisonYears')?.touched) ||
+                (graphForm.hasError('maxRangeExceededWithComparison') &&
+                 (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
+                  ? 'form-icon-field-invalid'
+                  : 'form-icon-field'
+              "></cm-text>
             @if (comparisonYearsError) {
             <div class="invalid-feedback d-block">
                 {{ comparisonYearsError }}
+            </div>
+            }
+            @if (graphForm?.hasError('maxRangeExceededWithComparison')) {
+            <div class="invalid-feedback d-block">
+                Date range cannot be more than 12 months when comparison years are selected.
             </div>
             }
             <div class="form-check mt-2">
@@ -80,12 +89,13 @@
                     [parentArray]="multiSelectData?.indicators"
                     [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" [disabled]="false"
                     [preserveRowsOnReset]="true" fieldLabelText="Indicator"
+                    [applyInvalidClass]="(indicators?.touched && indicators?.invalid)"
                     [resetRowsTrigger]="rowResetTrigger"></cm-dictionarymultr>
 
             </div>
             @if (indicators?.touched && indicators?.invalid) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-                {{ validationError(graphForm.get('indicators'),'Indicator',submittedInvalid) }}
+                {{ validationError(graphForm.get('indicators'),'Indicator',submittedIGForm) }}
             </span>
             }
 
@@ -109,6 +119,7 @@
                         [parentArray]="multiSelectData?.facilities"
                         [templateItem]="{ facility: [''], facilityName: '' }" displayField="facility"
                         [disabled]="disableFacilityLookup" fieldLabelText="Facility"
+                        [applyInvalidClass]="(facilities?.touched && facilities?.invalid)"
                         [resetRowsTrigger]="rowResetTrigger" [placeholder$]="placeholder$">
                     </cm-dictionarymultr>
                 </div>
@@ -116,17 +127,9 @@
 
             @if (facilities?.touched && facilities?.invalid) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-                {{ validationError(graphForm.get('facilities'),'Facility',submittedInvalid) }}
+                {{ validationError(graphForm.get('facilities'),'Facility',submittedIGForm) }}
             </span>
             }
-
-            <!-- graphForm-level error: either facility.id or selectAllFacilities -->
-            <!-- <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('graphForm')?.touched &&
-                      graphForm.get('graphForm')?.hasError('facilityOrAll')
-                    ">
-                Select a facility or choose "Select all facilities".
-            </div> -->
         </div>
     </div>
 </div>

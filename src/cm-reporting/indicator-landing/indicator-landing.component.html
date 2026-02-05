@@ -16,7 +16,7 @@
             <!-- Graph tab -->
             <cm-app-indicator-graph [graphForm]="theForm.get('GraphTab')" [multiSelectData]="multiSelectData"
               [trendOptions]="trendOptions" [placeholder$]="placeholder$" (trendChange)="onTrendChange($event)"
-              [disableFacilityLookup]="disableFacilityLookup" [submittedInvalid]="submittedInvalid"
+              [disableFacilityLookup]="disableFacilityLookup" [submittedIGForm]="submittedIGForm"
               [rowResetTrigger]="rowResetTrigger$"
               (selectAllToggle)="onSelectAllToggle($event)"></cm-app-indicator-graph>
           </sympl-tab>
@@ -39,9 +39,9 @@
 <!-- bottom bar (save) -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
-    <!-- <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-    </div> -->
+    </div>
     <div class="col">
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
