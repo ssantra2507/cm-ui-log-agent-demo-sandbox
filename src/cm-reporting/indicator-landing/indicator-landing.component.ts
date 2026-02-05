@@ -9,7 +9,15 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { PillEntity } from 'src/cm-model/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { AccessLogService, AuthenticationService, CoreService, DictionaryService, LockingService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import {
+  AccessLogService,
+  AuthenticationService,
+  CoreService,
+  DictionaryService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ToastrService } from 'ngx-toastr';
@@ -21,6 +29,8 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -31,19 +41,26 @@ export interface IndicatorEntity {
   LockID?: number;
   LockMessage?: string;
   ExtScreenID?: string;
-
 }
 @Component({
   selector: 'cm-app-indicator-landing',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule, IndicatorGraphComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    NgxSpinnerModule,
+    IndicatorGraphComponent,
+    ProfileTabComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
   styleUrl: './indicator-landing.component.scss',
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy {
+  implements OnInit, OnDestroy
+{
   placeholderSubject = new BehaviorSubject<string>('');
   placeholder$ = this.placeholderSubject.asObservable();
 
@@ -78,6 +95,12 @@ export class IndicatorLandingComponent
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
 
+  protected tabAccess = {
+    graphs: false,
+    profiles: false,
+    manualEntry: false,
+  };
+
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -99,9 +122,10 @@ export class IndicatorLandingComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private dictionaryService: DictionaryService,
+    private dictionaryService: DictionaryService
   ) {
-    super(authenticationService,
+    super(
+      authenticationService,
       patientService,
       fb,
       router,
@@ -120,7 +144,8 @@ export class IndicatorLandingComponent
       spinner,
       CMFunctionsTree.SupportServices,
       helpService,
-      toastService);
+      toastService
+    );
   }
 
   ngOnInit(): void {
@@ -130,6 +155,13 @@ export class IndicatorLandingComponent
     this.initializePageTracking({ FunctionCode: functionCode });
     this.theForm = this.getDefaultForm();
     this.getSiteParameters();
+    this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
+    this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
+    this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
+  }
+
+  protected getIndicatorTabAccess(funCode: string): boolean {
+    return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
   getSiteParameters(): void {
@@ -173,8 +205,21 @@ export class IndicatorLandingComponent
       facilities: this.fb.array([]),
     });
 
+    const profileTab = this.fb.group({
+      startMonth: ['', [Validators.required]],
+      endMonth: ['', [Validators.required]],
+      trend: ['Monthly', [Validators.required]],
+      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+      referenceByFiscalYear: [{ value: false, disabled: false }],
+      selectAllFacilitiesCheckBox: [false],
+      profileType: ['', [Validators.required]],
+      profile: ['', [Validators.required]],
+      facilities: this.fb.array([]),
+    });
+
     return this.fb.group({
       GraphTab: graphTab,
+      ProfileTab: profileTab,
     });
   }
 
@@ -210,7 +255,7 @@ export class IndicatorLandingComponent
     return trend === 'Monthly' || trend === 'Period';
   }
 
-  protected getTabReferences(): { ByField; ByTab?} {
+  protected getTabReferences(): { ByField; ByTab? } {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -250,7 +295,6 @@ export class IndicatorLandingComponent
       }));
   }
 
-
   onFacilityChange(selected): void {
     const facilities = this.extractFacilities(selected);
     console.log(facilities);
@@ -268,7 +312,6 @@ export class IndicatorLandingComponent
         Name: r.facility.Name,
       }));
   }
-
 
   createformArrayItems(selectedItems, formArrayName): void {
     if (!Array.isArray(selectedItems)) return;
@@ -331,15 +374,14 @@ export class IndicatorLandingComponent
       }
 
       this.fetchAllFacilitiesCount()
-        .then(count => {
+        .then((count) => {
           this.allFacilitiesCountCache = count;
           this.placeholderSubject.next(`All facilities selected (${count})`);
         })
-        .catch(err => {
+        .catch((err) => {
           console.error('Failed to get facilities count', err);
           this.placeholderSubject.next('All facilities selected');
         });
-
     } else {
       this.placeholderSubject.next('');
       this.disableFacilityLookup = false;
@@ -362,8 +404,7 @@ export class IndicatorLandingComponent
         .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
         .subscribe({
           next: (response) => {
-            const total =
-              (Array.isArray(response?.Results?.Dict) ? response.Results.Dict.length : 0);
+            const total = Array.isArray(response?.Results?.Dict) ? response.Results.Dict.length : 0;
 
             resolve(Number(total) || 0);
           },

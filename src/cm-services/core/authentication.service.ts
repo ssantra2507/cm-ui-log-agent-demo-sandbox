@@ -854,6 +854,12 @@ export class AuthenticationService {
     if (this.midasUser) {
       if (checkAuth && this.midasUser.AuthFunctionsObj) {
         accessCode?.split(',').forEach((fc) => {
+          // This If condition is for indicator graphs alone In angular Indicators Graphs , Profile, Manual Entry are tabs not a sub menu.
+          if (fc === 'GIND' && ['GIND', 'RIND', 'MIND', 'STP', 'QIND'].
+            some( indicatorsSubMenu => this.midasUser.AuthFunctionsObj[indicatorsSubMenu] >= 0))
+            {
+              hasAccess = true;
+            }
           if (this.midasUser.AuthFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }
