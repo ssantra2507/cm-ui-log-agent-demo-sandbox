@@ -231,7 +231,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
         .subscribe((response) => {
           if (response) {
             this.title = response.Title;
-            console.log(response);
             this.columnDefs = this.columnDefs ?? this.buildColumns(response.ColumnHeaders, response.ColumnWidths);
 
             if (response.Results) {

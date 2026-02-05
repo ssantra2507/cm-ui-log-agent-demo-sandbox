@@ -4,7 +4,6 @@ import { DashboardService as DashboardServiceAPI, DictTerm } from 'projects/cm-m
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartModule } from 'devextreme-angular';
 import { FormsModule } from '@angular/forms';
-import { InquiryDetailsModalComponent } from 'src/cm-case-management/inquiry-details-modal/inquiry-details-modal.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
@@ -16,7 +15,7 @@ export interface IndicatorStorageEntity extends PillEntity {
 @Component({
   selector: 'cm-app-display-graph',
   standalone: true,
-  imports: [DxChartModule, FormsModule, InquiryDetailsModalComponent],
+  imports: [DxChartModule, FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',

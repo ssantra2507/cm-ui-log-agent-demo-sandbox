@@ -129,9 +129,6 @@
               >
                 {{ col.header }}
               </th>
-              <th>
-                Details
-              </th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
@@ -147,9 +144,6 @@
                 [ngClass]="rowDisabled(rowIndex) ? 'dictionary-lookup-data-disabled' : 'dictionary-lookup-data'"
               >
                 {{ dict[col.field] }}
-              </td>
-              <td>
-                <button>details</button>
               </td>
             </tr>
           </ng-template>

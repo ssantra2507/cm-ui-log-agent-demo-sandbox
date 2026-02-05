@@ -359,17 +359,6 @@ export class AuthenticationService {
    */
   public setUser(user: MidasUser): void {
     user.AuthFunctionsObj = {};
-    const hasGIND = user.AuthFunctions?.some((f) => f.FuncCode === 'GIND');
-
-    const hasRIND = user.AuthFunctions?.some((f) => f.FuncCode === 'RIND');
-
-    // push IND only if both exist
-    if (hasGIND || hasRIND) {
-      user.AuthFunctions.push({
-        FuncCode: 'IND',
-        SecurityLevel: 0,
-      });
-    }
 
     if (user.AuthFunctions) {
       for (const userFunction of user.AuthFunctions) {
