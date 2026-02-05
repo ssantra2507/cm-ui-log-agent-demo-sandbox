@@ -701,13 +701,4 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   checkRSSFeedEnabled() {
     return this.homeService.sidebarRSSFeedOn;
   }
-  get isReminderHidden(): boolean {
-    return (
-      !this.checkRemindersEnabled() ||
-      this.isNotesCollapsed ||
-      this.showComments ||
-      this.showDocument ||
-      this.showDashboards
-    );
-  }
 }
