@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, ReactiveFormsModule, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService as ApiCoreService, DictItem, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
@@ -59,8 +59,7 @@ export interface IndicatorEntity {
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy
-{
+  implements OnInit, OnDestroy {
   placeholderSubject = new BehaviorSubject<string>('');
   placeholder$ = this.placeholderSubject.asObservable();
   submittedInvalid = false;
@@ -75,7 +74,6 @@ export class IndicatorLandingComponent
   disableFacilityLookup: boolean;
   private allFacilitiesCountCache?: number;
   private isCountingAll = false;
-  public rowResetTrigger$ = new Subject<void>();
 
   protected getDataToStore(): string | IndicatorStorageEntity {
     return this.title;
@@ -292,7 +290,7 @@ export class IndicatorLandingComponent
     return trend === 'Monthly' || trend === 'Period';
   }
 
-  protected getTabReferences(): { ByField; ByTab? } {
+  protected getTabReferences(): { ByField; ByTab?} {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -317,7 +315,7 @@ export class IndicatorLandingComponent
 
   onSelectAllToggle = (checked: boolean) => {
     if (checked) {
-      this.rowResetTrigger$.next();
+      this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
       this.placeholderSubject.next('Selecting all facilities...');
       this.disableFacilityLookup = true;
       if (this.allFacilitiesCountCache != null) {
@@ -450,23 +448,62 @@ export class IndicatorLandingComponent
   onReset(): void {
     this.theForm.reset(
       {
-        startMonth: '',
-        endMonth: '',
-        trend: 'Monthly',
-        numberOfComparisonYears: 0,
-        referenceByFiscalYear: false,
-        selectAllFacilitiesCheckBox: false,
+        GraphTab: {
+          startMonth: '',
+          endMonth: '',
+          trend: 'Monthly',
+          numberOfComparisonYears: 0,
+          referenceByFiscalYear: false,
+          selectAllFacilitiesCheckBox: false,
+        },
+        ProfileTab: {}
       },
       { emitEvent: false }
     );
-    this.rowResetTrigger$.next();
-    this.theForm.setControl('indicator', this.fb.array([]));
-    this.theForm.setControl('facilities', this.fb.array([]));
+
+    // Update validity & mark pristine
+    this.resetIndicatorsAndFacilities()
     this.theForm.markAsPristine();
     this.theForm.markAsUntouched();
     this.theForm.updateValueAndValidity({ emitEvent: true });
     this.cd.markForCheck();
   }
+
+  resetIndicatorsAndFacilities(): void {
+    this.resetFormArray(this.theForm.get('GraphTab.indicators') as FormArray, 'indicator');
+    this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
+  }
+
+  resetFormArray(fa: FormArray, type: 'indicator' | 'facility'): void {
+    if (!fa) {
+      return;
+    }
+
+    while (fa.length) {
+      fa.removeAt(0);
+    }
+
+    if (type === 'indicator') {
+      fa.push(
+        new UntypedFormGroup({
+          SmarTrackRules: new FormControl(null),
+          SmarTrackRulesName: new FormControl(''),
+        })
+      );
+    } else if (type === 'facility') {
+      fa.push(
+        new UntypedFormGroup({
+          facility: new FormControl(null),
+          facilityName: new FormControl(''),
+        })
+      );
+    }
+
+    fa.markAsPristine();
+    fa.markAsUntouched();
+    fa.updateValueAndValidity({ emitEvent: false });
+  }
+
 
   public saveForm(): void {
     //will implement later
