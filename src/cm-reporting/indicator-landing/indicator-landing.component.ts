@@ -31,6 +31,7 @@ import { BehaviorSubject } from 'rxjs';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -481,15 +482,14 @@ export class IndicatorLandingComponent
   }
 
   onViewGraph(): void {
-    const route = `/reporting/display-graph/GIND`;
-    const key = 'INDICATOR_GRAPH'; // 🔒 constant key
-
-    const index = this.openItemsService.openNewPill('Graph', 'Indicator Graph', route, key);
-
-    this.openItemsService.setItemIsDirty(index, false);
-    this.openItemsService.setItemFormName(index, 'IndicatorGraph');
-
-    this.router.navigate([route]);
+    const pillParams: PillParameter = {
+      Name: 'Graph',
+      Description: 'Indicator Graph',
+      Route: `/reporting/display-graph/${this.functionCode}`,
+      componentKey: 'INDICATOR_GRAPH',
+    };
+    this.getOrInitializePill(pillParams);
+    this.router.navigate([pillParams.Route]);
   }
 
   public saveForm(): void {

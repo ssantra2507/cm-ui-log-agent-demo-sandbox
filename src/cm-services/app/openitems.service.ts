@@ -667,16 +667,4 @@ export class OpenitemsService implements OnDestroy {
     // TODO We should refactor this, possibly remove it.
     return this.cmItemList.OpenItems.findIndex((item) => !item.isHidden) > -1;
   }
-
-  public openNewPill(name: string, description: string, route: string, key: string): number {
-    // 1️⃣ Check if pill already exists using componentKey
-    const existingIndex = this.getItemIndexByProp('componentKey', key);
-    if (existingIndex > -1) {
-      // 2️⃣ Pill already exists → activate it
-      this.selectItem(existingIndex);
-      return existingIndex;
-    }
-    // 3️⃣ Pill does not exist → create new
-    return this.registerItem(name, description, route, key);
-  }
 }
