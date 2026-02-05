@@ -29,6 +29,8 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -43,7 +45,14 @@ export interface IndicatorEntity {
 @Component({
   selector: 'cm-app-indicator-landing',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule, IndicatorGraphComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    NgxSpinnerModule,
+    IndicatorGraphComponent,
+    ProfileTabComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
   styleUrl: './indicator-landing.component.scss',
@@ -85,6 +94,12 @@ export class IndicatorLandingComponent
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
+
+  protected tabAccess = {
+    graphs: false,
+    profiles: false,
+    manualEntry: false,
+  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -141,6 +156,13 @@ export class IndicatorLandingComponent
     this.initializePageTracking({ FunctionCode: functionCode });
     this.theForm = this.getDefaultForm();
     this.getSiteParameters();
+    this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
+    this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
+    this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
+  }
+
+  protected getIndicatorTabAccess(funCode: string): boolean {
+    return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
   getSiteParameters(): void {
@@ -184,8 +206,21 @@ export class IndicatorLandingComponent
       facilities: this.fb.array([]),
     });
 
+    const profileTab = this.fb.group({
+      startMonth: ['', [Validators.required]],
+      endMonth: ['', [Validators.required]],
+      trend: ['Monthly', [Validators.required]],
+      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+      referenceByFiscalYear: [{ value: false, disabled: false }],
+      selectAllFacilitiesCheckBox: [false],
+      profileType: ['', [Validators.required]],
+      profile: ['', [Validators.required]],
+      facilities: this.fb.array([]),
+    });
+
     return this.fb.group({
       GraphTab: graphTab,
+      ProfileTab: profileTab,
     });
   }
 
