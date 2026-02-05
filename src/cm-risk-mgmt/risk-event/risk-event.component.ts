@@ -997,7 +997,6 @@ export class RiskEventComponent
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          this.byPassEventDuplicate = true;
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave(saveAndClose);
@@ -2077,9 +2076,13 @@ export class RiskEventComponent
 
   /** This method will create QM Event after successful validation. */
   public copytoQM(): void {
-    this.btnCopytoQMClicked = true;
-    if (this.validateQMFields()) {
-      this.checkOutcomesDataAndCreateQMEvent();
+    if (!this.theForm.invalid) {
+      this.btnCopytoQMClicked = true;
+      if (this.validateQMFields()) {
+        this.checkOutcomesDataAndCreateQMEvent();
+      }
+    } else {
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
     }
   }
 
