@@ -29,7 +29,6 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
-import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
