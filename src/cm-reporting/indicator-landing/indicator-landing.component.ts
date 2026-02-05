@@ -12,7 +12,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   AccessLogService,
   AuthenticationService,
-  closePillEventData,
   CoreService,
   DictionaryService,
   LockingService,
@@ -445,24 +444,16 @@ export class IndicatorLandingComponent
     this.theForm.updateValueAndValidity({ emitEvent: true });
     this.cd.markForCheck();
   }
-  onViewGraph(): void {
-    const route = `/reporting/display-graph/${this.functionCode}`;
-    const uniqueKey = `${this.functionCode}|${Date.now()}`;
-    const pillIndex = this.openItemsService.registerItem('Graph', '', route, uniqueKey);
 
-    //const graph = this.indicatorGraphForm.get('GraphTab')?.getRawValue();
-    // const pillIndex = this.openItemsService.registerItem(
-    //   'Graph', // name shown on pill
-    //   '', // tooltip / description
-    //   route, // route
-    //   `${this.functionCode}|`
-    //   // unique key
-    // );
-    // 🔹 Optional but recommended
-    this.openItemsService.setItemIsDirty(pillIndex, false);
-    this.openItemsService.setItemFormName(pillIndex, 'IndicatorGraph');
-    // this.openItemsService.getI
-    // 🔹 Navigate
+  onViewGraph(): void {
+    const route = `/reporting/display-graph/GIND`;
+    const key = 'INDICATOR_GRAPH'; // 🔒 constant key
+
+    const index = this.openItemsService.openNewPill('Graph', 'Indicator Graph', route, key);
+
+    this.openItemsService.setItemIsDirty(index, false);
+    this.openItemsService.setItemFormName(index, 'IndicatorGraph');
+
     this.router.navigate([route]);
   }
 

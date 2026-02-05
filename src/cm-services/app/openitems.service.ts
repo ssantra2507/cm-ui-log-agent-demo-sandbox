@@ -121,7 +121,7 @@ export class OpenitemsService implements OnDestroy {
   public closePill(openItemId: number, closeDirty: boolean = false): void {
     const eventData: closePillEventData = { id: openItemId, closeDirtyForm: closeDirty };
     /* eslint-disable  @typescript-eslint/no-explicit-any */
-    this.lockingService.removeLock(((this.getItemProp(openItemId, 'lockID'))) as any );
+    this.lockingService.removeLock(this.getItemProp(openItemId, 'lockID') as any);
     this.pillCloseEvent.emit(eventData);
   }
 
@@ -666,5 +666,17 @@ export class OpenitemsService implements OnDestroy {
   public anyOpenPills(): boolean {
     // TODO We should refactor this, possibly remove it.
     return this.cmItemList.OpenItems.findIndex((item) => !item.isHidden) > -1;
+  }
+
+  public openNewPill(name: string, description: string, route: string, key: string): number {
+    // 1️⃣ Check if pill already exists using componentKey
+    const existingIndex = this.getItemIndexByProp('componentKey', key);
+    if (existingIndex > -1) {
+      // 2️⃣ Pill already exists → activate it
+      this.selectItem(existingIndex);
+      return existingIndex;
+    }
+    // 3️⃣ Pill does not exist → create new
+    return this.registerItem(name, description, route, key);
   }
 }
