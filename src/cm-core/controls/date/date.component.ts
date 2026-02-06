@@ -6,6 +6,7 @@ import {
   HostBinding,
   Input,
   OnDestroy,
+  OnInit,
   ViewChild,
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -31,7 +32,7 @@ import { UIControlComponent } from '../uicontrol.component';
 })
 
 /** Export class for the date component */
-export class DateComponent extends UIControlComponent<string> implements AfterViewInit, OnDestroy {
+export class DateComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnDestroy {
   /** minDate */
   public minDate = new Date('1800-01-02T00:00:00.000Z');
 
@@ -50,20 +51,26 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   @Input()
   public dpConfig: Partial<BsDatepickerConfig> = new BsDatepickerConfig();
 
+  private readonly baseDpConfig: Partial<BsDatepickerConfig> = {
+    containerClass: 'theme-default',
+    showWeekNumbers: false,
+    returnFocusToInput: true,
+    customTodayClass: 'bspicker-today-date'
+  };
 
   /** Constructor for new instance */
   constructor(public deviceService: DeviceDetectorService, private cdRef: ChangeDetectorRef) {
     super();
-    this.dpConfig.containerClass = 'theme-default';
-    this.dpConfig.showWeekNumbers = false;
-    this.dpConfig.returnFocusToInput = true;
-    this.dpConfig.customTodayClass = 'bspicker-today-date';
-
     let defaultLocale = getLocale();
-
     defaultLocale._config.invalidDate = '';
-
     updateLocale(defaultLocale._abbr, defaultLocale._config);
+  }
+
+  ngOnInit(): void {
+    this.dpConfig = {
+      ...this.baseDpConfig,
+      ...this.dpConfig
+    };
   }
 
   /** Setup DatePicker placement to top if it is near to page bottom */
@@ -77,9 +84,6 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
       this.datepicker.placement = 'top';
     }
   }
-
-
-
 
   /** Bootstrap date picker instance */
   @ViewChild(BsDatepickerDirective, { static: false }) private datepicker: BsDatepickerDirective;
