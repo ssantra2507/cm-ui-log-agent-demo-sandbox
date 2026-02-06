@@ -449,18 +449,23 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         this.establishContext();
       }
       if (this.isfromOninitCheck && this.triggerOnce()) {
-        this.rulesService
-          .processOnLoadRules(this.isfromOninitCheck) // Pass isFromOnInit to indicate if this is from defer modules
-          .then(() => {
-            console.log('user fields rules trigger');
-          })
-          .catch((error) => {
-            console.log(error);
-          });
+        this.processOnLoad();
+        this.isfromOninitCheck = false;
       } else {
         this.rulesService.processRuleByAppVarID(appVarID);
       }
     }
+  }
+
+  processOnLoad() {
+    this.rulesService
+      .processOnLoadRules(this.isfromOninitCheck) // Pass isFromOnInit to indicate if this is from defer modules
+      .then(() => {
+        console.log('user fields rules trigger');
+      })
+      .catch((error) => {
+        console.log(error);
+      });
   }
 
   triggerOnce(): boolean {
@@ -812,6 +817,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.fieldRulesService.setUserFieldLoaded(status);
     if (!this.deferRenderUntilSelected) {
       this.cd.detectChanges();
+    }
+    if (this.enteredTab && this.isfromOninitCheck && this.patchCompleted) {
+      this.processOnLoad();
     }
   }
 
