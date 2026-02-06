@@ -60,7 +60,6 @@
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded ,
                       'form-section-nonmodal-expanded': patientService.expanded ,
-                      'sidebar-active': isSidebarActive,
                     }">
                   <cm-risk-event-general [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [functionCode]="functionCode" [isLoading]="isLoading"
@@ -74,7 +73,6 @@
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
-                      'sidebar-active': isSidebarActive,
                     }">
                   <cm-tab-witnesses [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [disableWitnessesForm]="disableWitnessesForm"
@@ -86,7 +84,6 @@
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
-                      'sidebar-active': isSidebarActive,
                     }">
                   <cm-tab-outcomes [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [interventions]="interventions"
@@ -100,7 +97,6 @@
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
-                      'sidebar-active': isSidebarActive,
                     }">
                   <cm-tab-attribution [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [isInquiry]="isInquiryMode || disableAttributionForm"
@@ -113,7 +109,6 @@
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
-                      'sidebar-active': isSidebarActive,
                     }">
                   <cm-tab-referrals [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [dispositions]="dispositions" [departments]="departments"
@@ -131,7 +126,6 @@
                 <div class="container-fluid over-flow-x-auto" [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
-                      'sidebar-active': isSidebarActive,
                     }">
                   <cm-tab-non-patient [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [disableNonpatientForm]="disableNonpatientForm"
