@@ -1,1 +1,94 @@
-<p>User Report processing works!</p>
+<div class="container-fluid no-padding alloybody form-background">
+  <div class="user-report-tab">
+    <div class="d-flex flex-column pt-4 pb-1">
+      <div class="form-header page-title">Reports</div>
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
+      <form
+        *ngIf="userReportForm"
+        [formGroup]="userReportForm"
+        (ngSubmit)="compileUserReport()"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        class="container-fluid py-3"
+      >
+        <div class="pt-3 pb-3 px-3 ind-scrollbar">
+          <div formGroupName="ReportCreteria">
+            <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
+              <sympl-tab name="User Reports" icon="si-file-bar-chart-2" [selected]="true">
+                <div class="row g-3">
+                  <div class="col-lg-12 col-md-12">
+                    <label class="form-label">Choose a report <span class="text-danger">*</span></label>
+                    <input
+                      type="text"
+                      formControlName="report"
+                      class="form-control"
+                      pattern="^(0[1-9]|1[0-2])\/\d{4}$"
+                      maxlength="7"
+                      [readonly]="false"
+                      (input)="formatMonthYear($event, 'startMonth')"
+                      [ngClass]="{
+                        'form-icon-field-invalid':
+                          userReportForm?.get('ReportCreteria.report')?.invalid &&
+                          userReportForm?.get('ReportCreteria?.report')?.touched,
+                        'form-icon-field': !(
+                          userReportForm?.get('ReportCreteria?.report')?.invalid &&
+                          userReportForm?.get('ReportCreteria?.report')?.touched
+                        )
+                      }"
+                    />
+                    <div
+                      class="invalid-feedback d-block"
+                      *ngIf="
+                        userReportForm?.get('ReportCreteria.report')?.touched &&
+                        userReportForm?.get('ReportCreteria.report')?.hasError('required')
+                      "
+                    >
+                      Select the report
+                    </div>
+                  </div>
+                  <div class="col-lg-12 col-md-12">
+                    <label class="form-label">Type : <input type="text" [readonly]="true" formControlName="reportType" class="custom-form-control"/></label>
+                  </div>
+                  <hr>
+                  <div class="col-lg-12 col-md-12">
+                    <label class="form-label">Select the ouput <span class="text-danger">*</span></label>
+                    <input
+                      type="text"
+                      formControlName="output"
+                      class="form-control"
+                      pattern="^(0[1-9]|1[0-2])\/\d{4}$"
+                      maxlength="7"
+                      [readonly]="false"
+                      (input)="formatMonthYear($event, 'startMonth')"
+                      [ngClass]="{
+                        'form-icon-field-invalid':
+                          userReportForm?.get('ReportCreteria.output')?.invalid &&
+                          userReportForm?.get('ReportCreteria?.output')?.touched,
+                        'form-icon-field': !(
+                          userReportForm?.get('ReportCreteria?.output')?.invalid &&
+                          userReportForm?.get('ReportCreteria?.output')?.touched
+                        )
+                      }"
+                    />
+                    <div
+                      class="invalid-feedback d-block"
+                      *ngIf="
+                        userReportForm.get('ReportCreteria?.output')?.touched &&
+                        userReportForm.get('ReportCreteria?.output')?.hasError('required')
+                      "
+                    >
+                      Select the output.
+                    </div>
+                  </div>
+                </div>
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>  
+</div>

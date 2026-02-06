@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
-import { FormBuilder, FormsModule } from '@angular/forms';
+import { FormBuilder, FormsModule, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -9,6 +9,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
@@ -36,6 +37,8 @@ export class UserReportProcessComponent
   implements OnInit
 {
   private midasUser: MidasUser;
+  userReportForm: UntypedFormGroup;
+  fb: FormBuilder = new FormBuilder();
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -90,6 +93,18 @@ export class UserReportProcessComponent
     if (this.midasUser?.SessionID) {
       this.initializePageTracking({ functionCode: this.functionCode });
     }
+    this.userReportForm = this.getDefaultForm();
+  }
+  getDefaultForm(): UntypedFormGroup {
+    const reportCreteria = this.fb.group({
+      report: ['', [Validators.required]],
+      reportType: ['ReportTRack Document', [Validators.required]],
+      output: ['', [Validators.required]]
+    });
+
+    return this.fb.group({
+      ReportCreteria: reportCreteria,
+    });
   }
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    * @params parameters - JSON object of parameters from URL.
@@ -97,7 +112,7 @@ export class UserReportProcessComponent
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
-      Name: 'Document list',
+      Name: 'Reports',
       Description: '',
       Route: route,
       componentKey: parameters.FunctionCode + '|',
@@ -112,7 +127,7 @@ export class UserReportProcessComponent
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'Patient search' });
+    this.updateMyFooter({ description: 'User Reports' });
   }
   closeForm() {
     this.purgeSelf();

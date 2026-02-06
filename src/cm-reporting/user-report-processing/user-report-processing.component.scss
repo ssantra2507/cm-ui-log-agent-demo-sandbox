@@ -1,0 +1,13 @@
+.user-report-tab{
+    width: min(1280px, 100%);
+    min-height: 719px;
+    padding-inline: clamp(16px, 5vw, 56px);
+    gap: 16px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+.custom-form-control{
+    border: none;
+    outline: none;
+}
