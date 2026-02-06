@@ -114,6 +114,7 @@ describe('IndicatorLandingComponent', () => {
 
     (component as any).facilityDict = new MockDictionaryMultRComponent();
 
+    spyOn(component as any, 'getIndicatorTabAccess').and.callThrough();
 
     component.ngOnInit();
   });
@@ -121,6 +122,17 @@ describe('IndicatorLandingComponent', () => {
   afterEach(() => {
     component?.ngOnDestroy();
   });
+
+  it('should initialize component correctly on ngOnInit', () => {
+    // Tab access checks
+    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('GIND');
+    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('RIND');
+    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('MIND');
+
+    expect((component as any).tabAccess.graphs).toBeTrue();
+    expect((component as any).tabAccess.profiles).toBeTrue();
+    expect((component as any).tabAccess.manualEntry).toBeTrue();
+   });
 
   it('should create and initialize the default form', () => {
     expect(component).toBeTruthy();
