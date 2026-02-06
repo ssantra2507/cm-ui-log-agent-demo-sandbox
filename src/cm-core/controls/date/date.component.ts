@@ -47,13 +47,8 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /** checks if date is coming from calendar */
   public fromCalendar = false;
 
+  @Input()
   public dpConfig: Partial<BsDatepickerConfig> = new BsDatepickerConfig();
-  @Input() monthYearOnly = false;
-
-  private readonly monthYearConfig: Partial<BsDatepickerConfig> = {
-    dateInputFormat: 'MM/YYYY',
-    minMode: 'month',
-  };
 
 
   /** Constructor for new instance */
@@ -149,11 +144,6 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
 
   /** ngAfterViewInit - Adds scroll event listener and marks the page as loaded */
   public ngAfterViewInit(): void {
-
-    this.dpConfig = {
-      ...this.dpConfig,
-      ...(this.monthYearOnly ? this.monthYearConfig : {})
-    };
     window.addEventListener('scroll', this.onScroll, true);
     window.addEventListener('resize', this.onscreenResize, true);
     this.hasBeenInitialized = true;
@@ -358,8 +348,8 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /** Handle Change Event */
   public bsChange(event): void {
 
-    if (this.monthYearOnly) {
-      if (this.monthYearOnly && event instanceof Date) {
+    if (this.dpConfig?.minMode === 'month') {
+      if (event instanceof Date) {
         const month = (event.getMonth() + 1).toString().padStart(2, '0');
         const year = event.getFullYear();
 
