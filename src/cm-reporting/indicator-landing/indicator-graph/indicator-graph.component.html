@@ -5,7 +5,7 @@
         <div class="col-lg-3 col-md-6">
             <label class="form-label">Start month <span class="text-danger">*</span></label>
 
-            <cm-date formControlName="startMonth" [monthYearOnly]="true" [cmclass]="(graphForm.get('startMonth')?.invalid && graphForm.get('startMonth')?.touched) || 
+            <cm-date formControlName="startMonth" [dpConfig]="monthYearConfig" [cmclass]="(graphForm.get('startMonth')?.invalid && graphForm.get('startMonth')?.touched) || 
             (graphForm?.hasError('invalidMonthRange') && 
              (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
             ? 'form-icon-field-invalid' 
@@ -22,7 +22,7 @@
 
         <div class="col-lg-3 col-md-6">
             <label class="form-label">End month <span class="text-danger">*</span></label>
-            <cm-date formControlName="endMonth" [monthYearOnly]="true" [cmclass]="(graphForm.get('endMonth')?.invalid && graphForm.get('endMonth')?.touched) || 
+            <cm-date formControlName="endMonth" [dpConfig]="monthYearConfig" [cmclass]="(graphForm.get('endMonth')?.invalid && graphForm.get('endMonth')?.touched) || 
             (graphForm?.hasError('invalidMonthRange') && 
              (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
             ? 'form-icon-field-invalid' 

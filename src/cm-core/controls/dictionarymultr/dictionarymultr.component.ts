@@ -65,10 +65,6 @@ export class DictionaryMultRComponent
 
   @Input() placeholder$?: Observable<string>;
 
-  @Input() public resetRowsTrigger?: Observable<void>;
-
-
-
   expandForItem = -1;
 
   tWidth: number = 0;
@@ -194,11 +190,6 @@ export class DictionaryMultRComponent
   }
 
   ngAfterViewInit() {
-    if (this.resetRowsTrigger) {
-      this.subSink.sink = this.resetRowsTrigger.subscribe(() => {
-        this.keepOnlyOneRow();
-      });
-    }
     this.subSink.sink = this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
       if (fieldName === this.dictDisplayValue) {
         this.changed.emit(this.fa.value);
@@ -207,30 +198,6 @@ export class DictionaryMultRComponent
     });
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
   }
-
-  public keepOnlyOneRow(): void {
-    if (!this.fa) {
-      return;
-    }
-
-    // Remove all but the first
-    while (this.fa.length > 1) {
-      this.fa.removeAt(this.fa.length - 1);
-    }
-
-    const first = this.fa.at(0) as UntypedFormGroup;
-    Object.keys(first.controls).forEach(key => {
-      first.get(key)?.setValue('');
-    });
-
-    this.fa.markAsPristine();
-    this.fa.markAsUntouched();
-    this.fa.updateValueAndValidity();
-
-    this.onChangeFn(this.fa.value);
-    this.changed.emit(this.fa.value);
-  }
-
 
   ngOnDestroy() {
     this.subSink.unsubscribe();

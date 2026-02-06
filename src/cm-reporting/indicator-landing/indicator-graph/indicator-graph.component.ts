@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 
 
 export type TrendKey = 'Monthly' | 'Quarterly' | 'Semiannually' | 'Annually' | 'Period';
@@ -44,8 +45,24 @@ export class IndicatorGraphComponent {
   @Output() trendChange = new EventEmitter<TrendKey>();
   @Output() selectAllToggle = new EventEmitter<boolean>();
   @Input() rowResetTrigger?: Observable<void>;
+  baseDpConfig: Partial<BsDatepickerConfig> = {
+    containerClass: 'theme-default',
+    showWeekNumbers: false,
+    returnFocusToInput: true,
+    customTodayClass: 'bspicker-today-date'
+  };
+  monthYearDpConfig: Partial<BsDatepickerConfig> = {
+    dateInputFormat: 'MM/YYYY',
+    minMode: 'month'
+  };
 
-
+  /** FINAL merged config */
+  get monthYearConfig(): Partial<BsDatepickerConfig> {
+    return {
+      ...this.baseDpConfig,
+      ...this.monthYearDpConfig
+    };
+  }
 
   onTrendChange(val) {
     this.trendChange.emit(val);

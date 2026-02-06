@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, ReactiveFormsModule, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService as ApiCoreService, DictItem, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
@@ -27,10 +27,12 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
+
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -74,7 +76,6 @@ export class IndicatorLandingComponent
   disableFacilityLookup: boolean;
   private allFacilitiesCountCache?: number;
   private isCountingAll = false;
-  public rowResetTrigger$ = new Subject<void>();
 
   protected getDataToStore(): string | IndicatorStorageEntity {
     return this.title;
@@ -97,6 +98,12 @@ export class IndicatorLandingComponent
   selectAllFacilities: boolean;
   public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
 
+  protected tabAccess = {
+    graphs: false,
+    profiles: false,
+    manualEntry: false,
+  };
+
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
@@ -118,7 +125,8 @@ export class IndicatorLandingComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    private commonService: CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -151,6 +159,13 @@ export class IndicatorLandingComponent
     this.initializePageTracking({ FunctionCode: functionCode });
     this.theForm = this.getDefaultForm();
     this.getSiteParameters();
+    this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
+    this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
+    this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
+  }
+
+  protected getIndicatorTabAccess(funCode: string): boolean {
+    return this.commonService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
   getSiteParameters(): void {
@@ -364,7 +379,7 @@ export class IndicatorLandingComponent
 
   onSelectAllToggle = (checked: boolean) => {
     if (checked) {
-      this.rowResetTrigger$.next();
+      this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
       this.placeholderSubject.next('Selecting all facilities...');
       this.disableFacilityLookup = true;
       if (this.allFacilitiesCountCache != null) {
@@ -497,23 +512,62 @@ export class IndicatorLandingComponent
   onReset(): void {
     this.theForm.reset(
       {
-        startMonth: '',
-        endMonth: '',
-        trend: 'Monthly',
-        numberOfComparisonYears: 0,
-        referenceByFiscalYear: false,
-        selectAllFacilitiesCheckBox: false,
+        GraphTab: {
+          startMonth: '',
+          endMonth: '',
+          trend: 'Monthly',
+          numberOfComparisonYears: 0,
+          referenceByFiscalYear: false,
+          selectAllFacilitiesCheckBox: false,
+        },
+        ProfileTab: {}
       },
       { emitEvent: false }
     );
-    this.rowResetTrigger$.next();
-    this.theForm.setControl('indicator', this.fb.array([]));
-    this.theForm.setControl('facilities', this.fb.array([]));
+
+    // Update validity & mark pristine
+    this.resetIndicatorsAndFacilities()
     this.theForm.markAsPristine();
     this.theForm.markAsUntouched();
     this.theForm.updateValueAndValidity({ emitEvent: true });
     this.cd.markForCheck();
   }
+
+  resetIndicatorsAndFacilities(): void {
+    this.resetFormArray(this.theForm.get('GraphTab.indicators') as FormArray, 'indicator');
+    this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
+  }
+
+  resetFormArray(fa: FormArray, type: 'indicator' | 'facility'): void {
+    if (!fa) {
+      return;
+    }
+
+    while (fa.length) {
+      fa.removeAt(0);
+    }
+
+    if (type === 'indicator') {
+      fa.push(
+        new UntypedFormGroup({
+          SmarTrackRules: new FormControl(null),
+          SmarTrackRulesName: new FormControl(''),
+        })
+      );
+    } else if (type === 'facility') {
+      fa.push(
+        new UntypedFormGroup({
+          facility: new FormControl(null),
+          facilityName: new FormControl(''),
+        })
+      );
+    }
+
+    fa.markAsPristine();
+    fa.markAsUntouched();
+    fa.updateValueAndValidity({ emitEvent: false });
+  }
+
 
   public saveForm(): void {
     //will implement later
