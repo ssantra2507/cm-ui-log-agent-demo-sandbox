@@ -22,6 +22,7 @@ import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from '../../classes/dictionaries';
 import { TextComponent } from '../../controls/text/text.component';
+import { IndicatordetailsComponent } from './indicatordetails/indicatordetails.component';
 import { AddToDictionaryModalComponent } from './addToDictionary/addToDictionary.component';
 
 /**
@@ -599,6 +600,20 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   }
   identify(selector: string) {
     return selector;
+  }
+
+  /** Modal for indicator details */
+  getIndicatorsDetails(indicatorData) {
+    const modalOptions = Utilities.getModalOptions<IndicatordetailsComponent>(
+      {
+        title: indicatorData?.Name,
+        code: indicatorData?.Code,
+        oid: indicatorData?.OID,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.modalRef = this.modalService.show(IndicatordetailsComponent, modalOptions);
   }
 
   addToDictionaryModal() {
