@@ -6,7 +6,7 @@
       <div class="container-fluid height-auto">
         <div class="row">
           <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section d-flex flex-wrap">
+            <div class="button-section float-end ipad-button-section d-flex flex-wrap ms-5 me-5">
               <cm-field-rules-icon></cm-field-rules-icon>
               <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + CountFiles() + ')'"
                 (click)="AttachFiles()" class="mirror-sympl-tools-menu">
@@ -61,7 +61,6 @@
                       'form-section-nonmodal': !patientService.expanded ,
                       'form-section-nonmodal-expanded': patientService.expanded ,
                       'sidebar-active': isSidebarActive,
-                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-risk-event-general [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [functionCode]="functionCode" [isLoading]="isLoading"
@@ -76,7 +75,6 @@
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
                       'sidebar-active': isSidebarActive,
-                      iscopytoCompliance: isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-witnesses [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [disableWitnessesForm]="disableWitnessesForm"
@@ -89,7 +87,6 @@
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
                       'sidebar-active': isSidebarActive,
-                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-outcomes [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [interventions]="interventions"
@@ -104,7 +101,6 @@
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
                       'sidebar-active': isSidebarActive,
-                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-attribution [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [isInquiry]="isInquiryMode || disableAttributionForm"
@@ -118,7 +114,6 @@
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
                       'sidebar-active': isSidebarActive,
-                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-referrals [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [submittedInvalid]="submittedInvalid" [dispositions]="dispositions" [departments]="departments"
@@ -137,7 +132,6 @@
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded && isCopyToComplianceEnabled,
                       'sidebar-active': isSidebarActive,
-                      'iscopytoCompliance': isCopyToComplianceEnabled && hasSecurityEnabled() && !isDataSentToComplaince && !isInquiryMode
                     }">
                   <cm-tab-non-patient [theForm]="riskEventForm" [theModel]="riskEventModel"
                     [disableNonpatientForm]="disableNonpatientForm"
