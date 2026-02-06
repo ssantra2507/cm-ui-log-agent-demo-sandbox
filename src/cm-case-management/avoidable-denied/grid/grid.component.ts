@@ -143,7 +143,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
       });
-    this.theForm.valueChanges.subscribe((formContols) => {
+    this.theForm?.valueChanges?.subscribe((formContols) => {
       if (this.enableSearch && this.totalRows !== formContols.length) {
         this.totalRows = formContols.length;
         this.triggerSearch(this.pTableParam.searchData.searchValue);
@@ -152,14 +152,14 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
 
   ngOnChanges() {
-    if (this.pTableParam.documentList && this.theForm.valid) {
+    if (this.pTableParam?.documentList && this.theForm?.valid) {
       this.tableHeight = this.pTableParam.tableHeight;
     }
     of({})
       .pipe(delay(100))
       .subscribe(() => {
         this.formArray$ = this.formArray;
-        this.totalRows = this.formArray.length;
+        this.totalRows = this.formArray?.length;
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
         if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
@@ -247,7 +247,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
-      if (this.theForm.invalid) {
+      if (this.theForm?.invalid) {
         this.entrySelectedRow = [];
         setTimeout(() => {
           this.collapseAttempted.emit();

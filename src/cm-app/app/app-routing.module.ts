@@ -47,10 +47,7 @@ export const routes: Routes = [
   },
   {
     path: 'reporting',
-    loadChildren: () =>
-      import('src/cm-reporting/cm-reporting.routes').then(
-        (m) => m.REPORTS_ROUTES
-      ),
+    loadChildren: () => import('src/cm-reporting/cm-reporting.routes').then((m) => m.REPORTS_ROUTES),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },

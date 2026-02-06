@@ -1,1 +1,196 @@
-<p>documentlist-utility works!</p>
+<div class="docWrapper">
+  <div class="row card-area mx-0 p-0">
+    <div class="col-md-12 p-0">
+      <div class="position-relative padded-card">
+        <div class="container-fluid pt-4">
+          <div class="row px-3">
+            <div class="col-md-10 main-title-container">
+              <div class="title title-container">
+                <h1 class="page-title mt-0 mb-0">Document List</h1>
+              </div>
+            </div>
+            <div class="col-md-2 d-flex justify-content-end align-items-center px-0">
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                class="mirror-sympl-tools-menu"
+                aria-label="Open Attachments modal"
+              >
+              </sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+        <div #mainform class="container-fluid alloybody pt-2 form-background">
+          <div class="row px-3">
+            <div class="pr-0 pb-3">
+              <sympl-card full-width="true">
+                <sympl-card-header size="sm" class="pb-2">Search by</sympl-card-header>
+                <sympl-radio-group
+                  [options]="docOptions"
+                  inline="true"
+                  [value]="radioSelected"
+                  (symplvalue)="getRadioValue($event)"
+                ></sympl-radio-group>
+                <div>
+                  <sympl-card-header class="size"
+                    >Select a {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
+                  >
+                </div>
+                <form [formGroup]="theForm" (ngSubmit)="submitToSearch()">
+                  <div class="row pb-3">
+                    <div class="col-md-6 patAlgn">
+                      <div class="col">
+                        <div class="ControlLabel PatientNameAlign requiredAfter">{{ this.docOptionSelection }}</div>
+                        <!-- using dummy dictionary data -->
+                        <cm-dictionary
+                          dictionary="Physicians"
+                          [cmclass]="
+                            theForm?.get('patientName')?.invalid &&
+                            (theForm?.get('patientName')?.touched || submittedInvalid)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                          formControlName="patientName"
+                          class="cmDict"
+                          name="Patient Name"
+                          fieldLabelText="ID Type"
+                        ></cm-dictionary>
+                        @if(theForm?.get('patientName')?.invalid && (theForm?.get('patientName')?.touched ||
+                        submittedInvalid) ){
+                        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                          validationError(theForm?.get('patientName'))
+                        }}</span>
+                        }
+                      </div>
+                    </div>
+                    <div
+                      class="col-md-6 dateAlgn"
+                      [ngClass]="
+                        theForm?.get('patientName')?.invalid &&
+                        (theForm?.get('patientName')?.touched || submittedInvalid)
+                          ? 'datePadding'
+                          : ''
+                      "
+                    >
+                      <div class="row">
+                        <div class="col-md-6">
+                          <div class="row">
+                            <div class="col-md-12">
+                              <label class="pb-1 requiredAfter">Generated from</label>
+                              <cm-date
+                                formControlName="generatedFrom"
+                                (changed)="validationOfDate()"
+                                [cmclass]="
+                                  theForm?.get('generatedFrom').invalid &&
+                                  (theForm?.get('generatedFrom')?.touched || submittedInvalid)
+                                    ? 'form-icon-field-invalid'
+                                    : 'form-icon-field'
+                                "
+                              ></cm-date>
+                            </div>
+                            <div class="col-md-12 position-relative">
+                              @if( theForm?.get('generatedFrom').invalid &&(theForm?.get('generatedFrom')?.touched ||
+                              submittedInvalid)){
+                              <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                                validationError(theForm?.get('generatedFrom'))
+                              }}</span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="row">
+                            <div class="col-md-12">
+                              <label class="pb-1 requiredAfter">Generated to</label>
+                              <cm-date
+                                formControlName="generatedTo"
+                                (changed)="validationOfDate()"
+                                [cmclass]="
+                                  theForm?.get('generatedTo').invalid &&
+                                  (theForm?.get('generatedTo')?.touched || submittedInvalid)
+                                    ? 'form-icon-field-invalid'
+                                    : 'form-icon-field'
+                                "
+                              ></cm-date>
+                            </div>
+                            <div class="col-md-12 position-relative">
+                              @if( theForm?.get('generatedTo').invalid &&(theForm?.get('generatedTo')?.touched ||
+                              submittedInvalid)){
+                              <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                                validationError(theForm?.get('generatedTo'))
+                              }}</span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div
+                      class="col-md-12 d-flex align-items-center justify-content-end"
+                      [ngClass]="[theForm?.invalid ? 'avoidOverlapPad' : '', this.hasResults ? 'afterResults' : '']"
+                    >
+                      <sympl-tertiary-button
+                        size="sm"
+                        class="pr-3"
+                        text="Clear search"
+                        (click)="resetForm()"
+                      ></sympl-tertiary-button>
+                      <sympl-primary-button size="sm" text="Search" type="submit"></sympl-primary-button>
+                    </div>
+                  </div>
+                </form>
+                @if(hasResults){
+                <sympl-card-header size="sm" class="pt-2">Search results (234)</sympl-card-header>
+                <div class="col-md-12 main-title-container">
+                  <cm-app-document-list
+                    [dummyData]="this.dummyData"
+                    [useDummy]="true"
+                    [theForm]="this.theForm.get('documentList')"
+                  ></cm-app-document-list>
+                </div>
+                }
+              </sympl-card>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row bottom-buttons mx-0">
+    <div class="footer-wrap">
+      <div>
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [hidden]="isInquiryMode"
+          (click)="saveForm()"
+          [disabled]="isLoading || !hasResults"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad float-end"
+          [hidden]="isInquiryMode"
+          (click)="saveForm()"
+          [disabled]="isLoading || !hasResults"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
+          [hidden]="isInquiryMode"
+          (click)="cancelForm(theForm, theData, accessLog)"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap button-pad float-end"
+          [hidden]="!isInquiryMode"
+          (click)="cancelForm(theForm, theData, accessLog)"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+  </div>
+</div>
