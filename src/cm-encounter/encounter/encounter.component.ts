@@ -1157,8 +1157,8 @@ export class EncounterComponent
       this.theForm?.markAsPristine();
       this.valueChangeSub?.unsubscribe();
     }
-    const formIsDirty = this.theForm?.dirty;
-    if (!formIsDirty) {
+    const hasDirtyForm = this.theForm?.dirty || this.child?.theForm?.dirty;
+    if (!hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     }
   }
