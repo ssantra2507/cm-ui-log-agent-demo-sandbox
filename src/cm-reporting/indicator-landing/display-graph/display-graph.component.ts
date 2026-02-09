@@ -24,13 +24,13 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   showGraphDropdown = false;
   public dataSource: DataSource;
   protected indData: unknown[];
-  chartData = [];
-  series = [];
-  options: SmarTrackCompile;
-  includeLegendToggle: boolean;
-  showAxesDropdown: boolean = false;
-  functionCode: string;
-  title: string = 'Graph';
+  protected chartData = [];
+  protected series = [];
+  protected options: SmarTrackCompile;
+  protected includeLegendToggle: boolean;
+  protected showAxesDropdown: boolean = false;
+  protected functionCode: string;
+  protected title: string = 'Graph';
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
