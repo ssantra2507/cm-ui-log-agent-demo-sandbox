@@ -374,7 +374,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
         ) {
           this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
-          this.isFormDirty();
         }
       }
     }
