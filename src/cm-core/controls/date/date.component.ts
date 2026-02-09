@@ -6,6 +6,7 @@ import {
   HostBinding,
   Input,
   OnDestroy,
+  OnInit,
   ViewChild,
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -31,7 +32,7 @@ import { UIControlComponent } from '../uicontrol.component';
 })
 
 /** Export class for the date component */
-export class DateComponent extends UIControlComponent<string> implements AfterViewInit, OnDestroy {
+export class DateComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnDestroy {
   /** minDate */
   public minDate = new Date('1800-01-02T00:00:00.000Z');
 
@@ -47,21 +48,29 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /** checks if date is coming from calendar */
   public fromCalendar = false;
 
+  @Input()
   public dpConfig: Partial<BsDatepickerConfig> = new BsDatepickerConfig();
+
+  private readonly baseDpConfig: Partial<BsDatepickerConfig> = {
+    containerClass: 'theme-default',
+    showWeekNumbers: false,
+    returnFocusToInput: true,
+    customTodayClass: 'bspicker-today-date'
+  };
 
   /** Constructor for new instance */
   constructor(public deviceService: DeviceDetectorService, private cdRef: ChangeDetectorRef) {
     super();
-    this.dpConfig.containerClass = 'theme-default';
-    this.dpConfig.showWeekNumbers = false;
-    this.dpConfig.returnFocusToInput = true;
-    this.dpConfig.customTodayClass = 'bspicker-today-date';
-
     let defaultLocale = getLocale();
-
     defaultLocale._config.invalidDate = '';
-
     updateLocale(defaultLocale._abbr, defaultLocale._config);
+  }
+
+  ngOnInit(): void {
+    this.dpConfig = {
+      ...this.baseDpConfig,
+      ...this.dpConfig
+    };
   }
 
   /** Setup DatePicker placement to top if it is near to page bottom */
@@ -342,6 +351,17 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
 
   /** Handle Change Event */
   public bsChange(event): void {
+
+    if (this.dpConfig?.minMode === 'month') {
+      if (event instanceof Date) {
+        const month = (event.getMonth() + 1).toString().padStart(2, '0');
+        const year = event.getFullYear();
+
+        this.value = `${month}/${year}`;
+        this.bsValue = event;
+        return;
+      }
+    }
     if (this.inp && this.hasBeenInitialized) {
       if (this.inp.nativeElement.value === '') {
         this.value = '';
@@ -525,7 +545,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
       }
       // setTimeout fixes a race issue by preventing function from finishing before values are finished setting
       // so that values are all set before validation checks run.
-      setTimeout(() => {}, 10);
+      setTimeout(() => { }, 10);
       this.previousValue = this.value;
     }
 
@@ -575,23 +595,23 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /**align/avoid datepicker to go off screen especially for left/right side*/
   preventDatepickerOffScreen() {
     const datePickerModalEl = document.querySelector('.theme-default');
-   if (datePickerModalEl) {
-    const datePickerModalBoundryVal = datePickerModalEl.getBoundingClientRect();
-    const leftSideInRange =
-      datePickerModalBoundryVal?.left >= 0 && datePickerModalBoundryVal?.left <= window.innerWidth;
-    const rightSideInRange =
-      datePickerModalBoundryVal?.right >= 0 && datePickerModalBoundryVal?.right <= window.innerWidth;
-    if (leftSideInRange === false) {
-      datePickerModalEl.setAttribute('style', `left:${Math.round(Math.abs(datePickerModalBoundryVal?.left)) + 20}px;`);
-    } else if (rightSideInRange === false) {
-      datePickerModalEl.setAttribute(
-        'style',
-        `right:${Math.round(Math.abs(datePickerModalBoundryVal?.right)) - window.innerWidth + 20}px`
-      );
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      datePickerModalEl.hasAttribute('style') ? datePickerModalEl.removeAttribute('style') : null;
+    if (datePickerModalEl) {
+      const datePickerModalBoundryVal = datePickerModalEl.getBoundingClientRect();
+      const leftSideInRange =
+        datePickerModalBoundryVal?.left >= 0 && datePickerModalBoundryVal?.left <= window.innerWidth;
+      const rightSideInRange =
+        datePickerModalBoundryVal?.right >= 0 && datePickerModalBoundryVal?.right <= window.innerWidth;
+      if (leftSideInRange === false) {
+        datePickerModalEl.setAttribute('style', `left:${Math.round(Math.abs(datePickerModalBoundryVal?.left)) + 20}px;`);
+      } else if (rightSideInRange === false) {
+        datePickerModalEl.setAttribute(
+          'style',
+          `right:${Math.round(Math.abs(datePickerModalBoundryVal?.right)) - window.innerWidth + 20}px`
+        );
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        datePickerModalEl.hasAttribute('style') ? datePickerModalEl.removeAttribute('style') : null;
+      }
     }
-   }
   }
 }

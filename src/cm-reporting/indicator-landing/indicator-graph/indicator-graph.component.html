@@ -5,69 +5,63 @@
         <div class="col-lg-3 col-md-6">
             <label class="form-label">Start month <span class="text-danger">*</span></label>
 
-            <input type="text" formControlName="startMonth" class="form-control" placeholder="MM/YYYY"
-                pattern="^(0[1-9]|1[0-2])\/\d{4}$" maxlength="7" [readonly]="false"
-                (input)="monthInput.emit({ event: $event, field: 'startMonth' })" [ngClass]="{
-                      'form-icon-field-invalid':
-                        graphForm?.get('startMonth')?.invalid &&
-                        graphForm?.get('startMonth')?.touched,
-                      'form-icon-field': !(
-                        graphForm?.get('startMonth')?.invalid &&
-                        graphForm?.get('startMonth')?.touched
-                      )
-                    }" />
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('startMonth')?.touched &&
-                      graphForm.get('startMonth')?.hasError('required')
-                    ">
-                Start month is required.
+            <cm-date formControlName="startMonth" [dpConfig]="monthYearConfig" [cmclass]="(graphForm.get('startMonth')?.invalid && graphForm.get('startMonth')?.touched) || 
+            (graphForm?.hasError('invalidMonthRange') && 
+             (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
+            ? 'form-icon-field-invalid' 
+            : 'form-icon-field'"></cm-date>
+            <div>
+                @if (graphForm.get('startMonth')?.hasError('required') &&
+                graphForm.get('startMonth')?.touched) {
+                <div class="text-danger">
+                    Start month is required.
+                </div>
+                }
             </div>
         </div>
 
         <div class="col-lg-3 col-md-6">
             <label class="form-label">End month <span class="text-danger">*</span></label>
-            <input type="text" formControlName="endMonth" class="form-control" placeholder="MM/YYYY"
-                pattern="^(0[1-9]|1[0-2])\/\d{4}$" maxlength="7" [readonly]="false"
-                (input)="monthInput.emit({ event: $event, field: 'endMonth' })" [ngClass]="{
-                      'form-icon-field-invalid':
-                        graphForm?.get('endMonth')?.invalid &&
-                        graphForm?.get('endMonth')?.touched,
-                      'form-icon-field': !(
-                        graphForm?.get('endMonth')?.invalid &&
-                        graphForm?.get('endMonth')?.touched
-                      )
-                    }" />
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('endMonth')?.touched &&
-                      graphForm.get('endMonth')?.hasError('required')
-                    ">
-                End month is required.
+            <cm-date formControlName="endMonth" [dpConfig]="monthYearConfig" [cmclass]="(graphForm.get('endMonth')?.invalid && graphForm.get('endMonth')?.touched) || 
+            (graphForm?.hasError('invalidMonthRange') && 
+             (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
+            ? 'form-icon-field-invalid' 
+            : 'form-icon-field'"></cm-date>
+            <div>
+                @if (graphForm.get('endMonth')?.hasError('required') &&
+                graphForm.get('endMonth')?.touched) {
+                <div class="text-danger">
+                    End month is required.
+                </div>
+                }
+
+                @if (graphForm?.hasError('invalidMonthRange') &&
+                (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched)) {
+                <div class="text-danger">
+                    End month cannot be earlier than start month.
+                </div>
+                }
             </div>
         </div>
 
         <!-- Trend -->
         <div class="col-lg-3 col-md-6 trend-dropdown">
-            <sympl-dropdown lang="en" [label]="labelTrend" required [value]="graphForm.get('trend')?.value"
-                [options]="trendOptions" (symplvalue)="onTrendChange($event.detail)">
+            <sympl-dropdown lang="en" label="Trend" [value]="graphForm.get('trend')?.value" [options]="trendOptions"
+                (symplvalue)="onTrendChange($event.detail)">
             </sympl-dropdown>
         </div>
 
         <!-- Number of comparison years + Reference by fiscal year -->
         <div class="col-lg-3 col-md-6">
             <label class="form-label">Number of comparison years</label>
-            <input type="number" min="0" max="9" class="form-control" formControlName="numberOfComparisonYears" />
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('numberOfComparisonYears')?.touched &&
-                      graphForm.get('numberOfComparisonYears')?.hasError('min')
-                    ">
-                Must be 0 or greater.
+            <input type="number" min="0" max="9" class="form-control" formControlName="numberOfComparisonYears"
+                [class.is-invalid]="graphForm.get('numberOfComparisonYears')?.touched
+                      && graphForm.get('numberOfComparisonYears')?.invalid" />
+            @if (comparisonYearsError) {
+            <div class="invalid-feedback d-block">
+                {{ comparisonYearsError }}
             </div>
-            <div class="invalid-feedback d-block" *ngIf="
-                      graphForm.get('numberOfComparisonYears')?.touched &&
-                      graphForm.get('numberOfComparisonYears')?.hasError('max')
-                    ">
-                Must be 10 or less.
-            </div>
+            }
             <div class="form-check mt-2">
                 <input id="refFiscal" type="checkbox" class="form-check-input"
                     formControlName="referenceByFiscalYear" />
@@ -80,14 +74,21 @@
     <div class="row g-3 align-items-start">
         <!-- Indicator lookup -->
         <div class="col-lg-6">
-            <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="indicator">
+            <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="indicators">
                 <label class="pb-1 label-padding-concurrent">Indicator<span class="text-danger">*</span></label>
-                <cm-dictionarymultr dictionary="SmarTrackRules" fgName="SmarTrackRules"
-                    [parentArray]="multiSelect?.SmarTrackRules"
-                    [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" displayField="SmarTrackRules"
-                    [disabled]="false" fieldLabelText="Indicator"
-                    (changed)="indicatorChange.emit($event)"></cm-dictionarymultr>
+                <cm-dictionarymultr dictionary="SmarTrackRules" fgName="indicators"
+                    [parentArray]="multiSelectData?.indicators"
+                    [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }" [disabled]="false"
+                    [preserveRowsOnReset]="true" fieldLabelText="Indicator"
+                    [resetRowsTrigger]="rowResetTrigger"></cm-dictionarymultr>
+
             </div>
+            @if (indicators?.touched && indicators?.invalid) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                {{ validationError(graphForm.get('indicators'),'Indicator',submittedInvalid) }}
+            </span>
+            }
+
         </div>
 
         <!-- Facility lookup + Select all -->
@@ -104,13 +105,20 @@
                     </div>
                 </div>
                 <div formArrayName="facilities">
-                    <cm-dictionarymultr dictionary="Facility" fgName="facilities" #facilityDict
-                        [parentArray]="multiSelect?.facilities" [templateItem]="{ facility: [''], facilityName: '' }"
-                        displayField="facility" [disabled]="disableFacilityLookup" fieldLabelText="Facility"
-                        (changed)="facilityChange.emit($event)" [placeholder$]="placeholder$">
+                    <cm-dictionarymultr dictionary="Facility" fgName="facilities"
+                        [parentArray]="multiSelectData?.facilities"
+                        [templateItem]="{ facility: [''], facilityName: '' }" displayField="facility"
+                        [disabled]="disableFacilityLookup" fieldLabelText="Facility"
+                        [resetRowsTrigger]="rowResetTrigger" [placeholder$]="placeholder$">
                     </cm-dictionarymultr>
                 </div>
             </div>
+
+            @if (facilities?.touched && facilities?.invalid) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                {{ validationError(graphForm.get('facilities'),'Facility',submittedInvalid) }}
+            </span>
+            }
 
             <!-- graphForm-level error: either facility.id or selectAllFacilities -->
             <!-- <div class="invalid-feedback d-block" *ngIf="
