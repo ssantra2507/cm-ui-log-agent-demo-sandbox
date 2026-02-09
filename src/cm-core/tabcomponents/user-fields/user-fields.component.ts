@@ -1833,11 +1833,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
             );
           }
         }
+        break;
       case BaseFieldTypes.Comments:
       case BaseFieldTypes.WordProcessing:
-        if (this.theModel.isMandatory.get(field.FieldID)) {
-          customValidators.push(Validators.required);
-        }
         customValidators.push(this.customValidators.noInvalidCacheCharacters());
         break;
       case BaseFieldTypes.DateField:
