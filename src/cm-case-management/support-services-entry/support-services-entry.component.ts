@@ -952,8 +952,9 @@ export class SupportServicesEntryComponent
     }
   }
   isFormDirty() {
-    const isDirty = this.theForm?.dirty;
-    if (!isDirty) {
+    const hasDirtyForm = this.theForm?.dirty || this.child?.theForm?.dirty;
+
+    if (!hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     }
   }
