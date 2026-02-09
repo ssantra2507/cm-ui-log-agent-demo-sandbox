@@ -279,14 +279,15 @@ export class FocusEntryComponent
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
 
-    this.subSink.sink = this.rulesService.detectFormlyGridChanges.subscribe((isChange) => {
-      this.hasUnsavedChanges = isChange;
+    /** subscribe to  detectFormlyGridChanges - and grid changes will detect  */
+    this.subSink.sink = this.rulesService.detectFormlyGridChanges.subscribe((isGridChange) => {
+      this.hasUnsavedChanges = isGridChange;
       this.isFormDirty();
     });
   }
 
   isFormDirty() {
-    if (this.hasUnsavedChanges) {
+    if (this.theForm.dirty || this.hasUnsavedChanges) {
       this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
     } else {
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
