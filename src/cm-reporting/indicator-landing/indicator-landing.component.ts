@@ -40,9 +40,10 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
-import { PillParameter } from 'src/cm-core/classes/opencomponent';
+
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -496,6 +497,7 @@ export class IndicatorLandingComponent
     } as SmarTrackCompile;
 
     //keeping the console for validation when next page integration done will remove it
+    console.log(buildPayload);
     const pillParams: PillParameter = {
       Name: 'Graph',
       Description: 'Indicator Graph',
