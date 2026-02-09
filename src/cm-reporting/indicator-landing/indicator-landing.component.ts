@@ -28,8 +28,8 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
-import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
@@ -122,7 +122,8 @@ export class IndicatorLandingComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    private commonService : CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -161,7 +162,7 @@ export class IndicatorLandingComponent
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
-    return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
+    return this.commonService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
   getSiteParameters(): void {
