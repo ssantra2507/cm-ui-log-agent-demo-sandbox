@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, EventEmitter, OnDestroy, Output , OnInit, TemplateRef, ViewChild } from '@angular/core';
 import {
   AbstractControl,
   UntypedFormArray,
@@ -289,6 +289,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   public subSink = new SubSink();
   invalidCharacters: string;
 
+   @Output() gridChanged = new EventEmitter<{ fieldId: string; rowIndex?: number }>();
+
   /**
    * Display validatin message.
    */
@@ -462,6 +464,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (this.isDisplayvalidation) {
       this.displayGridValidations(0);
     }
+
+    /** set the detectFormlyGridChanges to true - onchange will detect on the grid*/
+    this.ruleService.detectFormlyGridChanges.next(true);
+    this.gridChanged.emit({ fieldId: this.fieldId, rowIndex: this.currentRow });
   }
 
   /**

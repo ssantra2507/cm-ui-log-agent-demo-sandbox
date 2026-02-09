@@ -143,6 +143,7 @@ export class FocusEntryComponent
   DocumentComment;
   filesArray;
   isInvalidDocSidebar: boolean;
+  hasUnsavedChanges : boolean = false;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -277,7 +278,33 @@ export class FocusEntryComponent
     );
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
+
+      this.rulesService.detectFormlyGridChanges
+  .subscribe(isChange => {
+    this.hasUnsavedChanges = isChange;
+  console.log('focus',this.hasUnsavedChanges)
+   if (isChange === true) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    } else {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    }
+  });
   }
+
+//   onGridDataChanged(formStatus: boolean){
+// let focusid = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+//     console.log('focus entry', formStatus);
+    
+//     this.hasUnsavedChanges =formStatus;
+    
+//         if (this.hasUnsavedChanges) {
+//       this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+//     } else {
+//       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+//     }
+
+
+//   }
 
   ngAfterViewInit() {
     setTimeout(() => {
