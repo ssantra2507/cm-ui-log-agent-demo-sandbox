@@ -2203,7 +2203,7 @@ export class RulesService {
         }
       }
 
-      if (fieldForm) {
+      if (fieldForm  && !this.isGridLastEmptyRowField(fieldID, index ?? this.gridCurentRowIndex)) {
         if (conditionMet) {
           if (action.DictionaryTerm) {
             switch (this.context.userFields.get(fieldID)?.Type) {
