@@ -190,7 +190,6 @@ export class RulesService {
 /** Behavior subject to trigger the changes in formly grid */
    public detectFormlyGridChanges = new BehaviorSubject<boolean>(false);
 
-   
   /**
    * Getter for grid new row fields
    */
