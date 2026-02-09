@@ -279,20 +279,8 @@ export class FocusEntryComponent
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
 
-    /** subscribe to  detectFormlyGridChanges - and grid changes will detect  */
-    this.subSink.sink = this.rulesService.detectFormlyGridChanges.subscribe((isGridChange) => {
-      this.hasUnsavedChanges = isGridChange;
-      this.isFormDirty();
-    });
   }
 
-  isFormDirty() {
-    if (this.theForm.dirty || this.hasUnsavedChanges) {
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
-    } else {
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-    }
-  }
 
   ngAfterViewInit() {
     setTimeout(() => {
@@ -350,7 +338,6 @@ export class FocusEntryComponent
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
     this.countEffect.destroy();
-    this.rulesService.detectFormlyGridChanges.next(false);
     super.ngOnDestroy();
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);

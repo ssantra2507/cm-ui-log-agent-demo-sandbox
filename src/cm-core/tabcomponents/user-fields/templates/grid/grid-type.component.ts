@@ -464,10 +464,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (this.isDisplayvalidation) {
       this.displayGridValidations(0);
     }
-
-    /** set the detectFormlyGridChanges to true - onchange will detect on the grid*/
-    this.ruleService.detectFormlyGridChanges.next(true);
-    this.gridChanged.emit({ fieldId: this.fieldId, rowIndex: this.currentRow });
   }
 
   /**
