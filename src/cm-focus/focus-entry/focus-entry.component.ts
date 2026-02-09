@@ -143,7 +143,6 @@ export class FocusEntryComponent
   DocumentComment;
   filesArray;
   isInvalidDocSidebar: boolean;
-  hasUnsavedChanges : boolean = false;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -278,9 +277,7 @@ export class FocusEntryComponent
     );
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
-
   }
-
 
   ngAfterViewInit() {
     setTimeout(() => {

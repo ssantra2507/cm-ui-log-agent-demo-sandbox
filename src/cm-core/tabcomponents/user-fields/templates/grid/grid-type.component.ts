@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, EventEmitter, OnDestroy, Output , OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy , OnInit, TemplateRef, ViewChild } from '@angular/core';
 import {
   AbstractControl,
   UntypedFormArray,
@@ -288,9 +288,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   /** Subscription variable to dispose when leave the form */
   public subSink = new SubSink();
   invalidCharacters: string;
-
-   @Output() gridChanged = new EventEmitter<{ fieldId: string; rowIndex?: number }>();
-
+  
   /**
    * Display validatin message.
    */
