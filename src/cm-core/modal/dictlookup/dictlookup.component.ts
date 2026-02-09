@@ -22,6 +22,7 @@ import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from '../../classes/dictionaries';
 import { TextComponent } from '../../controls/text/text.component';
+import { IndicatordetailsComponent } from './indicatordetails/indicatordetails.component';
 import { AddToDictionaryModalComponent } from './addToDictionary/addToDictionary.component';
 
 /**
@@ -102,6 +103,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public isDatainput = false;
   /**To pass custom Data to the dictionary  */
   public dataInput: DictTerm[];
+  /** dictionary name of the table */
+  public dictName: string;
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -157,7 +160,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
   ngOnInit() {
     this.dictContains = this.seedValue;
-
+    this.dictName = DictionaryEnum.SmarTrackRules;
     if (this.selectionMode === 'multiple') {
       this.setStyleProperty('0px', '--dictionary-bottom');
     } else {
@@ -599,6 +602,20 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   }
   identify(selector: string) {
     return selector;
+  }
+
+  /** Modal for indicator details */
+  getIndicatorsDetails(indicatorData) {
+    const modalOptions = Utilities.getModalOptions<IndicatordetailsComponent>(
+      {
+        title: indicatorData?.Name,
+        code: indicatorData?.Code,
+        oid: indicatorData?.OID,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.modalRef = this.modalService.show(IndicatordetailsComponent, modalOptions);
   }
 
   addToDictionaryModal() {
