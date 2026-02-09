@@ -130,7 +130,7 @@
                 {{ col.header }}
               </th>
               <th
-                *ngIf="this.dictionary === 'SmarTrackRules_136'"
+                *ngIf="this.dictionary === this.dictName"
                 [style.width.px]="115"
                 pResizableColumn
                 class="'dictionary-lookup-header px-2 th-head-text Action"
@@ -153,7 +153,7 @@
               >
                 {{ dict[col.field] }}
               </td>
-              <td *ngIf="this.dictionary === 'SmarTrackRules_136'">
+              <td *ngIf="this.dictionary === this.dictName">
                 <sympl-icon-button
                   icon="si-file-search"
                   size="sm"

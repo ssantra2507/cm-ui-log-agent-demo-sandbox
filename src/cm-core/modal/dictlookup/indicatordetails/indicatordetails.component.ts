@@ -8,19 +8,19 @@ import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 })
 export class IndicatordetailsComponent implements OnInit, OnDestroy {
   /** dialog title */
-  title = '';
+  public title: string = '';
 
   /** dialog code */
-  code = '';
+  public code: string = '';
 
   /** indicator oid */
-  oid;
+  public oid: number;
 
   /** indicator details response */
-  indicatorDetails;
+  public indicatorDetails;
 
   /** qualifying conditions */
-  indicatorQualifyingDetails: [] = [];
+  public indicatorQualifyingDetails: [] = [];
 
   constructor(public modalRef: BsModalRef, private dashboardServiceApi: DashboardServiceAPI) {}
 
