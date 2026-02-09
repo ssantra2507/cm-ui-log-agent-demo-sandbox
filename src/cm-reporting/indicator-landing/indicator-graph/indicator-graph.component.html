@@ -1,46 +1,80 @@
 <div [formGroup]="graphForm">
+    <p class="required pt-1 pb-3 asterisk-text">
+        {{ asterisksMessage }}
+    </p>
+
 
     <!-- Row 1: Start month / End month -->
     <div class="row g-3">
         <div class="col-lg-3 col-md-6">
-            <label class="form-label">Start month <span class="text-danger">*</span></label>
+            <div class="form-icon-wrapper">
+                <label class="pb-1 required">Start month</label>
 
-            <cm-date formControlName="startMonth" [dpConfig]="monthYearConfig" [cmclass]="(graphForm.get('startMonth')?.invalid && graphForm.get('startMonth')?.touched) || 
-            (graphForm?.hasError('invalidMonthRange') && 
-             (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
-            ? 'form-icon-field-invalid' 
-            : 'form-icon-field'"></cm-date>
-            <div>
-                @if (graphForm.get('startMonth')?.hasError('required') &&
-                graphForm.get('startMonth')?.touched) {
-                <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-                    Start Month is required
-                </span>
-                }
+                <cm-date formControlName="startMonth" [dpConfig]="monthYearConfig" [cmclass]="    (
+              (graphForm.get('startMonth')?.invalid && graphForm.get('startMonth')?.touched) ||
+              (
+                (
+                  graphForm?.hasError('invalidMonthRange') ||
+                  graphForm?.hasError('maxRangeExceededWithComparison')
+                ) &&
+                (
+                  graphForm.get('startMonth')?.touched ||
+                  graphForm.get('endMonth')?.touched
+                )
+              )
+            )
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'"></cm-date>
+                <div>
+                    @if (graphForm.get('startMonth')?.hasError('required') &&
+                    graphForm.get('startMonth')?.touched) {
+                    <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                        Start Month is required
+                    </span>
+                    }
+                </div>
             </div>
         </div>
 
         <div class="col-lg-3 col-md-6">
-            <label class="form-label">End month <span class="text-danger">*</span></label>
-            <cm-date formControlName="endMonth" [dpConfig]="monthYearConfig" [cmclass]="(graphForm.get('endMonth')?.invalid && graphForm.get('endMonth')?.touched) || 
-            (graphForm?.hasError('invalidMonthRange') && 
-             (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched))
-            ? 'form-icon-field-invalid' 
-            : 'form-icon-field'"></cm-date>
-            <div>
-                @if (graphForm.get('endMonth')?.hasError('required') &&
-                graphForm.get('endMonth')?.touched) {
-                <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-                    End Month is required
-                </span>
-                }
+            <div class="form-icon-wrapper">
+                <label class="pb-1 required">End month </label>
+                <cm-date formControlName="endMonth" [dpConfig]="monthYearConfig" [cmclass]="
+            (
+              (graphForm.get('endMonth')?.invalid && graphForm.get('endMonth')?.touched) ||
+              (
+                (
+                  graphForm?.hasError('invalidMonthRange') ||
+                  graphForm?.hasError('maxRangeExceededWithComparison')
+                ) &&
+                (
+                  graphForm.get('startMonth')?.touched ||
+                  graphForm.get('endMonth')?.touched
+                )
+              )
+            )
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'"></cm-date>
+                <div>
+                    @if (graphForm.get('endMonth')?.hasError('required') &&
+                    graphForm.get('endMonth')?.touched) {
+                    <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                        End Month is required
+                    </span>
+                    }
 
-                @if (graphForm?.hasError('invalidMonthRange') &&
-                (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched)) {
-                <div class="text-danger">
-                    End month cannot be earlier than start month.
+                    @if (graphForm?.hasError('invalidMonthRange') &&
+                    (graphForm.get('startMonth')?.touched || graphForm.get('endMonth')?.touched)) {
+                    <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+                        End month cannot be earlier than start month.
+                    </div>
+                    }
+                    @if (graphForm?.hasError('maxRangeExceededWithComparison')) {
+                    <div class="invalid-feedback d-block">
+                        Date range cannot exceed 12 months when comparing years.
+                    </div>
+                    }
                 </div>
-                }
             </div>
         </div>
 
@@ -64,11 +98,6 @@
             @if (comparisonYearsError) {
             <div class="invalid-feedback d-block">
                 {{ comparisonYearsError }}
-            </div>
-            }
-            @if (graphForm?.hasError('maxRangeExceededWithComparison')) {
-            <div class="invalid-feedback d-block">
-                Date range cannot be more than 12 months when comparison years are selected.
             </div>
             }
             <div class="form-check mt-2">

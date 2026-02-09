@@ -7,6 +7,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 
 export type TrendKey = 'Monthly' | 'Quarterly' | 'Semiannually' | 'Annually' | 'Period';
@@ -55,6 +56,8 @@ export class IndicatorGraphComponent {
     dateInputFormat: 'MM/YYYY',
     minMode: 'month'
   };
+
+  public asterisksMessage = constantRDE?.asterisksMessage;
 
   /** FINAL merged config */
   get monthYearConfig(): Partial<BsDatepickerConfig> {
