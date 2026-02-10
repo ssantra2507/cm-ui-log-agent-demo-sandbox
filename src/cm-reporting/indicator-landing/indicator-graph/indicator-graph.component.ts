@@ -7,6 +7,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 
 export type TrendKey = 'Monthly' | 'Quarterly' | 'Semiannually' | 'Annually' | 'Period';
@@ -39,7 +40,7 @@ export class IndicatorGraphComponent {
 
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() disableFacilityLookup = false;
-  @Input() submittedInvalid: boolean;
+  @Input() submittedIGForm: boolean;
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
   @Output() trendChange = new EventEmitter<TrendKey>();
@@ -55,6 +56,8 @@ export class IndicatorGraphComponent {
     dateInputFormat: 'MM/YYYY',
     minMode: 'month'
   };
+
+  public asterisksMessage = constantRDE?.asterisksMessage;
 
   /** FINAL merged config */
   get monthYearConfig(): Partial<BsDatepickerConfig> {
@@ -88,6 +91,16 @@ export class IndicatorGraphComponent {
   }
 
   validationError(field: AbstractControl, fieldLabel: string, submittedInvalid): string | boolean {
+    const error = Utilities.validationError(field, fieldLabel, submittedInvalid);
+
+    if (
+      submittedInvalid &&
+      field?.hasError('required') &&
+      (!error || error === 'Required' || error === `${fieldLabel} is required`)
+    ) {
+      return `Please select at least one ${fieldLabel}`;
+    }
+
     return Utilities.validationError(field, fieldLabel, submittedInvalid);
   }
 

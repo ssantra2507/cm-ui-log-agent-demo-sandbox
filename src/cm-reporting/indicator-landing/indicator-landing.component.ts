@@ -1,6 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormControl, ReactiveFormsModule, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormControl,
+  ReactiveFormsModule,
+  UntypedFormGroup,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService as ApiCoreService, DictItem, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
@@ -30,6 +40,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
@@ -61,15 +72,16 @@ export interface IndicatorEntity {
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy {
+  implements OnInit, OnDestroy
+{
   placeholderSubject = new BehaviorSubject<string>('');
   placeholder$ = this.placeholderSubject.asObservable();
-  submittedInvalid = false;
+  submittedIGForm = false;
 
   facilityList = [];
   public multiSelectData = {
     indicator: [],
-    facilities: []
+    facilities: [],
   };
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
@@ -91,11 +103,11 @@ export class IndicatorLandingComponent
     { key: 'Period', text: 'Period' },
   ];
 
-
   fb: FormBuilder = new FormBuilder();
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
+  public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
 
   protected tabAccess = {
     graphs: false,
@@ -153,6 +165,7 @@ export class IndicatorLandingComponent
 
   ngOnInit(): void {
     const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    this.functionCode = functionCode;
     // clear patient
     this.patientService.clearPatient();
     this.initializePageTracking({ FunctionCode: functionCode });
@@ -213,7 +226,7 @@ export class IndicatorLandingComponent
         [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]),
 
     },
-      { validators: this.monthRangeValidator }
+      { validators: [this.monthRangeValidator, this.maxTwelveMonthRangeWhenComparisonValidator] }
     );
 
     const profileTab = this.fb.group({
@@ -234,13 +247,12 @@ export class IndicatorLandingComponent
     });
   }
 
-
   monthRangeValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
     const start = group.get('startMonth')?.value;
     const end = group.get('endMonth')?.value;
 
     if (!start || !end) {
-      return null; // required validator will handle empty
+      return null;
     }
 
     // Expect MM/YYYY
@@ -257,6 +269,53 @@ export class IndicatorLandingComponent
     return endValue < startValue ? { invalidMonthRange: true } : null;
   };
 
+  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (
+    control: AbstractControl
+  ): ValidationErrors | null => {
+
+    const startMonth = control.get('startMonth')?.value;
+    const endMonth = control.get('endMonth')?.value;
+    const comparisonYears = control.get('numberOfComparisonYears')?.value;
+
+    if (
+      !startMonth ||
+      !endMonth ||
+      comparisonYears == null ||
+      comparisonYears <= 0
+    ) {
+      return null;
+    }
+
+
+    const startIndex = this.toMonthIndex(startMonth);
+    const endIndex = this.toMonthIndex(endMonth);
+
+    if (startIndex == null || endIndex == null) {
+      return null;
+    }
+
+    const totalMonths = endIndex - startIndex;
+
+    if (totalMonths > 12) {
+      return {
+        maxRangeExceededWithComparison: true
+      };
+    }
+
+    return null;
+  };
+
+
+  toMonthIndex(value: string): number | null {
+    if (!value) return null;
+
+    const [month, year] = value.split('/').map(Number);
+
+    if (!month || !year) return null;
+
+    return year * 12 + (month - 1);
+  }
+
   dictionaryRequiredValidator(dictKey: string) {
     return (control: AbstractControl): ValidationErrors | null => {
       const value = control.value;
@@ -265,14 +324,11 @@ export class IndicatorLandingComponent
         return { required: true };
       }
 
-      const hasValidEntry = value.some(
-        item => item?.[dictKey]?.OID
-      );
+      const hasValidEntry = value.some((item) => item?.[dictKey]?.OID);
 
       return hasValidEntry ? null : { required: true };
     };
   }
-
 
   onTrendChange(value): void {
     const trendName = this.getTrendName(value);
@@ -306,7 +362,7 @@ export class IndicatorLandingComponent
     return trend === 'Monthly' || trend === 'Period';
   }
 
-  protected getTabReferences(): { ByField; ByTab?} {
+  protected getTabReferences(): { ByField; ByTab? } {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -370,8 +426,7 @@ export class IndicatorLandingComponent
         .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
         .subscribe({
           next: (response) => {
-            const total =
-              (Array.isArray(response?.Results?.Dict) ? response.Results.Dict.length : 0);
+            const total = Array.isArray(response?.Results?.Dict) ? response.Results.Dict.length : 0;
             this.facilityList.push(...(response?.Results?.Dict ?? []));
             resolve(Number(total) || 0);
           },
@@ -395,10 +450,7 @@ export class IndicatorLandingComponent
     this.subSink.unsubscribe();
   }
 
-
-  mapToDictItem(
-    source: { OID: unknown; Name: unknown; Code: unknown }
-  ): DictItem {
+  mapToDictItem(source: { OID: unknown; Name: unknown; Code: unknown }): DictItem {
     return {
       OID: Number(source.OID),
       Name: String(source.Name),
@@ -406,15 +458,12 @@ export class IndicatorLandingComponent
     };
   }
 
-
   onViewGraph(): void {
-
     const graphTab = this.theForm.get('GraphTab');
-    this.submittedInvalid = true;
+    this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
     graphTab?.markAsDirty();
     graphTab?.updateValueAndValidity({ emitEvent: false });
-
 
     if (graphTab?.invalid) {
       return;
@@ -424,21 +473,18 @@ export class IndicatorLandingComponent
 
     const indicators: DictItem[] = (graph.indicators ?? [])
       .filter((r): r is { SmarTrackRules: DictItem } => !!r?.SmarTrackRules?.OID)
-      .map(r => this.mapToDictItem(r.SmarTrackRules));
+      .map((r) => this.mapToDictItem(r.SmarTrackRules));
 
     const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
-      .map(r => this.mapToDictItem(r.facility));
-
+      .map((r) => this.mapToDictItem(r.facility));
 
     const buildPayload = {
       Indicators: indicators,
 
       Facilities: {
         AllFacilities: !!graph.selectAllFacilitiesCheckBox,
-        ...(graph.selectAllFacilitiesCheckBox
-          ? { Facilities: this.facilityList }
-          : { Facilities: facilitiesSelected }),
+        ...(graph.selectAllFacilitiesCheckBox ? { Facilities: this.facilityList } : { Facilities: facilitiesSelected }),
       },
 
       Trend: graph.trend,
@@ -452,9 +498,15 @@ export class IndicatorLandingComponent
 
     //keeping the console for validation when next page integration done will remove it
     console.log(buildPayload);
-
+    const pillParams: PillParameter = {
+      Name: 'Graph',
+      Description: 'Indicator Graph',
+      Route: `/reporting/display-graph/${this.functionCode}`,
+      componentKey: 'INDICATOR_GRAPH',
+    };
+    this.getOrInitializePill(pillParams);
+    this.router.navigate([pillParams.Route]);
   }
-
 
   cleanUpForm(): void {
     this.onReset();
@@ -472,19 +524,18 @@ export class IndicatorLandingComponent
           referenceByFiscalYear: false,
           selectAllFacilitiesCheckBox: false,
         },
-        ProfileTab: {}
+        ProfileTab: {},
       },
       { emitEvent: false }
     );
 
     // Update validity & mark pristine
-    this.resetIndicatorsAndFacilities()
+    this.resetIndicatorsAndFacilities();
     this.theForm.markAsPristine();
     this.theForm.markAsUntouched();
     this.theForm.updateValueAndValidity({ emitEvent: true });
     this.cd.markForCheck();
   }
-
   resetIndicatorsAndFacilities(): void {
     this.resetFormArray(this.theForm.get('GraphTab.indicators') as FormArray, 'indicator');
     this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
@@ -519,7 +570,6 @@ export class IndicatorLandingComponent
     fa.markAsUntouched();
     fa.updateValueAndValidity({ emitEvent: false });
   }
-
 
   public saveForm(): void {
     //will implement later
