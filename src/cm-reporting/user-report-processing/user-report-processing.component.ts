@@ -37,9 +37,9 @@ export class UserReportProcessComponent
   implements OnInit
 {
   private midasUser: MidasUser;
-  userReportForm: UntypedFormGroup;
-  fb: FormBuilder = new FormBuilder();
-  outputList:ISymplDropdownOption[] = [
+  public userReportForm: UntypedFormGroup;
+  public fb: FormBuilder = new FormBuilder();
+  public outputList:ISymplDropdownOption[] = [
       { key: 'tab', text: 'Open in new Tab' },
       { key: 'excel', text: 'Export to excel' },
       { key: 'pdf', text: 'Save as PDF' },
