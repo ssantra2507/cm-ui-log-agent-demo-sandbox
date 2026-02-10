@@ -29,18 +29,26 @@ export class ProfileTabComponent {
   @Input({ required: true }) graphForm!: UntypedFormGroup;
 
   @Input() labelTrend!: SymplLabelData;
-  @Input() disableFacilityLookup = false;
+  @Input() disableFacilityLookup;
 
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelect;
   @Output() trendChange = new EventEmitter<TrendKey>();
   @Output() monthInput = new EventEmitter<{ event: Event; field: 'startMonth' | 'endMonth' }>();
   @Output() facilityChange = new EventEmitter<FacilityDto[]>();
-  @Output() selectAllToggle = new EventEmitter<boolean>();
+  @Output() selectAllToggle = new EventEmitter<{
+    checked: boolean;
+    tab: 'ProfileTab'
+  }>();
+
   public asterisksMessage = constantRDE?.asterisksMessage;
 
   onSelectAllChange(event: Event): void {
     const target = event.target as HTMLInputElement | null;
-    this.selectAllToggle.emit(!!target?.checked);
+
+    this.selectAllToggle.emit({
+      checked: !!target?.checked,
+      tab: 'ProfileTab' // change to 'ProfileTab' in the other component
+    });
   }
 }

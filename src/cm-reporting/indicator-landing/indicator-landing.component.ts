@@ -8,7 +8,6 @@ import {
   ReactiveFormsModule,
   UntypedFormGroup,
   ValidationErrors,
-  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -39,6 +38,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator'
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
@@ -72,10 +72,9 @@ export interface IndicatorEntity {
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy
-{
-  placeholderSubject = new BehaviorSubject<string>('');
-  placeholder$ = this.placeholderSubject.asObservable();
+  implements OnInit, OnDestroy {
+
+
   submittedIGForm = false;
 
   facilityList = [];
@@ -85,9 +84,25 @@ export class IndicatorLandingComponent
   };
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
-  disableFacilityLookup: boolean;
-  private allFacilitiesCountCache?: number;
-  private isCountingAll = false;
+
+  disableFacilityLookup: TabBooleanMap = {
+    GraphTab: false,
+    ProfileTab: false
+  };
+
+  placeholderSubjectMap = {
+    GraphTab: new BehaviorSubject<string>(''),
+    ProfileTab: new BehaviorSubject<string>(''),
+  };
+
+  allFacilitiesCountCacheMap: TabNumberMap = {};
+
+  private isCountingAllMap: TabBooleanMap = {
+    GraphTab: false,
+    ProfileTab: false,
+  };
+
+  activeTab: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab';
 
   protected getDataToStore(): string | IndicatorStorageEntity {
     return this.title;
@@ -174,10 +189,37 @@ export class IndicatorLandingComponent
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
+    this.setActiveTab();
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
     return this.commonService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
+  }
+
+  setActiveTab() {
+    if (this.tabAccess.graphs) {
+      this.activeTab = 'GraphTab';
+    } else if (this.tabAccess.manualEntry) {
+      this.activeTab = 'ManualEntryTab';
+    } else if (this.tabAccess.profiles) {
+      this.activeTab = 'ProfileTab';
+    } else {
+      this.activeTab = null;
+    }
+  }
+
+  selectedTabWithInfo(selected) {
+    const name = selected?.detail?.name?.toLowerCase();
+    switch (name) {
+      case 'graph':
+        this.activeTab = 'GraphTab';
+        break;
+      case 'profile':
+        this.activeTab = 'ProfileTab';
+        break;
+      default:
+        this.activeTab = null;
+    }
   }
 
   getSiteParameters(): void {
@@ -226,7 +268,7 @@ export class IndicatorLandingComponent
         [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]),
 
     },
-      { validators: [this.monthRangeValidator, this.maxTwelveMonthRangeWhenComparisonValidator] }
+      { validators: [this.customValidators?.monthRangeValidator, this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator] }
     );
 
     const profileTab = this.fb.group({
@@ -245,75 +287,6 @@ export class IndicatorLandingComponent
       GraphTab: graphTab,
       ProfileTab: profileTab,
     });
-  }
-
-  monthRangeValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-    const start = group.get('startMonth')?.value;
-    const end = group.get('endMonth')?.value;
-
-    if (!start || !end) {
-      return null;
-    }
-
-    // Expect MM/YYYY
-    const [sm, sy] = start.split('/').map(Number);
-    const [em, ey] = end.split('/').map(Number);
-
-    if (!sm || !sy || !em || !ey) {
-      return { invalidMonthFormat: true };
-    }
-
-    const startValue = sy * 12 + sm;
-    const endValue = ey * 12 + em;
-
-    return endValue < startValue ? { invalidMonthRange: true } : null;
-  };
-
-  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (
-    control: AbstractControl
-  ): ValidationErrors | null => {
-
-    const startMonth = control.get('startMonth')?.value;
-    const endMonth = control.get('endMonth')?.value;
-    const comparisonYears = control.get('numberOfComparisonYears')?.value;
-
-    if (
-      !startMonth ||
-      !endMonth ||
-      comparisonYears == null ||
-      comparisonYears <= 0
-    ) {
-      return null;
-    }
-
-
-    const startIndex = this.toMonthIndex(startMonth);
-    const endIndex = this.toMonthIndex(endMonth);
-
-    if (startIndex == null || endIndex == null) {
-      return null;
-    }
-
-    const totalMonths = endIndex - startIndex;
-
-    if (totalMonths > 12) {
-      return {
-        maxRangeExceededWithComparison: true
-      };
-    }
-
-    return null;
-  };
-
-
-  toMonthIndex(value: string): number | null {
-    if (!value) return null;
-
-    const [month, year] = value.split('/').map(Number);
-
-    if (!month || !year) return null;
-
-    return year * 12 + (month - 1);
   }
 
   dictionaryRequiredValidator(dictKey: string) {
@@ -362,7 +335,7 @@ export class IndicatorLandingComponent
     return trend === 'Monthly' || trend === 'Period';
   }
 
-  protected getTabReferences(): { ByField; ByTab? } {
+  protected getTabReferences(): { ByField; ByTab?} {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -385,55 +358,66 @@ export class IndicatorLandingComponent
     return { ByField, ByTab };
   }
 
-  onSelectAllToggle = (checked: boolean) => {
-    if (checked) {
-      this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
-      this.placeholderSubject.next('Selecting all facilities...');
-      this.disableFacilityLookup = true;
-      if (this.allFacilitiesCountCache != null) {
-        this.placeholderSubject.next(`All facilities selected (${this.allFacilitiesCountCache})`);
+  onSelectAllToggle = (checkedFromTab) => {
+    const facilitiesControl = this.theForm.get(`${checkedFromTab.tab}.facilities`) as FormArray;
+    const placeholder$ = this.placeholderSubjectMap[checkedFromTab.tab];
+
+    if (checkedFromTab.checked) {
+      this.resetFormArray(facilitiesControl, 'facility');
+
+      placeholder$.next('Selecting all facilities...');
+      this.disableFacilityLookup[checkedFromTab.tab] = true;
+
+      const cachedCount = this.allFacilitiesCountCacheMap[checkedFromTab.tab];
+      if (cachedCount !== undefined) {
+        placeholder$.next(`All facilities selected (${cachedCount})`);
         return;
       }
 
-      this.fetchAllFacilitiesCount()
+      this.fetchAllFacilitiesCount(checkedFromTab.tab)
         .then((count) => {
-          this.allFacilitiesCountCache = count;
-          this.placeholderSubject.next(`All facilities selected (${count})`);
+          this.allFacilitiesCountCacheMap[checkedFromTab.tab] = count;
+          placeholder$.next(`All facilities selected (${count})`);
         })
         .catch((err) => {
           console.error('Failed to get facilities count', err);
-          this.placeholderSubject.next('All facilities selected');
+          placeholder$.next('All facilities selected');
         });
+
     } else {
-      this.placeholderSubject.next('');
-      this.disableFacilityLookup = false;
+      placeholder$.next('');
+      this.disableFacilityLookup[checkedFromTab.tab] = false;
     }
   };
 
-  fetchAllFacilitiesCount(): Promise<number> {
-    if (this.isCountingAll) {
-      return Promise.resolve(this.allFacilitiesCountCache ?? 0);
+
+  fetchAllFacilitiesCount(tab: 'GraphTab' | 'ProfileTab'): Promise<number> {
+    if (this.isCountingAllMap[tab]) {
+      return Promise.resolve(this.allFacilitiesCountCacheMap[tab] ?? 0);
     }
-    this.isCountingAll = true;
+
+    this.isCountingAllMap[tab] = true;
 
     const additionalParameters: DictLookupParameters = { ...this.addlParams };
-
-    if (additionalParameters.PageSize == null) additionalParameters.PageSize = 50;
-    if (additionalParameters.SearchColumn == null) additionalParameters.SearchColumn = 'Description';
 
     return new Promise<number>((resolve, reject) => {
       const sub = this.dictionaryService
         .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
         .subscribe({
           next: (response) => {
-            const total = Array.isArray(response?.Results?.Dict) ? response.Results.Dict.length : 0;
+            const total = Number(response?.Results?.Dict?.length) || 0;
+
+            this.allFacilitiesCountCacheMap[tab] = total;
             this.facilityList.push(...(response?.Results?.Dict ?? []));
             resolve(Number(total) || 0);
           },
-          error: (err) => reject(err),
+          error: (err) => {
+            this.isCountingAllMap[tab] = false;
+            reject(err);
+          },
           complete: () => {
-            this.isCountingAll = false;
-            sub?.unsubscribe();
+            this.isCountingAllMap[tab] = false;
+            sub.unsubscribe();
           },
         });
 
@@ -510,7 +494,7 @@ export class IndicatorLandingComponent
 
   cleanUpForm(): void {
     this.onReset();
-    this.onSelectAllToggle(false);
+    this.onSelectAllToggle({ checked: false, tab: this.activeTab });
   }
 
   onReset(): void {
