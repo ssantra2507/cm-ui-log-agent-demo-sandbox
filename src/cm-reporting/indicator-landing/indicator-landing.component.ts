@@ -40,9 +40,10 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
-import { PillParameter } from 'src/cm-core/classes/opencomponent';
+
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -75,7 +76,7 @@ export class IndicatorLandingComponent
 {
   placeholderSubject = new BehaviorSubject<string>('');
   placeholder$ = this.placeholderSubject.asObservable();
-  submittedInvalid = false;
+  submittedIGForm = false;
 
   facilityList = [];
   public multiSelectData = {
@@ -106,6 +107,7 @@ export class IndicatorLandingComponent
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
+  public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
 
   protected tabAccess = {
     graphs: false,
@@ -208,27 +210,23 @@ export class IndicatorLandingComponent
   }
 
   getDefaultForm(): UntypedFormGroup {
-    const graphTab = this.fb.group(
-      {
-        startMonth: ['', [Validators.required]],
-        endMonth: ['', [Validators.required]],
-        trend: ['Monthly'],
-        numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
-        referenceByFiscalYear: [{ value: false, disabled: false }],
-        selectAllFacilitiesCheckBox: [false],
-        indicators: this.fb.array(
-          [this.emptyDictEntry],
-          [
-            this.dictionaryRequiredValidator('SmarTrackRules'),
-            this.customValidators?.noDuplicateValidator('SmarTrackRules'),
-          ]
-        ),
-        facilities: this.fb.array(
-          [this.emptyDictEntry],
-          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
-        ),
-      },
-      { validators: this.monthRangeValidator }
+    const graphTab = this.fb.group({
+      startMonth: ['', [Validators.required]],
+      endMonth: ['', [Validators.required]],
+      trend: ['Monthly'],
+      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+      referenceByFiscalYear: [{ value: false, disabled: false }],
+      selectAllFacilitiesCheckBox: [false],
+      indicators: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('SmarTrackRules')
+          , this.customValidators?.noDuplicateValidator('SmarTrackRules')]
+      ),
+      facilities: this.fb.array([this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]),
+
+    },
+      { validators: [this.monthRangeValidator, this.maxTwelveMonthRangeWhenComparisonValidator] }
     );
 
     const profileTab = this.fb.group({
@@ -254,7 +252,7 @@ export class IndicatorLandingComponent
     const end = group.get('endMonth')?.value;
 
     if (!start || !end) {
-      return null; // required validator will handle empty
+      return null;
     }
 
     // Expect MM/YYYY
@@ -270,6 +268,53 @@ export class IndicatorLandingComponent
 
     return endValue < startValue ? { invalidMonthRange: true } : null;
   };
+
+  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (
+    control: AbstractControl
+  ): ValidationErrors | null => {
+
+    const startMonth = control.get('startMonth')?.value;
+    const endMonth = control.get('endMonth')?.value;
+    const comparisonYears = control.get('numberOfComparisonYears')?.value;
+
+    if (
+      !startMonth ||
+      !endMonth ||
+      comparisonYears == null ||
+      comparisonYears <= 0
+    ) {
+      return null;
+    }
+
+
+    const startIndex = this.toMonthIndex(startMonth);
+    const endIndex = this.toMonthIndex(endMonth);
+
+    if (startIndex == null || endIndex == null) {
+      return null;
+    }
+
+    const totalMonths = endIndex - startIndex;
+
+    if (totalMonths > 12) {
+      return {
+        maxRangeExceededWithComparison: true
+      };
+    }
+
+    return null;
+  };
+
+
+  toMonthIndex(value: string): number | null {
+    if (!value) return null;
+
+    const [month, year] = value.split('/').map(Number);
+
+    if (!month || !year) return null;
+
+    return year * 12 + (month - 1);
+  }
 
   dictionaryRequiredValidator(dictKey: string) {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -415,7 +460,7 @@ export class IndicatorLandingComponent
 
   onViewGraph(): void {
     const graphTab = this.theForm.get('GraphTab');
-    this.submittedInvalid = true;
+    this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
     graphTab?.markAsDirty();
     graphTab?.updateValueAndValidity({ emitEvent: false });
@@ -452,6 +497,7 @@ export class IndicatorLandingComponent
     } as SmarTrackCompile;
 
     //keeping the console for validation when next page integration done will remove it
+    console.log(buildPayload);
     const pillParams: PillParameter = {
       Name: 'Graph',
       Description: 'Indicator Graph',
