@@ -175,7 +175,7 @@ export class DocumentlistUtilityComponent
   }
 
   public loadHelpDocument(){
-    this.helpService.loadHelpDocument('DocumentList_CareManagementDocumentList');
+    this.helpService.loadHelpDocument('Document_list');
   }
 
   submitToSearch() {
