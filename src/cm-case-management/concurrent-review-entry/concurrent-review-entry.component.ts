@@ -299,6 +299,7 @@ export class ConcurrentReviewEntryComponent
     });
     this.formName = 'Concurrent Review';
     this.isTabDevice = isIOSDevice();
+    this.rulesService.pageName.set('concurrent-review-entry');
   }
 
   public async ngOnInit() {
@@ -458,6 +459,12 @@ export class ConcurrentReviewEntryComponent
         }
       });
   }
+
+  protected formValueChange(valueChanges){
+    const AppId = this.episodeExtScreenData.AppVars.find(AppVar => AppVar.Name.replace(/\s+/g, '').includes(valueChanges.field)).OID;
+    this.rulesService.updateAppVarIDDisplayNameValue(AppId,valueChanges.value);
+  }
+  
 
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService
@@ -1245,6 +1252,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngOnDestroy(): void {
+    this.rulesService.pageName.set('');
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
