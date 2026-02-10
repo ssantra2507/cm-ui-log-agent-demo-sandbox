@@ -1,0 +1,68 @@
+<div class="container-fluid no-padding alloybody form-background">
+  <div class="user-report-tab">
+    <div class="d-flex flex-column pt-4 pb-1">
+      <div class="form-header page-title">Reports</div>
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
+      <form
+        [formGroup]="userReportForm"
+        (ngSubmit)="compileReport()"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        class="container-fluid py-3"
+      >
+        <div class="pt-3 pb-3 px-3 ind-scrollbar">
+          <div formGroupName="ReportCreteria">
+            <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
+              <sympl-tab name="User Reports" icon="si-file-bar-chart-2" [selected]="true">
+                <div class="row g-3">
+                  <div class="col-lg-12 col-md-12">
+                    <label class="form-label">Choose a report <span class="text-danger">*</span></label>
+                    <cm-dictionary dictionary="Employees" container="body" fieldLabelText="Choose a report"
+                        formControlName="report"></cm-dictionary>
+                  </div>
+                  <div class="col-lg-12 col-md-12">
+                    <label class="form-label">Type : <input type="text" [readonly]="true" formControlName="reportType" class="custom-form-control"/></label> <sympl-secondary-button *ngIf="userReportForm.get('ReportCreteria.reportType')?.value" type="button" icon="si-file-search_v4" text="Details" class="text-nowrap" (click)="openDocumentDetail()"></sympl-secondary-button>
+                  </div>
+                  <hr>
+                  <div class="sub-tittle">Selection Creteria</div>
+                  <div class="col-lg-12 col-md-12">
+                    <label class="form-label">Choose CCM Episode Entry Episodes <span class="text-danger">*</span></label>
+                    <cm-dictionary dictionary="Employees" container="body" fieldLabelText="Choose a report"
+                        formControlName="report"></cm-dictionary>
+                  </div>
+                  <div class="col-lg-12 col-md-12">
+                    <input id="recordSelection" type="checkbox" class="form-check-input"
+                        formControlName="recordSelection"/>
+                    <label class="form-check-label facility-label" for="recordSelection">
+                        Use Record Selection Parameters
+                    </label>
+                  </div>
+                  <hr>
+                  <div class="sub-tittle">Output</div>
+                  <div class="col-lg-12 col-md-12">
+                    <sympl-dropdown lang="en" [label]="'Select the output'" required [value]="userReportForm?.get('ReportCreteria.output')?.value"
+                        [options]="outputList" (symplvalue)="onOutputChange($event.detail)">
+                    </sympl-dropdown>
+                  </div>
+                </div>
+              </sympl-tab>
+            </sympl-tabs>
+            <div class="row">
+              <div class="col-md-12">
+                <div class="button-section float-end padding-right">
+                  <sympl-primary-button type="button" text="Compile" class="text-nowrap button-pad float-end"
+                    (click)="compileReport()"></sympl-primary-button>
+                  <sympl-tertiary-button type="button" text="Clear" class="text-nowrap button-pad float-end"
+                    (click)="cleanUpForm()"></sympl-tertiary-button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>  
+</div>

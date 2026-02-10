@@ -573,7 +573,6 @@ export class AuthenticationService {
       localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
     }
-
     this.clearAppMode();
     this.modalService.hide();
     this.logoutReason = logoutReason;
