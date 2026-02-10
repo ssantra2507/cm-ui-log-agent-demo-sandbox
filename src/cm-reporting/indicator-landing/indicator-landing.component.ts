@@ -38,11 +38,10 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
-import { PillParameter } from 'src/cm-core/classes/opencomponent';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -423,34 +422,6 @@ export class IndicatorLandingComponent
     if (graphTab?.invalid) {
       return;
     }
-
-    const graph = this.theForm.get('GraphTab')?.getRawValue();
-
-    const indicators: DictItem[] = (graph.indicators ?? [])
-      .filter((r): r is { SmarTrackRules: DictItem } => !!r?.SmarTrackRules?.OID)
-      .map((r) => this.mapToDictItem(r.SmarTrackRules));
-
-    const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
-      .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
-      .map((r) => this.mapToDictItem(r.facility));
-
-    const buildPayload = {
-      Indicators: indicators,
-
-      Facilities: {
-        AllFacilities: !!graph.selectAllFacilitiesCheckBox,
-        ...(graph.selectAllFacilitiesCheckBox ? { Facilities: this.facilityList } : { Facilities: facilitiesSelected }),
-      },
-
-      Trend: graph.trend,
-      ByFiscalYear: graph.referenceByFiscalYear,
-      CurrentTypeOID: 0,
-      StartDate: graph.startMonth,
-      EndDate: graph.endMonth,
-      NoofComparisonPeriods: graph.numberOfComparisonYears,
-      ProfileType: 'Provider',
-    } as SmarTrackCompile;
-
     //keeping the console for validation when next page integration done will remove it
     const pillParams: PillParameter = {
       Name: 'Graph',
