@@ -8,11 +8,8 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
-import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
@@ -158,16 +155,11 @@ export class UserReportProcessComponent
     return { ByField: null };
   }
   /** clean up form data before save. */
-  protected cleanUpForm(): void {
-    // Clear empty fields
-  }
+  protected cleanUpForm(): void {}
   public onOutputChange(value){
     this.userReportForm.get('ReportCreteria.output')?.setValue(value);
   }
-  public openDocumentDetail(){
-    
-  }
-
+  public openDocumentDetail(){}
   public async saveForm(){}
   public compileReport(){
     console.log(this.userReportForm);
