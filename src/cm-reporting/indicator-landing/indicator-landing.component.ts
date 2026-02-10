@@ -74,7 +74,7 @@ export class IndicatorLandingComponent
 {
   placeholderSubject = new BehaviorSubject<string>('');
   placeholder$ = this.placeholderSubject.asObservable();
-  submittedInvalid = false;
+  submittedIGForm = false;
 
   facilityList = [];
   public multiSelectData = {
@@ -105,6 +105,7 @@ export class IndicatorLandingComponent
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
+  public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
 
   protected tabAccess = {
     graphs: false,
@@ -227,7 +228,7 @@ export class IndicatorLandingComponent
           [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
         ),
       },
-      { validators: this.monthRangeValidator }
+      { validators: [this.monthRangeValidator, this.maxTwelveMonthRangeWhenComparisonValidator] }
     );
 
     const profileTab = this.fb.group({
@@ -253,7 +254,7 @@ export class IndicatorLandingComponent
     const end = group.get('endMonth')?.value;
 
     if (!start || !end) {
-      return null; // required validator will handle empty
+      return null;
     }
 
     // Expect MM/YYYY
@@ -269,6 +270,43 @@ export class IndicatorLandingComponent
 
     return endValue < startValue ? { invalidMonthRange: true } : null;
   };
+
+  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+    const startMonth = control.get('startMonth')?.value;
+    const endMonth = control.get('endMonth')?.value;
+    const comparisonYears = control.get('numberOfComparisonYears')?.value;
+
+    if (!startMonth || !endMonth || comparisonYears == null || comparisonYears <= 0) {
+      return null;
+    }
+
+    const startIndex = this.toMonthIndex(startMonth);
+    const endIndex = this.toMonthIndex(endMonth);
+
+    if (startIndex == null || endIndex == null) {
+      return null;
+    }
+
+    const totalMonths = endIndex - startIndex;
+
+    if (totalMonths > 12) {
+      return {
+        maxRangeExceededWithComparison: true,
+      };
+    }
+
+    return null;
+  };
+
+  toMonthIndex(value: string): number | null {
+    if (!value) return null;
+
+    const [month, year] = value.split('/').map(Number);
+
+    if (!month || !year) return null;
+
+    return year * 12 + (month - 1);
+  }
 
   dictionaryRequiredValidator(dictKey: string) {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -414,7 +452,7 @@ export class IndicatorLandingComponent
 
   onViewGraph(): void {
     const graphTab = this.theForm.get('GraphTab');
-    this.submittedInvalid = true;
+    this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
     graphTab?.markAsDirty();
     graphTab?.updateValueAndValidity({ emitEvent: false });
