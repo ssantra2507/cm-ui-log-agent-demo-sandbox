@@ -1108,7 +1108,12 @@ export class RulesService {
             ) {
               return true;
             } else {
-              return false;
+              //condition for multiselect string if no oid as literal string for multi select
+              if (value?.length >= 1 && value?.[0] !== '') {
+                return true;
+              } else {
+                return false;
+              }
             }
           });
           isMet = dictFieldCondition ? true : false;
