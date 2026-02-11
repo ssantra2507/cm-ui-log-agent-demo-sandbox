@@ -1,6 +1,12 @@
-
 .ind-scrollbar {
   overflow-y: auto;
   height: calc(100vh - 15.4rem);
 }
-
+.tabs-with-help {
+  position: relative;
+}
+.help-action {
+  position: absolute;
+  top: 0px;
+  right: 1rem;
+}
