@@ -1108,7 +1108,7 @@ export class RulesService {
             ) {
               return true;
             } else {
-              //condition for multiselect string if no oid as literal string for multi select
+              //condition for multi-text string if no oid as literal string for multi-text
               if (value?.length >= 1 && value?.[0] !== '') {
                 return true;
               } else {
