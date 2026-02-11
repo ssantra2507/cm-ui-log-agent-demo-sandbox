@@ -39,12 +39,16 @@ export class IndicatorGraphComponent {
   @Input({ required: true }) graphForm!: UntypedFormGroup;
 
   @Input() trendOptions: ISymplDropdownOption[] = [];
-  @Input() disableFacilityLookup = false;
+  @Input() disableFacilityLookup;
   @Input() submittedIGForm: boolean;
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
   @Output() trendChange = new EventEmitter<TrendKey>();
-  @Output() selectAllToggle = new EventEmitter<boolean>();
+  @Output() selectAllToggle = new EventEmitter<{
+    checked: boolean;
+    tab: 'GraphTab'
+  }>();
+
   @Input() rowResetTrigger?: Observable<void>;
   baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
@@ -52,6 +56,7 @@ export class IndicatorGraphComponent {
     returnFocusToInput: true,
     customTodayClass: 'bspicker-today-date'
   };
+
   monthYearDpConfig: Partial<BsDatepickerConfig> = {
     dateInputFormat: 'MM/YYYY',
     minMode: 'month'
@@ -73,7 +78,11 @@ export class IndicatorGraphComponent {
 
   onSelectAllChange(event: Event): void {
     const target = event.target as HTMLInputElement | null;
-    this.selectAllToggle.emit(!!target?.checked);
+
+    this.selectAllToggle.emit({
+      checked: !!target?.checked,
+      tab: 'GraphTab'
+    });
   }
 
   get comparisonYearsError(): string | null {
