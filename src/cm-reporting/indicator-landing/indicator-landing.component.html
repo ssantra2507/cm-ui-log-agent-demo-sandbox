@@ -1,7 +1,14 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
-<form *ngIf="theForm" [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-  class="container-fluid py-3">
+<form
+  *ngIf="theForm"
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="container-fluid py-3"
+>
   <!-- Page header -->
 
   <div class="container-fluid no-padding alloybody form-background">
@@ -11,26 +18,53 @@
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
       <!-- Tabs -->
       <div class="pt-3 pb-3 px-3 ind-scrollbar">
-        <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated" (selectedTabWithInfo)="selectedTabWithInfo($event)">
-          <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="true" *ngIf="tabAccess.graphs">
-            <!-- Graph tab -->
-            <cm-app-indicator-graph [graphForm]="theForm.get('GraphTab')" [multiSelectData]="multiSelectData"
-              [trendOptions]="trendOptions" [placeholder$]="placeholderSubjectMap.GraphTab" (trendChange)="onTrendChange($event)"
-              [disableFacilityLookup]="disableFacilityLookup.GraphTab" [submittedIGForm]="submittedIGForm"
-              [rowResetTrigger]="rowResetTrigger$"
-              (selectAllToggle)="onSelectAllToggle($event)"></cm-app-indicator-graph>
-          </sympl-tab>
-          <!--  End of GraphTab context -->
-          <sympl-tab name="Profile" icon="si-bar-chart-3">
-            <!-- Profile tab -->
-            <cm-app-profile-tab [theForm]="theForm.get('ProfileTab')" [trendOptions]="trendOptions"
-              [labelTrend]="labelTrend" [placeholder$]="placeholderSubjectMap.ProfileTab" (trendChange)="onTrendChange($event)"
-              [disableFacilityLookup]="disableFacilityLookup.ProfileTab" (monthInput)="formatMonthYear($event.event, $event.field)"
-              (facilityChange)="onFacilityChange($event)"
-              (selectAllToggle)="onSelectAllToggle($event)"></cm-app-profile-tab>
-          </sympl-tab>
-          <!--  End of ProfileTab context -->
-        </sympl-tabs>
+        <div class="tabs-with-help">
+          <sympl-tabs
+            has-separator="false"
+            has-extended-separator="false"
+            class="hydrated"
+            (selectedTabWithInfo)="selectedTabWithInfo($event)"
+          >
+            <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="true" *ngIf="tabAccess.graphs">
+              <!-- Graph tab -->
+              <cm-app-indicator-graph
+                [graphForm]="theForm.get('GraphTab')"
+                [multiSelectData]="multiSelectData"
+                [trendOptions]="trendOptions"
+                [placeholder$]="placeholderSubjectMap.GraphTab"
+                (trendChange)="onTrendChange($event)"
+                [disableFacilityLookup]="disableFacilityLookup.GraphTab"
+                [submittedIGForm]="submittedIGForm"
+                [rowResetTrigger]="rowResetTrigger$"
+                (selectAllToggle)="onSelectAllToggle($event)"
+              ></cm-app-indicator-graph>
+            </sympl-tab>
+            <!--  End of GraphTab context -->
+            <sympl-tab name="Profile" icon="si-bar-chart-3">
+              <!-- Profile tab -->
+              <cm-app-profile-tab
+                [theForm]="theForm.get('ProfileTab')"
+                [trendOptions]="trendOptions"
+                [labelTrend]="labelTrend"
+                [placeholder$]="placeholderSubjectMap.ProfileTab"
+                (trendChange)="onTrendChange($event)"
+                [disableFacilityLookup]="disableFacilityLookup.ProfileTab"
+                (monthInput)="formatMonthYear($event.event, $event.field)"
+                (facilityChange)="onFacilityChange($event)"
+                (selectAllToggle)="onSelectAllToggle($event)"
+              ></cm-app-profile-tab>
+            </sympl-tab>
+            <!--  End of ProfileTab context -->
+          </sympl-tabs>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu -mx-1 help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
+        </div>
       </div>
     </div>
   </div>
@@ -46,10 +80,18 @@
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
           <div class="button-section float-end lower-btn-section padding-right">
-            <sympl-primary-button type="button" text="View Graph" class="text-nowrap button-pad float-end"
-              (click)="onViewGraph()"></sympl-primary-button>
-            <sympl-tertiary-button type="button" text="Clear" class="text-nowrap button-pad float-end"
-              (click)="cleanUpForm()"></sympl-tertiary-button>
+            <sympl-primary-button
+              type="button"
+              text="View Graph"
+              class="text-nowrap button-pad float-end"
+              (click)="onViewGraph()"
+            ></sympl-primary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Clear"
+              class="text-nowrap button-pad float-end"
+              (click)="cleanUpForm()"
+            ></sympl-tertiary-button>
           </div>
         </div>
       </div>
