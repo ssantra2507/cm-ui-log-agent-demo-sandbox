@@ -11,24 +11,29 @@
     <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
       <!-- Tabs -->
       <div class="pt-3 pb-3 px-3 ind-scrollbar">
-        <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated" (selectedTabWithInfo)="selectedTabWithInfo($event)">
-          <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="true" *ngIf="tabAccess.graphs">
+        <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated"
+          (selectedTabWithInfo)="selectedTabWithInfo($event)">
+          @if(tabAccess.graphs) {
+          <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="true">
             <!-- Graph tab -->
             <cm-app-indicator-graph [graphForm]="theForm.get('GraphTab')" [multiSelectData]="multiSelectData"
-              [trendOptions]="trendOptions" [placeholder$]="placeholderSubjectMap.GraphTab" (trendChange)="onTrendChange($event)"
-              [disableFacilityLookup]="disableFacilityLookup.GraphTab" [submittedIGForm]="submittedIGForm"
-              [rowResetTrigger]="rowResetTrigger$"
+              [trendOptions]="trendOptions" [placeholder$]="placeholderSubjectMap.GraphTab"
+              (trendChange)="onTrendChange($event)" [disableFacilityLookup]="disableFacilityLookup.GraphTab"
+              [submittedIGForm]="submittedIGForm" [rowResetTrigger]="rowResetTrigger$"
               (selectAllToggle)="onSelectAllToggle($event)"></cm-app-indicator-graph>
           </sympl-tab>
+          }
           <!--  End of GraphTab context -->
+          @if(tabAccess.profiles) {
           <sympl-tab name="Profile" icon="si-bar-chart-3">
             <!-- Profile tab -->
             <cm-app-profile-tab [theForm]="theForm.get('ProfileTab')" [trendOptions]="trendOptions"
-              [labelTrend]="labelTrend" [placeholder$]="placeholderSubjectMap.ProfileTab" (trendChange)="onTrendChange($event)"
-              [disableFacilityLookup]="disableFacilityLookup.ProfileTab" (monthInput)="formatMonthYear($event.event, $event.field)"
-              (facilityChange)="onFacilityChange($event)"
+              [labelTrend]="labelTrend" [placeholder$]="placeholderSubjectMap.ProfileTab"
+              (trendChange)="onTrendChange($event)" [disableFacilityLookup]="disableFacilityLookup.ProfileTab"
+              (monthInput)="formatMonthYear($event.event, $event.field)" (facilityChange)="onFacilityChange($event)"
               (selectAllToggle)="onSelectAllToggle($event)"></cm-app-profile-tab>
           </sympl-tab>
+          }
           <!--  End of ProfileTab context -->
         </sympl-tabs>
       </div>

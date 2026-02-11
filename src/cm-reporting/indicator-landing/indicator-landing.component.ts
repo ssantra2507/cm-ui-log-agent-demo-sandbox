@@ -38,12 +38,11 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator'
+import { TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
-
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -72,9 +71,8 @@ export interface IndicatorEntity {
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy {
-
-
+  implements OnInit, OnDestroy
+{
   submittedIGForm = false;
 
   facilityList = [];
@@ -87,7 +85,7 @@ export class IndicatorLandingComponent
 
   disableFacilityLookup: TabBooleanMap = {
     GraphTab: false,
-    ProfileTab: false
+    ProfileTab: false,
   };
 
   placeholderSubjectMap = {
@@ -252,23 +250,32 @@ export class IndicatorLandingComponent
   }
 
   getDefaultForm(): UntypedFormGroup {
-    const graphTab = this.fb.group({
-      startMonth: ['', [Validators.required]],
-      endMonth: ['', [Validators.required]],
-      trend: ['Monthly'],
-      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
-      referenceByFiscalYear: [{ value: false, disabled: false }],
-      selectAllFacilitiesCheckBox: [false],
-      indicators: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('SmarTrackRules')
-          , this.customValidators?.noDuplicateValidator('SmarTrackRules')]
-      ),
-      facilities: this.fb.array([this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]),
-
-    },
-      { validators: [this.customValidators?.monthRangeValidator, this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator] }
+    const graphTab = this.fb.group(
+      {
+        startMonth: ['', [Validators.required]],
+        endMonth: ['', [Validators.required]],
+        trend: ['Monthly'],
+        numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+        referenceByFiscalYear: [{ value: false, disabled: false }],
+        selectAllFacilitiesCheckBox: [false],
+        indicators: this.fb.array(
+          [this.emptyDictEntry],
+          [
+            this.dictionaryRequiredValidator('SmarTrackRules'),
+            this.customValidators?.noDuplicateValidator('SmarTrackRules'),
+          ]
+        ),
+        facilities: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+        ),
+      },
+      {
+        validators: [
+          this.customValidators?.monthRangeValidator,
+          this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator,
+        ],
+      }
     );
 
     const profileTab = this.fb.group({
@@ -280,7 +287,29 @@ export class IndicatorLandingComponent
       selectAllFacilitiesCheckBox: [false],
       profileType: ['', [Validators.required]],
       profile: ['', [Validators.required]],
-      facilities: this.fb.array([]),
+      facilities: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+      ),
+      provider: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
+      ),
+      speciality: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('speciality'), this.customValidators?.noDuplicateValidator('speciality')]
+      ),
+      service: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
+      ),
+      providerGroups: this.fb.array(
+        [this.emptyDictEntry],
+        [
+          this.dictionaryRequiredValidator('providerGroups'),
+          this.customValidators?.noDuplicateValidator('providerGroups'),
+        ]
+      ),
     });
 
     return this.fb.group({
@@ -318,12 +347,15 @@ export class IndicatorLandingComponent
   updateReferenceByFYControl(trendValue) {
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
     const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
+    const refFiscalProfileCtrl = this.theForm?.get('ProfileTab.referenceByFiscalYear');
+
     if (refFiscalCtrl) {
-      if (shouldDisable) {
-        refFiscalCtrl.disable({ emitEvent: true });
-      } else {
-        refFiscalCtrl.enable({ emitEvent: false });
-      }
+      shouldDisable ? refFiscalCtrl.disable({ emitEvent: true }) : refFiscalCtrl.enable({ emitEvent: false });
+    }
+    if (refFiscalProfileCtrl) {
+      shouldDisable
+        ? refFiscalProfileCtrl.disable({ emitEvent: true })
+        : refFiscalProfileCtrl.enable({ emitEvent: false });
     }
   }
 
@@ -335,7 +367,7 @@ export class IndicatorLandingComponent
     return trend === 'Monthly' || trend === 'Period';
   }
 
-  protected getTabReferences(): { ByField; ByTab?} {
+  protected getTabReferences(): { ByField; ByTab? } {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -383,13 +415,11 @@ export class IndicatorLandingComponent
           console.error('Failed to get facilities count', err);
           placeholder$.next('All facilities selected');
         });
-
     } else {
       placeholder$.next('');
       this.disableFacilityLookup[checkedFromTab.tab] = false;
     }
   };
-
 
   fetchAllFacilitiesCount(tab: 'GraphTab' | 'ProfileTab'): Promise<number> {
     if (this.isCountingAllMap[tab]) {

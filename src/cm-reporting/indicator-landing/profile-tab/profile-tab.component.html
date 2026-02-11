@@ -85,8 +85,8 @@
             <div class="col-lg-6">
                 <div class="form-icon-wrapper staticdropdown">
                     <label class="pb-1 required">Profile Type</label>
-                    <cm-staticdropdown [optionList]="trendOptions"
-                        [value]="theForm?.get('profileType')?.value"></cm-staticdropdown>
+                    <cm-staticdropdown [optionList]="profileTypeOptions" [value]="theForm?.get('profileType')?.value"
+                        (dropdownValueChanged)="valueChanged($event)"></cm-staticdropdown>
                 </div>
             </div>
 
@@ -106,6 +106,104 @@
 
         <!-- Row 3 -->
         <div class="row g-3 align-items-start pt-3">
+            @if (this.selectedProfile === 'Provider') {
+            <div class="col-lg-6">
+                <div class="multiline-frame multi-height multi-margin dict-container">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <label class="pb-1 label-padding-concurrent">
+                            Provider <span class="text-danger">*</span>
+                        </label>
+                        <div class="form-check d-flex align-items-center gap-1">
+                            <input id="selectAllFacilities" type="checkbox" class="form-check-input"
+                                formControlName="selectAllFacilitiesCheckBox" (input)="onSelectAllChange($event)" />
+                            <label class="form-check-label facility-label" for="selectAllFacilities">
+                                include all Providers
+                            </label>
+                        </div>
+                    </div>
+                    <div formArrayName="provider">
+                        <cm-dictionarymultr dictionary="Providers" fgName="Provider"
+                            [parentArray]="multiSelect?.provider" [templateItem]="{ provider: [''], providerName: '' }"
+                            displayField="providerName" [disabled]="disableProviderLookup" fieldLabelText="Provider"
+                            [placeholder$]="placeholder$"></cm-dictionarymultr>
+                    </div>
+                </div>
+            </div>
+            }
+            @if (this.selectedProfile === 'Speciality' || this.selectedProfile === 'Provider') {
+            <div class="col-lg-6">
+                <div class="multiline-frame multi-height multi-margin dict-container">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <label class="pb-1 label-padding-concurrent">
+                            Speciality <span class="text-danger">*</span>
+                        </label>
+                        <div class="form-check d-flex align-items-center gap-1">
+                            <input id="selectAllFacilities" type="checkbox" class="form-check-input"
+                                formControlName="selectAllFacilitiesCheckBox" (input)="onSelectAllChange($event)" />
+                            <label class="form-check-label facility-label" for="selectAllFacilities">
+                                Select all specialities
+                            </label>
+                        </div>
+                    </div>
+                    <div formArrayName="speciality">
+                        <cm-dictionarymultr dictionary="Specialties" fgName="Speciality"
+                            [parentArray]="multiSelect?.specialities"
+                            [templateItem]="{ speciality: [''], specialityName: '' }" displayField="specialityName"
+                            [disabled]="disableSpecialityLookup" fieldLabelText="Speciality"
+                            [placeholder$]="placeholder$"></cm-dictionarymultr>
+                    </div>
+                </div>
+            </div>
+            }
+            @if (this.selectedProfile === 'Service' || this.selectedProfile === 'Provider') {
+            <div class="col-lg-6">
+                <div class="multiline-frame multi-height multi-margin dict-container">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <label class="pb-1 label-padding-concurrent">
+                            Service <span class="text-danger">*</span>
+                        </label>
+                        <div class="form-check d-flex align-items-center gap-1">
+                            <input id="selectAllFacilities" type="checkbox" class="form-check-input"
+                                formControlName="selectAllFacilitiesCheckBox" (input)="onSelectAllChange($event)" />
+                            <label class="form-check-label facility-label" for="selectAllFacilities">
+                                Select all services
+                            </label>
+                        </div>
+                    </div>
+                    <div formArrayName="services">
+                        <cm-dictionarymultr dictionary="Services" fgName="Service" [parentArray]="multiSelect?.Services"
+                            [templateItem]="{ service: [''], serviceName: '' }" displayField="serviceName"
+                            [disabled]="disableServiceLookup" fieldLabelText="Service"
+                            [placeholder$]="placeholder$"></cm-dictionarymultr>
+                    </div>
+                </div>
+            </div>
+            }@if (this.selectedProfile === 'Provider Group') {
+            <div class="col-lg-6">
+                <div class="multiline-frame multi-height multi-margin dict-container">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <label class="pb-1 label-padding-concurrent">
+                            Provider Groups <span class="text-danger">*</span>
+                        </label>
+                        <div class="form-check d-flex align-items-center gap-1">
+                            <input id="selectAllProviderGroups" type="checkbox" class="form-check-input"
+                                formControlName="selectAllProviderGroupsCheckBox" (input)="onSelectAllChange($event)" />
+                            <label class="form-check-label facility-label" for="selectAllProviderGroups">
+                                All Provider Groups
+                            </label>
+                        </div>
+                    </div>
+                    <div formArrayName="providerGroups">
+                        <cm-dictionarymultr dictionary="ProviderGroups" fgName="Provider Groups"
+                            [parentArray]="multiSelect?.providerGroups"
+                            [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
+                            displayField="providerGroupName" [disabled]="disableProviderGroupLookup"
+                            fieldLabelText="Provider Groups" [placeholder$]="placeholder$"></cm-dictionarymultr>
+                    </div>
+                </div>
+            </div>
+            }
+            <!-- Facility -->
             <div class="col-lg-6">
                 <div class="multiline-frame multi-height multi-margin dict-container">
                     <div class="d-flex align-items-center justify-content-between mb-1">
