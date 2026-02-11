@@ -347,15 +347,9 @@ export class IndicatorLandingComponent
   updateReferenceByFYControl(trendValue) {
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
     const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
-    const refFiscalProfileCtrl = this.theForm?.get('ProfileTab.referenceByFiscalYear');
 
     if (refFiscalCtrl) {
       shouldDisable ? refFiscalCtrl.disable({ emitEvent: true }) : refFiscalCtrl.enable({ emitEvent: false });
-    }
-    if (refFiscalProfileCtrl) {
-      shouldDisable
-        ? refFiscalProfileCtrl.disable({ emitEvent: true })
-        : refFiscalProfileCtrl.enable({ emitEvent: false });
     }
   }
 
