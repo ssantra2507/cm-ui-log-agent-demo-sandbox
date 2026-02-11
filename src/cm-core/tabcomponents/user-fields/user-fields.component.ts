@@ -1833,7 +1833,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
             );
           }
         }
-        break;
       case BaseFieldTypes.Comments:
       case BaseFieldTypes.WordProcessing:
         customValidators.push(this.customValidators.noInvalidCacheCharacters());
