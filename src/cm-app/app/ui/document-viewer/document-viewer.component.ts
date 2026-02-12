@@ -107,6 +107,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
+  public isDocTypeWordDocument: boolean = false;
   type: string;
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
@@ -233,6 +234,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           if (val?.Report?.ReportItems) {
             let reportItems = val.Report?.ReportItems;
             let promptItems = [];
+            if (val.Report.ReportStyle === 2) {
+              this.isDocTypeWordDocument = true;
+            }
             reportItems.forEach((item) => {
               if (!item.DisplayName) return;
               if (item.DisplayName.includes('Prompt')) {
