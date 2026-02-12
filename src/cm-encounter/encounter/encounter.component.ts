@@ -483,6 +483,9 @@ export class EncounterComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    this.subSink.sink = this.uiControlComponentService?.UIControlValueChanges?.subscribe(() => {
+      this.subSink.sink = this.setupAppVarsWithPromise(this.encounter, this.theForm).subscribe();
+    });
   }
   ngOnChanges(changes: SimpleChanges) {
     if (changes && !this.submittedInvalid) {
