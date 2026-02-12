@@ -586,4 +586,11 @@ export class IndicatorLandingComponent
   public saveForm(): void {
     //will implement later
   }
+
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('Indicators');
+  }
 }
