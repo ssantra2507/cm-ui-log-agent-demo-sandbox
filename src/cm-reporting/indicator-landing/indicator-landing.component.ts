@@ -287,7 +287,29 @@ export class IndicatorLandingComponent
       selectAllFacilitiesCheckBox: [false],
       profileType: ['', [Validators.required]],
       profile: ['', [Validators.required]],
-      facilities: this.fb.array([]),
+      facilities: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+      ),
+      provider: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
+      ),
+      speciality: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('speciality'), this.customValidators?.noDuplicateValidator('speciality')]
+      ),
+      service: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
+      ),
+      providerGroups: this.fb.array(
+        [this.emptyDictEntry],
+        [
+          this.dictionaryRequiredValidator('providerGroups'),
+          this.customValidators?.noDuplicateValidator('providerGroups'),
+        ]
+      ),
     });
 
     return this.fb.group({
@@ -325,6 +347,7 @@ export class IndicatorLandingComponent
   updateReferenceByFYControl(trendValue) {
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
     const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
+
     if (refFiscalCtrl) {
       if (shouldDisable) {
         refFiscalCtrl.disable({ emitEvent: true });
