@@ -1109,7 +1109,8 @@ export class RulesService {
               return true;
             } else {
               //condition for multi-text string if no oid as literal string for multi-text
-              if (value?.length >= 1 && value?.[0] !== '') {
+             let hasValueinMultiText = value.some(values => !!values);
+              if (hasValueinMultiText) {
                 return true;
               } else {
                 return false;
