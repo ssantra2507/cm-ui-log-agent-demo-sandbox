@@ -1,19 +1,12 @@
 import { CommonModule } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  EventEmitter,
-  inject,
-  Input,
-  Output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { Observable } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 
 export interface FacilityDto {
   OID: number;
@@ -45,8 +38,28 @@ export class ProfileTabComponent {
   @Output() facilityChange = new EventEmitter<FacilityDto[]>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
-    tab: 'ProfileTab'
+    tab: 'ProfileTab';
   }>();
+
+  baseDpConfig: Partial<BsDatepickerConfig> = {
+    containerClass: 'theme-default',
+    showWeekNumbers: false,
+    returnFocusToInput: true,
+    customTodayClass: 'bspicker-today-date',
+  };
+
+  monthYearDpConfig: Partial<BsDatepickerConfig> = {
+    dateInputFormat: 'MM/YYYY',
+    minMode: 'month',
+  };
+
+  /** FINAL merged config */
+  get monthYearConfig(): Partial<BsDatepickerConfig> {
+    return {
+      ...this.baseDpConfig,
+      ...this.monthYearDpConfig,
+    };
+  }
 
   public asterisksMessage = constantRDE?.asterisksMessage;
   public selectedProfile = 'Total';
@@ -64,7 +77,7 @@ export class ProfileTabComponent {
 
     this.selectAllToggle.emit({
       checked: !!target?.checked,
-      tab: 'ProfileTab' // change to 'ProfileTab' in the other component
+      tab: 'ProfileTab', // change to 'ProfileTab' in the other component
     });
   }
 

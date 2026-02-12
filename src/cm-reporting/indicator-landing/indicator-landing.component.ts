@@ -349,7 +349,11 @@ export class IndicatorLandingComponent
     const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
 
     if (refFiscalCtrl) {
-      shouldDisable ? refFiscalCtrl.disable({ emitEvent: true }) : refFiscalCtrl.enable({ emitEvent: false });
+      if (shouldDisable) {
+        refFiscalCtrl.disable({ emitEvent: true });
+      } else {
+        refFiscalCtrl.enable({ emitEvent: false });
+      }
     }
   }
 
