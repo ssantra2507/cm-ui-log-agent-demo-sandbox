@@ -294,6 +294,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 episodeOID,
                 sessionID,
                 userPrompts,
+                UserName: this.authenticationService.getUser()?.Name || '',
               })
               .pipe(
                 catchError(() => {
