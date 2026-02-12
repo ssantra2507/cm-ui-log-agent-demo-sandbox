@@ -117,16 +117,16 @@
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <label class="pb-1 label-padding-concurrent"><span class="text-danger">*</span> Provider </label>
+            <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider </label>
             <div class="form-check d-flex align-items-center gap-1">
               <input
-                id="selectAllFacilities"
+                id="selectAllProviders"
                 type="checkbox"
                 class="form-check-input"
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllChange($event)"
               />
-              <label class="form-check-label facility-label" for="selectAllFacilities"> include all Providers </label>
+              <label class="form-check-label facility-label" for="selectAllProviders"> include all Providers </label>
             </div>
           </div>
           <div formArrayName="provider">
@@ -147,16 +147,20 @@
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <label class="pb-1 label-padding-concurrent"> <span class="text-danger">*</span>Speciality </label>
+            <label class="pb-1 label-padding-concurrent">
+              <span class="text-danger req-color">*</span> Speciality
+            </label>
             <div class="form-check d-flex align-items-center gap-1">
               <input
-                id="selectAllFacilities"
+                id="selectAllSpecialities"
                 type="checkbox"
                 class="form-check-input"
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllChange($event)"
               />
-              <label class="form-check-label facility-label" for="selectAllFacilities"> Select all specialities </label>
+              <label class="form-check-label facility-label" for="selectAllSpecialities">
+                Select all specialities
+              </label>
             </div>
           </div>
           <div formArrayName="speciality">
@@ -177,16 +181,16 @@
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <label class="pb-1 label-padding-concurrent"> Service </label>
+            <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Service </label>
             <div class="form-check d-flex align-items-center gap-1">
               <input
-                id="selectAllFacilities"
+                id="selectAllServices"
                 type="checkbox"
                 class="form-check-input"
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllChange($event)"
               />
-              <label class="form-check-label facility-label" for="selectAllFacilities"> Select all services </label>
+              <label class="form-check-label facility-label" for="selectAllServices"> Select all services </label>
             </div>
           </div>
           <div formArrayName="services">
@@ -207,7 +211,9 @@
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <label class="pb-1 label-padding-concurrent"><span class="text-danger">*</span> Provider Groups</label>
+            <label class="pb-1 label-padding-concurrent"
+              ><span class="text-danger req-color">*</span> Provider Groups</label
+            >
             <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="selectAllProviderGroups"
@@ -238,7 +244,7 @@
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <label class="pb-1 label-padding-concurrent"><span class="text-danger">*</span> Facility </label>
+            <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Facility </label>
             <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="selectAllFacilities"

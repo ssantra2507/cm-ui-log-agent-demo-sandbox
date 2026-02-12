@@ -10,3 +10,15 @@
   top: 0px;
   right: 1rem;
 }
+
+.form-indicator {
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+}
+
+.page-content {
+  min-height: calc(100vh - 26.4rem);
+  max-height: calc(100dvh - 11rem);
+  overflow-y: auto;
+}
