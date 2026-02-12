@@ -132,7 +132,7 @@
           </ng-template>
           <ng-template pTemplate="body" let-pat>
             <tr
-              *ngIf="!patientSecurityMessage || !patientInquirySecurityMessage"
+              *ngIf="!patientSecurityMessage && !patientInquirySecurityMessage"
               (click)="singleClick($event)"
               class="pat-node"
             >
@@ -141,7 +141,7 @@
               <td class="p-resizable-column pt-12px">{{ pat.Info.DOB }}</td>
             </tr>
             <tr
-              *ngIf="patientSecurityMessage && patientInquirySecurityMessage"
+              *ngIf="patientSecurityMessage || patientInquirySecurityMessage"
               tooltip="No security to open this Registration"
             >
               <td>
