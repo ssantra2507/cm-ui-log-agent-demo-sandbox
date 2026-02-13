@@ -240,7 +240,6 @@ export class IndicatorLandingComponent
     }
 
     if (this.activeTab === 'ProfileTab') {
-      console.log(trendValue);
       this.theForm.get('ProfileTab.trend')?.setValue(trendValue);
       this.applyFiscalYearRule(trendValue, 'ProfileTab');
     }
