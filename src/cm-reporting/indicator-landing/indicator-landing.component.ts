@@ -299,7 +299,7 @@ export class IndicatorLandingComponent
         [this.emptyDictEntry],
         [this.dictionaryRequiredValidator('speciality'), this.customValidators?.noDuplicateValidator('speciality')]
       ),
-      service: this.fb.array(
+      services: this.fb.array(
         [this.emptyDictEntry],
         [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
       ),
@@ -347,12 +347,21 @@ export class IndicatorLandingComponent
   updateReferenceByFYControl(trendValue) {
     const shouldDisable = this.shouldDisableRefByFY(trendValue);
     const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
+    const refFiscalProfileCtrl = this.theForm?.get('ProfileTab.referenceByFiscalYear');
 
     if (refFiscalCtrl) {
       if (shouldDisable) {
         refFiscalCtrl.disable({ emitEvent: true });
       } else {
         refFiscalCtrl.enable({ emitEvent: false });
+      }
+    }
+
+    if (refFiscalProfileCtrl) {
+      if (shouldDisable) {
+        refFiscalProfileCtrl.disable({ emitEvent: true });
+      } else {
+        refFiscalProfileCtrl.enable({ emitEvent: false });
       }
     }
   }
