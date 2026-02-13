@@ -316,10 +316,6 @@ export class IndicatorLandingComponent
       referenceByFiscalYear: [{ value: false, disabled: false }],
 
       selectAllFacilitiesCheckBox: [false],
-      selectAllProvidersCheckBox: [false],
-      selectAllSpecialitiesCheckBox: [false],
-      selectAllServicesCheckBox: [false],
-      selectAllProviderGroupsCheckBox: [false],
 
       profileType: ['', [Validators.required]],
       profile: ['', [Validators.required]],
