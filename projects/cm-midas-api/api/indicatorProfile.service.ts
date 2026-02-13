@@ -17,6 +17,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { SmarTrackCompileCrossTabs } from '../model/smarTrackCompileCrossTabs';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -95,6 +96,57 @@ export class IndicatorProfileService {
         ];
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/IndicatorProfile/IndicatorsMaintainedForSingleFacility`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param ProfileOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileProfileXTabsGet(ProfileOID?: number, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileCrossTabs>;
+    public smarTrackCompileProfileXTabsGet(ProfileOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileCrossTabs>>;
+    public smarTrackCompileProfileXTabsGet(ProfileOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileCrossTabs>>;
+    public smarTrackCompileProfileXTabsGet(ProfileOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ProfileOID !== undefined && ProfileOID !== null) {
+            queryParameters = queryParameters.set('ProfileOID', <any>ProfileOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SmarTrackCompileCrossTabs>('get',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileProfileXTabsGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
