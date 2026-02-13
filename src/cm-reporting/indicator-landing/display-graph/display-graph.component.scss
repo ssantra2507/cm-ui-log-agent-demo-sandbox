@@ -1,0 +1,115 @@
+/* PAGE */
+.page-wrapper {
+  padding: 16px;
+  background: #f5f7fb;
+}
+
+/* CARD */
+.main-card {
+  background: #ffffff;
+  border: 1px solid #e2e6ef;
+  border-radius: 6px;
+}
+
+/* LAYOUT */
+.main-layout {
+  display: flex;
+  min-height: 500px;
+}
+
+/* SIDEBAR */
+.side-menu-graph {
+  width: 96px;
+  min-width: 96px;
+  border-right: 1px solid #e2e6ef;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+}
+
+/* SIDEBAR BUTTON */
+.side-btn-graph {
+  background: transparent;
+  border: none;
+  padding: 10px 6px;
+  cursor: pointer;
+  text-align: center;
+  font-size: 11px;
+  color: #3b3f46;
+}
+
+.side-btn-graph:hover {
+  background: #f3f6fb;
+  color: #0a58ca;
+}
+
+/* CONTENT */
+.content-area {
+  flex: 1;
+  padding: 20px;
+}
+
+.content-area h2 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* AXES WRAPPER */
+.axes-wrapper {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* DROPDOWN */
+.axes-dropdown {
+  position: absolute;
+  top: 0;
+  left: 6rem; /* sidebar width offset */
+
+  width: 16.25rem;
+  background: #ffffff;
+  border: 1px solid #dcdfe6;
+  border-radius: 8px;
+  padding: 14px;
+  z-index: 100000;
+
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+/* TITLE */
+.axes-dropdown h5 {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+/* SECTIONS */
+.axis-section {
+  margin-bottom: 12px;
+}
+
+.axis-section strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.axis-section label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+/* BUTTON */
+.axis-btn {
+  width: 100%;
+  background: #0b1220;
+  color: #ffffff;
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}

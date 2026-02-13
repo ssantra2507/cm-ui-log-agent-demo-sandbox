@@ -7,6 +7,7 @@ import {
   UntypedFormControl,
   UntypedFormGroup,
   ValidationErrors,
+  ValidatorFn
 } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
 import * as moment from 'moment';
@@ -388,9 +389,9 @@ export class CMValidators {
       const date = new Date(control?.value);
       return date < now
         ? {
-            pastDate: true,
-            currentDate: currentDateCheck && date.toLocaleDateString() === now.toLocaleDateString() ? true : false,
-          }
+          pastDate: true,
+          currentDate: currentDateCheck && date.toLocaleDateString() === now.toLocaleDateString() ? true : false,
+        }
         : null;
     };
   }
@@ -1633,4 +1634,74 @@ export class CMValidators {
         : { duplicateDashboardName: true };
     };
   }
+
+  monthRangeValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+    const start = group.get('startMonth')?.value;
+    const end = group.get('endMonth')?.value;
+
+    if (!start || !end) {
+      return null;
+    }
+
+    // Expect MM/YYYY
+    const [sm, sy] = start.split('/').map(Number);
+    const [em, ey] = end.split('/').map(Number);
+
+    if (!sm || !sy || !em || !ey) {
+      return { invalidMonthFormat: true };
+    }
+
+    const startValue = sy * 12 + sm;
+    const endValue = ey * 12 + em;
+
+    return endValue < startValue ? { invalidMonthRange: true } : null;
+  };
+
+  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (
+    control: AbstractControl
+  ): ValidationErrors | null => {
+
+    const startMonth = control.get('startMonth')?.value;
+    const endMonth = control.get('endMonth')?.value;
+    const comparisonYears = control.get('numberOfComparisonYears')?.value;
+
+    if (
+      !startMonth ||
+      !endMonth ||
+      comparisonYears == null ||
+      comparisonYears <= 0
+    ) {
+      return null;
+    }
+
+
+    const startIndex = this.toMonthIndex(startMonth);
+    const endIndex = this.toMonthIndex(endMonth);
+
+    if (startIndex == null || endIndex == null) {
+      return null;
+    }
+
+    const totalMonths = endIndex - startIndex;
+
+    if (totalMonths > 12) {
+      return {
+        maxRangeExceededWithComparison: true
+      };
+    }
+
+    return null;
+  };
+
+
+  toMonthIndex(value: string): number | null {
+    if (!value) return null;
+
+    const [month, year] = value.split('/').map(Number);
+
+    if (!month || !year) return null;
+
+    return year * 12 + (month - 1);
+  }
+
 }

@@ -7,15 +7,19 @@ export const REPORTS_ROUTES: Routes = [
       import('./documentlist-utility/documentlist-utility.component').then((c) => c.DocumentlistUtilityComponent),
   },
   {
-    path: 'userdocumentprocessing/:FunctionCode',
+    path: 'userreportprocessing/:FunctionCode',
     loadComponent: () =>
-      import('./documentlist-utility/documentlist-utility.component').then((c) => c.DocumentlistUtilityComponent),
+      import('./user-report-processing/user-report-processing.component')
+        .then(c => c.UserReportProcessComponent)
   },
   {
     path: 'indicators/:FunctionCode',
     loadComponent: () =>
-      import('./indicator-landing/indicator-landing.component').then(
-        (m) => m.IndicatorLandingComponent
-      ),
+      import('./indicator-landing/indicator-landing.component').then((m) => m.IndicatorLandingComponent),
+  },
+  {
+    path: 'display-graph/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
   },
 ];

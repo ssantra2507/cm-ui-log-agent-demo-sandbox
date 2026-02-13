@@ -14,13 +14,22 @@
   right: 5px;
 }
 
+.month-error-slot {
+  min-height: 18px; // reserve space
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
 
 /* Desktop only */
 @media (min-width: 1024px) {
   .dict-container {
     min-height: 10rem;
     height: auto;
-    max-height: calc(100vh - 500px); 
-    overflow-y: auto; 
+    max-height: calc(100vh - 500px);
+    overflow-y: auto;
   }
+}
+
+.req-color {
+  color: var(--alloy-alias-color-status-critical-strong) !important;
 }

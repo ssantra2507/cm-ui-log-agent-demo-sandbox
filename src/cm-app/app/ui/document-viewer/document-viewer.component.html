@@ -63,12 +63,14 @@
               </div>
 
               <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
-                <sympl-tertiary-button
+                @if (isDocTypeWordDocument ) {<sympl-tertiary-button
                   icon="si-folder-open"
                   text="Add documents to the document list"
                   class="mirror-sympl-tools-menu"
                   (click)="toggleDocumentListDropdown($event)"
-                ></sympl-tertiary-button>
+                ></sympl-tertiary-button
+                >}
+
                 <div class="dropdown-menu dropdown-width" [class.show]="showDocumentListOptions">
                   <sympl-list-field
                     *ngIf="showDocumentListOptions"

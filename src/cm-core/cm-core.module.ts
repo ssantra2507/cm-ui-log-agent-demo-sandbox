@@ -86,6 +86,7 @@ import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdow
 import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionary/addToDictionary.component';
 import { SupportSiteEpisodeselectComponent } from './modal/support-site-episode/supportSiteEpisode.component';
 import { ToastComponent } from './toast/toast.component';
+import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/indicatordetails.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -152,6 +153,7 @@ import { ToastComponent } from './toast/toast.component';
     NumericOnlyDirective,
     StaticdropdownComponent,
     AddToDictionaryModalComponent,
+    IndicatordetailsComponent,
     SupportSiteEpisodeselectComponent,
   ],
   imports: [

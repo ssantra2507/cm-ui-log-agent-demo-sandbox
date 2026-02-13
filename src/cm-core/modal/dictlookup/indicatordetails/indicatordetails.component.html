@@ -1,0 +1,126 @@
+<div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100 modal">
+  <div class="container-fluid text-wrap p-0">
+    <div class="row mx-0">
+      <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
+        <div class="col px-0" *ngIf="title">
+          <div class="modal-title">{{ title }} details</div>
+        </div>
+      </div>
+      <div class="col-1 modal-header text-end pb-2">
+        <div [ngClass]="title ? 'mt-2 mr-1' : ''">
+          <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-body">
+    <div class="row">
+      <div class="col flex-5">
+        <label>Title</label>
+        <div class="value">{{ title ? title : '--' }}</div>
+      </div>
+      <div class="col">
+        <label>Code</label>
+        <div class="value">{{ code ? code : '--' }}</div>
+      </div>
+      <div class="col">
+        <label>Rule type</label>
+        <div class="value">{{ indicatorDetails?.TypeOfRule ? indicatorDetails?.TypeOfRule : '--' }}</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <label>Description</label>
+        <div class="value">
+          {{ title ? title : '--' }}
+        </div>
+      </div>
+    </div>
+    <hr />
+    <div class="row">
+      <div class="col">
+        <label>Reference date</label>
+        <div class="value">
+          {{ indicatorDetails?.ReferenceDateVar?.Name ? indicatorDetails?.ReferenceDateVar?.Name : '--' }}
+        </div>
+      </div>
+      <div class="col">
+        <label>Provider</label>
+        <div class="value">
+          {{ indicatorDetails?.ReferenceProviderVar?.Name ? indicatorDetails?.ReferenceProviderVar?.Name : '--' }}
+        </div>
+      </div>
+      <div class="col">
+        <label>Crosstab</label>
+        <div class="value">
+          {{ indicatorDetails?.CrosstabulateVariable?.Name ? indicatorDetails?.CrosstabulateVariable?.Name : '--' }}
+        </div>
+      </div>
+      <div class="col">
+        <label>Count</label>
+        <div class="value">{{ indicatorDetails?.TargetTable?.Name ? indicatorDetails?.TargetTable?.Name : '--' }}</div>
+      </div>
+    </div>
+    <hr />
+    <div class="row">
+      <div class="col">
+        <label>Display symbol</label>
+        <div class="value">{{ indicatorDetails?.DisplaySymbol ? indicatorDetails?.DisplaySymbol : '--' }}</div>
+      </div>
+      <div class="col">
+        <label>Display order</label>
+        <div class="value">
+          {{ indicatorDetails?.DisplaySymbolWhere ? indicatorDetails?.DisplaySymbolWhere : '--' }}
+        </div>
+      </div>
+      <div class="col">
+        <label>Status</label>
+        <div class="value">{{ indicatorDetails?.Active === true ? 'Active' : '--' }}</div>
+      </div>
+      <div class="col"></div>
+    </div>
+    <hr />
+    <div class="row">
+      <div class="col">
+        <label>Access Function</label>
+        <div class="value mono">
+          {{ indicatorDetails?.DefaultFunction?.Name ? indicatorDetails?.DefaultFunction?.Name : '--' }}
+        </div>
+      </div>
+    </div>
+    <hr />
+    <div class="row">
+      <div class="indicator-last-section">
+        <div class="indicator-col">
+          <label>Indicator restriction</label>
+          <div class="content">
+            {{ indicatorDetails?.IndicatorRestrictions?.Name ? indicatorDetails?.IndicatorRestrictions?.Name : '--' }}
+          </div>
+        </div>
+        <div class="indicator-col">
+          <label>Conditions - If:</label>
+          <div class="content">
+            <ng-container *ngIf="indicatorQualifyingDetails?.length > 0; else noData">
+              <div *ngFor="let indicatorIf of indicatorQualifyingDetails; let isLast = last">
+                <div class="value">{{ indicatorIf?.Variable?.Name ? indicatorIf?.Variable?.Name : '--' }}</div>
+                <div *ngFor="let data of indicatorIf?.ConditionValues; let isFirst = first" class="condition-row">
+                  <div class="condition-label">
+                    {{ isFirst ? 'Has Value:' : 'OR:' }}
+                  </div>
+                  <div class="condition-value">
+                    {{ data?.Value?.Name ? data?.Value?.Name : '--' }}
+                  </div>
+                </div>
+                <div *ngIf="!isLast && indicatorIf?.Variable?.Name" style="color: green">AND</div>
+              </div>
+            </ng-container>
+            <ng-template #noData> -- </ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="sympl-secondary-button--sm" (click)="close()">Close</button>
+  </div>
+</div>
