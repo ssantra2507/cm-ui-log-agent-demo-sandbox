@@ -1108,7 +1108,10 @@ export class RulesService {
             ) {
               return true;
             } else {
-              return false;
+              //condition for multi-text string if no oid as literal string for multi-text
+              // false if this condition fails and maintaining existing false for failed condition
+             let hasValueinMultiText = value.some(values => !!values) ? true : false;
+             return hasValueinMultiText;
             }
           });
           isMet = dictFieldCondition ? true : false;
