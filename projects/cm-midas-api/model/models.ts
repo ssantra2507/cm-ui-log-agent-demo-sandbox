@@ -321,6 +321,7 @@ export * from './selectItem';
 export * from './sessionMessage';
 export * from './smarTrackCompileCrossTab';
 export * from './smarTrackCompileCrossTabEntries';
+export * from './smarTrackCompileCrossTabs';
 export * from './smarTrackCompileFacilities';
 export * from './smarTrackCompileGINDIndicator';
 export * from './smarTrackCompileGINDInput';
