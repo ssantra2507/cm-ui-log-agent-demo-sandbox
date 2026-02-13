@@ -96,6 +96,5 @@ export class ProfileTabComponent {
 
   onTrendChanged(val): void {
     this.trendChange.emit(val);
-    console.log(val);
   }
 }
