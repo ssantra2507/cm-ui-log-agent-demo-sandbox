@@ -30,11 +30,6 @@ export class ProfileTabComponent {
   @Input({ required: true }) graphForm!: UntypedFormGroup;
 
   @Input() labelTrend!: SymplLabelData;
-  @Input() disableFacilityLookup;
-  @Input() disableProviderLookup;
-  @Input() disableSpecialityLookup;
-  @Input() disableServiceLookup;
-  @Input() disableProviderGroupLookup;
 
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelect;
