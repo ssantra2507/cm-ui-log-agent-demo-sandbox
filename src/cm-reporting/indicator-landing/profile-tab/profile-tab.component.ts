@@ -30,6 +30,7 @@ export class ProfileTabComponent {
   @Input({ required: true }) graphForm!: UntypedFormGroup;
 
   @Input() labelTrend!: SymplLabelData;
+  @Input() disableFacilityLookup: boolean = false;
 
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelect;

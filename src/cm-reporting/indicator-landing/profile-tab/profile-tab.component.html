@@ -151,7 +151,7 @@
               [parentArray]="multiSelect?.provider"
               [templateItem]="{ provider: [''], providerName: '' }"
               displayField="providerName"
-              [disabled]="disableProviderLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Provider"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
@@ -185,7 +185,7 @@
               [parentArray]="multiSelect?.specialities"
               [templateItem]="{ speciality: [''], specialityName: '' }"
               displayField="specialityName"
-              [disabled]="disableSpecialityLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Speciality"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
@@ -215,7 +215,7 @@
               [parentArray]="multiSelect?.Services"
               [templateItem]="{ service: [''], serviceName: '' }"
               displayField="serviceName"
-              [disabled]="disableServiceLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Service"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
@@ -247,7 +247,7 @@
               [parentArray]="multiSelect?.providerGroups"
               [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
               displayField="providerGroupName"
-              [disabled]="disableProviderGroupLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Provider Groups"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
