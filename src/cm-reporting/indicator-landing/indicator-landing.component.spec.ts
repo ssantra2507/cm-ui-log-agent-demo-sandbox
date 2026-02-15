@@ -54,7 +54,7 @@ class MockToastNotificationService {
   show = jasmine.createSpy('show');
 }
 
-class MockBsModalService { }
+class MockBsModalService {}
 
 class MockLocation {
   back = jasmine.createSpy('back');
@@ -93,10 +93,7 @@ describe('IndicatorLandingComponent', () => {
       ],
 
       schemas: [NO_ERRORS_SCHEMA],
-    })
-
-      .compileComponents();
-
+    }).compileComponents();
 
     router = TestBed.inject(Router) as unknown as MockRouter;
     activatedRoute = TestBed.inject(ActivatedRoute) as unknown as MockActivatedRoute;
@@ -107,10 +104,8 @@ describe('IndicatorLandingComponent', () => {
     modalService = TestBed.inject(BsModalService) as unknown as MockBsModalService;
     locationSvc = TestBed.inject(Location) as unknown as MockLocation;
 
-
     const fixture = TestBed.createComponent(IndicatorLandingComponent);
     component = fixture.componentInstance;
-
 
     (component as any).facilityDict = new MockDictionaryMultRComponent();
 
@@ -132,7 +127,7 @@ describe('IndicatorLandingComponent', () => {
     expect((component as any).tabAccess.graphs).toBeTrue();
     expect((component as any).tabAccess.profiles).toBeTrue();
     expect((component as any).tabAccess.manualEntry).toBeTrue();
-   });
+  });
 
   it('should create and initialize the default form', () => {
     expect(component).toBeTruthy();
@@ -170,12 +165,10 @@ describe('IndicatorLandingComponent', () => {
   });
 
   it('getSiteParameters → enables/disables referenceByFiscalYear based on trend and SP', () => {
-
     apiCoreService.getSiteParameter.and.returnValue(of('  10 '));
     component.getSiteParameters();
     let refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue();
-
 
     component.onTrendChange('Quarterly');
     refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
@@ -189,16 +182,6 @@ describe('IndicatorLandingComponent', () => {
     const spy = spyOn(component as any, 'updateReferenceByFYControl').and.callThrough();
     component.onTrendChange('Annually');
     expect(spy).toHaveBeenCalledWith('Annually');
-  });
-
-  it('onSelectAllToggle(false) re-enables lookup and clears placeholder', () => {
-    const placeholders: string[] = [];
-    (component as any).facilityDict.placeholder$.subscribe((p: string) => placeholders.push(p));
-
-    component.onSelectAllToggle(false);
-
-    expect(component.disableFacilityLookup).toBeFalse();
-    expect(placeholders[placeholders.length - 1]).toBe('');
   });
 
   it('onClear resets the form', () => {

@@ -12,7 +12,13 @@ import {
 } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CoreService as ApiCoreService, DictItem, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
+import {
+  CoreService as ApiCoreService,
+  Dictionary,
+  DictItem,
+  DictLookupParameters,
+  MidasFunctions,
+} from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { PillEntity } from 'src/cm-model/core';
@@ -38,7 +44,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator';
+import { TabBooleanMap } from 'src/cm-model/indicator';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
@@ -54,6 +60,33 @@ export interface IndicatorEntity {
   LockMessage?: string;
   ExtScreenID?: string;
 }
+
+type DictItemType = 'facility' | 'provider' | 'speciality' | 'service' | 'providerGroup';
+
+interface PlaceholderMap {
+  facility: BehaviorSubject<string>;
+  provider?: BehaviorSubject<string>;
+  speciality?: BehaviorSubject<string>;
+  service?: BehaviorSubject<string>;
+  providerGroup?: BehaviorSubject<string>;
+}
+
+interface CountCache {
+  facility?: number;
+  provider?: number;
+  speciality?: number;
+  service?: number;
+  providerGroup?: number;
+}
+
+interface CountingFlags {
+  facility: boolean;
+  provider?: boolean;
+  speciality?: boolean;
+  service?: boolean;
+  providerGroup?: boolean;
+}
+
 @Component({
   selector: 'cm-app-indicator-landing',
   standalone: true,
@@ -76,6 +109,11 @@ export class IndicatorLandingComponent
   submittedIGForm = false;
 
   facilityList = [];
+  providerList = [];
+  specialityList = [];
+  serviceList = [];
+  providerGroupList = [];
+
   public multiSelectData = {
     indicator: [],
     facilities: [],
@@ -88,16 +126,46 @@ export class IndicatorLandingComponent
     ProfileTab: false,
   };
 
-  placeholderSubjectMap = {
-    GraphTab: new BehaviorSubject<string>(''),
-    ProfileTab: new BehaviorSubject<string>(''),
+  // Separate placeholders for each type
+  placeholderSubjectMap: Record<'GraphTab' | 'ProfileTab', PlaceholderMap> = {
+    GraphTab: {
+      facility: new BehaviorSubject<string>(''),
+    },
+    ProfileTab: {
+      facility: new BehaviorSubject<string>(''),
+      provider: new BehaviorSubject<string>(''),
+      speciality: new BehaviorSubject<string>(''),
+      service: new BehaviorSubject<string>(''),
+      providerGroup: new BehaviorSubject<string>(''),
+    },
   };
 
-  allFacilitiesCountCacheMap: TabNumberMap = {};
+  // Count cache for all types
+  allCountCacheMap: Record<'GraphTab' | 'ProfileTab', CountCache> = {
+    GraphTab: {},
+    ProfileTab: {},
+  };
 
-  private isCountingAllMap: TabBooleanMap = {
-    GraphTab: false,
-    ProfileTab: false,
+  // Counting flags for all types
+  private isCountingMap: Record<'GraphTab' | 'ProfileTab', CountingFlags> = {
+    GraphTab: {
+      facility: false,
+    },
+    ProfileTab: {
+      facility: false,
+      provider: false,
+      speciality: false,
+      service: false,
+      providerGroup: false,
+    },
+  };
+
+  private readonly dictionaryKeyMap: Record<DictItemType, keyof typeof DictionaryEnum> = {
+    facility: 'Facilities',
+    provider: 'Providers',
+    speciality: 'Specialties',
+    service: 'Services',
+    providerGroup: 'ProviderGroups',
   };
 
   activeTab: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab';
@@ -121,6 +189,26 @@ export class IndicatorLandingComponent
   spHasValue: boolean = false;
   selectAllFacilities: boolean;
   public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
+
+  disableProviderLookup: TabBooleanMap = {
+    GraphTab: false,
+    ProfileTab: false,
+  };
+
+  disableSpecialityLookup: TabBooleanMap = {
+    GraphTab: false,
+    ProfileTab: false,
+  };
+
+  disableServiceLookup: TabBooleanMap = {
+    GraphTab: false,
+    ProfileTab: false,
+  };
+
+  disableProviderGroupLookup: TabBooleanMap = {
+    GraphTab: false,
+    ProfileTab: false,
+  };
 
   protected tabAccess = {
     graphs: false,
@@ -150,7 +238,7 @@ export class IndicatorLandingComponent
     helpService: HelpService,
     protected toastService: ToastNotificationService,
     private dictionaryService: DictionaryService,
-    private commonService: CommonPropertiesService
+    protected commonPropertiesService: CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -191,7 +279,7 @@ export class IndicatorLandingComponent
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
-    return this.commonService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
+    return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
   }
 
   setActiveTab() {
@@ -258,6 +346,7 @@ export class IndicatorLandingComponent
       ctrl.enable();
     }
   }
+
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
@@ -315,6 +404,11 @@ export class IndicatorLandingComponent
       numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
       referenceByFiscalYear: [{ value: false, disabled: false }],
 
+      // Separate checkbox for each type
+      selectAllProvidersCheckBox: [false],
+      selectAllSpecialitiesCheckBox: [false],
+      selectAllServicesCheckBox: [false],
+      selectAllProviderGroupsCheckBox: [false],
       selectAllFacilitiesCheckBox: [false],
 
       profileType: ['', [Validators.required]],
@@ -408,69 +502,110 @@ export class IndicatorLandingComponent
     return { ByField, ByTab };
   }
 
-  onSelectAllToggle = (checkedFromTab) => {
-    const facilitiesControl = this.theForm.get(`${checkedFromTab.tab}.facilities`) as FormArray;
-    const placeholder$ = this.placeholderSubjectMap[checkedFromTab.tab];
+  /**
+   * Toggles the "Select All" state for a lookup filter within a tab.
+   * Resets the corresponding FormArray, updates disable state, and manages placeholder text.
+   * Fetches and caches total item count when selecting all.
+   * @param event.checked  Whether "Select All" is enabled.
+   * @param event.tab      Target tab ('GraphTab' | 'ProfileTab').
+   * @param event.type     Lookup type (provider | speciality | service | providerGroup | facility).
+   */
+  onSelectAllToggle = (event: { checked: boolean; tab: 'GraphTab' | 'ProfileTab'; type?: string }) => {
+    const { tab, checked, type } = event;
 
-    if (checkedFromTab.checked) {
-      this.resetFormArray(facilitiesControl, 'facility');
+    // Configuration map
+    const config = {
+      provider: { formArrayName: 'provider', dictKey: 'provider' as DictItemType, displayName: 'providers' },
+      speciality: { formArrayName: 'speciality', dictKey: 'speciality' as DictItemType, displayName: 'specialities' },
+      service: { formArrayName: 'services', dictKey: 'service' as DictItemType, displayName: 'services' },
+      providerGroup: {
+        formArrayName: 'providerGroups',
+        dictKey: 'providerGroup' as DictItemType,
+        displayName: 'provider groups',
+      },
+      facility: { formArrayName: 'facilities', dictKey: 'facility' as DictItemType, displayName: 'facilities' },
+    };
 
-      placeholder$.next('Selecting all facilities...');
-      this.disableFacilityLookup[checkedFromTab.tab] = true;
+    const { formArrayName, dictKey, displayName } = config[type as keyof typeof config] || config.facility;
 
-      const cachedCount = this.allFacilitiesCountCacheMap[checkedFromTab.tab];
+    const formArray = this.theForm.get(`${tab}.${formArrayName}`) as FormArray;
+    const placeholder$ = this.placeholderSubjectMap[tab][dictKey as keyof PlaceholderMap];
+
+    // Map dictKey to corresponding disable lookup property
+    const lookupMap = {
+      provider: 'disableProviderLookup',
+      speciality: 'disableSpecialityLookup',
+      service: 'disableServiceLookup',
+      providerGroup: 'disableProviderGroupLookup',
+      facility: 'disableFacilityLookup',
+    } as const;
+
+    const lookupProperty = lookupMap[dictKey] || 'disableFacilityLookup';
+    this[lookupProperty] = { ...this[lookupProperty], [tab]: checked };
+
+    if (checked) {
+      this.resetFormArray(formArray, dictKey);
+      placeholder$.next(`Selecting all ${displayName}...`);
+
+      const cachedCount = this.allCountCacheMap[tab][dictKey];
       if (cachedCount !== undefined) {
-        placeholder$.next(`All facilities selected (${cachedCount})`);
+        placeholder$.next(`All ${displayName} selected (${cachedCount})`);
         return;
       }
 
-      this.fetchAllFacilitiesCount(checkedFromTab.tab)
+      this.fetchItemCount(tab, dictKey)
         .then((count) => {
-          this.allFacilitiesCountCacheMap[checkedFromTab.tab] = count;
-          placeholder$.next(`All facilities selected (${count})`);
+          this.allCountCacheMap[tab][dictKey] = count;
+          placeholder$.next(`All ${displayName} selected (${count})`);
         })
         .catch((err) => {
-          console.error('Failed to get facilities count', err);
-          placeholder$.next('All facilities selected');
+          console.error(`Failed to get ${displayName} count`, err);
+          placeholder$.next(`All ${displayName} selected`);
         });
     } else {
       placeholder$.next('');
-      this.disableFacilityLookup[checkedFromTab.tab] = false;
     }
   };
 
-  fetchAllFacilitiesCount(tab: 'GraphTab' | 'ProfileTab'): Promise<number> {
-    if (this.isCountingAllMap[tab]) {
-      return Promise.resolve(this.allFacilitiesCountCacheMap[tab] ?? 0);
+  /**
+   * Generic fetch count method for all types
+   * Fetches the count of items from the dictionary service and caches it
+   */
+  fetchItemCount(tab: 'GraphTab' | 'ProfileTab', dictKey: DictItemType): Promise<number> {
+    if (this.isCountingMap[tab][dictKey]) {
+      return Promise.resolve(this.allCountCacheMap[tab][dictKey] ?? 0);
     }
 
-    this.isCountingAllMap[tab] = true;
+    this.isCountingMap[tab][dictKey] = true;
 
     const additionalParameters: DictLookupParameters = { ...this.addlParams };
+    const enumKey = this.dictionaryKeyMap[dictKey];
 
     return new Promise<number>((resolve, reject) => {
       const sub = this.dictionaryService
-        .getDictionary(DictionaryEnum.Facilities, additionalParameters, false)
+        .getDictionary(DictionaryEnum[enumKey] as Dictionary, additionalParameters, false)
         .subscribe({
           next: (response) => {
             const total = Number(response?.Results?.Dict?.length) || 0;
-
-            this.allFacilitiesCountCacheMap[tab] = total;
-            this.facilityList.push(...(response?.Results?.Dict ?? []));
-            resolve(Number(total) || 0);
+            this.allCountCacheMap[tab][dictKey] = total;
+            resolve(total);
           },
           error: (err) => {
-            this.isCountingAllMap[tab] = false;
+            this.isCountingMap[tab][dictKey] = false;
             reject(err);
           },
           complete: () => {
-            this.isCountingAllMap[tab] = false;
+            this.isCountingMap[tab][dictKey] = false;
             sub.unsubscribe();
           },
         });
 
       this.subSink.sink = sub;
     });
+  }
+
+  fetchAllFacilitiesCount(tab: 'GraphTab' | 'ProfileTab'): Promise<number> {
+    return this.fetchItemCount(tab, 'facility');
   }
 
   closeForm(): void {
@@ -542,7 +677,6 @@ export class IndicatorLandingComponent
 
   cleanUpForm(): void {
     this.onReset();
-    this.onSelectAllToggle({ checked: false, tab: this.activeTab });
   }
 
   onReset(): void {
@@ -564,6 +698,10 @@ export class IndicatorLandingComponent
           trend: 'Monthly',
           numberOfComparisonYears: 0,
           referenceByFiscalYear: false,
+          selectAllProvidersCheckBox: false,
+          selectAllSpecialitiesCheckBox: false,
+          selectAllServicesCheckBox: false,
+          selectAllProviderGroupsCheckBox: false,
           selectAllFacilitiesCheckBox: false,
           profileType: '',
           profile: '',
@@ -577,19 +715,65 @@ export class IndicatorLandingComponent
       { emitEvent: false }
     );
 
-    // Update validity & mark pristine
-    this.resetIndicatorsAndFacilities();
+    // Reset all form arrays
+    this.resetFormArray(this.theForm.get('GraphTab.indicators') as FormArray, 'indicator');
+    this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
+    this.resetFormArray(this.theForm.get('ProfileTab.facilities') as FormArray, 'facility');
+    this.resetFormArray(this.theForm.get('ProfileTab.provider') as FormArray, 'provider');
+    this.resetFormArray(this.theForm.get('ProfileTab.speciality') as FormArray, 'speciality');
+    this.resetFormArray(this.theForm.get('ProfileTab.services') as FormArray, 'service');
+    this.resetFormArray(this.theForm.get('ProfileTab.providerGroups') as FormArray, 'providerGroup');
+
+    // Reset all disable flags
+    this.disableFacilityLookup = {
+      GraphTab: false,
+      ProfileTab: false,
+    };
+    this.disableProviderLookup = {
+      GraphTab: false,
+      ProfileTab: false,
+    };
+    this.disableSpecialityLookup = {
+      GraphTab: false,
+      ProfileTab: false,
+    };
+    this.disableServiceLookup = {
+      GraphTab: false,
+      ProfileTab: false,
+    };
+    this.disableProviderGroupLookup = {
+      GraphTab: false,
+      ProfileTab: false,
+    };
+
+    this.facilityList = [];
+    this.providerList = [];
+    this.specialityList = [];
+    this.serviceList = [];
+    this.providerGroupList = [];
+
+    this.placeholderSubjectMap.GraphTab.facility.next('');
+    this.placeholderSubjectMap.ProfileTab.facility.next('');
+    this.placeholderSubjectMap.ProfileTab.provider?.next('');
+    this.placeholderSubjectMap.ProfileTab.speciality?.next('');
+    this.placeholderSubjectMap.ProfileTab.service?.next('');
+    this.placeholderSubjectMap.ProfileTab.providerGroup?.next('');
+
     this.theForm.markAsPristine();
     this.theForm.markAsUntouched();
     this.theForm.updateValueAndValidity({ emitEvent: true });
     this.cd.markForCheck();
   }
+
   resetIndicatorsAndFacilities(): void {
     this.resetFormArray(this.theForm.get('GraphTab.indicators') as FormArray, 'indicator');
     this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
   }
 
-  resetFormArray(fa: FormArray, type: 'indicator' | 'facility'): void {
+  resetFormArray(
+    fa: FormArray,
+    type: 'indicator' | 'facility' | 'provider' | 'speciality' | 'service' | 'providerGroup'
+  ): void {
     if (!fa) {
       return;
     }
@@ -598,20 +782,55 @@ export class IndicatorLandingComponent
       fa.removeAt(0);
     }
 
-    if (type === 'indicator') {
-      fa.push(
-        new UntypedFormGroup({
-          SmarTrackRules: new FormControl(null),
-          SmarTrackRulesName: new FormControl(''),
-        })
-      );
-    } else if (type === 'facility') {
-      fa.push(
-        new UntypedFormGroup({
-          facility: new FormControl(null),
-          facilityName: new FormControl(''),
-        })
-      );
+    switch (type) {
+      case 'indicator':
+        fa.push(
+          new UntypedFormGroup({
+            SmarTrackRules: new FormControl(null),
+            SmarTrackRulesName: new FormControl(''),
+          })
+        );
+        break;
+      case 'facility':
+        fa.push(
+          new UntypedFormGroup({
+            facility: new FormControl(null),
+            facilityName: new FormControl(''),
+          })
+        );
+        break;
+      case 'provider':
+        fa.push(
+          new UntypedFormGroup({
+            provider: new FormControl(null),
+            providerName: new FormControl(''),
+          })
+        );
+        break;
+      case 'speciality':
+        fa.push(
+          new UntypedFormGroup({
+            speciality: new FormControl(null),
+            specialityName: new FormControl(''),
+          })
+        );
+        break;
+      case 'service':
+        fa.push(
+          new UntypedFormGroup({
+            service: new FormControl(null),
+            serviceName: new FormControl(''),
+          })
+        );
+        break;
+      case 'providerGroup':
+        fa.push(
+          new UntypedFormGroup({
+            providerGroup: new FormControl(null),
+            providerGroupName: new FormControl(''),
+          })
+        );
+        break;
     }
 
     fa.markAsPristine();
