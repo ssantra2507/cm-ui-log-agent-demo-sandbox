@@ -30,12 +30,17 @@ export class ProfileTabComponent {
   @Input({ required: true }) graphForm!: UntypedFormGroup;
 
   @Input() labelTrend!: SymplLabelData;
-  @Input() disableFacilityLookup;
+  @Input() disableFacilityLookup: boolean = false;
 
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelect;
-  @Output() monthInput = new EventEmitter<{ event: Event; field: 'startMonth' | 'endMonth' }>();
+
+  @Output() monthInput = new EventEmitter<{
+    event: Event;
+    field: 'startMonth' | 'endMonth';
+  }>();
   @Output() facilityChange = new EventEmitter<FacilityDto[]>();
+  @Output() trendChange = new EventEmitter<string>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'ProfileTab';
@@ -83,5 +88,9 @@ export class ProfileTabComponent {
 
   valueChanged(option): void {
     this.selectedProfile = String(option?.detail);
+  }
+
+  onTrendChanged(val): void {
+    this.trendChange.emit(val);
   }
 }
