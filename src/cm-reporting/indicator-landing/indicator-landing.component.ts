@@ -108,17 +108,6 @@ export class IndicatorLandingComponent
 {
   submittedIGForm = false;
 
-  facilityList = [];
-  providerList = [];
-  specialityList = [];
-  serviceList = [];
-  providerGroupList = [];
-
-  public multiSelectData = {
-    indicator: [],
-    facilities: [],
-  };
-  facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
 
   disableFacilityLookup: TabBooleanMap = {
@@ -187,7 +176,6 @@ export class IndicatorLandingComponent
   fb: FormBuilder = new FormBuilder();
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
-  selectAllFacilities: boolean;
   public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
 
   disableProviderLookup: TabBooleanMap = {
@@ -325,9 +313,7 @@ export class IndicatorLandingComponent
     if (this.activeTab === 'GraphTab') {
       this.theForm.get('GraphTab.trend')?.setValue(trendValue);
       this.applyFiscalYearRule(trendValue, 'GraphTab');
-    }
-
-    if (this.activeTab === 'ProfileTab') {
+    } else if (this.activeTab === 'ProfileTab') {
       this.theForm.get('ProfileTab.trend')?.setValue(trendValue);
       this.applyFiscalYearRule(trendValue, 'ProfileTab');
     }
@@ -604,10 +590,6 @@ export class IndicatorLandingComponent
     });
   }
 
-  fetchAllFacilitiesCount(tab: 'GraphTab' | 'ProfileTab'): Promise<number> {
-    return this.fetchItemCount(tab, 'facility');
-  }
-
   closeForm(): void {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -651,7 +633,7 @@ export class IndicatorLandingComponent
 
       Facilities: {
         AllFacilities: !!graph.selectAllFacilitiesCheckBox,
-        ...(graph.selectAllFacilitiesCheckBox ? { Facilities: this.facilityList } : { Facilities: facilitiesSelected }),
+        Facilities: facilitiesSelected,
       },
 
       Trend: graph.trend,
@@ -746,12 +728,6 @@ export class IndicatorLandingComponent
       ProfileTab: false,
     };
 
-    this.facilityList = [];
-    this.providerList = [];
-    this.specialityList = [];
-    this.serviceList = [];
-    this.providerGroupList = [];
-
     this.placeholderSubjectMap.GraphTab.facility.next('');
     this.placeholderSubjectMap.ProfileTab.facility.next('');
     this.placeholderSubjectMap.ProfileTab.provider?.next('');
@@ -763,11 +739,6 @@ export class IndicatorLandingComponent
     this.theForm.markAsUntouched();
     this.theForm.updateValueAndValidity({ emitEvent: true });
     this.cd.markForCheck();
-  }
-
-  resetIndicatorsAndFacilities(): void {
-    this.resetFormArray(this.theForm.get('GraphTab.indicators') as FormArray, 'indicator');
-    this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
   }
 
   resetFormArray(
