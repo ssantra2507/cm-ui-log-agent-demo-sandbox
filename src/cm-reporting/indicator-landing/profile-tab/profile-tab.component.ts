@@ -26,11 +26,21 @@ export interface FacilityDto {
 export class ProfileTabComponent {
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
-  @Input() placeholder$!: Observable<string>;
+  @Input() placeholder$!: {
+    facility: Observable<string>;
+    provider: Observable<string>;
+    speciality: Observable<string>;
+    service: Observable<string>;
+    providerGroup: Observable<string>;
+  };
   @Input({ required: true }) graphForm!: UntypedFormGroup;
+  @Input() disableProviderLookup: boolean = false;
+  @Input() disableSpecialityLookup: boolean = false;
+  @Input() disableServiceLookup: boolean = false;
+  @Input() disableProviderGroupLookup: boolean = false;
+  @Input() disableFacilityLookup: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
-  @Input() disableFacilityLookup: boolean = false;
 
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelect;
@@ -44,6 +54,7 @@ export class ProfileTabComponent {
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'ProfileTab';
+    type: 'provider' | 'speciality' | 'service' | 'providerGroup' | 'facility';
   }>();
 
   baseDpConfig: Partial<BsDatepickerConfig> = {
@@ -58,7 +69,6 @@ export class ProfileTabComponent {
     minMode: 'month',
   };
 
-  /** FINAL merged config */
   get monthYearConfig(): Partial<BsDatepickerConfig> {
     return {
       ...this.baseDpConfig,
@@ -77,12 +87,13 @@ export class ProfileTabComponent {
     { key: 'Provider Group', text: 'Provider Group' },
   ];
 
-  onSelectAllChange(event: Event): void {
+  onSelectAllChange(event: Event, Type: 'provider' | 'speciality' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
 
     this.selectAllToggle.emit({
       checked: !!target?.checked,
-      tab: 'ProfileTab', // change to 'ProfileTab' in the other component
+      tab: 'ProfileTab',
+      type: Type,
     });
   }
 
