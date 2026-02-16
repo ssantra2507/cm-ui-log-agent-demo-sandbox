@@ -4,19 +4,23 @@ import {
   CoreService as ApiCoreService,
   ReporTrackDocumentListQuery,
   ReporTrackDocumentList,
+  DocumentListService,
 } from 'projects/cm-midas-api';
-import { map, Observable} from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
 })
 export class DocumentService {
-
-  constructor(private apiCoreService: ApiCoreService) {}
+  constructor(private apiCoreService: ApiCoreService, private documentListService: DocumentListService) {}
 
   public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.documentCMDocListGetCount(Item);
+  }
+  public documentgroupCount(Item: ReporTrackDocumentListQuery): Observable<number> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.documentListFromGroupCount(Item);
   }
   public documentGenerateList(Item: ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
     return this.apiCoreService.getDocumentList(Item).pipe(
