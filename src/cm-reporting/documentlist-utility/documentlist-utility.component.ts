@@ -174,6 +174,10 @@ export class DocumentlistUtilityComponent
     return option?.text;
   }
 
+  public loadHelpDocument(){
+    this.helpService.loadHelpDocument('Document_list');
+  }
+
   submitToSearch() {
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (!this.submittedInvalid) {

@@ -37,7 +37,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator'
+import { TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
@@ -75,7 +75,7 @@ export class IndicatorLandingComponent
 
   disableFacilityLookup: TabBooleanMap = {
     GraphTab: false,
-    ProfileTab: false
+    ProfileTab: false,
   };
 
   placeholderSubjectMap = {
@@ -213,10 +213,40 @@ export class IndicatorLandingComponent
     this.subSink.sink = this.apiCoreService?.getSiteParameter('IND-FISCAL YEAR START MONTH').subscribe((response) => {
       const sp = (response ?? '').toString().trim();
       this.spHasValue = sp.length > 0;
-      this.updateReferenceByFYControl(this.getTrendName(this.theForm.get('GraphTab.trend')?.value));
+
+      const graphTrend = this.theForm.get('GraphTab.trend')?.value;
+      const profileTrend = this.theForm.get('ProfileTab.trend')?.value;
+
+      this.applyFiscalYearRule(graphTrend, 'GraphTab');
+      this.applyFiscalYearRule(profileTrend, 'ProfileTab');
     });
   }
 
+  onTrendChange(trendValue: string): void {
+    if (this.activeTab === 'GraphTab') {
+      this.theForm.get('GraphTab.trend')?.setValue(trendValue);
+      this.applyFiscalYearRule(trendValue, 'GraphTab');
+    }
+
+    if (this.activeTab === 'ProfileTab') {
+      this.theForm.get('ProfileTab.trend')?.setValue(trendValue);
+      this.applyFiscalYearRule(trendValue, 'ProfileTab');
+    }
+  }
+
+  applyFiscalYearRule(trendValue: string, tab: 'GraphTab' | 'ProfileTab') {
+    const ctrl = this.theForm.get(`${tab}.referenceByFiscalYear`);
+    if (!ctrl) return;
+
+    const shouldDisable = !this.spHasValue || trendValue === 'Monthly' || trendValue === 'Period';
+
+    if (shouldDisable) {
+      ctrl.disable();
+      ctrl.setValue(false);
+    } else {
+      ctrl.enable();
+    }
+  }
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
@@ -239,23 +269,32 @@ export class IndicatorLandingComponent
   }
 
   getDefaultForm(): UntypedFormGroup {
-    const graphTab = this.fb.group({
-      startMonth: ['', [Validators.required]],
-      endMonth: ['', [Validators.required]],
-      trend: ['Monthly'],
-      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
-      referenceByFiscalYear: [{ value: false, disabled: false }],
-      selectAllFacilitiesCheckBox: [false],
-      indicators: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('SmarTrackRules')
-          , this.customValidators?.noDuplicateValidator('SmarTrackRules')]
-      ),
-      facilities: this.fb.array([this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]),
-
-    },
-      { validators: [this.customValidators?.monthRangeValidator, this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator] }
+    const graphTab = this.fb.group(
+      {
+        startMonth: ['', [Validators.required]],
+        endMonth: ['', [Validators.required]],
+        trend: ['Monthly'],
+        numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+        referenceByFiscalYear: [{ value: false, disabled: false }],
+        selectAllFacilitiesCheckBox: [false],
+        indicators: this.fb.array(
+          [this.emptyDictEntry],
+          [
+            this.dictionaryRequiredValidator('SmarTrackRules'),
+            this.customValidators?.noDuplicateValidator('SmarTrackRules'),
+          ]
+        ),
+        facilities: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+        ),
+      },
+      {
+        validators: [
+          this.customValidators?.monthRangeValidator,
+          this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator,
+        ],
+      }
     );
 
     const profileTab = this.fb.group({
@@ -264,10 +303,35 @@ export class IndicatorLandingComponent
       trend: ['Monthly', [Validators.required]],
       numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
       referenceByFiscalYear: [{ value: false, disabled: false }],
+
       selectAllFacilitiesCheckBox: [false],
+
       profileType: ['', [Validators.required]],
       profile: ['', [Validators.required]],
-      facilities: this.fb.array([]),
+
+      facilities: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+      ),
+      provider: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
+      ),
+      speciality: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('speciality'), this.customValidators?.noDuplicateValidator('speciality')]
+      ),
+      services: this.fb.array(
+        [this.emptyDictEntry],
+        [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
+      ),
+      providerGroups: this.fb.array(
+        [this.emptyDictEntry],
+        [
+          this.dictionaryRequiredValidator('providerGroup'),
+          this.customValidators?.noDuplicateValidator('providerGroup'),
+        ]
+      ),
     });
 
     return this.fb.group({
@@ -290,39 +354,27 @@ export class IndicatorLandingComponent
     };
   }
 
-  onTrendChange(value): void {
-    const trendName = this.getTrendName(value);
-    this.theForm.get('GraphTab.trend')?.setValue(value);
-    this.updateReferenceByFYControl(trendName);
-  }
-
   getTrendName(value?): string {
     if (value) {
       return typeof value === 'string' ? value : '';
     }
   }
 
-  updateReferenceByFYControl(trendValue) {
-    const shouldDisable = this.shouldDisableRefByFY(trendValue);
-    const refFiscalCtrl = this.theForm?.get('GraphTab.referenceByFiscalYear');
-    if (refFiscalCtrl) {
-      if (shouldDisable) {
-        refFiscalCtrl.disable({ emitEvent: true });
-      } else {
-        refFiscalCtrl.enable({ emitEvent: false });
-      }
+  updateReferenceByFYControl(trendValue: string, tab: 'GraphTab' | 'ProfileTab') {
+    const ctrl = this.theForm.get(`${tab}.referenceByFiscalYear`);
+    if (!ctrl) return;
+
+    const shouldDisable = !this.spHasValue || trendValue === 'Monthly' || trendValue === 'Period';
+
+    if (shouldDisable) {
+      ctrl.disable({ emitEvent: false });
+      ctrl.setValue(false, { emitEvent: false });
+    } else {
+      ctrl.enable({ emitEvent: false });
     }
   }
 
-  private shouldDisableRefByFY(trendValue): boolean {
-    if (!this.spHasValue) {
-      return true;
-    }
-    const trend = this.getTrendName(trendValue);
-    return trend === 'Monthly' || trend === 'Period';
-  }
-
-  protected getTabReferences(): { ByField; ByTab?} {
+  protected getTabReferences(): { ByField; ByTab? } {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -370,13 +422,11 @@ export class IndicatorLandingComponent
           console.error('Failed to get facilities count', err);
           placeholder$.next('All facilities selected');
         });
-
     } else {
       placeholder$.next('');
       this.disableFacilityLookup[checkedFromTab.tab] = false;
     }
   };
-
 
   fetchAllFacilitiesCount(tab: 'GraphTab' | 'ProfileTab'): Promise<number> {
     if (this.isCountingAllMap[tab]) {
@@ -494,8 +544,24 @@ export class IndicatorLandingComponent
           numberOfComparisonYears: 0,
           referenceByFiscalYear: false,
           selectAllFacilitiesCheckBox: false,
+          indicators: [this.emptyDictEntry],
+          facilities: [this.emptyDictEntry],
         },
-        ProfileTab: {},
+        ProfileTab: {
+          startMonth: '',
+          endMonth: '',
+          trend: 'Monthly',
+          numberOfComparisonYears: 0,
+          referenceByFiscalYear: false,
+          selectAllFacilitiesCheckBox: false,
+          profileType: '',
+          profile: '',
+          facilities: [this.emptyDictEntry],
+          provider: [this.emptyDictEntry],
+          speciality: [this.emptyDictEntry],
+          services: [this.emptyDictEntry],
+          providerGroups: [this.emptyDictEntry],
+        },
       },
       { emitEvent: false }
     );
@@ -639,5 +705,12 @@ export class IndicatorLandingComponent
 
   public saveForm(): void {
     //will implement later
+  }
+
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('Indicators');
   }
 }
