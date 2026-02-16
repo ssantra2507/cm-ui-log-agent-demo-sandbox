@@ -1,13 +1,57 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
+
+import { BehaviorSubject } from 'rxjs';
+
+export interface GraphTabPlaceholderMap {
+  facility: BehaviorSubject<string>;
+}
+
+export interface ProfileTabPlaceholderMap {
+  facility: BehaviorSubject<string>;
+  provider: BehaviorSubject<string>;
+  speciality: BehaviorSubject<string>;
+  service: BehaviorSubject<string>;
+  providerGroup: BehaviorSubject<string>;
+}
+
+export interface PlaceholderSubjectMap {
+  GraphTab: GraphTabPlaceholderMap;
+  ProfileTab: ProfileTabPlaceholderMap;
+}
+
+export interface GraphTabBooleanMap {
+  facility?: boolean;
+}
+
+export interface ProfileTabBooleanMap {
+  facility?: boolean;
+  provider?: boolean;
+  speciality?: boolean;
+  service?: boolean;
+  providerGroup?: boolean;
+}
+
 export interface TabBooleanMap {
-  GraphTab: boolean;
-  ProfileTab: boolean;
+  GraphTab: GraphTabBooleanMap;
+  ProfileTab: ProfileTabBooleanMap;
+}
+
+export interface GraphTabNumberMap {
+  facility?: number;
+}
+
+export interface ProfileTabNumberMap {
+  facility?: number;
+  provider?: number;
+  speciality?: number;
+  service?: number;
+  providerGroup?: number;
 }
 
 export interface TabNumberMap {
-  GraphTab?: number;
-  ProfileTab?: number;
+  GraphTab: GraphTabNumberMap;
+  ProfileTab: ProfileTabNumberMap;
 }
 
 export interface IndicatorEntity {
