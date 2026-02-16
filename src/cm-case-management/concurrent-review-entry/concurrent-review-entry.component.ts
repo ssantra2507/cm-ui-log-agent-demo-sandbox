@@ -461,10 +461,11 @@ export class ConcurrentReviewEntryComponent
   }
 
   protected formValueChange(valueChanges){
-    const AppId = this.episodeExtScreenData.AppVars.find(AppVar => AppVar.Name.replace(/\s+/g, '').includes(valueChanges.field)).OID;
-    this.rulesService.updateAppVarIDDisplayNameValue(AppId,valueChanges.value);
+    const AppId = this.episodeExtScreenData.AppVars?.find(AppVar => AppVar?.Name?.replace(/\s+/g, '').includes(valueChanges?.fieldname))?.OID;
+    this.rulesService.updateAppVarIDDisplayNameValue(AppId,valueChanges?.value);
+    this.child.updateAppVarData(AppId,valueChanges?.value);
+    this.child?.establishContext();
   }
-  
 
   protected loadTheData() {
     this.subSink.sink = this.hcmApiService

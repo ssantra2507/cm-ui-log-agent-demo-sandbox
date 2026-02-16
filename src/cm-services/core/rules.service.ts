@@ -313,26 +313,8 @@ export class RulesService {
    * @param context state from parent Component
    */
   public setContext(context: ContextInterface): void {
-    if(this.context?.appVarData && this.pageName() === 'concurrent-review-entry') {
-      this.updateAppVarFeildValue(context);
-    }
     this.context = context;
   }
-
-  private updateAppVarFeildValue(context: ContextInterface): void {
-    context.appVarData = Object.entries(context.appVarData).reduce(
-        (acc, [appVarId, appVar]) => ({
-        ...acc,
-        [appVarId]: {
-          ...(appVar as object),
-          data: {
-            ...(appVar as {data:{}}).data
-          }
-        }
-     }),
-    {});
-  }
-
   /**
    * Set Grid Curent Row
    * @param rowIndex
@@ -487,7 +469,7 @@ export class RulesService {
         [appVarID]: {
           data: value !== '' ? { DisplayValue: value } : {},
           rules: []
-  }
+        }
       });
     }
   }

@@ -23,8 +23,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   @Input() referralForm: FormGroup;
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
-  @Output() formValueChange = new EventEmitter<{ field: string; value: any }>();
-
+  @Output() formValueChange = new EventEmitter<{ fieldname: string; value: string }>();
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
   public isPortrait: boolean = false;
@@ -42,21 +41,29 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.setReferralCommentTemplate();
     this.capturePotrait();
-    let previousValue = this.referralForm.get('DispositionDate')?.value;
     let dispositionValue: string = '';
     this.DispositionSub = this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
+      this.loadForm('HCMDisposition');
       if (resp && this.referralForm.dirty && resp !== dispositionValue) {
         dispositionValue = resp;
         this.CalculateElapsedTime('Disposition');
       }
     });
-    this.subSink.sink = this.referralForm.get('DispositionDate').valueChanges.subscribe((currValue) => {
+    this.loadForm('DispositionDate');
+    this.loadForm('DispositionTime');
+    this.getTabInfo();
+  }
+
+  private loadForm(fieldName: string = ''): void {
+    let previousValue = this.referralForm.get(fieldName)?.value;
+    let field = '';
+    this.subSink.sink = this.referralForm.get(fieldName).valueChanges.subscribe((currValue) => {
       if (currValue !== previousValue) {
-        this.formValueChange.emit({ field: 'DispositionDate', value: currValue });
+        field = fieldName === 'HCMDisposition' ? 'Disposition' : fieldName;
+        this.formValueChange.emit({ fieldname: field , value: currValue });
         previousValue = currValue;
       }
     });
-    this.getTabInfo();
   }
 
   public checkSpelling(): void {
