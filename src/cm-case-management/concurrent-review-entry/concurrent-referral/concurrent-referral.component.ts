@@ -43,7 +43,6 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     this.capturePotrait();
     let dispositionValue: string = '';
     this.DispositionSub = this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
-      this.loadForm('HCMDisposition');
       if (resp && this.referralForm.dirty && resp !== dispositionValue) {
         dispositionValue = resp;
         this.CalculateElapsedTime('Disposition');
