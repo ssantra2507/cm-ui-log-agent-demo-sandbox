@@ -75,7 +75,8 @@ export class ProfileTabComponent {
       ...this.monthYearDpConfig,
     };
   }
-
+  public isProfileDisabled = false;
+  public disableNumberofComaprison = true;
   public asterisksMessage = constantRDE?.asterisksMessage;
   public selectedProfile = 'Total';
   public enableFiscalYear = false;
@@ -98,10 +99,18 @@ export class ProfileTabComponent {
   }
 
   valueChanged(option): void {
-    this.selectedProfile = String(option?.detail);
+    this.theForm?.get('profileType')?.setValue(String(option?.detail));
+    this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
   }
 
   onTrendChanged(val): void {
     this.trendChange.emit(val);
+    this.theForm.get('trend')?.setValue(val);
+    if (String(val) === 'Period') {
+      this.theForm?.get('profileType')?.setValue('Total');
+      this.isProfileDisabled = true;
+    } else {
+      this.isProfileDisabled = false;
+    }
   }
 }
