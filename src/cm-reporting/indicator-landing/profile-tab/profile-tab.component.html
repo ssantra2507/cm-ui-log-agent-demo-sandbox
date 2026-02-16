@@ -13,11 +13,17 @@
             formControlName="startMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
+          <cm-date
+            formControlName="startMonth"
+            [dpConfig]="monthYearConfig"
+            [cmclass]="
               (theForm.get('startMonth')?.invalid && theForm.get('startMonth')?.touched) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
+            "
+          ></cm-date>
             "
           ></cm-date>
           @if (theForm?.get('startMonth')?.invalid && theForm?.get('startMonth')?.touched) {
@@ -39,11 +45,17 @@
             formControlName="endMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
+          <cm-date
+            formControlName="endMonth"
+            [dpConfig]="monthYearConfig"
+            [cmclass]="
               (theForm.get('endMonth')?.invalid && theForm.get('endMonth')?.touched) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
+            "
+          ></cm-date>
             "
           ></cm-date>
 
@@ -67,6 +79,11 @@
             [value]="theForm?.get('trend')?.value"
             (dropdownValueChanged)="onTrendChanged($event.detail)"
           ></cm-staticdropdown>
+          <cm-staticdropdown
+            [optionList]="trendOptions"
+            [value]="theForm?.get('trend')?.value"
+            (dropdownValueChanged)="onTrendChanged($event.detail)"
+          ></cm-staticdropdown>
         </div>
       </div>
 
@@ -85,6 +102,8 @@
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
+            "
+          ></cm-text>
             "
           ></cm-text>
           <div class="form-check mt-1 d-flex align-items-end">
@@ -119,7 +138,18 @@
             container="body"
             fieldLabelText="Profile"
             formControlName="profile"
+            (cleared)="profileChange($event)"
+            (changed)="this.profileChange($event)"
           ></cm-dictionary>
+
+          <ng-container *ngIf="crossTabCount$ | async as count">
+            <sympl-tertiary-button
+              [text]="'Crosstab variables' + (count ? ' (' + count + ')' : '')"
+              size="sm"
+              (click)="enableCrossTab()"
+              ><sympl-icon name="si-shuffle" size="xs"></sympl-icon
+            ></sympl-tertiary-button>
+          </ng-container>
 
           @if (theForm?.get('profile')?.invalid && theForm?.get('profile')?.touched) {
           <span class="text-invalid d-block mt-1">err</span>
