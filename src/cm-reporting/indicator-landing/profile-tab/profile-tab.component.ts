@@ -1,12 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+} from '@angular/core';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
+import { IndicatorProfileService } from 'projects/cm-midas-api';
 
 export interface FacilityDto {
   OID: number;
@@ -20,6 +29,7 @@ export interface FacilityDto {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, FormsModule, CommonModule, CmCoreModule, NgxSpinnerModule],
+  providers: [IndicatorProfileService],
   templateUrl: './profile-tab.component.html',
   styleUrl: './profile-tab.component.scss',
 })
@@ -68,6 +78,7 @@ export class ProfileTabComponent {
     dateInputFormat: 'MM/YYYY',
     minMode: 'month',
   };
+  crossTabCount$: Observable<unknown>;
 
   get monthYearConfig(): Partial<BsDatepickerConfig> {
     return {
@@ -87,6 +98,8 @@ export class ProfileTabComponent {
     { key: 'Provider Group', text: 'Provider Group' },
   ];
 
+  private indicatorService = inject(IndicatorProfileService);
+
   onSelectAllChange(event: Event, Type: 'provider' | 'speciality' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
 
@@ -101,6 +114,13 @@ export class ProfileTabComponent {
     this.selectedProfile = String(option?.detail);
   }
 
+  profileChange(options: { Code: string; Name: string; OID: number }) {
+    const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
+    this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+  }
+  enableCrossTab(): void {
+    console.log('Enable CrossTab button clicked for profile: ');
+  }
   onTrendChanged(val): void {
     this.trendChange.emit(val);
   }
