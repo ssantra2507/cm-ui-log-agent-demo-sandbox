@@ -62,7 +62,11 @@
       <div class="col-lg-3 col-md-6">
         <div class="form-icon-wrapper staticdropdown">
           <label class="pb-1">Trend</label>
-          <cm-staticdropdown [optionList]="trendOptions" [value]="theForm?.get('trend')?.value"></cm-staticdropdown>
+          <cm-staticdropdown
+            [optionList]="trendOptions"
+            [value]="theForm?.get('trend')?.value"
+            (dropdownValueChanged)="onTrendChanged($event.detail)"
+          ></cm-staticdropdown>
         </div>
       </div>
 
@@ -70,11 +74,22 @@
       <div class="col-lg-3 col-md-6">
         <div class="form-icon-wrapper">
           <label class="pb-1">Number of comparison years</label>
-          <cm-text formControlName="numberOfComparisonYears" [maxlength]="30" [minlength]="0"></cm-text>
-        </div>
-        <div class="form-check mt-1 d-flex align-items-end">
-          <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
-          <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
+          <cm-text
+            formControlName="numberOfComparisonYears"
+            [maxlength]="30"
+            [minlength]="0"
+            [cmclass]="
+              (theForm.get('numberOfComparisonYears')?.invalid && theForm.get('numberOfComparisonYears')?.touched) ||
+              (theForm.hasError('maxRangeExceededWithComparison') &&
+                (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          ></cm-text>
+          <div class="form-check mt-1 d-flex align-items-end">
+            <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
+            <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
+          </div>
         </div>
       </div>
     </div>
@@ -98,9 +113,9 @@
         <div class="form-icon-wrapper">
           <label class="pb-1 required">Profile</label>
           <cm-dictionary
-            dictionary="Employees"
+            dictionary="IndicatorProfiles"
             container="body"
-            fieldLabelText="Review by"
+            fieldLabelText="Profile"
             formControlName="profile"
           ></cm-dictionary>
 
@@ -136,7 +151,7 @@
               [parentArray]="multiSelect?.provider"
               [templateItem]="{ provider: [''], providerName: '' }"
               displayField="providerName"
-              [disabled]="disableProviderLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Provider"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
@@ -170,7 +185,7 @@
               [parentArray]="multiSelect?.specialities"
               [templateItem]="{ speciality: [''], specialityName: '' }"
               displayField="specialityName"
-              [disabled]="disableSpecialityLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Speciality"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
@@ -200,7 +215,7 @@
               [parentArray]="multiSelect?.Services"
               [templateItem]="{ service: [''], serviceName: '' }"
               displayField="serviceName"
-              [disabled]="disableServiceLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Service"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
@@ -232,7 +247,7 @@
               [parentArray]="multiSelect?.providerGroups"
               [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
               displayField="providerGroupName"
-              [disabled]="disableProviderGroupLookup"
+              [disabled]="disableFacilityLookup"
               fieldLabelText="Provider Groups"
               [placeholder$]="placeholder$"
             ></cm-dictionarymultr>
