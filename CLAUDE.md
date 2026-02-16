@@ -26,6 +26,25 @@ Domain-driven modules organized by business capability:
 
 **State Management**: Service-based with RxJS BehaviorSubjects/Subjects. Use `SubSink` for subscription cleanup. No Redux/NgRx.
 
+**Pill Navigation & State Management**:
+- **Pills** represent open modules/forms displayed in the footer, allowing multi-tab-like navigation between different features
+- Managed by `OpenitemsService` which tracks all open pills in session storage
+- Each pill has a unique `componentKey` (format: `{FunctionCode}|{PatientOID}|{EncounterOID}|{EpisodeOID}`)
+- Base classes for pill management:
+  - `OpenComponent` (src/cm-core/classes/opencomponent.ts) - Basic pill lifecycle
+  - `ModuleComponent` (src/cm-core/classes/modulecomponent.ts) - Extended for form modules
+- **State Persistence**: When switching away from a pill:
+  - `saveDataToSessionStorage()` saves form data, tab selection, validation state, isDirty flag
+  - `getDataToStore()` (override per module) returns custom data structure
+  - Stored in session storage keyed by `footerItemIndex`
+- **State Restoration**: When returning to a pill:
+  - `getOrInitializePill()` checks for existing state
+  - `getStoredData()` retrieves saved state
+  - `assignDataFromStorage()` (override per module) restores component state
+- **Tab Selection Persistence**: Active tab tracked via `activeTabHeading` and restored on pill reactivation
+- **Pill Close Events**: `pillCloseEvent` subscription triggers cleanup via `cancelForm()` flow
+- **Dirty State Tracking**: `isDirty` flag prevents data loss with unsaved changes warning
+
 **HTTP Interceptors**:
 - `TokenInterceptorService` - Adds auth tokens
 - `LoaderInterceptor` - Manages spinner state
@@ -58,6 +77,25 @@ Domain-driven modules organized by business capability:
 **Locking**: Use `LockingService` for concurrent editing protection
 
 **Modals**: Use `ngx-bootstrap` `BsModalService`. See examples in `cm-core/modal/`
+
+**In-Module Tab Navigation**: Modules use ngx-bootstrap pill-style tabs (`<tabset type="pills">`) for form sections:
+- **Tab State Tracking**:
+  - `onTabSelect(event)` handler updates `activeTabHeading` with current tab
+  - `selectedTab` persisted to session storage for restoration
+  - `getActiveTabIndex()` returns current tab index from tabset
+- **Programmatic Tab Control**:
+  - `selectTab(tabId: number)` navigates to specific tab by index
+  - `removeTab(tabHeader: string)` removes unauthorized tabs
+  - Invalid form saves auto-navigate to first invalid tab via `processInvalidSave()`
+- **Validation Integration**:
+  - `invalidTabAndFields` Map tracks errors per tab
+  - `isTabValid(tab: string)` checks tab validation status
+  - Invalid tabs marked with `midastab-invalid` CSS class
+  - Tab reference mapping defined in `getTabReferences()` for field-to-tab lookup
+- **Tab Lifecycle**:
+  - Spell checking refreshed on tab select
+  - User fields lazy-load when tab first selected (`deferRenderUntilSelected`)
+  - Tab selection restored in `ngAfterViewInit()` via `selectTab(0)` or `setActiveTab()`
 
 **Testing**:
 - Unit: Jasmine/Karma, run in Chrome Headless
