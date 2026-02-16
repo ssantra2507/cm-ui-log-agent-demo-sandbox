@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -222,6 +222,8 @@ export class RulesService {
   public tabIsVisibleModel = new Subject();
   tabIsVisibleModel$ = this.tabIsVisibleModel.asObservable();
 
+  public pageName = signal<string>('');
+
   /** getter for gridFieldState: get the grid field state (disable/mandatory) for a given grid id,
    *  grid row and the field inside a row
     @param rowIndex: Grid Row Index
@@ -313,7 +315,6 @@ export class RulesService {
   public setContext(context: ContextInterface): void {
     this.context = context;
   }
-
   /**
    * Set Grid Curent Row
    * @param rowIndex
@@ -459,6 +460,17 @@ export class RulesService {
   public updateAppVarIDValue(appVarID: number, value: string): void {
     if (this.context?.appVarData[appVarID]?.data) {
       this.context.appVarData[appVarID].data.DisplayValue = value;
+    }
+  }
+
+  public updateAppVarIDDisplayNameValue(appVarID: number, value: string): void {
+    if (this.context?.appVarData) {
+      this.context.appVarData = Object.assign({}, this.context.appVarData, {
+        [appVarID]: {
+          data: value !== '' ? { DisplayValue: value } : {},
+          rules: []
+        }
+      });
     }
   }
 
