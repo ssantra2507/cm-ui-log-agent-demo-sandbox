@@ -46,7 +46,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator'
+import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator'
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
@@ -55,13 +55,6 @@ import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 type TabKey = 'GraphTab' | 'ProfileTab';
 type DictItemType = 'facility' | 'provider' | 'speciality' | 'service' | 'providerGroup';
 
-interface PlaceholderMap {
-  facility: BehaviorSubject<string>;
-  provider?: BehaviorSubject<string>;
-  speciality?: BehaviorSubject<string>;
-  service?: BehaviorSubject<string>;
-  providerGroup?: BehaviorSubject<string>;
-}
 
 @Component({
   selector: 'cm-app-indicator-landing',
@@ -106,7 +99,7 @@ export class IndicatorLandingComponent
   };
 
   // Separate placeholders for each type
-  placeholderSubjectMap:PlaceholderSubjectMap = {
+  placeholderSubjectMap: PlaceholderSubjectMap = {
     GraphTab: {
       facility: new BehaviorSubject<string>(''),
     },
@@ -150,20 +143,31 @@ export class IndicatorLandingComponent
   /**
    * Creates an empty form group for the specified type
    */
+
   private createEmptyFormGroup(type: 'indicator' | DictItemType): UntypedFormGroup {
     const controlName = type === 'indicator' ? 'SmarTrackRules' : type;
-    const nameControl = type === 'indicator' ? 'SmarTrackRulesName' : `${type}Name`;
+    const nameControl = type === 'indicator'
+      ? 'SmarTrackRulesName'
+      : `${type}Name`;
+
+    const emptyDictItem: DictItem = {
+      OID: undefined,
+      Name: '',
+      Code: '',
+      DictNum: undefined
+    };
 
     return new UntypedFormGroup({
-      [controlName]: new FormControl(null),
+      [controlName]: new FormControl(emptyDictItem),
       [nameControl]: new FormControl(''),
     });
   }
 
+
   activeTab: TabKey | 'ManualEntryTab';
 
 
-  title: string = 'Indicator';
+  title: string = 'Indicators';
 
   public trendOptions: ISymplDropdownOption[] = [
     { key: 'Monthly', text: 'Monthly' },
@@ -270,7 +274,8 @@ export class IndicatorLandingComponent
 
     // Initialize form first before other operations
     this.theForm = this.getDefaultForm();
-     this.initializePageTracking({ FunctionCode: functionCode });
+    this.initializePageTracking({ FunctionCode: functionCode });
+
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
@@ -461,7 +466,7 @@ export class IndicatorLandingComponent
     }
   }
 
-  protected getTabReferences(): { ByField; ByTab? } {
+  protected getTabReferences(): { ByField; ByTab?} {
     const ByField: Record<string, string> = {
       'GraphTab.startMonth': 'graph',
       'GraphTab.endMonth': 'graph',
@@ -527,6 +532,7 @@ export class IndicatorLandingComponent
       .then((count) => {
         this.allCountCacheMap[tab][type] = count;
         placeholder$.next(`All ${label} selected (${count})`);
+        this.saveDataToSessionStorage();
       })
       .catch(() => {
         placeholder$.next(`All ${label} selected`);
@@ -730,24 +736,11 @@ export class IndicatorLandingComponent
         trend: graph?.trend,
         numberOfComparisonYears: graph?.numberOfComparisonYears,
         referenceByFiscalYear: graph?.referenceByFiscalYear,
-
-        indicators: (graph?.indicators ?? [])
-          .filter(
-            (i): i is { SmarTrackRules: DictItem } =>
-              !!i?.SmarTrackRules?.OID
-          )
-          .map(i => i.SmarTrackRules),
-
-        facilities: (graph?.facilities ?? [])
-          .filter(
-            (f): f is { facility: DictItem } =>
-              !!f?.facility?.OID
-          )
-          .map(f => f.facility),
-
+        indicators: graph?.indicators ?? [],
+        facilities: graph?.facilities ?? [],
         selectAllFacilitiesCheckBox: graph?.selectAllFacilitiesCheckBox,
-        facilitiesPlaceholder: this.placeholderSubjectMap[this.activeTab]?.value,
-        facilitiesCountCache: this.allCountCacheMap[this.activeTab]
+        facilitiesPlaceholder: this.placeholderSubjectMap[this.activeTab]?.facility?.getValue(),
+        facilitiesCountCache: this.allCountCacheMap.GraphTab?.facility
       },
       profileData: {}
     };
@@ -793,17 +786,25 @@ export class IndicatorLandingComponent
     this.multiSelectData.indicators = storedData?.theData?.graphData?.indicators;
     this.multiSelectData.facilities = storedData?.theData?.graphData?.facilities;
     if (graphData.facilitiesPlaceholder) {
-      this.placeholderSubjectMap[this.activeTab]
+      this.placeholderSubjectMap.GraphTab
+        ?.facility
         ?.next(graphData.facilitiesPlaceholder);
     }
 
-    if (graphData.facilitiesCountCache !== undefined) {
-      this.allCountCacheMap[this.activeTab] =
-        graphData.facilitiesCountCache;
-    }
-    // If Select All was true → disable lookup again
+
     if (graphData.selectAllFacilitiesCheckBox) {
-      this.disableFacilityLookup[this.activeTab] = true;
+      this.allCountCacheMap.GraphTab.facility =
+        graphData.facilitiesCountCache ?? 0;
+
+      this.onSelectAllToggle({
+        checked: true,
+        tab: 'GraphTab',
+        type: 'facility'
+      });
+    }
+
+    if (graphData.selectAllFacilitiesCheckBox) {
+      this.disableLookupMap.GraphTab.facility = true;
     }
     this.cd.detectChanges();
   }
