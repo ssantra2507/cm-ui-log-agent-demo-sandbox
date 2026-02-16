@@ -48,7 +48,7 @@ export class ProfileTabComponent {
 
     this.selectAllToggle.emit({
       checked: !!target?.checked,
-      tab: 'ProfileTab' // change to 'ProfileTab' in the other component
+      tab: 'ProfileTab'
     });
   }
 }

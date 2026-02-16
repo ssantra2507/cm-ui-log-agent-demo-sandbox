@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -15,7 +15,6 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { CoreService as ApiCoreService, DictItem, DictLookupParameters, MidasFunctions } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
-import { PillEntity } from 'src/cm-model/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -41,20 +40,11 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { TabBooleanMap, TabNumberMap } from 'src/cm-model/indicator'
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
+import { IndicatorEntity } from 'src/cm-model/indicator'
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
-
-export interface IndicatorStorageEntity extends PillEntity {
-  Title: string;
-}
-
-export interface IndicatorEntity {
-  OID?: number;
-  LockID?: number;
-  LockMessage?: string;
-  ExtScreenID?: string;
-}
 @Component({
   selector: 'cm-app-indicator-landing',
   standalone: true,
@@ -70,16 +60,14 @@ export interface IndicatorEntity {
   templateUrl: './indicator-landing.component.html',
   styleUrl: './indicator-landing.component.scss',
 })
+
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy {
-
-
+  implements OnInit, OnDestroy, AfterViewInit {
   submittedIGForm = false;
-
   facilityList = [];
   public multiSelectData = {
-    indicator: [],
+    indicators: [],
     facilities: [],
   };
   facilityListLength: number = 0;
@@ -104,9 +92,6 @@ export class IndicatorLandingComponent
 
   activeTab: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab';
 
-  protected getDataToStore(): string | IndicatorStorageEntity {
-    return this.title;
-  }
 
   title: string = 'Indicator';
 
@@ -185,11 +170,13 @@ export class IndicatorLandingComponent
     this.patientService.clearPatient();
     this.initializePageTracking({ FunctionCode: functionCode });
     this.theForm = this.getDefaultForm();
-    this.getSiteParameters();
+
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
+    this.restoreFromStorageIfExists();
+    this.getSiteParameters();
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
@@ -553,6 +540,101 @@ export class IndicatorLandingComponent
     fa.markAsPristine();
     fa.markAsUntouched();
     fa.updateValueAndValidity({ emitEvent: false });
+  }
+
+  //changes for state management
+  private buildDataForStore(): void {
+    const graph = this.theForm.get('GraphTab')?.getRawValue();
+    //const formValue = this.theForm.getRawValue() as FormValue;
+    this.theData = {
+      graphData: {
+        startMonth: graph?.startMonth,
+        endMonth: graph?.endMonth,
+        trend: graph?.trend,
+        numberOfComparisonYears: graph?.numberOfComparisonYears,
+        referenceByFiscalYear: graph?.referenceByFiscalYear,
+
+        indicators: (graph?.indicators ?? [])
+          .filter(
+            (i): i is { SmarTrackRules: DictItem } =>
+              !!i?.SmarTrackRules?.OID
+          )
+          .map(i => i.SmarTrackRules),
+
+        facilities: (graph?.facilities ?? [])
+          .filter(
+            (f): f is { facility: DictItem } =>
+              !!f?.facility?.OID
+          )
+          .map(f => f.facility),
+
+        selectAllFacilitiesCheckBox: graph?.selectAllFacilitiesCheckBox,
+        facilitiesPlaceholder: this.placeholderSubjectMap[this.activeTab]?.value,
+        facilitiesCountCache: this.allFacilitiesCountCacheMap[this.activeTab]
+      },
+      profileData: {}
+    };
+  }
+
+
+  protected getDataToStore(): IndicatorStorageEntity {
+    this.buildDataForStore();
+    return {
+      functionCode: this.functionCode,
+      theData: this.theData,
+      activeTab: this.activeTab,
+    };
+  }
+
+  private restoreFromStorageIfExists(): void {
+    const stored = this.getStoredData();
+    if (stored) {
+      this.assignDataFromStorage(stored);
+    }
+  }
+
+  protected assignDataFromStorage(storedData: IndicatorStorageEntity): void {
+
+    if (!storedData?.theData) return;
+
+    this.theData = storedData.theData;
+    this.activeTab = storedData.activeTab;
+    this.functionCode = storedData.functionCode;
+
+    const graphData = this.theData.graphData;
+
+    if (!graphData) return;
+    this.theForm.get('GraphTab')?.patchValue({
+      startMonth: graphData.startMonth,
+      endMonth: graphData.endMonth,
+      trend: graphData.trend,
+      numberOfComparisonYears: graphData.numberOfComparisonYears,
+      referenceByFiscalYear: graphData.referenceByFiscalYear,
+      selectAllFacilitiesCheckBox: graphData.selectAllFacilitiesCheckBox
+    }, { emitEvent: false });
+
+    this.multiSelectData.indicators = storedData?.theData?.graphData?.indicators;
+    this.multiSelectData.facilities = storedData?.theData?.graphData?.facilities;
+    if (graphData.facilitiesPlaceholder) {
+      this.placeholderSubjectMap[this.activeTab]
+        ?.next(graphData.facilitiesPlaceholder);
+    }
+
+    if (graphData.facilitiesCountCache !== undefined) {
+      this.allFacilitiesCountCacheMap[this.activeTab] =
+        graphData.facilitiesCountCache;
+    }
+    // If Select All was true → disable lookup again
+    if (graphData.selectAllFacilitiesCheckBox) {
+      this.disableFacilityLookup[this.activeTab] = true;
+    }
+    this.cd.detectChanges();
+  }
+
+  ngAfterViewInit(): void {
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this.saveDataToSessionStorage();
+    });
   }
 
   public saveForm(): void {
