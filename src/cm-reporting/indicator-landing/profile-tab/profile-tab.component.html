@@ -13,17 +13,11 @@
             formControlName="startMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
-          <cm-date
-            formControlName="startMonth"
-            [dpConfig]="monthYearConfig"
-            [cmclass]="
               (theForm.get('startMonth')?.invalid && theForm.get('startMonth')?.touched) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
-            "
-          ></cm-date>
             "
           ></cm-date>
           @if (theForm?.get('startMonth')?.invalid && theForm?.get('startMonth')?.touched) {
@@ -45,10 +39,6 @@
             formControlName="endMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
-          <cm-date
-            formControlName="endMonth"
-            [dpConfig]="monthYearConfig"
-            [cmclass]="
               (theForm.get('endMonth')?.invalid && theForm.get('endMonth')?.touched) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
@@ -56,9 +46,6 @@
                 : 'form-icon-field'
             "
           ></cm-date>
-            "
-          ></cm-date>
-
           @if (theForm?.get('endMonth')?.invalid && theForm?.get('endMonth')?.touched) {
           <span class="text-invalid d-block mt-1">err</span>
           } @if (theForm?.get('endMonth')?.valid) {
@@ -74,11 +61,6 @@
       <div class="col-lg-3 col-md-6">
         <div class="form-icon-wrapper staticdropdown">
           <label class="pb-1">Trend</label>
-          <cm-staticdropdown
-            [optionList]="trendOptions"
-            [value]="theForm?.get('trend')?.value"
-            (dropdownValueChanged)="onTrendChanged($event.detail)"
-          ></cm-staticdropdown>
           <cm-staticdropdown
             [optionList]="trendOptions"
             [value]="theForm?.get('trend')?.value"
@@ -102,8 +84,6 @@
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
-            "
-          ></cm-text>
             "
           ></cm-text>
           <div class="form-check mt-1 d-flex align-items-end">
