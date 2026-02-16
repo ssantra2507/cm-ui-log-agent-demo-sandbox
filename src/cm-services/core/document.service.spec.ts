@@ -4,10 +4,11 @@ import { of } from 'rxjs';
 describe('DocumentService', () => {
   let service: DocumentService;
   let api: jasmine.SpyObj<any>;
+  let apiGroupCount: jasmine.SpyObj<any>;
 
   beforeEach(() => {
     api = jasmine.createSpyObj('ApiCoreService', ['documentCMHasList', 'getDocumentList']);
-    service = new DocumentService(api);
+    apiGroupCount = jasmine.createSpyObj('DocumentListService', ['documentListFromGroupCount']);
   });
 
   it('emits correct PageCount when hasList is true', async () => {
@@ -15,6 +16,12 @@ describe('DocumentService', () => {
     api.getDocumentList.and.returnValue(of({ PageCount: 5 }));
 
     service.documentCount({} as any).subscribe((count) => {
+      expect(count).toBe(5);
+    });
+  });
+  it('emits correct PageCount when hasList is true', async () => {
+    apiGroupCount.documentListFromGroupCount.and.returnValue(of({ PageCount: 5 }));
+    service.documentgroupCount({} as any).subscribe((count) => {
       expect(count).toBe(5);
     });
   });
