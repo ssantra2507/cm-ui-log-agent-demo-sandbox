@@ -46,6 +46,7 @@
                 : 'form-icon-field'
             "
           ></cm-date>
+
           @if (theForm?.get('endMonth')?.invalid && theForm?.get('endMonth')?.touched) {
           <span class="text-invalid d-block mt-1">err</span>
           } @if (theForm?.get('endMonth')?.valid) {
