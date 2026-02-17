@@ -1,5 +1,6 @@
 import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
+import CustomStore from 'devextreme/data/custom_store'; // ← ADDED
 import {
   DashboardService as DashboardServiceAPI,
   DictTerm,
@@ -13,6 +14,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
+import { lastValueFrom } from 'rxjs'; // ← ADDED
+import { map, tap } from 'rxjs/operators'; // ← ADDED
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -29,9 +32,9 @@ export interface IndicatorStorageEntity extends PillEntity {
 export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity> implements OnInit, AfterViewInit {
   showGraphDropdown = false;
 
-  public dataSource: DataSource;
+  public dataSource: DataSource; // ← now used properly
   protected indData: unknown[];
-  protected chartData = [];
+  protected chartData = []; // ← kept for hasFacilityData and axis margin calculation
   protected series = [];
   protected options: SmarTrackCompile;
   protected includeLegendToggle: boolean;
@@ -41,7 +44,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   // X Axis flags
   xGrid = false;
-  verticalLabels = true;
+  verticalLabels = false;
   staggeredLabels = false;
   showXLabels = true;
   yGrid = true;
@@ -55,8 +58,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   xAxisLabelConfig: any = {
     visible: true,
-    rotationAngle: 90,
-    overlappingBehavior: 'rotate',
+    rotationAngle: 0,
+    overlappingBehavior: 'hide', // ← default hide, matches IndicatorWidget
   };
 
   constructor(
@@ -84,15 +87,13 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.initializePageTracking({ FunctionCode: this.functionCode });
-    this.loadIndicatorGraph();
+    this.getData();
   }
 
   ngAfterViewInit() {
-    // Hook into DevExtreme's drawn event
-    // This fires every time the chart finishes rendering
-    if (this.chart?.instance) {
-      this.hookDrawnEvent();
-    }
+    // if (this.chart?.instance) {
+    //   this.hookDrawnEvent();
+    // }
   }
 
   // KEY METHOD: Hook the drawn event on the chart instance
@@ -101,8 +102,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     if (!inst) return;
 
     inst.on('drawn', () => {
-      // Every time DevExtreme redraws, reapply our axis config
-      // This handles legend toggle, resize, data reload, etc.
       if (!this.isApplyingAxisConfig) {
         this.applyAxisConfigToInstance();
       }
@@ -119,11 +118,9 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     const labelConfig = {
       visible: this.showXLabels,
       rotationAngle: this.verticalLabels ? 90 : 0,
-      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'none',
+      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide', // ← FIX: was 'none'
     };
 
-    // Use the SVG DOM directly to force the transform
-    // This is what DevExtreme does internally
     inst.option('argumentAxis', {
       label: labelConfig,
       margin: this.xAxisMargin,
@@ -164,16 +161,13 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
 
   updateXAxisLabel() {
-    // Update the config object
     this.xAxisLabelConfig = {
       visible: this.showXLabels,
       rotationAngle: this.verticalLabels ? 90 : 0,
-      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'none',
+      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
     };
 
     this.updateXAxisBottomMargin();
-
-    // Apply to instance immediately
     this.applyAxisConfigToInstance();
   }
 
@@ -189,9 +183,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     }
     this.xAxisMargin = { bottom };
   }
-
-  loadIndicatorGraph(): void {
+  public getData(): void {
+    // dashboard request working fine
     // this.options = {
+
     //   Indicators: [{ OID: 59611, Name: 'AAB TEST RACE 09/08', Code: 'string' }],
     //   Facilities: {
     //     Facilities: [
@@ -205,7 +200,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     //     AllFacilities: false,
     //   },
     //   chartTitle: 'widget 1',
-    //   chartType: 'stackedarea',
+    //   chartType: 'Bar',
     //   chartTheme: 'Dark Moon',
     //   Trend: 'Monthly',
     //   predefinedPeriod: 'Last36Months',
@@ -258,38 +253,103 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       Trend: 'Monthly',
       ByFiscalYear: false,
       CurrentTypeOID: 0,
-      StartDate: '01/2000',
-      EndDate: '01/2026',
+      StartDate: '02/2023',
+      EndDate: '02/2026',
       NoofComparisonPeriods: 0,
       ProfileType: 'Provider',
     };
+    this.dataSource = new DataSource({
+      store: new CustomStore({
+        load: () => {
+          return lastValueFrom(
+            this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
+              map((results) => {
+                console.log('results: ', results);
+                const processedData = this.buildDataForCommonChart(results);
+                return processedData;
+              }),
+              tap((results) => {
+                this.indData = results;
+              })
+            )
+          );
+        },
 
-    this.includeLegendToggle = this.options.includeLegend;
-
-    this.dashboardServiceApi.getIndicatorData(this.options).subscribe((results) => {
-      this.chartData = this.buildDataForCommonChart(results);
-      this.cdr.markForCheck();
-
-      this.facilitiesWithData = this.facilities.filter((facility) => this.hasFacilityData(facility));
-
-      this.updateXAxisBottomMargin();
-
-      // Update the label config
-      this.xAxisLabelConfig = {
-        visible: this.showXLabels,
-        rotationAngle: this.verticalLabels ? 90 : 0,
-        overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'none',
-      };
-
-      // this.cdr.detectChanges();
-
-      // Hook drawn event now that chart exists
-      setTimeout(() => {
-        this.hookDrawnEvent();
-        this.applyAxisConfigToInstance();
-      }, 100);
+        loadMode: 'raw',
+      }),
+      paginate: false,
     });
+    //console.log('dataSource: ', this.dataSource);
+    // Trigger change detection for OnPush strategy
+    this.cdr.markForCheck();
   }
+
+  // loadIndicatorGraph(): void {
+  //   this.options = {
+  //     Indicators: [{ OID: 59611, Name: 'AAB TEST RACE 09/08', Code: 'string' }],
+  //     Facilities: {
+  //       Facilities: [
+  //         { OID: 1, Name: 'Midas General Hospital', Code: 'string' },
+  //         { OID: 8, Name: 'Midas Health System', Code: 'string' },
+  //         { OID: 9, Name: 'Midas HealthSpan', Code: 'string' },
+  //         { OID: 5, Name: 'Midas Medical Center', Code: 'string' },
+  //         { OID: 134, Name: 'Midas Medical Center nh', Code: 'string' },
+  //         { OID: 2, Name: 'Midas Outpatient Clinic', Code: 'string' },
+  //       ],
+  //       AllFacilities: false,
+  //     },
+  //     chartTitle: 'widget 1',
+  //     chartType: 'Bar',
+  //     chartTheme: 'Dark Moon',
+  //     Trend: 'Monthly',
+  //     predefinedPeriod: 'Last36Months',
+  //     includeLegend: true,
+  //   } as SmarTrackCompile;
+
+  //   this.includeLegendToggle = this.options.includeLegend;
+
+  //   // ─────────────────────────────────────────────────────────────────
+  //   // FIX: Use DataSource + CustomStore exactly like IndicatorWidget
+  //   // This gives DevExtreme full control over the data pipeline so
+  //   // label overlapping detection works the same way as the dashboard.
+  //   // ─────────────────────────────────────────────────────────────────
+  //   this.dataSource = new DataSource({
+  //     store: new CustomStore({
+  //       load: () => {
+  //         return lastValueFrom(
+  //           this.dashboardServiceApi.getIndicatorData(this.options, this.options.predefinedPeriod).pipe(
+  //             map((results) => {
+  //               const processedData = this.buildDataForCommonChart(results);
+
+  //               // Keep chartData in sync for hasFacilityData() and axis margin calc
+  //               this.chartData = processedData as any[];
+  //               // this.facilitiesWithData = this.facilities.filter((facility) => this.hasFacilityData(facility));
+  //               this.updateXAxisBottomMargin();
+
+  //               // Update label config after data loads
+  //               this.xAxisLabelConfig = {
+  //                 visible: this.showXLabels,
+  //                 rotationAngle: this.verticalLabels ? 90 : 0,
+  //                 overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
+  //               };
+
+  //               this.cdr.markForCheck();
+  //               return processedData;
+  //             })
+  //           )
+  //         );
+  //       },
+  //       loadMode: 'raw', // ← matches IndicatorWidget exactly
+  //     }),
+  //     paginate: false,
+  //   });
+
+  //   // Hook drawn event after dataSource is ready
+  //   setTimeout(() => {
+  //     this.hookDrawnEvent();
+  //     this.applyAxisConfigToInstance();
+  //   }, 100);
+  // }
 
   get chartHeight(): number {
     const seriesCount = (this.indicators?.length || 0) * (this.facilities?.length || 0);
@@ -300,7 +360,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     return Math.min(totalHeight, 2500);
   }
 
-  // SIMPLE toggleLegend - the drawn event handler does the heavy lifting
   toggleLegend(): void {
     this.includeLegendToggle = !this.includeLegendToggle;
 
@@ -311,9 +370,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     inst.option('legend.visible', this.includeLegendToggle);
     inst.option('margin.right', this.includeLegendToggle ? 150 : 20);
     inst.endUpdate();
-
-    // The 'drawn' event will fire after the update
-    // and applyAxisConfigToInstance() will be called automatically
   }
 
   hasFacilityData(facility: DictTerm): boolean {
@@ -348,36 +404,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
     return indicator.Name + ' (' + facility.Name + ')';
   }
-
-  // private buildBarChartData(results) {
-  //   let data = new Map<string, unknown>();
-  //   const seriesWithData = new Set<string>(); // Track which series have data
-
-  //   for (let indicatorData of results) {
-  //     indicatorData.Values.map((v, ind) => {
-  //       if (indicatorData.Labels[ind].Label !== 'Total') {
-  //         let record = data.get(indicatorData.Labels[ind].Label);
-  //         if (!record) {
-  //           record = { label: indicatorData.Labels[ind].Label };
-  //           data.set(indicatorData.Labels[ind].Label, record);
-  //         }
-  //         const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-  //         const value = v.Value === '' ? 0 : +v.Value;
-
-  //         if (value !== 0) {
-  //           seriesWithData.add(seriesOid); // Mark this series as having data
-  //         }
-
-  //         if (record[seriesOid]) {
-  //           record[seriesOid] = record[seriesOid] + value;
-  //         } else {
-  //           record[seriesOid] = value;
-  //         }
-  //       }
-  //     });
-  //   }
-  //   return Array.from(data.values());
-  // }
 
   /**
    * buildDataForCommonChart - build the data object from API response
