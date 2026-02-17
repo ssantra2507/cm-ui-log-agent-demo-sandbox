@@ -1,0 +1,53 @@
+<sympl-modal #modal lang="en" draggable="false" closable="" header="Edit Title">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div>
+      <sympl-text-field
+        label="Title Text"
+        placeholder="Graph Title"
+        maxchar="100"
+        [value]="formDashboardDefinition.get('titleText')?.value"
+        (symplvalue)="updateFormValue('titleText', $event.detail)"
+        [errorMessage]="validationError(formDashboardDefinition.get('titleText'))"
+      ></sympl-text-field>
+
+      <div class="row">
+        <label class="pb-1 sympl-label__text">Text Color </label>
+        <div class="col-3">
+          <input
+            type="color"
+            [value]="formDashboardDefinition.get('textColor')?.value"
+            (input)="updateFormValue('textColor', $any($event.target).value)"
+            class="color-selector"
+          />
+        </div>
+        <div class="col-9">
+          <sympl-text-field
+            placeholder="#292e35"
+            [value]="formDashboardDefinition.get('textColor')?.value"
+            (symplvalue)="updateFormValue('textColor', $event.detail)"
+            [errorMessage]="validationError(formDashboardDefinition.get('textColor'))"
+          ></sympl-text-field>
+        </div>
+      </div>
+
+      <sympl-dropdown
+        lang="en"
+        label="Font Family"
+        placeholder="Select font family"
+        [options]="this.fontFamily"
+        [value]="formDashboardDefinition.get('fontFamily')?.value"
+        (symplvalue)="updateFormValue('fontFamily', $event.detail)"
+        [errorMessage]="validationError(formDashboardDefinition.get('fontFamily'))"
+      ></sympl-dropdown>
+    </div>
+  </storybook-slot-placeholder>
+
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="onCancel()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Save Changes"
+      [disabled]="!this.formDashboardDefinition.valid || this.formDashboardDefinition.pristine"
+      (click)="onSave()"
+    ></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
