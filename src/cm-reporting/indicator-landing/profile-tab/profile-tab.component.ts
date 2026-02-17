@@ -86,8 +86,8 @@ export class ProfileTabComponent {
       ...this.monthYearDpConfig,
     };
   }
-  public isProfileDisabled = false;
-  public disableNumberofComaprison = true;
+  public isProfileDisabled: boolean = false;
+  public disableNumberofComaprison: boolean = true;
   public asterisksMessage = constantRDE?.asterisksMessage;
   public selectedProfile = 'Total';
   public enableFiscalYear = false;
