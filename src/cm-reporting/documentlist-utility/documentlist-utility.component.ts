@@ -78,6 +78,8 @@ export class DocumentlistUtilityComponent
     Product: 'Angular',
     ProviderOID: 0,
   };
+  gridCount: number = 0;
+  docListUtilityPayload: ReporTrackDocumentListQuery;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -182,8 +184,74 @@ export class DocumentlistUtilityComponent
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (!this.submittedInvalid) {
       this.hasResults = true;
+      this.getGridCount();
+      this.sendGridPayloadToDocumentList();
     }
   }
+
+//payload for the grid api call, will be updated as per the actual requirement, 
+// currently simulating the behavior with dummy data
+  buildPayload() {
+    return {
+      OrgOID: 0, //everytime it will be 0 
+      CommitteeOID: 0, //everytime it will be 0
+      CurPage: 1,
+      PageSize: 4, //by default it should be 10
+      Product: 'Angular',
+      ProviderOID: 0,// everytime it will be 0
+
+      PatientOID: 0,
+      EncounterOID: 0,
+      document: 0,
+      functioncode: '',
+      documentgroup: 0,
+
+      startDate: this.theForm.get('generatedFrom')?.value,
+      endDate: this.theForm.get('generatedTo')?.value,
+    };
+  }
+
+  getGridCount() {
+    this.gridCount = 22;
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      if (res) {
+        //change it as per the response from api, currently simulating the behavior with dummy data
+        this.gridCount = res;
+      }
+    });
+  }
+
+  //sending payload to the document-list component . and api call is making inside the document-list component based on the payload received from utility component
+  sendGridPayloadToDocumentList() {
+
+    let payload = this.buildPayload();
+    if (this.docOptionSelection === 'Patient') {
+      payload.PatientOID = 18591;   // example value
+    }
+
+    else if (this.docOptionSelection === 'Encounter') {
+      payload.EncounterOID = 123;   // example value
+    }
+
+    else if (this.docOptionSelection === 'Document') {
+      payload.document = 856;
+    }
+
+    else if (this.docOptionSelection === 'Document Group') {
+      payload.documentgroup = 12;
+    }
+
+    else if (this.docOptionSelection === 'Function') {
+      payload.functioncode = 'FPE';
+    }
+//payload for grid will be built in this fucntion .
+//  after the actual payload is ready we can pass docListUtilityPayload to document list component . 
+// currently simulating the behavior with dummy data
+    this.docListUtilityPayload = payload;
+    
+
+  }
+
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
