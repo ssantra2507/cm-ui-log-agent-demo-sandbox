@@ -791,7 +791,6 @@ export class RulesService {
     let isFound = false;
     value = this.getFieldValue(condition, index);
     value = this.setNullForDefaultValue(value, condition?.FieldID);
-    if (value !== undefined) {
       if (condition && condition.Values && condition.Values[0]) {
         let checkValue = this.processValue(condition.Values[0]);
         if (checkValue?.hasOwnProperty('OID') || value?.hasOwnProperty('OID')) {
@@ -840,7 +839,7 @@ export class RulesService {
                 let combined = checkValue ? (checkValue as string).replace('#', ' ').replace('null', '').trim() : null;
 
                 checkValue =
-                  combined?.length > 0 ? ((checkValue as string).startsWith('#') ? null : new Date(combined)) : null;
+                  combined?.length > 0 ? ((checkValue as string)?.startsWith('#') ? null : new Date(combined)) : null;
               }
 
               if (!(typeof value === 'object') && isNaN(value)) {
@@ -859,7 +858,7 @@ export class RulesService {
                 }
                 value =
                   combinedValue?.length > 0
-                    ? (value as string).startsWith('#')
+                    ? (value as string)?.startsWith('#')
                       ? null
                       : new Date(combinedValue)
                     : null;
@@ -984,7 +983,6 @@ export class RulesService {
             break;
         }
       }
-    }
     return isMet;
   }
 
