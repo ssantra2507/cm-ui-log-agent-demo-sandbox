@@ -292,12 +292,12 @@ export class IndicatorLandingComponent
   setActiveTab() {
     if (this.tabAccess.graphs) {
       this.activeTab = 'GraphTab';
-      //this.updateMyFooter({ description: 'Graph' });
+      this.updateMyFooter({ description: 'Graph' });
     } else if (this.tabAccess.manualEntry) {
       this.activeTab = 'ManualEntryTab';
     } else if (this.tabAccess.profiles) {
       this.activeTab = 'ProfileTab';
-      //this.updateMyFooter({ description: 'Profile' });
+      this.updateMyFooter({ description: 'Profile' });
     } else {
       this.activeTab = null;
     }
@@ -308,9 +308,11 @@ export class IndicatorLandingComponent
     switch (name) {
       case 'graph':
         this.activeTab = 'GraphTab';
+        this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
+        this.updateMyFooter({ description: 'Profile' });
         break;
       default:
         this.activeTab = null;
@@ -370,7 +372,6 @@ export class IndicatorLandingComponent
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'Graph' });
   }
 
   getDefaultForm(): UntypedFormGroup {
