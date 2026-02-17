@@ -9,13 +9,16 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
+import { CommonModule } from '@angular/common';
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
 }
 @Component({
   selector: 'cm-app-display-graph',
   standalone: true,
-  imports: [DxChartModule, FormsModule],
+  imports: [DxChartModule, FormsModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
@@ -31,6 +34,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected showAxesDropdown: boolean = false;
   protected functionCode: string;
   protected title: string = 'Graph';
+  protected showPalettePopover: boolean = false;
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
@@ -43,7 +47,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     super(openItemsService, modalService, router);
   }
 
-  facilitiesWithData: DictTerm[] = []; // Add this
+  facilitiesWithData: DictTerm[] = [];
+  showPaletteDropdown: boolean = false;
+  chartThemes: ISymplDropdownOption[] = chartThemes.sort((a, b) => a.text.localeCompare(b.text));
+  chartPalette = this.chartThemes[0].key;
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
@@ -252,4 +259,18 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   toggleAxesDropdown() {
     this.showAxesDropdown = !this.showAxesDropdown;
   }
+
+  togglePaletteDropdown(): void {
+    this.showPaletteDropdown = !this.showPaletteDropdown;
+  }
+
+  closePaletteDropdown(): void {
+    this.showPaletteDropdown = false;
+  }
+
+  applyTheme(paletteName: string): void {
+    this.chartPalette = paletteName;
+    this.closePaletteDropdown();
+  }
+
 }
