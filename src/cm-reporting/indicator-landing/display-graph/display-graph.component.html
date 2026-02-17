@@ -1,102 +1,169 @@
 <div class="d-flex flex-column fill-available">
-    <div class="flex-grow-1 d-flex flex-column">
-      <div class="container-fluid no-padding alloybody form-background">
-        <div class="d-flex flex-column pt-4 pb-1">
-          <div class="form-header page-title">Graph</div>
-        </div>
-        <div class="row">
-          <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section d-flex">
-            </div>
+  <div class="flex-grow-1 d-flex flex-column">
+    <div class="container-fluid no-padding alloybody form-background">
+      <div class="d-flex flex-column pt-4 pb-1">
+        {{yInterlaced}}{{yGrid}}
+        <div class="form-header page-title">Graph</div>
+      </div>
+      <div class="row">
+        <div class="col-md-12">
+          <div class="button-section float-end ipad-button-section d-flex">
           </div>
         </div>
       </div>
-  
-      <div class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
-        <div class="page-wrapper">
-          <div class="card main-card">
-            <div class="main-layout">
-              <!-- LEFT SIDEBAR -->
-              <div class="side-menu-graph">
-                <sympl-icon-button
-                  class="side-btn-graph"
-                  icon="si-bar-chart-horizontal"
-                  text="Graph gallery"
-                ></sympl-icon-button>
-                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Palette"></sympl-icon-button>
-  
-                <!-- AXES MENU WRAPPER -->
-                <div class="axes-wrapper">
-                  <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
-                  </sympl-icon-button>
-  
-                  <!-- AXES DROPDOWN -->
-                  <div [hidden]="!showAxesDropdown" class="axes-dropdown">
-                    <h5>Axes Settings</h5>
-  
-                    <div class="axis-section">
-                      <strong>Y Axis</strong>
-                      <label><input type="checkbox" checked /> Grid</label>
-                      <label><input type="checkbox" /> Interlaced</label>
-                    </div>
-  
-                    <div class="axis-section">
-                      <strong>X Axis</strong>
-                      <label><input type="checkbox" checked /> Grid</label>
-                      <label><input type="checkbox" /> Vertical Labels</label>
-                      <label><input type="checkbox" /> Staggered</label>
-                      <label><input type="checkbox" checked /> Show Labels</label>
-                    </div>
-  
-                    <button class="axis-btn">Axis Properties</button>
-                  </div>
-                </div>
-  
-                <sympl-icon-button class="side-btn-graph" icon="si-layers" text="Legends" (click)="toggleLegend()">
+    </div>
+
+    <div class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
+      <div class="page-wrapper">
+        <div class="card main-card">
+          <div class="main-layout">
+            <!-- LEFT SIDEBAR -->
+            <div class="side-menu-graph">
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-bar-chart-horizontal"
+                text="Graph gallery"
+              ></sympl-icon-button>
+              <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Palette"></sympl-icon-button>
+
+              <!-- AXES MENU WRAPPER -->
+              <div class="axes-wrapper">
+                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
                 </sympl-icon-button>
-  
-                <sympl-icon-button class="side-btn-graph" icon="si-type" text="Edit Title"></sympl-icon-button>
-                <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"></sympl-icon-button>
+
+                <!-- AXES DROPDOWN -->
+           <!-- AXES DROPDOWN -->
+<div [hidden]="!showAxesDropdown" class="axes-dropdown">
+<h5>Axes Settings</h5>
+
+<div class="axis-section">
+  <strong>Y Axis</strong>
+  <label>
+    <input type="checkbox" [(ngModel)]="yGrid"   
+    />
+    Grid
+  </label>
+  <label>
+    <input type="checkbox" [(ngModel)]="yInterlaced"
+    />
+    Interlaced
+  </label>
+</div>
+
+<div class="axis-section">
+  <strong>X Axis</strong>
+  <label>
+    <input type="checkbox" [(ngModel)]="xGrid"   (change)="updateXAxisLabel()" />
+    Grid
+  </label>
+  <label>
+    <input  type="checkbox" [(ngModel)]="verticalLabels"   (change)="updateXAxisLabel()"/>
+    Vertical Labels
+  </label>
+  <label>
+    <input type="checkbox" [(ngModel)]="staggeredLabels"   (change)="updateXAxisLabel()" />
+    Staggered
+  </label>
+  <label>
+    <input type="checkbox" [(ngModel)]="showXLabels"   (change)="updateXAxisLabel()" />
+    Show Labels
+  </label>
+</div>
+
+<button class="axis-btn">Axis Properties</button>
+</div>
+
               </div>
-  
-              <!-- CONTENT -->
-              <div class="content-area">
-                <h2>30-Day Readmissions - 2025</h2>
-  
-                <dx-chart [dataSource]="chartData" [height]="chartHeight" resolveLabelOverlapping="hide">
-                  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
-  
-                  <dxo-common-series-settings argumentField="label" [ignoreEmptyPoints]="false">
-                  </dxo-common-series-settings>
-  
-                  @for (item of indicators; track item) { @for (facility of facilitiesWithData; track facility) {
-                  <dxi-series
-                    type="bar"
-                    [valueField]="getSeriesOid(item, facility)"
-                    [name]="getSeriesName(item, facility)"
-                  >
-                  </dxi-series>
-                  } }
-  
-                  <!-- LEGEND ON RIGHT -->
-                  <dxo-legend [visible]="includeLegendToggle">
-                    <dxo-font [size]="10"></dxo-font>
-                  </dxo-legend>
-  
-                  <dxo-margin [right]="150"></dxo-margin>
-  
-                  <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"> </dxo-tooltip>
-                </dx-chart>
-              </div>
+
+              <sympl-icon-button class="side-btn-graph" icon="si-layers" text="Legends" (click)="toggleLegend()">
+              </sympl-icon-button>
+
+              <sympl-icon-button class="side-btn-graph" icon="si-type" text="Edit Title"></sympl-icon-button>
+              <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"></sympl-icon-button>
+            </div>
+
+            <!-- CONTENT -->
+            <div class="content-area">
+              <h2>30-Day Readmissions - 2025</h2>
+
+              <!-- [height]="chartHeight" -->
+
+              <dx-chart
+              #chart
+              [dataSource]="chartData"
+              [height]="chartHeight"
+          >
+            
+                <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+
+                <dxo-common-series-settings
+                argumentField="label"
+                class="px-2"
+                name="Indicators"
+                [ignoreEmptyPoints]="false"
+              ></dxo-common-series-settings>
+
+
+                
+                @for (item of indicators; track item) { @for (facility of facilitiesWithData; track facility) {
+                <dxi-series
+                  type="bar"
+                  [valueField]="getSeriesOid(item, facility)"
+                  [name]="getSeriesName(item, facility)"
+                >
+                </dxi-series>
+                } }
+
+                  <!-- X AXIS -->
+<!-- X AXIS -->
+<dxo-argument-axis
+  [label]="xAxisLabelConfig"
+  [margin]="xAxisMargin"
+  [grid]="{ visible: xGrid }">
+</dxo-argument-axis>
+
+<dxo-legend [visible]="includeLegendToggle" position="right"></dxo-legend>
+
+<!-- <dxo-argument-axis
+  [label]="{
+    visible: showXLabels,
+    rotationAngle: verticalLabels ? 90 : 0,
+    overlappingBehavior: verticalLabels ? 'rotate' : (staggeredLabels ? 'stagger' : 'none')
+  }"
+  [margin]="xAxisMargin"
+  [grid]="{ visible: xGrid }">
+</dxo-argument-axis> -->
+
+
+<!-- Y AXIS -->
+<!-- Y AXIS -->
+<dxo-value-axis
+*ngFor="let axis of valueAxes"
+[name]="axis.name"
+[position]="axis.position"
+[valueType]="axis.valueType"
+[grid]="{ visible: yGrid }"
+[interlaced]="yInterlaced"
+[interlacedColor]="yInterlaced ? '#f3f3f3' : undefined">
+</dxo-value-axis>
+
+
+
+
+<dxo-margin [right]="includeLegendToggle ? 150 : 20"></dxo-margin>
+
+                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"> </dxo-tooltip>
+              </dx-chart>
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  
-  <div class="container-fluid lower-button-bar">
-    <div class="row">
-      <div class="col-md-12 lower-btn-row"></div>
-    </div>
+</div>
+
+<div class="container-fluid lower-button-bar">
+  <div class="row">
+    <div class="col-md-12 lower-btn-row"></div>
   </div>
+</div>

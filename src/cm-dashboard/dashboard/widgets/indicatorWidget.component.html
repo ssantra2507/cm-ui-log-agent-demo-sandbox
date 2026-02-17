@@ -28,6 +28,7 @@
     [ignoreEmptyPoints]="false"
   ></dxo-common-series-settings>
 
+
   @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
   <dxi-series
     [valueField]="getSeriesOid(item, facility)"
@@ -36,6 +37,12 @@
   >
   </dxi-series>
   } }
+  <dxo-argument-axis>
+    <dxo-label
+      [rotationAngle]="90"
+      overlappingBehavior="rotate"
+    ></dxo-label>
+  </dxo-argument-axis>
   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
   <dxo-legend [visible]="this.includeLegend"></dxo-legend>
   <dxo-export [enabled]="false"></dxo-export>
