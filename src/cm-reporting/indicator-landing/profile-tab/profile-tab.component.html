@@ -9,13 +9,17 @@
       <div class="col-lg-3 col-md-6">
         <div class="form-icon-wrapper">
           <label class="pb-1 required">Start month</label>
-          <cm-date formControlName="startMonth" [dpConfig]="monthYearConfig" [cmclass]="
+          <cm-date
+            formControlName="startMonth"
+            [dpConfig]="monthYearConfig"
+            [cmclass]="
               (theForm.get('startMonth')?.invalid && theForm.get('startMonth')?.touched) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
-            "></cm-date>
+            "
+          ></cm-date>
           @if (theForm?.get('startMonth')?.invalid && theForm?.get('startMonth')?.touched) {
           <span class="text-invalid d-block mt-1">err</span>
           } @if (theForm?.get('startMonth')?.valid) {
@@ -31,13 +35,17 @@
       <div class="col-lg-3 col-md-6">
         <div class="form-icon-wrapper">
           <label class="pb-1 required">End month</label>
-          <cm-date formControlName="endMonth" [dpConfig]="monthYearConfig" [cmclass]="
+          <cm-date
+            formControlName="endMonth"
+            [dpConfig]="monthYearConfig"
+            [cmclass]="
               (theForm.get('endMonth')?.invalid && theForm.get('endMonth')?.touched) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
-            "></cm-date>
+            "
+          ></cm-date>
 
           @if (theForm?.get('endMonth')?.invalid && theForm?.get('endMonth')?.touched) {
           <span class="text-invalid d-block mt-1">err</span>
@@ -54,8 +62,11 @@
       <div class="col-lg-3 col-md-6">
         <div class="form-icon-wrapper staticdropdown">
           <label class="pb-1">Trend</label>
-          <cm-staticdropdown [optionList]="trendOptions" [value]="theForm?.get('trend')?.value"
-            (dropdownValueChanged)="onTrendChanged($event.detail)"></cm-staticdropdown>
+          <cm-staticdropdown
+            [optionList]="trendOptions"
+            [value]="theForm?.get('trend')?.value"
+            (dropdownValueChanged)="onTrendChanged($event.detail)"
+          ></cm-staticdropdown>
         </div>
       </div>
 
@@ -63,13 +74,18 @@
       <div class="col-lg-3 col-md-6">
         <div class="form-icon-wrapper">
           <label class="pb-1">Number of comparison years</label>
-          <cm-text formControlName="numberOfComparisonYears" [maxlength]="30" [minlength]="0" [cmclass]="
+          <cm-text
+            formControlName="numberOfComparisonYears"
+            [maxlength]="30"
+            [minlength]="0"
+            [cmclass]="
               (theForm.get('numberOfComparisonYears')?.invalid && theForm.get('numberOfComparisonYears')?.touched) ||
               (theForm.hasError('maxRangeExceededWithComparison') &&
                 (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
-            "></cm-text>
+            "
+          ></cm-text>
           <div class="form-check mt-1 d-flex align-items-end">
             <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
             <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
@@ -84,8 +100,11 @@
       <div class="col-lg-6">
         <div class="form-icon-wrapper staticdropdown">
           <label class="pb-1 required">Profile Type</label>
-          <cm-staticdropdown [optionList]="profileTypeOptions" [value]="theForm?.get('profileType')?.value"
-            (dropdownValueChanged)="valueChanged($event)"></cm-staticdropdown>
+          <cm-staticdropdown
+            [optionList]="profileTypeOptions"
+            [value]="theForm?.get('profileType')?.value"
+            (dropdownValueChanged)="valueChanged($event)"
+          ></cm-staticdropdown>
         </div>
       </div>
 
@@ -93,8 +112,23 @@
       <div class="col-lg-6">
         <div class="form-icon-wrapper">
           <label class="pb-1 required">Profile</label>
-          <cm-dictionary dictionary="IndicatorProfiles" container="body" fieldLabelText="Profile"
-            formControlName="profile"></cm-dictionary>
+          <cm-dictionary
+            dictionary="IndicatorProfiles"
+            container="body"
+            fieldLabelText="Profile"
+            formControlName="profile"
+            (cleared)="profileChange($event)"
+            (changed)="this.profileChange($event)"
+          ></cm-dictionary>
+
+          <ng-container *ngIf="crossTabCount$ | async as count">
+            <sympl-tertiary-button
+              [text]="'Crosstab variables' + (count ? ' (' + count + ')' : '')"
+              size="sm"
+              (click)="enableCrossTab()"
+              ><sympl-icon name="si-shuffle" size="xs"></sympl-icon
+            ></sympl-tertiary-button>
+          </ng-container>
 
           @if (theForm?.get('profile')?.invalid && theForm?.get('profile')?.touched) {
           <span class="text-invalid d-block mt-1">err</span>
@@ -111,16 +145,27 @@
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider </label>
             <div class="form-check d-flex align-items-center">
-              <input id="selectAllProviders" type="checkbox" class="form-check-input"
-                formControlName="selectAllProvidersCheckBox" (input)="onSelectAllChange($event, 'provider')" />
+              <input
+                id="selectAllProviders"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllProvidersCheckBox"
+                (input)="onSelectAllChange($event, 'provider')"
+              />
               <label class="form-check-label facility-label pt-1" for="selectAllProviders"> Select all provider </label>
             </div>
           </div>
           <div formArrayName="provider">
-            <cm-dictionarymultr dictionary="Providers" fgName="provider" [parentArray]="multiSelect?.provider"
-              [templateItem]="{ provider: [''], providerName: '' }" displayField="providerName"
-              [disabled]="disableProviderLookup" fieldLabelText="Provider"
-              [placeholder$]="placeholder$?.provider"></cm-dictionarymultr>
+            <cm-dictionarymultr
+              dictionary="Providers"
+              fgName="provider"
+              [parentArray]="multiSelect?.provider"
+              [templateItem]="{ provider: [''], providerName: '' }"
+              displayField="providerName"
+              [disabled]="disableProviderLookup"
+              fieldLabelText="Provider"
+              [placeholder$]="placeholder$?.provider"
+            ></cm-dictionarymultr>
           </div>
         </div>
       </div>
@@ -132,18 +177,29 @@
               <span class="text-danger req-color">*</span> Speciality
             </label>
             <div class="form-check d-flex align-items-center">
-              <input id="selectAllSpecialities" type="checkbox" class="form-check-input"
-                formControlName="selectAllSpecialitiesCheckBox" (input)="onSelectAllChange($event, 'speciality')" />
+              <input
+                id="selectAllSpecialities"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllSpecialitiesCheckBox"
+                (input)="onSelectAllChange($event, 'speciality')"
+              />
               <label class="form-check-label facility-label pt-1" for="selectAllSpecialities">
                 Select all specialities
               </label>
             </div>
           </div>
           <div formArrayName="speciality">
-            <cm-dictionarymultr dictionary="Specialties" fgName="speciality" [parentArray]="multiSelect?.specialities"
-              [templateItem]="{ speciality: [''], specialityName: '' }" displayField="specialityName"
-              [disabled]="disableSpecialityLookup" fieldLabelText="Speciality"
-              [placeholder$]="placeholder$?.speciality"></cm-dictionarymultr>
+            <cm-dictionarymultr
+              dictionary="Specialties"
+              fgName="speciality"
+              [parentArray]="multiSelect?.specialities"
+              [templateItem]="{ speciality: [''], specialityName: '' }"
+              displayField="specialityName"
+              [disabled]="disableSpecialityLookup"
+              fieldLabelText="Speciality"
+              [placeholder$]="placeholder$?.speciality"
+            ></cm-dictionarymultr>
           </div>
         </div>
       </div>
@@ -153,16 +209,27 @@
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Service </label>
             <div class="form-check d-flex align-items-center">
-              <input id="selectAllServices" type="checkbox" class="form-check-input"
-                formControlName="selectAllServicesCheckBox" (input)="onSelectAllChange($event, 'service')" />
+              <input
+                id="selectAllServices"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllServicesCheckBox"
+                (input)="onSelectAllChange($event, 'service')"
+              />
               <label class="form-check-label facility-label pt-1" for="selectAllServices"> Select all services </label>
             </div>
           </div>
           <div formArrayName="services">
-            <cm-dictionarymultr dictionary="Services" fgName="services" [parentArray]="multiSelect?.Services"
-              [templateItem]="{ service: [''], serviceName: '' }" displayField="serviceName"
-              [disabled]="disableServiceLookup" fieldLabelText="Service"
-              [placeholder$]="placeholder$?.service"></cm-dictionarymultr>
+            <cm-dictionarymultr
+              dictionary="Services"
+              fgName="services"
+              [parentArray]="multiSelect?.Services"
+              [templateItem]="{ service: [''], serviceName: '' }"
+              displayField="serviceName"
+              [disabled]="disableServiceLookup"
+              fieldLabelText="Service"
+              [placeholder$]="placeholder$?.service"
+            ></cm-dictionarymultr>
           </div>
         </div>
       </div>
@@ -170,23 +237,33 @@
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider
-              Groups</label>
+            <label class="pb-1 label-padding-concurrent"
+              ><span class="text-danger req-color">*</span> Provider Groups</label
+            >
             <div class="form-check d-flex align-items-center">
-              <input id="selectAllProviderGroups" type="checkbox" class="form-check-input"
+              <input
+                id="selectAllProviderGroups"
+                type="checkbox"
+                class="form-check-input"
                 formControlName="selectAllProviderGroupsCheckBox"
-                (input)="onSelectAllChange($event, 'providerGroup')" />
-              <label class="form-check-label facility-label pt-1" for="selectAllProviderGroups"> Select all provider
-                groups
+                (input)="onSelectAllChange($event, 'providerGroup')"
+              />
+              <label class="form-check-label facility-label pt-1" for="selectAllProviderGroups">
+                Select all provider groups
               </label>
             </div>
           </div>
           <div formArrayName="providerGroups">
-            <cm-dictionarymultr dictionary="ProviderGroups" fgName="providerGroups"
+            <cm-dictionarymultr
+              dictionary="ProviderGroups"
+              fgName="providerGroups"
               [parentArray]="multiSelect?.providerGroups"
-              [templateItem]="{ providerGroup: [''], providerGroupName: '' }" displayField="providerGroupName"
-              [disabled]="disableProviderGroupLookup" fieldLabelText="Provider Groups"
-              [placeholder$]="placeholder$?.providerGroup"></cm-dictionarymultr>
+              [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
+              displayField="providerGroupName"
+              [disabled]="disableProviderGroupLookup"
+              fieldLabelText="Provider Groups"
+              [placeholder$]="placeholder$?.providerGroup"
+            ></cm-dictionarymultr>
           </div>
         </div>
       </div>
@@ -197,18 +274,30 @@
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Facility </label>
             <div class="form-check d-flex align-items-center">
-              <input id="selectAllFacilities" type="checkbox" class="form-check-input"
-                formControlName="selectAllFacilitiesCheckBox" (input)="onSelectAllChange($event, 'facility')" />
-              <label class="form-check-label facility-label pt-1" for="selectAllFacilities"> Select all facilities
+              <input
+                id="selectAllFacilities"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllFacilitiesCheckBox"
+                (input)="onSelectAllChange($event, 'facility')"
+              />
+              <label class="form-check-label facility-label pt-1" for="selectAllFacilities">
+                Select all facilities
               </label>
             </div>
           </div>
 
           <div formArrayName="facilities">
-            <cm-dictionarymultr dictionary="Facility" fgName="facilities" [parentArray]="multiSelect?.facilities"
-              [templateItem]="{ facility: [''], facilityName: '' }" displayField="facility"
-              [disabled]="disableFacilityLookup" fieldLabelText="Facility"
-              [placeholder$]="placeholder$?.facility"></cm-dictionarymultr>
+            <cm-dictionarymultr
+              dictionary="Facility"
+              fgName="facilities"
+              [parentArray]="multiSelect?.facilities"
+              [templateItem]="{ facility: [''], facilityName: '' }"
+              displayField="facility"
+              [disabled]="disableFacilityLookup"
+              fieldLabelText="Facility"
+              [placeholder$]="placeholder$?.facility"
+            ></cm-dictionarymultr>
           </div>
         </div>
       </div>
