@@ -42,11 +42,12 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, map, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -148,6 +149,8 @@ export class IndicatorLandingComponent
     service: 'Services',
     providerGroup: 'ProviderGroups',
   };
+  facilities: any;
+  buildPayload: SmarTrackCompile;
 
   /**
    * Creates an empty form group for the specified type
@@ -610,31 +613,42 @@ export class IndicatorLandingComponent
     const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
       .map((r) => this.mapToDictItem(r.facility));
+    const facilities$ = !!graph.selectAllFacilitiesCheckBox
+      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, {}, false).pipe(
+          map((response) =>
+            response.Results.Dict.map((item) => ({
+              OID: item.OID,
+              Code: item.Code,
+              Name: item.Description,
+            }))
+          )
+        )
+      : of(facilitiesSelected);
 
-    const buildPayload = {
-      Indicators: indicators,
-      Facilities: {
-        AllFacilities: !!graph.selectAllFacilitiesCheckBox,
-        Facilities: facilitiesSelected,
-      },
-      Trend: graph.trend,
-      ByFiscalYear: graph.referenceByFiscalYear,
-      CurrentTypeOID: 0,
-      StartDate: graph.startMonth,
-      EndDate: graph.endMonth,
-      NoofComparisonPeriods: graph.numberOfComparisonYears,
-      ProfileType: 'Provider',
-    } as SmarTrackCompile;
-
-    console.log(buildPayload);
-    const pillParams: PillParameter = {
-      Name: 'Graph',
-      Description: 'Indicator Graph',
-      Route: `/reporting/display-graph/${this.functionCode}`,
-      componentKey: 'INDICATOR_GRAPH',
-    };
-    this.getOrInitializePill(pillParams);
-    this.router.navigate([pillParams.Route]);
+    facilities$.subscribe((facilities) => {
+      const buildPayload = {
+        Indicators: indicators,
+        Facilities: {
+          AllFacilities: false,
+          Facilities: facilities,
+        },
+        Trend: graph.trend,
+        ByFiscalYear: graph.referenceByFiscalYear,
+        CurrentTypeOID: 0,
+        StartDate: graph.startMonth,
+        EndDate: graph.endMonth,
+        NoofComparisonPeriods: graph.numberOfComparisonYears,
+        ProfileType: 'Provider',
+      } as SmarTrackCompile;
+      const pillParams: PillParameter = {
+        Name: 'Graph',
+        Description: indicators.length === 1 ? indicators[0].Name : '',
+        Route: `/reporting/display-graph/${this.functionCode}`,
+        componentKey: 'INDICATOR_GRAPH',
+      };
+      this.getOrInitializePill(pillParams);
+      this.router.navigate([pillParams.Route], { state: { buildPayload } });
+    });
   }
 
   cleanUpForm(): void {

@@ -16,6 +16,7 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { lastValueFrom } from 'rxjs'; // ← ADDED
 import { map, tap } from 'rxjs/operators'; // ← ADDED
+import { NgxSpinner, NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -61,6 +62,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     rotationAngle: 0,
     overlappingBehavior: 'hide', // ← default hide, matches IndicatorWidget
   };
+  buildPayload: SmarTrackCompile;
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
@@ -69,9 +71,14 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     protected router: Router,
     protected openItemsService: OpenitemsService,
     private route: ActivatedRoute,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private spinner: NgxSpinnerService
   ) {
     super(openItemsService, modalService, router);
+    const navigation = this.router.getCurrentNavigation();
+    if (navigation?.extras?.state) {
+      this.buildPayload = navigation.extras.state['buildPayload'];
+    }
   }
 
   facilitiesWithData: DictTerm[] = [];
@@ -87,6 +94,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.initializePageTracking({ FunctionCode: this.functionCode });
+
+    console.log(this.buildPayload);
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
     this.getData();
   }
 
@@ -207,57 +218,59 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     //   includeLegend: true,
     // } as SmarTrackCompile;
 
-    this.options = {
-      Indicators: [
-        {
-          OID: 59611,
-          Name: 'AAB TEST RACE 09/08',
-          Code: '2024',
-        },
-      ],
-      Facilities: {
-        AllFacilities: false,
-        Facilities: [
-          {
-            OID: 1,
-            Name: 'Midas General Hospital',
-            Code: 'MGH',
-          },
-          {
-            OID: 8,
-            Name: 'Midas Health System',
-            Code: 'CORP',
-          },
-          {
-            OID: 9,
-            Name: 'Midas HealthSpan',
-            Code: 'MHS',
-          },
-          {
-            OID: 5,
-            Name: 'Midas Medical Center',
-            Code: 'MMC',
-          },
-          {
-            OID: 134,
-            Name: 'Midas Medical Center nh',
-            Code: 'MMCM',
-          },
-          {
-            OID: 2,
-            Name: 'Midas Outpatient Clinic',
-            Code: 'MOC',
-          },
-        ],
-      },
-      Trend: 'Monthly',
-      ByFiscalYear: false,
-      CurrentTypeOID: 0,
-      StartDate: '02/2023',
-      EndDate: '02/2026',
-      NoofComparisonPeriods: 0,
-      ProfileType: 'Provider',
-    };
+    // this.options = {
+    //   Indicators: [
+    //     {
+    //       OID: 59611,
+    //       Name: 'AAB TEST RACE 09/08',
+    //       Code: '2024',
+    //     },
+    //   ],
+    //   Facilities: {
+    //     AllFacilities: false,
+    //     Facilities: [
+    //       {
+    //         OID: 1,
+    //         Name: 'Midas General Hospital',
+    //         Code: 'MGH',
+    //       },
+    //       {
+    //         OID: 8,
+    //         Name: 'Midas Health System',
+    //         Code: 'CORP',
+    //       },
+    //       {
+    //         OID: 9,
+    //         Name: 'Midas HealthSpan',
+    //         Code: 'MHS',
+    //       },
+    //       {
+    //         OID: 5,
+    //         Name: 'Midas Medical Center',
+    //         Code: 'MMC',
+    //       },
+    //       {
+    //         OID: 134,
+    //         Name: 'Midas Medical Center nh',
+    //         Code: 'MMCM',
+    //       },
+    //       {
+    //         OID: 2,
+    //         Name: 'Midas Outpatient Clinic',
+    //         Code: 'MOC',
+    //       },
+    //     ],
+    //   },
+    //   Trend: 'Monthly',
+    //   ByFiscalYear: false,
+    //   CurrentTypeOID: 0,
+    //   StartDate: '02/2023',
+    //   EndDate: '02/2026',
+    //   NoofComparisonPeriods: 0,
+    //   ProfileType: 'Provider',
+    // };
+
+    this.options = this.buildPayload;
     this.dataSource = new DataSource({
       store: new CustomStore({
         load: () => {
@@ -282,6 +295,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     //console.log('dataSource: ', this.dataSource);
     // Trigger change detection for OnPush strategy
     this.cdr.markForCheck();
+    this.spinner.hide();
   }
 
   // loadIndicatorGraph(): void {
