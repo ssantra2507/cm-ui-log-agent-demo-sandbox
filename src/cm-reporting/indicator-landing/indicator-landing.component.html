@@ -53,13 +53,13 @@
                 (monthInput)="formatMonthYear($event.event, $event.field)"
                 (facilityChange)="onFacilityChange($event)"
                 (selectAllToggle)="onSelectAllToggle($event)"
-                [disableProviderLookup]="disableProviderLookup.ProfileTab"
-                [disableSpecialityLookup]="disableSpecialityLookup.ProfileTab"
-                [disableServiceLookup]="disableServiceLookup.ProfileTab"
-                [disableProviderGroupLookup]="disableProviderGroupLookup.ProfileTab"
-                [disableFacilityLookup]="disableFacilityLookup.ProfileTab"
+                [disableProviderLookup]="disableProviderLookup?.ProfileTab"
+                [disableSpecialityLookup]="disableSpecialityLookup?.ProfileTab"
+                [disableServiceLookup]="disableServiceLookup?.ProfileTab"
+                [disableProviderGroupLookup]="disableProviderGroupLookup?.ProfileTab"
+                [disableFacilityLookup]="disableFacilityLookup?.ProfileTab"
                 [multiSelect]="multiSelectData"
-                [placeholder$]="placeholderSubjectMap.ProfileTab"
+                [placeholder$]="placeholderSubjectMap?.ProfileTab"
               >
               </cm-app-profile-tab>
             </sympl-tab>
@@ -106,7 +106,7 @@
             } @if(this.activeTab == 'ProfileTab') {
             <sympl-primary-button
               type="button"
-              text="View Profile"
+              text="View profile"
               class="text-nowrap button-pad float-end"
             ></sympl-primary-button>
             <sympl-tertiary-button
