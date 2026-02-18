@@ -1,4 +1,4 @@
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, OnInit } from '@angular/core';
+import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewChild } from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
 import { DashboardService as DashboardServiceAPI, DictTerm } from 'projects/cm-midas-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
@@ -9,13 +9,16 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
 }
 @Component({
   selector: 'cm-app-display-graph',
   standalone: true,
-  imports: [DxChartModule, FormsModule],
+  imports: [DxChartModule, FormsModule, ReactiveFormsModule, CommonModule, EditTitleModalComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
@@ -31,6 +34,11 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected showAxesDropdown: boolean = false;
   protected functionCode: string;
   protected title: string = 'Graph';
+  protected graphTextColor: string;
+  protected graphFontFamily: string;
+  @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
+
+  protected graphHeaderTitle: string = '';
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
@@ -121,6 +129,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
     this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).subscribe((results) => {
       this.chartData = this.buildBarChartData(results);
+      this.graphHeaderTitle = this.options.chartTitle;
       // Filter facilities after data loads
       this.facilitiesWithData = this.facilities.filter((facility) => this.hasFacilityData(facility));
     });
@@ -161,6 +170,35 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.includeLegendToggle = !this.includeLegendToggle;
   }
 
+  openEditTitleModel(): void {
+    // Set initial data for the modal
+    this.editTitleModal.initialData = {
+      titleText: this.graphHeaderTitle || '',
+      textColor: this.graphTextColor || '#292e35',
+      fontFamily: this.graphFontFamily || 'Lato',
+    };
+
+    // Load the data into the form
+    this.editTitleModal.ngOnInit();
+
+    // Open the modal
+    this.editTitleModal.open();
+  }
+
+  onTitleSaved(data: EditTitleModalData): void {
+    // Update the graph with new values
+    this.graphHeaderTitle = data.titleText;
+    this.graphTextColor = data.textColor;
+    this.graphFontFamily = data.fontFamily;
+  }
+
+  //apply the styles on the header
+  getStyles() {
+    return {
+      color: this.graphTextColor ? this.graphTextColor : '#292e35',
+      'font-family': this.graphFontFamily ? this.graphFontFamily : 'Lato',
+    };
+  }
   hasFacilityData(facility: DictTerm): boolean {
     if (!this.chartData || this.chartData.length === 0) return false;
 
