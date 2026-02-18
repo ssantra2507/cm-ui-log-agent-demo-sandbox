@@ -59,6 +59,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     this.subSink.sink = this.referralForm.get(fieldName).valueChanges.subscribe((currValue) => {
       if (currValue !== previousValue) {
         field = fieldName === 'HCMDisposition' ? 'Disposition' : fieldName;
+        currValue = this.referralForm.get('DispositionDate').value || this.referralForm.get('DispositionTime').value;
         this.formValueChange.emit({ fieldname: field , value: currValue });
         previousValue = currValue;
       }
