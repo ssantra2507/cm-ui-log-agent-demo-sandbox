@@ -389,9 +389,9 @@ export class CMValidators {
       const date = new Date(control?.value);
       return date < now
         ? {
-          pastDate: true,
-          currentDate: currentDateCheck && date.toLocaleDateString() === now.toLocaleDateString() ? true : false,
-        }
+            pastDate: true,
+            currentDate: currentDateCheck && date.toLocaleDateString() === now.toLocaleDateString() ? true : false,
+          }
         : null;
     };
   }
@@ -419,6 +419,33 @@ export class CMValidators {
         ok = true;
       }
       return ok ? null : { invalidMonthYear: true };
+    };
+  }
+
+  monthYearSyntaxValidator(fieldDisplayName?: string) {
+    return (control: AbstractControl): { invalidDate: boolean; fieldDisplayName?: string } | null => {
+      if (!control || !control.value) {
+        return null;
+      }
+
+      let current = control.value.toString().trim();
+
+      // Allow MM/YYYY with / . - space
+      if (!RegExp('^[0-9]{1,2}[/ .-]{1}[0-9]{4}$').test(current)) {
+        return { invalidDate: true, fieldDisplayName };
+      }
+
+      current = current.replace(/ /g, '/').replace(/-/g, '/').replace(/\./g, '/');
+
+      const [monthStr, yearStr] = current.split('/');
+      const month = +monthStr;
+      const year = +yearStr;
+
+      if (month < 1 || month > 12 || year < 1900 || year >= 2700) {
+        return { invalidDate: true, fieldDisplayName };
+      }
+
+      return null;
     };
   }
 

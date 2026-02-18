@@ -46,7 +46,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator'
+import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
@@ -71,10 +71,10 @@ type DictItemType = 'facility' | 'provider' | 'speciality' | 'service' | 'provid
   templateUrl: './indicator-landing.component.html',
   styleUrl: './indicator-landing.component.scss',
 })
-
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit {
+  implements OnInit, OnDestroy, AfterViewInit
+{
   submittedIGForm = false;
   facilityList = [];
   public multiSelectData = {
@@ -146,15 +146,13 @@ export class IndicatorLandingComponent
 
   private createEmptyFormGroup(type: 'indicator' | DictItemType): UntypedFormGroup {
     const controlName = type === 'indicator' ? 'SmarTrackRules' : type;
-    const nameControl = type === 'indicator'
-      ? 'SmarTrackRulesName'
-      : `${type}Name`;
+    const nameControl = type === 'indicator' ? 'SmarTrackRulesName' : `${type}Name`;
 
     const emptyDictItem: DictItem = {
       OID: undefined,
       Name: '',
       Code: '',
-      DictNum: undefined
+      DictNum: undefined,
     };
 
     return new UntypedFormGroup({
@@ -163,9 +161,7 @@ export class IndicatorLandingComponent
     });
   }
 
-
   activeTab: TabKey | 'ManualEntryTab';
-
 
   title: string = 'Indicators';
 
@@ -373,10 +369,10 @@ export class IndicatorLandingComponent
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
       {
-        startMonth: ['', [Validators.required]],
-        endMonth: ['', [Validators.required]],
+        startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+        endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         trend: ['Monthly'],
-        numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+        numberOfComparisonYears: ['', [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
         referenceByFiscalYear: [{ value: false, disabled: false }],
         selectAllFacilitiesCheckBox: [false],
         indicators: this.fb.array(
@@ -742,7 +738,7 @@ export class IndicatorLandingComponent
         facilitiesPlaceholder: this.placeholderSubjectMap[this.activeTab]?.facility?.getValue(),
         facilitiesCountCache: this.allCountCacheMap.GraphTab?.facility
       },
-      profileData: {}
+      profileData: {},
     };
   }
 

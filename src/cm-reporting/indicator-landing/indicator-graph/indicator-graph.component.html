@@ -26,6 +26,12 @@
             Start month is required
           </span>
           }
+          @if (graphForm.get('startMonth')?.hasError('invalidDate') &&
+          graphForm.get('startMonth')?.touched) {
+          <span class="text-invalid">
+            Invalid Date
+          </span>
+          }
         </div>
       </div>
     </div>
@@ -49,7 +55,14 @@
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
             End month is required
           </span>
-          } @if (graphForm?.hasError('invalidMonthRange') && (graphForm.get('startMonth')?.touched ||
+          }
+          @if (graphForm.get('endMonth')?.hasError('invalidDate') &&
+          graphForm.get('endMonth')?.touched) {
+          <span class="text-invalid">
+            Invalid Date
+          </span>
+          }
+          @if (graphForm?.hasError('invalidMonthRange') && (graphForm.get('startMonth')?.touched ||
           graphForm.get('endMonth')?.touched)) {
           <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
             End month cannot be earlier than Start month.
