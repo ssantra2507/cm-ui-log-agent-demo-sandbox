@@ -50,7 +50,7 @@ export class HeaderComponent extends CleanUpComponent {
   public toolsMenuSelected(event) {
     if (event?.detail === '1') {
       // Loads Help Documentation
-      this.helpService?.loadHelpDocument('');
+      this.helpService?.loadHelpDocument('Dashboard_Management_Menu');
     } else if (event?.detail === '2') {
       // Toggle side bar
       this.toggleSidebarEvent.emit();
