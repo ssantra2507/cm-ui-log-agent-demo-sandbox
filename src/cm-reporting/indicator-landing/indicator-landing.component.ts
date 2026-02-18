@@ -179,7 +179,7 @@ export class IndicatorLandingComponent
 
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
-  public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
+  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   protected tabAccess = {
     graphs: false,
