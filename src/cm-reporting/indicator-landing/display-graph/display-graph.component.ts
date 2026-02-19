@@ -46,7 +46,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected chartData = [];
   protected series = [];
   protected options: SmarTrackCompile;
-  protected includeLegendToggle: boolean;
+  protected includeLegendToggle: boolean = false;
   protected showAxesDropdown: boolean = false;
   protected functionCode: string;
   protected title: string = 'Graph';
@@ -237,14 +237,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   toggleLegend(): void {
     this.includeLegendToggle = !this.includeLegendToggle;
-
-    const inst = this.chart?.instance;
-    if (!inst) return;
-
-    inst.beginUpdate();
-    inst.option('legend.visible', this.includeLegendToggle);
-    inst.option('margin.right', this.includeLegendToggle ? 150 : 20);
-    inst.endUpdate();
   }
 
   hasFacilityData(facility: DictTerm): boolean {
@@ -341,4 +333,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   toggleAxesDropdown() {
     this.showAxesDropdown = !this.showAxesDropdown;
   }
+  customizeLegendItems = (items) => {
+    return items.length > 14 ? [] : items;
+  };
 }

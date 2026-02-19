@@ -99,8 +99,17 @@
                 >
                 </dxi-series>
                 } }
-                <dxo-legend [visible]="false" position="right"></dxo-legend>
-                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
+                <dxo-legend
+                verticalAlignment="bottom"
+                horizontalAlignment="left"
+                orientation="horizontal"
+                [itemTextPosition]="'right'"
+                [visible]="includeLegendToggle"
+                [customizeItems]="customizeLegendItems"
+                [columnCount]="4">
+              >
+              </dxo-legend>
+              <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
               </dx-chart>
             </div>
           </div>
