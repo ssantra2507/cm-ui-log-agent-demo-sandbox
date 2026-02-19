@@ -88,7 +88,8 @@ export class ProfileTabComponent {
       ...this.monthYearDpConfig,
     };
   }
-
+  public isProfileDisabled: boolean = false;
+  public disableNumberofComaprison: boolean = true;
   public asterisksMessage = constantRDE?.asterisksMessage;
   public selectedProfile = 'Total';
   public enableFiscalYear = false;
@@ -113,7 +114,8 @@ export class ProfileTabComponent {
   }
 
   valueChanged(option): void {
-    this.selectedProfile = String(option?.detail);
+    this.theForm?.get('profileType')?.setValue(String(option?.detail));
+    this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -129,5 +131,12 @@ export class ProfileTabComponent {
   }
   onTrendChanged(val): void {
     this.trendChange.emit(val);
+    this.theForm.get('trend')?.setValue(val);
+    if (String(val) === 'Period') {
+      this.theForm?.get('profileType')?.setValue('Total');
+      this.isProfileDisabled = true;
+    } else {
+      this.isProfileDisabled = false;
+    }
   }
 }
