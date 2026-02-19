@@ -99,7 +99,7 @@
       <!-- Profile Type -->
       <div class="col-lg-6">
         <div class="form-icon-wrapper staticdropdown">
-          <label class="pb-1 required">Profile Type</label>
+          <label class="pb-1 required">Profile type</label>
           <cm-staticdropdown
             [optionList]="profileTypeOptions"
             [value]="theForm?.get('profileType')?.value"
@@ -152,7 +152,7 @@
                 formControlName="selectAllProvidersCheckBox"
                 (input)="onSelectAllChange($event, 'provider')"
               />
-              <label class="form-check-label facility-label pt-1" for="selectAllProviders"> Select all provider </label>
+              <label class="form-check-label facility-label pb-1" for="selectAllProviders"> Select all provider </label>
             </div>
           </div>
           <div formArrayName="provider">
@@ -169,12 +169,12 @@
           </div>
         </div>
       </div>
-      } @if (this.selectedProfile === 'Speciality' || this.selectedProfile === 'Provider') {
+      } @if (this.selectedProfile === 'Specialty' || this.selectedProfile === 'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent">
-              <span class="text-danger req-color">*</span> Speciality
+              <span class="text-danger req-color">*</span> Specialty
             </label>
             <div class="form-check d-flex align-items-center">
               <input
@@ -182,23 +182,23 @@
                 type="checkbox"
                 class="form-check-input"
                 formControlName="selectAllSpecialitiesCheckBox"
-                (input)="onSelectAllChange($event, 'speciality')"
+                (input)="onSelectAllChange($event, 'specialty')"
               />
-              <label class="form-check-label facility-label pt-1" for="selectAllSpecialities">
-                Select all specialities
+              <label class="form-check-label facility-label pb-1" for="selectAllSpecialities">
+                Select all specialties
               </label>
             </div>
           </div>
-          <div formArrayName="speciality">
+          <div formArrayName="specialty">
             <cm-dictionarymultr
               dictionary="Specialties"
-              fgName="speciality"
-              [parentArray]="multiSelect?.specialities"
-              [templateItem]="{ speciality: [''], specialityName: '' }"
-              displayField="specialityName"
-              [disabled]="disableSpecialityLookup"
-              fieldLabelText="Speciality"
-              [placeholder$]="placeholder$?.speciality"
+              fgName="specialty"
+              [parentArray]="multiSelect?.specialties"
+              [templateItem]="{ specialty: [''], specialtyName: '' }"
+              displayField="specialtyName"
+              [disabled]="disableSpecialtyLookup"
+              fieldLabelText="Specialty"
+              [placeholder$]="placeholder$?.specialty"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -216,7 +216,7 @@
                 formControlName="selectAllServicesCheckBox"
                 (input)="onSelectAllChange($event, 'service')"
               />
-              <label class="form-check-label facility-label pt-1" for="selectAllServices"> Select all services </label>
+              <label class="form-check-label facility-label pb-1" for="selectAllServices"> Select all services </label>
             </div>
           </div>
           <div formArrayName="services">
@@ -248,7 +248,7 @@
                 formControlName="selectAllProviderGroupsCheckBox"
                 (input)="onSelectAllChange($event, 'providerGroup')"
               />
-              <label class="form-check-label facility-label pt-1" for="selectAllProviderGroups">
+              <label class="form-check-label facility-label pb-1" for="selectAllProviderGroups">
                 Select all provider groups
               </label>
             </div>
@@ -281,7 +281,7 @@
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllChange($event, 'facility')"
               />
-              <label class="form-check-label facility-label pt-1" for="selectAllFacilities">
+              <label class="form-check-label facility-label pb-1" for="selectAllFacilities">
                 Select all facilities
               </label>
             </div>
