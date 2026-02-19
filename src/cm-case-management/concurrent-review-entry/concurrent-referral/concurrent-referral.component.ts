@@ -43,7 +43,6 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     this.capturePotrait();
     let dispositionValue: string = '';
     this.DispositionSub = this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
-      this.loadForm('HCMDisposition');
       if (resp && this.referralForm.dirty && resp !== dispositionValue) {
         dispositionValue = resp;
         this.CalculateElapsedTime('Disposition');
@@ -59,7 +58,8 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
     let field = '';
     this.subSink.sink = this.referralForm.get(fieldName).valueChanges.subscribe((currValue) => {
       if (currValue !== previousValue) {
-        field = fieldName === 'HCMDisposition' ? 'Disposition' : fieldName;
+        field = fieldName === 'DispositionTime' ? 'HCMCONCURRENTREVIEWS:DispositionDate/Time' : fieldName;
+        currValue = this.referralForm.get('DispositionDate').value || this.referralForm.get('DispositionTime').value;
         this.formValueChange.emit({ fieldname: field , value: currValue });
         previousValue = currValue;
       }
