@@ -167,6 +167,11 @@
               [placeholder$]="placeholder$?.provider"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('provider' ).invalid && theForm?.get('provider' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('provider'))
+          }}</span>
+          }
         </div>
       </div>
       } @if (this.selectedProfile === 'Specialty' || this.selectedProfile === 'Provider') {
@@ -201,6 +206,11 @@
               [placeholder$]="placeholder$?.specialty"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('specialty' ).invalid && theForm?.get('specialty' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('specialty'))
+          }}</span>
+          }
         </div>
       </div>
       } @if (this.selectedProfile === 'Service' || this.selectedProfile === 'Provider') {
@@ -231,6 +241,11 @@
               [placeholder$]="placeholder$?.service"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('services' ).invalid && theForm?.get('services' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('services'))
+          }}</span>
+          }
         </div>
       </div>
       }@if (this.selectedProfile === 'Provider Group') {
@@ -238,7 +253,7 @@
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"
-              ><span class="text-danger req-color">*</span> Provider Groups</label
+              ><span class="text-danger req-color">*</span> Provider groups</label
             >
             <div class="form-check d-flex align-items-center">
               <input
@@ -265,6 +280,11 @@
               [placeholder$]="placeholder$?.providerGroup"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('providerGroups' ).invalid && theForm?.get('providerGroups' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('providerGroups'))
+          }}</span>
+          }
         </div>
       </div>
       }
@@ -299,6 +319,11 @@
               [placeholder$]="placeholder$?.facility"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('facilities' ).invalid && theForm?.get('facilities' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('facilities'))
+          }}</span>
+          }
         </div>
       </div>
     </div>
