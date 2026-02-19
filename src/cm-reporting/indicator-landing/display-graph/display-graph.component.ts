@@ -1,4 +1,4 @@
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store'; // ← ADDED
 import {
@@ -8,7 +8,7 @@ import {
 } from 'projects/cm-midas-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule } from 'devextreme-angular';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
@@ -18,6 +18,7 @@ import { lastValueFrom } from 'rxjs'; // ← ADDED
 import { map, tap } from 'rxjs/operators'; // ← ADDED
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { CommonModule } from '@angular/common';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
@@ -27,7 +28,7 @@ export interface IndicatorStorageEntity extends PillEntity {
 @Component({
   selector: 'cm-app-display-graph',
   standalone: true,
-  imports: [DxChartModule, FormsModule],
+  imports: [DxChartModule, FormsModule, ReactiveFormsModule, CommonModule, EditTitleModalComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
@@ -40,9 +41,9 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
 
   protected graphHeaderTitle: string = '';
-  public dataSource: DataSource; // ← now used properly
+  public dataSource: DataSource;
   protected indData: unknown[];
-  protected chartData = []; // ← kept for hasFacilityData and axis margin calculation
+  protected chartData = [];
   protected series = [];
   protected options: SmarTrackCompile;
   protected includeLegendToggle: boolean;
@@ -65,10 +66,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   @ViewChild('chart', { static: false }) chart!: DxChartComponent;
   xAxisMargin: { bottom: number } = { bottom: 60 };
 
-  xAxisLabelConfig: any = {
+  xAxisLabelConfig = {
     visible: true,
     rotationAngle: 0,
-    overlappingBehavior: 'hide', // ← default hide, matches IndicatorWidget
+    overlappingBehavior: 'hide',
   };
   graphPayload: SmarTrackCompile;
 
@@ -109,7 +110,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       rotationAngle: this.verticalLabels ? 90 : 0,
       overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide', // ← FIX: was 'none'
     };
-
+    /* eslint-disable @typescript-eslint/no-explicit-any */
     inst.option('argumentAxis', {
       label: labelConfig,
       margin: this.xAxisMargin,
@@ -164,6 +165,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
 
   private updateXAxisBottomMargin() {
+    /* eslint-disable @typescript-eslint/no-unsafe-return */
     const labels = this.chartData?.map((d) => d?.label).filter(Boolean) ?? [];
     const longest = labels.reduce((m, s) => Math.max(m, String(s).length), 0);
 
@@ -220,8 +222,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       }),
       paginate: false,
     });
-    //console.log('dataSource: ', this.dataSource);
-    // Trigger change detection for OnPush strategy
     this.cdr.markForCheck();
     this.spinner.hide();
   }

@@ -45,10 +45,10 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject, map, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
-import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
-import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
+import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -150,7 +150,7 @@ export class IndicatorLandingComponent
     service: 'Services',
     providerGroup: 'ProviderGroups',
   };
-  facilities: any;
+  private facilities;
   buildPayload: SmarTrackCompile;
 
   /**
@@ -619,7 +619,8 @@ export class IndicatorLandingComponent
     const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
       .map((r) => this.mapToDictItem(r.facility));
-    const facilities$ = !!graph.selectAllFacilitiesCheckBox
+    /* eslint-disable @typescript-eslint/no-unsafe-return */
+    const facilities$ = graph.selectAllFacilitiesCheckBox
       ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, {}, false).pipe(
           map((response) =>
             response.Results.Dict.map((item) => ({

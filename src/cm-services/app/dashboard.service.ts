@@ -49,6 +49,7 @@ export class MidasGridsterItem implements DashboardWidget, GridsterItem {
 /** Export class for the service */
 export class DashboardService {
   showDashboardSidebar = new BehaviorSubject<boolean>(false);
+  /* eslint-disable @typescript-eslint/no-explicit-any */
   graphPayload$ = new BehaviorSubject<any>(null);
 
   /** isReadOnly is a boolean to determine dashboard mode (view on Home Page or Edit in Dashboard Management) */
