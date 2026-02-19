@@ -424,11 +424,11 @@ export class CMValidators {
 
   monthYearSyntaxValidator(fieldDisplayName?: string) {
     return (control: AbstractControl): { invalidDate: boolean; fieldDisplayName?: string } | null => {
-      if (!control || !control.value) {
+      if (!control?.value) {
         return null;
       }
 
-      let current = control.value.toString().trim();
+      let current = control?.value.toString().trim();
 
       // Allow MM/YYYY with / . - space
       if (!RegExp('^[0-9]{1,2}[/ .-]{1}[0-9]{4}$').test(current)) {
