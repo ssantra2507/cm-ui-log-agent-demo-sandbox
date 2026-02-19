@@ -80,9 +80,7 @@
 
             <!-- CONTENT -->
             <div class="content-area">
-              <h2>30-Day Readmissions - 2025</h2>
-
-              <!-- FIX: [dataSource]="dataSource" instead of [dataSource]="chartData" -->
+              <h2>{{graphTitle}}</h2>
               <dx-chart
               #chart
               [dataSource]="dataSource"
@@ -121,3 +119,9 @@
     <div class="col-md-12 lower-btn-row"></div>
   </div>
 </div>
+<!-- Edit Title Modal Component -->
+<cm-app-edit-title-modal
+  #editTitleModal
+  [initialData]="{ titleText: graphHeaderTitle, textColor: graphTextColor, fontFamily: graphFontFamily }"
+  (saveData)="onTitleSaved($event)"
+></cm-app-edit-title-modal>

@@ -18,6 +18,7 @@ import { lastValueFrom } from 'rxjs'; // ← ADDED
 import { map, tap } from 'rxjs/operators'; // ← ADDED
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -34,6 +35,11 @@ export interface IndicatorStorageEntity extends PillEntity {
 export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity> implements OnInit {
   showGraphDropdown = false;
 
+  protected graphTextColor: string;
+  protected graphFontFamily: string;
+  @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
+
+  protected graphHeaderTitle: string = '';
   public dataSource: DataSource; // ← now used properly
   protected indData: unknown[];
   protected chartData = []; // ← kept for hasFacilityData and axis margin calculation
@@ -43,6 +49,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected showAxesDropdown: boolean = false;
   protected functionCode: string;
   protected title: string = 'Graph';
+  protected graphTitle: string = 'Graph';
 
   // X Axis flags
   protected xGrid = false;
@@ -134,8 +141,9 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
         this.closeForm();
       }
     });
+    this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
     this.updateMyFooter({
-      description: this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '',
+      description: this.graphTitle,
     });
   }
 
@@ -166,6 +174,28 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       bottom = 40;
     }
     this.xAxisMargin = { bottom };
+  }
+
+  openEditTitleModel(): void {
+    // Set initial data for the modal
+    this.editTitleModal.initialData = {
+      titleText: this.graphHeaderTitle || '',
+      textColor: this.graphTextColor || '#292e35',
+      fontFamily: this.graphFontFamily || 'Lato',
+    };
+
+    // Load the data into the form
+    this.editTitleModal.ngOnInit();
+
+    // Open the modal
+    this.editTitleModal.open();
+  }
+
+  onTitleSaved(data: EditTitleModalData): void {
+    // Update the graph with new values
+    this.graphHeaderTitle = data.titleText;
+    this.graphTextColor = data.textColor;
+    this.graphFontFamily = data.fontFamily;
   }
   public getData(): void {
     this.options = this.graphPayload;
