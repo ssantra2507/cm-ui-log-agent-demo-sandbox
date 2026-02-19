@@ -372,7 +372,7 @@ export class IndicatorLandingComponent
         startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         trend: ['Monthly'],
-        numberOfComparisonYears: ['', [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[0-9]+$/)]],
         referenceByFiscalYear: [{ value: false, disabled: false }],
         selectAllFacilitiesCheckBox: [false],
         indicators: this.fb.array(
@@ -645,7 +645,7 @@ export class IndicatorLandingComponent
           startMonth: '',
           endMonth: '',
           trend: 'Monthly',
-          numberOfComparisonYears: 0,
+          numberOfComparisonYears: '',
           referenceByFiscalYear: false,
           selectAllFacilitiesCheckBox: false,
           indicators: [this.emptyDictEntry],
