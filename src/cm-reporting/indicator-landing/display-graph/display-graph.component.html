@@ -3,7 +3,6 @@
   <div class="flex-grow-1 d-flex flex-column">
     <div class="container-fluid no-padding alloybody form-background">
       <div class="d-flex flex-column pt-4 pb-1">
-        {{yInterlaced}}{{yGrid}}
         <div class="form-header page-title">Graph</div>
       </div>
       <div class="row">
@@ -106,7 +105,7 @@
                   </dxi-series>
                 }
               }
-              <dxo-legend [visible]="true" position="right"></dxo-legend>
+              <dxo-legend [visible]="false" position="right"></dxo-legend>
               <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
             </dx-chart>
             </div>

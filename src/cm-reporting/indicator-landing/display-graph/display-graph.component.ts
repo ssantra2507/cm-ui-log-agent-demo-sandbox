@@ -16,7 +16,8 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { lastValueFrom } from 'rxjs'; // ← ADDED
 import { map, tap } from 'rxjs/operators'; // ← ADDED
-import { NgxSpinner, NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -30,7 +31,7 @@ export interface IndicatorStorageEntity extends PillEntity {
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
 })
-export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity> implements OnInit, AfterViewInit {
+export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity> implements OnInit {
   showGraphDropdown = false;
 
   public dataSource: DataSource; // ← now used properly
@@ -44,12 +45,12 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected title: string = 'Graph';
 
   // X Axis flags
-  xGrid = false;
-  verticalLabels = false;
-  staggeredLabels = false;
-  showXLabels = true;
-  yGrid = true;
-  yInterlaced = true;
+  protected xGrid = false;
+  protected verticalLabels = false;
+  protected staggeredLabels = false;
+  protected showXLabels = true;
+  protected yGrid = true;
+  protected yInterlaced = true;
 
   // Flag to prevent recursive render calls
   private isApplyingAxisConfig = false;
@@ -62,7 +63,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     rotationAngle: 0,
     overlappingBehavior: 'hide', // ← default hide, matches IndicatorWidget
   };
-  buildPayload: SmarTrackCompile;
+  graphPayload: SmarTrackCompile;
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
@@ -72,39 +73,21 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     protected openItemsService: OpenitemsService,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
-    private spinner: NgxSpinnerService
+    private spinner: NgxSpinnerService,
+    private dashboardService: DashboardService
   ) {
     super(openItemsService, modalService, router);
-    const navigation = this.router.getCurrentNavigation();
-    if (navigation?.extras?.state) {
-      this.buildPayload = navigation.extras.state['buildPayload'];
-    }
+    this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
+      this.graphPayload = payload;
+    });
   }
 
   facilitiesWithData: DictTerm[] = [];
-
-  valueAxes = [
-    {
-      name: 'default',
-      position: 'left',
-      valueType: 'numeric',
-    },
-  ];
-
   ngOnInit(): void {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.initializePageTracking({ FunctionCode: this.functionCode });
-
-    console.log(this.buildPayload);
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-
     this.getData();
-  }
-
-  ngAfterViewInit() {
-    // if (this.chart?.instance) {
-    //   this.hookDrawnEvent();
-    // }
   }
 
   // KEY METHOD: Hook the drawn event on the chart instance
@@ -163,7 +146,9 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'IndicatorGraph' });
+    this.updateMyFooter({
+      description: this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '',
+    });
   }
 
   closeForm(): void {
@@ -195,82 +180,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.xAxisMargin = { bottom };
   }
   public getData(): void {
-    // dashboard request working fine
-    // this.options = {
-
-    //   Indicators: [{ OID: 59611, Name: 'AAB TEST RACE 09/08', Code: 'string' }],
-    //   Facilities: {
-    //     Facilities: [
-    //       { OID: 1, Name: 'Midas General Hospital', Code: 'string' },
-    //       { OID: 8, Name: 'Midas Health System', Code: 'string' },
-    //       { OID: 9, Name: 'Midas HealthSpan', Code: 'string' },
-    //       { OID: 5, Name: 'Midas Medical Center', Code: 'string' },
-    //       { OID: 134, Name: 'Midas Medical Center nh', Code: 'string' },
-    //       { OID: 2, Name: 'Midas Outpatient Clinic', Code: 'string' },
-    //     ],
-    //     AllFacilities: false,
-    //   },
-    //   chartTitle: 'widget 1',
-    //   chartType: 'Bar',
-    //   chartTheme: 'Dark Moon',
-    //   Trend: 'Monthly',
-    //   predefinedPeriod: 'Last36Months',
-    //   includeLegend: true,
-    // } as SmarTrackCompile;
-
-    // this.options = {
-    //   Indicators: [
-    //     {
-    //       OID: 59611,
-    //       Name: 'AAB TEST RACE 09/08',
-    //       Code: '2024',
-    //     },
-    //   ],
-    //   Facilities: {
-    //     AllFacilities: false,
-    //     Facilities: [
-    //       {
-    //         OID: 1,
-    //         Name: 'Midas General Hospital',
-    //         Code: 'MGH',
-    //       },
-    //       {
-    //         OID: 8,
-    //         Name: 'Midas Health System',
-    //         Code: 'CORP',
-    //       },
-    //       {
-    //         OID: 9,
-    //         Name: 'Midas HealthSpan',
-    //         Code: 'MHS',
-    //       },
-    //       {
-    //         OID: 5,
-    //         Name: 'Midas Medical Center',
-    //         Code: 'MMC',
-    //       },
-    //       {
-    //         OID: 134,
-    //         Name: 'Midas Medical Center nh',
-    //         Code: 'MMCM',
-    //       },
-    //       {
-    //         OID: 2,
-    //         Name: 'Midas Outpatient Clinic',
-    //         Code: 'MOC',
-    //       },
-    //     ],
-    //   },
-    //   Trend: 'Monthly',
-    //   ByFiscalYear: false,
-    //   CurrentTypeOID: 0,
-    //   StartDate: '02/2023',
-    //   EndDate: '02/2026',
-    //   NoofComparisonPeriods: 0,
-    //   ProfileType: 'Provider',
-    // };
-
-    this.options = this.buildPayload;
+    this.options = this.graphPayload;
     this.dataSource = new DataSource({
       store: new CustomStore({
         load: () => {
@@ -297,73 +207,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.cdr.markForCheck();
     this.spinner.hide();
   }
-
-  // loadIndicatorGraph(): void {
-  //   this.options = {
-  //     Indicators: [{ OID: 59611, Name: 'AAB TEST RACE 09/08', Code: 'string' }],
-  //     Facilities: {
-  //       Facilities: [
-  //         { OID: 1, Name: 'Midas General Hospital', Code: 'string' },
-  //         { OID: 8, Name: 'Midas Health System', Code: 'string' },
-  //         { OID: 9, Name: 'Midas HealthSpan', Code: 'string' },
-  //         { OID: 5, Name: 'Midas Medical Center', Code: 'string' },
-  //         { OID: 134, Name: 'Midas Medical Center nh', Code: 'string' },
-  //         { OID: 2, Name: 'Midas Outpatient Clinic', Code: 'string' },
-  //       ],
-  //       AllFacilities: false,
-  //     },
-  //     chartTitle: 'widget 1',
-  //     chartType: 'Bar',
-  //     chartTheme: 'Dark Moon',
-  //     Trend: 'Monthly',
-  //     predefinedPeriod: 'Last36Months',
-  //     includeLegend: true,
-  //   } as SmarTrackCompile;
-
-  //   this.includeLegendToggle = this.options.includeLegend;
-
-  //   // ─────────────────────────────────────────────────────────────────
-  //   // FIX: Use DataSource + CustomStore exactly like IndicatorWidget
-  //   // This gives DevExtreme full control over the data pipeline so
-  //   // label overlapping detection works the same way as the dashboard.
-  //   // ─────────────────────────────────────────────────────────────────
-  //   this.dataSource = new DataSource({
-  //     store: new CustomStore({
-  //       load: () => {
-  //         return lastValueFrom(
-  //           this.dashboardServiceApi.getIndicatorData(this.options, this.options.predefinedPeriod).pipe(
-  //             map((results) => {
-  //               const processedData = this.buildDataForCommonChart(results);
-
-  //               // Keep chartData in sync for hasFacilityData() and axis margin calc
-  //               this.chartData = processedData as any[];
-  //               // this.facilitiesWithData = this.facilities.filter((facility) => this.hasFacilityData(facility));
-  //               this.updateXAxisBottomMargin();
-
-  //               // Update label config after data loads
-  //               this.xAxisLabelConfig = {
-  //                 visible: this.showXLabels,
-  //                 rotationAngle: this.verticalLabels ? 90 : 0,
-  //                 overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
-  //               };
-
-  //               this.cdr.markForCheck();
-  //               return processedData;
-  //             })
-  //           )
-  //         );
-  //       },
-  //       loadMode: 'raw', // ← matches IndicatorWidget exactly
-  //     }),
-  //     paginate: false,
-  //   });
-
-  //   // Hook drawn event after dataSource is ready
-  //   setTimeout(() => {
-  //     this.hookDrawnEvent();
-  //     this.applyAxisConfigToInstance();
-  //   }, 100);
-  // }
 
   get chartHeight(): number {
     const seriesCount = (this.indicators?.length || 0) * (this.facilities?.length || 0);

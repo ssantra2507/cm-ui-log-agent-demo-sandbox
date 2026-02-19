@@ -1,0 +1,48 @@
+:host ::ng-deep {
+  .sympl-modal {
+    width: 33vw;
+  }
+  .sympl-modal__content {
+    overflow: hidden;
+  }
+  .sympl-modal__header {
+    // over-ride bootstrap styling to set alloy style
+    h5 {
+      font-size: 1.25rem;
+    }
+  }
+}
+
+.row {
+  label {
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 0.5rem;
+    display: block;
+
+    &.required::after {
+      content: ' *';
+      color: #ef4444;
+    }
+  }
+}
+
+sympl-text-field,
+sympl-dropdown {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.color-selector {
+  height: 34px;
+  width: 100%;
+  padding: 4px;
+  border: 1px solid #292e35;
+  border: 1px solid var(--alloy-alias-color-border-default);
+}
+
+.float-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

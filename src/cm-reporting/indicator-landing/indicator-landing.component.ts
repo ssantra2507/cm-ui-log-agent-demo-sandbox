@@ -48,6 +48,7 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -61,12 +62,12 @@ export interface IndicatorEntity {
 }
 
 type TabKey = 'GraphTab' | 'ProfileTab';
-type DictItemType = 'facility' | 'provider' | 'speciality' | 'service' | 'providerGroup';
+type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
 
 interface PlaceholderMap {
   facility: BehaviorSubject<string>;
   provider?: BehaviorSubject<string>;
-  speciality?: BehaviorSubject<string>;
+  specialty?: BehaviorSubject<string>;
   service?: BehaviorSubject<string>;
   providerGroup?: BehaviorSubject<string>;
 }
@@ -102,7 +103,7 @@ export class IndicatorLandingComponent
     ProfileTab: {
       facility: false,
       provider: false,
-      speciality: false,
+      specialty: false,
       service: false,
       providerGroup: false,
     },
@@ -116,7 +117,7 @@ export class IndicatorLandingComponent
     ProfileTab: {
       facility: new BehaviorSubject<string>(''),
       provider: new BehaviorSubject<string>(''),
-      speciality: new BehaviorSubject<string>(''),
+      specialty: new BehaviorSubject<string>(''),
       service: new BehaviorSubject<string>(''),
       providerGroup: new BehaviorSubject<string>(''),
     },
@@ -136,7 +137,7 @@ export class IndicatorLandingComponent
     ProfileTab: {
       facility: false,
       provider: false,
-      speciality: false,
+      specialty: false,
       service: false,
       providerGroup: false,
     },
@@ -145,7 +146,7 @@ export class IndicatorLandingComponent
   private readonly dictionaryKeyMap: Record<DictItemType, keyof typeof DictionaryEnum> = {
     facility: 'Facilities',
     provider: 'Providers',
-    speciality: 'Specialties',
+    specialty: 'Specialties',
     service: 'Services',
     providerGroup: 'ProviderGroups',
   };
@@ -205,9 +206,9 @@ export class IndicatorLandingComponent
     };
   }
 
-  get disableSpecialityLookup() {
+  get disableSpecialtyLookup() {
     return {
-      ProfileTab: this.disableLookupMap.ProfileTab?.speciality ?? false,
+      ProfileTab: this.disableLookupMap.ProfileTab?.specialty ?? false,
     };
   }
 
@@ -225,6 +226,7 @@ export class IndicatorLandingComponent
 
   constructor(
     authenticationService: AuthenticationService,
+    private dashboardService: DashboardService,
     private apiCoreService: ApiCoreService,
     patientService: PatientService,
     protected fb: FormBuilder,
@@ -294,10 +296,12 @@ export class IndicatorLandingComponent
   setActiveTab() {
     if (this.tabAccess.graphs) {
       this.activeTab = 'GraphTab';
+      this.updateMyFooter({ description: 'Graph' });
     } else if (this.tabAccess.manualEntry) {
       this.activeTab = 'ManualEntryTab';
     } else if (this.tabAccess.profiles) {
       this.activeTab = 'ProfileTab';
+      this.updateMyFooter({ description: 'Profile' });
     } else {
       this.activeTab = null;
     }
@@ -308,9 +312,11 @@ export class IndicatorLandingComponent
     switch (name) {
       case 'graph':
         this.activeTab = 'GraphTab';
+        this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
+        this.updateMyFooter({ description: 'Profile' });
         break;
       default:
         this.activeTab = null;
@@ -370,7 +376,6 @@ export class IndicatorLandingComponent
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'Graph' });
   }
 
   getDefaultForm(): UntypedFormGroup {
@@ -426,9 +431,9 @@ export class IndicatorLandingComponent
         [this.emptyDictEntry],
         [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
       ),
-      speciality: this.fb.array(
+      specialty: this.fb.array(
         [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('speciality'), this.customValidators?.noDuplicateValidator('speciality')]
+        [this.dictionaryRequiredValidator('specialty'), this.customValidators?.noDuplicateValidator('specialty')]
       ),
       services: this.fb.array(
         [this.emptyDictEntry],
@@ -503,7 +508,7 @@ export class IndicatorLandingComponent
     const config: Record<DictItemType, { formArray: string; label: string }> = {
       facility: { formArray: 'facilities', label: 'facilities' },
       provider: { formArray: 'provider', label: 'providers' },
-      speciality: { formArray: 'speciality', label: 'specialities' },
+      specialty: { formArray: 'specialty', label: 'specialties' },
       service: { formArray: 'services', label: 'services' },
       providerGroup: { formArray: 'providerGroups', label: 'provider groups' },
     };
@@ -583,6 +588,7 @@ export class IndicatorLandingComponent
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+    super.ngOnDestroy();
   }
 
   mapToDictItem(source: { OID: unknown; Name: unknown; Code: unknown }): DictItem {
@@ -647,7 +653,9 @@ export class IndicatorLandingComponent
         componentKey: 'INDICATOR_GRAPH',
       };
       this.getOrInitializePill(pillParams);
-      this.router.navigate([pillParams.Route], { state: { buildPayload } });
+      this.dashboardService.graphPayload$.next(buildPayload);
+
+      this.router.navigate([pillParams.Route]);
     });
   }
 
@@ -683,7 +691,7 @@ export class IndicatorLandingComponent
           profile: '',
           facilities: [this.emptyDictEntry],
           provider: [this.emptyDictEntry],
-          speciality: [this.emptyDictEntry],
+          specialty: [this.emptyDictEntry],
           services: [this.emptyDictEntry],
           providerGroups: [this.emptyDictEntry],
         },
@@ -696,7 +704,7 @@ export class IndicatorLandingComponent
     this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
     this.resetFormArray(this.theForm.get('ProfileTab.facilities') as FormArray, 'facility');
     this.resetFormArray(this.theForm.get('ProfileTab.provider') as FormArray, 'provider');
-    this.resetFormArray(this.theForm.get('ProfileTab.speciality') as FormArray, 'speciality');
+    this.resetFormArray(this.theForm.get('ProfileTab.specialty') as FormArray, 'specialty');
     this.resetFormArray(this.theForm.get('ProfileTab.services') as FormArray, 'service');
     this.resetFormArray(this.theForm.get('ProfileTab.providerGroups') as FormArray, 'providerGroup');
 
@@ -706,7 +714,7 @@ export class IndicatorLandingComponent
       ProfileTab: {
         facility: false,
         provider: false,
-        speciality: false,
+        specialty: false,
         service: false,
         providerGroup: false,
       },
