@@ -66,7 +66,6 @@ export class DocumentlistUtilityComponent
   public radioSelected: string;
   public docOptionSelection: string;
   public submittedInvalid: boolean = false;
-  public vowel:string = 'a';
   public dummyData: ReporTrackDocumentListQuery = {
     CommitteeOID: 0,
     CurPage: 1,
@@ -167,7 +166,6 @@ export class DocumentlistUtilityComponent
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
     this.radioSelected = radio.detail ?? this.docOptions[0].key;
     this.docOptionSelection = this.docUtilSelected(this.radioSelected);
-    this.vowel = this.docOptionSelection === 'Encounter' ? 'an':'a';
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
   }
 
