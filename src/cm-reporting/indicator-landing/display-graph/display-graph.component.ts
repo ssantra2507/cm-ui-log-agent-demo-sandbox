@@ -90,18 +90,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.getData();
   }
 
-  // KEY METHOD: Hook the drawn event on the chart instance
-  private hookDrawnEvent(): void {
-    const inst = this.chart?.instance;
-    if (!inst) return;
-
-    inst.on('drawn', () => {
-      if (!this.isApplyingAxisConfig) {
-        this.applyAxisConfigToInstance();
-      }
-    });
-  }
-
   // Separate method to apply config to instance without triggering re-render loop
   private applyAxisConfigToInstance(): void {
     const inst = this.chart?.instance;
