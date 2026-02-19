@@ -1,3 +1,4 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-column fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <div class="container-fluid no-padding alloybody form-background">
@@ -35,16 +36,34 @@
 
                   <div class="axis-section">
                     <strong>Y Axis</strong>
-                    <label><input type="checkbox" checked /> Grid</label>
-                    <label><input type="checkbox" /> Interlaced</label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="yGrid" />
+                      Grid
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="yInterlaced" />
+                      Interlaced
+                    </label>
                   </div>
 
                   <div class="axis-section">
                     <strong>X Axis</strong>
-                    <label><input type="checkbox" checked /> Grid</label>
-                    <label><input type="checkbox" /> Vertical Labels</label>
-                    <label><input type="checkbox" /> Staggered</label>
-                    <label><input type="checkbox" checked /> Show Labels</label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="xGrid" (change)="updateXAxisLabel()" />
+                      Grid
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()" />
+                      Vertical Labels
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()" />
+                      Staggered
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="showXLabels" (change)="updateXAxisLabel()" />
+                      Show Labels
+                    </label>
                   </div>
 
                   <button class="axis-btn">Axis Properties</button>
@@ -65,15 +84,14 @@
 
             <!-- CONTENT -->
             <div class="content-area">
-              <h2 [ngStyle]="getStyles()">{{ graphHeaderTitle }}</h2>
-
-              <dx-chart [dataSource]="chartData" [height]="chartHeight" resolveLabelOverlapping="hide">
+              <h2>{{ graphTitle }}</h2>
+              <dx-chart #chart [dataSource]="dataSource" class="px-2">
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
-                <dxo-common-series-settings argumentField="label" [ignoreEmptyPoints]="false">
+                <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
                 </dxo-common-series-settings>
 
-                @for (item of indicators; track item) { @for (facility of facilitiesWithData; track facility) {
+                @for (item of indicators; track item) { @for (facility of facilities; track facility) {
                 <dxi-series
                   type="bar"
                   [valueField]="getSeriesOid(item, facility)"
@@ -81,15 +99,17 @@
                 >
                 </dxi-series>
                 } }
-
-                <!-- LEGEND ON RIGHT -->
-                <dxo-legend [visible]="includeLegendToggle">
-                  <dxo-font [size]="10"></dxo-font>
-                </dxo-legend>
-
-                <dxo-margin [right]="150"></dxo-margin>
-
-                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"> </dxo-tooltip>
+                <dxo-legend
+                verticalAlignment="bottom"
+                horizontalAlignment="left"
+                orientation="horizontal"
+                [itemTextPosition]="'right'"
+                [visible]="includeLegendToggle"
+                [customizeItems]="customizeLegendItems"
+                [columnCount]="4">
+              >
+              </dxo-legend>
+              <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
               </dx-chart>
             </div>
           </div>
@@ -104,7 +124,6 @@
     <div class="col-md-12 lower-btn-row"></div>
   </div>
 </div>
-
 <!-- Edit Title Modal Component -->
 <cm-app-edit-title-modal
   #editTitleModal
