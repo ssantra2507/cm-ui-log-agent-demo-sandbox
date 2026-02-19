@@ -160,7 +160,7 @@ export class IndicatorLandingComponent
 
   activeTab: TabKey | 'ManualEntryTab';
 
-  title: string = 'Indicators';
+  title: string = 'Indicator';
 
   public trendOptions: ISymplDropdownOption[] = [
     { key: 'Monthly', text: 'Monthly' },
