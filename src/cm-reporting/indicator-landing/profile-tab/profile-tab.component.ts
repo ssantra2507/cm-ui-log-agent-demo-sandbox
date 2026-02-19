@@ -39,13 +39,13 @@ export class ProfileTabComponent {
   @Input() placeholder$!: {
     facility: Observable<string>;
     provider: Observable<string>;
-    speciality: Observable<string>;
+    Specialty: Observable<string>;
     service: Observable<string>;
     providerGroup: Observable<string>;
   };
   @Input({ required: true }) graphForm!: UntypedFormGroup;
   @Input() disableProviderLookup: boolean = false;
-  @Input() disableSpecialityLookup: boolean = false;
+  @Input() disableSpecialtyLookup: boolean = false;
   @Input() disableServiceLookup: boolean = false;
   @Input() disableProviderGroupLookup: boolean = false;
   @Input() disableFacilityLookup: boolean = false;
@@ -64,7 +64,7 @@ export class ProfileTabComponent {
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'ProfileTab';
-    type: 'provider' | 'speciality' | 'service' | 'providerGroup' | 'facility';
+    type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility';
   }>();
 
   baseDpConfig: Partial<BsDatepickerConfig> = {
@@ -93,14 +93,14 @@ export class ProfileTabComponent {
   public profileTypeOptions: ISymplDropdownOption[] = [
     { key: 'Total', text: 'Total' },
     { key: 'Service', text: 'Service' },
-    { key: 'Speciality', text: 'Speciality' },
+    { key: 'Specialty', text: 'Specialty' },
     { key: 'Provider', text: 'Provider' },
-    { key: 'Provider Group', text: 'Provider Group' },
+    { key: 'Provider Group', text: 'Provider group' },
   ];
 
   private indicatorService = inject(IndicatorProfileService);
 
-  onSelectAllChange(event: Event, Type: 'provider' | 'speciality' | 'service' | 'providerGroup' | 'facility'): void {
+  onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
 
     this.selectAllToggle.emit({
