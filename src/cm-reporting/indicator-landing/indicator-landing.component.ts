@@ -41,10 +41,11 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject } from 'rxjs';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { BehaviorSubject, map, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
@@ -136,6 +137,8 @@ export class IndicatorLandingComponent
     service: 'Services',
     providerGroup: 'ProviderGroups',
   };
+  private facilities;
+  buildPayload: SmarTrackCompile;
 
   /**
    * Creates an empty form group for the specified type
@@ -214,6 +217,7 @@ export class IndicatorLandingComponent
 
   constructor(
     authenticationService: AuthenticationService,
+    private dashboardService: DashboardService,
     private apiCoreService: ApiCoreService,
     patientService: PatientService,
     protected fb: FormBuilder,
@@ -408,7 +412,7 @@ export class IndicatorLandingComponent
       selectAllProviderGroupsCheckBox: [false],
       selectAllFacilitiesCheckBox: [false],
 
-      profileType: ['', [Validators.required]],
+      profileType: ['Total', [Validators.required]],
       profile: ['', [Validators.required]],
 
       facilities: this.fb.array(
@@ -577,6 +581,7 @@ export class IndicatorLandingComponent
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+    super.ngOnDestroy();
   }
 
   mapToDictItem(source: { OID: unknown; Name: unknown; Code: unknown }): DictItem {
@@ -607,31 +612,45 @@ export class IndicatorLandingComponent
     const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
       .map((r) => this.mapToDictItem(r.facility));
+    /* eslint-disable @typescript-eslint/no-unsafe-return */
+    const facilities$ = graph.selectAllFacilitiesCheckBox
+      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, {}, false).pipe(
+          map((response) =>
+            response.Results.Dict.map((item) => ({
+              OID: item.OID,
+              Code: item.Code,
+              Name: item.Description,
+            }))
+          )
+        )
+      : of(facilitiesSelected);
 
-    const buildPayload = {
-      Indicators: indicators,
-      Facilities: {
-        AllFacilities: !!graph.selectAllFacilitiesCheckBox,
-        Facilities: facilitiesSelected,
-      },
-      Trend: graph.trend,
-      ByFiscalYear: graph.referenceByFiscalYear,
-      CurrentTypeOID: 0,
-      StartDate: graph.startMonth,
-      EndDate: graph.endMonth,
-      NoofComparisonPeriods: graph.numberOfComparisonYears,
-      ProfileType: 'Provider',
-    } as SmarTrackCompile;
+    facilities$.subscribe((facilities) => {
+      const buildPayload = {
+        Indicators: indicators,
+        Facilities: {
+          AllFacilities: false,
+          Facilities: facilities,
+        },
+        Trend: graph.trend,
+        ByFiscalYear: graph.referenceByFiscalYear,
+        CurrentTypeOID: 0,
+        StartDate: graph.startMonth,
+        EndDate: graph.endMonth,
+        NoofComparisonPeriods: graph.numberOfComparisonYears,
+        ProfileType: 'Provider',
+      } as SmarTrackCompile;
+      const pillParams: PillParameter = {
+        Name: 'Graph',
+        Description: indicators.length === 1 ? indicators[0].Name : '',
+        Route: `/reporting/display-graph/${this.functionCode}`,
+        componentKey: 'INDICATOR_GRAPH',
+      };
+      this.getOrInitializePill(pillParams);
+      this.dashboardService.graphPayload$.next(buildPayload);
 
-    console.log(buildPayload);
-    const pillParams: PillParameter = {
-      Name: 'Graph',
-      Description: 'Indicator Graph',
-      Route: `/reporting/display-graph/${this.functionCode}`,
-      componentKey: 'INDICATOR_GRAPH',
-    };
-    this.getOrInitializePill(pillParams);
-    this.router.navigate([pillParams.Route]);
+      this.router.navigate([pillParams.Route]);
+    });
   }
 
   cleanUpForm(): void {
