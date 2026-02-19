@@ -6,7 +6,7 @@
           <div class="row px-3">
             <div class="col-md-10 main-title-container">
               <div class="title title-container">
-                <h1 class="page-title mt-0 mb-0">Document List</h1>
+                <h1 class="page-title mt-0 mb-0">Document list</h1>
               </div>
             </div>
             <div class="col-md-2 d-flex justify-content-end align-items-center px-0">
@@ -33,7 +33,7 @@
                 ></sympl-radio-group>
                 <div>
                   <sympl-card-header class="size"
-                    >Select a {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
+                    >Select {{this.docOptionSelection === 'Encounter' ? 'an':'a'}} {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
                   >
                 </div>
                 <form [formGroup]="theForm" (ngSubmit)="submitToSearch()">

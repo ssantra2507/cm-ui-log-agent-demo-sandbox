@@ -1,3 +1,4 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-column fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <div class="container-fluid no-padding alloybody form-background">
@@ -6,8 +7,7 @@
       </div>
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section d-flex">
-          </div>
+          <div class="button-section float-end ipad-button-section d-flex"></div>
         </div>
       </div>
     </div>
@@ -18,22 +18,33 @@
           <div class="main-layout">
             <!-- LEFT SIDEBAR -->
             <div class="side-menu-graph">
-              <sympl-icon-button class="side-btn-graph" icon="si-bar-chart-horizontal"
-                text="Graph gallery"></sympl-icon-button>
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-bar-chart-horizontal"
+                text="Graph gallery"
+              ></sympl-icon-button>
 
               <!-- PALETTE MENU WRAPPER -->
-            
+
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Chart theme"
-                  (click)="togglePaletteDropdown()">
+                <sympl-icon-button
+                  class="side-btn-graph"
+                  icon="si-palette"
+                  text="Chart theme"
+                  (click)="togglePaletteDropdown()"
+                >
                 </sympl-icon-button>
 
                 <!-- PALETTE DROPDOWN  -->
                 <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
                     <div class="palette-section">
-                      <button type="button" class="palette-row" *ngFor="let theme of chartThemes"
-                        (click)="applyTheme(theme.key)">
+                      <button
+                        type="button"
+                        class="palette-row"
+                        *ngFor="let theme of chartThemes"
+                        (click)="applyTheme(theme.key)"
+                      >
                         <span class="palette-row-label">{{ theme.text }}</span>
                       </button>
                     </div>
@@ -57,10 +68,22 @@
 
                   <div class="axis-section">
                     <strong>X Axis</strong>
-                    <label><input type="checkbox" checked /> Grid</label>
-                    <label><input type="checkbox" /> Vertical Labels</label>
-                    <label><input type="checkbox" /> Staggered</label>
-                    <label><input type="checkbox" checked /> Show Labels</label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="xGrid" (change)="updateXAxisLabel()" />
+                      Grid
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()" />
+                      Vertical Labels
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()" />
+                      Staggered
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="showXLabels" (change)="updateXAxisLabel()" />
+                      Show Labels
+                    </label>
                   </div>
 
                   <button class="axis-btn">Axis Properties</button>
@@ -70,35 +93,44 @@
               <sympl-icon-button class="side-btn-graph" icon="si-layers" text="Legends" (click)="toggleLegend()">
               </sympl-icon-button>
 
-              <sympl-icon-button class="side-btn-graph" icon="si-type" text="Edit Title"></sympl-icon-button>
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-type"
+                text="Edit Title"
+                (click)="openEditTitleModel()"
+              ></sympl-icon-button>
               <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"></sympl-icon-button>
             </div>
 
             <!-- CONTENT -->
             <div class="content-area">
-              <h2>30-Day Readmissions - 2025</h2>
-
-              <dx-chart [dataSource]="chartData" [height]="chartHeight" [palette]="chartPalette"
-                resolveLabelOverlapping="hide">
+              <h2>{{ graphTitle }}</h2>
+              <dx-chart #chart [dataSource]="dataSource" class="px-2">
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
-                <dxo-common-series-settings argumentField="label" [ignoreEmptyPoints]="false">
+                <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
                 </dxo-common-series-settings>
 
-                @for (item of indicators; track item) { @for (facility of facilitiesWithData; track facility) {
-                <dxi-series type="bar" [valueField]="getSeriesOid(item, facility)"
-                  [name]="getSeriesName(item, facility)">
+                @for (item of indicators; track item) { @for (facility of facilities; track facility) {
+                <dxi-series
+                  type="bar"
+                  [valueField]="getSeriesOid(item, facility)"
+                  [name]="getSeriesName(item, facility)"
+                >
                 </dxi-series>
                 } }
-
-                <!-- LEGEND ON RIGHT -->
-                <dxo-legend [visible]="includeLegendToggle">
-                  <dxo-font [size]="10"></dxo-font>
+                <dxo-legend
+                  verticalAlignment="bottom"
+                  horizontalAlignment="left"
+                  orientation="horizontal"
+                  [itemTextPosition]="'right'"
+                  [visible]="includeLegendToggle"
+                  [customizeItems]="customizeLegendItems"
+                  [columnCount]="4"
+                >
+                  >
                 </dxo-legend>
-
-                <dxo-margin [right]="150"></dxo-margin>
-
-                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"> </dxo-tooltip>
+                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
               </dx-chart>
             </div>
           </div>
@@ -113,3 +145,9 @@
     <div class="col-md-12 lower-btn-row"></div>
   </div>
 </div>
+<!-- Edit Title Modal Component -->
+<cm-app-edit-title-modal
+  #editTitleModal
+  [initialData]="{ titleText: graphHeaderTitle, textColor: graphTextColor, fontFamily: graphFontFamily }"
+  (saveData)="onTitleSaved($event)"
+></cm-app-edit-title-modal>
