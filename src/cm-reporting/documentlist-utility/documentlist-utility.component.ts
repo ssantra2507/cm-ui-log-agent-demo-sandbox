@@ -223,16 +223,24 @@ currently simulating the behavior with dummy data */
   api call is making inside the document-list component based on the payload received from utility component */
   sendGridPayloadToDocumentList() {
     let payload = this.buildPayload();
-    if (this.docOptionSelection === 'Patient') {
-      payload.PatientOID = 18591; // example value
-    } else if (this.docOptionSelection === 'Encounter') {
-      payload.EncounterOID = 123; // example value
-    } else if (this.docOptionSelection === 'Document') {
-      payload.document = 856;
-    } else if (this.docOptionSelection === 'Document Group') {
-      payload.documentgroup = 12;
-    } else if (this.docOptionSelection === 'Function') {
-      payload.functioncode = 'FPE';
+    switch (this.docOptionSelection) {
+      case 'Patient':
+        payload.PatientOID = 18591; // example value
+        break;
+      case 'Encounter':
+        payload.EncounterOID = 123; // example value
+        break;
+      case 'Document':
+        payload.document = 856;
+        break;
+      case 'Document Group':
+        payload.documentgroup = 12;
+        break;
+      case 'Function':
+        payload.functioncode = 'FPE';
+        break;
+      default:
+        break;
     }
     /**payload for grid will be built in this fucntion .
 //  after the actual payload is ready we can pass docListUtilityPayload to document list component .
