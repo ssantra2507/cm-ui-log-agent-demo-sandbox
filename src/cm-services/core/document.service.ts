@@ -30,6 +30,11 @@ export class DocumentService {
     );
   }
 
+  public documentGenerateGroupList(Item : ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return this.documentListService.documentSeekerListFromGroup(Item);
+  }
+
   public refreshDocumentCount(
     formArray: UntypedFormArray,
     cdRef: ChangeDetectorRef,

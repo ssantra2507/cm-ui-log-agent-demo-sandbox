@@ -40,10 +40,6 @@
   width: 344px !important;
 }
 
-:host ::ng-deep .form-icon-field {
-  border-radius: 0px 0px 0px 0px !important;
-}
-
 .PatientNameAlign {
   padding: 0.25rem 0;
 }
@@ -108,4 +104,8 @@
 .afterResults{
   padding-bottom: 1.5rem;
    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+:host ::ng-deep .sympl-radio-group .sympl-radio:hover {
+    background: none !important;
 }
