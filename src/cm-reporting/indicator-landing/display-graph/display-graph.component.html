@@ -52,7 +52,7 @@
                 </div>
               </div>
               <!-- AXES MENU WRAPPER -->
-              <div class="axes-wrapper">
+              <div class="menu-wrapper">
                 <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
                 </sympl-icon-button>
 
@@ -111,7 +111,7 @@
             <!-- CONTENT -->
             <div class="content-area">
               <h2>{{ graphTitle }}</h2>
-              <dx-chart #chart [dataSource]="dataSource" class="px-2">
+              <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette" class="px-2">
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
                 <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
@@ -134,7 +134,6 @@
                   [customizeItems]="customizeLegendItems"
                   [columnCount]="4"
                 >
-                  >
                 </dxo-legend>
                 <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
               </dx-chart>
