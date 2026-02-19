@@ -498,11 +498,20 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         case 'NAV':
           this.openPatientExplorer();
           break;
+          case 'CMDL':
+            this.sendSelectedPatientToDocumentListUtility();
+            break;
         default:
           this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
           break;
       }
     }
+  }
+  sendSelectedPatientToDocumentListUtility() {
+    this.patientservice.patientLookupDetails.next(this.selectedPatient);
+ this.close();
+    this.opening = false;
+
   }
 
   /**

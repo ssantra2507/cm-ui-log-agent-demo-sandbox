@@ -2,10 +2,10 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { DictTerm, FunctionListItem, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -26,6 +26,11 @@ import { ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/a
 import { ReactiveFormsModule } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+type UICMFunction = FunctionListItem & CMFunction;
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -78,6 +83,9 @@ export class DocumentlistUtilityComponent
     Product: 'Angular',
     ProviderOID: 0,
   };
+  selectedvalue: string;
+  lookupID: string | number;
+  selectedDictionary: string;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -98,6 +106,8 @@ export class DocumentlistUtilityComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
+    protected fieldTabService: FieldTabService,
+    private menuservice: MenuService,
     protected toastService: ToastNotificationService,
     public cdRef: ChangeDetectorRef
   ) {
@@ -137,6 +147,20 @@ export class DocumentlistUtilityComponent
       this.initializePageTracking({ functionCode: this.functionCode });
     }
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
+
+    // let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+
+    // this.lookupID = `${responseType?.SessionID}`;
+    // let aalookupID = this.authenticationService.getSessionId() ;
+    // console.log('lookupID', this.lookupID , aalookupID);
+    
+      this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+      console.log('patientLookupDetails', patientLookupDetails);
+       this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
+      this.selectedvalue = patientLookupDetails?.Name ?? '';
+       console.log('selectedvalue', this.selectedvalue);
+    });
+   
   }
 
   protected getReactiveForm(): FormGroup {
@@ -161,20 +185,39 @@ export class DocumentlistUtilityComponent
       ],
       documentList: this.fb.array([]),
     });
+
+    
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
     this.radioSelected = radio.detail ?? this.docOptions[0].key;
     this.docOptionSelection = this.docUtilSelected(this.radioSelected);
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
+     switch (this.docOptionSelection) {
+     
+      case 'Document':
+        this.selectedDictionary = 'AllCareManagementDocuments';
+        this.lookupID =26863;
+        break;
+      case 'Document Group':
+        this.selectedDictionary = 'ReporTrackGroupsByProduct';
+        this.lookupID =26863;
+        break;
+      case 'Function':
+        this.selectedDictionary = 'CareManagementDocFunctions';
+        this.lookupID =26863;
+        break;
+      default:
+        break;
+    }
   }
 
-  public docUtilSelected(radioKey:string): string {
+  public docUtilSelected(radioKey: string): string {
     const option = this.docOptions.find((keyValue) => keyValue.key === radioKey);
     return option?.text;
   }
 
-  public loadHelpDocument(){
+  public loadHelpDocument() {
     this.helpService.loadHelpDocument('Document_list');
   }
 
@@ -187,6 +230,34 @@ export class DocumentlistUtilityComponent
 
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+  public bsModalRef: BsModalRef;
+
+  openDictionarySearch() {
+    let args: UICMFunction = {
+      ButtonText: 'Document List Utility',
+      ClickAction: 'openPatientLookup',
+      DisplayCode: 'E',
+      DisplayName: 'Document List Utility',
+      FunctionCode: 'CMDL',
+      FunctionMenuText: 'Document List Utility',
+      FunctionOID: 492,
+      LookupOptions: { FormLevel: 'Patient', ReadOnly: true, HideOptionOnlyFieldsWithData: true },
+      SubreportOID: 0,
+    };
+    this.openPatientLookup(args, event, null);
+  }
+
+  openPatientLookup(cmFunction: CMFunction, event, focus?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      {
+        cmFunction,
+        focusDefn: focus,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
   }
 
   validationOfDate() {

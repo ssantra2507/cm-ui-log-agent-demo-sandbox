@@ -65,7 +65,7 @@
   type="button"
   class="fa fa-search form-icon mt-n4"
   [disabled]="disabled || readonly"
-  (click)="openDictionarySearch()"
+  (click)="!IsDocUtilityScreen && openDictionarySearch()"
   [tabindex]="tabIDX"
 ></button>
 <div class="dropdown open bottom dropdown-menu text-center font-italic dictionary-no-results" *ngIf="noResult">
