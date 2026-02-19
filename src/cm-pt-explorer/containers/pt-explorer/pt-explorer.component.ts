@@ -23,7 +23,7 @@ import {
   PatExplorerDetailsRecord,
   PatExplorerNode,
 } from 'projects/cm-midas-api';
-import { forkJoin, map, Observable, of, Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
@@ -42,7 +42,6 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { PatientSecurityResult } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 
 interface PtExplorerCol {
   index?: number;
@@ -153,8 +152,6 @@ export class PtExplorerComponent
   cmFunctions: CareManagementFunctions;
 
   toastSubscribe: Subscription;
-  hasEntryAccess: boolean;
-  hasInquiryAccess: boolean;
 
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -225,13 +222,19 @@ export class PtExplorerComponent
     this.initializePageTracking();
 
     // Check if user has access to Patient Registration
-    this.checkForUserSecurity(CMFunctionsTree.Registration.IDEdit).then((result) => {
-      this.patientSecurityMessage = result.entrySecurityMessage;
-    });
+    this.subSink.sink = this.coreService
+      .userHasSecurityForPatient(CMFunctionsTree.Registration.IDEdit, this.patientOID)
+      .subscribe((response) => {
+        this.patientSecurityMessage = response;
+      });
+
     // Check if user has Inquiry access to Patient Registration
-    this.checkForUserSecurity(CMFunctionsTree.Registration.IDView).then((result) => {
-      this.patientInquirySecurityMessage = result.inquirySecurityMessage;
-    });
+    this.subSink.sink = this.coreService
+      .userHasSecurityForPatient(CMFunctionsTree.Registration.IDView, this.patientOID)
+      .subscribe((response) => {
+        this.patientInquirySecurityMessage = response;
+      });
+
     setTimeout(() => {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     }, 100); // RR audit logs are added once per patient
@@ -242,85 +245,7 @@ export class PtExplorerComponent
       }
     });
   }
-  checkForUserSecurity(functioncode: MidasFunctions): Promise<PatientSecurityResult> {
-    const accessRights = this.checkFunctionAccess(functioncode);
-    this.hasEntryAccess = accessRights.hasEntryAccess;
-    this.hasInquiryAccess = accessRights.hasInquiryAccess;
-    return this.checkPatientSecurity(
-      this.patientOID,
-      accessRights.entryFunctionCode,
-      accessRights.inquiryFunctionCode,
-      this.hasEntryAccess,
-      this.hasInquiryAccess
-    ).toPromise();
-  }
-  checkPatientSecurity(
-    patientOID: number,
-    entryFunctionCode: MidasFunctions,
-    inquiryFunctionCode: MidasFunctions,
-    hasEntryAccess: boolean,
-    hasInquiryAccess: boolean
-  ): Observable<PatientSecurityResult> {
-    const messages: Observable<string>[] = [];
 
-    if (entryFunctionCode) {
-      messages.push(this.coreService.userHasSecurityForPatient(entryFunctionCode, patientOID));
-    }
-
-    if (inquiryFunctionCode) {
-      messages.push(this.coreService.userHasSecurityForPatient(inquiryFunctionCode, patientOID));
-    }
-
-    if (messages.length === 0) {
-      // No function codes available
-      return of({
-        hasEntryAccess: false,
-        hasInquiryAccess: false,
-        entrySecurityMessage: null,
-        inquirySecurityMessage: null,
-        recommendedFunctionCode: null,
-      });
-    }
-
-    return forkJoin(messages).pipe(
-      map((responses) => {
-        let entrySecurityMessage = '';
-        let inquirySecurityMessage = '';
-
-        let responseIndex = 0;
-        if (entryFunctionCode) {
-          entrySecurityMessage = responses[responseIndex++];
-        }
-        if (inquiryFunctionCode) {
-          inquirySecurityMessage = responses[responseIndex];
-        }
-
-        return {
-          hasEntryAccess: hasEntryAccess && entryFunctionCode && entrySecurityMessage === '',
-          hasInquiryAccess: hasInquiryAccess && inquiryFunctionCode && inquirySecurityMessage === '',
-          entrySecurityMessage,
-          inquirySecurityMessage,
-        };
-      })
-    );
-  }
-  public checkFunctionAccess(funcCode: MidasFunctions): {
-    hasEntryAccess: boolean;
-    hasInquiryAccess: boolean;
-    inquiryFunctionCode: MidasFunctions;
-    entryFunctionCode: MidasFunctions;
-  } {
-    const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
-    const inquiryFunctionCode = this.authenticationService.cmFunctions.getViewFromEdit(funcCode);
-    let entryFunctionCode = funcCode;
-
-    return {
-      hasEntryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === funcCode) ?? false,
-      hasInquiryAccess: midasUser?.AuthFunctions?.some((item) => item?.FuncCode === inquiryFunctionCode) ?? false,
-      inquiryFunctionCode,
-      entryFunctionCode,
-    };
-  }
   /**ngAfterViewChecked - called after view checked in angular life cycle
    * Removing this causes the data to not load properly
    */
