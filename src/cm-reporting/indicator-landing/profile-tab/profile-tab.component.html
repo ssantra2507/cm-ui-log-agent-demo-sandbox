@@ -78,6 +78,7 @@
             formControlName="numberOfComparisonYears"
             [maxlength]="30"
             [minlength]="0"
+            [disabled]="disableNumberofComaprison"
             [cmclass]="
               (theForm.get('numberOfComparisonYears')?.invalid && theForm.get('numberOfComparisonYears')?.touched) ||
               (theForm.hasError('maxRangeExceededWithComparison') &&
@@ -104,6 +105,7 @@
             [optionList]="profileTypeOptions"
             [value]="theForm?.get('profileType')?.value"
             (dropdownValueChanged)="valueChanged($event)"
+            [Isdisabled]="isProfileDisabled"
           ></cm-staticdropdown>
         </div>
       </div>
@@ -139,7 +141,7 @@
 
     <!-- Row 3 -->
     <div class="row g-3 align-items-start pt-3">
-      @if (this.selectedProfile === 'Provider') {
+      @if (this.theForm?.get('profileType')?.value === 'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -167,9 +169,15 @@
               [placeholder$]="placeholder$?.provider"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('provider' ).invalid && theForm?.get('provider' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('provider'))
+          }}</span>
+          }
         </div>
       </div>
-      } @if (this.selectedProfile === 'Specialty' || this.selectedProfile === 'Provider') {
+      } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
+      'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -201,9 +209,15 @@
               [placeholder$]="placeholder$?.specialty"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('specialty' ).invalid && theForm?.get('specialty' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('specialty'))
+          }}</span>
+          }
         </div>
       </div>
-      } @if (this.selectedProfile === 'Service' || this.selectedProfile === 'Provider') {
+      } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
+      'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -231,14 +245,19 @@
               [placeholder$]="placeholder$?.service"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('services' ).invalid && theForm?.get('services' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('services'))
+          }}</span>
+          }
         </div>
       </div>
-      }@if (this.selectedProfile === 'Provider Group') {
+      }@if (this.theForm?.get('profileType')?.value === 'Provider Group') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"
-              ><span class="text-danger req-color">*</span> Provider Groups</label
+              ><span class="text-danger req-color">*</span> Provider groups</label
             >
             <div class="form-check d-flex align-items-center">
               <input
@@ -265,6 +284,11 @@
               [placeholder$]="placeholder$?.providerGroup"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('providerGroups' ).invalid && theForm?.get('providerGroups' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('providerGroups'))
+          }}</span>
+          }
         </div>
       </div>
       }
@@ -299,6 +323,11 @@
               [placeholder$]="placeholder$?.facility"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('facilities' ).invalid && theForm?.get('facilities' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('facilities'))
+          }}</span>
+          }
         </div>
       </div>
     </div>

@@ -92,8 +92,8 @@ export class IndicatorGraphComponent {
       return null;
     }
 
-    if (control.hasError('min') || control.hasError('max')) {
-      return 'Number of comparison years must be between 0 and 9.';
+    if (control.hasError('pattern') || control.hasError('min') || control.hasError('max')) {
+      return 'Number of comparison years must be between 1 and 9.';
     }
 
     return null;
