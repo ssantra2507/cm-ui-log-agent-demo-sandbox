@@ -1,6 +1,5 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
-
 import { BehaviorSubject } from 'rxjs';
 
 export interface GraphTabPlaceholderMap {
@@ -10,7 +9,7 @@ export interface GraphTabPlaceholderMap {
 export interface ProfileTabPlaceholderMap {
   facility: BehaviorSubject<string>;
   provider: BehaviorSubject<string>;
-  speciality: BehaviorSubject<string>;
+  specialty: BehaviorSubject<string>;
   service: BehaviorSubject<string>;
   providerGroup: BehaviorSubject<string>;
 }
@@ -27,7 +26,7 @@ export interface GraphTabBooleanMap {
 export interface ProfileTabBooleanMap {
   facility?: boolean;
   provider?: boolean;
-  speciality?: boolean;
+  specialty?: boolean;
   service?: boolean;
   providerGroup?: boolean;
 }
@@ -44,7 +43,7 @@ export interface GraphTabNumberMap {
 export interface ProfileTabNumberMap {
   facility?: number;
   provider?: number;
-  speciality?: number;
+  specialty?: number;
   service?: number;
   providerGroup?: number;
 }
@@ -59,7 +58,6 @@ export interface IndicatorEntity {
   LockID?: number;
   LockMessage?: string;
   ExtScreenID?: string;
-
 
   graphData?: {
     startMonth?: string;
@@ -77,7 +75,6 @@ export interface IndicatorEntity {
   profileData?: {
     //add for profile
   };
-
 }
 
 export interface IndicatorItem {
