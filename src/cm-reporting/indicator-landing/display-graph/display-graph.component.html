@@ -52,7 +52,7 @@
                 </div>
               </div>
               <!-- AXES MENU WRAPPER -->
-              <div class="menu-wrapper">
+              <div class="axes-wrapper">
                 <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
                 </sympl-icon-button>
 
@@ -62,8 +62,14 @@
 
                   <div class="axis-section">
                     <strong>Y Axis</strong>
-                    <label><input type="checkbox" checked /> Grid</label>
-                    <label><input type="checkbox" /> Interlaced</label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="yGrid" />
+                      Grid
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="yInterlaced" />
+                      Interlaced
+                    </label>
                   </div>
 
                   <div class="axis-section">
