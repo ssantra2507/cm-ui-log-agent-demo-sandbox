@@ -294,7 +294,7 @@ export class DocumentlistUtilityComponent
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
-      Name: 'Document list',
+      Name: 'Document List',
       Description: '',
       Route: route,
       componentKey: parameters.FunctionCode + '|',

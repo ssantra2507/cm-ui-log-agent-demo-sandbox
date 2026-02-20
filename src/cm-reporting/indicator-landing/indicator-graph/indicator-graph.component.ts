@@ -43,6 +43,7 @@ export class IndicatorGraphComponent {
   @Input() submittedIGForm: boolean;
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
+  @Input() functionCode;
   @Output() trendChange = new EventEmitter<TrendKey>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
