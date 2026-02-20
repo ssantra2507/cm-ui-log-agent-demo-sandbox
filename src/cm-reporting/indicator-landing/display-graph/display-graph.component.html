@@ -39,14 +39,14 @@
                 <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
                     <div class="palette-section">
-                      <button
+                      <sympl-tertiary-button
+                        *ngFor="let theme of chartThemes"
                         type="button"
                         class="palette-row"
-                        *ngFor="let theme of chartThemes"
                         (click)="applyTheme(theme.key)"
+                        [text]="theme.text"
                       >
-                        <span class="palette-row-label">{{ theme.text }}</span>
-                      </button>
+                      </sympl-tertiary-button>
                     </div>
                   </div>
                 </div>

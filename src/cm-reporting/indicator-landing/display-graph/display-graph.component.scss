@@ -66,7 +66,7 @@
 .axes-dropdown {
   position: absolute;
   top: 0;
-  left: 6rem; 
+  left: 6rem;
 
   width: 16.25rem;
   background: #ffffff;
@@ -118,41 +118,17 @@
   position: absolute;
   top: 0;
   left: 6rem;
-
   width: 16.25rem;
   background: #ffffff;
   border: 1px solid #dcdfe6;
   border-radius: 8px;
-  padding: 14px;
-  z-index: 100000;
-
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
-
   max-height: 360px;
   overflow: auto;
 }
 
-.palette-section {
-  margin-bottom: 12px;
-}
-
-
 .palette-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-
-  background: transparent;
-  border: none;
-  padding: 8px 6px;
-  border-radius: 6px;
-  cursor: pointer;
-  text-align: left;
-}
-
-.palette-row + .palette-row {
-  margin-top: 4px;
 }
 
 .palette-row:hover,
@@ -161,7 +137,5 @@
 }
 
 .palette-row-label {
-  font-size: 12px;
-  color: #3b3f46;
   word-break: break-word;
 }
