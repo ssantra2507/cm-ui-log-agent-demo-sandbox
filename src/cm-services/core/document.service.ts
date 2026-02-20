@@ -14,16 +14,16 @@ import { map, Observable } from 'rxjs';
 export class DocumentService {
   constructor(private apiCoreService: ApiCoreService, private documentListService: DocumentListService) {}
 
-  public uiAllCMDocsLUSet(): Observable<any> {
+  public uiAllCMDocsLUSet(WordDocsOnly): Observable<any> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.documentListService.allCMDocsLUSet();
+    return this.documentListService.allCMDocsLUSet(WordDocsOnly);
   }
-   public uIReporTrackLetterModuleLUBuild(ReturnType: boolean): Observable<any> {
+   public uIReporTrackLetterModuleLUBuild(): Observable<any> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.reporTrackLetterModuleLUBuild();
   }
 
-   public uIDocumentGroupLUSet(ReturnType: boolean): Observable<any> {
+   public uIDocumentGroupLUSet(): Observable<any> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.documentGroupLUSet();
   }

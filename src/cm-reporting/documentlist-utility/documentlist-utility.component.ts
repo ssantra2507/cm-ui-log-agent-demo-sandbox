@@ -45,6 +45,7 @@ export class DocumentlistUtilityComponent
   implements OnInit
 {
   private midasUser: MidasUser;
+  public bsModalRef: BsModalRef;
 
   public docOptions: ISymplRadioGroupOption[] = [
     {
@@ -155,34 +156,27 @@ export class DocumentlistUtilityComponent
     // this.lookupID = `${responseType?.SessionID}`;
     // let aalookupID = this.authenticationService.getSessionId() ;
     // console.log('lookupID', this.lookupID , aalookupID);
-    
-      this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+
+    this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
       console.log('patientLookupDetails', patientLookupDetails);
-       this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
+      this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
       this.selectedvalue = patientLookupDetails?.Name ?? '';
-       console.log('selectedvalue', this.selectedvalue);
-       
+      console.log('selectedvalue', this.selectedvalue);
     });
-   let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
-    //api calls
-    
-   let sid = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
-    sid = responseType?.SessionID;
-    let WordDocsOnly :boolean = true;
-    this.subSink.sink = this.documentService.uiAllCMDocsLUSet().subscribe((res) => {
-     console.log(res);
+    // below 3 api calls
+    let WordDocsOnly: boolean = true;
+    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe((res) => {
+      console.log(res);
     });
 
-    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild(sid).subscribe((res) => {
-     console.log(res);
+    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe((res) => {
+      console.log(res);
     });
-    this.subSink.sink = this.documentService.uIDocumentGroupLUSet(sid).subscribe((res) => {
-     console.log(res);
+    this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe((res) => {
+      console.log(res);
     });
-   
-
-
   }
 
   protected getReactiveForm(): FormGroup {
@@ -207,30 +201,23 @@ export class DocumentlistUtilityComponent
       ],
       documentList: this.fb.array([]),
     });
-
-    
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
     this.radioSelected = radio.detail ?? this.docOptions[0].key;
     this.docOptionSelection = this.docUtilSelected(this.radioSelected);
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
-     switch (this.docOptionSelection) {
-     
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = `${responseType?.SessionID}`;
+    switch (this.docOptionSelection) {
       case 'Document':
         this.selectedDictionary = 'AllCareManagementDocuments';
-        // this.lookupID =this.authenticationService.getSessionId().toString();
-        let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
-    this.lookupID = `${responseType?.SessionID}`;
-        console.log('lookupID', this.lookupID);
         break;
       case 'Document Group':
         this.selectedDictionary = 'ReporTrackGroupsByProduct';
-        this.lookupID =26863;
         break;
       case 'Function':
         this.selectedDictionary = 'CareManagementDocFunctions';
-        this.lookupID =26863;
         break;
       default:
         break;
@@ -256,7 +243,6 @@ export class DocumentlistUtilityComponent
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
-  public bsModalRef: BsModalRef;
 
   openDictionarySearch() {
     let args: UICMFunction = {
@@ -272,7 +258,7 @@ export class DocumentlistUtilityComponent
     };
     this.openPatientLookup(args, event, null);
   }
-
+/* This function is used to open the patient lookup modal with the given parameters.*/
   openPatientLookup(cmFunction: CMFunction, event, focus?: DictTerm) {
     event.preventDefault();
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
