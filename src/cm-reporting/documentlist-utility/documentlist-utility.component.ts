@@ -30,6 +30,7 @@ import { MenuService } from 'src/cm-services/core/menu.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 type UICMFunction = FunctionListItem & CMFunction;
 @Component({
   selector: 'cm-app-documentlist-utility',
@@ -106,6 +107,7 @@ export class DocumentlistUtilityComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
+    documentService: DocumentService,
     protected fieldTabService: FieldTabService,
     private menuservice: MenuService,
     protected toastService: ToastNotificationService,
@@ -159,8 +161,28 @@ export class DocumentlistUtilityComponent
        this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
       this.selectedvalue = patientLookupDetails?.Name ?? '';
        console.log('selectedvalue', this.selectedvalue);
+       
+    });
+   let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
+    //api calls
+    
+   let sid = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    sid = responseType?.SessionID;
+    let WordDocsOnly :boolean = true;
+    this.subSink.sink = this.documentService.uiAllCMDocsLUSet().subscribe((res) => {
+     console.log(res);
+    });
+
+    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild(sid).subscribe((res) => {
+     console.log(res);
+    });
+    this.subSink.sink = this.documentService.uIDocumentGroupLUSet(sid).subscribe((res) => {
+     console.log(res);
     });
    
+
+
   }
 
   protected getReactiveForm(): FormGroup {
@@ -197,7 +219,10 @@ export class DocumentlistUtilityComponent
      
       case 'Document':
         this.selectedDictionary = 'AllCareManagementDocuments';
-        this.lookupID =26863;
+        // this.lookupID =this.authenticationService.getSessionId().toString();
+        let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = `${responseType?.SessionID}`;
+        console.log('lookupID', this.lookupID);
         break;
       case 'Document Group':
         this.selectedDictionary = 'ReporTrackGroupsByProduct';

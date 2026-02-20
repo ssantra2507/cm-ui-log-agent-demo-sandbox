@@ -44,6 +44,7 @@
                         <!-- using dummy dictionary data -->
                         <cm-dictionary [IsDocUtilityScreen]="docOptionSelection === 'Patient' || docOptionSelection === 'Encounter'"
                           (click)="(docOptionSelection === 'Patient' || docOptionSelection === 'Encounter') && openDictionarySearch()" 
+                          [valueNamePatient]="selectedvalue"
                           [dictionary]="selectedDictionary"
                            [dictLookupID]="lookupID"
                           [cmclass]="

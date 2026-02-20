@@ -104,6 +104,18 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   /** Readonly controls the control's read only state. */
   private pReadOnly: boolean = null;
 
+  private _valueNamePatient: any;
+
+  @Input()
+  set valueNamePatient(value: any) {
+    this._valueNamePatient = value;
+    this.valueName = value;
+  }
+
+  get valueNamePatient(): any {
+    return this._valueNamePatient;
+  }
+
   /** value input variable for the typeahead control */
   // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
   @Input('value') private _value: DictTermItem = null;
