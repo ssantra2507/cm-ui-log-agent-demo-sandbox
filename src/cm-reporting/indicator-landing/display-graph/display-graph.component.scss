@@ -209,7 +209,7 @@
 
 .content-area {
   flex: 1;
-  min-width: 0; /* 🔥 THIS FIXES OVERFLOW */
+  min-width: 0;
   overflow: hidden;
 }
 
