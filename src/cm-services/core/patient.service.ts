@@ -55,9 +55,8 @@ export class PatientService {
   public focusProcess = false;
   headerSectionValue: Subject<boolean> = new Subject();
   public InquiryValue = new BehaviorSubject<boolean>(null);
-  
 
-public patientLookupDetails = 
+public patientLookupDetails =
 new BehaviorSubject<PatientLookupDetails | null>(null);
   /** constructor method for the Patient Service
    * @param apiPatientService Patient Service

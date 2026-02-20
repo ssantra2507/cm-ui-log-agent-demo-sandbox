@@ -507,7 +507,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     }
   }
-  //this function when the functioncode is CMDL and invokes patient lookup and encounter lookup 
+  //this function when the functioncode is CMDL and invokes patient lookup and encounter lookup
   sendSelectedPatientToDocumentListUtility() {
     this.patientservice.patientLookupDetails.next(this.selectedPatient);
     this.close();

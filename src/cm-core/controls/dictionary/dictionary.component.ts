@@ -103,16 +103,13 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** Readonly controls the control's read only state. */
   private pReadOnly: boolean = null;
-
-  private _valueNamePatient: any;
-
+  private _valueNamePatient: string ='';
   @Input()
-  set valueNamePatient(value: any) {
+  set valueNamePatient(value: string) {
     this._valueNamePatient = value;
     this.valueName = value;
   }
-
-  get valueNamePatient(): any {
+  get valueNamePatient(): string {
     return this._valueNamePatient;
   }
 
