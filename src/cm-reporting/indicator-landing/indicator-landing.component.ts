@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, DoCheck, OnDestroy, OnInit } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -71,7 +71,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, DoCheck
 {
   submittedIGForm = false;
   facilityList = [];
@@ -574,7 +574,11 @@ export class IndicatorLandingComponent
     });
   }
 
+  // No-op: this form is not saved, so skip dirty state tracking from ModuleComponent
+  ngDoCheck(): void {}
+
   closeForm(): void {
+    this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -596,7 +600,6 @@ export class IndicatorLandingComponent
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
-    graphTab?.markAsDirty();
     graphTab?.updateValueAndValidity({ emitEvent: false });
 
     if (graphTab?.invalid) {
@@ -770,6 +773,11 @@ export class IndicatorLandingComponent
     };
   }
 
+  // Bypass ModuleComponent.getTheDataToStore() which appends fields irrelevant to this search form
+  protected getTheDataToStore(): IndicatorStorageEntity {
+    return this.getDataToStore();
+  }
+
   private restoreFromStorageIfExists(): void {
     const stored = this.getStoredData();
     if (stored) {
@@ -821,15 +829,7 @@ export class IndicatorLandingComponent
     this.cd.detectChanges();
   }
 
-  ngAfterViewInit(): void {
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      this.saveDataToSessionStorage();
-    });
-  }
-
-  public saveForm(): void {
-    // Will implement later
-  }
+  public saveForm(): void {}
 
   /**
    * Loads Help Documentation
