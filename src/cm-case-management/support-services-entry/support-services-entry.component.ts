@@ -569,7 +569,6 @@ export class SupportServicesEntryComponent
         }
       }
       this.theForm?.patchValue(filterData[0]);
-      fileFA.clear();
     }
   }
   protected loadTheData() {
