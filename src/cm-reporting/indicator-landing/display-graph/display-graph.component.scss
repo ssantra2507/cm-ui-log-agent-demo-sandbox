@@ -114,11 +114,6 @@
   cursor: pointer;
 }
 
-::ng-deep .dx-chart .dx-interlaced-color {
-  fill: #e6e6e6;
-  opacity: 1;
-}
-
 @media (max-width: 767px) {
   .main-layout {
     flex-direction: column;
