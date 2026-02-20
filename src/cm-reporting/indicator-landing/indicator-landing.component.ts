@@ -399,51 +399,70 @@ export class IndicatorLandingComponent
       }
     );
 
-    const profileTab = this.fb.group({
-      startMonth: ['', [Validators.required]],
-      endMonth: ['', [Validators.required]],
-      trend: ['Monthly', [Validators.required]],
-      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
-      referenceByFiscalYear: [{ value: false, disabled: false }],
+    const profileTab = this.fb.group(
+      {
+        startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+        endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('endMonth')]],
+        trend: ['Monthly', [Validators.required]],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
+        referenceByFiscalYear: [{ value: false, disabled: false }],
 
-      selectAllProvidersCheckBox: [false],
-      selectAllSpecialitiesCheckBox: [false],
-      selectAllServicesCheckBox: [false],
-      selectAllProviderGroupsCheckBox: [false],
-      selectAllFacilitiesCheckBox: [false],
+        selectAllProvidersCheckBox: [false],
+        selectAllSpecialitiesCheckBox: [false],
+        selectAllServicesCheckBox: [false],
+        selectAllProviderGroupsCheckBox: [false],
+        selectAllFacilitiesCheckBox: [false],
 
-      profileType: ['Total', [Validators.required]],
-      profile: ['', [Validators.required]],
+        profileType: ['Total', [Validators.required]],
+        profile: ['', [Validators.required]],
 
-      facilities: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
-      ),
-      provider: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
-      ),
-      specialty: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('specialty'), this.customValidators?.noDuplicateValidator('specialty')]
-      ),
-      services: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
-      ),
-      providerGroups: this.fb.array(
-        [this.emptyDictEntry],
-        [
-          this.dictionaryRequiredValidator('providerGroup'),
-          this.customValidators?.noDuplicateValidator('providerGroup'),
-        ]
-      ),
-    });
+        facilities: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+        ),
+        provider: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
+        ),
+        specialty: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('specialty'), this.customValidators?.noDuplicateValidator('specialty')]
+        ),
+        services: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
+        ),
+        providerGroups: this.fb.array(
+          [this.emptyDictEntry],
+          [
+            this.dictionaryRequiredValidator('providerGroup'),
+            this.customValidators?.noDuplicateValidator('providerGroup'),
+          ]
+        ),
+      },
+      {
+        validators: [
+          this.customValidators?.monthRangeValidator,
+          this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator,
+        ],
+      }
+    );
 
     return this.fb.group({
       GraphTab: graphTab,
       ProfileTab: profileTab,
     });
+  }
+
+  viewProfile() {
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.markAllAsTouched();
+    profileTab?.markAsDirty();
+    profileTab?.updateValueAndValidity({ emitEvent: false });
+
+    if (profileTab?.invalid) {
+      return;
+    }
   }
 
   dictionaryRequiredValidator(dictKey: string) {
@@ -674,7 +693,7 @@ export class IndicatorLandingComponent
           startMonth: '',
           endMonth: '',
           trend: 'Monthly',
-          numberOfComparisonYears: 0,
+          numberOfComparisonYears: '',
           referenceByFiscalYear: false,
           selectAllProvidersCheckBox: false,
           selectAllSpecialitiesCheckBox: false,

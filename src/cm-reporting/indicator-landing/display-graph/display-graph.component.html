@@ -110,7 +110,15 @@
 
             <!-- CONTENT -->
             <div class="content-area">
-              <h2>{{ graphTitle }}</h2>
+              <!-- Main Title (Large) -->
+              <h2 [ngStyle]="getStyles()">{{ graphHeaderTitle }}</h2>
+
+              <!-- Additional Titles (Smaller) - Only show if they exist -->
+              @if(graphHeaderTitle2) {
+              <h4 [ngStyle]="getStyles2()">{{ graphHeaderTitle2 }}</h4>
+              } @if(graphHeaderTitle3) {
+              <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
+              }
               <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette" class="px-2">
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
