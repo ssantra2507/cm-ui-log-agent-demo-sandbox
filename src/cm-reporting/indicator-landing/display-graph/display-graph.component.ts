@@ -95,7 +95,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     private dashboardService: DashboardService
   ) {
     super(openItemsService, modalService, router);
-    console.log(this.dashboardService.chartThemes);
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
     });
@@ -153,7 +152,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
         this.closeForm();
       }
     });
-    console.log('Graph payload: ', this.graphPayload);
     this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
     this.graphHeaderTitle = this.graphTitle;
     this.updateMyFooter({
