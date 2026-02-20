@@ -33,7 +33,7 @@
                 ></sympl-radio-group>
                 <div>
                   <sympl-card-header class="size"
-                    >Select a {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
+                    >Select {{this.docOptionSelection === 'Encounter' ? 'an':'a'}} {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
                   >
                 </div>
                 <form [formGroup]="theForm" (ngSubmit)="submitToSearch()">

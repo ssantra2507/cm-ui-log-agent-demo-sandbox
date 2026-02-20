@@ -1,102 +1,141 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-column fill-available">
-    <div class="flex-grow-1 d-flex flex-column">
-      <div class="container-fluid no-padding alloybody form-background">
-        <div class="d-flex flex-column pt-4 pb-1">
-          <div class="form-header page-title">Graph</div>
-        </div>
-        <div class="row">
-          <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section d-flex">
-            </div>
-          </div>
+  <div class="flex-grow-1 d-flex flex-column">
+    <div class="container-fluid no-padding alloybody form-background">
+      <div class="d-flex flex-column pt-4 pb-1">
+        <div class="form-header page-title">Graph</div>
+      </div>
+      <div class="row">
+        <div class="col-md-12">
+          <div class="button-section float-end ipad-button-section d-flex"></div>
         </div>
       </div>
-  
-      <div class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
-        <div class="page-wrapper">
-          <div class="card main-card">
-            <div class="main-layout">
-              <!-- LEFT SIDEBAR -->
-              <div class="side-menu-graph">
-                <sympl-icon-button
-                  class="side-btn-graph"
-                  icon="si-bar-chart-horizontal"
-                  text="Graph gallery"
-                ></sympl-icon-button>
-                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Palette"></sympl-icon-button>
-  
-                <!-- AXES MENU WRAPPER -->
-                <div class="axes-wrapper">
-                  <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
-                  </sympl-icon-button>
-  
-                  <!-- AXES DROPDOWN -->
-                  <div [hidden]="!showAxesDropdown" class="axes-dropdown">
-                    <h5>Axes Settings</h5>
-  
-                    <div class="axis-section">
-                      <strong>Y Axis</strong>
-                      <label><input type="checkbox" checked /> Grid</label>
-                      <label><input type="checkbox" /> Interlaced</label>
-                    </div>
-  
-                    <div class="axis-section">
-                      <strong>X Axis</strong>
-                      <label><input type="checkbox" checked /> Grid</label>
-                      <label><input type="checkbox" /> Vertical Labels</label>
-                      <label><input type="checkbox" /> Staggered</label>
-                      <label><input type="checkbox" checked /> Show Labels</label>
-                    </div>
-  
-                    <button class="axis-btn">Axis Properties</button>
-                  </div>
-                </div>
-  
-                <sympl-icon-button class="side-btn-graph" icon="si-layers" text="Legends" (click)="toggleLegend()">
+    </div>
+
+    <div class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
+      <div class="page-wrapper">
+        <div class="card main-card">
+          <div class="main-layout">
+            <!-- LEFT SIDEBAR -->
+            <div class="side-menu-graph">
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-bar-chart-horizontal"
+                text="Graph gallery"
+              ></sympl-icon-button>
+              <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Palette"></sympl-icon-button>
+
+              <!-- AXES MENU WRAPPER -->
+              <div class="axes-wrapper">
+                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
                 </sympl-icon-button>
-  
-                <sympl-icon-button class="side-btn-graph" icon="si-type" text="Edit Title"></sympl-icon-button>
-                <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"></sympl-icon-button>
+
+                <!-- AXES DROPDOWN -->
+                <div [hidden]="!showAxesDropdown" class="axes-dropdown">
+                  <h5>Axes Settings</h5>
+
+                  <div class="axis-section">
+                    <strong>Y Axis</strong>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="yGrid" />
+                      Grid
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="yInterlaced" />
+                      Interlaced
+                    </label>
+                  </div>
+
+                  <div class="axis-section">
+                    <strong>X Axis</strong>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="xGrid" (change)="updateXAxisLabel()" />
+                      Grid
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()" />
+                      Vertical Labels
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()" />
+                      Staggered
+                    </label>
+                    <label>
+                      <input type="checkbox" [(ngModel)]="showXLabels" (change)="updateXAxisLabel()" />
+                      Show Labels
+                    </label>
+                  </div>
+
+                  <button class="axis-btn">Axis Properties</button>
+                </div>
               </div>
-  
-              <!-- CONTENT -->
-              <div class="content-area">
-                <h2>30-Day Readmissions - 2025</h2>
-  
-                <dx-chart [dataSource]="chartData" [height]="chartHeight" resolveLabelOverlapping="hide">
-                  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
-  
-                  <dxo-common-series-settings argumentField="label" [ignoreEmptyPoints]="false">
-                  </dxo-common-series-settings>
-  
-                  @for (item of indicators; track item) { @for (facility of facilitiesWithData; track facility) {
-                  <dxi-series
-                    type="bar"
-                    [valueField]="getSeriesOid(item, facility)"
-                    [name]="getSeriesName(item, facility)"
+
+              <sympl-icon-button class="side-btn-graph" icon="si-layers" text="Legends" (click)="toggleLegend()">
+              </sympl-icon-button>
+
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-type"
+                text="Edit Title"
+                (click)="openEditTitleModel()"
+              ></sympl-icon-button>
+              <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"></sympl-icon-button>
+            </div>
+
+            <!-- CONTENT -->
+            <div class="content-area">
+              <!-- Main Title (Large) -->
+              <h2 [ngStyle]="getStyles()">{{ graphHeaderTitle }}</h2>
+
+              <!-- Additional Titles (Smaller) - Only show if they exist -->
+              @if(graphHeaderTitle2) {
+              <h4 [ngStyle]="getStyles2()">{{ graphHeaderTitle2 }}</h4>
+              } @if(graphHeaderTitle3) {
+              <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
+              }
+              <dx-chart #chart [dataSource]="dataSource" class="px-2">
+                <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+
+                <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
+                </dxo-common-series-settings>
+
+                @for (item of indicators; track item) { @for (facility of facilities; track facility) {
+                <dxi-series
+                  type="bar"
+                  [valueField]="getSeriesOid(item, facility)"
+                  [name]="getSeriesName(item, facility)"
+                >
+                </dxi-series>
+                } }
+                <dxo-legend
+                  verticalAlignment="bottom"
+                  horizontalAlignment="left"
+                  orientation="horizontal"
+                  [itemTextPosition]="'right'"
+                  [visible]="includeLegendToggle"
+                  [customizeItems]="customizeLegendItems"
+                  [columnCount]="4"
+                >
                   >
-                  </dxi-series>
-                  } }
-  
-                  <!-- LEGEND ON RIGHT -->
-                  <dxo-legend [visible]="includeLegendToggle">
-                    <dxo-font [size]="10"></dxo-font>
-                  </dxo-legend>
-  
-                  <dxo-margin [right]="150"></dxo-margin>
-  
-                  <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"> </dxo-tooltip>
-                </dx-chart>
-              </div>
+                </dxo-legend>
+                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
+              </dx-chart>
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  
-  <div class="container-fluid lower-button-bar">
-    <div class="row">
-      <div class="col-md-12 lower-btn-row"></div>
-    </div>
+</div>
+
+<div class="container-fluid lower-button-bar">
+  <div class="row">
+    <div class="col-md-12 lower-btn-row"></div>
   </div>
+</div>
+<!-- Edit Title Modal Component -->
+<cm-app-edit-title-modal
+  #editTitleModal
+  [initialData]="{ titleText: graphHeaderTitle, textColor: graphTextColor, fontFamily: graphFontFamily }"
+  (saveData)="onTitleSaved($event)"
+></cm-app-edit-title-modal>

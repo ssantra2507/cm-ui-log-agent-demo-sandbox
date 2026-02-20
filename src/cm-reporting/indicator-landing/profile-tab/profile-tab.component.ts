@@ -8,6 +8,8 @@ import {
   Input,
   Output,
 } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -39,13 +41,13 @@ export class ProfileTabComponent {
   @Input() placeholder$!: {
     facility: Observable<string>;
     provider: Observable<string>;
-    speciality: Observable<string>;
+    Specialty: Observable<string>;
     service: Observable<string>;
     providerGroup: Observable<string>;
   };
   @Input({ required: true }) graphForm!: UntypedFormGroup;
   @Input() disableProviderLookup: boolean = false;
-  @Input() disableSpecialityLookup: boolean = false;
+  @Input() disableSpecialtyLookup: boolean = false;
   @Input() disableServiceLookup: boolean = false;
   @Input() disableProviderGroupLookup: boolean = false;
   @Input() disableFacilityLookup: boolean = false;
@@ -64,7 +66,7 @@ export class ProfileTabComponent {
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'ProfileTab';
-    type: 'provider' | 'speciality' | 'service' | 'providerGroup' | 'facility';
+    type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility';
   }>();
 
   baseDpConfig: Partial<BsDatepickerConfig> = {
@@ -86,21 +88,22 @@ export class ProfileTabComponent {
       ...this.monthYearDpConfig,
     };
   }
-
+  public isProfileDisabled: boolean = false;
+  public disableNumberofComaprison: boolean = true;
   public asterisksMessage = constantRDE?.asterisksMessage;
   public selectedProfile = 'Total';
   public enableFiscalYear = false;
   public profileTypeOptions: ISymplDropdownOption[] = [
     { key: 'Total', text: 'Total' },
     { key: 'Service', text: 'Service' },
-    { key: 'Speciality', text: 'Speciality' },
+    { key: 'Specialty', text: 'Specialty' },
     { key: 'Provider', text: 'Provider' },
-    { key: 'Provider Group', text: 'Provider Group' },
+    { key: 'Provider Group', text: 'Provider group' },
   ];
 
   private indicatorService = inject(IndicatorProfileService);
 
-  onSelectAllChange(event: Event, Type: 'provider' | 'speciality' | 'service' | 'providerGroup' | 'facility'): void {
+  onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
 
     this.selectAllToggle.emit({
@@ -111,7 +114,12 @@ export class ProfileTabComponent {
   }
 
   valueChanged(option): void {
-    this.selectedProfile = String(option?.detail);
+    this.theForm?.get('profileType')?.setValue(String(option?.detail));
+    this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
+  }
+
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
   }
 
   profileChange(options: { Code: string; Name: string; OID: number }) {
@@ -123,5 +131,12 @@ export class ProfileTabComponent {
   }
   onTrendChanged(val): void {
     this.trendChange.emit(val);
+    this.theForm.get('trend')?.setValue(val);
+    if (String(val) === 'Period') {
+      this.theForm?.get('profileType')?.setValue('Total');
+      this.isProfileDisabled = true;
+    } else {
+      this.isProfileDisabled = false;
+    }
   }
 }
