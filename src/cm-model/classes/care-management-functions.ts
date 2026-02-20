@@ -1045,7 +1045,7 @@ export class CareManagementFunctions {
     {
       DisplayCode: 'Reporting',
       FunctionCode: MidasFunctions.CMDL,
-      DisplayName: 'Document list',
+      DisplayName: 'Document List',
       ClickAction: 'openFocusLookup',
       inDevelopmentStatus: EnvironmentType.QA,
     },

@@ -74,6 +74,15 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   };
   graphPayload: SmarTrackCompile;
 
+  // Additional titles from tabs 2 and 3
+  protected graphHeaderTitle2: string = '';
+  protected graphTextColor2: string = '';
+  protected graphFontFamily2: string = '';
+
+  protected graphHeaderTitle3: string = '';
+  protected graphTextColor3: string = '';
+  protected graphFontFamily3: string = '';
+
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
     protected modalRef: BsModalRef,
@@ -146,6 +155,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     });
     console.log('Graph payload: ', this.graphPayload);
     this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
+    this.graphHeaderTitle = this.graphTitle;
     this.updateMyFooter({
       description: this.graphTitle,
     });
@@ -182,12 +192,24 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
 
   openEditTitleModel(): void {
-    // Set initial data for the modal
-    this.editTitleModal.initialData = {
-      titleText: this.graphHeaderTitle || '',
-      textColor: this.graphTextColor || '#292e35',
-      fontFamily: this.graphFontFamily || 'Lato',
-    };
+    // Set initial data for the modal - array for 3 tabs
+    this.editTitleModal.initialData = [
+      {
+        titleText: this.graphHeaderTitle || '',
+        textColor: this.graphTextColor || '#292e35',
+        fontFamily: this.graphFontFamily || 'Lato',
+      },
+      {
+        titleText: this.graphHeaderTitle2 || '',
+        textColor: this.graphTextColor2 || '#292e35',
+        fontFamily: this.graphFontFamily2 || 'Lato',
+      },
+      {
+        titleText: this.graphHeaderTitle3 || '',
+        textColor: this.graphTextColor3 || '#292e35',
+        fontFamily: this.graphFontFamily3 || 'Lato',
+      },
+    ];
 
     // Load the data into the form
     this.editTitleModal.ngOnInit();
@@ -196,11 +218,55 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.editTitleModal.open();
   }
 
-  onTitleSaved(data: EditTitleModalData): void {
-    // Update the graph with new values
-    this.graphHeaderTitle = data.titleText;
-    this.graphTextColor = data.textColor;
-    this.graphFontFamily = data.fontFamily;
+  onTitleSaved(dataArray: EditTitleModalData[]): void {
+    // Update the graph with values from all 3 tabs
+    const tab1Data = dataArray[0];
+    const tab2Data = dataArray[1];
+    const tab3Data = dataArray[2];
+
+    // Main title (Tab 1)
+    this.graphHeaderTitle = tab1Data.titleText;
+    this.graphTextColor = tab1Data.textColor;
+    this.graphFontFamily = tab1Data.fontFamily;
+
+    // Title 2 (Tab 2)
+    this.graphHeaderTitle2 = tab2Data.titleText;
+    this.graphTextColor2 = tab2Data.textColor;
+    this.graphFontFamily2 = tab2Data.fontFamily;
+
+    // Title 3 (Tab 3)
+    this.graphHeaderTitle3 = tab3Data.titleText;
+    this.graphTextColor3 = tab3Data.textColor;
+    this.graphFontFamily3 = tab3Data.fontFamily;
+  }
+
+  //apply the styles on the header
+  getStyles() {
+    return {
+      color: this.graphTextColor ? this.graphTextColor : '#292e35',
+      'font-family': this.graphFontFamily ? this.graphFontFamily : 'Lato',
+      'text-align': 'center',
+    };
+  }
+
+  getStyles2() {
+    return {
+      color: this.graphTextColor2 ? this.graphTextColor2 : '#292e35',
+      'font-family': this.graphFontFamily2 ? this.graphFontFamily2 : 'Lato',
+      'font-size': '0.875rem',
+      'margin-top': '0.5rem',
+      'text-align': 'center',
+    };
+  }
+
+  getStyles3() {
+    return {
+      color: this.graphTextColor3 ? this.graphTextColor3 : '#292e35',
+      'font-family': this.graphFontFamily3 ? this.graphFontFamily3 : 'Lato',
+      'font-size': '0.875rem',
+      'margin-top': '0.5rem',
+      'text-align': 'center',
+    };
   }
   public getData(): void {
     this.options = this.graphPayload;
@@ -210,7 +276,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
           return lastValueFrom(
             this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
               map((results) => {
-                console.log('results: ', results);
                 const processedData = this.buildDataForCommonChart(results);
                 return processedData;
               }),
