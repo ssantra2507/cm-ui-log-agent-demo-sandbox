@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, HostListener, OnInit, ViewChild } from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store'; // ← ADDED
 import {
@@ -85,6 +85,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     private dashboardService: DashboardService
   ) {
     super(openItemsService, modalService, router);
+    console.log(this.dashboardService.chartThemes);
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
     });
@@ -142,6 +143,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
         this.closeForm();
       }
     });
+    console.log('Graph payload: ', this.graphPayload);
     this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
     this.updateMyFooter({
       description: this.graphTitle,
@@ -336,4 +338,15 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };
+
+  chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+
+  @HostListener('window:resize')
+  onResize() {
+    if (window.innerWidth < 900) {
+      this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
+    } else {
+      this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+    }
+  }
 }
