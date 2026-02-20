@@ -51,6 +51,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected functionCode: string;
   protected title: string = 'Graph';
   protected graphTitle: string = 'Graph';
+  protected chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
 
   // X Axis flags
   protected xGrid = false;
@@ -338,8 +339,6 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };
-
-  chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
 
   @HostListener('window:resize')
   onResize() {
