@@ -775,19 +775,24 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           this.subSink.sink = this.documentViewerService
             .apiDocumentViewerExportPostForm(base64, format, encodedPath)
             .subscribe((res) => {
-              if (res?.isEdited) {
-                this.editedPages.add(this.currentPage);
-                this.wasEdited = true;
-                this.docAddedList = this.docAddedList.filter((id) => id !== this.currentPage);
+              if (!res?.success) {
+                this.toastService.ErrorToast('Something went wrong', 'Please contact your system administrator.');
+                window.removeEventListener('message', handler);
               } else {
-                this.wasEdited = false;
+                if (res?.isEdited) {
+                  this.editedPages.add(this.currentPage);
+                  this.wasEdited = true;
+                  this.docAddedList = this.docAddedList.filter((id) => id !== this.currentPage);
+                } else {
+                  this.wasEdited = false;
+                }
+                window.removeEventListener('message', handler);
+                resolve({
+                  base64,
+                  documentFormat: format,
+                  filePathBase64: encodedPath,
+                });
               }
-              window.removeEventListener('message', handler);
-              resolve({
-                base64,
-                documentFormat: format,
-                filePathBase64: encodedPath,
-              });
             });
         }
       };

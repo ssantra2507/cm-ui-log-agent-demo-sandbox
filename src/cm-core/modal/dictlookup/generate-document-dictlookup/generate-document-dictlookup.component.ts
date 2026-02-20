@@ -5,6 +5,7 @@ import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonModule } from '@angular/common';
 import {
+  CoreService,
   DictDisplayFields,
   DictFilter,
   Dictionary,
@@ -165,7 +166,8 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     protected toastService: ToastNotificationService,
     protected reporTrackService: ReporTrackService,
     private authenticationService: AuthenticationService,
-    private environmentService: EnvironmentService
+    private environmentService: EnvironmentService,
+    private coreService: CoreService
   ) {
     super();
     this.isTabDevice = isIOSDevice();
@@ -537,20 +539,26 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   onDocument(type: string) {
     this.close();
     this.type = type;
-    if (type === 'single') {
-      window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
-    } else {
-      if (!this.isTabDevice) {
-        const Items = this.SelectedRowGroup?.expandedData?.Items;
-        for (const item of Items) {
-          if (item?.ReportName) {
-            window.open(this.generateRDEURL(item.ReportName), '_blank');
+    this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
+      if (path) {
+        if (type === 'single') {
+          window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
+        } else {
+          if (!this.isTabDevice) {
+            const Items = this.SelectedRowGroup?.expandedData?.Items;
+            for (const item of Items) {
+              if (item?.ReportName) {
+                window.open(this.generateRDEURL(item.ReportName), '_blank');
+              }
+            }
+          } else {
+            this.openGroupDocumentIpad();
           }
         }
       } else {
-        this.openGroupDocumentIpad();
+        this.toastService.ErrorToast('Something went wrong', 'Please contact your system administrator.');
       }
-    }
+    });
   }
 
   openGroupDocumentIpad() {
