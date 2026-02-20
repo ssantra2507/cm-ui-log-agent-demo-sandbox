@@ -25,80 +25,152 @@ describe('EditTitleModalComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should initialize form with default values', () => {
-    component.ngOnInit();
-
-    expect(component.formDashboardDefinition.get('titleText')?.value).toBe('');
-    expect(component.formDashboardDefinition.get('textColor')?.value).toBe('#292e35');
-    expect(component.formDashboardDefinition.get('fontFamily')?.value).toBe('Lato');
-    expect(component.formDashboardDefinition.pristine).toBe(true);
-    expect(component.formDashboardDefinition.untouched).toBe(true);
+  it('should create 3 form groups on initialization', () => {
+    expect(component.tabForms.length).toBe(3);
   });
 
-  it('should initialize form with provided initial data', () => {
-    component.initialData = {
-      titleText: 'Test Title',
-      textColor: '#ff0000',
-      fontFamily: 'Arial',
-    };
-
+  it('should initialize all forms with default values', () => {
     component.ngOnInit();
 
-    expect(component.formDashboardDefinition.get('titleText')?.value).toBe('Test Title');
-    expect(component.formDashboardDefinition.get('textColor')?.value).toBe('#ff0000');
-    expect(component.formDashboardDefinition.get('fontFamily')?.value).toBe('Arial');
+    component.tabForms.forEach((form) => {
+      expect(form.getRawValue().titleText).toBe('');
+      expect(form.getRawValue().textColor).toBe('#292e35');
+      expect(form.getRawValue().fontFamily).toBe('Lato');
+      expect(form.pristine).toBe(true);
+      expect(form.untouched).toBe(true);
+    });
   });
 
-  it('should mark form as invalid when titleText is empty', () => {
-    component.ngOnInit();
-    component.formDashboardDefinition.get('titleText')?.setValue('');
+  it('should initialize forms with provided initial data', () => {
+    component.initialData = [
+      { titleText: 'Test Title 1', textColor: '#ff0000', fontFamily: 'Arial' },
+      { titleText: 'Test Title 2', textColor: '#00ff00', fontFamily: 'Georgia' },
+      { titleText: 'Test Title 3', textColor: '#0000ff', fontFamily: 'Verdana' },
+    ];
 
-    expect(component.formDashboardDefinition.get('titleText')?.valid).toBe(false);
-    expect(component.formDashboardDefinition.valid).toBe(false);
+    component.ngOnInit();
+
+    expect(component.tabForms[0].get('titleText')?.value).toBe('Test Title 1');
+    expect(component.tabForms[0].getRawValue().textColor).toBe('#ff0000');
+    expect(component.tabForms[0].getRawValue().fontFamily).toBe('Arial');
+
+    expect(component.tabForms[1].get('titleText')?.value).toBe('Test Title 2');
+    expect(component.tabForms[2].get('titleText')?.value).toBe('Test Title 3');
   });
 
-  it('should mark form as invalid when textColor has invalid hex format', () => {
+  it('should mark first tab titleText as required', () => {
     component.ngOnInit();
-    component.formDashboardDefinition.get('textColor')?.setValue('invalid');
+    const firstTabTitleControl = component.tabForms[0].get('titleText');
 
-    expect(component.formDashboardDefinition.get('textColor')?.valid).toBe(false);
+    expect(firstTabTitleControl?.hasError('required')).toBe(true);
   });
 
-  it('should mark form as valid when textColor has valid hex format', () => {
+  it('should mark second and third tab titleText as optional', () => {
     component.ngOnInit();
-    component.formDashboardDefinition.get('textColor')?.setValue('#abc123');
 
-    expect(component.formDashboardDefinition.get('textColor')?.valid).toBe(true);
+    component.tabForms[1].get('titleText')?.setValue('');
+    component.tabForms[2].get('titleText')?.setValue('');
+
+    expect(component.tabForms[1].get('titleText')?.hasError('required')).toBe(false);
+    expect(component.tabForms[2].get('titleText')?.hasError('required')).toBe(false);
+  });
+
+  it('should disable textColor and fontFamily fields when titleText is empty', () => {
+    component.initialData = [
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
+    component.ngOnInit();
+
+    component.tabForms.forEach((form) => {
+      expect(form.get('textColor')?.disabled).toBe(true);
+      expect(form.get('fontFamily')?.disabled).toBe(true);
+    });
+  });
+
+  it('should enable textColor and fontFamily fields when titleText has value', () => {
+    component.initialData = [
+      { titleText: 'Test', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
+    component.ngOnInit();
+
+    expect(component.tabForms[0].get('textColor')?.disabled).toBe(false);
+    expect(component.tabForms[0].get('fontFamily')?.disabled).toBe(false);
+    expect(component.tabForms[1].get('textColor')?.disabled).toBe(true);
+    expect(component.tabForms[2].get('textColor')?.disabled).toBe(true);
   });
 
   it('should update form value and mark as dirty when value changes', () => {
     component.ngOnInit();
-    component.updateFormValue('titleText', 'New Title');
+    component.updateFormValue(0, 'titleText', 'New Title');
 
-    expect(component.formDashboardDefinition.get('titleText')?.value).toBe('New Title');
-    expect(component.formDashboardDefinition.dirty).toBe(true);
+    expect(component.tabForms[0].get('titleText')?.value).toBe('New Title');
+    expect(component.tabForms[0].dirty).toBe(true);
   });
 
   it('should not mark form as dirty when value does not change', () => {
-    component.initialData = { titleText: 'Same Title', textColor: '#292e35', fontFamily: 'Lato' };
+    component.initialData = [
+      { titleText: 'Same Title', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
     component.ngOnInit();
 
-    component.updateFormValue('titleText', 'Same Title');
+    component.updateFormValue(0, 'titleText', 'Same Title');
 
-    expect(component.formDashboardDefinition.dirty).toBe(false);
+    expect(component.tabForms[0].dirty).toBe(false);
+  });
+
+  it('should enable fields when titleText is entered', () => {
+    component.ngOnInit();
+
+    expect(component.tabForms[0].get('textColor')?.disabled).toBe(true);
+    expect(component.tabForms[0].get('fontFamily')?.disabled).toBe(true);
+
+    component.updateFormValue(0, 'titleText', 'Test Title');
+
+    expect(component.tabForms[0].get('textColor')?.disabled).toBe(false);
+    expect(component.tabForms[0].get('fontFamily')?.disabled).toBe(false);
+  });
+
+  it('should disable fields when titleText is cleared', () => {
+    component.initialData = [
+      { titleText: 'Test', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
+    component.ngOnInit();
+
+    expect(component.tabForms[0].get('textColor')?.disabled).toBe(false);
+
+    component.updateFormValue(0, 'titleText', '');
+
+    expect(component.tabForms[0].get('textColor')?.disabled).toBe(true);
+    expect(component.tabForms[0].get('fontFamily')?.disabled).toBe(true);
   });
 
   it('should format hex color by adding # prefix and converting to lowercase', () => {
+    component.initialData = [
+      { titleText: 'Test', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
     component.ngOnInit();
-    component.updateFormValue('textColor', 'ABC123');
 
-    expect(component.formDashboardDefinition.get('textColor')?.value).toBe('#abc123');
+    component.updateFormValue(0, 'textColor', 'ABC123');
+
+    expect(component.tabForms[0].get('textColor')?.value).toBe('#abc123');
   });
 
-  it('should mark form as pristine and untouched when open is called', () => {
+  it('should mark all forms as pristine and untouched when open is called', () => {
     component.ngOnInit();
-    component.formDashboardDefinition.markAsDirty();
-    component.formDashboardDefinition.markAsTouched();
+    component.tabForms.forEach((form) => {
+      form.markAsDirty();
+      form.markAsTouched();
+    });
 
     // Mock the modal element
     component.modalRef = {
@@ -107,16 +179,22 @@ describe('EditTitleModalComponent', () => {
 
     component.open();
 
-    expect(component.formDashboardDefinition.pristine).toBe(true);
-    expect(component.formDashboardDefinition.untouched).toBe(true);
+    component.tabForms.forEach((form) => {
+      expect(form.pristine).toBe(true);
+      expect(form.untouched).toBe(true);
+    });
     expect(component.modalRef.nativeElement.open).toHaveBeenCalled();
   });
 
-  it('should emit saveData and close modal when onSave is called with valid form', () => {
+  it('should emit array of data and close modal when onSave is called with valid forms', () => {
     spyOn(component.saveData, 'emit');
-    component.initialData = { titleText: 'Test', textColor: '#292e35', fontFamily: 'Lato' };
+    component.initialData = [
+      { titleText: 'Test 1', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: 'Test 2', textColor: '#ff0000', fontFamily: 'Arial' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
     component.ngOnInit();
-    component.formDashboardDefinition.markAsDirty(); // Make form dirty so it's valid to save
+    component.tabForms[0].markAsDirty();
 
     // Mock the modal element
     component.modalRef = {
@@ -125,33 +203,48 @@ describe('EditTitleModalComponent', () => {
 
     component.onSave();
 
-    expect(component.saveData.emit).toHaveBeenCalledWith({
-      titleText: 'Test',
-      textColor: '#292e35',
-      fontFamily: 'Lato',
-    });
+    expect(component.saveData.emit).toHaveBeenCalledWith([
+      { titleText: 'Test 1', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: 'Test 2', textColor: '#ff0000', fontFamily: 'Arial' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ]);
     expect(toastService.successToast).toHaveBeenCalled();
     expect(component.modalRef.nativeElement.close).toHaveBeenCalled();
   });
 
-  it('should show error toast when onSave is called with blank titleText', () => {
+  it('should show error toast when onSave is called with blank first tab titleText', () => {
     component.ngOnInit();
-    component.formDashboardDefinition.get('titleText')?.setValue('   ');
-    component.formDashboardDefinition.markAsDirty();
+    component.tabForms[0].get('titleText')?.setValue('   ');
+    component.tabForms[0].markAsDirty();
 
     component.onSave();
 
-    expect(toastService.ErrorToast).toHaveBeenCalledWith(
-      'Title Text is required',
-      'Please enter a title for the graph'
-    );
+    expect(toastService.ErrorToast).toHaveBeenCalledWith('Main Title is required', 'Please enter a title for Title 1');
   });
 
-  it('should reset form and close modal when onCancel is called', () => {
-    component.initialData = { titleText: 'Original', textColor: '#292e35', fontFamily: 'Lato' };
+  it('should show error toast when any form is invalid', () => {
+    component.initialData = [
+      { titleText: 'Test', textColor: 'invalid-color', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
     component.ngOnInit();
-    component.formDashboardDefinition.get('titleText')?.setValue('Changed');
-    component.formDashboardDefinition.markAsDirty();
+    component.tabForms[0].markAsDirty();
+
+    component.onSave();
+
+    expect(toastService.ErrorToast).toHaveBeenCalledWith('Validation Error', 'Please fix the errors in all tabs');
+  });
+
+  it('should reset all forms and close modal when onCancel is called', () => {
+    component.initialData = [
+      { titleText: 'Original 1', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: 'Original 2', textColor: '#ff0000', fontFamily: 'Arial' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
+    component.ngOnInit();
+    component.tabForms[0].get('titleText')?.setValue('Changed');
+    component.tabForms[0].markAsDirty();
 
     // Mock the modal element
     component.modalRef = {
@@ -160,9 +253,40 @@ describe('EditTitleModalComponent', () => {
 
     component.onCancel();
 
-    expect(component.formDashboardDefinition.get('titleText')?.value).toBe('Original');
-    expect(component.formDashboardDefinition.pristine).toBe(true);
-    expect(component.formDashboardDefinition.untouched).toBe(true);
+    expect(component.tabForms[0].get('titleText')?.value).toBe('Original 1');
+    expect(component.tabForms[0].pristine).toBe(true);
+    expect(component.tabForms[0].untouched).toBe(true);
     expect(component.modalRef.nativeElement.close).toHaveBeenCalled();
+  });
+
+  it('should return true for isAnyFormDirty when at least one form is dirty', () => {
+    component.ngOnInit();
+    component.tabForms[1].markAsDirty();
+
+    expect(component.isAnyFormDirty).toBe(true);
+  });
+
+  it('should return false for isAnyFormDirty when all forms are pristine', () => {
+    component.ngOnInit();
+
+    expect(component.isAnyFormDirty).toBe(false);
+  });
+
+  it('should return true for areAllFormsValid when all forms are valid', () => {
+    component.initialData = [
+      { titleText: 'Test 1', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
+    component.ngOnInit();
+
+    expect(component.areAllFormsValid).toBe(true);
+  });
+
+  it('should return false for areAllFormsValid when any form is invalid', () => {
+    component.ngOnInit();
+    // First tab has required titleText, so leaving it empty makes it invalid
+
+    expect(component.areAllFormsValid).toBe(false);
   });
 });

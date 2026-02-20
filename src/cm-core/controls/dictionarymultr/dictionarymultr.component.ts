@@ -639,6 +639,7 @@ export class DictionaryMultRComponent
         filter,
         filterParameter,
         addToDictionary: this.enableAddToDictionary,
+        functionCode: this.functionCode,
       },
       'dictionary-lookup-modal',
       false

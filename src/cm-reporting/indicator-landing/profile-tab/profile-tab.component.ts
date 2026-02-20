@@ -9,6 +9,8 @@ import {
   Input,
   Output,
 } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -118,6 +120,10 @@ export class ProfileTabComponent {
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
     this.cdr.detectChanges();
+  }
+
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
   }
 
   profileChange(options: { Code: string; Name: string; OID: number }) {

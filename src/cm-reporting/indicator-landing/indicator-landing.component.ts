@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -21,7 +21,6 @@ import {
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
-import { PillEntity } from 'src/cm-model/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -42,34 +41,18 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject } from 'rxjs';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { BehaviorSubject, map, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
+import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 
-export interface IndicatorStorageEntity extends PillEntity {
-  Title: string;
-}
-
-export interface IndicatorEntity {
-  OID?: number;
-  LockID?: number;
-  LockMessage?: string;
-  ExtScreenID?: string;
-}
-
 type TabKey = 'GraphTab' | 'ProfileTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
-
-interface PlaceholderMap {
-  facility: BehaviorSubject<string>;
-  provider?: BehaviorSubject<string>;
-  specialty?: BehaviorSubject<string>;
-  service?: BehaviorSubject<string>;
-  providerGroup?: BehaviorSubject<string>;
-}
 
 @Component({
   selector: 'cm-app-indicator-landing',
@@ -88,14 +71,19 @@ interface PlaceholderMap {
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, AfterViewInit
 {
   submittedIGForm = false;
-
+  facilityList = [];
+  public multiSelectData = {
+    indicators: [],
+    facilities: [],
+  };
+  facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
 
   // Unified lookup disable state
-  disableLookupMap: Record<TabKey, Partial<Record<DictItemType, boolean>>> = {
+  disableLookupMap: TabBooleanMap = {
     GraphTab: {
       facility: false,
     },
@@ -109,7 +97,7 @@ export class IndicatorLandingComponent
   };
 
   // Separate placeholders for each type
-  placeholderSubjectMap: Record<TabKey, PlaceholderMap> = {
+  placeholderSubjectMap: PlaceholderSubjectMap = {
     GraphTab: {
       facility: new BehaviorSubject<string>(''),
     },
@@ -129,7 +117,7 @@ export class IndicatorLandingComponent
   };
 
   // Counting flags for all types
-  private isCountingMap: Record<TabKey, Partial<Record<DictItemType, boolean>>> = {
+  private isCountingMap: TabBooleanMap = {
     GraphTab: {
       facility: false,
     },
@@ -149,25 +137,31 @@ export class IndicatorLandingComponent
     service: 'Services',
     providerGroup: 'ProviderGroups',
   };
+  private facilities;
+  buildPayload: SmarTrackCompile;
 
   /**
    * Creates an empty form group for the specified type
    */
+
   private createEmptyFormGroup(type: 'indicator' | DictItemType): UntypedFormGroup {
     const controlName = type === 'indicator' ? 'SmarTrackRules' : type;
     const nameControl = type === 'indicator' ? 'SmarTrackRulesName' : `${type}Name`;
 
+    const emptyDictItem: DictItem = {
+      OID: undefined,
+      Name: '',
+      Code: '',
+      DictNum: undefined,
+    };
+
     return new UntypedFormGroup({
-      [controlName]: new FormControl(null),
+      [controlName]: new FormControl(emptyDictItem),
       [nameControl]: new FormControl(''),
     });
   }
 
   activeTab: TabKey | 'ManualEntryTab';
-
-  protected getDataToStore(): string | IndicatorStorageEntity {
-    return this.title;
-  }
 
   title: string = 'Indicator';
 
@@ -181,7 +175,7 @@ export class IndicatorLandingComponent
 
   disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
-  public cptCopyright$ = this.commonPropertiesService?.getLoginCPTCopyrightNotice();
+  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   protected tabAccess = {
     graphs: false,
@@ -223,6 +217,7 @@ export class IndicatorLandingComponent
 
   constructor(
     authenticationService: AuthenticationService,
+    private dashboardService: DashboardService,
     private apiCoreService: ApiCoreService,
     patientService: PatientService,
     protected fb: FormBuilder,
@@ -276,13 +271,14 @@ export class IndicatorLandingComponent
 
     // Initialize form first before other operations
     this.theForm = this.getDefaultForm();
-
     this.initializePageTracking({ FunctionCode: functionCode });
-    this.getSiteParameters();
+
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
+    this.restoreFromStorageIfExists();
+    this.getSiteParameters();
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
@@ -377,10 +373,10 @@ export class IndicatorLandingComponent
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
       {
-        startMonth: ['', [Validators.required]],
-        endMonth: ['', [Validators.required]],
+        startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+        endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         trend: ['Monthly'],
-        numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[0-9]+$/)]],
         referenceByFiscalYear: [{ value: false, disabled: false }],
         selectAllFacilitiesCheckBox: [false],
         indicators: this.fb.array(
@@ -403,51 +399,70 @@ export class IndicatorLandingComponent
       }
     );
 
-    const profileTab = this.fb.group({
-      startMonth: ['', [Validators.required]],
-      endMonth: ['', [Validators.required]],
-      trend: ['Monthly', [Validators.required]],
-      numberOfComparisonYears: [0, [Validators.min(0), Validators.max(9), Validators.pattern(/^\d+$/)]],
-      referenceByFiscalYear: [{ value: false, disabled: false }],
+    const profileTab = this.fb.group(
+      {
+        startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+        endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('endMonth')]],
+        trend: ['Monthly', [Validators.required]],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
+        referenceByFiscalYear: [{ value: false, disabled: false }],
 
-      selectAllProvidersCheckBox: [false],
-      selectAllSpecialitiesCheckBox: [false],
-      selectAllServicesCheckBox: [false],
-      selectAllProviderGroupsCheckBox: [false],
-      selectAllFacilitiesCheckBox: [false],
+        selectAllProvidersCheckBox: [false],
+        selectAllSpecialitiesCheckBox: [false],
+        selectAllServicesCheckBox: [false],
+        selectAllProviderGroupsCheckBox: [false],
+        selectAllFacilitiesCheckBox: [false],
 
-      profileType: ['Total', [Validators.required]],
-      profile: ['', [Validators.required]],
+        profileType: ['Total', [Validators.required]],
+        profile: ['', [Validators.required]],
 
-      facilities: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
-      ),
-      provider: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
-      ),
-      specialty: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('specialty'), this.customValidators?.noDuplicateValidator('specialty')]
-      ),
-      services: this.fb.array(
-        [this.emptyDictEntry],
-        [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
-      ),
-      providerGroups: this.fb.array(
-        [this.emptyDictEntry],
-        [
-          this.dictionaryRequiredValidator('providerGroup'),
-          this.customValidators?.noDuplicateValidator('providerGroup'),
-        ]
-      ),
-    });
+        facilities: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+        ),
+        provider: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
+        ),
+        specialty: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('specialty'), this.customValidators?.noDuplicateValidator('specialty')]
+        ),
+        services: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
+        ),
+        providerGroups: this.fb.array(
+          [this.emptyDictEntry],
+          [
+            this.dictionaryRequiredValidator('providerGroup'),
+            this.customValidators?.noDuplicateValidator('providerGroup'),
+          ]
+        ),
+      },
+      {
+        validators: [
+          this.customValidators?.monthRangeValidator,
+          this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator,
+        ],
+      }
+    );
 
     return this.fb.group({
       GraphTab: graphTab,
       ProfileTab: profileTab,
     });
+  }
+
+  viewProfile() {
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.markAllAsTouched();
+    profileTab?.markAsDirty();
+    profileTab?.updateValueAndValidity({ emitEvent: false });
+
+    if (profileTab?.invalid) {
+      return;
+    }
   }
 
   dictionaryRequiredValidator(dictKey: string) {
@@ -536,6 +551,7 @@ export class IndicatorLandingComponent
       .then((count) => {
         this.allCountCacheMap[tab][type] = count;
         placeholder$.next(`All ${label} selected (${count})`);
+        this.saveDataToSessionStorage();
       })
       .catch(() => {
         placeholder$.next(`All ${label} selected`);
@@ -584,6 +600,7 @@ export class IndicatorLandingComponent
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+    super.ngOnDestroy();
   }
 
   mapToDictItem(source: { OID: unknown; Name: unknown; Code: unknown }): DictItem {
@@ -614,31 +631,45 @@ export class IndicatorLandingComponent
     const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
       .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
       .map((r) => this.mapToDictItem(r.facility));
+    /* eslint-disable @typescript-eslint/no-unsafe-return */
+    const facilities$ = graph.selectAllFacilitiesCheckBox
+      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, {}, false).pipe(
+          map((response) =>
+            response.Results.Dict.map((item) => ({
+              OID: item.OID,
+              Code: item.Code,
+              Name: item.Description,
+            }))
+          )
+        )
+      : of(facilitiesSelected);
 
-    const buildPayload = {
-      Indicators: indicators,
-      Facilities: {
-        AllFacilities: !!graph.selectAllFacilitiesCheckBox,
-        Facilities: facilitiesSelected,
-      },
-      Trend: graph.trend,
-      ByFiscalYear: graph.referenceByFiscalYear,
-      CurrentTypeOID: 0,
-      StartDate: graph.startMonth,
-      EndDate: graph.endMonth,
-      NoofComparisonPeriods: graph.numberOfComparisonYears,
-      ProfileType: 'Provider',
-    } as SmarTrackCompile;
+    facilities$.subscribe((facilities) => {
+      const buildPayload = {
+        Indicators: indicators,
+        Facilities: {
+          AllFacilities: false,
+          Facilities: facilities,
+        },
+        Trend: graph.trend,
+        ByFiscalYear: graph.referenceByFiscalYear,
+        CurrentTypeOID: 0,
+        StartDate: graph.startMonth,
+        EndDate: graph.endMonth,
+        NoofComparisonPeriods: graph.numberOfComparisonYears,
+        ProfileType: 'Provider',
+      } as SmarTrackCompile;
+      const pillParams: PillParameter = {
+        Name: 'Graph',
+        Description: indicators.length === 1 ? indicators[0].Name : '',
+        Route: `/reporting/display-graph/${this.functionCode}`,
+        componentKey: 'INDICATOR_GRAPH',
+      };
+      this.getOrInitializePill(pillParams);
+      this.dashboardService.graphPayload$.next(buildPayload);
 
-    console.log(buildPayload);
-    const pillParams: PillParameter = {
-      Name: 'Graph',
-      Description: 'Indicator Graph',
-      Route: `/reporting/display-graph/${this.functionCode}`,
-      componentKey: 'INDICATOR_GRAPH',
-    };
-    this.getOrInitializePill(pillParams);
-    this.router.navigate([pillParams.Route]);
+      this.router.navigate([pillParams.Route]);
+    });
   }
 
   cleanUpForm(): void {
@@ -652,7 +683,7 @@ export class IndicatorLandingComponent
           startMonth: '',
           endMonth: '',
           trend: 'Monthly',
-          numberOfComparisonYears: 0,
+          numberOfComparisonYears: '',
           referenceByFiscalYear: false,
           selectAllFacilitiesCheckBox: false,
           indicators: [this.emptyDictEntry],
@@ -662,7 +693,7 @@ export class IndicatorLandingComponent
           startMonth: '',
           endMonth: '',
           trend: 'Monthly',
-          numberOfComparisonYears: 0,
+          numberOfComparisonYears: '',
           referenceByFiscalYear: false,
           selectAllProvidersCheckBox: false,
           selectAllSpecialitiesCheckBox: false,
@@ -686,7 +717,7 @@ export class IndicatorLandingComponent
     this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
     this.resetFormArray(this.theForm.get('ProfileTab.facilities') as FormArray, 'facility');
     this.resetFormArray(this.theForm.get('ProfileTab.provider') as FormArray, 'provider');
-    this.resetFormArray(this.theForm.get('ProfileTab.specialty') as FormArray, 'specialty');
+    this.resetFormArray(this.theForm.get('ProfileTab.speciality') as FormArray, 'specialty');
     this.resetFormArray(this.theForm.get('ProfileTab.services') as FormArray, 'service');
     this.resetFormArray(this.theForm.get('ProfileTab.providerGroups') as FormArray, 'providerGroup');
 
@@ -726,6 +757,93 @@ export class IndicatorLandingComponent
     fa.markAsPristine();
     fa.markAsUntouched();
     fa.updateValueAndValidity({ emitEvent: false });
+  }
+
+  //changes for state management
+  private buildDataForStore(): void {
+    const graph = this.theForm.get('GraphTab')?.getRawValue();
+    //const formValue = this.theForm.getRawValue() as FormValue;
+    this.theData = {
+      graphData: {
+        startMonth: graph?.startMonth,
+        endMonth: graph?.endMonth,
+        trend: graph?.trend,
+        numberOfComparisonYears: graph?.numberOfComparisonYears,
+        referenceByFiscalYear: graph?.referenceByFiscalYear,
+        indicators: graph?.indicators ?? [],
+        facilities: graph?.facilities ?? [],
+        selectAllFacilitiesCheckBox: graph?.selectAllFacilitiesCheckBox,
+        facilitiesPlaceholder: this.placeholderSubjectMap[this.activeTab]?.facility?.getValue(),
+        facilitiesCountCache: this.allCountCacheMap.GraphTab?.facility,
+      },
+      profileData: {},
+    };
+  }
+
+  protected getDataToStore(): IndicatorStorageEntity {
+    this.buildDataForStore();
+    return {
+      functionCode: this.functionCode,
+      theData: this.theData,
+      activeTab: this.activeTab,
+    };
+  }
+
+  private restoreFromStorageIfExists(): void {
+    const stored = this.getStoredData();
+    if (stored) {
+      this.assignDataFromStorage(stored);
+    }
+  }
+
+  protected assignDataFromStorage(storedData: IndicatorStorageEntity): void {
+    if (!storedData?.theData) return;
+
+    this.theData = storedData.theData;
+    this.activeTab = storedData.activeTab;
+    this.functionCode = storedData.functionCode;
+
+    const graphData = this.theData.graphData;
+
+    if (!graphData) return;
+    this.theForm.get('GraphTab')?.patchValue(
+      {
+        startMonth: graphData.startMonth,
+        endMonth: graphData.endMonth,
+        trend: graphData.trend,
+        numberOfComparisonYears: graphData.numberOfComparisonYears,
+        referenceByFiscalYear: graphData.referenceByFiscalYear,
+        selectAllFacilitiesCheckBox: graphData.selectAllFacilitiesCheckBox,
+      },
+      { emitEvent: false }
+    );
+
+    this.multiSelectData.indicators = storedData?.theData?.graphData?.indicators;
+    this.multiSelectData.facilities = storedData?.theData?.graphData?.facilities;
+    if (graphData.facilitiesPlaceholder) {
+      this.placeholderSubjectMap.GraphTab?.facility?.next(graphData.facilitiesPlaceholder);
+    }
+
+    if (graphData.selectAllFacilitiesCheckBox) {
+      this.allCountCacheMap.GraphTab.facility = graphData.facilitiesCountCache ?? 0;
+
+      this.onSelectAllToggle({
+        checked: true,
+        tab: 'GraphTab',
+        type: 'facility',
+      });
+    }
+
+    if (graphData.selectAllFacilitiesCheckBox) {
+      this.disableLookupMap.GraphTab.facility = true;
+    }
+    this.cd.detectChanges();
+  }
+
+  ngAfterViewInit(): void {
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this.saveDataToSessionStorage();
+    });
   }
 
   public saveForm(): void {
