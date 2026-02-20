@@ -59,13 +59,15 @@ export class DocumentListService {
     /**
      * 
      * 
+     * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public allCMDocsLUSet(observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public allCMDocsLUSet(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public allCMDocsLUSet(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public allCMDocsLUSet(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public allCMDocsLUSet(body?: boolean, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public allCMDocsLUSet(body?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public allCMDocsLUSet(body?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public allCMDocsLUSet(body?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
 
         let headers = this.defaultHeaders;
 
@@ -87,10 +89,19 @@ export class DocumentListService {
 
         // to determine the Content-Type header
         const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
         ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
 
         return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentList/CareManagementAllDocsLUSet`,
             {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
