@@ -23,10 +23,36 @@
                 icon="si-bar-chart-horizontal"
                 text="Graph gallery"
               ></sympl-icon-button>
-              <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Palette"></sympl-icon-button>
 
+              <!-- PALETTE MENU WRAPPER -->
+
+              <div class="menu-wrapper">
+                <sympl-icon-button
+                  class="side-btn-graph"
+                  icon="si-palette"
+                  text="Chart theme"
+                  (click)="togglePaletteDropdown()"
+                >
+                </sympl-icon-button>
+
+                <!-- PALETTE DROPDOWN  -->
+                <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
+                  <div class="palette-scroll">
+                    <div class="palette-section">
+                      <sympl-tertiary-button
+                        *ngFor="let theme of chartThemes"
+                        type="button"
+                        class="palette-row"
+                        (click)="applyTheme(theme.key)"
+                        [text]="theme.text"
+                      >
+                      </sympl-tertiary-button>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <!-- AXES MENU WRAPPER -->
-              <div class="axes-wrapper">
+              <div class="menu-wrapper">
                 <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
                 </sympl-icon-button>
 
@@ -93,7 +119,7 @@
               } @if(graphHeaderTitle3) {
               <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
               }
-              <dx-chart #chart [dataSource]="dataSource" class="px-2">
+              <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette" class="px-2">
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
                 <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
@@ -116,7 +142,6 @@
                   [customizeItems]="customizeLegendItems"
                   [columnCount]="4"
                 >
-                  >
                 </dxo-legend>
                 <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
               </dx-chart>
