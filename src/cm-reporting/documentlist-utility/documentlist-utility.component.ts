@@ -190,8 +190,10 @@ export class DocumentlistUtilityComponent
   }
 
   /** payload for the grid api call, will be updated as per the actual requirement,
-currently simulating the behavior with dummy data */
-  buildPayload() {
+currently simulating the behavior with dummy data 
+for future use : startDate: this.theForm.get('generatedFrom')?.value,
+      endDate: this.theForm.get('generatedTo')?.value,*/
+  buildPayload(): ReporTrackDocumentListQuery {
     return {
       OrgOID: 0, //everytime it will be 0
       CommitteeOID: 0, //everytime it will be 0
@@ -201,11 +203,8 @@ currently simulating the behavior with dummy data */
       ProviderOID: 0, // everytime it will be 0
       PatientOID: 0,
       EncounterOID: 0,
-      document: 0,
-      functioncode: '',
-      documentgroup: 0,
-      startDate: this.theForm.get('generatedFrom')?.value,
-      endDate: this.theForm.get('generatedTo')?.value,
+      FocusOID: 0,
+      FunctionCode: this.functionCode,
     };
   }
 
@@ -231,13 +230,13 @@ currently simulating the behavior with dummy data */
         payload.EncounterOID = 123; // example value
         break;
       case 'Document':
-        payload.document = 856;
+        payload.EncounterOID = 856;
         break;
       case 'Document Group':
-        payload.documentgroup = 12;
+        payload.EncounterOID = 12;
         break;
       case 'Function':
-        payload.functioncode = 'FPE';
+        payload.FunctionCode = 'FPE';
         break;
       default:
         break;
