@@ -6,6 +6,7 @@ import {
   DictTerm,
   SmarTrackCompileGINDIndicator,
 } from 'projects/cm-midas-api';
+import { PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule } from 'devextreme-angular';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -95,7 +96,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private spinner: NgxSpinnerService,
-    private dashboardService: DashboardService
+    private dashboardService: DashboardService,
+    private patientService: PatientService
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
@@ -109,6 +111,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   chartPalette = this.chartThemes[0].key;
 
   ngOnInit(): void {
+    this.patientService.clearPatient();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.initializePageTracking({ FunctionCode: this.functionCode });
