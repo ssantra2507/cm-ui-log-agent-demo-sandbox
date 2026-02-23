@@ -539,7 +539,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   onDocument(type: string) {
     this.close();
     this.type = type;
-    this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
+    this.subSink.sink = this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
       if (path) {
         if (type === 'single') {
           window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
@@ -556,7 +556,10 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
           }
         }
       } else {
-        this.toastService.ErrorToast('Something went wrong', 'Please contact your system administrator.');
+        this.toastService.ErrorToast(
+          'Something went wrong',
+          'The temporary folder for storing reporting files is either not specified or lacks read/write permissions. Please reach out to your system administrator.'
+        );
       }
     });
   }
