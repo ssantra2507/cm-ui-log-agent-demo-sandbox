@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { GenerateDocumentDictlookupComponent } from './generate-document-dictlookup.component';
 import {
+  AuthService,
   CoreService,
   DocumentViewerService,
   HelpService,
@@ -61,6 +62,7 @@ describe('GenerateComponentDictlookupComponent', () => {
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
         DictionaryService,
+        AuthService,
         { provide: AuthenticationService, useValue: authenticationServiceSpy },
         HomeService,
         HelpService,
