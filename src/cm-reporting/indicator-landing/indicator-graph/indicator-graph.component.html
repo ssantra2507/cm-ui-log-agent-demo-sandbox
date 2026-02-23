@@ -22,11 +22,15 @@
         ></cm-date>
         <div>
           @if (graphForm.get('startMonth')?.hasError('required') && graphForm.get('startMonth')?.touched) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Start month is required
-          </span>
-          } @if (graphForm.get('startMonth')?.hasError('invalidDate') && graphForm.get('startMonth')?.touched) {
-          <span class="text-invalid"> Invalid date </span>
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              Start month is required
+            </span>
+          }
+          @if (graphForm.get('startMonth')?.hasError('invalidDate') && graphForm.get('startMonth')?.touched) {
+            <span class="text-invalid"> Invalid date </span>
+          }
+          @if (graphForm.get('startMonth')?.hasError('yearTooHigh') && graphForm.get('startMonth')?.touched) {
+            <span class="text-invalid">Must be before 2700</span>
           }
         </div>
       </div>
@@ -48,17 +52,19 @@
         ></cm-date>
         <div>
           @if (graphForm.get('endMonth')?.hasError('required') && graphForm.get('endMonth')?.touched) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            End month is required
-          </span>
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              End month is required
+            </span>
           } @else if (graphForm.get('endMonth')?.hasError('invalidDate')) {
-          <span class="text-invalid"> Invalid date </span>
+            <span class="text-invalid"> Invalid date </span>
+          } @else if (graphForm.get('endMonth')?.hasError('yearTooHigh') && graphForm.get('endMonth')?.touched) {
+            <span class="text-invalid">Must be before 2700</span>
           } @else if (graphForm?.hasError('invalidMonthRange')) {
-          <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            End month cannot be earlier than Start month.
-          </div>
+            <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              End month cannot be earlier than Start month.
+            </div>
           } @else if (graphForm?.hasError('maxRangeExceededWithComparison')) {
-          <div class="invalid-feedback d-block">Date range cannot exceed 12 months when comparing years.</div>
+            <div class="invalid-feedback d-block">Date range cannot exceed 12 months when comparing years.</div>
           }
         </div>
       </div>
@@ -83,7 +89,7 @@
         <label class="pb-1">Number of comparison years</label>
         <cm-text
           formControlName="numberOfComparisonYears"
-          [maxlength]="30"
+          [maxlength]="1"
           [minlength]="0"
           [cmclass]="
             (graphForm.get('numberOfComparisonYears')?.invalid && graphForm.get('numberOfComparisonYears')?.touched) ||
@@ -94,7 +100,7 @@
           "
         ></cm-text>
         @if (comparisonYearsError) {
-        <div class="invalid-feedback d-block">
+        <div class="text-invalid d-block">
           {{ comparisonYearsError }}
         </div>
         }

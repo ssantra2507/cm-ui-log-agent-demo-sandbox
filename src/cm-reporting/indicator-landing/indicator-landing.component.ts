@@ -376,7 +376,7 @@ export class IndicatorLandingComponent
         startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         trend: ['Monthly'],
-        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[0-9]+$/)]],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
         referenceByFiscalYear: [{ value: false, disabled: false }],
         selectAllFacilitiesCheckBox: [false],
         indicators: this.fb.array(
