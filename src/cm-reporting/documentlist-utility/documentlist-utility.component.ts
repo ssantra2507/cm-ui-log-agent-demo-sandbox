@@ -190,7 +190,7 @@ export class DocumentlistUtilityComponent
   }
 
   /** payload for the grid api call, will be updated as per the actual requirement,
-currently simulating the behavior with dummy data 
+currently simulating the behavior with dummy data
 for future use : startDate: this.theForm.get('generatedFrom')?.value,
       endDate: this.theForm.get('generatedTo')?.value,*/
   buildPayload(): ReporTrackDocumentListQuery {
