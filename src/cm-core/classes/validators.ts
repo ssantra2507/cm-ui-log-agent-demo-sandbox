@@ -441,7 +441,7 @@ export class CMValidators {
       const month = +monthStr;
       const year = +yearStr;
 
-      if (month < 1 || month > 12 || year < 1900 || year >= 2700) {
+      if (month < 1 || month > 12 || year < 1800 || year > 2700) {
         return { invalidDate: true, fieldDisplayName };
       }
 
