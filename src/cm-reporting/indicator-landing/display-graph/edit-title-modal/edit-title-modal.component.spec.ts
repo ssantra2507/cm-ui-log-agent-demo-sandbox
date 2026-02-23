@@ -58,19 +58,14 @@ describe('EditTitleModalComponent', () => {
     expect(component.tabForms[2].get('titleText')?.value).toBe('Test Title 3');
   });
 
-  it('should mark first tab titleText as required', () => {
-    component.ngOnInit();
-    const firstTabTitleControl = component.tabForms[0].get('titleText');
-
-    expect(firstTabTitleControl?.hasError('required')).toBe(true);
-  });
-
-  it('should mark second and third tab titleText as optional', () => {
+  it('should mark all tab titleText as optional', () => {
     component.ngOnInit();
 
+    component.tabForms[0].get('titleText')?.setValue('');
     component.tabForms[1].get('titleText')?.setValue('');
     component.tabForms[2].get('titleText')?.setValue('');
 
+    expect(component.tabForms[0].get('titleText')?.hasError('required')).toBe(false);
     expect(component.tabForms[1].get('titleText')?.hasError('required')).toBe(false);
     expect(component.tabForms[2].get('titleText')?.hasError('required')).toBe(false);
   });
@@ -212,14 +207,28 @@ describe('EditTitleModalComponent', () => {
     expect(component.modalRef.nativeElement.close).toHaveBeenCalled();
   });
 
-  it('should show error toast when onSave is called with blank first tab titleText', () => {
+  it('should allow saving with blank titleText in all tabs', () => {
+    spyOn(component.saveData, 'emit');
     component.ngOnInit();
-    component.tabForms[0].get('titleText')?.setValue('   ');
+    component.tabForms[0].get('titleText')?.setValue('');
+    component.tabForms[1].get('titleText')?.setValue('');
+    component.tabForms[2].get('titleText')?.setValue('');
     component.tabForms[0].markAsDirty();
+
+    // Mock the modal element
+    component.modalRef = {
+      nativeElement: { close: jasmine.createSpy('close') },
+    } as any;
 
     component.onSave();
 
-    expect(toastService.ErrorToast).toHaveBeenCalledWith('Main Title is required', 'Please enter a title for Title 1');
+    expect(component.saveData.emit).toHaveBeenCalledWith([
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ]);
+    expect(toastService.successToast).toHaveBeenCalled();
+    expect(component.modalRef.nativeElement.close).toHaveBeenCalled();
   });
 
   it('should show error toast when any form is invalid', () => {
@@ -284,8 +293,12 @@ describe('EditTitleModalComponent', () => {
   });
 
   it('should return false for areAllFormsValid when any form is invalid', () => {
+    component.initialData = [
+      { titleText: 'Test', textColor: 'invalid-color', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+      { titleText: '', textColor: '#292e35', fontFamily: 'Lato' },
+    ];
     component.ngOnInit();
-    // First tab has required titleText, so leaving it empty makes it invalid
 
     expect(component.areAllFormsValid).toBe(false);
   });
