@@ -7,7 +7,7 @@ import {
   UntypedFormControl,
   UntypedFormGroup,
   ValidationErrors,
-  ValidatorFn
+  ValidatorFn,
 } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
 import * as moment from 'moment';
@@ -423,7 +423,9 @@ export class CMValidators {
   }
 
   monthYearSyntaxValidator(fieldDisplayName?: string) {
-    return (control: AbstractControl): { invalidDate?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
+    return (
+      control: AbstractControl
+    ): { invalidDate?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
       if (!control?.value) {
         return null;
       }
@@ -441,7 +443,7 @@ export class CMValidators {
       const month = +monthStr;
       const year = +yearStr;
 
-      if (year > 2700) {
+      if (year >= 2700) {
         return { yearTooHigh: true, fieldDisplayName };
       }
       if (month < 1 || month > 12 || year < 1800) {
@@ -1687,23 +1689,14 @@ export class CMValidators {
     return endValue < startValue ? { invalidMonthRange: true } : null;
   };
 
-  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (
-    control: AbstractControl
-  ): ValidationErrors | null => {
-
+  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
     const startMonth = control.get('startMonth')?.value;
     const endMonth = control.get('endMonth')?.value;
     const comparisonYears = control.get('numberOfComparisonYears')?.value;
 
-    if (
-      !startMonth ||
-      !endMonth ||
-      comparisonYears == null ||
-      comparisonYears <= 0
-    ) {
+    if (!startMonth || !endMonth || comparisonYears == null || comparisonYears <= 0) {
       return null;
     }
-
 
     const startIndex = this.toMonthIndex(startMonth);
     const endIndex = this.toMonthIndex(endMonth);
@@ -1716,13 +1709,12 @@ export class CMValidators {
 
     if (totalMonths > 12) {
       return {
-        maxRangeExceededWithComparison: true
+        maxRangeExceededWithComparison: true,
       };
     }
 
     return null;
   };
-
 
   toMonthIndex(value: string): number | null {
     if (!value) return null;
@@ -1733,5 +1725,4 @@ export class CMValidators {
 
     return year * 12 + (month - 1);
   }
-
 }
