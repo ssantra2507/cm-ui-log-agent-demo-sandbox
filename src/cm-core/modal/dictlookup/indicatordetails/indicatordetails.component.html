@@ -2,12 +2,12 @@
   <div class="container-fluid text-wrap p-0">
     <div class="row mx-0">
       <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
-        <div class="col px-0" *ngIf="title">
-          <div class="modal-title">{{ title }} details</div>
+        <div class="col px-0" *ngIf="indicatorName">
+          <div class="modal-title">{{ indicatorName }} details</div>
         </div>
       </div>
       <div class="col-1 modal-header text-end pb-2">
-        <div [ngClass]="title ? 'mt-2 mr-1' : ''">
+        <div [ngClass]="indicatorName ? 'mt-2 mr-1' : ''">
           <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
         </div>
       </div>
@@ -17,7 +17,9 @@
     <div class="row">
       <div class="col flex-5">
         <label>Title</label>
-        <div class="value">{{ title ? title : '--' }}</div>
+        <div class="value">
+          {{ indicatorDetails?.IndicatorIdentifier ? indicatorDetails?.IndicatorIdentifier : '--' }}
+        </div>
       </div>
       <div class="col">
         <label>Code</label>
@@ -32,7 +34,7 @@
       <div class="col">
         <label>Description</label>
         <div class="value">
-          {{ title ? title : '--' }}
+          {{ indicatorDetails?.Name ? indicatorDetails?.Name : '--' }}
         </div>
       </div>
     </div>
