@@ -50,7 +50,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, map, of } from 'rxjs';
+import { BehaviorSubject, catchError, map, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
@@ -85,6 +85,7 @@ export class IndicatorLandingComponent
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
   public iSmartBtnCount = 0;
+  public disableAllFacilityCheck: boolean = false;
 
   submittedIGForm = false;
   facilityList = [];
@@ -284,6 +285,7 @@ export class IndicatorLandingComponent
 
     // Initialize form first before other operations
     this.theForm = this.getDefaultForm();
+    this.indicatorsMaintSingleFac();
     this.initializePageTracking({ FunctionCode: functionCode });
 
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
@@ -890,5 +892,40 @@ export class IndicatorLandingComponent
         console.error('Error updating SmartMenu count:', err);
       },
     });
+  }
+
+  /**
+    Determine if indicators are maintained for a single facility, or if
+    there is only one facility defined. If true, disable the All facility select checkbox.
+    <returns>Boolean</returns>
+    Check and disable all facilities checkbox - indicatorsMaintainedForSingleFacility - when this return true
+    else enable all facilities checkbox if user has inquiry
+    security for all facilities
+   */
+
+  private indicatorsMaintSingleFac(): void {
+    this.subSink.sink = this.indicatorService
+      .indicatorsMaintainedForSingleFacility()
+      .pipe(
+        switchMap((res) => {
+          if (res) {
+            this.onSelectAllToggle({
+              checked: true,
+              tab: 'ProfileTab',
+              type: 'facility',
+            });
+            return of(res);
+          }
+
+          return this.coreService.userHasSecurityForFacility('Reporting', 0);
+        }),
+        catchError((err) => {
+          console.error('Error in facility check:', err);
+          return of(false);
+        })
+      )
+      .subscribe((result) => {
+        this.disableAllFacilityCheck = result;
+      });
   }
 }
