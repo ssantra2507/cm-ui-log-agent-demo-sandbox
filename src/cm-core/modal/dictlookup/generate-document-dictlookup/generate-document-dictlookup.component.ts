@@ -539,7 +539,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
   onDocument(type: string) {
     this.close();
     this.type = type;
-    this.subSink.sink = this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
+    this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
       if (path) {
         if (type === 'single') {
           window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
