@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -17,6 +25,7 @@ import {
   Dictionary,
   DictItem,
   DictLookupParameters,
+  IndicatorProfileService,
   MidasFunctions,
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -73,6 +82,10 @@ export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  private indicatorService = inject(IndicatorProfileService);
+  private isSmartMenuCountUpdated = false;
+  private iSmartBtnCount = 0;
+
   submittedIGForm = false;
   facilityList = [];
   public multiSelectData = {
@@ -309,6 +322,9 @@ export class IndicatorLandingComponent
       case 'profile':
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
+        if (!this.isSmartMenuCountUpdated) {
+          this.SmartMenuUpdateCount('RIND');
+        }
         break;
       default:
         this.activeTab = null;
@@ -786,6 +802,7 @@ export class IndicatorLandingComponent
       functionCode: this.functionCode,
       theData: this.theData,
       activeTab: this.activeTab,
+      isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
     };
   }
 
@@ -802,7 +819,7 @@ export class IndicatorLandingComponent
     this.theData = storedData.theData;
     this.activeTab = storedData.activeTab;
     this.functionCode = storedData.functionCode;
-
+    this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
     const graphData = this.theData.graphData;
 
     if (!graphData) return;
@@ -855,5 +872,23 @@ export class IndicatorLandingComponent
    */
   loadHelpDocument() {
     this.helpService.loadHelpDocument('Indicators');
+  }
+
+  /**
+     Update a user's SmartMenu count for a function.
+     <param name="FuncCode">Function code (e.g. "BBE")</param>
+     <returns>n/a</returns>
+  */
+
+  private SmartMenuUpdateCount(funCode: MidasFunctions): void {
+    this.subSink.sink = this.indicatorService.smartMenuUpdateCount(funCode).subscribe({
+      next: (res) => {
+        this.isSmartMenuCountUpdated = true;
+        this.iSmartBtnCount = res;
+      },
+      error: (err) => {
+        console.error('Error updating SmartMenu count:', err);
+      },
+    });
   }
 }
