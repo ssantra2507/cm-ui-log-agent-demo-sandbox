@@ -28,6 +28,7 @@
     [ignoreEmptyPoints]="false"
   ></dxo-common-series-settings>
 
+
   @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
   <dxi-series
     [valueField]="getSeriesOid(item, facility)"

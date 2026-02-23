@@ -1,36 +1,86 @@
-import { AfterViewInit, CUSTOM_ELEMENTS_SCHEMA, Component, OnInit } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
-import { DashboardService as DashboardServiceAPI, DictTerm } from 'projects/cm-midas-api';
+import CustomStore from 'devextreme/data/custom_store'; // ← ADDED
+import {
+  DashboardService as DashboardServiceAPI,
+  DictTerm,
+  SmarTrackCompileGINDIndicator,
+} from 'projects/cm-midas-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { DxChartModule } from 'devextreme-angular';
-import { FormsModule } from '@angular/forms';
+import { DxChartComponent, DxChartModule } from 'devextreme-angular';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
+import { lastValueFrom } from 'rxjs'; // ← ADDED
+import { map, tap } from 'rxjs/operators'; // ← ADDED
+import { NgxSpinnerService } from 'ngx-spinner';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { CommonModule } from '@angular/common';
+import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
+
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
 }
+
 @Component({
   selector: 'cm-app-display-graph',
   standalone: true,
-  imports: [DxChartModule, FormsModule],
+  imports: [DxChartModule, FormsModule, ReactiveFormsModule, CommonModule, EditTitleModalComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
 })
-export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity> implements OnInit, AfterViewInit {
+export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity> implements OnInit {
   showGraphDropdown = false;
+
+  protected graphTextColor: string;
+  protected graphFontFamily: string;
+  @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
+
+  protected graphHeaderTitle: string = '';
   public dataSource: DataSource;
   protected indData: unknown[];
   protected chartData = [];
   protected series = [];
   protected options: SmarTrackCompile;
-  protected includeLegendToggle: boolean;
+  protected includeLegendToggle: boolean = false;
   protected showAxesDropdown: boolean = false;
   protected functionCode: string;
   protected title: string = 'Graph';
+  protected graphTitle: string = 'Graph';
+
+  // X Axis flags
+  protected xGrid = false;
+  protected verticalLabels = false;
+  protected staggeredLabels = false;
+  protected showXLabels = true;
+  protected yGrid = true;
+  protected yInterlaced = true;
+
+  // Flag to prevent recursive render calls
+  private isApplyingAxisConfig = false;
+
+  @ViewChild('chart', { static: false }) chart!: DxChartComponent;
+  xAxisMargin: { bottom: number } = { bottom: 60 };
+
+  xAxisLabelConfig = {
+    visible: true,
+    rotationAngle: 0,
+    overlappingBehavior: 'hide',
+  };
+  graphPayload: SmarTrackCompile;
+
+  // Additional titles from tabs 2 and 3
+  protected graphHeaderTitle2: string = '';
+  protected graphTextColor2: string = '';
+  protected graphFontFamily2: string = '';
+
+  protected graphHeaderTitle3: string = '';
+  protected graphTextColor3: string = '';
+  protected graphFontFamily3: string = '';
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
@@ -38,18 +88,47 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     protected modalService: BsModalService,
     protected router: Router,
     protected openItemsService: OpenitemsService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef,
+    private spinner: NgxSpinnerService,
+    private dashboardService: DashboardService
   ) {
     super(openItemsService, modalService, router);
+    this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
+      this.graphPayload = payload;
+    });
   }
 
-  facilitiesWithData: DictTerm[] = []; // Add this
-
+  facilitiesWithData: DictTerm[] = [];
   ngOnInit(): void {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.initializePageTracking({ FunctionCode: this.functionCode });
-    this.loadIndicatorGraph();
+    this.getData();
   }
+
+  // Separate method to apply config to instance without triggering re-render loop
+  private applyAxisConfigToInstance(): void {
+    const inst = this.chart?.instance;
+    if (!inst) return;
+
+    this.isApplyingAxisConfig = true;
+
+    const labelConfig = {
+      visible: this.showXLabels,
+      rotationAngle: this.verticalLabels ? 90 : 0,
+      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide', // ← FIX: was 'none'
+    };
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    inst.option('argumentAxis', {
+      label: labelConfig,
+      margin: this.xAxisMargin,
+      grid: { visible: this.xGrid },
+    } as any);
+
+    this.isApplyingAxisConfig = false;
+  }
+
   protected getDataToStore(): string | IndicatorStorageEntity {
     return this.title;
   }
@@ -72,113 +151,180 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'IndicatorGraph' });
+    this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
+    this.graphHeaderTitle = this.graphTitle;
+    this.updateMyFooter({
+      description: this.graphTitle,
+    });
   }
+
   closeForm(): void {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
 
-  loadIndicatorGraph(): void {
-    this.includeLegendToggle = this.options?.includeLegend;
-    this.options = {
-      Indicators: [
-        {
-          OID: 59575,
-          Name: 'TAT - B-SMART-18189 - Count - Risk - Falls - Slip/Trip',
-          Code: 'string',
-        },
-        {
-          OID: 59571,
-          Name: 'TAT - B-SMART-18189 - Count - Risk - Falls - Environmental',
-          Code: 'string',
-        },
-        {
-          OID: 10456,
-          Name: 'C-RM-Falls Total x Location',
-          Code: 'string',
-        },
-      ],
-      Facilities: {
-        Facilities: [
-          {
-            OID: 1,
-            Name: 'Midas General Hospital',
-            Code: 'string',
-          },
-        ],
-        AllFacilities: false,
-      },
-      chartTitle: 'DJB 1',
-      chartType: 'Bar',
-      chartTheme: 'Bright',
-      Trend: 'Monthly',
-      predefinedPeriod: 'Last12Months',
-      includeLegend: true,
-    } as SmarTrackCompile;
+  updateXAxisLabel() {
+    this.xAxisLabelConfig = {
+      visible: this.showXLabels,
+      rotationAngle: this.verticalLabels ? 90 : 0,
+      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
+    };
 
-    this.includeLegendToggle = this.options.includeLegend;
-
-    this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).subscribe((results) => {
-      this.chartData = this.buildBarChartData(results);
-      // Filter facilities after data loads
-      this.facilitiesWithData = this.facilities.filter((facility) => this.hasFacilityData(facility));
-    });
+    this.updateXAxisBottomMargin();
+    this.applyAxisConfigToInstance();
   }
+
+  private updateXAxisBottomMargin() {
+    /* eslint-disable @typescript-eslint/no-unsafe-return */
+    const labels = this.chartData?.map((d) => d?.label).filter(Boolean) ?? [];
+    const longest = labels.reduce((m, s) => Math.max(m, String(s).length), 0);
+
+    let bottom = 20;
+    if (this.verticalLabels) {
+      bottom = Math.min(200, Math.max(60, 8 * Math.log2(longest + 3) * 7));
+    } else if (this.staggeredLabels) {
+      bottom = 40;
+    }
+    this.xAxisMargin = { bottom };
+  }
+
+  openEditTitleModel(): void {
+    // Set initial data for the modal - array for 3 tabs
+    this.editTitleModal.initialData = [
+      {
+        titleText: this.graphHeaderTitle || '',
+        textColor: this.graphTextColor || '#292e35',
+        fontFamily: this.graphFontFamily || 'Lato',
+      },
+      {
+        titleText: this.graphHeaderTitle2 || '',
+        textColor: this.graphTextColor2 || '#292e35',
+        fontFamily: this.graphFontFamily2 || 'Lato',
+      },
+      {
+        titleText: this.graphHeaderTitle3 || '',
+        textColor: this.graphTextColor3 || '#292e35',
+        fontFamily: this.graphFontFamily3 || 'Lato',
+      },
+    ];
+
+    // Load the data into the form
+    this.editTitleModal.ngOnInit();
+
+    // Open the modal
+    this.editTitleModal.open();
+  }
+
+  onTitleSaved(dataArray: EditTitleModalData[]): void {
+    // Update the graph with values from all 3 tabs
+    const tab1Data = dataArray[0];
+    const tab2Data = dataArray[1];
+    const tab3Data = dataArray[2];
+
+    // Main title (Tab 1)
+    this.graphHeaderTitle = tab1Data.titleText;
+    this.graphTextColor = tab1Data.textColor;
+    this.graphFontFamily = tab1Data.fontFamily;
+
+    // Title 2 (Tab 2)
+    this.graphHeaderTitle2 = tab2Data.titleText;
+    this.graphTextColor2 = tab2Data.textColor;
+    this.graphFontFamily2 = tab2Data.fontFamily;
+
+    // Title 3 (Tab 3)
+    this.graphHeaderTitle3 = tab3Data.titleText;
+    this.graphTextColor3 = tab3Data.textColor;
+    this.graphFontFamily3 = tab3Data.fontFamily;
+  }
+
+  //apply the styles on the header
+  getStyles() {
+    return {
+      color: this.graphTextColor ? this.graphTextColor : '#292e35',
+      'font-family': this.graphFontFamily ? this.graphFontFamily : 'Lato',
+      'text-align': 'center',
+    };
+  }
+
+  getStyles2() {
+    return {
+      color: this.graphTextColor2 ? this.graphTextColor2 : '#292e35',
+      'font-family': this.graphFontFamily2 ? this.graphFontFamily2 : 'Lato',
+      'font-size': '0.875rem',
+      'margin-top': '0.5rem',
+      'text-align': 'center',
+    };
+  }
+
+  getStyles3() {
+    return {
+      color: this.graphTextColor3 ? this.graphTextColor3 : '#292e35',
+      'font-family': this.graphFontFamily3 ? this.graphFontFamily3 : 'Lato',
+      'font-size': '0.875rem',
+      'margin-top': '0.5rem',
+      'text-align': 'center',
+    };
+  }
+  public getData(): void {
+    this.options = this.graphPayload;
+    this.dataSource = new DataSource({
+      store: new CustomStore({
+        load: () => {
+          return lastValueFrom(
+            this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
+              map((results) => {
+                const processedData = this.buildDataForCommonChart(results);
+                return processedData;
+              }),
+              tap((results) => {
+                this.indData = results;
+              })
+            )
+          );
+        },
+
+        loadMode: 'raw',
+      }),
+      paginate: false,
+    });
+    this.cdr.markForCheck();
+    this.spinner.hide();
+  }
+
   get chartHeight(): number {
     const seriesCount = (this.indicators?.length || 0) * (this.facilities?.length || 0);
     if (seriesCount === 0) return 600;
-
-    // Calculate height needed: base chart (400px) + legend items (18px each)
     const baseHeight = 400;
     const legendItemHeight = 18;
     const totalHeight = baseHeight + seriesCount * legendItemHeight;
-
-    // Return calculated height, capped at 2500px for performance
     return Math.min(totalHeight, 2500);
   }
-  ngAfterViewInit() {
-    // After data loads, verify series match
-    setTimeout(() => {
-      const expectedSeries: string[] = [];
-      this.indicators?.forEach((indicator) => {
-        this.facilities?.forEach((facility) => {
-          const seriesOid = this.getSeriesOid(indicator, facility);
-          expectedSeries.push(seriesOid);
-        });
-      });
-      // Check if chartData has these fields
-      if (this.chartData.length > 0) {
-        const actualFields = Object.keys(this.chartData[0]).filter((k) => k !== 'label');
-        const missing = expectedSeries.filter((s) => !actualFields.includes(s));
-        if (missing.length > 0) {
-          console.warn('Missing series in data:', missing);
-        }
-      }
-    }, 1000);
-  }
+
   toggleLegend(): void {
     this.includeLegendToggle = !this.includeLegendToggle;
   }
 
   hasFacilityData(facility: DictTerm): boolean {
     if (!this.chartData || this.chartData.length === 0) return false;
-
     return this.chartData.some((record) => {
       const seriesOid = this.getSeriesOid(this.indicators[0], facility);
       const value = record[seriesOid];
       return value !== undefined && value !== null && value !== '' && value !== 0;
     });
   }
+
   public get indicators(): DictTerm[] {
     return this.options?.Indicators;
   }
+
   public get includeLegend(): boolean {
     return this.options?.includeLegend;
   }
+
   public get facilities(): DictTerm[] {
     return this.options?.Facilities.Facilities;
   }
+
   public get chartType(): string {
     return this.options?.chartType ?? 'bar';
   }
@@ -186,41 +332,41 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   public get chartTheme(): string {
     return this.options?.chartTheme ?? 'Bright';
   }
+
   public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
     return indicator.Name + ' (' + facility.Name + ')';
   }
-  private buildBarChartData(results) {
+
+  /**
+   * buildDataForCommonChart - build the data object from API response
+   * @param results - API response
+   * @returns - data point object array
+   */
+  private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
     let data = new Map<string, unknown>();
-    const seriesWithData = new Set<string>(); // Track which series have data
 
     for (let indicatorData of results) {
       indicatorData.Values.map((v, ind) => {
         if (indicatorData.Labels[ind].Label !== 'Total') {
+          // Get DataSource record based on compiled indicator label
           let record = data.get(indicatorData.Labels[ind].Label);
-
+          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
           if (!record) {
             record = { label: indicatorData.Labels[ind].Label };
             data.set(indicatorData.Labels[ind].Label, record);
           }
-
+          // Build unique key given indicator and facility OIDs
           const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-          const value = v.Value === '' ? 0 : +v.Value;
-
-          if (value !== 0) {
-            seriesWithData.add(seriesOid); // Mark this series as having data
-          }
-
+          // Set key:value pairing used for plotting series data sets
           if (record[seriesOid]) {
-            record[seriesOid] = record[seriesOid] + value;
-          } else {
-            record[seriesOid] = value;
+            record[seriesOid] = record[seriesOid] + +v.Value;
           }
+          record[seriesOid] = +v.Value;
         }
       });
     }
     return Array.from(data.values());
   }
-
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
       console.warn('Missing indicator or facility:', { indicator, facility });
@@ -235,10 +381,9 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   public customizeTooltip(arg) {
     return {
-      text: `${arg.seriesName}
-      <br/>${arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument}
-      <br/>${parseFloat(arg.valueText).toLocaleString()}
-      `,
+      text: `${arg.seriesName}<br/>${
+        arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument
+      }<br/>${parseFloat(arg.valueText).toLocaleString()}`,
     };
   }
 
@@ -249,7 +394,11 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   closeDropdown() {
     this.showGraphDropdown = false;
   }
+
   toggleAxesDropdown() {
     this.showAxesDropdown = !this.showAxesDropdown;
   }
+  customizeLegendItems = (items) => {
+    return items.length > 14 ? [] : items;
+  };
 }
