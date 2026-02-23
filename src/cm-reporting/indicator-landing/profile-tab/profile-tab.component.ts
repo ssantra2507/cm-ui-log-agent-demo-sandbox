@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
@@ -41,7 +42,7 @@ export class ProfileTabComponent {
   @Input() placeholder$!: {
     facility: Observable<string>;
     provider: Observable<string>;
-    Specialty: Observable<string>;
+    specialty: Observable<string>;
     service: Observable<string>;
     providerGroup: Observable<string>;
   };
@@ -89,7 +90,7 @@ export class ProfileTabComponent {
     };
   }
   public isProfileDisabled: boolean = false;
-  public disableNumberofComaprison: boolean = true;
+  public disableNumberofComaprison: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
   public selectedProfile = 'Total';
   public enableFiscalYear = false;
@@ -102,6 +103,7 @@ export class ProfileTabComponent {
   ];
 
   private indicatorService = inject(IndicatorProfileService);
+  private cdr = inject(ChangeDetectorRef);
 
   onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
@@ -114,8 +116,10 @@ export class ProfileTabComponent {
   }
 
   valueChanged(option): void {
-    this.theForm?.get('profileType')?.setValue(String(option?.detail));
-    this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
+    const profileTypeValue = String(option?.detail);
+    this.theForm?.get('profileType')?.setValue(profileTypeValue);
+    this.disableNumberofComaprison = profileTypeValue !== 'Total';
+    this.cdr.detectChanges();
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -125,6 +129,7 @@ export class ProfileTabComponent {
   profileChange(options: { Code: string; Name: string; OID: number }) {
     const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
     this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+    this.cdr.detectChanges();
   }
   enableCrossTab(): void {
     console.log('Enable CrossTab button clicked for profile: ');
@@ -135,8 +140,11 @@ export class ProfileTabComponent {
     if (String(val) === 'Period') {
       this.theForm?.get('profileType')?.setValue('Total');
       this.isProfileDisabled = true;
+      this.disableNumberofComaprison = false;
     } else {
       this.isProfileDisabled = false;
+      this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
     }
+    this.cdr.detectChanges();
   }
 }
