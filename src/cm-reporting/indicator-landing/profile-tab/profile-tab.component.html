@@ -122,10 +122,7 @@
           ></cm-dictionary>
 
           <ng-container *ngIf="crossTabCount$ | async as count">
-            <sympl-tertiary-button
-              [text]="'Crosstab variables' + (count ? ' (' + count + ')' : '')"
-              size="sm"
-              (click)="enableCrossTab()"
+            <sympl-tertiary-button [text]="'Crosstab variables'" size="sm" (click)="toggleCrossTabButton()" [count]="count"
               ><sympl-icon name="si-shuffle" size="xs"></sympl-icon
             ></sympl-tertiary-button>
           </ng-container>

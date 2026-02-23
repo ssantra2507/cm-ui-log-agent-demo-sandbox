@@ -1,4 +1,4 @@
-import { DictFilter, Dictionary, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { DictFilter, Dictionary, MidasFunctions, ReporTrackDocumentListQuery, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 
 export interface CommentsObj {
   showTemplateSelection?: boolean;
@@ -29,4 +29,10 @@ export interface DocumentObj {
   isInquiryMode?: Boolean;
   nonPatientName?: string;
   id?: string;
+}
+
+export interface CrossTabObj {
+  crossTabs?: Array<SmarTrackCompileCrossTab>;
+  profileOID?: number;
+  profileName?: string;
 }

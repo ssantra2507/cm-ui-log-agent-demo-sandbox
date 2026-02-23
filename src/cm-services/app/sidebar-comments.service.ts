@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
 
 @Injectable({
   providedIn: 'root',
@@ -16,6 +16,10 @@ export class SidebarCommentsService {
   showDocumentSidebar = new BehaviorSubject<boolean>(false);
 
   DocumentDetails = new Subject<DocumentObj | string>();
+
+  showCrossTabSidebar = new BehaviorSubject<boolean>(false);
+
+  crossTabDetails = new Subject<CrossTabObj>();
 
   constructor(@Inject(DOCUMENT) private document: Document) {}
 
@@ -49,6 +53,22 @@ export class SidebarCommentsService {
 
   setDocumentDetails(commentsData): void {
     this.DocumentDetails.next(commentsData);
+  }
+
+  getCrossTabSidebarStatus(): Observable<boolean> {
+    return this.showCrossTabSidebar.asObservable();
+  }
+
+  setCrossTabSidebarStatus(state: boolean): void {
+    this.showCrossTabSidebar.next(state);
+  }
+
+  getCrossTabDetails(): Observable<CrossTabObj> {
+    return this.crossTabDetails.asObservable();
+  }
+
+  setCrossTabDetails(crossTabData: CrossTabObj): void {
+    this.crossTabDetails.next(crossTabData);
   }
 
   adjustCommentSectionHeight(elemRef) {

@@ -11,11 +11,12 @@ import {
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { map, Observable } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
-import { IndicatorProfileService } from 'projects/cm-midas-api';
+import { IndicatorProfileService, SmarTrackCompileCrossTabs } from 'projects/cm-midas-api';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 export interface FacilityDto {
   OID: number;
@@ -99,6 +100,9 @@ export class ProfileTabComponent {
   ];
 
   private indicatorService = inject(IndicatorProfileService);
+  private sidebarService = inject(SidebarCommentsService);
+  private selectedProfileOID: number | null = null;
+  private crossTabsData$: Observable<SmarTrackCompileCrossTabs> | null = null;
 
   onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
@@ -115,11 +119,32 @@ export class ProfileTabComponent {
   }
 
   profileChange(options: { Code: string; Name: string; OID: number }) {
-    const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
-    this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+    this.selectedProfileOID = options.OID;
+    this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
+    this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
   }
-  enableCrossTab(): void {
-    console.log('Enable CrossTab button clicked for profile: ');
+  toggleCrossTabButton(): void {
+    const currentStatus = this.sidebarService.showCrossTabSidebar.value;
+
+    if (currentStatus) {
+      // If sidebar is open, close it
+      this.sidebarService.setCrossTabSidebarStatus(false);
+    } else if (this.crossTabsData$ && this.selectedProfileOID) {
+      // If sidebar is closed, set details and open it
+      this.crossTabsData$
+        .pipe(
+          tap((data) => {
+            const ProfileName = this.theForm.get('profile')?.value?.Name || 'Unknown Profile';
+            this.sidebarService.setCrossTabDetails({
+              crossTabs: data?.CrossTabs || [],
+              profileOID: this.selectedProfileOID,
+              profileName: ProfileName,
+            });
+            this.sidebarService.setCrossTabSidebarStatus(true);
+          })
+        )
+        .subscribe();
+    }
   }
   onTrendChanged(val): void {
     this.trendChange.emit(val);

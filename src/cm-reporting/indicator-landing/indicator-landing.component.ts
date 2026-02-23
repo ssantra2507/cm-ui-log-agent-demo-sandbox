@@ -45,9 +45,11 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject } from 'rxjs';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
+import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -81,6 +83,7 @@ interface PlaceholderMap {
     NgxSpinnerModule,
     IndicatorGraphComponent,
     ProfileTabComponent,
+    CrosstabSidebarComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
@@ -189,6 +192,8 @@ export class IndicatorLandingComponent
     manualEntry: false,
   };
 
+  public showCrossTabSidebar: boolean = false;
+
   // Backward compatibility getters for template access
   get disableFacilityLookup() {
     return {
@@ -243,7 +248,8 @@ export class IndicatorLandingComponent
     helpService: HelpService,
     protected toastService: ToastNotificationService,
     private dictionaryService: DictionaryService,
-    protected commonPropertiesService: CommonPropertiesService
+    protected commonPropertiesService: CommonPropertiesService,
+    private sidebarService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -283,6 +289,12 @@ export class IndicatorLandingComponent
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
+
+    // Subscribe to crosstab sidebar visibility
+    this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
+      this.showCrossTabSidebar = status;
+      this.cd.markForCheck();
+    });
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
