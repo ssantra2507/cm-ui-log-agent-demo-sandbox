@@ -24,6 +24,7 @@ label {
   &.required::before {
     content: '* ';
     color: #ef4444;
+    padding-right: 0.125rem;
   }
 }
 
