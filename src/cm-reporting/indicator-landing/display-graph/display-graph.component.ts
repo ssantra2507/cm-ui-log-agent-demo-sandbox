@@ -62,6 +62,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected title: string = 'Graph';
   protected showPalettePopover: boolean = false;
   protected graphTitle: string = 'Graph';
+  protected chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
 
   // X Axis flags
   protected xGrid = false;
@@ -451,4 +452,13 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };
+
+  @HostListener('window:resize')
+  onResize() {
+    if (window.innerWidth < 900) {
+      this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
+    } else {
+      this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+    }
+  }
 }
