@@ -10,7 +10,6 @@ import {
   OnDestroy,
   OnChanges,
   OnInit,
-  SimpleChanges,
   Output,
   Renderer2,
   ViewChild,
@@ -204,15 +203,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       };
     });
   }
-  ngOnChanges(changes: SimpleChanges): void {
-    // eslint-disable-next-line @typescript-eslint/dot-notation
-    if (changes['docListUtilityPayload'] && this.isDocListUtility && !changes['docListUtilityPayload'].firstChange) {
-      this.saveCurrentPageData();
-      this.valueData = this.docListUtilityPayload;
-      this.currentPage = 1;
-      this.valueData.CurPage = 1;
-      this.generateListOfDocuments(true);
-    }
+  ngOnChanges(): void {
     if (this.isTabDevice) {
       this.tableParam = {
         ...this.tableParam,

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -36,11 +36,9 @@ import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-
 })
 export class DocumentlistUtilityComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit
 {
   private midasUser: MidasUser;
-  private portraitQuery = window.matchMedia('(orientation: portrait)');
-  private orientationHandler = (e: MediaQueryListEvent) => this.updatePageSize(e.matches);
 
   public docOptions: ISymplRadioGroupOption[] = [
     {
@@ -141,18 +139,8 @@ export class DocumentlistUtilityComponent
       this.initializePageTracking({ functionCode: this.functionCode });
     }
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
-    this.updatePageSize(this.portraitQuery.matches);
-    this.portraitQuery.addEventListener('change', this.orientationHandler);
   }
 
-  ngOnDestroy() {
-    this.portraitQuery.removeEventListener('change', this.orientationHandler);
-  }
-
-  private updatePageSize(isPortrait: boolean): void {
-    this.dummyData = { ...this.dummyData, PageSize: isPortrait ? 4 : 4 };
-    //can pass 10 for portrait mode
-  }
 
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
