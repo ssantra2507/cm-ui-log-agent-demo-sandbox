@@ -71,8 +71,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() nonPatientName: string = null;
   // using these dummyvariables to show the behavior of grid data on search and clear action button
   // will be removed once we integrate actual api based on document, group document , function, patient and encounter
-  @Input() dummyData:ReporTrackDocumentListQuery;
-  @Input() useDummy:boolean = false;
+  @Input() docListUtilityPayload:ReporTrackDocumentListQuery;
+  @Input() isDocListUtility:boolean = false;
   isTabDevice: boolean;
   currentPage: number = 1;
   public subSink = new SubSink();
@@ -257,8 +257,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       Product: 'Angular',
       NonPatientName: this.nonPatientName,
     };
-    if (this.useDummy) {
-      this.valueData = this.dummyData;
+    if (this.isDocListUtility) {
+       this.tableParam.emptyGridMessage = 'No records to display';
+      this.valueData = this.docListUtilityPayload;
       this.generateListOfDocuments(true);
     } else {
       this.generateListOfDocuments();
