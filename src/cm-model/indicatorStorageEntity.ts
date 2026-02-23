@@ -4,6 +4,6 @@ import { IndicatorEntity } from './indicator';
 
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
-  theData: IndicatorEntity
+  theData: IndicatorEntity;
   activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | null;
 }
