@@ -14,11 +14,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
-import { lastValueFrom } from 'rxjs'; // ← ADDED
-import { map, tap } from 'rxjs/operators'; // ← ADDED
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
+import { CommonModule } from '@angular/common';
+import { lastValueFrom } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
-import { CommonModule } from '@angular/common';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
@@ -50,6 +52,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected showAxesDropdown: boolean = false;
   protected functionCode: string;
   protected title: string = 'Graph';
+  protected showPalettePopover: boolean = false;
   protected graphTitle: string = 'Graph';
   protected chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
 
@@ -101,6 +104,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
 
   facilitiesWithData: DictTerm[] = [];
+  showPaletteDropdown: boolean = false;
+  chartThemes: ISymplDropdownOption[] = chartThemes.sort((a, b) => a.text.localeCompare(b.text));
+  chartPalette = this.chartThemes[0].key;
+
   ngOnInit(): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
@@ -399,6 +406,20 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   toggleAxesDropdown() {
     this.showAxesDropdown = !this.showAxesDropdown;
   }
+
+  togglePaletteDropdown(): void {
+    this.showPaletteDropdown = !this.showPaletteDropdown;
+  }
+
+  closePaletteDropdown(): void {
+    this.showPaletteDropdown = false;
+  }
+
+  applyTheme(paletteName: string): void {
+    this.chartPalette = paletteName;
+    this.closePaletteDropdown();
+  }
+
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };

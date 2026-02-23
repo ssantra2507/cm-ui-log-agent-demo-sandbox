@@ -23,10 +23,36 @@
                 icon="si-bar-chart-horizontal"
                 text="Graph gallery"
               ></sympl-icon-button>
-              <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Palette"></sympl-icon-button>
 
+              <!-- PALETTE MENU WRAPPER -->
+
+              <div class="menu-wrapper">
+                <sympl-icon-button
+                  class="side-btn-graph"
+                  icon="si-palette"
+                  text="Chart theme"
+                  (click)="togglePaletteDropdown()"
+                >
+                </sympl-icon-button>
+
+                <!-- PALETTE DROPDOWN  -->
+                <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
+                  <div class="palette-scroll">
+                    <div class="palette-section">
+                      <sympl-tertiary-button
+                        *ngFor="let theme of chartThemes"
+                        type="button"
+                        class="palette-row"
+                        (click)="applyTheme(theme.key)"
+                        [text]="theme.text"
+                      >
+                      </sympl-tertiary-button>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <!-- AXES MENU WRAPPER -->
-              <div class="axes-wrapper">
+              <div class="menu-wrapper">
                 <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
                 </sympl-icon-button>
 
@@ -118,7 +144,6 @@
                   [customizeItems]="customizeLegendItems"
                   [columnCount]="4"
                 >
-                  >
                 </dxo-legend>
                 <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
               </dx-chart>
