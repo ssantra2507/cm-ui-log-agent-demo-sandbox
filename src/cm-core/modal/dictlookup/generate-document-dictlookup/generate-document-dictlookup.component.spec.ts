@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { GenerateDocumentDictlookupComponent } from './generate-document-dictlookup.component';
 import {
-  AuthService,
   CoreService,
   DocumentViewerService,
   HelpService,
@@ -12,7 +11,7 @@ import {
 } from 'projects/cm-midas-api';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { Keepalive } from '@ng-idle/keepalive';
-import { DictionaryService } from 'src/cm-services/public-api';
+import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 import { Injectable } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
@@ -44,11 +43,16 @@ describe('GenerateComponentDictlookupComponent', () => {
   let documentViewerService: jasmine.SpyObj<DocumentViewerService>;
   let reporTrackService: jasmine.SpyObj<ReporTrackService>;
   let signalRNotificationService: jasmine.SpyObj<SignalRNotificationService>;
+  let authenticationService: jasmine.SpyObj<AuthenticationService>;
 
   beforeEach(async () => {
     const documentViewerSpy = jasmine.createSpyObj('documentViewerService', ['getDocument']);
     const reporTrackSpy = jasmine.createSpyObj('ReporTrackService', ['apiReporTrackCompilePost']);
     const signalRSpy = jasmine.createSpyObj('SignalRNotificationService', ['joinGroup']);
+    const authenticationServiceSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
+    authenticationServiceSpy.getUser.and.returnValue({ OID: 123 });
+    authenticationServiceSpy.getSessionId.and.returnValue('session123');
+    
     await TestBed.configureTestingModule({
       imports: [GenerateDocumentDictlookupComponent, HttpClientTestingModule, ToastrModule.forRoot({})],
       providers: [
@@ -57,7 +61,7 @@ describe('GenerateComponentDictlookupComponent', () => {
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
         DictionaryService,
-        AuthService,
+        { provide: AuthenticationService, useValue: authenticationServiceSpy },
         HomeService,
         HelpService,
         { provide: DocumentViewerService, useValue: documentViewerSpy },
@@ -74,6 +78,7 @@ describe('GenerateComponentDictlookupComponent', () => {
     signalRNotificationService = TestBed.inject(
       SignalRNotificationService
     ) as jasmine.SpyObj<SignalRNotificationService>;
+    authenticationService = TestBed.inject(AuthenticationService) as jasmine.SpyObj<AuthenticationService>;
     component.SelectedRow = { Name: 'TestDoc' } as any;
     component.isSingle = false;
     component.functionCode = 'QAR';
@@ -96,6 +101,6 @@ describe('GenerateComponentDictlookupComponent', () => {
       }
     }
     const result = (component as any).generateRDEURL('TestDocument');
-    expect(result).toBe('#/document-viewer?name=TestDocument&functionCode=QAR&patientOID=123&encounterOID=455&episodeOID=787');
+    expect(result).toBe('#/document-viewer?name=TestDocument&functionCode=QAR&patientOID=123&encounterOID=455&userId=123&sessionID=session123&type=undefined&episodeOID=787');
   });
 });
