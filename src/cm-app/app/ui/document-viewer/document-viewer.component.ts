@@ -776,7 +776,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             .apiDocumentViewerExportPostForm(base64, format, encodedPath)
             .subscribe((res) => {
               if (!res?.success) {
-                this.toastService.ErrorToast('Something went wrong', 'Please contact your system administrator.');
+                this.toastService.ErrorToast(
+                  'Something went wrong',
+                  'The temporary folder for storing reporting files is either not specified or lacks read/write permissions. Please reach out to your system administrator.'
+                );
                 window.removeEventListener('message', handler);
               } else {
                 if (res?.isEdited) {
