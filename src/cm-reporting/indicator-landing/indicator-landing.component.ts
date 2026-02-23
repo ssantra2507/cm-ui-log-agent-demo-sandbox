@@ -83,8 +83,8 @@ export class IndicatorLandingComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   private indicatorService = inject(IndicatorProfileService);
-  private isSmartMenuCountUpdated = false;
-  private iSmartBtnCount = 0;
+  public isSmartMenuCountUpdated = false;
+  public iSmartBtnCount = 0;
 
   submittedIGForm = false;
   facilityList = [];
