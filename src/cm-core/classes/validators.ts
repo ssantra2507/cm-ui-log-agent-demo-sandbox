@@ -423,7 +423,7 @@ export class CMValidators {
   }
 
   monthYearSyntaxValidator(fieldDisplayName?: string) {
-    return (control: AbstractControl): { invalidDate: boolean; fieldDisplayName?: string } | null => {
+    return (control: AbstractControl): { invalidDate?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
       if (!control?.value) {
         return null;
       }
@@ -441,7 +441,10 @@ export class CMValidators {
       const month = +monthStr;
       const year = +yearStr;
 
-      if (month < 1 || month > 12 || year < 1900 || year >= 2700) {
+      if (year > 2700) {
+        return { yearTooHigh: true, fieldDisplayName };
+      }
+      if (month < 1 || month > 12 || year < 1800) {
         return { invalidDate: true, fieldDisplayName };
       }
 
