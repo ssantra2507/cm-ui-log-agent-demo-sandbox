@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -36,9 +36,11 @@ import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-
 })
 export class DocumentlistUtilityComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   private midasUser: MidasUser;
+  private portraitQuery = window.matchMedia('(orientation: portrait)');
+  private orientationHandler = (e: MediaQueryListEvent) => this.updatePageSize(e.matches);
 
   public docOptions: ISymplRadioGroupOption[] = [
     {
@@ -139,6 +141,17 @@ export class DocumentlistUtilityComponent
       this.initializePageTracking({ functionCode: this.functionCode });
     }
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
+    this.updatePageSize(this.portraitQuery.matches);
+    this.portraitQuery.addEventListener('change', this.orientationHandler);
+  }
+
+  ngOnDestroy() {
+    this.portraitQuery.removeEventListener('change', this.orientationHandler);
+  }
+
+  private updatePageSize(isPortrait: boolean): void {
+    this.dummyData = { ...this.dummyData, PageSize: isPortrait ? 4 : 4 };
+    //can pass 10 for portrait mode
   }
 
   protected getReactiveForm(): FormGroup {
@@ -166,6 +179,9 @@ export class DocumentlistUtilityComponent
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+    if (radio && this.theForm.touched && this.theForm.dirty) {
+      this.resetForm();
+    }
     this.radioSelected = radio.detail ?? this.docOptions[0].key;
     this.docOptionSelection = this.docUtilSelected(this.radioSelected);
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
@@ -198,7 +214,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       OrgOID: 0, //everytime it will be 0
       CommitteeOID: 0, //everytime it will be 0
       CurPage: 1,
-      PageSize: 4, //by default it should be 10
+      PageSize: 4,
       Product: 'Angular',
       ProviderOID: 0, // everytime it will be 0
       PatientOID: 0,
