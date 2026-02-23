@@ -7,8 +7,8 @@ import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
   styleUrls: ['./indicatordetails.component.scss'],
 })
 export class IndicatordetailsComponent implements OnInit, OnDestroy {
-  /** dialog title */
-  public title: string = '';
+  /** dialog indicatorName */
+  public indicatorName: string = '';
 
   /** dialog code */
   public code: string = '';

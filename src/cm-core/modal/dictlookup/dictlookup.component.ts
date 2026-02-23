@@ -608,7 +608,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   getIndicatorsDetails(indicatorData) {
     const modalOptions = Utilities.getModalOptions<IndicatordetailsComponent>(
       {
-        title: indicatorData?.Name,
+        indicatorName: indicatorData?.Name,
         code: indicatorData?.Code,
         oid: indicatorData?.OID,
       },

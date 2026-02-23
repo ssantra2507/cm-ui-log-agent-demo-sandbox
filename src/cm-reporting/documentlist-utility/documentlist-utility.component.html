@@ -142,12 +142,13 @@
                   </div>
                 </form>
                 @if(hasResults){
-                <sympl-card-header size="sm" class="pt-2">Search results (234)</sympl-card-header>
+                <sympl-card-header size="sm" class="pt-2">Search results ({{ gridCount }})</sympl-card-header>
                 <div class="col-md-12 main-title-container">
                   <cm-app-document-list
-                    [dummyData]="this.dummyData"
-                    [useDummy]="true"
+                    [docListUtilityPayload]="this.dummyData"
+                    [isDocListUtility]="true"
                     [theForm]="this.theForm.get('documentList')"
+                    [documentLength]="2"
                   ></cm-app-document-list>
                 </div>
                 }
