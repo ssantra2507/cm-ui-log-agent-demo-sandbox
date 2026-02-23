@@ -1,6 +1,14 @@
-import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
-import CustomStore from 'devextreme/data/custom_store'; // ← ADDED
+import CustomStore from 'devextreme/data/custom_store';
 import {
   DashboardService as DashboardServiceAPI,
   DictTerm,
@@ -94,12 +102,21 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private spinner: NgxSpinnerService,
-    private dashboardService: DashboardService
+    private dashboardService: DashboardService,
+    private elementRef: ElementRef
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
     });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
+    if (sideMenu && !sideMenu.contains(event.target)) {
+      this.closeAllDropdowns();
+    }
   }
 
   facilitiesWithData: DictTerm[] = [];
@@ -382,8 +399,16 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     return 'val' + indicator.OID + '-' + facility.OID;
   }
 
+  closeAllDropdowns(): void {
+    this.showGraphDropdown = false;
+    this.showPaletteDropdown = false;
+    this.showAxesDropdown = false;
+  }
+
   toggleGraphDropdown() {
-    this.showGraphDropdown = !this.showGraphDropdown;
+    const wasOpen = this.showGraphDropdown;
+    this.closeAllDropdowns();
+    this.showGraphDropdown = !wasOpen;
   }
 
   public customizeTooltip(arg) {
@@ -403,11 +428,15 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
 
   toggleAxesDropdown() {
-    this.showAxesDropdown = !this.showAxesDropdown;
+    const wasOpen = this.showAxesDropdown;
+    this.closeAllDropdowns();
+    this.showAxesDropdown = !wasOpen;
   }
 
   togglePaletteDropdown(): void {
-    this.showPaletteDropdown = !this.showPaletteDropdown;
+    const wasOpen = this.showPaletteDropdown;
+    this.closeAllDropdowns();
+    this.showPaletteDropdown = !wasOpen;
   }
 
   closePaletteDropdown(): void {

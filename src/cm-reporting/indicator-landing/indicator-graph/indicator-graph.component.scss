@@ -25,7 +25,7 @@
   .dict-container {
     min-height: 10rem;
     height: auto;
-    max-height: calc(100vh - 500px);
+    max-height: calc(100vh - 490px);
     overflow-y: auto;
   }
 }
@@ -36,4 +36,8 @@
 
 .required {
   padding-left: 10px;
+}
+
+.error-slot {
+  min-height: 15px;
 }
