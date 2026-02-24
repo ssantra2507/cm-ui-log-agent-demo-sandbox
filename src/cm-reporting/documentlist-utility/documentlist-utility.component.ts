@@ -162,14 +162,14 @@ export class DocumentlistUtilityComponent
     // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
     let WordDocsOnly: boolean = true;
     this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe((res) => {
-      // console.log(res);
+      console.log(res);
     });
 
     this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe((res) => {
-      // console.log(res);
+      console.log(res);
     });
     this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe((res) => {
-      // console.log(res);
+      console.log(res);
     });
   }
 
