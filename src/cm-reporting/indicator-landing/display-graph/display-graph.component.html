@@ -119,7 +119,9 @@
               } @if(graphHeaderTitle3) {
               <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
               }
-              <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette" class="px-2">
+              <div class="chart-wrapper">
+              <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette"   [margin]="chartMargin"
+              class="responsive-chart px-2">
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
                 <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
@@ -145,6 +147,7 @@
                 </dxo-legend>
                 <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
               </dx-chart>
+              </div>
             </div>
           </div>
         </div>

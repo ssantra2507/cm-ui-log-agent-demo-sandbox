@@ -1,6 +1,7 @@
 .ind-scrollbar {
   overflow-y: auto;
-  min-height: calc(100vh - 26.4rem);
+  min-height: auto;
+  max-height: calc(100dvh - 8rem);
 }
 .tabs-with-help {
   position: relative;
@@ -15,10 +16,4 @@
   border-radius: 4px;
   border: 1px solid var(--Border-subtle, #c0c7cf);
   background: var(--Background-light, #fff);
-}
-
-.page-content {
-  min-height: calc(100vh - 26.4rem);
-  max-height: calc(100dvh);
-  overflow-y: auto;
 }

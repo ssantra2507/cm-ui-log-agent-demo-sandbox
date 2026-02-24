@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  inject,
+  OnDestroy,
+  OnInit,
+  DoCheck,
+} from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -17,6 +25,7 @@ import {
   Dictionary,
   DictItem,
   DictLookupParameters,
+  IndicatorProfileService,
   MidasFunctions,
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -41,7 +50,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, map, of } from 'rxjs';
+import { BehaviorSubject, catchError, map, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
@@ -71,8 +80,13 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, DoCheck
 {
+  private indicatorService = inject(IndicatorProfileService);
+  public isSmartMenuCountUpdated = false;
+  public iSmartBtnCount = 0;
+  public disableAllFacilityCheck: boolean = false;
+
   submittedIGForm = false;
   facilityList = [];
   public multiSelectData = {
@@ -271,6 +285,7 @@ export class IndicatorLandingComponent
 
     // Initialize form first before other operations
     this.theForm = this.getDefaultForm();
+    this.indicatorsMaintSingleFac();
     this.initializePageTracking({ FunctionCode: functionCode });
 
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
@@ -309,6 +324,9 @@ export class IndicatorLandingComponent
       case 'profile':
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
+        if (!this.isSmartMenuCountUpdated) {
+          this.SmartMenuUpdateCount('RIND');
+        }
         break;
       default:
         this.activeTab = null;
@@ -376,7 +394,7 @@ export class IndicatorLandingComponent
         startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
         trend: ['Monthly'],
-        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[0-9]+$/)]],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
         referenceByFiscalYear: [{ value: false, disabled: false }],
         selectAllFacilitiesCheckBox: [false],
         indicators: this.fb.array(
@@ -593,7 +611,11 @@ export class IndicatorLandingComponent
     });
   }
 
+  // No-op: this form is not saved, so skip dirty state tracking from ModuleComponent
+  ngDoCheck(): void {}
+
   closeForm(): void {
+    this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -615,7 +637,6 @@ export class IndicatorLandingComponent
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
-    graphTab?.markAsDirty();
     graphTab?.updateValueAndValidity({ emitEvent: false });
 
     if (graphTab?.invalid) {
@@ -786,7 +807,13 @@ export class IndicatorLandingComponent
       functionCode: this.functionCode,
       theData: this.theData,
       activeTab: this.activeTab,
+      isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
     };
+  }
+
+  // Bypass ModuleComponent.getTheDataToStore() which appends fields irrelevant to this search form
+  protected getTheDataToStore(): IndicatorStorageEntity {
+    return this.getDataToStore();
   }
 
   private restoreFromStorageIfExists(): void {
@@ -802,7 +829,7 @@ export class IndicatorLandingComponent
     this.theData = storedData.theData;
     this.activeTab = storedData.activeTab;
     this.functionCode = storedData.functionCode;
-
+    this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
     const graphData = this.theData.graphData;
 
     if (!graphData) return;
@@ -840,20 +867,81 @@ export class IndicatorLandingComponent
     this.cd.detectChanges();
   }
 
-  ngAfterViewInit(): void {
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      this.saveDataToSessionStorage();
-    });
-  }
-
-  public saveForm(): void {
-    // Will implement later
-  }
+  public saveForm(): void {}
 
   /**
    * Loads Help Documentation
    */
   loadHelpDocument() {
     this.helpService.loadHelpDocument('Indicators');
+  }
+
+  /**
+     Update a user's SmartMenu count for a function.
+     <param name="FuncCode">Function code (e.g. "BBE")</param>
+     <returns>n/a</returns>
+  */
+
+  private SmartMenuUpdateCount(funCode: MidasFunctions): void {
+    this.subSink.sink = this.indicatorService.smartMenuUpdateCount(funCode).subscribe({
+      next: (res) => {
+        this.isSmartMenuCountUpdated = true;
+        this.iSmartBtnCount = res;
+      },
+      error: (err) => {
+        console.error('Error updating SmartMenu count:', err);
+      },
+    });
+  }
+
+  /**
+    Determine if indicators are maintained for a single facility, or if
+    there is only one facility defined. If true, disable the All facility select checkbox.
+    <returns>Boolean</returns>
+    Check and disable all facilities checkbox - indicatorsMaintainedForSingleFacility - when this return true
+    else enable all facilities checkbox if user has inquiry
+    security for all facilities
+   */
+
+  private indicatorsMaintSingleFac(): void {
+    this.subSink.sink = this.indicatorService
+      .indicatorsMaintainedForSingleFacility()
+      .pipe(
+        switchMap((res) => {
+          if (res) {
+            this.onSelectAllToggle({
+              checked: true,
+              tab: 'ProfileTab',
+              type: 'facility',
+            });
+
+            return of({
+              value: res,
+              fromSecurityCheck: false,
+            });
+          }
+
+          return this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
+            map((securityResult) => ({
+              value: securityResult,
+              fromSecurityCheck: true,
+            }))
+          );
+        }),
+        catchError((err) => {
+          console.error('Error in facility check:', err);
+          return of({
+            value: false,
+            fromSecurityCheck: false,
+          });
+        })
+      )
+      .subscribe((result) => {
+        if (result.fromSecurityCheck) {
+          this.disableAllFacilityCheck = !result.value;
+        } else {
+          this.disableAllFacilityCheck = result.value;
+        }
+      });
   }
 }

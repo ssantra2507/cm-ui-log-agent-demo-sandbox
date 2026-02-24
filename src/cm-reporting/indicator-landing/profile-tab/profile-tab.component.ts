@@ -1,12 +1,15 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   inject,
   Input,
+  OnChanges,
   Output,
+  SimpleChanges,
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -35,13 +38,13 @@ export interface FacilityDto {
   templateUrl: './profile-tab.component.html',
   styleUrl: './profile-tab.component.scss',
 })
-export class ProfileTabComponent {
+export class ProfileTabComponent implements OnChanges {
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() placeholder$!: {
     facility: Observable<string>;
     provider: Observable<string>;
-    Specialty: Observable<string>;
+    specialty: Observable<string>;
     service: Observable<string>;
     providerGroup: Observable<string>;
   };
@@ -51,6 +54,7 @@ export class ProfileTabComponent {
   @Input() disableServiceLookup: boolean = false;
   @Input() disableProviderGroupLookup: boolean = false;
   @Input() disableFacilityLookup: boolean = false;
+  @Input() disableAllFacilityCheck: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
 
@@ -89,7 +93,7 @@ export class ProfileTabComponent {
     };
   }
   public isProfileDisabled: boolean = false;
-  public disableNumberofComaprison: boolean = true;
+  public disableNumberofComaprison: boolean = false;
   public asterisksMessage = constantRDE?.asterisksMessage;
   public selectedProfile = 'Total';
   public enableFiscalYear = false;
@@ -102,6 +106,7 @@ export class ProfileTabComponent {
   ];
 
   private indicatorService = inject(IndicatorProfileService);
+  private cdr = inject(ChangeDetectorRef);
 
   onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
@@ -114,8 +119,11 @@ export class ProfileTabComponent {
   }
 
   valueChanged(option): void {
-    this.theForm?.get('profileType')?.setValue(String(option?.detail));
-    this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
+    const profileTypeValue = String(option?.detail);
+    this.theForm?.get('profileType')?.setValue(profileTypeValue);
+    this.disableNumberofComaprison = profileTypeValue !== 'Total';
+    this.theForm?.get('numberOfComparisonYears')?.setValue(null);
+    this.cdr.detectChanges();
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -125,6 +133,7 @@ export class ProfileTabComponent {
   profileChange(options: { Code: string; Name: string; OID: number }) {
     const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
     this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+    this.cdr.detectChanges();
   }
   enableCrossTab(): void {
     console.log('Enable CrossTab button clicked for profile: ');
@@ -135,8 +144,22 @@ export class ProfileTabComponent {
     if (String(val) === 'Period') {
       this.theForm?.get('profileType')?.setValue('Total');
       this.isProfileDisabled = true;
+      this.disableNumberofComaprison = false;
     } else {
       this.isProfileDisabled = false;
+      this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
     }
+    this.cdr.detectChanges();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const change = changes.disableAllFacilityCheck;
+    if (!change) return;
+
+    const control = this.theForm?.get('selectAllFacilitiesCheckBox');
+    if (!control) return;
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
   }
 }

@@ -20,11 +20,6 @@ label {
   font-weight: 700;
   color: #374151;
   display: block;
-
-  &.required::before {
-    content: '* ';
-    color: #ef4444;
-  }
 }
 
 sympl-text-field,
@@ -37,7 +32,6 @@ sympl-dropdown {
   height: 34px;
   width: 100%;
   padding: 4px;
-  border: 1px solid #292e35;
   border: 1px solid var(--alloy-alias-color-border-default);
 }
 

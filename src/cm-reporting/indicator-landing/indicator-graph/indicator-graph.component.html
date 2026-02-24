@@ -26,7 +26,9 @@
             Start month is required
           </span>
           } @if (graphForm.get('startMonth')?.hasError('invalidDate') && graphForm.get('startMonth')?.touched) {
-          <span class="text-invalid"> Invalid Date </span>
+          <span class="text-invalid"> Invalid date </span>
+          } @if (graphForm.get('startMonth')?.hasError('yearTooHigh') && graphForm.get('startMonth')?.touched) {
+          <span class="text-invalid">Must be before 2700</span>
           }
         </div>
       </div>
@@ -52,13 +54,15 @@
             End month is required
           </span>
           } @else if (graphForm.get('endMonth')?.hasError('invalidDate')) {
-          <span class="text-invalid"> Invalid Date </span>
+          <span class="text-invalid"> Invalid date </span>
+          } @else if (graphForm.get('endMonth')?.hasError('yearTooHigh') && graphForm.get('endMonth')?.touched) {
+          <span class="text-invalid">Must be before 2700</span>
           } @else if (graphForm?.hasError('invalidMonthRange')) {
           <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
             End month cannot be earlier than Start month.
           </div>
           } @else if (graphForm?.hasError('maxRangeExceededWithComparison')) {
-          <div class="invalid-feedback d-block">Date range cannot exceed 12 months when comparing years.</div>
+          <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
           }
         </div>
       </div>
@@ -83,7 +87,7 @@
         <label class="pb-1">Number of comparison years</label>
         <cm-text
           formControlName="numberOfComparisonYears"
-          [maxlength]="30"
+          [maxlength]="1"
           [minlength]="0"
           [cmclass]="
             (graphForm.get('numberOfComparisonYears')?.invalid && graphForm.get('numberOfComparisonYears')?.touched) ||
@@ -94,7 +98,7 @@
           "
         ></cm-text>
         @if (comparisonYearsError) {
-        <div class="invalid-feedback d-block">
+        <div class="text-invalid d-block">
           {{ comparisonYearsError }}
         </div>
         }
@@ -126,11 +130,17 @@
             [resetRowsTrigger]="rowResetTrigger"
           ></cm-dictionarymultr>
         </div>
-        @if (indicators?.touched && indicators?.invalid) {
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-          {{ validationError(graphForm.get('indicators'), 'Indicator', submittedIGForm) }}
-        </span>
-        }
+        <div class="error-slot">
+          @if (indicators?.touched && indicators?.invalid) { @if (indicators?.hasError('duplicates')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+            Duplicate entries found
+          </span>
+          } @else {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+            {{ validationError(graphForm.get('indicators'), 'Indicator', submittedIGForm) }}
+          </span>
+          } }
+        </div>
       </div>
 
       <!-- Facility lookup + Select all -->
@@ -166,11 +176,17 @@
           </div>
         </div>
 
-        @if (facilities?.touched && facilities?.invalid) {
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-          {{ validationError(graphForm.get('facilities'), 'Facility', submittedIGForm) }}
-        </span>
-        }
+        <div class="error-slot">
+          @if (facilities?.touched && facilities?.invalid) { @if (facilities?.hasError('duplicates')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+            Duplicate entries found
+          </span>
+          } @else {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+            {{ validationError(graphForm.get('facilities'), 'Facility', submittedIGForm) }}
+          </span>
+          } }
+        </div>
       </div>
     </div>
   </div>

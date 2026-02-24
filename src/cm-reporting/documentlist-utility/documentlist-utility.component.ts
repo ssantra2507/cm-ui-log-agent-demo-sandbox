@@ -88,6 +88,8 @@ export class DocumentlistUtilityComponent
   selectedvalue: string;
   lookupID: string | number;
   selectedDictionary: string;
+  gridCount: number = 0;
+  docListUtilityPayload: ReporTrackDocumentListQuery;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -237,7 +239,67 @@ export class DocumentlistUtilityComponent
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (!this.submittedInvalid) {
       this.hasResults = true;
+      this.getGridCount();
+      this.sendGridPayloadToDocumentList();
     }
+  }
+
+  /** payload for the grid api call, will be updated as per the actual requirement,
+currently simulating the behavior with dummy data
+for future use : startDate: this.theForm.get('generatedFrom')?.value,
+      endDate: this.theForm.get('generatedTo')?.value,*/
+  buildPayload(): ReporTrackDocumentListQuery {
+    return {
+      OrgOID: 0, //everytime it will be 0
+      CommitteeOID: 0, //everytime it will be 0
+      CurPage: 1,
+      PageSize: 4, //by default it should be 10
+      Product: 'Angular',
+      ProviderOID: 0, // everytime it will be 0
+      PatientOID: 0,
+      EncounterOID: 0,
+      FocusOID: 0,
+      FunctionCode: this.functionCode,
+    };
+  }
+
+  getGridCount() {
+    this.gridCount = 22;
+    // this.subSink.sink = this.documentService?.documentCount(this.docListUtilityPayload).subscribe((res) => {
+    //   if (res) {
+    //     //change it as per the response from api, currently simulating the behavior with dummy data
+    //     this.gridCount = res;
+    //   }
+    // });
+  }
+
+  /**sending payload to the document-list component .
+  api call is making inside the document-list component based on the payload received from utility component */
+  sendGridPayloadToDocumentList() {
+    let payload = this.buildPayload();
+    switch (this.docOptionSelection) {
+      case 'Patient':
+        payload.PatientOID = 18591; // example value
+        break;
+      case 'Encounter':
+        payload.EncounterOID = 123; // example value
+        break;
+      case 'Document':
+        payload.EncounterOID = 856;
+        break;
+      case 'Document Group':
+        payload.EncounterOID = 12;
+        break;
+      case 'Function':
+        payload.FunctionCode = 'FPE';
+        break;
+      default:
+        break;
+    }
+    /**payload for grid will be built in this fucntion .
+//  after the actual payload is ready we can pass docListUtilityPayload to document list component .
+// currently simulating the behavior with dummy data */
+    this.docListUtilityPayload = payload;
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -258,7 +320,7 @@ export class DocumentlistUtilityComponent
     };
     this.openPatientLookup(args, event, null);
   }
-/* This function is used to open the patient lookup modal with the given parameters.*/
+  /* This function is used to open the patient lookup modal with the given parameters.*/
   openPatientLookup(cmFunction: CMFunction, event, focus?: DictTerm) {
     event.preventDefault();
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(

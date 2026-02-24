@@ -1,11 +1,20 @@
-import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
-import CustomStore from 'devextreme/data/custom_store'; // ← ADDED
+import CustomStore from 'devextreme/data/custom_store';
 import {
   DashboardService as DashboardServiceAPI,
   DictTerm,
   SmarTrackCompileGINDIndicator,
 } from 'projects/cm-midas-api';
+import { PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule } from 'devextreme-angular';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -54,6 +63,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected title: string = 'Graph';
   protected showPalettePopover: boolean = false;
   protected graphTitle: string = 'Graph';
+  protected chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
 
   // X Axis flags
   protected xGrid = false;
@@ -94,12 +104,22 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private spinner: NgxSpinnerService,
-    private dashboardService: DashboardService
+    private dashboardService: DashboardService,
+    private elementRef: ElementRef,
+    private patientService: PatientService
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
     });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
+    if (sideMenu && !sideMenu.contains(event.target)) {
+      this.closeAllDropdowns();
+    }
   }
 
   facilitiesWithData: DictTerm[] = [];
@@ -108,6 +128,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   chartPalette = this.chartThemes[0].key;
 
   ngOnInit(): void {
+    this.patientService.clearPatient();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.initializePageTracking({ FunctionCode: this.functionCode });
@@ -382,8 +403,16 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     return 'val' + indicator.OID + '-' + facility.OID;
   }
 
+  closeAllDropdowns(): void {
+    this.showGraphDropdown = false;
+    this.showPaletteDropdown = false;
+    this.showAxesDropdown = false;
+  }
+
   toggleGraphDropdown() {
-    this.showGraphDropdown = !this.showGraphDropdown;
+    const wasOpen = this.showGraphDropdown;
+    this.closeAllDropdowns();
+    this.showGraphDropdown = !wasOpen;
   }
 
   public customizeTooltip(arg) {
@@ -403,11 +432,15 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
 
   toggleAxesDropdown() {
-    this.showAxesDropdown = !this.showAxesDropdown;
+    const wasOpen = this.showAxesDropdown;
+    this.closeAllDropdowns();
+    this.showAxesDropdown = !wasOpen;
   }
 
   togglePaletteDropdown(): void {
-    this.showPaletteDropdown = !this.showPaletteDropdown;
+    const wasOpen = this.showPaletteDropdown;
+    this.closeAllDropdowns();
+    this.showPaletteDropdown = !wasOpen;
   }
 
   closePaletteDropdown(): void {
@@ -422,4 +455,13 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };
+
+  @HostListener('window:resize')
+  onResize() {
+    if (window.innerWidth < 900) {
+      this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
+    } else {
+      this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+    }
+  }
 }
