@@ -86,6 +86,10 @@ export class IndicatorLandingComponent
   public isSmartMenuCountUpdated = false;
   public iSmartBtnCount = 0;
   public disableAllFacilityCheck: boolean = false;
+  public restrictionData = {
+    mbSingleFacility: false,
+    mbHasSecurityForAllFacilities: false,
+  };
 
   submittedIGForm = false;
   facilityList = [];
@@ -939,7 +943,9 @@ export class IndicatorLandingComponent
       .subscribe((result) => {
         if (result.fromSecurityCheck) {
           this.disableAllFacilityCheck = !result.value;
+          this.restrictionData.mbHasSecurityForAllFacilities = result.value;
         } else {
+          this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
         }
       });
