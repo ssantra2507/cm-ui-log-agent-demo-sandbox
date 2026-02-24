@@ -153,31 +153,23 @@ export class DocumentlistUtilityComponent
     }
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
-    // let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
-
-    // this.lookupID = `${responseType?.SessionID}`;
-    // let aalookupID = this.authenticationService.getSessionId() ;
-    // console.log('lookupID', this.lookupID , aalookupID);
-
     this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
-      console.log('patientLookupDetails', patientLookupDetails);
       this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
       this.selectedvalue = patientLookupDetails?.Name ?? '';
-      console.log('selectedvalue', this.selectedvalue);
     });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
-    // below 3 api calls
+    // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
     let WordDocsOnly: boolean = true;
     this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe((res) => {
-      console.log(res);
+      // console.log(res);
     });
 
     this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe((res) => {
-      console.log(res);
+      // console.log(res);
     });
     this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe((res) => {
-      console.log(res);
+      // console.log(res);
     });
   }
 

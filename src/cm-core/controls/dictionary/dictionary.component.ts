@@ -55,7 +55,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() removeCode: boolean = false;
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
-  @Input() slectedDocUtilityValue: string = '';
   private elementTODisaplay;
   /** autofocus attribute declaration */
   @HostBinding('attr.autofocus') private autoFocus: string = null;
@@ -237,6 +236,9 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     } else {
       this.valueName = null;
       this.onChange({ OID: 0, Name: '', Code: '' });
+      if(this.IsDocUtilityScreen){
+        return;
+      }
     }
 
     this.cdr.detectChanges();

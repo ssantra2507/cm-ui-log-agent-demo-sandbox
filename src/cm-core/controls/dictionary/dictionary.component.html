@@ -57,8 +57,8 @@
   class="fa fa-times form-icon form-icon-sub-x mt-n4"
   [disabled]="disabled"
   [hidden]="readonly || typeahead.value === null || typeahead.value === ''"
-  (click)="this.onSelect(null)"
-  (touchend)="this.onSelect(null)"
+  (click)="$event.stopPropagation(); this.onSelect(null)"
+  (touchend)="$event.stopPropagation(); this.onSelect(null)"
   tabindex="-1"
 ></button>
 <button

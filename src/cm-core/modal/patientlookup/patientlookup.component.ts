@@ -499,7 +499,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openPatientExplorer();
           break;
           case 'CMDL':
-            this.sendSelectedPatientToDocumentListUtility();
+            this.openPatientLookupDocumentUtility();
             break;
         default:
           this.openEncounterOrFocus(false, this.hasEntryAccess, this.hasInquiryAccess);
@@ -508,7 +508,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
   }
   //this function when the functioncode is CMDL and invokes patient lookup and encounter lookup
-  sendSelectedPatientToDocumentListUtility() {
+  openPatientLookupDocumentUtility() {
     this.patientservice.patientLookupDetails.next(this.selectedPatient);
     this.close();
     this.opening = false;
