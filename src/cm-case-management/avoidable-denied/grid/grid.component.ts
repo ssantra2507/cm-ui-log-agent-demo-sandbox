@@ -68,6 +68,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   @Input() enableSearch: boolean = false;
   @Input() sortFieldDocument: string;
   @Input() sortOrderDocument: number;
+  @Input() fromUtility: boolean=false;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -267,10 +268,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
 
   public scrollToTop() {
     requestAnimationFrame(() => {
+      const documentNameHeader = this.elementRef?.nativeElement?.querySelector('.document-name-header');
       const InputField =
         this.selectedRow === 0 || (this.isTabDevice && this.pTableParam?.documentLength && this.pTableParam?.isPortrait)
           ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
-          : this.elementRef?.nativeElement?.querySelector('.expandedBackground');
+          : documentNameHeader || this.elementRef?.nativeElement?.querySelector('.expandedBackground');
       if (InputField !== null) {
         if (!this.pTableParam.expandViewGrid) {
           (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
