@@ -181,9 +181,10 @@ export class DocumentlistUtilityComponent
     });
   }
 
+
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      patientName: ['', Validators.required],
+      patientName: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
 
       generatedFrom: [
         '',
@@ -206,6 +207,9 @@ export class DocumentlistUtilityComponent
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+    if (radio && this.theForm.touched && this.theForm.dirty) {
+      this.resetForm();
+    }
     this.radioSelected = radio.detail ?? this.docOptions[0].key;
     this.docOptionSelection = this.docUtilSelected(this.radioSelected);
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
@@ -241,6 +245,8 @@ export class DocumentlistUtilityComponent
       this.hasResults = true;
       this.getGridCount();
       this.sendGridPayloadToDocumentList();
+    } else {
+      this.hasResults = false;
     }
   }
 
@@ -253,7 +259,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       OrgOID: 0, //everytime it will be 0
       CommitteeOID: 0, //everytime it will be 0
       CurPage: 1,
-      PageSize: 4, //by default it should be 10
+      PageSize: 4,
       Product: 'Angular',
       ProviderOID: 0, // everytime it will be 0
       PatientOID: 0,

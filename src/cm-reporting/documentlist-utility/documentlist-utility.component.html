@@ -12,6 +12,7 @@
             <div class="col-md-2 d-flex justify-content-end align-items-center px-0">
               <sympl-tertiary-button
                 icon="si-help-circle"
+                text="Help"
                 class="mirror-sympl-tools-menu"
                 aria-label="Open Attachments modal"
                 (click)="loadHelpDocument()"
@@ -154,6 +155,8 @@
                   <cm-app-document-list
                     [docListUtilityPayload]="this.dummyData"
                     [isDocListUtility]="true"
+                    [styleGrid]="true"
+                    [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
                     [documentLength]="2"
                   ></cm-app-document-list>
