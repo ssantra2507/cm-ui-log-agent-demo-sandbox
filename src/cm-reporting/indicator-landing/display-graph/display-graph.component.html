@@ -63,11 +63,11 @@
                   <div class="axis-section">
                     <strong>Y Axis</strong>
                     <label>
-                      <input type="checkbox" [(ngModel)]="yGrid" />
+                      <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yGrid" />
                       Grid
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="yInterlaced" />
+                      <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yInterlaced" />
                       Interlaced
                     </label>
                   </div>
@@ -120,8 +120,14 @@
               <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
               }
               <div class="chart-wrapper">
-              <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette"   [margin]="chartMargin"
-              class="responsive-chart px-2">
+                <dx-chart
+                #chart
+                [dataSource]="dataSource"
+                [palette]="chartPalette"
+                [margin]="chartMargin"
+                [valueAxis]="valueAxisConfig"
+                class="responsive-chart px-2"
+              >
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
                 <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">

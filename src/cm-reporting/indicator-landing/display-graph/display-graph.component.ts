@@ -62,8 +62,21 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected verticalLabels = false;
   protected staggeredLabels = false;
   protected showXLabels = true;
-  protected yGrid = true;
-  protected yInterlaced = true;
+  protected yGrid = false;
+  protected yInterlaced = false;
+  valueAxisConfig = [
+    {
+      type: 'continuous',
+      valueMarginsEnabled: false,
+      tickInterval: 1,
+      endOnTick: true,
+      showZero: true,
+      grid: {
+        visible: this.yGrid,
+      },
+      stripStyle: this.yInterlaced ? { color: '#dcdcdc', opacity: 0.35 } : { opacity: 0 },
+    },
+  ];
 
   // Flag to prevent recursive render calls
   private isApplyingAxisConfig = false;
@@ -86,6 +99,9 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected graphHeaderTitle3: string = '';
   protected graphTextColor3: string = '';
   protected graphFontFamily3: string = '';
+  seriesType: string;
+
+  showGraphGalleryDropdown = false;
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
@@ -96,7 +112,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private spinner: NgxSpinnerService,
-    private dashboardService: DashboardService,
+    protected dashboardService: DashboardService,
     private patientService: PatientService
   ) {
     super(openItemsService, modalService, router);
@@ -257,6 +273,63 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     };
   }
 
+  updateYAxis(): void {
+    const strips = this.yInterlaced ? this.buildYStrips() : [];
+
+    this.valueAxisConfig = [
+      {
+        valueMarginsEnabled: false,
+        tickInterval: 1,
+        grid: { visible: this.yGrid },
+        stripStyle: {
+          label: {},
+        },
+        strips,
+      } as any,
+    ];
+
+    // Push updated axis to the live instance
+    const inst = this.chart?.instance;
+    if (inst) inst.option('valueAxis', this.valueAxisConfig as any);
+  }
+
+  /** Builds alternating Y-axis strips using a subtle gray with alpha. */
+  private buildYStrips(): any[] {
+    const inst = this.chart?.instance;
+    if (!inst) return [];
+
+    // Read current visual range
+    const vAxis = inst.getValueAxis();
+    const range = vAxis?.visualRange?.() ?? {};
+    const start = typeof range.startValue === 'number' ? range.startValue : 0;
+    const end = typeof range.endValue === 'number' ? range.endValue : 0;
+    if (end <= start) return [];
+
+    // Use configured tickInterval if present; otherwise derive ~10 bands
+    let step = this.valueAxisConfig?.[0]?.tickInterval ?? 0;
+    if (step <= 0) step = (end - start) / 10;
+
+    const strips: any[] = [];
+    let i = Math.floor(start / step) * step;
+    let paint = false; // alternate on/off
+
+    while (i < end) {
+      const s = i;
+      const e = Math.min(i + step, end);
+      if (paint) {
+        strips.push({
+          startValue: s,
+          endValue: e,
+          color: 'rgba(0, 0, 0, 0.06)',
+        });
+      }
+      paint = !paint;
+      i += step;
+    }
+
+    return strips;
+  }
+
   getStyles2() {
     return {
       color: this.graphTextColor2 ? this.graphTextColor2 : '#292e35',
@@ -283,23 +356,23 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
         load: () => {
           return lastValueFrom(
             this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
-              map((results) => {
-                const processedData = this.buildDataForCommonChart(results);
-                return processedData;
-              }),
+              map((results) => this.buildDataForCommonChart(results)),
               tap((results) => {
                 this.indData = results;
               })
             )
           );
         },
-
         loadMode: 'raw',
       }),
       paginate: false,
     });
+
     this.cdr.markForCheck();
     this.spinner.hide();
+
+    // Defer to next tick so the chart binds the data first
+    setTimeout(() => this.updateYAxis(), 0);
   }
 
   get chartHeight(): number {
