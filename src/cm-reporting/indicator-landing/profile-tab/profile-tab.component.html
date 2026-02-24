@@ -25,8 +25,10 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               Start month is required
             </span>
-            } @if (theForm.get('startMonth')?.hasError('invalidDate') && theForm.get('startMonth')?.touched) {
+            } @else if (theForm.get('startMonth')?.hasError('invalidDate') && theForm.get('startMonth')?.touched) {
             <span class="text-invalid"> Invalid Date </span>
+            }@else if (theForm.get('startMonth')?.hasError('yearTooHigh') && theForm.get('startMonth')?.touched) {
+            <span class="text-invalid">Must be before 2700</span>
             }
           </div>
         </div>
@@ -47,21 +49,21 @@
                 : 'form-icon-field'
             "
           ></cm-date>
-
           <div>
             @if (theForm.get('endMonth')?.hasError('required') && theForm.get('endMonth')?.touched) {
-            <span class="text-invalid pt-0 ps-1 prompt-required-error position-relative pb-0">
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month is required
             </span>
-            } @if (theForm.get('endMonth')?.hasError('invalidDate') && theForm.get('endMonth')?.touched) {
-            <span class="text-invalid"> Invalid Date </span>
-            } @if (theForm?.hasError('invalidMonthRange') && (theForm.get('startMonth')?.touched ||
-            theForm.get('endMonth')?.touched)) {
-            <div class="text-invalid pt-0 ps-1 prompt-required-error position-relative pb-0">
+            } @else if (theForm.get('endMonth')?.hasError('invalidDate')) {
+            <span class="text-invalid"> Invalid date </span>
+            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') && theForm.get('endMonth')?.touched) {
+            <span class="text-invalid">Must be before 2700</span>
+            } @else if (theForm?.hasError('invalidMonthRange')) {
+            <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month cannot be earlier than Start month.
             </div>
-            } @if (theForm?.hasError('maxRangeExceededWithComparison')) {
-            <div class="invalid-feedback d-block">Date range cannot exceed 12 months when comparing years.</div>
+            } @else if (theForm?.hasError('maxRangeExceededWithComparison')) {
+            <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
             }
           </div>
         </div>

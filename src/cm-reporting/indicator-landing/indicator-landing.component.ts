@@ -721,7 +721,7 @@ export class IndicatorLandingComponent
           selectAllServicesCheckBox: false,
           selectAllProviderGroupsCheckBox: false,
           selectAllFacilitiesCheckBox: false,
-          profileType: '',
+          profileType: 'Total',
           profile: '',
           facilities: [this.emptyDictEntry],
           provider: [this.emptyDictEntry],
