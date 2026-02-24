@@ -7,7 +7,9 @@ import {
   EventEmitter,
   inject,
   Input,
+  OnChanges,
   Output,
+  SimpleChanges,
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -36,7 +38,7 @@ export interface FacilityDto {
   templateUrl: './profile-tab.component.html',
   styleUrl: './profile-tab.component.scss',
 })
-export class ProfileTabComponent {
+export class ProfileTabComponent implements OnChanges {
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() placeholder$!: {
@@ -52,6 +54,7 @@ export class ProfileTabComponent {
   @Input() disableServiceLookup: boolean = false;
   @Input() disableProviderGroupLookup: boolean = false;
   @Input() disableFacilityLookup: boolean = false;
+  @Input() disableAllFacilityCheck: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
 
@@ -119,6 +122,7 @@ export class ProfileTabComponent {
     const profileTypeValue = String(option?.detail);
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
+    this.theForm?.get('numberOfComparisonYears')?.setValue(null);
     this.cdr.detectChanges();
   }
 
@@ -146,5 +150,16 @@ export class ProfileTabComponent {
       this.disableNumberofComaprison = this.theForm?.get('profileType')?.value !== 'Total';
     }
     this.cdr.detectChanges();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const change = changes.disableAllFacilityCheck;
+    if (!change) return;
+
+    const control = this.theForm?.get('selectAllFacilitiesCheckBox');
+    if (!control) return;
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
   }
 }

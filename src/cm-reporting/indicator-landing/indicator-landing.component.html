@@ -11,7 +11,7 @@
 >
   <!-- Page header -->
 
-  <div class="container-fluid no-padding alloybody form-background ind-scrollbar">
+  <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
     <div class="d-flex flex-column pt-4 pb-1">
       <div class="form-header page-title">Indicators</div>
     </div>
@@ -61,6 +61,7 @@
                 [disableFacilityLookup]="disableFacilityLookup?.ProfileTab"
                 [multiSelect]="multiSelectData"
                 [placeholder$]="placeholderSubjectMap?.ProfileTab"
+                [disableAllFacilityCheck]="disableAllFacilityCheck"
               >
               </cm-app-profile-tab>
             </sympl-tab>

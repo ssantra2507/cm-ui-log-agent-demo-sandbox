@@ -9,9 +9,9 @@
       @for (tab of tabs; track tab.key; let i = $index) {
       <sympl-tab [name]="tab.name" [selected]="i === 0">
         <div>
-          <label [class]="i === 0 ? 'pb-1 sympl-label__text required' : 'pb-1 sympl-label__text'"> Title Text </label>
           <sympl-text-field
             [placeholder]="'Graph Title ' + (i + 1)"
+            label="Title Text"
             maxchar="100"
             [value]="tabForms[i].get('titleText')?.value"
             (symplvalue)="updateFormValue(i, 'titleText', $event.detail)"
