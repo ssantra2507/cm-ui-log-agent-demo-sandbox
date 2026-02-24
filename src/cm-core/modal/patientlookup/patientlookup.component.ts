@@ -1384,6 +1384,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         let encOpened = false;
         if (this.selectedRecent?.EncOID && this.selectedPatient?.Encounters?.length) {
+          if(this.functionCode === 'CMDL'){
+            this.patientservice.patientLookupDetails.next(this.selectedPatient);
+          }
           for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
             if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
               this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
