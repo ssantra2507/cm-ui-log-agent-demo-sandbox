@@ -207,6 +207,7 @@ describe('DocumentListComponent', () => {
 
     it('should not call AttachFile when getCurrentRowForm returns null', () => {
       spyOn(component as any, 'getCurrentRowForm').and.returnValue(null);
+      
       // Mock theForm to avoid the direct access issue
       const fb = new FormBuilder();
       const mockFormGroup = fb.group({ Files: fb.array([]) });
