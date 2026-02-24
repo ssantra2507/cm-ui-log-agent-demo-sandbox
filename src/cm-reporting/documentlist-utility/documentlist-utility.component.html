@@ -12,6 +12,7 @@
             <div class="col-md-2 d-flex justify-content-end align-items-center px-0">
               <sympl-tertiary-button
                 icon="si-help-circle"
+                text="Help"
                 class="mirror-sympl-tools-menu"
                 aria-label="Open Attachments modal"
                 (click)="loadHelpDocument()"
@@ -142,12 +143,15 @@
                   </div>
                 </form>
                 @if(hasResults){
-                <sympl-card-header size="sm" class="pt-2">Search results (234)</sympl-card-header>
+                <sympl-card-header size="sm" class="pt-2">Search results ({{ gridCount }})</sympl-card-header>
                 <div class="col-md-12 main-title-container">
                   <cm-app-document-list
-                    [dummyData]="this.dummyData"
-                    [useDummy]="true"
+                    [docListUtilityPayload]="this.dummyData"
+                    [isDocListUtility]="true"
+                    [styleGrid]="true"
+                    [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
+                    [documentLength]="2"
                   ></cm-app-document-list>
                 </div>
                 }

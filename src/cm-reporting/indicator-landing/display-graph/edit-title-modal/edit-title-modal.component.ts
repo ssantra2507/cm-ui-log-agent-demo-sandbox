@@ -62,11 +62,8 @@ export class EditTitleModalComponent implements OnInit {
   constructor(private fb: FormBuilder, private toastService: ToastNotificationService) {
     // Create a form group for each tab
     for (let i = 0; i < 3; i++) {
-      // First tab has required titleText, other tabs are optional
-      const titleValidators = i === 0 ? [Validators.required, Validators.maxLength(100)] : [Validators.maxLength(100)];
-
       const form = this.fb.group({
-        titleText: ['', titleValidators],
+        titleText: ['', [Validators.maxLength(100)]],
         textColor: [{ value: '#292e35', disabled: true }, [Validators.pattern(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)]],
         fontFamily: [{ value: 'Lato', disabled: true }, []],
       });
@@ -200,13 +197,6 @@ export class EditTitleModalComponent implements OnInit {
 
     if (anyInvalid) {
       this.toastService.ErrorToast('Validation Error', 'Please fix the errors in all tabs');
-      return;
-    }
-
-    // Check for blank titleText in first tab (required)
-    const mainTitleText = this.tabForms[0].getRawValue().titleText?.trim();
-    if (!mainTitleText) {
-      this.toastService.ErrorToast('Main Title is required', 'Please enter a title for Title 1');
       return;
     }
 
