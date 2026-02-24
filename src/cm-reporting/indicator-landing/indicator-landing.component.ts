@@ -748,7 +748,7 @@ export class IndicatorLandingComponent
         formArrays: [
           { path: 'facilities', type: 'facility' as const },
           { path: 'provider', type: 'provider' as const },
-          { path: 'speciality', type: 'specialty' as const },
+          { path: 'specialty', type: 'specialty' as const },
           { path: 'services', type: 'service' as const },
           { path: 'providerGroups', type: 'providerGroup' as const },
         ],
@@ -767,22 +767,17 @@ export class IndicatorLandingComponent
     const config = tabConfig[this.activeTab];
     if (!config) return;
 
-    // Reset form values
     this.theForm.get(this.activeTab)?.reset(config.resetValues, { emitEvent: false });
 
-    // Reset form arrays
     config.formArrays.forEach(({ path, type }) => {
       this.resetFormArray(this.theForm.get(`${this.activeTab}.${path}`) as FormArray, type);
     });
 
-    // Reset flags
     config.resetFlags();
 
-    // Reset placeholders
     const subjects = Object.values(this.placeholderSubjectMap[this.activeTab]) as BehaviorSubject<string>[];
-    subjects.forEach((subject) => subject?.next(''));
+    subjects.forEach((subj) => subj?.next(''));
 
-    // Mark as pristine/untouched
     const tab = this.theForm.get(this.activeTab);
     tab?.markAsPristine();
     tab?.markAsUntouched();
