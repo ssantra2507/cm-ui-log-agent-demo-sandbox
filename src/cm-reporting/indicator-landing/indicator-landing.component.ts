@@ -914,18 +914,34 @@ export class IndicatorLandingComponent
               tab: 'ProfileTab',
               type: 'facility',
             });
-            return of(res);
+
+            return of({
+              value: res,
+              fromSecurityCheck: false,
+            });
           }
 
-          return this.coreService.userHasSecurityForFacility('Reporting', 0);
+          return this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
+            map((securityResult) => ({
+              value: securityResult,
+              fromSecurityCheck: true,
+            }))
+          );
         }),
         catchError((err) => {
           console.error('Error in facility check:', err);
-          return of(false);
+          return of({
+            value: false,
+            fromSecurityCheck: false,
+          });
         })
       )
       .subscribe((result) => {
-        this.disableAllFacilityCheck = result;
+        if (result.fromSecurityCheck) {
+          this.disableAllFacilityCheck = !result.value;
+        } else {
+          this.disableAllFacilityCheck = result.value;
+        }
       });
   }
 }
