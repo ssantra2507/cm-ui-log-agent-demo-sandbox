@@ -106,7 +106,7 @@ describe('DocumentListComponent', () => {
       expect(component['renderer'].setAttribute).toHaveBeenCalledWith(
         mockWrapper,
         'style',
-        'overflow-y: auto !important; max-height: 521px !important'
+        'overflow-y: visible !important; max-height: 521px !important'
       );
     });
     it('should not set style when wrapper does not exist', () => {
@@ -207,7 +207,7 @@ describe('DocumentListComponent', () => {
 
     it('should not call AttachFile when getCurrentRowForm returns null', () => {
       spyOn(component as any, 'getCurrentRowForm').and.returnValue(null);
-      
+
       // Mock theForm to avoid the direct access issue
       const fb = new FormBuilder();
       const mockFormGroup = fb.group({ Files: fb.array([]) });
