@@ -144,7 +144,7 @@ export class DocumentlistUtilityComponent
 
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      patientName: ['', Validators.required],
+      patientName: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
 
       generatedFrom: [
         '',
@@ -190,6 +190,8 @@ export class DocumentlistUtilityComponent
       this.hasResults = true;
       this.getGridCount();
       this.sendGridPayloadToDocumentList();
+    } else {
+      this.hasResults = false;
     }
   }
 
