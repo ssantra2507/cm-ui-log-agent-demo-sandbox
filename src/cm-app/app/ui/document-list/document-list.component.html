@@ -2,6 +2,7 @@
   [theForm]="theForm"
   [tableInfo]="tableData"
   [pTableParam]="tableParam"
+  [fromUtility]="styleGrid"
   [expandedRowTemplateRef]="documentListExpand"
   (selectedRowIndex)="getSelectedRowIndex($event)"
   (collapseAttempted)="collapseAttempted()"
@@ -13,9 +14,9 @@
 <ng-template #documentListExpand let-grid="data" let-index="row" let-expanded="expand">
   @if(grid){
   <form [formGroup]="grid">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2" [ngClass]="{ 'last-row-expand': isLastRow(index) }">
-      @if(!isPortrait && !popOutStatus) {
-      <div class="col-lg-12 col-md-12 col-sm-12 pt-2">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2" [ngClass]="{ 'last-row-expand': isLastRow(index), 'has-comment-error': grid?.get('DocumentComment')?.invalid }">
+      @if((!isPortrait && !popOutStatus) || styleGrid) {
+      <div class="col-lg-12 col-md-12 col-sm-12 pt-2" [ngClass]="styleGrid ? 'd-flex justify-content-end':''">
         <div class="d-flex gap-0">
           <ng-container
             [ngTemplateOutlet]="actionButtons"
@@ -28,7 +29,7 @@
         <div
           class="pr-3 -mt-1"
           [ngClass]="[
-            popOutStatus || isPortrait ? 'date-generate' : 'col-6',
+            popOutStatus || isPortrait ? styleGrid ? 'col-6': 'date-generate' : 'col-6',
             popOutStatus && !isPortrait ? 'date-field-landscape' : ''
           ]"
         >
@@ -46,8 +47,8 @@
           [ngClass]="{
             'col-3 pr-3': popOutStatus,
             'ipadAir-width': isPortrait && !popOutStatus && isTabDevice,
-            'col-4 pr-3': (isPortrait && !popOutStatus) || (!isPortrait && popOutStatus && isTabDevice),
-            'col-6': !popOutStatus && !isPortrait,
+            'col-4 pr-3': !styleGrid && ((isPortrait && !popOutStatus) || (!isPortrait && popOutStatus && isTabDevice)),
+            'col-6': styleGrid || (!popOutStatus && !isPortrait),
             'generated-by-landscape': popOutStatus && !isPortrait
           }"
         >
@@ -62,7 +63,7 @@
             [id]="'cm_' + tableData[2]?.formControl + index"
           ></cm-dictionary>
         </div>
-        @if(popOutStatus || isPortrait) {
+        @if((popOutStatus || isPortrait) && !styleGrid) {
         <div class="col-3 pt-2 pl-3 action-buttons-container">
           <div class="d-flex gap-0">
             <ng-container
@@ -73,6 +74,52 @@
         </div>
         }
       </div>
+      @if(this.typeOfSelection === 'Patient'){
+            <div class="col-12 pt-3 d-flex">
+        <div
+          class="pr-3 -mt-1"
+          [ngClass]="[ isPortrait ? styleGrid ? 'col-6': 'date-generate' : 'col-6'
+          ]"
+        >
+          <label>Function</label>
+          <cm-text
+            formControlName="Function"
+            [id]="'cm_' + tableData[1]?.formControl + index"
+            readonly="true"
+            tabindex="-1"
+          ></cm-text>
+        </div>
+        <div
+          class="-mt-1 col-6"
+          [ngClass]="{
+            'ipadAir-width': isPortrait && !popOutStatus && isTabDevice,
+          }"
+        >
+          <label>Encounter</label>
+          <cm-date
+            formControlName="Encounter"
+            [id]="'cm_' + tableData[1]?.formControl + index"
+            readonly="true"
+            tabindex="-1"
+          ></cm-date>
+        </div>
+      </div>
+                  <div class="col-12 pt-3 d-flex">
+        <div
+          class="-mt-1 displayFields"
+          [ngClass]="[ isPortrait ? styleGrid ? 'col-12': 'date-generate' : 'col-12' ]"
+        >
+          <label>Display fields</label>
+          <cm-comment
+            formControlName="DisplayFields"
+            [id]="'cm_' + tableData[1]?.formControl + index"
+            readonly="true"
+            tabindex="-1"
+            [documentList]="true"
+          ></cm-comment>
+        </div>
+      </div>
+    }
       <div class="col-lg-12 col-md-12 col-sm-12 pt-3">
         <div
           class="position-relative"
