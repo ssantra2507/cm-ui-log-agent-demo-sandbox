@@ -1692,9 +1692,20 @@ export class CMValidators {
   maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
     const startMonth = control.get('startMonth')?.value;
     const endMonth = control.get('endMonth')?.value;
+    const profileType = control.get('profileType')?.value;
     const comparisonYears = control.get('numberOfComparisonYears')?.value;
 
-    if (!startMonth || !endMonth || comparisonYears == null || comparisonYears <= 0) {
+    if (!startMonth || !endMonth) {
+      return null;
+    }
+
+    // Only validate when Profile Type is "Total"
+    if (profileType !== 'Total') {
+      return null;
+    }
+
+    // Only validate when numberOfComparisonYears has a value (not empty/null)
+    if (comparisonYears == null || comparisonYears === '') {
       return null;
     }
 
@@ -1707,7 +1718,9 @@ export class CMValidators {
 
     const totalMonths = endIndex - startIndex;
 
-    if (totalMonths > 12) {
+    // Check if range is >= 12 months (inclusive)
+    // totalMonths is the difference, so we need to add 1 for inclusive count
+    if (totalMonths >= 11) {
       return {
         maxRangeExceededWithComparison: true,
       };
