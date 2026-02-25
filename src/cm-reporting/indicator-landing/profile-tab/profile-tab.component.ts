@@ -21,6 +21,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { IndicatorProfileService } from 'projects/cm-midas-api';
+import { SubSink } from 'subsink';
 
 export interface FacilityDto {
   OID: number;
@@ -39,6 +40,7 @@ export interface FacilityDto {
   styleUrl: './profile-tab.component.scss',
 })
 export class ProfileTabComponent implements OnChanges {
+  public subSink = new SubSink();
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() placeholder$!: {
@@ -57,6 +59,10 @@ export class ProfileTabComponent implements OnChanges {
   @Input() disableAllFacilityCheck: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
+  @Input() restrictionData: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
 
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelect;
@@ -133,6 +139,72 @@ export class ProfileTabComponent implements OnChanges {
   profileChange(options: { Code: string; Name: string; OID: number }) {
     const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
     this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+    if (options?.OID > 0) {
+      const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
+      this.subSink.sink = this.indicatorService.smarTrackCompileProfileCheck(options.OID)?.subscribe({
+        next: (result) => {
+          const updateFacilityControl = (value: boolean, disabled: boolean) => {
+            facilityControl.setValue(value, { emitEvent: false });
+            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+            disabled ? facilityControl.disable({ emitEvent: false }) : facilityControl.enable({ emitEvent: false });
+          };
+
+          if (result) {
+            /**
+             * 'If employee health or workman's comp profile, all facilities
+                'checkbox is checked and disabled.
+             */
+            this.selectAllToggle.emit({
+              checked: true,
+              tab: 'ProfileTab',
+              type: 'facility',
+            });
+            /** facilityControl?.setValue(true, { emitEvent: false });
+             facilityControl?.disable({ emitEvent: false }); */
+
+            updateFacilityControl(true, true);
+            return;
+          }
+
+          //else {
+
+          /** facilityControl?.setValue(false, { emitEvent: false });
+          facilityControl?.enable({ emitEvent: false }); */
+
+          updateFacilityControl(false, false);
+          if (this.restrictionData.mbSingleFacility) {
+            /**
+             * If single facility site, all facilities checkbox is checked and disabled.
+             */
+            /** facilityControl?.setValue(true, { emitEvent: false });
+             facilityControl?.disable({ emitEvent: false }); **/
+            updateFacilityControl(true, true);
+            return;
+          }
+
+          if (this.restrictionData.mbHasSecurityForAllFacilities) {
+            /**
+             *  If user doesn't have inquiry security for all facilities,facilities checkbox is
+             *  unchecked and disabled and the facilities grid is not readonly.
+             */
+            /**facilityControl?.setValue(false, { emitEvent: false });
+            facilityControl?.disable({ emitEvent: false }); */
+            updateFacilityControl(false, true);
+            return;
+          }
+          /**
+           *  If chkAllFacilities.Checked = False Then FormReadOnly.MakeControlReadOnly(Me.grdFacility, False)
+           */
+
+          //}
+          updateFacilityControl(false, false);
+        },
+        error: (err) => {
+          console.error('Something went wrong while validating the profile.', err);
+        },
+      });
+    }
+
     this.cdr.detectChanges();
   }
   enableCrossTab(): void {
