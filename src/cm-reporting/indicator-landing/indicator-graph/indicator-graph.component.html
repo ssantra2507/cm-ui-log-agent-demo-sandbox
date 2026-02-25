@@ -23,7 +23,7 @@
         <div>
           @if (graphForm.get('startMonth')?.hasError('required') && graphForm.get('startMonth')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Start month is required
+            Required
           </span>
           } @if (graphForm.get('startMonth')?.hasError('invalidDate') && graphForm.get('startMonth')?.touched) {
           <span class="text-invalid"> Invalid date </span>
@@ -51,7 +51,7 @@
         <div>
           @if (graphForm.get('endMonth')?.hasError('required') && graphForm.get('endMonth')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            End month is required
+            Required
           </span>
           } @else if (graphForm.get('endMonth')?.hasError('invalidDate')) {
           <span class="text-invalid"> Invalid date </span>
