@@ -47,10 +47,26 @@ const mockToastrService = { success: jasmine.createSpy('success'), error: jasmin
 const mockHelpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
 const mockOpenItemsService = {
   pillCloseEvent: new Subject(),
+  accessArray: [],
   setItemRoute: jasmine.createSpy('setItemRoute'),
+  getItemList: jasmine.createSpy('getItemList').and.returnValue([{ route: '/home' }]),
+  registerItem: jasmine.createSpy('registerItem').and.returnValue(0),
+  removeItem: jasmine.createSpy('removeItem'),
+  getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.returnValue(-1),
+  selectItem: jasmine.createSpy('selectItem'),
+  setItemName: jasmine.createSpy('setItemName'),
+  setItemDescription: jasmine.createSpy('setItemDescription'),
+  setItemDescriptionMod: jasmine.createSpy('setItemDescriptionMod'),
+  setItemDescriptionType: jasmine.createSpy('setItemDescriptionType'),
+  setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
+  setItemKey: jasmine.createSpy('setItemKey'),
 };
 const mockLockingService = jasmine.createSpyObj('LockingService', ['releaseLock']);
-const mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['logAccess', 'setAccessLogAction', 'addAuditLog']);
+const mockAccessLogService = jasmine.createSpyObj('AccessLogService', [
+  'logAccess',
+  'setAccessLogAction',
+  'addAuditLog',
+]);
 mockAccessLogService.setAccessLogAction.and.returnValue({
   GenericID: 0,
   EncounterOID: 0,
@@ -310,33 +326,33 @@ describe('DocumentlistUtilityComponent', () => {
   //   });
   // });
 
-  // describe('buildPayload', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //   });
+  describe('buildPayload', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
 
-  //   it('should build payload with correct default values', () => {
-  //     const payload = component.buildPayload();
+    it('should build payload with correct default values', () => {
+      const payload = component.buildPayload();
 
-  //     expect(payload.OrgOID).toBe(0);
-  //     expect(payload.CommitteeOID).toBe(0);
-  //     expect(payload.CurPage).toBe(1);
-  //     expect(payload.PageSize).toBe(4);
-  //     expect(payload.Product).toBe('Angular');
-  //     expect(payload.ProviderOID).toBe(0);
-  //     expect(payload.PatientOID).toBe(0);
-  //     expect(payload.EncounterOID).toBe(0);
-  //     expect(payload.FocusOID).toBe(0);
-  //     expect(payload.FunctionCode).toBe('CMDL');
-  //   });
-  // });
+      expect(payload.OrgOID).toBe(0);
+      expect(payload.CommitteeOID).toBe(0);
+      expect(payload.CurPage).toBe(1);
+      expect(payload.PageSize).toBe(4);
+      expect(payload.Product).toBe('Angular');
+      expect(payload.ProviderOID).toBe(0);
+      expect(payload.PatientOID).toBe(0);
+      expect(payload.EncounterOID).toBe(0);
+      expect(payload.FocusOID).toBe(0);
+      expect(payload.FunctionCode).toBe('CMDL');
+    });
+  });
 
-  // describe('getGridCount', () => {
-  //   it('should set gridCount to 22', () => {
-  //     component.getGridCount();
-  //     expect(component.gridCount).toBe(22);
-  //   });
-  // });
+  describe('getGridCount', () => {
+    it('should set gridCount to 22', () => {
+      component.getGridCount();
+      expect(component.gridCount).toBe(22);
+    });
+  });
 
   // describe('sendGridPayloadToDocumentList', () => {
   //   beforeEach(() => {
