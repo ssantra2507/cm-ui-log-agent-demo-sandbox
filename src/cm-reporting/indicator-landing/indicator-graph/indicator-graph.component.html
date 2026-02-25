@@ -23,7 +23,7 @@
         <div>
           @if (graphForm.get('startMonth')?.hasError('required') && graphForm.get('startMonth')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Start month is required
+            Required
           </span>
           } @if (graphForm.get('startMonth')?.hasError('invalidDate') && graphForm.get('startMonth')?.touched) {
           <span class="text-invalid"> Invalid date </span>
@@ -51,7 +51,7 @@
         <div>
           @if (graphForm.get('endMonth')?.hasError('required') && graphForm.get('endMonth')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            End month is required
+            Required
           </span>
           } @else if (graphForm.get('endMonth')?.hasError('invalidDate')) {
           <span class="text-invalid"> Invalid date </span>
@@ -129,18 +129,13 @@
             [applyInvalidClass]="indicators?.touched && indicators?.invalid"
             [resetRowsTrigger]="rowResetTrigger"
           ></cm-dictionarymultr>
+           @if( graphForm?.get('indicators' ).invalid && graphForm?.get('indicators' ).touched){
+            <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+              validationError(graphForm.get('indicators'))
+              }}</span>
+            }
         </div>
-        <div class="error-slot">
-          @if (indicators?.touched && indicators?.invalid) { @if (indicators?.hasError('duplicates')) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Duplicate entries found
-          </span>
-          } @else {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            {{ validationError(graphForm.get('indicators'), 'Indicator', submittedIGForm) }}
-          </span>
-          } }
-        </div>
+           
       </div>
 
       <!-- Facility lookup + Select all -->
@@ -174,18 +169,11 @@
             >
             </cm-dictionarymultr>
           </div>
-        </div>
-
-        <div class="error-slot">
-          @if (facilities?.touched && facilities?.invalid) { @if (facilities?.hasError('duplicates')) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Duplicate entries found
-          </span>
-          } @else {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            {{ validationError(graphForm.get('facilities'), 'Facility', submittedIGForm) }}
-          </span>
-          } }
+             @if( graphForm?.get('facilities' ).invalid && graphForm?.get('facilities' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(graphForm.get('facilities'))
+          }}</span>
+          }
         </div>
       </div>
     </div>
