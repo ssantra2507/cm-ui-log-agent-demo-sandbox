@@ -1720,7 +1720,7 @@ export class CMValidators {
 
     // Check if range is >= 12 months (inclusive)
     // totalMonths is the difference, so we need to add 1 for inclusive count
-    if (totalMonths >= 11) {
+    if (totalMonths >= 12) {
       return {
         maxRangeExceededWithComparison: true,
       };
