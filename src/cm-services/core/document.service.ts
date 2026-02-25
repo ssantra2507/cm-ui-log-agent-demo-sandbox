@@ -37,7 +37,7 @@ export class DocumentService {
   }
 
   public documentCMDocListUIUX(item: DocumentCMDocListUIUXDto): Observable<boolean> {
-    return this.documentListService.documentCMDocListUIUX(item as unknown as any);
+    return this.documentListService.documentCMDocListUIUX(item);
   }
 
   public refreshDocumentCount(
