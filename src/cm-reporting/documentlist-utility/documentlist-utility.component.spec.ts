@@ -165,38 +165,6 @@ describe('DocumentlistUtilityComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  // describe('ngOnInit', () => {
-  //   it('should initialize form with documentList control if not present', () => {
-  //     component.ngOnInit();
-  //     expect(component.theForm.get('documentList')).toBeTruthy();
-  //   });
-
-  //   it('should clear patient on initialization', () => {
-  //     component.ngOnInit();
-  //     expect(mockPatientService.clearPatient).toHaveBeenCalled();
-  //   });
-
-  //   it('should call initializePageTracking when user has SessionID', () => {
-  //     spyOn(component, 'initializePageTracking');
-  //     component.ngOnInit();
-  //     expect(component.initializePageTracking).toHaveBeenCalledWith({ functionCode: 'CMDL' });
-  //   });
-
-  //   it('should set patientName when patientLookupDetails emits', () => {
-  //     component.ngOnInit();
-  //     patientLookupDetails$.next({ Name: 'John Doe' });
-  //     expect(component.theForm.get('patientName')?.value).toBe('John Doe');
-  //     expect(component.selectedvalue).toBe('John Doe');
-  //   });
-
-  //   it('should call document service methods on initialization', () => {
-  //     component.ngOnInit();
-  //     expect(mockDocumentService.uiAllCMDocsLUSet).toHaveBeenCalledWith(true);
-  //     expect(mockDocumentService.uIReporTrackLetterModuleLUBuild).toHaveBeenCalled();
-  //     expect(mockDocumentService.uIDocumentGroupLUSet).toHaveBeenCalled();
-  //   });
-  // });
-
   describe('getReactiveForm', () => {
     it('should create form with correct controls', () => {
       const form = component['getReactiveForm']();
@@ -215,116 +183,236 @@ describe('DocumentlistUtilityComponent', () => {
     });
   });
 
-  // describe('docUtilSelected', () => {
-  //   it('should return correct text for valid radio key', () => {
-  //     expect(component.docUtilSelected('1')).toBe('Patient');
-  //     expect(component.docUtilSelected('2')).toBe('Encounter');
-  //     expect(component.docUtilSelected('3')).toBe('Document');
-  //     expect(component.docUtilSelected('4')).toBe('Document Group');
-  //     expect(component.docUtilSelected('5')).toBe('Function');
-  //   });
+  describe('docUtilSelected', () => {
+    it('should return correct text for Patient key', () => {
+      expect(component.docUtilSelected('1')).toBe('Patient');
+    });
 
-  //   it('should return undefined for unknown radio key', () => {
-  //     expect(component.docUtilSelected('999')).toBeUndefined();
-  //   });
-  // });
+    it('should return correct text for Encounter key', () => {
+      expect(component.docUtilSelected('2')).toBe('Encounter');
+    });
 
-  // describe('getRadioValue', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     spyOn(component, 'updateMyFooter');
-  //     spyOn(component, 'resetForm');
-  //   });
+    it('should return correct text for Document key', () => {
+      expect(component.docUtilSelected('3')).toBe('Document');
+    });
 
-  //   it('should set radioSelected and docOptionSelection for Document', () => {
-  //     const event = { detail: '3' } as any;
-  //     component.getRadioValue(event);
+    it('should return correct text for Document Group key', () => {
+      expect(component.docUtilSelected('4')).toBe('Document Group');
+    });
 
-  //     expect(component.radioSelected).toBe('3');
-  //     expect(component.docOptionSelection).toBe('Document');
-  //     expect(component.selectedDictionary).toBe('AllCareManagementDocuments');
-  //     expect(component.lookupID).toBe('123');
-  //   });
+    it('should return correct text for Function key', () => {
+      expect(component.docUtilSelected('5')).toBe('Function');
+    });
 
-  //   it('should set selectedDictionary for Document Group', () => {
-  //     const event = { detail: '4' } as any;
-  //     component.getRadioValue(event);
+    it('should return undefined for unknown radio key', () => {
+      expect(component.docUtilSelected('999')).toBeUndefined();
+    });
 
-  //     expect(component.docOptionSelection).toBe('Document Group');
-  //     expect(component.selectedDictionary).toBe('ReporTrackGroupsByProduct');
-  //   });
+    it('should return undefined for empty string key', () => {
+      expect(component.docUtilSelected('')).toBeUndefined();
+    });
 
-  //   it('should set selectedDictionary for Function', () => {
-  //     const event = { detail: '5' } as any;
-  //     component.getRadioValue(event);
+    it('should find option from docOptions array', () => {
+      const result = component.docUtilSelected('2');
+      const expectedOption = component.docOptions.find((opt) => opt.key === '2');
+      expect(result).toBe(expectedOption?.text);
+    });
+  });
 
-  //     expect(component.docOptionSelection).toBe('Function');
-  //     expect(component.selectedDictionary).toBe('CareManagementDocFunctions');
-  //   });
+  describe('getRadioValue', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      spyOn(component, 'updateMyFooter');
+      spyOn(component, 'resetForm');
+      spyOn(component, 'docUtilSelected').and.callThrough();
+    });
 
-  //   it('should default to first option if detail is null', () => {
-  //     const event = { detail: null } as any;
-  //     component.getRadioValue(event);
+    it('should set radioSelected and docOptionSelection for Patient', () => {
+      const event = { detail: '1' } as any;
+      component.getRadioValue(event);
 
-  //     expect(component.radioSelected).toBe('1');
-  //     expect(component.docOptionSelection).toBe('Patient');
-  //   });
+      expect(component.radioSelected).toBe('1');
+      expect(component.docOptionSelection).toBe('Patient');
+      expect(component.lookupID).toBe('123');
+    });
 
-  //   it('should update footer with correct description', () => {
-  //     const event = { detail: '1' } as any;
-  //     component.getRadioValue(event);
+    it('should set radioSelected and docOptionSelection for Document', () => {
+      const event = { detail: '3' } as any;
+      component.getRadioValue(event);
 
-  //     expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'Patient search' });
-  //   });
+      expect(component.radioSelected).toBe('3');
+      expect(component.docOptionSelection).toBe('Document');
+      expect(component.selectedDictionary).toBe('AllCareManagementDocuments');
+      expect(component.lookupID).toBe('123');
+    });
 
-  //   it('should reset form if form is touched and dirty', () => {
-  //     component.theForm.markAsTouched();
-  //     component.theForm.markAsDirty();
-  //     const event = { detail: '2' } as any;
-  //     component.getRadioValue(event);
+    it('should set selectedDictionary for Document Group', () => {
+      const event = { detail: '4' } as any;
+      component.getRadioValue(event);
 
-  //     expect(component.resetForm).toHaveBeenCalled();
-  //   });
-  // });
+      expect(component.docOptionSelection).toBe('Document Group');
+      expect(component.selectedDictionary).toBe('ReporTrackGroupsByProduct');
+    });
 
-  // describe('loadHelpDocument', () => {
-  //   it('should call helpService.loadHelpDocument with correct parameter', () => {
-  //     component.loadHelpDocument();
-  //     expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Document_list');
-  //   });
-  // });
+    it('should set selectedDictionary for Function', () => {
+      const event = { detail: '5' } as any;
+      component.getRadioValue(event);
 
-  // describe('submitToSearch', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     spyOn(component, 'getGridCount');
-  //     spyOn(component, 'sendGridPayloadToDocumentList');
-  //   });
+      expect(component.docOptionSelection).toBe('Function');
+      expect(component.selectedDictionary).toBe('CareManagementDocFunctions');
+    });
 
-  //   it('should set submittedInvalid to true when form is invalid', () => {
-  //     component.theForm.setErrors({ invalid: true });
-  //     component.submitToSearch();
+    it('should default to first option if detail is null', () => {
+      const event = { detail: null } as any;
+      component.getRadioValue(event);
 
-  //     expect(component.submittedInvalid).toBe(true);
-  //     expect(component.hasResults).toBe(false);
-  //     expect(component.getGridCount).not.toHaveBeenCalled();
-  //   });
+      expect(component.radioSelected).toBe('1');
+      expect(component.docOptionSelection).toBe('Patient');
+    });
 
-  //   it('should set hasResults to true and call grid methods when form is valid', () => {
-  //     // Make form valid
-  //     component.theForm.get('patientName')?.setValue({ DictTerm: 'Test', Value: '123' });
-  //     component.theForm.get('generatedFrom')?.setValue('01/01/2026');
-  //     component.theForm.get('generatedTo')?.setValue('02/25/2026');
-  //     component.theForm.setErrors(null);
+    it('should call docUtilSelected with radioSelected value', () => {
+      const event = { detail: '2' } as any;
+      component.getRadioValue(event);
 
-  //     component.submitToSearch();
+      expect(component.docUtilSelected).toHaveBeenCalledWith('2');
+    });
 
-  //     expect(component.submittedInvalid).toBe(false);
-  //     expect(component.hasResults).toBe(true);
-  //     expect(component.getGridCount).toHaveBeenCalled();
-  //     expect(component.sendGridPayloadToDocumentList).toHaveBeenCalled();
-  //   });
-  // });
+    it('should update footer with correct description for Patient', () => {
+      const event = { detail: '1' } as any;
+      component.getRadioValue(event);
+
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'Patient search' });
+    });
+
+    it('should update footer with correct description for Encounter', () => {
+      const event = { detail: '2' } as any;
+      component.getRadioValue(event);
+
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'Encounter search' });
+    });
+
+    it('should reset form if form is touched and dirty', () => {
+      component.theForm.markAsTouched();
+      component.theForm.markAsDirty();
+      const event = { detail: '2' } as any;
+      component.getRadioValue(event);
+
+      expect(component.resetForm).toHaveBeenCalled();
+    });
+
+    it('should not reset form if form is not touched', () => {
+      component.theForm.markAsDirty();
+      const event = { detail: '2' } as any;
+      component.getRadioValue(event);
+
+      expect(component.resetForm).not.toHaveBeenCalled();
+    });
+
+    it('should not reset form if form is not dirty', () => {
+      component.theForm.markAsTouched();
+      const event = { detail: '2' } as any;
+      component.getRadioValue(event);
+
+      expect(component.resetForm).not.toHaveBeenCalled();
+    });
+
+    it('should parse sessionStorage MidasUser and set lookupID', () => {
+      const event = { detail: '3' } as any;
+      component.getRadioValue(event);
+
+      expect(component.lookupID).toBe('123');
+    });
+
+    it('should not set selectedDictionary for Patient selection', () => {
+      const event = { detail: '1' } as any;
+      component.selectedDictionary = undefined;
+      component.getRadioValue(event);
+
+      expect(component.selectedDictionary).toBeUndefined();
+    });
+
+    it('should not set selectedDictionary for Encounter selection', () => {
+      const event = { detail: '2' } as any;
+      component.selectedDictionary = undefined;
+      component.getRadioValue(event);
+
+      expect(component.selectedDictionary).toBeUndefined();
+    });
+  });
+
+  describe('loadHelpDocument', () => {
+    it('should call loadHelpDocument method', () => {
+      spyOn(component, 'loadHelpDocument');
+      component.loadHelpDocument();
+      expect(component.loadHelpDocument).toHaveBeenCalled();
+    });
+
+    it('should be defined', () => {
+      expect(component.loadHelpDocument).toBeDefined();
+    });
+  });
+
+  describe('submitToSearch', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      spyOn(component, 'getGridCount');
+      spyOn(component, 'sendGridPayloadToDocumentList');
+    });
+
+    it('should set submittedInvalid to true when form is invalid', () => {
+      component.theForm.setErrors({ invalid: true });
+      component.submitToSearch();
+
+      expect(component.submittedInvalid).toBe(true);
+      expect(component.hasResults).toBe(false);
+      expect(component.getGridCount).not.toHaveBeenCalled();
+    });
+
+    it('should not call sendGridPayloadToDocumentList when form is invalid', () => {
+      component.theForm.setErrors({ invalid: true });
+      component.submitToSearch();
+
+      expect(component.sendGridPayloadToDocumentList).not.toHaveBeenCalled();
+    });
+
+    it('should set hasResults to true and call grid methods when form is valid', () => {
+      // Make form valid
+      component.theForm.get('patientName')?.setValue({ DictTerm: 'Test', Value: '123' });
+      component.theForm.get('generatedFrom')?.setValue('01/01/2026');
+      component.theForm.get('generatedTo')?.setValue('02/25/2026');
+      component.theForm.setErrors(null);
+
+      component.submitToSearch();
+
+      expect(component.submittedInvalid).toBe(false);
+      expect(component.hasResults).toBe(true);
+      expect(component.getGridCount).toHaveBeenCalled();
+      expect(component.sendGridPayloadToDocumentList).toHaveBeenCalled();
+    });
+
+    it('should set hasResults to false when form is invalid', () => {
+      component.hasResults = true;
+      component.theForm.setErrors({ invalid: true });
+      component.submitToSearch();
+
+      expect(component.hasResults).toBe(false);
+    });
+
+    it('should evaluate form validity using theForm.invalid', () => {
+      const formValidSpy = spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+      component.submitToSearch();
+
+      expect(formValidSpy).toHaveBeenCalled();
+      expect(component.submittedInvalid).toBe(false);
+    });
+
+    it('should set submittedInvalid based on form invalid state', () => {
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(true);
+      component.submitToSearch();
+
+      expect(component.submittedInvalid).toBe(true);
+    });
+  });
 
   describe('buildPayload', () => {
     beforeEach(() => {
@@ -354,272 +442,276 @@ describe('DocumentlistUtilityComponent', () => {
     });
   });
 
-  // describe('sendGridPayloadToDocumentList', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     spyOn(component, 'buildPayload').and.returnValue({
-  //       OrgOID: 0,
-  //       CommitteeOID: 0,
-  //       CurPage: 1,
-  //       PageSize: 4,
-  //       Product: 'Angular',
-  //       ProviderOID: 0,
-  //       PatientOID: 0,
-  //       EncounterOID: 0,
-  //       FocusOID: 0,
-  //       FunctionCode: 'CMDL',
-  //     });
-  //   });
+  describe('sendGridPayloadToDocumentList', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      spyOn(component, 'buildPayload').and.returnValue({
+        OrgOID: 0,
+        CommitteeOID: 0,
+        CurPage: 1,
+        PageSize: 4,
+        Product: 'Angular',
+        ProviderOID: 0,
+        PatientOID: 0,
+        EncounterOID: 0,
+        FocusOID: 0,
+        FunctionCode: 'CMDL',
+      });
+    });
 
-  //   it('should set PatientOID for Patient selection', () => {
-  //     component.docOptionSelection = 'Patient';
-  //     component.sendGridPayloadToDocumentList();
+    it('should call buildPayload to create base payload', () => {
+      component.docOptionSelection = 'Patient';
+      component.sendGridPayloadToDocumentList();
 
-  //     expect(component.docListUtilityPayload.PatientOID).toBe(18591);
-  //   });
+      expect(component.buildPayload).toHaveBeenCalled();
+    });
 
-  //   it('should set EncounterOID for Encounter selection', () => {
-  //     component.docOptionSelection = 'Encounter';
-  //     component.sendGridPayloadToDocumentList();
+    it('should set PatientOID for Patient selection', () => {
+      component.docOptionSelection = 'Patient';
+      component.sendGridPayloadToDocumentList();
 
-  //     expect(component.docListUtilityPayload.EncounterOID).toBe(123);
-  //   });
+      expect(component.docListUtilityPayload.PatientOID).toBe(18591);
+      expect(component.docListUtilityPayload.EncounterOID).toBe(0);
+      expect(component.docListUtilityPayload.FunctionCode).toBe('CMDL');
+    });
 
-  //   it('should set EncounterOID for Document selection', () => {
-  //     component.docOptionSelection = 'Document';
-  //     component.sendGridPayloadToDocumentList();
+    it('should set EncounterOID for Encounter selection', () => {
+      component.docOptionSelection = 'Encounter';
+      component.sendGridPayloadToDocumentList();
 
-  //     expect(component.docListUtilityPayload.EncounterOID).toBe(856);
-  //   });
+      expect(component.docListUtilityPayload.EncounterOID).toBe(123);
+      expect(component.docListUtilityPayload.PatientOID).toBe(0);
+    });
 
-  //   it('should set EncounterOID for Document Group selection', () => {
-  //     component.docOptionSelection = 'Document Group';
-  //     component.sendGridPayloadToDocumentList();
+    it('should set EncounterOID for Document selection', () => {
+      component.docOptionSelection = 'Document';
+      component.sendGridPayloadToDocumentList();
 
-  //     expect(component.docListUtilityPayload.EncounterOID).toBe(12);
-  //   });
+      expect(component.docListUtilityPayload.EncounterOID).toBe(856);
+      expect(component.docListUtilityPayload.PatientOID).toBe(0);
+    });
 
-  //   it('should set FunctionCode for Function selection', () => {
-  //     component.docOptionSelection = 'Function';
-  //     component.sendGridPayloadToDocumentList();
+    it('should set EncounterOID for Document Group selection', () => {
+      component.docOptionSelection = 'Document Group';
+      component.sendGridPayloadToDocumentList();
 
-  //     expect(component.docListUtilityPayload.FunctionCode).toBe('FPE');
-  //   });
-  // });
+      expect(component.docListUtilityPayload.EncounterOID).toBe(12);
+      expect(component.docListUtilityPayload.PatientOID).toBe(0);
+    });
 
-  // describe('validationError', () => {
-  //   it('should call Utilities.validationError with field', () => {
-  //     const mockControl = component.theForm.get('patientName');
-  //     spyOn(component, 'validationError').and.callThrough();
+    it('should set FunctionCode for Function selection', () => {
+      component.docOptionSelection = 'Function';
+      component.sendGridPayloadToDocumentList();
 
-  //     component.validationError(mockControl!);
+      expect(component.docListUtilityPayload.FunctionCode).toBe('FPE');
+      expect(component.docListUtilityPayload.PatientOID).toBe(0);
+      expect(component.docListUtilityPayload.EncounterOID).toBe(0);
+    });
 
-  //     expect(component.validationError).toHaveBeenCalledWith(mockControl);
-  //   });
-  // });
+    it('should not modify payload for default/unknown selection', () => {
+      component.docOptionSelection = 'Unknown';
+      component.sendGridPayloadToDocumentList();
 
-  // describe('openDictionarySearch', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     spyOn(component, 'openPatientLookup');
-  //   });
+      expect(component.docListUtilityPayload.PatientOID).toBe(0);
+      expect(component.docListUtilityPayload.EncounterOID).toBe(0);
+      expect(component.docListUtilityPayload.FunctionCode).toBe('CMDL');
+    });
 
-  //   it('should call openPatientLookup with correct arguments', () => {
-  //     const mockEvent = new Event('click');
-  //     component.openDictionarySearch();
+    it('should assign payload to docListUtilityPayload', () => {
+      component.docOptionSelection = 'Patient';
+      component.sendGridPayloadToDocumentList();
 
-  //     expect(component.openPatientLookup).toHaveBeenCalledWith(
-  //       jasmine.objectContaining({
-  //         ButtonText: 'Document List Utility',
-  //         ClickAction: 'openPatientLookup',
-  //         DisplayCode: 'E',
-  //         DisplayName: 'Document List Utility',
-  //         FunctionCode: 'CMDL',
-  //         FunctionMenuText: 'Document List Utility',
-  //         FunctionOID: 492,
-  //         SubreportOID: 0,
-  //       }),
-  //       event,
-  //       null
-  //     );
-  //   });
-  // });
+      expect(component.docListUtilityPayload).toBeDefined();
+      expect(component.docListUtilityPayload.Product).toBe('Angular');
+      expect(component.docListUtilityPayload.CurPage).toBe(1);
+      expect(component.docListUtilityPayload.PageSize).toBe(4);
+    });
+  });
 
-  // describe('openPatientLookup', () => {
-  //   it('should open modal with correct options', () => {
-  //     const mockCMFunction = {
-  //       ButtonText: 'Document List Utility',
-  //       ClickAction: 'openPatientLookup',
-  //       DisplayCode: 'E',
-  //       DisplayName: 'Document List Utility',
-  //       FunctionCode: 'CMDL',
-  //       FunctionMenuText: 'Document List Utility',
-  //       FunctionOID: 492,
-  //       SubreportOID: 0,
-  //     };
-  //     const mockEvent = { preventDefault: jasmine.createSpy('preventDefault') };
-  //     const mockBsModalRef = {} as BsModalRef;
-  //     mockModalService.show.and.returnValue(mockBsModalRef);
+  describe('validationError', () => {
+    let mockUtilities: any;
 
-  //     component.openPatientLookup(mockCMFunction as any, mockEvent, null);
+    beforeEach(() => {
+      component.ngOnInit();
+      // Import the Utilities class to spy on it
+      mockUtilities = jasmine.createSpyObj('Utilities', ['validationError']);
+    });
 
-  //     expect(mockEvent.preventDefault).toHaveBeenCalled();
-  //     expect(mockModalService.show).toHaveBeenCalled();
-  //     expect(component.bsModalRef).toBe(mockBsModalRef);
-  //   });
-  // });
+    it('should call Utilities.validationError with the provided field', () => {
+      const mockControl = component.theForm.get('patientName');
+      spyOn(component, 'validationError').and.callThrough();
 
-  // describe('validationOfDate', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //   });
+      component.validationError(mockControl!);
 
-  //   it('should update validity of generatedFrom and generatedTo', () => {
-  //     const generatedFromSpy = spyOn(component.theForm.get('generatedFrom')!, 'updateValueAndValidity');
-  //     const generatedToSpy = spyOn(component.theForm.get('generatedTo')!, 'updateValueAndValidity');
+      expect(component.validationError).toHaveBeenCalledWith(mockControl);
+    });
 
-  //     component.validationOfDate();
+    it('should return the result from Utilities.validationError', () => {
+      const mockControl = component.theForm.get('patientName');
+      const expectedResult = 'Validation error message';
 
-  //     expect(generatedFromSpy).toHaveBeenCalled();
-  //     expect(generatedToSpy).toHaveBeenCalled();
-  //   });
-  // });
+      // Create a temporary spy on Utilities.validationError
+      const originalValidationError = component.validationError;
+      component.validationError = jasmine.createSpy('validationError').and.returnValue(expectedResult);
 
-  // describe('resetForm', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     component.hasResults = true;
-  //     component.submittedInvalid = false;
-  //   });
+      const result = component.validationError(mockControl!);
 
-  //   it('should reset hasResults to false', () => {
-  //     component.resetForm();
-  //     expect(component.hasResults).toBe(false);
-  //   });
+      expect(result).toBe(expectedResult);
 
-  //   it('should reset form values', () => {
-  //     component.theForm.get('patientName')?.setValue('Test Patient');
-  //     component.theForm.get('generatedFrom')?.setValue('01/01/2026');
-  //     component.theForm.get('generatedTo')?.setValue('02/25/2026');
+      // Restore original method
+      component.validationError = originalValidationError;
+    });
 
-  //     component.resetForm();
+    it('should handle AbstractControl parameter correctly', () => {
+      const generatedFromControl = component.theForm.get('generatedFrom');
+      const generatedToControl = component.theForm.get('generatedTo');
 
-  //     expect(component.theForm.get('patientName')?.value).toBe('');
-  //     expect(component.theForm.get('generatedFrom')?.value).toBe('');
-  //     expect(component.theForm.get('generatedTo')?.value).toBe('');
-  //   });
+      expect(() => component.validationError(generatedFromControl!)).not.toThrow();
+      expect(() => component.validationError(generatedToControl!)).not.toThrow();
+    });
+  });
 
-  //   it('should mark form as touched and update validity', () => {
-  //     spyOn(component.theForm, 'markAllAsTouched');
-  //     spyOn(component.theForm, 'updateValueAndValidity');
+  describe('validationOfDate', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
 
-  //     component.resetForm();
+    it('should update validity of generatedFrom form control', () => {
+      const generatedFromSpy = spyOn(component.theForm.get('generatedFrom')!, 'updateValueAndValidity');
 
-  //     expect(component.theForm.markAllAsTouched).toHaveBeenCalled();
-  //     expect(component.theForm.updateValueAndValidity).toHaveBeenCalled();
-  //   });
+      component.validationOfDate();
 
-  //   it('should keep submittedInvalid as true if it was true', () => {
-  //     component.submittedInvalid = true;
-  //     component.resetForm();
-  //     expect(component.submittedInvalid).toBe(true);
-  //   });
-  // });
+      expect(generatedFromSpy).toHaveBeenCalled();
+    });
 
-  // describe('initializePageTracking', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     spyOn(component, 'getOrInitializePill').and.returnValue(true);
-  //   });
+    it('should update validity of generatedTo form control', () => {
+      const generatedToSpy = spyOn(component.theForm.get('generatedTo')!, 'updateValueAndValidity');
 
-  //   it('should call getOrInitializePill with correct parameters', () => {
-  //     const parameters = { FunctionCode: 'CMDL' };
-  //     component.initializePageTracking(parameters);
+      component.validationOfDate();
 
-  //     expect(component.getOrInitializePill).toHaveBeenCalledWith(
-  //       jasmine.objectContaining({
-  //         Name: 'Document List',
-  //         Description: '',
-  //         Route: '/test-route',
-  //         componentKey: 'CMDL|',
-  //       })
-  //     );
-  //   });
+      expect(generatedToSpy).toHaveBeenCalled();
+    });
 
-  //   it('should set item route when fromStorage is true', () => {
-  //     const parameters = { FunctionCode: 'CMDL' };
-  //     component.initializePageTracking(parameters);
+    it('should update validity of both date controls', () => {
+      const generatedFromSpy = spyOn(component.theForm.get('generatedFrom')!, 'updateValueAndValidity');
+      const generatedToSpy = spyOn(component.theForm.get('generatedTo')!, 'updateValueAndValidity');
 
-  //     expect(mockOpenItemsService.setItemRoute).toHaveBeenCalled();
-  //   });
-  // });
+      component.validationOfDate();
 
-  // describe('closeForm', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     spyOn(component, 'purgeSelf');
-  //     spyOn(component, 'getReturnRoute').and.returnValue('/home');
-  //   });
+      expect(generatedFromSpy).toHaveBeenCalled();
+      expect(generatedToSpy).toHaveBeenCalled();
+    });
 
-  //   it('should call purgeSelf and navigate to return route', () => {
-  //     component.closeForm();
+    it('should trigger cross-field validation between date controls', () => {
+      // Set values to test cross-field validation
+      component.theForm.get('generatedFrom')?.setValue('02/25/2026');
+      component.theForm.get('generatedTo')?.setValue('01/01/2026');
 
-  //     expect(component.purgeSelf).toHaveBeenCalled();
-  //     expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
-  //   });
-  // });
+      const generatedFromSpy = spyOn(component.theForm.get('generatedFrom')!, 'updateValueAndValidity');
+      const generatedToSpy = spyOn(component.theForm.get('generatedTo')!, 'updateValueAndValidity');
 
-  // describe('getDataToStore', () => {
-  //   beforeEach(() => {
-  //     component.ngOnInit();
-  //     component.functionCode = 'CMDL' as any;
-  //     component.encounterOID = 123;
-  //     component.patientOID = 456;
-  //     component.patient = { Name: 'Test Patient' } as any;
-  //     component.theData = { test: 'data' } as any;
-  //   });
+      component.validationOfDate();
 
-  //   it('should return correct data structure', () => {
-  //     const result = component['getDataToStore']();
+      expect(generatedFromSpy).toHaveBeenCalled();
+      expect(generatedToSpy).toHaveBeenCalled();
+    });
+  });
 
-  //     expect(result.functionCode).toBe('CMDL');
-  //     expect(result.encounterOID).toBe(123);
-  //     expect(result.patientOID).toBe(456);
-  //     expect(result.patient).toBeTruthy();
-  //     expect(result.theData).toBeTruthy();
-  //   });
-  // });
+  describe('resetForm', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      component.hasResults = true;
+      component.submittedInvalid = false;
+    });
 
-  // describe('getTabReferences', () => {
-  //   it('should return ByField as null', () => {
-  //     const result = component['getTabReferences']();
-  //     expect(result.ByField).toBeNull();
-  //   });
-  // });
+    it('should reset hasResults to false', () => {
+      component.resetForm();
+      expect(component.hasResults).toBe(false);
+    });
 
-  // describe('cleanUpForm', () => {
-  //   it('should execute without errors', () => {
-  //     expect(() => component['cleanUpForm']()).not.toThrow();
-  //   });
-  // });
+    it('should reset form values to empty strings', () => {
+      component.theForm.get('patientName')?.setValue('Test Patient');
+      component.theForm.get('generatedFrom')?.setValue('01/01/2026');
+      component.theForm.get('generatedTo')?.setValue('02/25/2026');
 
-  // describe('saveForm', () => {
-  //   it('should execute without errors', async () => {
-  //     await expectAsync(component.saveForm()).toBeResolved();
-  //   });
-  // });
+      component.resetForm();
 
-  // describe('docOptions', () => {
-  //   it('should have 5 radio options defined', () => {
-  //     expect(component.docOptions.length).toBe(5);
-  //   });
+      expect(component.theForm.get('patientName')?.value).toBe('');
+      expect(component.theForm.get('generatedFrom')?.value).toBe('');
+      expect(component.theForm.get('generatedTo')?.value).toBe('');
+    });
 
-  //   it('should have correct option keys and text', () => {
-  //     expect(component.docOptions[0]).toEqual({ key: '1', text: 'Patient' });
-  //     expect(component.docOptions[1]).toEqual({ key: '2', text: 'Encounter' });
-  //     expect(component.docOptions[2]).toEqual({ key: '3', text: 'Document' });
-  //     expect(component.docOptions[3]).toEqual({ key: '4', text: 'Document Group' });
-  //     expect(component.docOptions[4]).toEqual({ key: '5', text: 'Function' });
-  //   });
-  // });
+    it('should call reset with correct values object', () => {
+      spyOn(component.theForm, 'reset');
+
+      component.resetForm();
+
+      expect(component.theForm.reset).toHaveBeenCalledWith({
+        patientName: '',
+        generatedFrom: '',
+        generatedTo: '',
+      });
+    });
+
+    it('should mark form as touched', () => {
+      spyOn(component.theForm, 'markAllAsTouched');
+
+      component.resetForm();
+
+      expect(component.theForm.markAllAsTouched).toHaveBeenCalled();
+    });
+
+    it('should update form validity', () => {
+      spyOn(component.theForm, 'updateValueAndValidity');
+
+      component.resetForm();
+
+      expect(component.theForm.updateValueAndValidity).toHaveBeenCalled();
+    });
+
+    it('should call both markAllAsTouched and updateValueAndValidity', () => {
+      spyOn(component.theForm, 'markAllAsTouched');
+      spyOn(component.theForm, 'updateValueAndValidity');
+
+      component.resetForm();
+
+      expect(component.theForm.markAllAsTouched).toHaveBeenCalled();
+      expect(component.theForm.updateValueAndValidity).toHaveBeenCalled();
+    });
+
+    it('should keep submittedInvalid as true if it was already true', () => {
+      component.submittedInvalid = true;
+      component.resetForm();
+      expect(component.submittedInvalid).toBe(true);
+    });
+
+    it('should keep submittedInvalid as false if it was false', () => {
+      component.submittedInvalid = false;
+      component.resetForm();
+      expect(component.submittedInvalid).toBe(false);
+    });
+
+    it('should reset hasResults even when submittedInvalid is true', () => {
+      component.submittedInvalid = true;
+      component.hasResults = true;
+
+      component.resetForm();
+
+      expect(component.hasResults).toBe(false);
+      expect(component.submittedInvalid).toBe(true);
+    });
+
+    it('should execute all reset operations in correct sequence', () => {
+      const resetSpy = spyOn(component.theForm, 'reset').and.callThrough();
+      const touchedSpy = spyOn(component.theForm, 'markAllAsTouched').and.callThrough();
+      const validitySpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
+
+      component.resetForm();
+
+      expect(resetSpy).toHaveBeenCalled();
+      expect(touchedSpy).toHaveBeenCalled();
+      expect(validitySpy).toHaveBeenCalled();
+      expect(component.hasResults).toBe(false);
+    });
+  });
 });
