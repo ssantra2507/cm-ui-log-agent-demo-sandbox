@@ -432,7 +432,7 @@ export class IndicatorLandingComponent
         selectAllFacilitiesCheckBox: [false],
 
         profileType: ['Total', [Validators.required]],
-        profile: ['', [Validators.required]],
+        profile: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
 
         facilities: this.fb.array(
           [this.emptyDictEntry],
