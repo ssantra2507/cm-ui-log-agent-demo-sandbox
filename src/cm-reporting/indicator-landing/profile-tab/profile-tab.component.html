@@ -20,14 +20,17 @@
                 : 'form-icon-field'
             "
           ></cm-date>
-          @if (theForm?.get('startMonth')?.invalid && theForm?.get('startMonth')?.touched) {
-          <span class="text-invalid d-block mt-1">err</span>
-          } @if (theForm?.get('startMonth')?.valid) {
-          <span class="d-block text-alloy-warning pt-1 text-warning">
-            <sympl-icon name="si-info-square" size="xs"></sympl-icon>
-            <span class="ms-1">Prior to the encounter start date</span>
-          </span>
-          }
+          <div>
+            @if (theForm.get('startMonth')?.hasError('required') && theForm.get('startMonth')?.touched) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              Start month is required
+            </span>
+            } @else if (theForm.get('startMonth')?.hasError('invalidDate') && theForm.get('startMonth')?.touched) {
+            <span class="text-invalid"> Invalid Date </span>
+            }@else if (theForm.get('startMonth')?.hasError('yearTooHigh') && theForm.get('startMonth')?.touched) {
+            <span class="text-invalid">Must be before 2700</span>
+            }
+          </div>
         </div>
       </div>
 
@@ -46,15 +49,23 @@
                 : 'form-icon-field'
             "
           ></cm-date>
-
-          @if (theForm?.get('endMonth')?.invalid && theForm?.get('endMonth')?.touched) {
-          <span class="text-invalid d-block mt-1">err</span>
-          } @if (theForm?.get('endMonth')?.valid) {
-          <span class="d-block text-alloy-warning pt-1 text-warning">
-            <sympl-icon name="si-info-square" size="xs"></sympl-icon>
-            <span class="ms-1">Prior to the encounter start date</span>
-          </span>
-          }
+          <div>
+            @if (theForm.get('endMonth')?.hasError('required') && theForm.get('endMonth')?.touched) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              End month is required
+            </span>
+            } @else if (theForm.get('endMonth')?.hasError('invalidDate')) {
+            <span class="text-invalid"> Invalid date </span>
+            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') && theForm.get('endMonth')?.touched) {
+            <span class="text-invalid">Must be before 2700</span>
+            } @else if (theForm?.hasError('invalidMonthRange')) {
+            <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              End month cannot be earlier than Start month.
+            </div>
+            } @else if (theForm?.hasError('maxRangeExceededWithComparison')) {
+            <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
+            }
+          </div>
         </div>
       </div>
 
@@ -76,8 +87,11 @@
           <label class="pb-1">Number of comparison years</label>
           <cm-text
             formControlName="numberOfComparisonYears"
-            [maxlength]="30"
-            [minlength]="0"
+            [maxlength]="1"
+            [minlength]="1"
+            inputmode="numeric"
+            placeholder="1-9"
+            [disabled]="disableNumberofComaprison"
             [cmclass]="
               (theForm.get('numberOfComparisonYears')?.invalid && theForm.get('numberOfComparisonYears')?.touched) ||
               (theForm.hasError('maxRangeExceededWithComparison') &&
@@ -86,6 +100,12 @@
                 : 'form-icon-field'
             "
           ></cm-text>
+          @if (theForm.get('numberOfComparisonYears')?.invalid && (theForm.get('numberOfComparisonYears')?.touched ||
+          theForm.get('numberOfComparisonYears')?.dirty)) {
+          <div class="text-invalid pt-0 ps-1 prompt-required-error position-relative pb-0">
+            Number of comparison years must be between 1 and 9.
+          </div>
+          }
           <div class="form-check mt-1 d-flex align-items-end">
             <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
             <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
@@ -104,6 +124,7 @@
             [optionList]="profileTypeOptions"
             [value]="theForm?.get('profileType')?.value"
             (dropdownValueChanged)="valueChanged($event)"
+            [Isdisabled]="isProfileDisabled"
           ></cm-staticdropdown>
         </div>
       </div>
@@ -120,23 +141,26 @@
             (cleared)="profileChange($event)"
             (changed)="this.profileChange($event)"
           ></cm-dictionary>
+          <div>
+            @if (theForm.get('profile')?.hasError('required') && (theForm.get('profile')?.touched ||
+            theForm.get('profile')?.dirty)) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              Profile is required. </span
+            >}
+          </div>
 
           <ng-container *ngIf="crossTabCount$ | async as count">
             <sympl-tertiary-button [text]="'Crosstab variables'" size="sm" (click)="toggleCrossTabButton()" [count]="count"
               ><sympl-icon name="si-shuffle" size="xs"></sympl-icon
             ></sympl-tertiary-button>
           </ng-container>
-
-          @if (theForm?.get('profile')?.invalid && theForm?.get('profile')?.touched) {
-          <span class="text-invalid d-block mt-1">err</span>
-          }
         </div>
       </div>
     </div>
 
     <!-- Row 3 -->
     <div class="row g-3 align-items-start pt-3">
-      @if (this.selectedProfile === 'Provider') {
+      @if (this.theForm?.get('profileType')?.value === 'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -164,9 +188,15 @@
               [placeholder$]="placeholder$?.provider"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('provider' ).invalid && theForm?.get('provider' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('provider'))
+          }}</span>
+          }
         </div>
       </div>
-      } @if (this.selectedProfile === 'Specialty' || this.selectedProfile === 'Provider') {
+      } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
+      'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -198,9 +228,15 @@
               [placeholder$]="placeholder$?.specialty"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('specialty' ).invalid && theForm?.get('specialty' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('specialty'))
+          }}</span>
+          }
         </div>
       </div>
-      } @if (this.selectedProfile === 'Service' || this.selectedProfile === 'Provider') {
+      } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
+      'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -228,14 +264,19 @@
               [placeholder$]="placeholder$?.service"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('services' ).invalid && theForm?.get('services' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('services'))
+          }}</span>
+          }
         </div>
       </div>
-      }@if (this.selectedProfile === 'Provider Group') {
+      }@if (this.theForm?.get('profileType')?.value === 'Provider Group') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"
-              ><span class="text-danger req-color">*</span> Provider Groups</label
+              ><span class="text-danger req-color">*</span> Provider groups</label
             >
             <div class="form-check d-flex align-items-center">
               <input
@@ -258,10 +299,15 @@
               [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
               displayField="providerGroupName"
               [disabled]="disableProviderGroupLookup"
-              fieldLabelText="Provider Groups"
+              fieldLabelText="Provider groups"
               [placeholder$]="placeholder$?.providerGroup"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('providerGroups' ).invalid && theForm?.get('providerGroups' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('providerGroups'))
+          }}</span>
+          }
         </div>
       </div>
       }
@@ -296,6 +342,11 @@
               [placeholder$]="placeholder$?.facility"
             ></cm-dictionarymultr>
           </div>
+          @if( theForm?.get('facilities' ).invalid && theForm?.get('facilities' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('facilities'))
+          }}</span>
+          }
         </div>
       </div>
     </div>

@@ -4,6 +4,9 @@
   }
   .sympl-modal__content {
     overflow: hidden;
+    .sympl-input-field {
+      border-radius: 0.375rem;
+    }
   }
   .sympl-modal__header {
     // over-ride bootstrap styling to set alloy style
@@ -13,31 +16,22 @@
   }
 }
 
-.row {
-  label {
-    font-weight: 700;
-    color: #374151;
-    margin-bottom: 0.5rem;
-    display: block;
-
-    &.required::after {
-      content: ' *';
-      color: #ef4444;
-    }
-  }
+label {
+  font-weight: 700;
+  color: #374151;
+  display: block;
 }
 
 sympl-text-field,
 sympl-dropdown {
   display: block;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .color-selector {
   height: 34px;
   width: 100%;
   padding: 4px;
-  border: 1px solid #292e35;
   border: 1px solid var(--alloy-alias-color-border-default);
 }
 

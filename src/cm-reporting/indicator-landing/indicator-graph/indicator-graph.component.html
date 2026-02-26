@@ -23,8 +23,12 @@
         <div>
           @if (graphForm.get('startMonth')?.hasError('required') && graphForm.get('startMonth')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Start Month is required
+            Required
           </span>
+          } @if (graphForm.get('startMonth')?.hasError('invalidDate') && graphForm.get('startMonth')?.touched) {
+          <span class="text-invalid"> Invalid date </span>
+          } @if (graphForm.get('startMonth')?.hasError('yearTooHigh') && graphForm.get('startMonth')?.touched) {
+          <span class="text-invalid">Must be before 2700</span>
           }
         </div>
       </div>
@@ -47,15 +51,18 @@
         <div>
           @if (graphForm.get('endMonth')?.hasError('required') && graphForm.get('endMonth')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            End Month is required
+            Required
           </span>
-          } @if (graphForm?.hasError('invalidMonthRange') && (graphForm.get('startMonth')?.touched ||
-          graphForm.get('endMonth')?.touched)) {
+          } @else if (graphForm.get('endMonth')?.hasError('invalidDate')) {
+          <span class="text-invalid"> Invalid date </span>
+          } @else if (graphForm.get('endMonth')?.hasError('yearTooHigh') && graphForm.get('endMonth')?.touched) {
+          <span class="text-invalid">Must be before 2700</span>
+          } @else if (graphForm?.hasError('invalidMonthRange')) {
           <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            End month cannot be earlier than start month.
+            End month cannot be earlier than Start month.
           </div>
-          } @if (graphForm?.hasError('maxRangeExceededWithComparison')) {
-          <div class="invalid-feedback d-block">Date range cannot exceed 12 months when comparing years.</div>
+          } @else if (graphForm?.hasError('maxRangeExceededWithComparison')) {
+          <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
           }
         </div>
       </div>
@@ -80,7 +87,7 @@
         <label class="pb-1">Number of comparison years</label>
         <cm-text
           formControlName="numberOfComparisonYears"
-          [maxlength]="30"
+          [maxlength]="1"
           [minlength]="0"
           [cmclass]="
             (graphForm.get('numberOfComparisonYears')?.invalid && graphForm.get('numberOfComparisonYears')?.touched) ||
@@ -91,7 +98,7 @@
           "
         ></cm-text>
         @if (comparisonYearsError) {
-        <div class="invalid-feedback d-block">
+        <div class="text-invalid d-block">
           {{ comparisonYearsError }}
         </div>
         }
@@ -116,15 +123,19 @@
             [disabled]="false"
             [preserveRowsOnReset]="true"
             fieldLabelText="Indicator"
+            filter="IndicatorProfileDefnRuleType"
+            [functionCode]="functionCode"
+            filterParameter="IndicatorProfileDefnRuleType"
             [applyInvalidClass]="indicators?.touched && indicators?.invalid"
             [resetRowsTrigger]="rowResetTrigger"
           ></cm-dictionarymultr>
+           @if( graphForm?.get('indicators' ).invalid && graphForm?.get('indicators' ).touched){
+            <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+              validationError(graphForm.get('indicators'))
+              }}</span>
+            }
         </div>
-        @if (indicators?.touched && indicators?.invalid) {
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-          {{ validationError(graphForm.get('indicators'), 'Indicator', submittedIGForm) }}
-        </span>
-        }
+           
       </div>
 
       <!-- Facility lookup + Select all -->
@@ -158,13 +169,12 @@
             >
             </cm-dictionarymultr>
           </div>
+             @if( graphForm?.get('facilities' ).invalid && graphForm?.get('facilities' ).touched){
+          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
+            validationError(graphForm.get('facilities'))
+          }}</span>
+          }
         </div>
-
-        @if (facilities?.touched && facilities?.invalid) {
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-          {{ validationError(graphForm.get('facilities'), 'Facility', submittedIGForm) }}
-        </span>
-        }
       </div>
     </div>
   </div>

@@ -9,7 +9,7 @@
         <i [class]="openitem.blockClose ? 'si-ban si-sm' : 'si-x si-sm'"></i>
       </div>
       <div
-        *ngIf="openitem.isDirty && !openitem.name.endsWith('- Read-Only')"
+        *ngIf="openitem.isDirty && !openitem.name.endsWith('- Read-Only') && openitem.name !== 'Graph'"
         class="unsaved-changes"
         tooltip="Contains unsaved changes."
       >

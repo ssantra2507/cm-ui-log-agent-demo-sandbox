@@ -10,17 +10,17 @@
       autocorrect="off"
       autocapitalize="off"
       spellcheck="false"
-      class="container-fluid py-3 pt-0"
+      class="container-fluid py-3 pb-1 pt-0"
     >
       <!-- Page header -->
 
-      <div class="container-fluid no-padding alloybody form-background page-content">
+      <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
         <div class="d-flex flex-column pt-4 pb-1">
           <div class="form-header page-title">Indicators</div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-indicator accordion-border mt-2">
           <!-- Tabs -->
-          <div class="pt-3 pb-3 px-3 ind-scrollbar">
+          <div class="pt-3 pb-3 px-3">
             <div class="tabs-with-help">
               <sympl-tabs
                 has-separator="false"
@@ -41,6 +41,7 @@
                     [submittedIGForm]="submittedIGForm"
                     [rowResetTrigger]="rowResetTrigger$"
                     (selectAllToggle)="onSelectAllToggle($event)"
+                    [functionCode]="functionCode"
                   ></cm-app-indicator-graph>
                 </sympl-tab>
                 }
@@ -57,12 +58,14 @@
                     (facilityChange)="onFacilityChange($event)"
                     (selectAllToggle)="onSelectAllToggle($event)"
                     [disableProviderLookup]="disableProviderLookup?.ProfileTab"
-                    [disableSpecialityLookup]="disableSpecialityLookup?.ProfileTab"
+                    [disableSpecialtyLookup]="disableSpecialtyLookup?.ProfileTab"
                     [disableServiceLookup]="disableServiceLookup?.ProfileTab"
                     [disableProviderGroupLookup]="disableProviderGroupLookup?.ProfileTab"
                     [disableFacilityLookup]="disableFacilityLookup?.ProfileTab"
                     [multiSelect]="multiSelectData"
                     [placeholder$]="placeholderSubjectMap?.ProfileTab"
+                    [disableAllFacilityCheck]="disableAllFacilityCheck"
+                    [restrictionData]="restrictionData"
                   >
                   </cm-app-profile-tab>
                 </sympl-tab>
@@ -96,7 +99,7 @@
                 @if(this.activeTab == 'GraphTab') {
                 <sympl-primary-button
                   type="button"
-                  text="View Graph"
+                  text="View graph"
                   class="text-nowrap button-pad float-end"
                   (click)="onViewGraph()"
                 ></sympl-primary-button>
@@ -111,6 +114,7 @@
                   type="button"
                   text="View profile"
                   class="text-nowrap button-pad float-end"
+                  (click)="viewProfile()"
                 ></sympl-primary-button>
                 <sympl-tertiary-button
                   type="button"

@@ -43,6 +43,7 @@ export class IndicatorGraphComponent {
   @Input() submittedIGForm: boolean;
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
+  @Input() functionCode;
   @Output() trendChange = new EventEmitter<TrendKey>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
@@ -92,25 +93,15 @@ export class IndicatorGraphComponent {
       return null;
     }
 
-    if (control.hasError('min') || control.hasError('max')) {
-      return 'Number of comparison years must be between 0 and 9.';
+    if (control.hasError('pattern') || control.hasError('min') || control.hasError('max')) {
+      return 'Number of comparison years must be between 1 and 9.';
     }
 
     return null;
   }
 
-  validationError(field: AbstractControl, fieldLabel: string, submittedInvalid): string | boolean {
-    const error = Utilities.validationError(field, fieldLabel, submittedInvalid);
-
-    if (
-      submittedInvalid &&
-      field?.hasError('required') &&
-      (!error || error === 'Required' || error === `${fieldLabel} is required`)
-    ) {
-      return `Please select at least one ${fieldLabel}`;
-    }
-
-    return Utilities.validationError(field, fieldLabel, submittedInvalid);
+    validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
   }
 
   get indicators(): FormArray {
