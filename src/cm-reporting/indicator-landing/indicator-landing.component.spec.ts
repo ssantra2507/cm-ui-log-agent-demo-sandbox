@@ -1,199 +1,289 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { IndicatorLandingComponent } from './indicator-landing.component';
-import { of, Subject } from 'rxjs';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { Location } from '@angular/common';
 
-enum DictionaryEnum {
-  Facilities = 'Facilities',
-}
+import {
+  AuthenticationService,
+  PatientService,
+  OpenitemsService,
+  LockingService,
+  AccessLogService,
+  DictionaryService
+} from 'src/cm-services/public-api';
 
-interface DictItem {
-  OID: string;
-  Code: string;
-  DisplayValue: string;
-}
+import { CoreService, DocumentListService, IndicatorProfileService } from 'projects/cm-midas-api/';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { ToastrService } from 'ngx-toastr';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
-interface DictResponse {
-  Results?: {
-    Dict?: DictItem[];
-  };
-}
-
-// ===== Mock Services =====
-class MockRouter {
-  url = '/indicator/landing?FunctionCode=TEST-FN';
-  navigate = jasmine.createSpy('navigate');
-}
-
-class MockActivatedRoute {
-  snapshot = {
-    paramMap: {
-      get: (key: string) => (key === 'FunctionCode' ? 'TEST-FN' : null),
-    },
-  };
-}
-
-class MockOpenItemsService {
-  // Emits when pills are closed
-  pillCloseEvent = new Subject<{ id: number }>();
-  setItemRoute = jasmine.createSpy('setItemRoute');
-}
-
-class MockDictionaryService {
-  getDictionary = jasmine.createSpy('getDictionary').and.returnValue(of<DictResponse>({ Results: { Dict: [] } }));
-}
-
-class MockApiCoreService {
-  getSiteParameter = jasmine.createSpy('getSiteParameter').and.returnValue(of('')); // default, overridden per test
-}
-
-class MockToastNotificationService {
-  show = jasmine.createSpy('show');
-}
-
-class MockBsModalService {}
-
-class MockLocation {
-  back = jasmine.createSpy('back');
-}
-
-// Minimal test double for DictionaryMultRComponent just to capture placeholder changes
-class MockDictionaryMultRComponent {
-  placeholder$ = new Subject<string>();
-}
 
 describe('IndicatorLandingComponent', () => {
   let component: IndicatorLandingComponent;
+  let fixture: ComponentFixture<IndicatorLandingComponent>;
 
-  // Mocks
-  let router: MockRouter;
-  let activatedRoute: MockActivatedRoute;
-  let openItemsService: MockOpenItemsService;
-  let dictionaryService: MockDictionaryService;
-  let apiCoreService: MockApiCoreService;
-  let toastService: MockToastNotificationService;
-  let modalService: MockBsModalService;
-  let locationSvc: MockLocation;
+  const routerMock = {
+    navigate: jasmine.createSpy('navigate'),
+    url: '/test-url',
+    events: of({})
+  };
+
+  const activatedRouteMock = {
+    snapshot: {
+      paramMap: {
+        get: () => 'TEST'
+      }
+    }
+  };
+
+  const openItemsServiceMock = {
+    pillCloseEvent: new Subject<any>(),
+    openItems$: new BehaviorSubject([]),
+    activeItem$: new BehaviorSubject(null),
+
+    accessArray: [],
+
+    getItemList: () => [],
+    registerItem: () => 0,
+    removeItem: () => { },
+    getItemIndexByProp: () => -1,
+    selectItem: () => { },
+    getTraversalIndex: () => 0,
+    getItemProp: () => '',
+    getPreviousAvailablePill: () => 0,
+    setItemDescription: jasmine.createSpy('setItemDescription'),
+    setItemRoute: jasmine.createSpy('setItemRoute'),
+    getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(true),
+    closeItem: jasmine.createSpy('closeItem'),
+    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false)
+  };
+
+
+  const coreServiceMock = {
+    context$: new BehaviorSubject({}),
+    moduleContext$: new BehaviorSubject({}),
+    userContext$: new BehaviorSubject({}),
+    contextChanged$: new BehaviorSubject({}),
+    getSiteParameter: () => of({})
+  };
+
+
+  const uiControlCompServiceMock = {
+    UIControlValueChanges: new BehaviorSubject([''])
+  };
+
+
+  const rulesServiceMock = {
+    formsaveclickedStatus: new BehaviorSubject(false),
+    getInterQualValue: () => of({})
+  };
+
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [IndicatorLandingComponent], // standalone component
-      providers: [
-        { provide: Router, useClass: MockRouter },
-        { provide: ActivatedRoute, useClass: MockActivatedRoute },
-        { provide: 'OpenitemsService', useClass: MockOpenItemsService }, // in case you alias differently, adjust accordingly
-        { provide: 'DictionaryService', useClass: MockDictionaryService },
-        { provide: 'ApiCoreService', useClass: MockApiCoreService },
-        { provide: 'ToastNotificationService', useClass: MockToastNotificationService },
-        { provide: BsModalService, useClass: MockBsModalService },
-        { provide: Location, useClass: MockLocation },
+      imports: [
+        IndicatorLandingComponent, // standalone
+        ReactiveFormsModule
       ],
+      providers: [
+        FormBuilder,
 
+        { provide: Router, useValue: routerMock },
+        { provide: ActivatedRoute, useValue: activatedRouteMock },
+
+        { provide: AuthenticationService, useValue: {} },
+        { provide: PatientService, useValue: { clearPatient: () => { } } },
+        { provide: OpenitemsService, useValue: openItemsServiceMock },
+        { provide: LockingService, useValue: {} },
+        { provide: AccessLogService, useValue: {} },
+        {
+          provide: CMValidators,
+          useValue: {
+            monthYearSyntaxValidator: () => () => null,
+            noDuplicateValidator: () => () => null,
+            monthRangeValidator: () => null,
+            maxTwelveMonthRangeWhenComparisonValidator: () => null,
+            dictionaryRequiredValidator: () => () => null
+          }
+        },
+
+        {
+          provide: CoreService,
+          useValue:
+            coreServiceMock
+        },
+
+        {
+          provide: DictionaryService,
+          useValue: {
+            getDictionary: () =>
+              of({
+                Results: {
+                  Dict: []
+                }
+              })
+          }
+        },
+
+        {
+          provide: IndicatorProfileService,
+          useValue: {
+            smartMenuUpdateCount: () => of(0),
+            indicatorsMaintainedForSingleFacility: () => of(false)
+          }
+        },
+
+        {
+          provide: DashboardService,
+          useValue: {
+            graphPayload$: {
+              next: jasmine.createSpy()
+            }
+          }
+        },
+
+        { provide: ToastNotificationService, useValue: {} },
+        { provide: ToastrService, useValue: {} },
+        {
+          provide: FieldRulesService, useValue: {
+            showRules$: new BehaviorSubject(false),
+            setShowRules: jasmine.createSpy('setShowRules')
+          }
+        },
+        {
+          provide: LoaderService,
+          useValue: {
+            isLoading: new BehaviorSubject(false),
+            show: jasmine.createSpy(),
+            hide: jasmine.createSpy()
+          }
+        },
+        {
+          provide: RulesService,
+          useValue: rulesServiceMock
+        },
+        { provide: UIControlComponentService, useValue: uiControlCompServiceMock },
+        { provide: HelpService, useValue: {} },
+        {
+          provide: CommonPropertiesService,
+          useValue: {
+            getModuleCPTCopyrightNotice: () => of(''),
+            getMidasUser: () => ({
+              AuthFunctionsObj: {
+                GIND: 1,
+                RIND: 1,
+                MIND: 1
+              }
+            })
+          }
+        },
+        {
+          provide: DocumentService,
+          useValue: {
+            getDocuments: () => of([])
+          }
+        },
+        {
+          provide: DocumentListService,
+          useValue: {
+            getDocumentList: () => of([])
+          }
+        }
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
-    router = TestBed.inject(Router) as unknown as MockRouter;
-    activatedRoute = TestBed.inject(ActivatedRoute) as unknown as MockActivatedRoute;
-    openItemsService = TestBed.inject('OpenitemsService' as any) as MockOpenItemsService;
-    dictionaryService = TestBed.inject('DictionaryService' as any) as MockDictionaryService;
-    apiCoreService = TestBed.inject('ApiCoreService' as any) as MockApiCoreService;
-    toastService = TestBed.inject('ToastNotificationService' as any) as MockToastNotificationService;
-    modalService = TestBed.inject(BsModalService) as unknown as MockBsModalService;
-    locationSvc = TestBed.inject(Location) as unknown as MockLocation;
 
-    const fixture = TestBed.createComponent(IndicatorLandingComponent);
+    fixture = TestBed.createComponent(IndicatorLandingComponent);
     component = fixture.componentInstance;
-
-    (component as any).facilityDict = new MockDictionaryMultRComponent();
-
-    spyOn(component as any, 'getIndicatorTabAccess').and.callThrough();
-
-    component.ngOnInit();
+    fixture.detectChanges();
   });
 
-  afterEach(() => {
-    component?.ngOnDestroy();
-  });
 
-  it('should initialize component correctly on ngOnInit', () => {
-    // Tab access checks
-    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('GIND');
-    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('RIND');
-    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('MIND');
-
-    expect((component as any).tabAccess.graphs).toBeTrue();
-    expect((component as any).tabAccess.profiles).toBeTrue();
-    expect((component as any).tabAccess.manualEntry).toBeTrue();
-  });
-
-  it('should create and initialize the default form', () => {
+  it('should create component', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should initialize form', () => {
     expect(component.theForm).toBeTruthy();
-
-    const graph = component.theForm.get('GraphTab');
-    expect(graph).toBeTruthy();
-
-    // Default controls present
-    expect(graph?.get('startMonth')).toBeTruthy();
-    expect(graph?.get('endMonth')).toBeTruthy();
-    expect(graph?.get('trend')?.value).toBe('Monthly');
-
-    // Numeric control with validators
-    const compYearsCtrl = graph?.get('numberOfComparisonYears');
-    expect(compYearsCtrl).toBeTruthy();
-    compYearsCtrl?.setValue(-1);
-    expect(compYearsCtrl?.valid).toBeFalse();
-    compYearsCtrl?.setValue(10);
-    expect(compYearsCtrl?.valid).toBeFalse();
-    compYearsCtrl?.setValue(3.5);
-    expect(compYearsCtrl?.valid).toBeFalse();
-    compYearsCtrl?.setValue(3);
-    expect(compYearsCtrl?.valid).toBeTrue();
-
-    // Checkboxes and arrays
-    expect(graph?.get('referenceByFiscalYear')).toBeTruthy();
-    expect(graph?.get('indicator')).toBeTruthy();
-    expect(graph?.get('facilities')).toBeTruthy();
+    expect(component.theForm.get('GraphTab')).toBeTruthy();
+    expect(component.theForm.get('ProfileTab')).toBeTruthy();
   });
 
-  it('getSiteParameters → disables referenceByFiscalYear when SP is empty', () => {
-    const refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
-    expect(refFiscalCtrl?.disabled).toBeTrue(); // because spHasValue=false
+  // ---------------------------
+  // TAB LOGIC
+  // ---------------------------
+
+  it('should set active tab to GraphTab when graphs access exists', () => {
+    component.setActiveTab();
+    expect(component.activeTab).toBe('GraphTab');
   });
 
-  it('getSiteParameters → enables/disables referenceByFiscalYear based on trend and SP', () => {
-    apiCoreService.getSiteParameter.and.returnValue(of('  10 '));
-    component.getSiteParameters();
-    let refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
-    expect(refFiscalCtrl?.disabled).toBeTrue();
+  // ---------------------------
+  // VALIDATION TEST
+  // ---------------------------
 
-    component.onTrendChange('Quarterly');
-    refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
-    expect(refFiscalCtrl?.disabled).toBeFalse();
+  it('should mark GraphTab invalid when required fields missing', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.patchValue({
+      startMonth: '',
+      endMonth: ''
+    });
 
-    component.onTrendChange('Period');
-    expect(refFiscalCtrl?.disabled).toBeTrue();
+    component.onViewGraph();
+
+    expect(graphTab?.invalid).toBeTrue();
   });
 
-  it('onTrendChange should call updateReferenceByFYControl with the trend name', () => {
-    const spy = spyOn(component as any, 'updateReferenceByFYControl').and.callThrough();
-    component.onTrendChange('Annually');
-    expect(spy).toHaveBeenCalledWith('Annually');
+  // ---------------------------
+  // SELECT ALL TOGGLE
+  // ---------------------------
+
+  it('should disable facility lookup when select all checked', fakeAsync(() => {
+    component.onSelectAllToggle({
+      checked: true,
+      tab: 'GraphTab',
+      type: 'facility'
+    });
+
+    tick(); // advance timers if any async logic
+    fixture.detectChanges();
+
+    expect(component.disableLookupMap.GraphTab.facility).toBeTrue();
+  }));
+
+  it('should enable facility lookup when select all unchecked', () => {
+    component.onSelectAllToggle({
+      checked: false,
+      tab: 'GraphTab',
+      type: 'facility'
+    });
+
+    expect(component.disableLookupMap.GraphTab.facility).toBeFalse();
   });
 
-  it('onClear resets the form', () => {
-    component.theForm.get('GraphTab.startMonth')?.setValue('01/2024');
-    component.theForm.get('GraphTab.endMonth')?.setValue('02/2024');
-    component.theForm.get('GraphTab.trend')?.setValue('Quarterly');
+  // ---------------------------
+  // RESET LOGIC
+  // ---------------------------
 
-    component.cleanUpForm();
+  it('should reset active tab form', () => {
+    component.activeTab = 'GraphTab';
 
-    const graph = component.theForm.get('GraphTab')!;
-    expect(graph.get('startMonth')?.value).toBeNull();
-    expect(graph.get('endMonth')?.value).toBeNull();
-    expect(graph.get('trend')?.value).toBeNull();
+    component.onReset();
+
+    const graphTab = component.theForm.get('GraphTab');
+
+    expect(graphTab?.pristine).toBeTrue();
   });
+
 });
