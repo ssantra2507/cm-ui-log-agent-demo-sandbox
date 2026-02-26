@@ -139,16 +139,17 @@ export class ProfileTabComponent implements OnChanges {
   profileChange(options: { Code: string; Name: string; OID: number }) {
     const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
     this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+
+    const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
+    const updateFacilityControl = (value: boolean, disabled: boolean) => {
+      facilityControl.setValue(value, { emitEvent: false });
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      disabled ? facilityControl.disable({ emitEvent: false }) : facilityControl.enable({ emitEvent: false });
+    };
+
     if (options?.OID > 0) {
-      const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
       this.subSink.sink = this.indicatorService.smarTrackCompileProfileCheck(options.OID)?.subscribe({
         next: (result) => {
-          const updateFacilityControl = (value: boolean, disabled: boolean) => {
-            facilityControl.setValue(value, { emitEvent: false });
-            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-            disabled ? facilityControl.disable({ emitEvent: false }) : facilityControl.enable({ emitEvent: false });
-          };
-
           if (result) {
             /**
              * 'If employee health or workman's comp profile, all facilities
@@ -159,49 +160,45 @@ export class ProfileTabComponent implements OnChanges {
               tab: 'ProfileTab',
               type: 'facility',
             });
-            /** facilityControl?.setValue(true, { emitEvent: false });
-             facilityControl?.disable({ emitEvent: false }); */
 
             updateFacilityControl(true, true);
             return;
           }
-
-          //else {
-
-          /** facilityControl?.setValue(false, { emitEvent: false });
-          facilityControl?.enable({ emitEvent: false }); */
-
-          updateFacilityControl(false, false);
-          if (this.restrictionData.mbSingleFacility) {
+          facilityControl.enable({ emitEvent: false });
+          if (this.restrictionData?.mbSingleFacility) {
             /**
              * If single facility site, all facilities checkbox is checked and disabled.
              */
-            /** facilityControl?.setValue(true, { emitEvent: false });
-             facilityControl?.disable({ emitEvent: false }); **/
             updateFacilityControl(true, true);
             return;
           }
 
-          if (this.restrictionData.mbHasSecurityForAllFacilities) {
+          if (!this.restrictionData?.mbHasSecurityForAllFacilities) {
             /**
              *  If user doesn't have inquiry security for all facilities,facilities checkbox is
              *  unchecked and disabled and the facilities grid is not readonly.
              */
-            /**facilityControl?.setValue(false, { emitEvent: false });
-            facilityControl?.disable({ emitEvent: false }); */
+
             updateFacilityControl(false, true);
             return;
           }
           /**
            *  If chkAllFacilities.Checked = False Then FormReadOnly.MakeControlReadOnly(Me.grdFacility, False)
            */
-
-          //}
-          updateFacilityControl(false, false);
+          if (!facilityControl?.value) {
+            updateFacilityControl(false, false);
+          }
         },
         error: (err) => {
           console.error('Something went wrong while validating the profile.', err);
         },
+      });
+    } else {
+      updateFacilityControl(false, false);
+      this.selectAllToggle.emit({
+        checked: false,
+        tab: 'ProfileTab',
+        type: 'facility',
       });
     }
 

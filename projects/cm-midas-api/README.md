@@ -1,4 +1,4 @@
-## ng-midasapi@1.0.0-SNAPSHOT.202602241641
+## ng-midasapi@1.0.0-SNAPSHOT.202602251419
 
 ### Building
 
@@ -20,9 +20,13 @@ _published:_
 
 ```
 <<<<<<< HEAD
+<<<<<<< HEAD
 npm install ng-midasapi@1.0.0-SNAPSHOT.202602201659 --save
 =======
 npm install ng-midasapi@1.0.0-SNAPSHOT.202602241641 --save
+>>>>>>> develop
+=======
+npm install ng-midasapi@1.0.0-SNAPSHOT.202602251419 --save
 >>>>>>> develop
 ```
 

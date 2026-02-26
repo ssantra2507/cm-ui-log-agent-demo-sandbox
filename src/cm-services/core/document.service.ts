@@ -5,6 +5,7 @@ import {
   ReporTrackDocumentListQuery,
   ReporTrackDocumentList,
   DocumentListService,
+  DocumentCMDocListUIUXDto,
 } from 'projects/cm-midas-api';
 import { map, Observable } from 'rxjs';
 
@@ -43,9 +44,13 @@ public uIDocumentGroupLUSet(): Observable<boolean> {
     );
   }
 
-  public documentGenerateGroupList(Item : ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return this.documentListService.documentSeekerListFromGroup(Item);
+  public documentGenerateGroupList(Item: ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.documentSeekerListFromGroup(Item);
+  }
+
+  public documentCMDocListUIUX(item: DocumentCMDocListUIUXDto): Observable<boolean> {
+    return this.documentListService.documentCMDocListUIUX(item);
   }
 
   public refreshDocumentCount(
