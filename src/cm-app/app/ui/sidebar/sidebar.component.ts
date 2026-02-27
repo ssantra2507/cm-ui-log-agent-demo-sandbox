@@ -485,7 +485,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
             args.FunctionCode =
               args.FunctionCode === 'FEE' || args.FunctionCode === 'FPE' || args.FunctionCode === 'FPRE'
                 ? 'ANGFE'
-                :  args.FunctionCode === 'CMDL' ? args.FunctionCode :  'ANGFI';
+                :  (args.FunctionCode === 'CMDL' || args.FunctionCode === 'GIND') ? args.FunctionCode :  'ANGFI';
             this.menuService.openFocusLookup(args, event);
           }
           break;
