@@ -7,13 +7,7 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
-import {
-  ReactiveFormsModule,
-  FormsModule,
-  UntypedFormBuilder,
-  UntypedFormGroup,
-  UntypedFormArray,
-} from '@angular/forms';
+import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { SubSink } from 'subsink';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CrossTabObj } from 'src/cm-model/sidebarComments';
@@ -21,6 +15,12 @@ import { DictItem, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+
+export interface CrossTabFormData {
+  crossTab: SmarTrackCompileCrossTab;
+  isSelected: boolean;
+  selectedValues: DictItem[];
+}
 
 @Component({
   selector: 'cm-app-crosstab-sidebar',
@@ -38,7 +38,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public crossTabs: Array<SmarTrackCompileCrossTab> = [];
   public crossTabForm!: UntypedFormGroup;
   public isDataReady: boolean = false;
-  public checkedStates: boolean[] = [];
   public crossTabDescriptions: string[] = [];
   constructor(
     private sidebarService: SidebarCommentsService,
@@ -84,25 +83,26 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     });
 
     // Clear arrays
-    this.checkedStates = [];
     this.crossTabDescriptions = [];
 
     this.crossTabs.forEach((crossTab, index) => {
-      const checkboxName = `crossTab_checkbox_${index}`;
-      const valuesName = `crossTab_values_${index}`;
+      const controlName = `crossTab_${index}`;
 
-      // Always default to checked (true)
-      this.crossTabForm.addControl(checkboxName, this.fb.control(true));
+      // Get existing selected values from CrossTabEntries if available
+      const existingSelectedValues: DictItem[] = (crossTab.CrossTabEntries || [])
+        .map((entry) => entry.CrossTabDictEntry)
+        .filter((item) => item != null);
 
-      // Store state in array for template binding
-      this.checkedStates[index] = true;
+      // Create form data with complete CrossTab data
+      const formData: CrossTabFormData = {
+        crossTab,
+        isSelected: true, // Default to checked
+        selectedValues: existingSelectedValues,
+      };
 
-      // Default to empty array for selected values
-      const valuesControl = this.fb.control([]);
-      this.crossTabForm.addControl(valuesName, valuesControl);
-      // keep the same control in our array for ignore-list generation
+      this.crossTabForm.addControl(controlName, this.fb.control(formData));
 
-      this.crossTabDescriptions[index] = this.computeDescription(crossTab, index);
+      this.crossTabDescriptions[index] = this.computeDescription(formData);
     });
   }
 
@@ -121,48 +121,50 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.closeSidebar();
   }
 
-  private computeDescription(crossTab: SmarTrackCompileCrossTab, index: number): string {
-    const checkboxName = `crossTab_checkbox_${index}`;
-    const isChecked = this.crossTabForm.get(checkboxName)?.value || false;
-
-    if (!isChecked) {
+  private computeDescription(formData: CrossTabFormData): string {
+    if (!formData.isSelected) {
       return 'Not included in the report';
     }
 
-    const valuesName = `crossTab_values_${index}`;
-    const selectedValues = this.crossTabForm.get(valuesName)?.value || [];
-
-    if (selectedValues.length > 0) {
-      return `Summary and ${selectedValues.length} selected values`;
+    if (formData.selectedValues.length > 0) {
+      return `Summary and ${formData.selectedValues.length} selected values`;
     }
 
-    // Check if there are entries
-    if (crossTab.CrossTabEntries && crossTab.CrossTabEntries.length > 0) {
-      return `Summary and ${crossTab.CrossTabEntries.length} selected values`;
+    // Check if there are entries in the original CrossTab
+    if (formData.crossTab.CrossTabEntries && formData.crossTab.CrossTabEntries.length > 0) {
+      return `Summary and ${formData.crossTab.CrossTabEntries.length} selected values`;
     }
 
     return 'Summary of all the data';
   }
 
   private updateDescription(index: number): void {
-    if (this.crossTabs[index]) {
-      this.crossTabDescriptions[index] = this.computeDescription(this.crossTabs[index], index);
+    const controlName = `crossTab_${index}`;
+    const formData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
+    if (formData) {
+      this.crossTabDescriptions[index] = this.computeDescription(formData);
     }
   }
 
   public onCheckboxChange(index: number, event: CustomEvent | Event): void {
-    // Sympl checkbox emits a custom event with detail.checked
-    const customEvent = event as CustomEvent;
-    console.log('Checkbox change event:', event);
-    const checked = customEvent?.detail?.checked ?? false;
-    const checkboxName = `crossTab_checkbox_${index}`;
+    //const checked = customEvent?.target?. ?? false;
+    const controlName = `crossTab_${index}`;
+    const checked = (event as CustomEvent)?.detail ?? false;
 
-    this.crossTabForm.get(checkboxName)?.setValue(checked);
-    this.checkedStates[index] = checked;
+    const currentFormData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
+    if (currentFormData) {
+      const updatedFormData: CrossTabFormData = {
+        ...currentFormData,
+        isSelected: checked,
+      };
+      this.crossTabForm.get(controlName)?.setValue(updatedFormData, { emitEvent: true });
+      this.updateDescription(index);
+      console.log('CrossTab Form Value:', this.crossTabForm.value);
+      console.log('Updated isSelected for index', index, ':', checked);
 
-    this.updateDescription(index);
-
-    this.cdRef.detectChanges();
+      // Mark for check with OnPush strategy
+      this.cdRef.markForCheck();
+    }
   }
 
   public onSelectValues(index: number): void {
@@ -178,7 +180,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.cdRef.detectChanges();
   }
   protected bsModalRef: BsModalRef;
-  public openDictionarySearch(_index?, _item?, seed?): void {
+  public openDictionarySearch(_index?: number, _item?: SmarTrackCompileCrossTab): void {
+    if (_index == null || !_item) return;
+
     const selectionMode: 'single' | 'multiple' = 'multiple';
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
@@ -198,34 +202,74 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       finishedSubscriber.unsubscribe();
       const selected = this.bsModalRef.content?.selectedData || [];
       if (selected.length > 0 && _index != null) {
-        const controlName = `crossTab_values_${_index}`;
-        const existing = this.crossTabForm.get(controlName)?.value || [];
-        const merged = [...existing];
-        selected.forEach((item) => {
-          const exists = merged.some((e) => (e?.OID && item?.OID ? e.OID === item.OID : e === item));
-          if (!exists) {
-            merged.push(item);
-          }
-        });
-        this.crossTabForm.get(controlName)?.setValue(merged);
-        this.refreshDescription(_index);
+        const controlName = `crossTab_${_index}`;
+        const currentFormData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
+
+        if (currentFormData) {
+          const merged = [...currentFormData.selectedValues];
+          selected.forEach((item: DictItem) => {
+            const exists = merged.some((e) => (e?.OID && item?.OID ? e.OID === item.OID : e === item));
+            if (!exists) {
+              merged.push(item);
+            }
+          });
+
+          const updatedFormData: CrossTabFormData = {
+            ...currentFormData,
+            selectedValues: merged,
+          };
+          this.crossTabForm.get(controlName)?.setValue(updatedFormData);
+          this.refreshDescription(_index);
+        }
       }
     });
   }
 
   /**
-   * Build list of OIDs already selected in other crossTab controls.
+   * Build list of OIDs already selected for the current crossTab control.
    * These values will be passed to the dictionary lookup so they can be
    * disabled inside the modal.
-   */
-  /**
-   * generateIgnoreList - Loops through provided form array to generate OIDs to disable.
-   * @param fa - FormArray containing value controls
-   * @param index - index being edited (skip when building ignore list)
+   * @param index - index being edited
    */
   protected generateIgnoreList(index: number): DictItem[] {
-    const controlName = `crossTab_values_${index}`;
-    const ignoreList: DictItem[] = this.crossTabForm.get(controlName)?.value || [];
-    return ignoreList;
+    const controlName = `crossTab_${index}`;
+    const formData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
+    return formData?.selectedValues || [];
+  }
+
+  /**
+   * Get the isSelected state for a specific crossTab index
+   * @param index - crossTab index
+   */
+  public getIsSelected(index: number): boolean {
+    const controlName = `crossTab_${index}`;
+    const formData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
+    const isSelected = formData?.isSelected ?? false;
+    console.log(`getIsSelected(${index}):`, isSelected);
+    return isSelected;
+  }
+
+  /**
+   * Get the complete form data for a specific crossTab index
+   * @param index - crossTab index
+   */
+  public getCrossTabFormData(index: number): CrossTabFormData | null {
+    const controlName = `crossTab_${index}`;
+    return (this.crossTabForm.get(controlName)?.value as CrossTabFormData) || null;
+  }
+
+  /**
+   * Get all CrossTab form data (for passing to other components or state management)
+   */
+  public getAllCrossTabFormData(): CrossTabFormData[] {
+    const result: CrossTabFormData[] = [];
+    this.crossTabs.forEach((_, index) => {
+      const controlName = `crossTab_${index}`;
+      const formData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
+      if (formData) {
+        result.push(formData);
+      }
+    });
+    return result;
   }
 }
