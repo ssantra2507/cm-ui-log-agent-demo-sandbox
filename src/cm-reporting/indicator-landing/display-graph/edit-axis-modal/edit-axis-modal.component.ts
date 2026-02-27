@@ -18,6 +18,18 @@ import {
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  FONT_FAMILY_OPTIONS,
+  ALIGNMENT_OPTIONS,
+  FONT_STYLE_OPTIONS,
+  ANGLE_OPTIONS,
+  FONT_SIZE_UNIT_OPTIONS,
+  FORMAT_OPTIONS,
+  TITLE_DESCRIPTIONS,
+  LABEL_DESCRIPTIONS,
+  SCALE_DESCRIPTIONS,
+  DescriptionItem,
+} from './edit-axis-modal.constants';
 
 interface HTMLSymplModalElement extends HTMLElement {
   open(): void;
@@ -78,15 +90,6 @@ interface TitleFormControls {
   strikeout: FormControl<boolean | null>;
 }
 
-interface DescriptionItem {
-  title: string;
-  text: string;
-}
-
-interface DescriptionMap {
-  [field: string]: DescriptionItem;
-}
-
 interface TabFormControls {
   titles: FormArray<FormGroup<TitleFormControls>>;
   labelAngle: FormControl<string | null>;
@@ -128,44 +131,9 @@ export class EditAxisModalComponent implements OnInit {
   labelDesc: DescriptionItem = { title: 'Angle', text: 'Determines the angle of the axis labels.' };
   scaleDesc: DescriptionItem = { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' };
 
-  private readonly titleDescriptions: DescriptionMap = {
-    text_0: { title: 'Title 1', text: 'Determines first line of axis title.' },
-    text_1: { title: 'Title 2', text: 'Determines second line of axis title.' },
-    text_2: { title: 'Title 3', text: 'Determines third line of axis title.' },
-    alignment: { title: 'Alignment', text: 'Determines alignment of title text.' },
-    textColor: { title: 'Text Color', text: 'Determines color of title text.' },
-    fontFamily: { title: 'Font', text: 'Determines font of title text.' },
-    fontStyle: { title: 'Font Style', text: 'Determines font style of title text.' },
-    fontSize: { title: 'Size', text: 'Determines font size of title text.' },
-    fontSizeUnit: { title: 'Unit', text: 'Determines the unit of measurement for title font size.' },
-    bold: { title: 'Bold', text: 'Determines if title text is bold.' },
-    italic: { title: 'Italic', text: 'Determines if title text is italic.' },
-    underline: { title: 'Underline', text: 'Determines if title text is underlined.' },
-    strikeout: { title: 'Strikeout', text: 'Determines if title text has strikeout effect.' },
-  };
-
-  private readonly labelDescriptions: DescriptionMap = {
-    angle: { title: 'Angle', text: 'Determines the angle of the axis labels.' },
-    staggered: { title: 'Staggered', text: 'Determines if axis labels are staggered.' },
-    fontFamily: { title: 'Font Family', text: 'Determines font family of axis labels.' },
-    fontStyle: { title: 'Font Style', text: 'Determines font of axis labels Text' },
-    fontSize: { title: 'Font Size', text: 'Determines font size of axis labels.' },
-    fontSizeUnit: { title: 'Unit', text: 'Determines the unit of measurement for axis label font size.' },
-    bold: { title: 'Bold', text: 'Determines if axis label text is bold.' },
-    italic: { title: 'Italic', text: 'Determines if axis label text is italic.' },
-    underline: { title: 'Underline', text: 'Determines if axis label text is underlined.' },
-    strikeout: { title: 'Strikeout', text: 'Determines if axis label text has strikeout effect.' },
-    textColor: { title: 'Text Color', text: 'Determines color of axis label Text.' },
-  };
-
-  private readonly scaleDescriptions: DescriptionMap = {
-    automaticScaling: { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' },
-    minimum: { title: 'Minimum', text: 'Determines minimum value on axis.' },
-    maximum: { title: 'Maximum', text: 'Determines maximum value on axis.' },
-    step: { title: 'Step', text: 'Determines the increment value for each tick of the axis.' },
-    decimals: { title: 'Decimals', text: 'Determines the number of decimal if the axis value is numeric.(0-10)' },
-    format: { title: 'Format', text: 'Determines format of axis value.' },
-  };
+  private readonly titleDescriptions = TITLE_DESCRIPTIONS;
+  private readonly labelDescriptions = LABEL_DESCRIPTIONS;
+  private readonly scaleDescriptions = SCALE_DESCRIPTIONS;
 
   setTitleDesc(field: string, titleIndex?: number): void {
     const key = field === 'text' && titleIndex !== undefined ? `text_${titleIndex}` : field;
@@ -185,53 +153,12 @@ export class EditAxisModalComponent implements OnInit {
     { name: 'Time Line Axis', key: 'timeLineAxis' },
   ];
 
-  fontFamilyOptions = [
-    { key: 'Lato', text: 'Lato' },
-    { key: 'Arial', text: 'Arial' },
-    { key: 'Helvetica', text: 'Helvetica' },
-    { key: 'Tahoma', text: 'Tahoma' },
-    { key: 'Times New Roman', text: 'Times New Roman' },
-    { key: 'Georgia', text: 'Georgia' },
-    { key: 'Courier New', text: 'Courier New' },
-    { key: 'Verdana', text: 'Verdana' },
-    { key: 'Impact', text: 'Impact' },
-    { key: 'Lucida Console', text: 'Lucida Console' },
-  ];
-
-  alignmentOptions = [
-    { key: 'left', text: 'Left' },
-    { key: 'center', text: 'Center' },
-    { key: 'right', text: 'Right' },
-  ];
-
-  fontStyleOptions = [
-    { key: 'regular', text: 'Regular' },
-    { key: 'bold', text: 'Bold' },
-    { key: 'italic', text: 'Italic' },
-    { key: 'boldItalic', text: 'Bold Italic' },
-  ];
-
-  angleOptions = [
-    { key: '0', text: 'Horizontal' },
-    { key: '45', text: 'Degrees_45' },
-    { key: '90', text: 'Vertical' },
-  ];
-
-  fontSizeUnitOptions = [
-    { key: 'world', text: 'World' },
-    { key: 'pixel', text: 'Pixel' },
-    { key: 'point', text: 'Point' },
-    { key: 'inch', text: 'Inch' },
-    { key: 'document', text: 'Document' },
-    { key: 'millimeter', text: 'Millimeter' },
-  ];
-
-  formatOptions = [
-    { key: 'number', text: 'Number' },
-    { key: 'percentage', text: 'Percentage' },
-    { key: 'currency', text: 'Currency' },
-    { key: 'scientific', text: 'Scientific' },
-  ];
+  fontFamilyOptions = FONT_FAMILY_OPTIONS;
+  alignmentOptions = ALIGNMENT_OPTIONS;
+  fontStyleOptions = FONT_STYLE_OPTIONS;
+  angleOptions = ANGLE_OPTIONS;
+  fontSizeUnitOptions = FONT_SIZE_UNIT_OPTIONS;
+  formatOptions = FORMAT_OPTIONS;
 
   private static readonly DEFAULT_TITLE: AxisTitleData = {
     text: '',
@@ -369,6 +296,14 @@ export class EditAxisModalComponent implements OnInit {
       form.markAsPristine();
       form.markAsUntouched();
     });
+  }
+
+  getTitleControls(tabIndex: number): FormGroup<TitleFormControls>[] {
+    return this.tabForms[tabIndex].controls.titles.controls;
+  }
+
+  getTitleValue(tabIndex: number, titleIndex: number, field: string): string | boolean | null {
+    return (this.tabForms[tabIndex].controls.titles.at(titleIndex).get(field)?.value as string | boolean) ?? null;
   }
 
   updateTitleFormValue(

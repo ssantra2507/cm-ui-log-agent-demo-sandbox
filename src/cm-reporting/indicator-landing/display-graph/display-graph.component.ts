@@ -162,8 +162,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   // Separate method to apply config to instance without triggering re-render loop
   private applyAxisConfigToInstance(): void {
-    const inst = this.chart?.instance;
-    if (!inst) return;
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) return;
 
     this.isApplyingAxisConfig = true;
 
@@ -173,7 +173,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide', // ← FIX: was 'none'
     };
     /* eslint-disable @typescript-eslint/no-explicit-any */
-    inst.option('argumentAxis', {
+    chartInstance.option('argumentAxis', {
       label: labelConfig,
       margin: this.xAxisMargin,
       grid: { visible: this.xGrid },
@@ -315,8 +315,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
 
   private applyAxisSettings(): void {
-    const inst = this.chart?.instance;
-    if (!inst) return;
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) return;
 
     // --- Value Axis → Y axis ---
     const vData = this.valueAxisData;
@@ -363,14 +363,14 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       valueAxisConfig.label.format = vData.scaleFormat;
     }
 
-    inst.option('valueAxis', valueAxisConfig);
+    chartInstance.option('valueAxis', valueAxisConfig);
 
     // --- Time Line Axis → X axis (argument axis) ---
     const tData = this.timeLineAxisData;
     const tTitleText = tData.titles.map((t) => t.text).filter(Boolean).join('\n');
     const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
 
-    inst.option('argumentAxis', {
+    chartInstance.option('argumentAxis', {
       title: {
         text: tTitleText || undefined,
         font: {

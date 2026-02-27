@@ -20,7 +20,7 @@
 
               <div formArrayName="titles">
 
-                @for (title of tabForms[i].get('titles').controls; track $index; let t = $index) {
+                @for (title of tabForms[i].get('titles').controls; track title; let t = $index) {
 
                 <div class="title-block" [formGroupName]="t">
 
