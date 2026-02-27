@@ -78,6 +78,15 @@ interface TitleFormControls {
   strikeout: FormControl<boolean | null>;
 }
 
+interface DescriptionItem {
+  title: string;
+  text: string;
+}
+
+interface DescriptionMap {
+  [field: string]: DescriptionItem;
+}
+
 interface TabFormControls {
   titles: FormArray<FormGroup<TitleFormControls>>;
   labelAngle: FormControl<string | null>;
@@ -115,11 +124,11 @@ export class EditAxisModalComponent implements OnInit {
   public validationError = Utilities.validationError;
 
   // Dynamic description state
-  titleDesc = { title: 'Alignment', text: 'Determines alignment of title text.' };
-  labelDesc = { title: 'Angle', text: 'Determines the angle of the axis labels.' };
-  scaleDesc = { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' };
+  titleDesc: DescriptionItem = { title: 'Alignment', text: 'Determines alignment of title text.' };
+  labelDesc: DescriptionItem = { title: 'Angle', text: 'Determines the angle of the axis labels.' };
+  scaleDesc: DescriptionItem = { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' };
 
-  private readonly titleDescriptions: Record<string, { title: string; text: string }> = {
+  private readonly titleDescriptions: DescriptionMap = {
     text_0: { title: 'Title 1', text: 'Determines first line of axis title.' },
     text_1: { title: 'Title 2', text: 'Determines second line of axis title.' },
     text_2: { title: 'Title 3', text: 'Determines third line of axis title.' },
@@ -135,7 +144,7 @@ export class EditAxisModalComponent implements OnInit {
     strikeout: { title: 'Strikeout', text: 'Determines if title text has strikeout effect.' },
   };
 
-  private readonly labelDescriptions: Record<string, { title: string; text: string }> = {
+  private readonly labelDescriptions: DescriptionMap = {
     angle: { title: 'Angle', text: 'Determines the angle of the axis labels.' },
     staggered: { title: 'Staggered', text: 'Determines if axis labels are staggered.' },
     fontFamily: { title: 'Font Family', text: 'Determines font family of axis labels.' },
@@ -149,10 +158,10 @@ export class EditAxisModalComponent implements OnInit {
     textColor: { title: 'Text Color', text: 'Determines color of axis label Text.' },
   };
 
-  private readonly scaleDescriptions: Record<string, { title: string; text: string }> = {
+  private readonly scaleDescriptions: DescriptionMap = {
     automaticScaling: { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' },
     minimum: { title: 'Minimum', text: 'Determines minimum value on axis.' },
-    maximum: { title: 'Maximum', text: 'Determines maximum value on axis.' }, 
+    maximum: { title: 'Maximum', text: 'Determines maximum value on axis.' },
     step: { title: 'Step', text: 'Determines the increment value for each tick of the axis.' },
     decimals: { title: 'Decimals', text: 'Determines the number of decimal if the axis value is numeric.(0-10)' },
     format: { title: 'Format', text: 'Determines format of axis value.' },
@@ -206,7 +215,6 @@ export class EditAxisModalComponent implements OnInit {
     { key: '0', text: 'Horizontal' },
     { key: '45', text: 'Degrees_45' },
     { key: '90', text: 'Vertical' },
-    { key: '-45', text: 'Degrees_-45' },
   ];
 
   fontSizeUnitOptions = [
@@ -220,11 +228,9 @@ export class EditAxisModalComponent implements OnInit {
 
   formatOptions = [
     { key: 'number', text: 'Number' },
-    { key: 'percent', text: 'Percent' },
+    { key: 'percentage', text: 'Percentage' },
     { key: 'currency', text: 'Currency' },
-    { key: 'fixedPoint', text: 'Fixed Point' },
-    { key: 'thousands', text: 'Thousands' },
-    { key: 'millions', text: 'Millions' },
+    { key: 'scientific', text: 'Scientific' },
   ];
 
   private static readonly DEFAULT_TITLE: AxisTitleData = {
@@ -421,8 +427,6 @@ export class EditAxisModalComponent implements OnInit {
     );
 
     this.saveData.emit(results);
-    this.toastService.successToast();
-
     this.modalRef.nativeElement.close();
   }
 
