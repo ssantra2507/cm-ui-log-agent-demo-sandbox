@@ -1,0 +1,358 @@
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  forwardRef,
+  HostBinding,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import * as $ from 'jquery';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { DictTerm } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictionaryService } from 'src/cm-services/public-api';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.component';
+
+/** component declaration for the cm-dictionary control */
+@Component({
+  selector: 'cm-dictionary',
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => DictionaryComponent),
+      multi: true,
+    },
+  ],
+  templateUrl: './dictionary.component.html',
+  styleUrls: ['./dictionary.component.scss'],
+})
+
+/** Dictionary Component is a control which is used to manage dictionary type controls */
+export class DictionaryComponent extends CommonDictionaryComponent implements ControlValueAccessor {
+  /** private variable has been initialized to note when the control has its initial value set */
+  private hasBeenInitialized = false;
+
+  /** onfocus event is emitted when the dictionary control gets focus. */
+  @Output() public onfocus: EventEmitter<void> = new EventEmitter();
+
+  tWidth: number = 0;
+
+  /** reusable class from utils */
+  public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
+
+  @ViewChild('typeahead') private typeahead: ElementRef;
+
+  /** controlling if the tooltip container should not be attached to the body.
+   * Used in case, to avoid tooltip conflicts with global styling
+   */
+  @Input() detachFromBody: boolean = false;
+  @Input() removeCode: boolean = false;
+  @Input() IsDisabledTooltip: boolean = false;
+  private elementTODisaplay;
+  /** autofocus attribute declaration */
+  @HostBinding('attr.autofocus') private autoFocus: string = null;
+  /** autofocus setter */
+  @Input()
+  public set autofocus(value: string) {
+    this.autoFocus = value;
+    if (this.autofocus) {
+      setTimeout(() => {
+        this.typeahead.nativeElement.focus();
+      }, 30);
+    }
+  }
+
+  /** autofocus getter */
+  public get autofocus() {
+    return this.autoFocus;
+  }
+
+  /** Readonly controls the control's read only state. */
+  @HostBinding('attr.readonly') readOnly: boolean = null;
+
+  /** Readonly controls the control's read only state. */
+  @Input()
+  public set readonly(value: boolean) {
+    this.pReadOnly = value;
+    this.readOnly = value;
+    if (value) {
+      setTimeout(() => {
+        this.typeahead.nativeElement.setAttribute('readonly', 'readonly');
+      }, 30);
+    } else {
+      setTimeout(() => {
+        if (this.typeahead.nativeElement.hasAttribute('readonly')) {
+          this.typeahead.nativeElement.removeAttribute('readonly');
+        }
+      }, 30);
+    }
+  }
+
+  /** Readonly controls the control's read only state. */
+  public get readonly(): boolean {
+    return this.pReadOnly;
+  }
+
+  /** Readonly controls the control's read only state. */
+  private pReadOnly: boolean = null;
+
+  /** value input variable for the typeahead control */
+  // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
+  @Input('value') private _value: DictTermItem = null;
+
+  /** value getter */
+  public get value() {
+    return this._value;
+  }
+
+  /** value setter */
+  public set value(val) {
+    if (val === null) {
+      val = { OID: 0, Name: '', Code: '' };
+    }
+    if (val.OID === 0) {
+      val = { OID: 0, Name: '', Code: '' };
+    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults
+
+    let tChanged = false;
+    if (this._value?.OID) {
+      tChanged = val.OID?.toString() !== this._value.OID.toString();
+    } else if (val.OID) {
+      tChanged = true;
+    }
+
+    this._value = val;
+    // fix the dictionary value
+    if (val.Name) {
+      this.valueName = this.composeValue(val);
+    } else if (val.label) {
+      this.valueName = val.label;
+    } else if (val.NonPatientName) {
+      this.valueName = val.NonPatientName;
+    } else {
+      this.valueName = null;
+    }
+
+    if (tChanged && this.onChangeFn) {
+      this.onChangeFn(val);
+    }
+
+    if (!this.hasBeenInitialized && !this._value) {
+      this.hasBeenInitialized = true;
+    } else if (tChanged) {
+      this.changed.emit(val);
+    }
+
+    if (this.onTouchedFn) {
+      this.onTouchedFn();
+    }
+    this.cdr.detectChanges();
+  }
+
+  /** on change function used to change values on the control
+   * @param event is the event function for the change which includes the new value for the function.
+   */
+  public onChange(event): void {
+    this.value = event;
+  }
+
+  /** constructor for the dictionary component
+   * @param dictionaryService is the service used to get dictionary information
+   * @param modalService is the service used to manage the modal dialog
+   */
+  constructor(
+    dictionaryService: DictionaryService,
+    private modalService: BsModalService,
+    private elementRef: ElementRef,
+    private cdr: ChangeDetectorRef,
+    public utils: Utilities,
+    public typeAh: TypeaheadService
+  ) {
+    super(dictionaryService);
+  }
+
+  /** composeValue decides the value for the form field
+   * @param value is the string for the dictionarylocal search fields.
+   */
+  private composeValue(value): string {
+    if (this.displayFields) {
+      let tempName = this.displayFields
+        .map((field) => {
+          if (value.hasOwnProperty(field)) {
+            return value[field] as string;
+          }
+        })
+        .join(' ');
+      if (tempName === ' ') {
+        tempName = '';
+      }
+
+      if (tempName.split(' ')[0] && tempName.split(' ')[1] && tempName.split(' ')[0] === tempName.split(' ')[1]) {
+        tempName = tempName.split(' ').slice(1).join(' ');
+        if (tempName === ' ') {
+          tempName = '';
+        }
+        return tempName;
+      } else {
+        return tempName;
+      }
+    } else {
+      return value.Name as string;
+    }
+  }
+
+  /** writeValue updates the value for the form
+   * @param value is the JSON object for the dictionary control.
+   */
+  public writeValue(value): void {
+    if (value !== undefined) {
+      this.value = value;
+    }
+  }
+
+  /** onSelect is the event which occurs when the typeahead is selected and the value for the control needs to be updated
+   * @param event is the actual event which contains the value that needs to be updated
+   */
+  public onSelect(event: { item: DictTerm }): void {
+    if (event?.item) {
+      this.valueName = event.item.Name;
+      this.onChange(event.item);
+    } else {
+      this.valueName = null;
+      this.onChange({ OID: 0, Name: '', Code: '' });
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  /** on blur event runs when the typeahead loses focus.  It updates the value if there is a matching criteria
+   * so that if you have 1 value which matches in the criteria it automatically sets the value of the field to that match
+   */
+  public onBlur(event): void {
+    if (
+      this.typeahead.nativeElement.value === '' ||
+      event?.relatedTarget?.name === 'btnCancel' ||
+      this.noResult ||
+      this.searching ||
+      (!this.elementRef.nativeElement.contains(event?.relatedTarget) &&
+        Number(this.value?.OID) === 0 &&
+        this.typeahead.nativeElement.value)
+    ) {
+      if (this.searching) {
+        this.setValueAfterSearch = true;
+      }
+      this.value = null;
+    } else if (Number(this.value?.OID)) {
+      // revert the value , if we do backspace on few char of selected dictionary text and click outside
+      this.value = this._value;
+    }
+    this.blurred.emit();
+    this.noResult = false; // Reset the no results flag
+  }
+
+  /** Open Dictionary Search opens up the dictionary search form popup dialog for a deeper search.
+   * It then subscribes to the result of the popup and watches for changes to the value and manages updating the
+   * dictionary control with that result.
+   */
+  public openDictionarySearch(_index?, _item?, seed?): void {
+    // Only allow dictionary seed if it is different than the fully selected object.
+    let mySeed = seed ?? this.typeahead.nativeElement.value;
+    if (!seed && this.value) {
+      if (
+        mySeed === this.value.Name ||
+        mySeed === this.value.Code ||
+        mySeed === `${this.value.Code} ${this.value.Name}`
+      ) {
+        mySeed = null;
+      }
+    }
+    if (this.removeCode) {
+      this.elementTODisaplay = { DisplayFields: 'Name' };
+    } else {
+      this.elementTODisaplay = {};
+    }
+    const selectionMode: 'single' | 'multiple' = 'single';
+
+    const ignoreList =
+      this.value &&
+      (this.typeahead.nativeElement.value === this.value.Name ||
+        this.typeahead.nativeElement.value === this.composeValue(this.value))
+        ? [...this.dictionaryFilter, this.value]
+        : this.dictionaryFilter;
+
+    const filter = this.filter ? this.filter : null;
+    const showDeactivate = this.showDeactivate ? this.showDeactivate : false;
+    const filterParameter = this.filterParameter ? this.filterParameter : null;
+    const functionCode = this.functionCode ? this.functionCode : null;
+
+    // get the field label text dynamically if not passed as Input
+    if (!this.fieldLabelText) {
+      const elementSelector$: Element = $(this.elementRef?.nativeElement)?.get(0);
+      this.fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
+    }
+
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: this.dictionaryList[this.dictionary],
+        lookuptitle: this.lookuptitle,
+        fieldLabelText: this.fieldLabelText,
+        seedValue: mySeed,
+        selectionMode,
+        searchSelectors: ['Code', 'Description'],
+        ignoreList,
+        addlParams: this.addPayerAndContext(this.elementTODisaplay),
+        filter,
+        filterParameter,
+        functionCode,
+        showDeactivate,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      if (this.bsModalRef.content.selectedData.length === 1) {
+        this.value = this.bsModalRef.content.selectedData[0];
+      } else if (Number(this.value?.OID) === 0) {
+        //typed and then clicked magnify icon but closed the modal without selecting the value
+        //clearing the text by calling value setter
+        this.value = null;
+        this.typeahead.nativeElement.focus();
+      }
+    });
+  }
+
+  /** event emitter for onFocus event */
+  public onFocus(event): void {
+    this.onfocus.emit(event);
+  }
+
+  /**
+   * typeaheadNoResults event sets the no result variable for the control based on what the user types in the field
+   * @param event is the actual event from the UI
+   */
+  public typeaheadNoResults(event): void {
+    this.noResult = event && this.typeahead.nativeElement.value !== '';
+  }
+
+  getInputDetails(event) {
+    this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
+    const elemSides = event.target?.getBoundingClientRect();
+    if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
+      this.dictionaryDropdownLeftAlignment(
+        '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'
+      );
+    } else {
+      this.dictionaryDropdownLeftAlignment('0px');
+      this.typeAh.updateTypeAheadPosition();
+    }
+  }
+}

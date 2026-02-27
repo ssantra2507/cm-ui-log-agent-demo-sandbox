@@ -8,6 +8,8 @@ import {
   inject,
   Input,
   OnChanges,
+  OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
@@ -40,7 +42,7 @@ export interface FacilityDto {
   templateUrl: './profile-tab.component.html',
   styleUrl: './profile-tab.component.scss',
 })
-export class ProfileTabComponent implements OnChanges {
+export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   public subSink = new SubSink();
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
@@ -118,6 +120,25 @@ export class ProfileTabComponent implements OnChanges {
   private crossTabsData$: Observable<SmarTrackCompileCrossTabs> | null = null;
   private cdr = inject(ChangeDetectorRef);
 
+  ngOnInit(): void {
+    // Subscribe to crosstab details changes to update count when checkboxes are changed
+    this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
+      if (data && data.profileOID === this.selectedProfileOID) {
+        // If checkedCount is provided, use it; otherwise use total count
+        const count = data.checkedCount ?? data.crossTabs?.length ?? 0;
+        this.crossTabCount$ = new Observable((observer) => {
+          observer.next(count);
+          observer.complete();
+        });
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
   onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
 
@@ -143,6 +164,9 @@ export class ProfileTabComponent implements OnChanges {
   profileChange(options: { Code: string; Name: string; OID: number }) {
     this.selectedProfileOID = options.OID;
     this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
+    // Clear existing crosstab details when profile changes
+    this.sidebarService.setCrossTabDetails(null);
+    // Initialize with total count (all checked by default)
     this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
 
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
@@ -216,20 +240,31 @@ export class ProfileTabComponent implements OnChanges {
       // If sidebar is open, close it
       this.sidebarService.setCrossTabSidebarStatus(false);
     } else if (this.crossTabsData$ && this.selectedProfileOID) {
-      // If sidebar is closed, set details and open it
-      this.crossTabsData$
-        .pipe(
-          tap((data) => {
-            const ProfileName = this.theForm.get('profile')?.value?.Name || 'Unknown Profile';
-            this.sidebarService.setCrossTabDetails({
-              crossTabs: data?.CrossTabs || [],
-              profileOID: this.selectedProfileOID,
-              profileName: ProfileName,
-            });
-            this.sidebarService.setCrossTabSidebarStatus(true);
-          })
-        )
-        .subscribe();
+      // Check if there's existing data for this profile
+      const existingData = this.sidebarService.crossTabDetails.value;
+      const hasExistingData = existingData && existingData.profileOID === this.selectedProfileOID;
+
+      if (hasExistingData) {
+        // If data exists for this profile, just open the sidebar
+        this.sidebarService.setCrossTabSidebarStatus(true);
+      } else {
+        // If no existing data, set initial details and open sidebar
+        this.crossTabsData$
+          .pipe(
+            tap((data) => {
+              const ProfileName = this.theForm.get('profile')?.value?.Name || 'Unknown Profile';
+              const totalCount = data?.CrossTabs?.length ?? 0;
+              this.sidebarService.setCrossTabDetails({
+                crossTabs: data?.CrossTabs || [],
+                profileOID: this.selectedProfileOID,
+                profileName: ProfileName,
+                checkedCount: totalCount, // Initialize with all checked
+              });
+              this.sidebarService.setCrossTabSidebarStatus(true);
+            })
+          )
+          .subscribe();
+      }
     }
   }
   onTrendChanged(val): void {

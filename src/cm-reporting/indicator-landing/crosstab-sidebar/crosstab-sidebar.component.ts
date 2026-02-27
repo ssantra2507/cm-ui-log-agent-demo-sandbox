@@ -28,6 +28,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public crossTabData: CrossTabObj | null = null;
   public crossTabs: Array<SmarTrackCompileCrossTab> = [];
   public crossTabForm!: UntypedFormGroup;
+  public isDataReady: boolean = false;
+  public checkedStates: boolean[] = [];
+  public crossTabDescriptions: string[] = [];
 
   constructor(
     private sidebarService: SidebarCommentsService,
@@ -46,10 +49,12 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     // Subscribe to crosstab data changes
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
-      if (data) {
+      if (data && data.crossTabs) {
+        this.isDataReady = false;
         this.crossTabData = data;
         this.crossTabs = data.crossTabs || [];
         this.populateForm();
+        this.isDataReady = true;
         this.cdRef.detectChanges();
       }
     });
@@ -64,13 +69,29 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   private populateForm(): void {
-    // Populate form with crosstab data
-    // This can be expanded based on specific requirements
+    // Clear existing form controls first
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      this.crossTabForm.removeControl(key);
+    });
+
+    // Clear arrays
+    this.checkedStates = [];
+    this.crossTabDescriptions = [];
+
     this.crossTabs.forEach((crossTab, index) => {
-      const controlName = `crossTab_${index}`;
-      if (!this.crossTabForm.contains(controlName)) {
-        this.crossTabForm.addControl(controlName, this.fb.control(''));
-      }
+      const checkboxName = `crossTab_checkbox_${index}`;
+      const valuesName = `crossTab_values_${index}`;
+
+      // Always default to checked (true)
+      this.crossTabForm.addControl(checkboxName, this.fb.control(true));
+
+      // Store state in array for template binding
+      this.checkedStates[index] = true;
+
+      // Default to empty array for selected values
+      this.crossTabForm.addControl(valuesName, this.fb.control([]));
+
+      this.crossTabDescriptions[index] = this.computeDescription(crossTab, index);
     });
   }
 
@@ -80,7 +101,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
   public onSave(): void {
     // Handle save logic
-    console.log('Crosstab form data:', this.crossTabForm.value);
     // You can emit an event or call a service method to save the data
     this.closeSidebar();
   }
@@ -90,11 +110,60 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.closeSidebar();
   }
 
-  public getCrossTabLabel(crossTab: SmarTrackCompileCrossTab): string {
-    return crossTab?.CrossTabVar?.Name || crossTab?.CrossTabDict?.Name || 'Crosstab Variable';
+  private computeDescription(crossTab: SmarTrackCompileCrossTab, index: number): string {
+    const checkboxName = `crossTab_checkbox_${index}`;
+    const isChecked = this.crossTabForm.get(checkboxName)?.value || false;
+
+    if (!isChecked) {
+      return 'Not included in the report';
+    }
+
+    const valuesName = `crossTab_values_${index}`;
+    const selectedValues = this.crossTabForm.get(valuesName)?.value || [];
+
+    if (selectedValues.length > 0) {
+      return `Summary and ${selectedValues.length} selected values`;
+    }
+
+    // Check if there are entries
+    if (crossTab.CrossTabEntries && crossTab.CrossTabEntries.length > 0) {
+      return `Summary and ${crossTab.CrossTabEntries.length} selected values`;
+    }
+
+    return 'Summary of all the data';
   }
 
-  public getCrossTabType(crossTab: SmarTrackCompileCrossTab): string {
-    return crossTab?.CrossTabType || 'Unknown';
+  private updateDescription(index: number): void {
+    if (this.crossTabs[index]) {
+      this.crossTabDescriptions[index] = this.computeDescription(this.crossTabs[index], index);
+    }
+  }
+
+  public onCheckboxChange(index: number, event: CustomEvent | Event): void {
+    // Sympl checkbox emits a custom event with detail.checked
+    const customEvent = event as CustomEvent;
+    console.log('Checkbox change event:', event);
+    const checked = customEvent?.detail?.checked ?? false;
+    const checkboxName = `crossTab_checkbox_${index}`;
+
+    this.crossTabForm.get(checkboxName)?.setValue(checked);
+    this.checkedStates[index] = checked;
+
+    this.updateDescription(index);
+
+    this.cdRef.detectChanges();
+  }
+
+  public onSelectValues(index: number): void {
+    console.log('Select values for index:', index);
+  }
+
+  /**
+   * Public method to update description after values are selected.
+   * Call this method after updating the form control for selected values.
+   */
+  public refreshDescription(index: number): void {
+    this.updateDescription(index);
+    this.cdRef.detectChanges();
   }
 }

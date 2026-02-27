@@ -149,11 +149,16 @@
             >}
           </div>
 
-          <ng-container *ngIf="crossTabCount$ | async as count">
-            <sympl-tertiary-button [text]="'Crosstab variables'" size="sm" (click)="toggleCrossTabButton()" [count]="count"
-              ><sympl-icon name="si-shuffle" size="xs"></sympl-icon
+          <div *ngIf="crossTabCount$ | async as count" class="float-end">
+            <sympl-tertiary-button
+              [text]="'Crosstab variables'"
+              size="sm"
+              icon="si-shuffle"
+              icon-position="left"
+              (click)="toggleCrossTabButton()"
+              [count]="count"
             ></sympl-tertiary-button>
-          </ng-container>
+          </div>
         </div>
       </div>
     </div>

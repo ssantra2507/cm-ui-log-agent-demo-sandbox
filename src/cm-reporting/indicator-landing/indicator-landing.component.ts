@@ -791,7 +791,7 @@ export class IndicatorLandingComponent
 
     config.resetFlags();
 
-    const subjects = Object.values(this.placeholderSubjectMap[this.activeTab]) as BehaviorSubject<string>[];
+    const subjects = Object.values(this.placeholderSubjectMap[this.activeTab]);
     subjects.forEach((subj) => subj?.next(''));
 
     const tab = this.theForm.get(this.activeTab);
@@ -819,7 +819,10 @@ export class IndicatorLandingComponent
   //changes for state management
   private buildDataForStore(): void {
     const graph = this.theForm.get('GraphTab')?.getRawValue();
-    //const formValue = this.theForm.getRawValue() as FormValue;
+
+    // Get current crosstab data from the service
+    const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
+
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -834,6 +837,13 @@ export class IndicatorLandingComponent
         facilitiesCountCache: this.allCountCacheMap.GraphTab?.facility,
       },
       profileData: {},
+      crossTabData: crossTabDetails ? {
+        crossTabs: crossTabDetails.crossTabs,
+        profileOID: crossTabDetails.profileOID,
+        profileName: crossTabDetails.profileName,
+        formValues: crossTabDetails.formValues,
+        checkedCount: crossTabDetails.checkedCount,
+      } : undefined,
     };
   }
 
@@ -900,6 +910,20 @@ export class IndicatorLandingComponent
     if (graphData.selectAllFacilitiesCheckBox) {
       this.disableLookupMap.GraphTab.facility = true;
     }
+
+    // Restore crosstab data if available
+    const crossTabData = this.theData.crossTabData;
+    if (crossTabData) {
+      // Restore the crosstab details to the service
+      this.sidebarService.setCrossTabDetails({
+        crossTabs: crossTabData.crossTabs || [],
+        profileOID: crossTabData.profileOID,
+        profileName: crossTabData.profileName,
+        checkedCount: crossTabData.checkedCount,
+        formValues: crossTabData.formValues,
+      });
+    }
+
     this.cd.detectChanges();
   }
 

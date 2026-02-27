@@ -19,7 +19,7 @@ export class SidebarCommentsService {
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
-  crossTabDetails = new Subject<CrossTabObj>();
+  crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
 
   constructor(@Inject(DOCUMENT) private document: Document) {}
 
@@ -63,11 +63,11 @@ export class SidebarCommentsService {
     this.showCrossTabSidebar.next(state);
   }
 
-  getCrossTabDetails(): Observable<CrossTabObj> {
+  getCrossTabDetails(): Observable<CrossTabObj | null> {
     return this.crossTabDetails.asObservable();
   }
 
-  setCrossTabDetails(crossTabData: CrossTabObj): void {
+  setCrossTabDetails(crossTabData: CrossTabObj | null): void {
     this.crossTabDetails.next(crossTabData);
   }
 

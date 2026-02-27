@@ -75,6 +75,14 @@ export interface IndicatorEntity {
   profileData?: {
     //add for profile
   };
+
+  crossTabData?: {
+    crossTabs?: unknown[]; // Array of SmarTrackCompileCrossTab
+    profileOID?: number;
+    profileName?: string;
+    formValues?: Record<string, unknown>; // Stores checkbox states and selected values
+    checkedCount?: number;
+  };
 }
 
 export interface IndicatorItem {

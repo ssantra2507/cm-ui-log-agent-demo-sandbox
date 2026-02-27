@@ -1,89 +1,70 @@
 <div class="crosstab-sidebar-container" *ngIf="showSidebar">
   <div class="sidebar-header">
-    <h3 class="sidebar-title">Crosstab Variables</h3>
-    <button type="button" class="btn-close" aria-label="Close" (click)="closeSidebar()">
-      <sympl-icon name="si-x" size="sm"></sympl-icon>
-    </button>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <sympl-icon name="si-shuffle" size="sm"></sympl-icon>
+        <h3 class="sidebar-title mb-0">Crosstab variables</h3>
+      </div>
+      <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+    <p class="sidebar-subtitle mt-3 mb-0">Variables you keep checked will be included in the report.</p>
   </div>
 
   <div class="sidebar-body">
-    @if (crossTabData) {
-    <div class="profile-info mb-3">
-      <div class="info-label">Profile:</div>
-      <div class="info-value">{{ crossTabData.profileName }}</div>
-    </div>
-
-    @if (crossTabs && crossTabs.length > 0) {
+    @if (isDataReady && crossTabData && crossTabs && crossTabs.length > 0) {
     <form [formGroup]="crossTabForm">
       <div class="crosstab-list">
         @for (crossTab of crossTabs; track $index) {
-        <div class="crosstab-item card mb-3">
-          <div class="card-body">
-            <div class="row">
-              <div class="col-12">
-                <label class="form-label fw-bold">{{ getCrossTabLabel(crossTab) }}</label>
-                <div class="text-muted small mb-2">Type: {{ getCrossTabType(crossTab) }}</div>
+        <div class="ps-0 crosstab-item" [class.unchecked]="!checkedStates[$index]">
+          <div class="d-flex align-items-start justify-content-between w-100">
+            <div class="d-flex align-items-start flex-grow-1">
+              <div class="checkbox-wrapper">
+                <sympl-check-box
+                  [value]="checkedStates[$index]"
+                  (symplvalue)="onCheckboxChange($index, $event)"
+                ></sympl-check-box>
               </div>
-
-              @if (crossTab.CrossTabType === 'Dictionary' && crossTab.CrossTabDict) {
-              <div class="col-12">
-                <div class="form-icon-wrapper">
-                  <label class="pb-1">{{ crossTab.CrossTabDict.Name }}</label>
-                  <!-- You can add dictionary lookup component here -->
-                  <input
-                    type="text"
-                    class="form-control"
-                    [formControlName]="'crossTab_' + $index"
-                    placeholder="Select {{ crossTab.CrossTabDict.Name }}"
-                  />
+              <div class="crosstab-content">
+                <div class="crosstab-label">
+                  {{ crossTab?.CrossTabVar?.Name }}
+                </div>
+                <div class="crosstab-description">
+                  {{ crossTabDescriptions[$index] }}
                 </div>
               </div>
-              } @else if (crossTab.CrossTabType === 'Set' && crossTab.CrossTabSetItems) {
-              <div class="col-12">
-                <div class="form-icon-wrapper">
-                  <label class="pb-1">Select Option</label>
-                  <select class="form-select" [formControlName]="'crossTab_' + $index">
-                    <option value="">-- Select --</option>
-                    @for (item of crossTab.CrossTabSetItems; track item.Value) {
-                    <option [value]="item.Value">{{ item.Text }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-              } @else {
-              <div class="col-12">
-                <div class="form-icon-wrapper">
-                  <label class="pb-1">Value</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    [formControlName]="'crossTab_' + $index"
-                    placeholder="Enter value"
-                  />
-                </div>
-              </div>
-              } @if (crossTab.CrossTabEntries && crossTab.CrossTabEntries.length > 0) {
-              <div class="col-12 mt-2">
-                <div class="crosstab-entries">
-                  <div class="small text-muted mb-1">Available entries:</div>
-                  <ul class="entry-list">
-                    @for (entry of crossTab.CrossTabEntries; track $index) {
-                    <li class="entry-item">{{ entry.EntryName || entry.EntryCode }}</li>
-                    }
-                  </ul>
-                </div>
-              </div>
-              }
             </div>
+            <!-- {{ CrossTab[$index] }} -->
+            @if(crossTab.CrossTabType === 'DICT'){
+            <div class="select-values-wrapper">
+              <sympl-tertiary-button
+                icon="si-search"
+                icon-position="left"
+                size="xs"
+                text="Select values"
+                type="button"
+                [disabled]="!checkedStates[$index]"
+                (click)="onSelectValues($index)"
+              ></sympl-tertiary-button>
+              <cm-dictionary
+                dictionary="CrossTabs.CrossTabDictNumber"
+                container="body"
+                fieldLabelText="Profile"
+                (cleared)="profileChange($event)"
+                (changed)="this.profileChange($event)"
+              ></cm-dictionary>
+            </div>
+            }
           </div>
         </div>
+        <sympl-separator type="horizontal"></sympl-separator>
         }
       </div>
     </form>
+    } @else if (!crossTabData) {
+    <div class="alert alert-warning">No profile data available.</div>
     } @else {
     <div class="alert alert-info">No crosstab variables found for this profile.</div>
-    } } @else {
-    <div class="alert alert-warning">No profile data available.</div>
     }
   </div>
 
