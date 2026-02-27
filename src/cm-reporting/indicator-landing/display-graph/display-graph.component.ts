@@ -99,7 +99,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   // Axis properties for Value Axis and Time Line Axis
   private static readonly EMPTY_TITLE: AxisTitleData = {
-    text: '', alignment: 'center', textColor: '#292e35', fontFamily: 'Tahoma', fontStyle: 'regular', fontSize: '8.25', underline: false, strikeout: false,
+    text: '', alignment: 'center', textColor: '#292e35', fontFamily: 'Tahoma', fontStyle: 'regular', fontSize: '8.25', fontSizeUnit: 'point', bold: false, italic: false, underline: false, strikeout: false,
   };
   protected valueAxisData: EditAxisTabData = {
     titles: [
@@ -107,7 +107,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       { ...DisplayGraphComponent.EMPTY_TITLE },
       { ...DisplayGraphComponent.EMPTY_TITLE },
     ],
-    labelAngle: '0', labelStaggered: false, labelFontFamily: 'Tahoma', labelFontStyle: 'regular', labelFontSize: '8.25', labelTextColor: '#292e35',
+    labelAngle: '0', labelStaggered: false, labelFontFamily: 'Tahoma', labelFontStyle: 'regular', labelFontSize: '8.25', labelFontSizeUnit: 'point', labelBold: false, labelItalic: false, labelUnderline: false, labelStrikeout: false, labelTextColor: '#292e35',
     automaticScaling: true, scaleMinimum: '', scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
   };
   protected timeLineAxisData: EditAxisTabData = {
@@ -116,7 +116,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       { ...DisplayGraphComponent.EMPTY_TITLE },
       { ...DisplayGraphComponent.EMPTY_TITLE },
     ],
-    labelAngle: '0', labelStaggered: false, labelFontFamily: 'Tahoma', labelFontStyle: 'regular', labelFontSize: '8.25', labelTextColor: '#292e35',
+    labelAngle: '0', labelStaggered: false, labelFontFamily: 'Tahoma', labelFontStyle: 'regular', labelFontSize: '8.25', labelFontSizeUnit: 'point', labelBold: false, labelItalic: false, labelUnderline: false, labelStrikeout: false, labelTextColor: '#292e35',
     automaticScaling: true, scaleMinimum: '', scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
   };
 

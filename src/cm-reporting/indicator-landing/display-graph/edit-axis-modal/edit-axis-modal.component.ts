@@ -10,6 +10,7 @@ import {
 import {
   FormArray,
   FormBuilder,
+  FormControl,
   FormGroup,
   ReactiveFormsModule,
   Validators,
@@ -30,6 +31,9 @@ export interface AxisTitleData {
   fontFamily: string;
   fontStyle: string;
   fontSize: string;
+  fontSizeUnit: string;
+  bold: boolean;
+  italic: boolean;
   underline: boolean;
   strikeout: boolean;
 }
@@ -41,6 +45,11 @@ export interface EditAxisTabData {
   labelFontFamily: string;
   labelFontStyle: string;
   labelFontSize: string;
+  labelFontSizeUnit: string;
+  labelBold: boolean;
+  labelItalic: boolean;
+  labelUnderline: boolean;
+  labelStrikeout: boolean;
   labelTextColor: string;
   automaticScaling: boolean;
   scaleMinimum: string;
@@ -53,6 +62,41 @@ export interface EditAxisTabData {
 export interface TabConfig {
   name: string;
   key: string;
+}
+
+interface TitleFormControls {
+  text: FormControl<string | null>;
+  alignment: FormControl<string | null>;
+  textColor: FormControl<string | null>;
+  fontFamily: FormControl<string | null>;
+  fontStyle: FormControl<string | null>;
+  fontSize: FormControl<string | null>;
+  fontSizeUnit: FormControl<string | null>;
+  bold: FormControl<boolean | null>;
+  italic: FormControl<boolean | null>;
+  underline: FormControl<boolean | null>;
+  strikeout: FormControl<boolean | null>;
+}
+
+interface TabFormControls {
+  titles: FormArray<FormGroup<TitleFormControls>>;
+  labelAngle: FormControl<string | null>;
+  labelStaggered: FormControl<boolean | null>;
+  labelFontFamily: FormControl<string | null>;
+  labelFontStyle: FormControl<string | null>;
+  labelFontSize: FormControl<string | null>;
+  labelFontSizeUnit: FormControl<string | null>;
+  labelBold: FormControl<boolean | null>;
+  labelItalic: FormControl<boolean | null>;
+  labelUnderline: FormControl<boolean | null>;
+  labelStrikeout: FormControl<boolean | null>;
+  labelTextColor: FormControl<string | null>;
+  automaticScaling: FormControl<boolean | null>;
+  scaleMinimum: FormControl<string | null>;
+  scaleMaximum: FormControl<string | null>;
+  scaleTickInterval: FormControl<string | null>;
+  scaleDecimals: FormControl<string | null>;
+  scaleFormat: FormControl<string | null>;
 }
 
 @Component({
@@ -84,6 +128,9 @@ export class EditAxisModalComponent implements OnInit {
     fontFamily: { title: 'Font', text: 'Determines font of title text.' },
     fontStyle: { title: 'Font Style', text: 'Determines font style of title text.' },
     fontSize: { title: 'Size', text: 'Determines font size of title text.' },
+    fontSizeUnit: { title: 'Unit', text: 'Determines the unit of measurement for title font size.' },
+    bold: { title: 'Bold', text: 'Determines if title text is bold.' },
+    italic: { title: 'Italic', text: 'Determines if title text is italic.' },
     underline: { title: 'Underline', text: 'Determines if title text is underlined.' },
     strikeout: { title: 'Strikeout', text: 'Determines if title text has strikeout effect.' },
   };
@@ -94,16 +141,21 @@ export class EditAxisModalComponent implements OnInit {
     fontFamily: { title: 'Font Family', text: 'Determines font family of axis labels.' },
     fontStyle: { title: 'Font Style', text: 'Determines font of axis labels Text' },
     fontSize: { title: 'Font Size', text: 'Determines font size of axis labels.' },
+    fontSizeUnit: { title: 'Unit', text: 'Determines the unit of measurement for axis label font size.' },
+    bold: { title: 'Bold', text: 'Determines if axis label text is bold.' },
+    italic: { title: 'Italic', text: 'Determines if axis label text is italic.' },
+    underline: { title: 'Underline', text: 'Determines if axis label text is underlined.' },
+    strikeout: { title: 'Strikeout', text: 'Determines if axis label text has strikeout effect.' },
     textColor: { title: 'Text Color', text: 'Determines color of axis label Text.' },
   };
 
   private readonly scaleDescriptions: Record<string, { title: string; text: string }> = {
     automaticScaling: { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' },
     minimum: { title: 'Minimum', text: 'Determines minimum value on axis.' },
-    maximum: { title: 'Maximum', text: 'Determines maximum value on axis.' },
+    maximum: { title: 'Maximum', text: 'Determines maximum value on axis.' }, 
     step: { title: 'Step', text: 'Determines the increment value for each tick of the axis.' },
-    decimals: { title: 'Decimals', text: 'Determines the number of decimal places for axis values.' },
-    format: { title: 'Format', text: 'Determines display format of axis values.' },
+    decimals: { title: 'Decimals', text: 'Determines the number of decimal if the axis value is numeric.(0-10)' },
+    format: { title: 'Format', text: 'Determines format of axis value.' },
   };
 
   setTitleDesc(field: string, titleIndex?: number): void {
@@ -157,6 +209,15 @@ export class EditAxisModalComponent implements OnInit {
     { key: '-45', text: 'Degrees_-45' },
   ];
 
+  fontSizeUnitOptions = [
+    { key: 'world', text: 'World' },
+    { key: 'pixel', text: 'Pixel' },
+    { key: 'point', text: 'Point' },
+    { key: 'inch', text: 'Inch' },
+    { key: 'document', text: 'Document' },
+    { key: 'millimeter', text: 'Millimeter' },
+  ];
+
   formatOptions = [
     { key: 'number', text: 'Number' },
     { key: 'percent', text: 'Percent' },
@@ -173,81 +234,80 @@ export class EditAxisModalComponent implements OnInit {
     fontFamily: 'Tahoma',
     fontStyle: 'regular',
     fontSize: '8.25',
+    fontSizeUnit: 'point',
+    bold: false,
+    italic: false,
     underline: false,
     strikeout: false,
   };
 
-  private static readonly DEFAULT_DATA: EditAxisTabData = {
-    titles: [
-      { ...EditAxisModalComponent.DEFAULT_TITLE },
-      { ...EditAxisModalComponent.DEFAULT_TITLE },
-      { ...EditAxisModalComponent.DEFAULT_TITLE },
-    ],
-    labelAngle: '0',
-    labelStaggered: false,
-    labelFontFamily: 'Tahoma',
-    labelFontStyle: 'regular',
-    labelFontSize: '8.25',
-    labelTextColor: '#292e35',
-    automaticScaling: true,
-    scaleMinimum: '',
-    scaleMaximum: '',
-    scaleTickInterval: '',
-    scaleDecimals: '',
-    scaleFormat: 'number',
-  };
+  private static defaultTitles(): AxisTitleData[] {
+    return Array.from({ length: 3 }, () => ({ ...EditAxisModalComponent.DEFAULT_TITLE }));
+  }
+
+  private static defaultTabData(): EditAxisTabData {
+    return {
+      titles: EditAxisModalComponent.defaultTitles(),
+      labelAngle: '0',
+      labelStaggered: false,
+      labelFontFamily: 'Tahoma',
+      labelFontStyle: 'regular',
+      labelFontSize: '8.25',
+      labelFontSizeUnit: 'point',
+      labelBold: false,
+      labelItalic: false,
+      labelUnderline: false,
+      labelStrikeout: false,
+      labelTextColor: '#292e35',
+      automaticScaling: true,
+      scaleMinimum: '',
+      scaleMaximum: '',
+      scaleTickInterval: '',
+      scaleDecimals: '',
+      scaleFormat: 'number',
+    };
+  }
 
   initialData: EditAxisTabData[] = [
-    {
-      ...EditAxisModalComponent.DEFAULT_DATA,
-      titles: [
-        { ...EditAxisModalComponent.DEFAULT_TITLE },
-        { ...EditAxisModalComponent.DEFAULT_TITLE },
-        { ...EditAxisModalComponent.DEFAULT_TITLE },
-      ],
-    },
-    {
-      ...EditAxisModalComponent.DEFAULT_DATA,
-      titles: [
-        { ...EditAxisModalComponent.DEFAULT_TITLE },
-        { ...EditAxisModalComponent.DEFAULT_TITLE },
-        { ...EditAxisModalComponent.DEFAULT_TITLE },
-      ],
-    },
+    EditAxisModalComponent.defaultTabData(),
+    EditAxisModalComponent.defaultTabData(),
   ];
 
-  tabForms: FormGroup[] = [];
+  tabForms: FormGroup<TabFormControls>[] = [];
 
   constructor(
     private fb: FormBuilder,
     private toastService: ToastNotificationService
   ) {
-    for (let i = 0; i < 2; i++) {
-      const form = this.fb.group({
-        titles: this.fb.array([
-          this.createTitleGroup(),
-          this.createTitleGroup(),
-          this.createTitleGroup(),
-        ]),
-        labelAngle: ['0'],
-        labelStaggered: [false],
-        labelFontFamily: ['Tahoma'],
-        labelFontStyle: ['regular'],
-        labelFontSize: ['8.25'],
-        labelTextColor: ['#292e35'],
-        automaticScaling: [true],
-        scaleMinimum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
-        scaleMaximum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
-        scaleTickInterval: ['', [Validators.pattern(/^\d*\.?\d*$/)]],
-        scaleDecimals: ['', [Validators.pattern(/^\d*$/)]],
-        scaleFormat: ['number'],
-      });
-
-      this.tabForms.push(form);
-    }
+    this.tabForms = this.tabs.map(() => this.createTabForm());
   }
 
-  private createTitleGroup(data?: AxisTitleData): FormGroup {
+  private createTabForm(): FormGroup<TabFormControls> {
+    return this.fb.group({
+      titles: this.fb.array(
+        Array.from({ length: 3 }, () => this.createTitleGroup())
+      ),
+      labelAngle: ['0'],
+      labelStaggered: [false],
+      labelFontFamily: ['Tahoma'],
+      labelFontStyle: ['regular'],
+      labelFontSize: ['8.25'],
+      labelFontSizeUnit: ['point'],
+      labelBold: [false],
+      labelItalic: [false],
+      labelUnderline: [false],
+      labelStrikeout: [false],
+      labelTextColor: ['#292e35'],
+      automaticScaling: [true],
+      scaleMinimum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
+      scaleMaximum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
+      scaleTickInterval: ['', [Validators.pattern(/^\d*\.?\d*$/)]],
+      scaleDecimals: ['', [Validators.pattern(/^\d*$/)]],
+      scaleFormat: ['number'],
+    });
+  }
+
+  private createTitleGroup(data?: AxisTitleData): FormGroup<TitleFormControls> {
     const d = data || EditAxisModalComponent.DEFAULT_TITLE;
     return this.fb.group({
       text: [d.text, [Validators.maxLength(100)]],
@@ -256,6 +316,9 @@ export class EditAxisModalComponent implements OnInit {
       fontFamily: [d.fontFamily],
       fontStyle: [d.fontStyle],
       fontSize: [d.fontSize],
+      fontSizeUnit: [d.fontSizeUnit],
+      bold: [d.bold],
+      italic: [d.italic],
       underline: [d.underline],
       strikeout: [d.strikeout],
     });
@@ -265,13 +328,13 @@ export class EditAxisModalComponent implements OnInit {
     this.tabForms.forEach((form, index) => {
       const data =
         this.initialData[index] ||
-        EditAxisModalComponent.DEFAULT_DATA;
+        EditAxisModalComponent.defaultTabData();
 
       // Rebuild titles FormArray
-      const titlesArray = form.get('titles') as FormArray;
+      const titlesArray = form.controls.titles;
       titlesArray.clear();
-      (data.titles || [EditAxisModalComponent.DEFAULT_TITLE]).forEach(
-        (titleData) => {
+      (data.titles || EditAxisModalComponent.defaultTitles()).forEach(
+        (titleData: AxisTitleData) => {
           titlesArray.push(this.createTitleGroup(titleData));
         }
       );
@@ -283,6 +346,11 @@ export class EditAxisModalComponent implements OnInit {
         labelFontFamily: data.labelFontFamily,
         labelFontStyle: data.labelFontStyle,
         labelFontSize: data.labelFontSize,
+        labelFontSizeUnit: data.labelFontSizeUnit,
+        labelBold: data.labelBold,
+        labelItalic: data.labelItalic,
+        labelUnderline: data.labelUnderline,
+        labelStrikeout: data.labelStrikeout,
         labelTextColor: data.labelTextColor,
         automaticScaling: data.automaticScaling,
         scaleMinimum: data.scaleMinimum,
@@ -303,8 +371,8 @@ export class EditAxisModalComponent implements OnInit {
     controlName: string,
     value: string
   ): void {
-    const titlesArray = this.tabForms[tabIndex].get('titles') as FormArray;
-    const titleGroup = titlesArray.at(titleIndex) as FormGroup;
+    const titlesArray = this.tabForms[tabIndex].controls.titles;
+    const titleGroup = titlesArray.at(titleIndex);
     titleGroup.get(controlName)?.setValue(value);
     this.tabForms[tabIndex].markAsDirty();
   }
