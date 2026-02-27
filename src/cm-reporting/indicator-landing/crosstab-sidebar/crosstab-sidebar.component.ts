@@ -7,11 +7,20 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
-import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import {
+  ReactiveFormsModule,
+  FormsModule,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  UntypedFormArray,
+} from '@angular/forms';
 import { SubSink } from 'subsink';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CrossTabObj } from 'src/cm-model/sidebarComments';
-import { SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import { DictItem, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 @Component({
   selector: 'cm-app-crosstab-sidebar',
@@ -31,11 +40,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public isDataReady: boolean = false;
   public checkedStates: boolean[] = [];
   public crossTabDescriptions: string[] = [];
-
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
-    private cdRef: ChangeDetectorRef
+    private cdRef: ChangeDetectorRef,
+    private modalService: BsModalService
   ) {
     this.initializeForm();
   }
@@ -89,7 +98,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.checkedStates[index] = true;
 
       // Default to empty array for selected values
-      this.crossTabForm.addControl(valuesName, this.fb.control([]));
+      const valuesControl = this.fb.control([]);
+      this.crossTabForm.addControl(valuesName, valuesControl);
+      // keep the same control in our array for ignore-list generation
 
       this.crossTabDescriptions[index] = this.computeDescription(crossTab, index);
     });
@@ -165,5 +176,56 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public refreshDescription(index: number): void {
     this.updateDescription(index);
     this.cdRef.detectChanges();
+  }
+  protected bsModalRef: BsModalRef;
+  public openDictionarySearch(_index?, _item?, seed?): void {
+    const selectionMode: 'single' | 'multiple' = 'multiple';
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: _item.CrossTabDictNumber,
+        lookuptitle: _item.CrossTabVar.Name,
+        fieldLabelText: _item.CrossTabDict?.Name || '',
+        ignoreList: this.generateIgnoreList(_index),
+        selectionMode,
+        searchSelectors: ['Code', 'Description'],
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      const selected = this.bsModalRef.content?.selectedData || [];
+      if (selected.length > 0 && _index != null) {
+        const controlName = `crossTab_values_${_index}`;
+        const existing = this.crossTabForm.get(controlName)?.value || [];
+        const merged = [...existing];
+        selected.forEach((item) => {
+          const exists = merged.some((e) => (e?.OID && item?.OID ? e.OID === item.OID : e === item));
+          if (!exists) {
+            merged.push(item);
+          }
+        });
+        this.crossTabForm.get(controlName)?.setValue(merged);
+        this.refreshDescription(_index);
+      }
+    });
+  }
+
+  /**
+   * Build list of OIDs already selected in other crossTab controls.
+   * These values will be passed to the dictionary lookup so they can be
+   * disabled inside the modal.
+   */
+  /**
+   * generateIgnoreList - Loops through provided form array to generate OIDs to disable.
+   * @param fa - FormArray containing value controls
+   * @param index - index being edited (skip when building ignore list)
+   */
+  protected generateIgnoreList(index: number): DictItem[] {
+    const controlName = `crossTab_values_${index}`;
+    const ignoreList: DictItem[] = this.crossTabForm.get(controlName)?.value || [];
+    return ignoreList;
   }
 }

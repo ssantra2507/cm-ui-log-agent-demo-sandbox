@@ -32,6 +32,17 @@
                 <div class="crosstab-description">
                   {{ crossTabDescriptions[$index] }}
                 </div>
+
+                @if(crossTab.CrossTabType === 'DICT'){
+                <div class="selected-values" *ngIf="crossTabForm.get('crossTab_values_' + $index)?.value?.length">
+                  <small>Selected:</small>
+                  <ul class="small mb-0">
+                    <li *ngFor="let val of crossTabForm.get('crossTab_values_' + $index)?.value">
+                      {{ val.Name }}
+                    </li>
+                  </ul>
+                </div>
+                }
               </div>
             </div>
             <!-- {{ CrossTab[$index] }} -->
@@ -44,16 +55,10 @@
                 text="Select values"
                 type="button"
                 [disabled]="!checkedStates[$index]"
-                (click)="onSelectValues($index)"
+                (click)="openDictionarySearch($index, crossTab)"
               ></sympl-tertiary-button>
-              <cm-dictionary
-                dictionary="CrossTabs.CrossTabDictNumber"
-                container="body"
-                fieldLabelText="Profile"
-                (cleared)="profileChange($event)"
-                (changed)="this.profileChange($event)"
-              ></cm-dictionary>
             </div>
+
             }
           </div>
         </div>
