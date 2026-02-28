@@ -186,7 +186,7 @@
               [parentArray]="multiSelect?.provider"
               [templateItem]="{ provider: [''], providerName: '' }"
               displayField="providerName"
-              [disabled]="disableProviderLookup"
+              [disabled]="disableProfileLookup?.ProfileProvider"
               fieldLabelText="Provider"
               [placeholder$]="placeholder$?.provider"
             ></cm-dictionarymultr>
@@ -226,7 +226,7 @@
               [parentArray]="multiSelect?.specialties"
               [templateItem]="{ specialty: [''], specialtyName: '' }"
               displayField="specialtyName"
-              [disabled]="disableSpecialtyLookup"
+              [disabled]="disableProfileLookup?.ProfileSpecialty"
               fieldLabelText="Specialty"
               [placeholder$]="placeholder$?.specialty"
             ></cm-dictionarymultr>
@@ -262,7 +262,7 @@
               [parentArray]="multiSelect?.Services"
               [templateItem]="{ service: [''], serviceName: '' }"
               displayField="serviceName"
-              [disabled]="disableServiceLookup"
+              [disabled]="disableProfileLookup?.ProfileService"
               fieldLabelText="Service"
               [placeholder$]="placeholder$?.service"
             ></cm-dictionarymultr>
@@ -301,7 +301,7 @@
               [parentArray]="multiSelect?.providerGroups"
               [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
               displayField="providerGroupName"
-              [disabled]="disableProviderGroupLookup"
+              [disabled]="disableProfileLookup?.ProfileProviderGroup"
               fieldLabelText="Provider groups"
               [placeholder$]="placeholder$?.providerGroup"
             ></cm-dictionarymultr>
@@ -340,7 +340,7 @@
               [parentArray]="multiSelect?.facilities"
               [templateItem]="{ facility: [''], facilityName: '' }"
               displayField="facility"
-              [disabled]="disableFacilityLookup"
+              [disabled]="disableProfileLookup?.ProfileFacility"
               fieldLabelText="Facility"
               [placeholder$]="placeholder$?.facility"
             ></cm-dictionarymultr>

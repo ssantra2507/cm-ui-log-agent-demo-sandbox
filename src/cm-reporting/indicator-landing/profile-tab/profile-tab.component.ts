@@ -51,11 +51,19 @@ export class ProfileTabComponent implements OnChanges {
     providerGroup: Observable<string>;
   };
   @Input({ required: true }) graphForm!: UntypedFormGroup;
-  @Input() disableProviderLookup: boolean = false;
-  @Input() disableSpecialtyLookup: boolean = false;
-  @Input() disableServiceLookup: boolean = false;
-  @Input() disableProviderGroupLookup: boolean = false;
-  @Input() disableFacilityLookup: boolean = false;
+  @Input() disableProfileLookup: {
+    ProfileFacility: boolean;
+    ProfileProvider: boolean;
+    ProfileSpecialty: boolean;
+    ProfileService: boolean;
+    ProfileProviderGroup: boolean;
+  } = {
+    ProfileFacility: false,
+    ProfileProvider: false,
+    ProfileSpecialty: false,
+    ProfileService: false,
+    ProfileProviderGroup: false,
+  };
   @Input() disableAllFacilityCheck: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
