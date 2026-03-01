@@ -24,14 +24,16 @@
           <div class="d-flex flex-wrap align-items-center toolbar-controls-row">
             <!-- Pagination -->
             <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+              @if (paginator) {
               <sympl-paginator
                 compact="true"
-                current="1"
+                [current]="currentPage"
                 insert-text="Document"
                 (paginate)="onPageChange($event)"
                 page-size="1"
                 [total]="numOfDocuments"
               ></sympl-paginator>
+              }
             </div>
 
             <!-- Buttons -->
