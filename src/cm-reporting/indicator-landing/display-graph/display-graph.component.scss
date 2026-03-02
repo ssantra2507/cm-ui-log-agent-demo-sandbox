@@ -5,10 +5,10 @@
 }
 
 /* CARD */
-.main-card {
-  background: #ffffff;
-  border: 1px solid #e2e6ef;
-  border-radius: 6px;
+.form-indicator {
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
 }
 
 /* LAYOUT */
@@ -26,6 +26,7 @@
   display: flex;
   flex-direction: column;
   padding: 24px 0;
+  border-radius: 4px;
 }
 
 /* SIDEBAR BUTTON */
@@ -41,6 +42,11 @@
 
 .side-btn-graph:hover {
   background: #f3f6fb;
+  color: #0a58ca;
+}
+
+.side-btn-graph.active {
+  background: #e7f0ff;
   color: #0a58ca;
 }
 
@@ -274,4 +280,8 @@
 
 .responsive-chart {
   height: 100% !important;
+}
+
+.pe-custom{
+  padding-left: 2.2rem;
 }

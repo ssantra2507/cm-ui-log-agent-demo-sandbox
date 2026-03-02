@@ -32,6 +32,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
+import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -40,7 +41,15 @@ export interface IndicatorStorageEntity extends PillEntity {
 @Component({
   selector: 'cm-app-display-graph',
   standalone: true,
-  imports: [DxChartModule, FormsModule, ReactiveFormsModule, CommonModule, EditTitleModalComponent, EditAxisModalComponent],
+  imports: [
+    DxChartModule,
+    FormsModule,
+    ReactiveFormsModule,
+    CommonModule,
+    EditTitleModalComponent,
+    EditAxisModalComponent,
+    EditLegendsModalComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
@@ -52,6 +61,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected graphFontFamily: string;
   @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
   @ViewChild('editAxisModal') editAxisModal!: EditAxisModalComponent;
+  @ViewChild('editLegendsModal') editLegendsModal!: EditLegendsModalComponent;
 
   protected graphHeaderTitle: string = '';
   public dataSource: DataSource;
@@ -99,7 +109,17 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   // Axis properties for Value Axis and Time Line Axis
   private static readonly EMPTY_TITLE: AxisTitleData = {
-    text: '', alignment: 'center', textColor: '#292e35', fontFamily: 'Tahoma', fontStyle: 'regular', fontSize: '8.25', fontSizeUnit: 'point', bold: false, italic: false, underline: false, strikeout: false,
+    text: '',
+    alignment: 'center',
+    textColor: '#292e35',
+    fontFamily: 'Tahoma',
+    fontStyle: 'regular',
+    fontSize: '8.25',
+    fontSizeUnit: 'point',
+    bold: false,
+    italic: false,
+    underline: false,
+    strikeout: false,
   };
   protected valueAxisData: EditAxisTabData = {
     titles: [
@@ -107,8 +127,23 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       { ...DisplayGraphComponent.EMPTY_TITLE },
       { ...DisplayGraphComponent.EMPTY_TITLE },
     ],
-    labelAngle: '0', labelStaggered: false, labelFontFamily: 'Tahoma', labelFontStyle: 'regular', labelFontSize: '8.25', labelFontSizeUnit: 'point', labelBold: false, labelItalic: false, labelUnderline: false, labelStrikeout: false, labelTextColor: '#292e35',
-    automaticScaling: true, scaleMinimum: '', scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
+    labelAngle: '0',
+    labelStaggered: false,
+    labelFontFamily: 'Tahoma',
+    labelFontStyle: 'regular',
+    labelFontSize: '8.25',
+    labelFontSizeUnit: 'point',
+    labelBold: false,
+    labelItalic: false,
+    labelUnderline: false,
+    labelStrikeout: false,
+    labelTextColor: '#292e35',
+    automaticScaling: true,
+    scaleMinimum: '',
+    scaleMaximum: '',
+    scaleTickInterval: '',
+    scaleDecimals: '',
+    scaleFormat: 'number',
   };
   protected timeLineAxisData: EditAxisTabData = {
     titles: [
@@ -116,8 +151,23 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       { ...DisplayGraphComponent.EMPTY_TITLE },
       { ...DisplayGraphComponent.EMPTY_TITLE },
     ],
-    labelAngle: '0', labelStaggered: false, labelFontFamily: 'Tahoma', labelFontStyle: 'regular', labelFontSize: '8.25', labelFontSizeUnit: 'point', labelBold: false, labelItalic: false, labelUnderline: false, labelStrikeout: false, labelTextColor: '#292e35',
-    automaticScaling: true, scaleMinimum: '', scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
+    labelAngle: '0',
+    labelStaggered: false,
+    labelFontFamily: 'Tahoma',
+    labelFontStyle: 'regular',
+    labelFontSize: '8.25',
+    labelFontSizeUnit: 'point',
+    labelBold: false,
+    labelItalic: false,
+    labelUnderline: false,
+    labelStrikeout: false,
+    labelTextColor: '#292e35',
+    automaticScaling: true,
+    scaleMinimum: '',
+    scaleMaximum: '',
+    scaleTickInterval: '',
+    scaleDecimals: '',
+    scaleFormat: 'number',
   };
 
   constructor(
@@ -289,12 +339,16 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.graphTextColor3 = tab3Data.textColor;
     this.graphFontFamily3 = tab3Data.fontFamily;
   }
-
+  openEditLegendsModal(): void {
+    // Pass indicators data to the modal
+    if (this.graphPayload?.Indicators) {
+      this.editLegendsModal.setIndicators(this.graphPayload.Indicators);
+    }
+    // Open the edit legends modal
+    this.editLegendsModal.open();
+  }
   openEditAxisModal(): void {
-    this.editAxisModal.initialData = [
-      { ...this.valueAxisData },
-      { ...this.timeLineAxisData },
-    ];
+    this.editAxisModal.initialData = [{ ...this.valueAxisData }, { ...this.timeLineAxisData }];
 
     // Load the data into the form
     this.editAxisModal.ngOnInit();
@@ -320,7 +374,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
     // --- Value Axis → Y axis ---
     const vData = this.valueAxisData;
-    const vTitleText = vData.titles.map((t) => t.text).filter(Boolean).join('\n');
+    const vTitleText = vData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
     const vFirstTitle = vData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
 
     /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -367,7 +424,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
     // --- Time Line Axis → X axis (argument axis) ---
     const tData = this.timeLineAxisData;
-    const tTitleText = tData.titles.map((t) => t.text).filter(Boolean).join('\n');
+    const tTitleText = tData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
     const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
 
     chartInstance.option('argumentAxis', {
@@ -462,6 +522,12 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   }
   public getData(): void {
     this.options = this.graphPayload;
+
+    // Initialize legend toggle from payload options
+    if (this.options?.includeLegend !== undefined) {
+      this.includeLegendToggle = this.options.includeLegend;
+    }
+
     this.dataSource = new DataSource({
       store: new CustomStore({
         load: () => {
