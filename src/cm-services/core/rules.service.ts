@@ -2796,26 +2796,60 @@ export class RulesService {
     return fields.some((field) => {
       // Check if this field is mandatory and empty
       if (field.Mandatory === true) {
-        if (field.Type === 'Grid' && field.Fields?.length > 0) {
-          this.hasMandatoryField(field.Fields);
+        if (field.Type === 'Grid') {
+          // For mandatory Grids, check if the Grid has any rows with data
+          // Grid data is stored with child field IDs, not the parent Grid ID
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const childFieldIDs = field.Fields?.map((f) => f.FieldID) || [];
+
+          if (childFieldIDs.length === 0) {
+            // Grid has no child fields defined
+            return true;
+          }
+
+          // Get all data entries for any of the child fields
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const gridData = extScreenData?.Data?.filter((d) => childFieldIDs.includes(d.FieldID));
+
+          // If no grid data exists, the mandatory Grid is empty
+          if (!gridData || gridData.length === 0) {
+            return true;
+          }
+
+          // Check if any row has at least one field with a non-empty value
+          const hasAnyData = gridData.some((rowData) => {
+            const value = rowData.DisplayValue || rowData.LogicalValue;
+            return value && value !== '' && value !== '0' &&
+                   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any
+                   !(typeof value === 'object' && value && (value as any).OID === 0);
+          });
+
+          // If no data found, the mandatory Grid is empty
+          if (!hasAnyData) {
+            return true;
+          }
+
+          // Grid has data, now check if any mandatory fields inside are empty
+          return this.hasMandatoryField(field.Fields, extScreenData);
         } else {
           // Check if field has a value in the user fields data
           const fieldData = extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
           if (!fieldData) return true; // No data means it's empty
 
-        const value = fieldData.DisplayValue || fieldData.LogicalValue;
-        const isEmpty =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
-          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+          const value = fieldData.DisplayValue || fieldData.LogicalValue;
+          const isEmpty =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
+            !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
 
-        if (isEmpty) return true; // Mandatory field is empty
-      }
-
-        // Recursively check nested fields
-        if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields, extScreenData)) {
-          return true;
+          if (isEmpty) return true; // Mandatory field is empty
         }
       }
+
+      // Recursively check nested fields (for non-mandatory parent containers)
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields, extScreenData)) {
+        return true;
+      }
+
       return false;
     });
   }
