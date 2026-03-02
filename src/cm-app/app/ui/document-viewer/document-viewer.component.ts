@@ -643,6 +643,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           false
         );
       } else {
+        if (!(await this.saveAndSyncDocument())) {
+          return;
+        }
         this.addAllDocumentToList();
       }
     }
