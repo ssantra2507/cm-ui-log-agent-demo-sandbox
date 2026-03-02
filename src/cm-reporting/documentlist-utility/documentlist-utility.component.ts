@@ -316,8 +316,9 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   protected cleanUpForm(): void {
     // Clear empty fields
   }
-  public async saveForm() {
+  public saveForm() {
     if (this.theForm.valid) {
+      //
     } else {
       // Invalid
       // Form Message
