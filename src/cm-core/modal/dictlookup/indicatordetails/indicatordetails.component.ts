@@ -22,12 +22,16 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   /** qualifying conditions */
   public indicatorQualifyingDetails: [] = [];
 
+  //**indicator restriction */
+  public IndicatorRestrictionsArr: [] = [];
+
   constructor(public modalRef: BsModalRef, private dashboardServiceApi: DashboardServiceAPI) {}
 
   ngOnInit() {
     this.dashboardServiceApi.getIndicatorGraph(this.oid, 'body', true).subscribe((res) => {
       this.indicatorDetails = res;
       this.indicatorQualifyingDetails = this.indicatorDetails?.QualifyingConditions ?? [];
+      this.IndicatorRestrictionsArr = this.indicatorDetails?.IndicatorRestrictions ?? [];
     });
   }
 

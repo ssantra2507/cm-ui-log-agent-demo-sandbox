@@ -96,7 +96,18 @@
         <div class="indicator-col">
           <label>Indicator restriction</label>
           <div class="content">
-            {{ indicatorDetails?.IndicatorRestrictions?.Name ? indicatorDetails?.IndicatorRestrictions?.Name : '--' }}
+            <ng-container *ngIf="IndicatorRestrictionsArr?.length > 0; else noRestrictionData">
+              <div *ngFor="let indicatorRestriction of IndicatorRestrictionsArr; let isLast = last">
+                <div class="value">
+                  {{
+                    indicatorRestriction?.IndicatorRestrictions?.Name
+                      ? indicatorRestriction?.IndicatorRestrictions?.Name
+                      : '--'
+                  }}
+                </div>
+              </div>
+            </ng-container>
+            <ng-template #noRestrictionData> -- </ng-template>
           </div>
         </div>
         <div class="indicator-col">
