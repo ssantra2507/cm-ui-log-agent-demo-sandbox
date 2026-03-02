@@ -141,7 +141,6 @@ export class DocumentlistUtilityComponent
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
   }
 
-
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
       patientName: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
@@ -317,5 +316,22 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   protected cleanUpForm(): void {
     // Clear empty fields
   }
-  public async saveForm() {}
+  public async saveForm() {
+    if (this.theForm.valid) {
+    } else {
+      // Invalid
+      // Form Message
+      const childInvalidCount = this.child?.theForm
+        ? this.coreService.getInvalidControlNames(this.child.theForm).length
+        : 0;
+      const invalidFieldCount = childInvalidCount + this.coreService.getInvalidControlNames(this.theForm).length;
+      if (!invalidFieldCount) {
+        this.toastService.ErrorToast();
+      } else if (invalidFieldCount === 1) {
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
+      } else {
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
+    }
+  }
 }

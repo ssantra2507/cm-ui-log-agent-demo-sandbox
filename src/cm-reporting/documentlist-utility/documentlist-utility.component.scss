@@ -95,19 +95,32 @@
 :host ::ng-deep .form-icon.fa-times {
   display: inline-block;
 }
-.avoidOverlapPad{
-  padding-top:1rem ;
+.avoidOverlapPad {
+  padding-top: 1rem;
 }
-.afterResults{
+.afterResults {
   padding-bottom: 1.5rem;
-   border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 :host ::ng-deep .sympl-radio-group .sympl-radio:hover {
-    background: none !important;
+  background: none !important;
 }
 @media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
   .ipadAirRequired {
     padding-bottom: 1rem;
+  }
+  .docWrapper {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .padded-card {
+    padding-left: 2.49rem !important;
+    padding-right: 2.49rem !important;
+  }
+  .alloybody {
+    max-height: calc(100dvh - 200px);
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 }
