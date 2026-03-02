@@ -74,9 +74,9 @@
         </div>
         }
       </div>
-      @if(this.typeOfSelection === 'Patient' || this.typeOfSelection === 'Encounter' || this.typeOfSelection === 'Document' ){
+      @if(['Patient', 'Encounter', 'Document'].includes(typeOfSelection)){
       <div class="col-12 pt-3 d-flex">
-      @if(this.typeOfSelection === 'Patient' || this.typeOfSelection === 'Encounter'){
+      @if(['Patient', 'Encounter'].includes(typeOfSelection)){
       <div class="pr-3 -mt-1" [ngClass]="[ isPortrait ? styleGrid ? 'col-6': 'date-generate' : 'col-6']">
         <label>Function</label>
         <cm-text formControlName="Function" [id]="'cm_' + tableData[1]?.formControl + index" readonly="true"
