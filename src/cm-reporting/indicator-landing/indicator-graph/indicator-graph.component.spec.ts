@@ -10,12 +10,11 @@ describe('IndicatorGraphComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [IndicatorGraphComponent]
-    })
-      .compileComponents();
+      imports: [IndicatorGraphComponent],
+    }).compileComponents();
 
     component.graphForm = new UntypedFormGroup({
-      testField: new UntypedFormControl(null, Validators.required)
+      testField: new UntypedFormControl(null, Validators.required),
     });
 
     fixture = TestBed.createComponent(IndicatorGraphComponent);
@@ -32,11 +31,7 @@ describe('IndicatorGraphComponent', () => {
     control.markAsTouched();
     control.setErrors({ required: true });
 
-    const result = component.validationError(
-      control,
-      'Indicator',
-      true
-    );
+    const result = component.validationError(control);
 
     expect(result).toBe('Please select at least one Indicator');
   });
@@ -47,11 +42,7 @@ describe('IndicatorGraphComponent', () => {
 
     spyOn(Utilities, 'validationError').and.returnValue('Enter a valid Email');
 
-    const result = component.validationError(
-      control,
-      'Email',
-      true
-    );
+    const result = component.validationError(control);
 
     expect(result).toBe('Enter a valid Email');
   });
@@ -62,11 +53,7 @@ describe('IndicatorGraphComponent', () => {
 
     spyOn(Utilities, 'validationError').and.returnValue('Required');
 
-    const result = component.validationError(
-      control,
-      'Indicator',
-      false
-    );
+    const result = component.validationError(control);
 
     expect(result).toBe('Required');
   });
@@ -77,13 +64,8 @@ describe('IndicatorGraphComponent', () => {
 
     spyOn(Utilities, 'validationError').and.returnValue('');
 
-    const result = component.validationError(
-      control,
-      'Indicator',
-      true
-    );
+    const result = component.validationError(control);
 
     expect(result).toBe('');
   });
-
 });
