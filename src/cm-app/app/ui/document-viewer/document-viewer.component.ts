@@ -555,7 +555,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        this.showDownloadOptions = false;
+        return;
+      }
       this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
     this.showDownloadOptions = false;
@@ -564,7 +568,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   async onDocumentOptionSelected(event) {
     this.showDocumentListOptions = false;
     if (event.detail === 1) {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
       const hasEditedDocs = this.editedPages.size > 0;
       if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
         const message = 'All documents have already been added to the Document List';
@@ -590,7 +597,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         );
       }
     } else if (event.detail === 0) {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
       if (this.docAddedList.includes(this.currentPage) && !this.wasEdited) {
         const message = 'Current document has already been added to the Document List';
         this.openMessage(
@@ -611,7 +621,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         this.addCurrentDocumentToList();
       }
     } else {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
       const hasEditedDocs = this.editedPages.size > 0;
       if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
         const message = 'All documents have already been added to the Document List';
@@ -630,7 +643,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           false
         );
       } else {
-        await this.saveAndSyncDocument();
         this.addAllDocumentToList();
       }
     }
@@ -717,7 +729,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   async downloadCurrentDocx() {
-    await this.saveAndSyncDocument();
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
     });
@@ -818,7 +833,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   async downloadAllDocx() {
-    await this.saveAndSyncDocument();
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
     if (this.isTabDevice) {
       this.downloadAllZip();
     } else {
