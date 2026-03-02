@@ -21,6 +21,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { IndicatorProfileService } from 'projects/cm-midas-api';
+import { SubSink } from 'subsink';
 
 export interface FacilityDto {
   OID: number;
@@ -39,6 +40,7 @@ export interface FacilityDto {
   styleUrl: './profile-tab.component.scss',
 })
 export class ProfileTabComponent implements OnChanges {
+  public subSink = new SubSink();
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() placeholder$!: {
@@ -57,6 +59,10 @@ export class ProfileTabComponent implements OnChanges {
   @Input() disableAllFacilityCheck: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
+  @Input() restrictionData: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
 
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelect;
@@ -133,6 +139,69 @@ export class ProfileTabComponent implements OnChanges {
   profileChange(options: { Code: string; Name: string; OID: number }) {
     const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
     this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+
+    const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
+    const updateFacilityControl = (value: boolean, disabled: boolean) => {
+      facilityControl.setValue(value, { emitEvent: false });
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      disabled ? facilityControl.disable({ emitEvent: false }) : facilityControl.enable({ emitEvent: false });
+    };
+
+    if (options?.OID > 0) {
+      this.subSink.sink = this.indicatorService.smarTrackCompileProfileCheck(options.OID)?.subscribe({
+        next: (result) => {
+          if (result) {
+            /**
+             * 'If employee health or workman's comp profile, all facilities
+                'checkbox is checked and disabled.
+             */
+            this.selectAllToggle.emit({
+              checked: true,
+              tab: 'ProfileTab',
+              type: 'facility',
+            });
+
+            updateFacilityControl(true, true);
+            return;
+          }
+          facilityControl.enable({ emitEvent: false });
+          if (this.restrictionData?.mbSingleFacility) {
+            /**
+             * If single facility site, all facilities checkbox is checked and disabled.
+             */
+            updateFacilityControl(true, true);
+            return;
+          }
+
+          if (!this.restrictionData?.mbHasSecurityForAllFacilities) {
+            /**
+             *  If user doesn't have inquiry security for all facilities,facilities checkbox is
+             *  unchecked and disabled and the facilities grid is not readonly.
+             */
+
+            updateFacilityControl(false, true);
+            return;
+          }
+          /**
+           *  If chkAllFacilities.Checked = False Then FormReadOnly.MakeControlReadOnly(Me.grdFacility, False)
+           */
+          if (!facilityControl?.value) {
+            updateFacilityControl(false, false);
+          }
+        },
+        error: (err) => {
+          console.error('Something went wrong while validating the profile.', err);
+        },
+      });
+    } else {
+      updateFacilityControl(false, false);
+      this.selectAllToggle.emit({
+        checked: false,
+        tab: 'ProfileTab',
+        type: 'facility',
+      });
+    }
+
     this.cdr.detectChanges();
   }
   enableCrossTab(): void {

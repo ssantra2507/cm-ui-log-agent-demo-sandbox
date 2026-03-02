@@ -92,7 +92,7 @@
                     </label>
                   </div>
 
-                  <button class="axis-btn">Axis Properties</button>
+                  <button class="axis-btn" (click)="openEditAxisModal()">Axis Properties</button>
                 </div>
               </div>
 
@@ -173,3 +173,9 @@
   [initialData]="{ titleText: graphHeaderTitle, textColor: graphTextColor, fontFamily: graphFontFamily }"
   (saveData)="onTitleSaved($event)"
 ></cm-app-edit-title-modal>
+
+<!-- Edit Axis Modal Component -->
+<cm-app-edit-axis-modal
+  #editAxisModal
+  (saveData)="onAxisSaved($event)"
+></cm-app-edit-axis-modal>
