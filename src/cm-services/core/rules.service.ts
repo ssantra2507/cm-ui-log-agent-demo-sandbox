@@ -2820,7 +2820,7 @@ export class RulesService {
           const hasAnyData = gridData.some((rowData) => {
             const value = rowData.DisplayValue || rowData.LogicalValue;
             return value && value !== '' && value !== '0' &&
-                   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+                   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any
                    !(typeof value === 'object' && value && (value as any).OID === 0);
           });
 

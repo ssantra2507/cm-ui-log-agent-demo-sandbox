@@ -949,7 +949,6 @@ export class PatientRelationsComponent
     this.saveOnly = !saveAndClose ? 1 : 0;
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
-    console.log(this.hasMandatory);
     if (
       this.patientRelationsForm.valid &&
       (this.hasMandatory || this.hasMandatoryUserFields) &&
