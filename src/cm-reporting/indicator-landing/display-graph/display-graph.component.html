@@ -96,7 +96,12 @@
                 </div>
               </div>
 
-              <sympl-icon-button class="side-btn-graph" icon="si-layers" text="Legends" (click)="toggleLegend()">
+              <sympl-icon-button
+                [class]="includeLegendToggle ? 'side-btn-graph active' : 'side-btn-graph'"
+                icon="si-layers"
+                text="Legends"
+                (click)="toggleLegend()"
+              >
               </sympl-icon-button>
 
               <sympl-icon-button
@@ -105,7 +110,12 @@
                 text="Edit Title"
                 (click)="openEditTitleModel()"
               ></sympl-icon-button>
-              <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"></sympl-icon-button>
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-text"
+                text="Edit Legends"
+                (click)="openEditLegendsModal()"
+              ></sympl-icon-button>
             </div>
 
             <!-- CONTENT -->
@@ -120,33 +130,38 @@
               <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
               }
               <div class="chart-wrapper">
-              <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette"   [margin]="chartMargin"
-              class="responsive-chart px-2">
-                <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
-
-                <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
-                </dxo-common-series-settings>
-
-                @for (item of indicators; track item) { @for (facility of facilities; track facility) {
-                <dxi-series
-                  type="bar"
-                  [valueField]="getSeriesOid(item, facility)"
-                  [name]="getSeriesName(item, facility)"
+                <dx-chart
+                  #chart
+                  [dataSource]="dataSource"
+                  [palette]="chartPalette"
+                  [margin]="chartMargin"
+                  class="responsive-chart px-2"
                 >
-                </dxi-series>
-                } }
-                <dxo-legend
-                  verticalAlignment="bottom"
-                  horizontalAlignment="left"
-                  orientation="horizontal"
-                  [itemTextPosition]="'right'"
-                  [visible]="includeLegendToggle"
-                  [customizeItems]="customizeLegendItems"
-                  [columnCount]="4"
-                >
-                </dxo-legend>
-                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
-              </dx-chart>
+                  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+
+                  <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
+                  </dxo-common-series-settings>
+
+                  @for (item of indicators; track item) { @for (facility of facilities; track facility) {
+                  <dxi-series
+                    type="bar"
+                    [valueField]="getSeriesOid(item, facility)"
+                    [name]="getSeriesName(item, facility)"
+                  >
+                  </dxi-series>
+                  } }
+                  <dxo-legend
+                    verticalAlignment="bottom"
+                    horizontalAlignment="left"
+                    orientation="horizontal"
+                    [itemTextPosition]="'right'"
+                    [visible]="includeLegendToggle"
+                    [customizeItems]="customizeLegendItems"
+                    [columnCount]="4"
+                  >
+                  </dxo-legend>
+                  <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
+                </dx-chart>
               </div>
             </div>
           </div>
@@ -169,7 +184,6 @@
 ></cm-app-edit-title-modal>
 
 <!-- Edit Axis Modal Component -->
-<cm-app-edit-axis-modal
-  #editAxisModal
-  (saveData)="onAxisSaved($event)"
-></cm-app-edit-axis-modal>
+<cm-app-edit-axis-modal #editAxisModal (saveData)="onAxisSaved($event)"></cm-app-edit-axis-modal>
+<!-- Edit Legends Modal Component -->
+<cm-app-edit-legends-modal #editLegendsModal></cm-app-edit-legends-modal>
