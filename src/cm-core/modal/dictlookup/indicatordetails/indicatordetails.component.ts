@@ -43,4 +43,60 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   public close(): void {
     this.modalRef.hide();
   }
+
+  /** Get dynamic value based on TypeOfRule */
+  public getTypeOfRuleValue(): string {
+    if (!this.indicatorDetails) {
+      return '--';
+    }
+
+    const typeOfRule = this.indicatorDetails.TypeOfRule?.toLowerCase();
+
+    switch (typeOfRule) {
+      case 'count':
+        return String(this.indicatorDetails?.TargetTable?.Name || '--');
+      case 'manualindicator':
+        return String(this.indicatorDetails?.TargetTable?.Name || '--');
+      case 'daysatrisk':
+        return String(this.indicatorDetails?.DaysAtRiskVariable?.Name || '--');
+      case 'sum':
+        return String(this.indicatorDetails?.SumVariable?.Name || '--');
+      case 'rate':
+        return String(this.indicatorDetails?.TargetTable?.Name || '--');
+      default:
+        return '--';
+    }
+  }
+
+  /** Get dynamic label based on TypeOfRule */
+  public getTypeOfRuleLabel(): string {
+    if (!this.indicatorDetails?.TypeOfRule) {
+      return '';
+    }
+
+    const typeOfRule = this.indicatorDetails.TypeOfRule?.toLowerCase();
+
+    // Show "Days" for DaysAtRisk
+    if (typeOfRule === 'daysatrisk') {
+      return 'Days';
+    }
+
+    return String(this.indicatorDetails.TypeOfRule);
+  }
+
+  /** Check if TypeOfRule field should be visible */
+  public shouldShowTypeOfRuleField(): boolean {
+    if (!this.indicatorDetails?.TypeOfRule) {
+      return false;
+    }
+
+    const typeOfRule = this.indicatorDetails.TypeOfRule?.toLowerCase();
+
+    // Hide for Rate and ManualIndicator
+    if (typeOfRule === 'rate' || typeOfRule === 'manualindicator') {
+      return false;
+    }
+
+    return true;
+  }
 }

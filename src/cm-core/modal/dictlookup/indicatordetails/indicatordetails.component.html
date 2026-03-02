@@ -40,27 +40,29 @@
     </div>
     <hr />
     <div class="row">
-      <div class="col">
+      <div class="col-3">
         <label>Reference date</label>
         <div class="value">
           {{ indicatorDetails?.ReferenceDateVar?.Name ? indicatorDetails?.ReferenceDateVar?.Name : '--' }}
         </div>
       </div>
-      <div class="col">
+      <div class="col-3">
         <label>Provider</label>
         <div class="value">
           {{ indicatorDetails?.ReferenceProviderVar?.Name ? indicatorDetails?.ReferenceProviderVar?.Name : '--' }}
         </div>
       </div>
-      <div class="col">
+      <div class="col-3">
         <label>Crosstab</label>
         <div class="value">
           {{ indicatorDetails?.CrosstabulateVariable?.Name ? indicatorDetails?.CrosstabulateVariable?.Name : '--' }}
         </div>
       </div>
-      <div class="col">
-        <label>Count</label>
-        <div class="value">{{ indicatorDetails?.TargetTable?.Name ? indicatorDetails?.TargetTable?.Name : '--' }}</div>
+      <div class="col-3" *ngIf="shouldShowTypeOfRuleField()">
+        <label>{{ getTypeOfRuleLabel() }}</label>
+        <div class="value">
+          {{ getTypeOfRuleValue() }}
+        </div>
       </div>
     </div>
     <hr />
