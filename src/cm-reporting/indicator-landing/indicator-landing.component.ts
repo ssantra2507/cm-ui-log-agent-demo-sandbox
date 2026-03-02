@@ -419,7 +419,7 @@ export class IndicatorLandingComponent
         numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
         referenceByFiscalYear: [{ value: false, disabled: false }],
 
-        selectAllProvidersCheckBox: [false],
+        includeAllProvidersCheckBox: [false],
         selectAllSpecialitiesCheckBox: [false],
         selectAllServicesCheckBox: [false],
         selectAllProviderGroupsCheckBox: [false],
@@ -726,7 +726,7 @@ export class IndicatorLandingComponent
           trend: 'Monthly',
           numberOfComparisonYears: '',
           referenceByFiscalYear: false,
-          selectAllProvidersCheckBox: false,
+          includeAllProvidersCheckBox: false,
           selectAllSpecialitiesCheckBox: false,
           selectAllServicesCheckBox: false,
           selectAllProviderGroupsCheckBox: false,
@@ -825,7 +825,7 @@ export class IndicatorLandingComponent
         profile: profile?.profile,
 
         // Select all checkboxes
-        selectAllProvidersCheckBox: profile?.selectAllProvidersCheckBox,
+        includeAllProvidersCheckBox: profile?.includeAllProvidersCheckBox,
         selectAllSpecialitiesCheckBox: profile?.selectAllSpecialitiesCheckBox,
         selectAllServicesCheckBox: profile?.selectAllServicesCheckBox,
         selectAllProviderGroupsCheckBox: profile?.selectAllProviderGroupsCheckBox,
@@ -934,7 +934,7 @@ export class IndicatorLandingComponent
           referenceByFiscalYear: profileData.referenceByFiscalYear,
           profileType: profileData.profileType,
           profile: profileData.profile,
-          selectAllProvidersCheckBox: profileData.selectAllProvidersCheckBox,
+          includeAllProvidersCheckBox: profileData.includeAllProvidersCheckBox,
           selectAllSpecialitiesCheckBox: profileData.selectAllSpecialitiesCheckBox,
           selectAllServicesCheckBox: profileData.selectAllServicesCheckBox,
           selectAllProviderGroupsCheckBox: profileData.selectAllProviderGroupsCheckBox,
@@ -979,17 +979,17 @@ export class IndicatorLandingComponent
           type: 'facility',
         },
         {
-          checkbox: profileData.selectAllProvidersCheckBox,
+          checkbox: profileData.includeAllProvidersCheckBox,
           countCache: profileData.providersCountCache,
           type: 'provider',
         },
         {
-          checkbox: profileData.selectAllSpecialitiesCheckBox,
+          checkbox: profileData.selectAllSpecialitiesCheckBox || profileData.includeAllProvidersCheckBox,
           countCache: profileData.specialtiesCountCache,
           type: 'specialty',
         },
         {
-          checkbox: profileData.selectAllServicesCheckBox,
+          checkbox: profileData.selectAllServicesCheckBox || profileData.includeAllProvidersCheckBox,
           countCache: profileData.servicesCountCache,
           type: 'service',
         },

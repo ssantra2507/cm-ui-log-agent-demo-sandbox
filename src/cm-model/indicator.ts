@@ -85,7 +85,7 @@ export interface IndicatorEntity {
     profile?: unknown;
 
     // Select all checkboxes (5 fields)
-    selectAllProvidersCheckBox?: boolean;
+    includeAllProvidersCheckBox?: boolean;
     selectAllSpecialitiesCheckBox?: boolean;
     selectAllServicesCheckBox?: boolean;
     selectAllProviderGroupsCheckBox?: boolean;

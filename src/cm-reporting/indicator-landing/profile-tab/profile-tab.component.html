@@ -170,13 +170,15 @@
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider </label>
             <div class="form-check d-flex align-items-center">
               <input
-                id="selectAllProviders"
+                id="includeAllProviders"
                 type="checkbox"
                 class="form-check-input"
-                formControlName="selectAllProvidersCheckBox"
-                (input)="onSelectAllChange($event, 'provider')"
+                formControlName="includeAllProvidersCheckBox"
+                (input)="onIncludeAllProvidersChange($event)"
               />
-              <label class="form-check-label facility-label pb-1" for="selectAllProviders"> Select all provider </label>
+              <label class="form-check-label facility-label pb-1" for="includeAllProviders">
+                Include all providers
+              </label>
             </div>
           </div>
           <div formArrayName="provider">
@@ -198,14 +200,15 @@
           }
         </div>
       </div>
-      } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
-      'Provider') {
+      }
+      @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value === 'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent">
               <span class="text-danger req-color">*</span> Specialty
             </label>
+            @if (this.theForm?.get('profileType')?.value !== 'Provider') {
             <div class="form-check d-flex align-items-center">
               <input
                 id="selectAllSpecialities"
@@ -218,6 +221,7 @@
                 Select all specialties
               </label>
             </div>
+            }
           </div>
           <div formArrayName="specialty">
             <cm-dictionarymultr
@@ -238,12 +242,13 @@
           }
         </div>
       </div>
-      } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
-      'Provider') {
+      }
+      @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value === 'Provider') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Service </label>
+            @if (this.theForm?.get('profileType')?.value !== 'Provider') {
             <div class="form-check d-flex align-items-center">
               <input
                 id="selectAllServices"
@@ -254,6 +259,7 @@
               />
               <label class="form-check-label facility-label pb-1" for="selectAllServices"> Select all services </label>
             </div>
+            }
           </div>
           <div formArrayName="services">
             <cm-dictionarymultr
@@ -274,7 +280,8 @@
           }
         </div>
       </div>
-      }@if (this.theForm?.get('profileType')?.value === 'Provider Group') {
+      }
+      @if (this.theForm?.get('profileType')?.value === 'Provider Group') {
       <div class="col-lg-6">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">

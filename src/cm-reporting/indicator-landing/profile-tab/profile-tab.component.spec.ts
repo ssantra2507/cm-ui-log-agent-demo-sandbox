@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule, UntypedFormGroup, Validators, FormArray } from '@angular/forms';
+import { FormArray, FormControl, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
 import { ChangeDetectorRef, SimpleChange, NO_ERRORS_SCHEMA } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { ProfileTabComponent, FacilityDto } from './profile-tab.component';
@@ -33,7 +33,7 @@ describe('ProfileTabComponent', () => {
       referenceByFiscalYear: new FormControl(false),
       profileType: new FormControl('Total', Validators.required),
       profile: new FormControl(null, Validators.required),
-      selectAllProvidersCheckBox: new FormControl(false),
+      includeAllProvidersCheckBox: new FormControl(false),
       selectAllSpecialitiesCheckBox: new FormControl(false),
       selectAllServicesCheckBox: new FormControl(false),
       selectAllProviderGroupsCheckBox: new FormControl(false),
@@ -150,18 +150,18 @@ describe('ProfileTabComponent', () => {
     });
 
     it('should accept disable flags', () => {
-      component.disableProviderLookup = true;
-      component.disableSpecialtyLookup = true;
-      component.disableServiceLookup = true;
-      component.disableProviderGroupLookup = true;
-      component.disableFacilityLookup = true;
+      component.disableProfileLookup.ProfileProvider = true;
+      component.disableProfileLookup.ProfileSpecialty = true;
+      component.disableProfileLookup.ProfileService = true;
+      component.disableProfileLookup.ProfileProviderGroup = true;
+      component.disableProfileLookup.ProfileFacility = true;
       component.disableAllFacilityCheck = true;
 
-      expect(component.disableProviderLookup).toBe(true);
-      expect(component.disableSpecialtyLookup).toBe(true);
-      expect(component.disableServiceLookup).toBe(true);
-      expect(component.disableProviderGroupLookup).toBe(true);
-      expect(component.disableFacilityLookup).toBe(true);
+      expect(component.disableProfileLookup.ProfileProvider).toBe(true);
+      expect(component.disableProfileLookup.ProfileSpecialty).toBe(true);
+      expect(component.disableProfileLookup.ProfileService).toBe(true);
+      expect(component.disableProfileLookup.ProfileProviderGroup).toBe(true);
+      expect(component.disableProfileLookup.ProfileFacility).toBe(true);
       expect(component.disableAllFacilityCheck).toBe(true);
     });
 
@@ -255,6 +255,52 @@ describe('ProfileTabComponent', () => {
     });
   });
 
+  describe('onIncludeAllProvidersChange', () => {
+    it('should emit selectAllToggle for provider, service, and specialty when checked', () => {
+      spyOn(component.selectAllToggle, 'emit');
+      const event = { target: { checked: true } } as any;
+
+      component.onIncludeAllProvidersChange(event);
+
+      expect(component.selectAllToggle.emit).toHaveBeenCalledTimes(3);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: true,
+        tab: 'ProfileTab',
+        type: 'provider',
+      });
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: true,
+        tab: 'ProfileTab',
+        type: 'service',
+      });
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: true,
+        tab: 'ProfileTab',
+        type: 'specialty',
+      });
+    });
+
+    it('should update form controls for service and specialty checkboxes when checked', () => {
+      const event = { target: { checked: true } } as any;
+
+      component.onIncludeAllProvidersChange(event);
+
+      expect(component.theForm?.get('selectAllServicesCheckBox')?.value).toBe(true);
+      expect(component.theForm?.get('selectAllSpecialitiesCheckBox')?.value).toBe(true);
+    });
+
+    it('should uncheck all when unchecked', () => {
+      spyOn(component.selectAllToggle, 'emit');
+      const event = { target: { checked: false } } as any;
+
+      component.onIncludeAllProvidersChange(event);
+
+      expect(component.theForm?.get('selectAllServicesCheckBox')?.value).toBe(false);
+      expect(component.theForm?.get('selectAllSpecialitiesCheckBox')?.value).toBe(false);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledTimes(3);
+    });
+  });
+
   describe('valueChanged', () => {
     it('should update profileType and enable numberOfComparisonYears when Total is selected', () => {
       const option = { detail: 'Total' };
@@ -292,6 +338,98 @@ describe('ProfileTabComponent', () => {
       component.valueChanged(option);
 
       expect(component.disableNumberofComaprison).toBe(true);
+    });
+
+    it('should clear service and specialty checkboxes when switching to Provider without includeAll', async () => {
+      spyOn(component.selectAllToggle, 'emit');
+      component.theForm.get('includeAllProvidersCheckBox')?.setValue(false);
+
+      const option = { detail: 'Provider' };
+      component.valueChanged(option);
+
+      await Promise.resolve();
+
+      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(false);
+      expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(false);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: false,
+        tab: 'ProfileTab',
+        type: 'service',
+      });
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: false,
+        tab: 'ProfileTab',
+        type: 'specialty',
+      });
+    });
+
+    it('should re-apply includeAllProviders state when switching to Provider', async () => {
+      spyOn(component.selectAllToggle, 'emit');
+      component.theForm.get('includeAllProvidersCheckBox')?.setValue(true);
+
+      const option = { detail: 'Provider' };
+      component.valueChanged(option);
+
+      await Promise.resolve();
+
+      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(true);
+      expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(true);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: true,
+        tab: 'ProfileTab',
+        type: 'provider',
+      });
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: true,
+        tab: 'ProfileTab',
+        type: 'service',
+      });
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: true,
+        tab: 'ProfileTab',
+        type: 'specialty',
+      });
+    });
+
+    it('should clear service and specialty checkboxes when switching away from Provider', () => {
+      spyOn(component.selectAllToggle, 'emit');
+
+      // Start with Provider profile type
+      component.theForm.get('profileType')?.setValue('Provider');
+      component.theForm.get('selectAllServicesCheckBox')?.setValue(true);
+      component.theForm.get('selectAllSpecialitiesCheckBox')?.setValue(true);
+
+      // Switch to Service
+      const option = { detail: 'Service' };
+      component.valueChanged(option);
+
+      // Check that checkboxes are cleared
+      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(false);
+      expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(false);
+
+      // Check that selectAllToggle was emitted to clear
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: false,
+        tab: 'ProfileTab',
+        type: 'service',
+      });
+      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+        checked: false,
+        tab: 'ProfileTab',
+        type: 'specialty',
+      });
+    });
+
+    it('should not reset when switching between non-Provider profile types', () => {
+      spyOn(component.selectAllToggle, 'emit');
+      component.theForm.get('profileType')?.setValue('Service');
+      component.theForm.get('selectAllServicesCheckBox')?.setValue(true);
+
+      const option = { detail: 'Specialty' };
+      component.valueChanged(option);
+
+      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(true);
+      expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
     });
 
     it('should disable numberOfComparisonYears for Provider Group profile type', () => {
@@ -467,6 +605,53 @@ describe('ProfileTabComponent', () => {
     it('should call detectChanges after profile change', () => {
       component.profileChange(mockProfile);
 
+      expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
+    });
+  });
+
+  describe('handleProviderSelection', () => {
+    it('should set checkboxes to true when includeAllProviders is checked', async () => {
+      spyOn(component.selectAllToggle, 'emit');
+      component.theForm.get('includeAllProvidersCheckBox')?.setValue(true);
+
+      component['handleProviderSelection']();
+
+      await Promise.resolve();
+
+      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(true);
+      expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(true);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledTimes(3);
+    });
+
+    it('should set checkboxes to false when includeAllProviders is not checked', async () => {
+      spyOn(component.selectAllToggle, 'emit');
+      component.theForm.get('includeAllProvidersCheckBox')?.setValue(false);
+
+      component['handleProviderSelection']();
+
+      await Promise.resolve();
+
+      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(false);
+      expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(false);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('clearServiceAndSpecialtySelections', () => {
+    it('should clear service and specialty checkboxes', () => {
+      spyOn(component.selectAllToggle, 'emit');
+      component.theForm.get('selectAllServicesCheckBox')?.setValue(true);
+      component.theForm.get('selectAllSpecialitiesCheckBox')?.setValue(true);
+
+      component['clearServiceAndSpecialtySelections']();
+
+      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(false);
+      expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(false);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledTimes(2);
+    });
+
+    it('should call detectChanges', () => {
+      component['clearServiceAndSpecialtySelections']();
       expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
     });
   });
