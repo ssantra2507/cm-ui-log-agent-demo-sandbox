@@ -1,0 +1,24 @@
+<sympl-modal #modal lang="en" draggable="false" closable="" header="Edit Legends">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="legends-content">
+      <p class="section-title">Current indicators displayed in the legend:</p>
+
+      <div class="legend-list">
+        @for (item of legendItems; track item.name) {
+        <div class="legend-item">
+          <div class="legend-color-box" [style.background-color]="item.color"></div>
+          <span class="legend-name">{{ item.name }}</span>
+        </div>
+        }
+      </div>
+
+      <div class="note-section">
+        <p class="note-text">Note: Legend customization options will be available in a future update.</p>
+      </div>
+    </div>
+  </storybook-slot-placeholder>
+
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-primary-button text="Close" (click)="onClose()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>

@@ -365,6 +365,13 @@
     width: 130px;
     padding-right: 12px;
   }
+  :host.style-grid {
+    .ipadAir-width {
+      width: 275px;
+      padding-right: 12px;
+    }
+  }
+ 
   :host ::ng-deep .sidebar-document-comment {
     height: 13vh !important;
     .anchor {
