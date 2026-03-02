@@ -2796,9 +2796,12 @@ export class RulesService {
     return fields.some((field) => {
       // Check if this field is mandatory and empty
       if (field.Mandatory === true) {
-        // Check if field has a value in the user fields data
-        const fieldData = extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
-        if (!fieldData) return true; // No data means it's empty
+        if (field.Type === 'Grid' && field.Fields?.length > 0) {
+          this.hasMandatoryField(field.Fields);
+        } else {
+          // Check if field has a value in the user fields data
+          const fieldData = extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+          if (!fieldData) return true; // No data means it's empty
 
         const value = fieldData.DisplayValue || fieldData.LogicalValue;
         const isEmpty =
@@ -2808,11 +2811,11 @@ export class RulesService {
         if (isEmpty) return true; // Mandatory field is empty
       }
 
-      // Recursively check nested fields
-      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields, extScreenData)) {
-        return true;
+        // Recursively check nested fields
+        if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields, extScreenData)) {
+          return true;
+        }
       }
-
       return false;
     });
   }
