@@ -39,7 +39,8 @@
                 </div>
                 <form [formGroup]="theForm" (ngSubmit)="submitToSearch()">
                   <div class="row pb-3">
-                    <div class="col-md-6 patAlgn">
+                    <div class="col-md-6 patAlgn" [ngClass]="theForm?.get('patientName')?.invalid &&
+                            (theForm?.get('patientName')?.touched || submittedInvalid) ? 'ipadAirRequired' : ''">
                       <div class="col">
                         <div class="ControlLabel PatientNameAlign requiredAfter">{{ this.docOptionSelection }}</div>
                         <!-- using dummy dictionary data -->
