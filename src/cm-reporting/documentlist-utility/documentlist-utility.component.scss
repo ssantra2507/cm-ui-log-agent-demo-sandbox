@@ -106,3 +106,8 @@
 :host ::ng-deep .sympl-radio-group .sympl-radio:hover {
     background: none !important;
 }
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .ipadAirRequired {
+    padding-bottom: 1rem;
+  }
+}
