@@ -973,7 +973,7 @@ export class ConcurrentReviewEntryComponent
       }
       this.focusInvalidInEntry = true;
       this.documentGenerateSelectied = null; // reset document generation selection to null
-      this.symplrAccordionState = this.seriesUserFields?.theModel?.invalidGrids?.length !== 0 ? [1] : [0];
+      this.symplrAccordionState = this.seriesUserFields?.theModel?.invalidGrids?.length !== 0 ? [1] : this.symplrAccordionState;
     }
   }
   private ErrorAccordionSettings() {
