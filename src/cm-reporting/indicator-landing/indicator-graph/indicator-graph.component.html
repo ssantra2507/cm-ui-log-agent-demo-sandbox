@@ -129,7 +129,7 @@
             [applyInvalidClass]="graphForm?.get('indicators')?.invalid && submittedIGForm"
             [resetRowsTrigger]="rowResetTrigger"
           ></cm-dictionarymultr>
-           @if( graphForm?.get('indicators' ).invalid && submittedIGForm){
+           @if(graphForm?.get('indicators')?.hasError('duplicates') || (graphForm?.get('indicators')?.invalid && submittedIGForm)){
             <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
               validationError(graphForm.get('indicators'))
               }}</span>
@@ -169,7 +169,7 @@
             >
             </cm-dictionarymultr>
           </div>
-             @if( graphForm?.get('facilities' ).invalid && submittedIGForm){
+             @if(graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid && submittedIGForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(graphForm.get('facilities'))
           }}</span>
