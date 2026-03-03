@@ -64,7 +64,7 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
       case 'rate':
         return String(this.indicatorDetails?.TargetTable?.Name || '--');
       default:
-        return '--';
+        return String(this.indicatorDetails?.TargetTable?.Name || '--');
     }
   }
 
