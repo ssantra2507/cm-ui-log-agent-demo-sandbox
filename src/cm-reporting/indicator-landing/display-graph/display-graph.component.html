@@ -131,17 +131,27 @@
               }
               <div class="chart-wrapper">
                 <dx-chart
-                #chart
-                [dataSource]="dataSource"
-                [palette]="chartPalette"
-                [margin]="chartMargin"
-                [valueAxis]="valueAxisConfig"
-                class="responsive-chart px-2"
-              >
-                <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+                  #chart
+                  [dataSource]="dataSource"
+                  [palette]="chartPalette"
+                  [margin]="chartMargin"
+                  [valueAxis]="valueAxisConfig"
+                  class="responsive-chart px-2"
+                >
+                  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
                   <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
                   </dxo-common-series-settings>
+
+                  <dxo-argument-axis>
+                    <dxo-label
+                      [visible]="showXLabels"
+                      [displayMode]="verticalLabels ? 'rotate' : staggeredLabels ? 'stagger' : 'standard'"
+                      [rotationAngle]="verticalLabels ? 90 : 0"
+                      [staggeringSpacing]="8"
+                    >
+                    </dxo-label>
+                  </dxo-argument-axis>
 
                   @for (item of indicators; track item) { @for (facility of facilities; track facility) {
                   <dxi-series
