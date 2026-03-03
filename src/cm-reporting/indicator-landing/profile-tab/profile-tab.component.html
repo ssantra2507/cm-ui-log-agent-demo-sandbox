@@ -13,21 +13,21 @@
             formControlName="startMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
-              (theForm.get('startMonth')?.invalid && theForm.get('startMonth')?.touched) ||
+              (theForm.get('startMonth')?.invalid && submittedIPForm) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
-                (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
+                submittedIPForm)
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
           ></cm-date>
           <div>
-            @if (theForm.get('startMonth')?.hasError('required') && theForm.get('startMonth')?.touched) {
+            @if (theForm.get('startMonth')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               Start month is required
             </span>
-            } @else if (theForm.get('startMonth')?.hasError('invalidDate') && theForm.get('startMonth')?.touched) {
+            } @else if (theForm.get('startMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid Date </span>
-            }@else if (theForm.get('startMonth')?.hasError('yearTooHigh') && theForm.get('startMonth')?.touched) {
+            }@else if (theForm.get('startMonth')?.hasError('yearTooHigh') && submittedIPForm) {
             <span class="text-invalid">Must be before 2700</span>
             }
           </div>
@@ -42,27 +42,27 @@
             formControlName="endMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
-              (theForm.get('endMonth')?.invalid && theForm.get('endMonth')?.touched) ||
+              (theForm.get('endMonth')?.invalid && submittedIPForm) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
-                (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
+                submittedIPForm)
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
           ></cm-date>
           <div>
-            @if (theForm.get('endMonth')?.hasError('required') && theForm.get('endMonth')?.touched) {
+            @if (theForm.get('endMonth')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month is required
             </span>
-            } @else if (theForm.get('endMonth')?.hasError('invalidDate')) {
+            } @else if (theForm.get('endMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid date </span>
-            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') && theForm.get('endMonth')?.touched) {
+            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') && submittedIPForm) {
             <span class="text-invalid">Must be before 2700</span>
-            } @else if (theForm?.hasError('invalidMonthRange')) {
+            } @else if (theForm?.hasError('invalidMonthRange') && submittedIPForm) {
             <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month cannot be earlier than Start month.
             </div>
-            } @else if (theForm?.hasError('maxRangeExceededWithComparison')) {
+            } @else if (theForm?.hasError('maxRangeExceededWithComparison') && submittedIPForm) {
             <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
             }
           </div>
@@ -93,15 +93,13 @@
             placeholder="1-9"
             [disabled]="disableNumberofComaprison"
             [cmclass]="
-              (theForm.get('numberOfComparisonYears')?.invalid && theForm.get('numberOfComparisonYears')?.touched) ||
-              (theForm.hasError('maxRangeExceededWithComparison') &&
-                (theForm.get('startMonth')?.touched || theForm.get('endMonth')?.touched))
+              (theForm.get('numberOfComparisonYears')?.invalid && submittedIPForm) ||
+              (theForm.hasError('maxRangeExceededWithComparison') && submittedIPForm)
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
           ></cm-text>
-          @if (theForm.get('numberOfComparisonYears')?.invalid && (theForm.get('numberOfComparisonYears')?.touched ||
-          theForm.get('numberOfComparisonYears')?.dirty)) {
+          @if (theForm.get('numberOfComparisonYears')?.invalid && submittedIPForm) {
           <div class="text-invalid pt-0 ps-1 prompt-required-error position-relative pb-0">
             Number of comparison years must be between 1 and 9.
           </div>
@@ -140,10 +138,12 @@
             formControlName="profile"
             (cleared)="profileChange($event)"
             (changed)="this.profileChange($event)"
+            [cmclass]="
+              theForm.get('profile')?.invalid && submittedIPForm ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
           ></cm-dictionary>
           <div>
-            @if (theForm.get('profile')?.hasError('required') && (theForm.get('profile')?.touched ||
-            theForm.get('profile')?.dirty)) {
+            @if (theForm.get('profile')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               Profile is required. </span
             >}
@@ -164,7 +164,7 @@
     <!-- Row 3 -->
     <div class="row g-3 align-items-start pt-3">
       @if (this.theForm?.get('profileType')?.value === 'Provider') {
-      <div class="col-lg-6">
+      <div class="col-lg-6 mb-2">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider </label>
@@ -189,9 +189,10 @@
               [disabled]="disableProviderLookup"
               fieldLabelText="Provider"
               [placeholder$]="placeholder$?.provider"
+              [applyInvalidClass]="theForm?.get('provider')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('provider' ).invalid && theForm?.get('provider' ).touched){
+          @if( theForm?.get('provider').invalid && submittedIPForm){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('provider'))
           }}</span>
@@ -200,7 +201,7 @@
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
       'Provider') {
-      <div class="col-lg-6">
+      <div class="col-lg-6 mb-2">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent">
@@ -229,9 +230,10 @@
               [disabled]="disableSpecialtyLookup"
               fieldLabelText="Specialty"
               [placeholder$]="placeholder$?.specialty"
+              [applyInvalidClass]="theForm?.get('specialty')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('specialty' ).invalid && theForm?.get('specialty' ).touched){
+          @if( theForm?.get('specialty' ).invalid && submittedIPForm){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('specialty'))
           }}</span>
@@ -240,7 +242,7 @@
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
       'Provider') {
-      <div class="col-lg-6">
+      <div class="col-lg-6 mb-2">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Service </label>
@@ -265,9 +267,10 @@
               [disabled]="disableServiceLookup"
               fieldLabelText="Service"
               [placeholder$]="placeholder$?.service"
+              [applyInvalidClass]="theForm?.get('services')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('services' ).invalid && theForm?.get('services' ).touched){
+          @if( theForm?.get('services' ).invalid && submittedIPForm){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('services'))
           }}</span>
@@ -275,7 +278,7 @@
         </div>
       </div>
       }@if (this.theForm?.get('profileType')?.value === 'Provider Group') {
-      <div class="col-lg-6">
+      <div class="col-lg-6 mb-2">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"
@@ -304,9 +307,10 @@
               [disabled]="disableProviderGroupLookup"
               fieldLabelText="Provider groups"
               [placeholder$]="placeholder$?.providerGroup"
+              [applyInvalidClass]="theForm?.get('providerGroups')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('providerGroups' ).invalid && theForm?.get('providerGroups' ).touched){
+          @if( theForm?.get('providerGroups' ).invalid && submittedIPForm){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('providerGroups'))
           }}</span>
@@ -315,7 +319,7 @@
       </div>
       }
       <!-- Facility -->
-      <div class="col-lg-6">
+      <div class="col-lg-6 mb-2">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Facility </label>
@@ -343,9 +347,10 @@
               [disabled]="disableFacilityLookup"
               fieldLabelText="Facility"
               [placeholder$]="placeholder$?.facility"
+              [applyInvalidClass]="theForm?.get('facilities')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('facilities' ).invalid && theForm?.get('facilities' ).touched){
+          @if( theForm?.get('facilities').invalid && submittedIPForm){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('facilities'))
           }}</span>
