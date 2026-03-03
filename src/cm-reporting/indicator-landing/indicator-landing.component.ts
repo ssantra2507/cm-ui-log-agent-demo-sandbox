@@ -185,7 +185,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab';
+  activeTab: TabKey | 'ManualEntryTab' = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -651,15 +651,6 @@ export class IndicatorLandingComponent
 
     // Clear the shared graphPayload$ to prevent stale data
     this.dashboardService.graphPayload$.next(null);
-
-    // Reset to default tab so component always opens with Graph tab
-    if (this.tabAccess.graphs) {
-      this.activeTab = 'GraphTab';
-    }
-
-    // Reset validation flags
-    this.submittedIGForm = false;
-    this.submittedIPForm = false;
 
     // Unsubscribe from all subscriptions
     this.subSink.unsubscribe();
