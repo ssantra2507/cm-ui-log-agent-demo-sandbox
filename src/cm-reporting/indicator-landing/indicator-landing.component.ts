@@ -649,9 +649,6 @@ export class IndicatorLandingComponent
     this.placeholderSubjectMap.ProfileTab?.service?.complete();
     this.placeholderSubjectMap.ProfileTab?.providerGroup?.complete();
 
-    // Clear the shared graphPayload$ to prevent stale data
-    this.dashboardService.graphPayload$.next(null);
-
     // Unsubscribe from all subscriptions
     this.subSink.unsubscribe();
     super.ngOnDestroy();
