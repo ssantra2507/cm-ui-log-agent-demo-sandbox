@@ -1,0 +1,45 @@
+// Import Color Variables
+@import '../../../../src/cm-app/variables.scss';
+
+.btn-add-term {
+  border-radius: 20px;
+  height: 28px;
+}
+
+.dict-multi-label {
+  letter-spacing: 0;
+}
+
+.th-head-text {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.min-h-230-px {
+  min-height: 230px;
+  .page-content {
+    max-height: 53vh;
+    overflow: auto;
+
+    @media only screen and (orientation: portrait) {
+      max-height: 65vh;
+    }
+
+    &.mh-45-vh {
+      max-height: 44vh;
+
+      @media only screen and (orientation: portrait) {
+        max-height: 60vh;
+      }
+    }
+  }
+}
+.mt-20-per {
+  margin-top: 20%;
+}
+
+// Override the transparent background for table headers
+::ng-deep .p-datatable .dictionary-lookup-header {
+  background: #d9e4f1 !important;
+  border-right: 2px solid white !important;
+  border-top: none !important;
+}
