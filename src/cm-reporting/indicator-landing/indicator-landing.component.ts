@@ -396,7 +396,6 @@ export class IndicatorLandingComponent
     });
   }
   ngAfterViewInit(): void {
-    // Defer to the next macrotask so the dropdown is fully initialized
     setTimeout(() => {
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
@@ -405,11 +404,10 @@ export class IndicatorLandingComponent
         return;
       }
 
-      // Validate against your option keys
+      // Validate  option keys
       const validKeys = new Set(this.trendOptions.map((o) => o.key));
       const restoredTrend = validKeys.has(graphData.trend) ? graphData.trend : 'Monthly';
 
-      // Only set if the control differs (prevents loops)
       const trendCtrl = this.theForm.get('GraphTab.trend');
       if (trendCtrl && trendCtrl.value !== restoredTrend) {
         trendCtrl.setValue(restoredTrend, { emitEvent: true });
