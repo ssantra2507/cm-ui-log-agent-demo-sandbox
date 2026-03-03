@@ -34,7 +34,8 @@
                 ></sympl-radio-group>
                 <div>
                   <sympl-card-header class="size"
-                    >Select {{this.docOptionSelection === 'Encounter' ? 'an':'a'}} {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
+                    >Select {{ this.docOptionSelection === 'Encounter' ? 'an' : 'a' }}
+                    {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
                   >
                 </div>
                 <form [formGroup]="theForm" (ngSubmit)="submitToSearch()">
@@ -43,9 +44,15 @@
                             (theForm?.get('patientName')?.touched || submittedInvalid) ? 'ipadAirRequired' : ''">
                       <div class="col">
                         <div class="ControlLabel PatientNameAlign requiredAfter">{{ this.docOptionSelection }}</div>
-                        <!-- using dummy dictionary data -->
                         <cm-dictionary
-                          dictionary="Physicians"
+                          [IsDocUtilityScreen]="docOptionSelection === 'Patient' || docOptionSelection === 'Encounter'"
+                          (click)="
+                            (docOptionSelection === 'Patient' || docOptionSelection === 'Encounter') &&
+                              openDictionarySearch()
+                          "
+                          [valueNamePatient]="selectedvalue"
+                          [dictionary]="selectedDictionary"
+                          [dictLookupID]="lookupID"
                           [cmclass]="
                             theForm?.get('patientName')?.invalid &&
                             (theForm?.get('patientName')?.touched || submittedInvalid)

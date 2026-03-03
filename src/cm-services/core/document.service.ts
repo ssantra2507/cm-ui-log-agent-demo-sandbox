@@ -15,6 +15,19 @@ import { map, Observable } from 'rxjs';
 export class DocumentService {
   constructor(private apiCoreService: ApiCoreService, private documentListService: DocumentListService) {}
 
+public uiAllCMDocsLUSet(WordDocsOnly): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.allCMDocsLUSet(WordDocsOnly);
+  }
+public uIReporTrackLetterModuleLUBuild(): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.reporTrackLetterModuleLUBuild();
+  }
+public uIDocumentGroupLUSet(): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.documentGroupLUSet();
+  }
+
   public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.documentCMDocListGetCount(Item);
