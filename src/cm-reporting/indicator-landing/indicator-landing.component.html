@@ -26,7 +26,7 @@
             (selectedTabWithInfo)="selectedTabWithInfo($event)"
           >
             @if(tabAccess.graphs) {
-            <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="true">
+            <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="activeTab === 'GraphTab'">
               <!-- Graph tab -->
               <cm-app-indicator-graph
                 [graphForm]="theForm.get('GraphTab')"
@@ -44,7 +44,7 @@
             }
             <!--  End of GraphTab context -->
             @if(tabAccess.profiles) {
-            <sympl-tab name="Profile" icon="si-folders">
+            <sympl-tab name="Profile" icon="si-folders" [selected]="activeTab === 'ProfileTab'">
               <!-- Profile tab -->
               <cm-app-profile-tab
                 [theForm]="theForm.get('ProfileTab')"
@@ -54,15 +54,12 @@
                 (monthInput)="formatMonthYear($event.event, $event.field)"
                 (facilityChange)="onFacilityChange($event)"
                 (selectAllToggle)="onSelectAllToggle($event)"
-                [disableProviderLookup]="disableProviderLookup?.ProfileTab"
-                [disableSpecialtyLookup]="disableSpecialtyLookup?.ProfileTab"
-                [disableServiceLookup]="disableServiceLookup?.ProfileTab"
-                [disableProviderGroupLookup]="disableProviderGroupLookup?.ProfileTab"
-                [disableFacilityLookup]="disableFacilityLookup?.ProfileTab"
+                [disableProfileLookup]="disableProfileLookup"
                 [multiSelect]="multiSelectData"
                 [placeholder$]="placeholderSubjectMap?.ProfileTab"
                 [disableAllFacilityCheck]="disableAllFacilityCheck"
                 [restrictionData]="restrictionData"
+                [submittedIPForm]="submittedIPForm"
               >
               </cm-app-profile-tab>
             </sympl-tab>

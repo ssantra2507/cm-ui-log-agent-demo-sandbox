@@ -51,12 +51,21 @@ export class ProfileTabComponent implements OnChanges {
     providerGroup: Observable<string>;
   };
   @Input({ required: true }) graphForm!: UntypedFormGroup;
-  @Input() disableProviderLookup: boolean = false;
-  @Input() disableSpecialtyLookup: boolean = false;
-  @Input() disableServiceLookup: boolean = false;
-  @Input() disableProviderGroupLookup: boolean = false;
-  @Input() disableFacilityLookup: boolean = false;
+  @Input() disableProfileLookup: {
+    ProfileFacility: boolean;
+    ProfileProvider: boolean;
+    ProfileSpecialty: boolean;
+    ProfileService: boolean;
+    ProfileProviderGroup: boolean;
+  } = {
+    ProfileFacility: false,
+    ProfileProvider: false,
+    ProfileSpecialty: false,
+    ProfileService: false,
+    ProfileProviderGroup: false,
+  };
   @Input() disableAllFacilityCheck: boolean = false;
+  @Input() submittedIPForm: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
   @Input() restrictionData: {
@@ -124,11 +133,63 @@ export class ProfileTabComponent implements OnChanges {
     });
   }
 
+  onIncludeAllProvidersChange(event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    const isChecked = !!target?.checked;
+
+    // Update form controls for service and specialty checkboxes
+    this.theForm?.get('selectAllServicesCheckBox')?.setValue(isChecked);
+    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(isChecked);
+
+    // Emit events for all three types
+    ['provider', 'service', 'specialty'].forEach((type) => {
+      this.selectAllToggle.emit({
+        checked: isChecked,
+        tab: 'ProfileTab',
+        type: type as 'provider' | 'service' | 'specialty',
+      });
+    });
+
+    this.cdr.detectChanges();
+  }
+
   valueChanged(option): void {
     const profileTypeValue = String(option?.detail);
+    const previousProfileType = this.theForm?.get('profileType')?.value;
+
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
     this.theForm?.get('numberOfComparisonYears')?.setValue(null);
+    this.cdr.detectChanges();
+
+    if (profileTypeValue === 'Provider') {
+      this.handleProviderSelection();
+    } else if (previousProfileType === 'Provider') {
+      this.clearServiceAndSpecialtySelections();
+    }
+  }
+
+  private handleProviderSelection(): void {
+    Promise.resolve().then(() => {
+      const isIncludeAllChecked = this.theForm?.get('includeAllProvidersCheckBox')?.value;
+      const types: Array<'provider' | 'service' | 'specialty'> = ['provider', 'service', 'specialty'];
+
+      this.theForm?.get('selectAllServicesCheckBox')?.setValue(isIncludeAllChecked);
+      this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(isIncludeAllChecked);
+
+      types.forEach((type) => {
+        this.selectAllToggle.emit({ checked: !!isIncludeAllChecked, tab: 'ProfileTab', type });
+      });
+
+      this.cdr.detectChanges();
+    });
+  }
+
+  private clearServiceAndSpecialtySelections(): void {
+    this.theForm?.get('selectAllServicesCheckBox')?.setValue(false);
+    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(false);
+    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'service' });
+    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'specialty' });
     this.cdr.detectChanges();
   }
 

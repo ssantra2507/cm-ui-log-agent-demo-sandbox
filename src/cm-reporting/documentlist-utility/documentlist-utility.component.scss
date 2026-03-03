@@ -3,11 +3,6 @@
   padding-right: 3.5rem;
 }
 
-:host ::ng-deep .sympl-radio-group .sympl-radio__label {
-  top: unset;
-  bottom: 5px;
-}
-
 :host ::ng-deep .sympl-date-range-input {
   border-bottom-right-radius: 2px;
   border-top-right-radius: 2px;
