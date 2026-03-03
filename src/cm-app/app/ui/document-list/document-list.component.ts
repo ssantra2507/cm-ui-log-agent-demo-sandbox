@@ -4,6 +4,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   EventEmitter,
+  HostBinding,
   HostListener,
   Input,
   OnDestroy,
@@ -73,6 +74,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   // will be removed once we integrate actual api based on document, group document , function, patient and encounter
   @Input() docListUtilityPayload:ReporTrackDocumentListQuery;
   @Input() isDocListUtility:boolean = false;
+  @Input() styleGrid:boolean = false;
+  @Input() typeOfSelection:string;
+  @HostBinding('class.style-grid') get isStyleGrid() { return this.styleGrid; }
   isTabDevice: boolean;
   currentPage: number = 1;
   public subSink = new SubSink();
@@ -350,11 +354,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       } else if (this.isTabDevice && this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 515px !important');
       } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
+        this.renderer.setAttribute(wrapper,'style',`overflow-y: auto !important; max-height:  ${this.styleGrid && !this.isPortrait ? '222px' : '440px'} !important`);
       } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
       } else {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 505px !important');
+        this.renderer.setAttribute(wrapper, 'style', `overflow-y: visible !important; max-height: ${this.styleGrid && !this.isPortrait ? '222px' : '505px'} !important`);
       }
     }
   }
@@ -372,7 +376,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
       } else {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 521px !important');
+        this.renderer.setAttribute(wrapper, 'style', `overflow-y: visible !important; max-height: ${this.styleGrid && !this.isPortrait ? '222px' : this.styleGrid && this.isPortrait && this.currentIndex ? '505px' : '521px'} !important`);
       }
     }
   }
@@ -539,6 +543,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         DocumentOID: [item?.OID || 0],
         Files: filesArray,
         Document: item.Document,
+        DisplayFields : 'dummyData',
+        Function:'Risk Event',
+        Patient:'Adam Joy',
+        Encounter:[formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
       });
       formArray?.push(formGroup);
     });
@@ -554,6 +562,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '278px';
       case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '440px';
+      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && this.styleGrid:
+        return '222px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
       case this.isTabDevice && this.expandedRow:

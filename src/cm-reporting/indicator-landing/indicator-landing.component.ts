@@ -87,8 +87,13 @@ export class IndicatorLandingComponent
   public isSmartMenuCountUpdated = false;
   public iSmartBtnCount = 0;
   public disableAllFacilityCheck: boolean = false;
+  public restrictionData = {
+    mbSingleFacility: false,
+    mbHasSecurityForAllFacilities: false,
+  };
 
   submittedIGForm = false;
+  submittedIPForm = false;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -320,10 +325,12 @@ export class IndicatorLandingComponent
     switch (name) {
       case 'graph':
         this.activeTab = 'GraphTab';
+        this.submittedIPForm = false;
         this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
+        this.submittedIGForm = false;
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
           this.SmartMenuUpdateCount('RIND');
@@ -458,7 +465,7 @@ export class IndicatorLandingComponent
         selectAllFacilitiesCheckBox: [false],
 
         profileType: ['Total', [Validators.required]],
-        profile: ['', [Validators.required]],
+        profile: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
 
         facilities: this.fb.array(
           [this.emptyDictEntry],
@@ -499,6 +506,7 @@ export class IndicatorLandingComponent
   }
 
   viewProfile() {
+    this.submittedIPForm = true;
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.markAllAsTouched();
     profileTab?.markAsDirty();
@@ -723,10 +731,16 @@ export class IndicatorLandingComponent
     this.onReset();
   }
 
+  /**
+   * Resets only the currently active tab (GraphTab or ProfileTab) to default values.
+   * ProfileTab resets profileType to 'Total'.
+   */
   onReset(): void {
-    this.theForm.reset(
-      {
-        GraphTab: {
+    if (!this.activeTab || this.activeTab === 'ManualEntryTab') return;
+
+    const tabConfig = {
+      GraphTab: {
+        resetValues: {
           startMonth: '',
           endMonth: '',
           trend: 'Monthly',
@@ -736,7 +750,17 @@ export class IndicatorLandingComponent
           indicators: [this.emptyDictEntry],
           facilities: [this.emptyDictEntry],
         },
-        ProfileTab: {
+        formArrays: [
+          { path: 'indicators', type: 'indicator' as const },
+          { path: 'facilities', type: 'facility' as const },
+        ],
+        resetFlags: () => {
+          this.disableLookupMap.GraphTab = { facility: false };
+          this.submittedIGForm = false;
+        },
+      },
+      ProfileTab: {
+        resetValues: {
           startMonth: '',
           endMonth: '',
           trend: 'Monthly',
@@ -747,7 +771,7 @@ export class IndicatorLandingComponent
           selectAllServicesCheckBox: false,
           selectAllProviderGroupsCheckBox: false,
           selectAllFacilitiesCheckBox: false,
-          profileType: '',
+          profileType: 'Total',
           profile: '',
           facilities: [this.emptyDictEntry],
           provider: [this.emptyDictEntry],
@@ -755,39 +779,44 @@ export class IndicatorLandingComponent
           services: [this.emptyDictEntry],
           providerGroups: [this.emptyDictEntry],
         },
-      },
-      { emitEvent: false }
-    );
-
-    // Reset all form arrays using the factory pattern
-    this.resetFormArray(this.theForm.get('GraphTab.indicators') as FormArray, 'indicator');
-    this.resetFormArray(this.theForm.get('GraphTab.facilities') as FormArray, 'facility');
-    this.resetFormArray(this.theForm.get('ProfileTab.facilities') as FormArray, 'facility');
-    this.resetFormArray(this.theForm.get('ProfileTab.provider') as FormArray, 'provider');
-    this.resetFormArray(this.theForm.get('ProfileTab.speciality') as FormArray, 'specialty');
-    this.resetFormArray(this.theForm.get('ProfileTab.services') as FormArray, 'service');
-    this.resetFormArray(this.theForm.get('ProfileTab.providerGroups') as FormArray, 'providerGroup');
-
-    // Reset all disable lookup flags using structured map
-    this.disableLookupMap = {
-      GraphTab: { facility: false },
-      ProfileTab: {
-        facility: false,
-        provider: false,
-        specialty: false,
-        service: false,
-        providerGroup: false,
+        formArrays: [
+          { path: 'facilities', type: 'facility' as const },
+          { path: 'provider', type: 'provider' as const },
+          { path: 'specialty', type: 'specialty' as const },
+          { path: 'services', type: 'service' as const },
+          { path: 'providerGroups', type: 'providerGroup' as const },
+        ],
+        resetFlags: () => {
+          this.disableLookupMap.ProfileTab = {
+            facility: false,
+            provider: false,
+            specialty: false,
+            service: false,
+            providerGroup: false,
+          };
+          this.submittedIPForm = false;
+        },
       },
     };
 
-    // Reset all placeholders using iteration
-    (Object.keys(this.placeholderSubjectMap) as TabKey[]).forEach((tab) => {
-      const subjects = Object.values(this.placeholderSubjectMap[tab]) as BehaviorSubject<string>[];
-      subjects.forEach((subject) => subject?.next(''));
+    const config = tabConfig[this.activeTab];
+    if (!config) return;
+
+    this.theForm.get(this.activeTab)?.reset(config.resetValues, { emitEvent: false });
+
+    config.formArrays.forEach(({ path, type }) => {
+      this.resetFormArray(this.theForm.get(`${this.activeTab}.${path}`) as FormArray, type);
     });
 
-    this.theForm.markAsPristine();
-    this.theForm.markAsUntouched();
+    config.resetFlags();
+
+    const subjects = Object.values(this.placeholderSubjectMap[this.activeTab]) as BehaviorSubject<string>[];
+    subjects.forEach((subj) => subj?.next(''));
+
+    const tab = this.theForm.get(this.activeTab);
+    tab?.markAsPristine();
+    tab?.markAsUntouched();
+
     this.theForm.updateValueAndValidity({ emitEvent: true });
     this.cd.markForCheck();
   }
@@ -965,7 +994,9 @@ export class IndicatorLandingComponent
       .subscribe((result) => {
         if (result.fromSecurityCheck) {
           this.disableAllFacilityCheck = !result.value;
+          this.restrictionData.mbHasSecurityForAllFacilities = result.value;
         } else {
+          this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
         }
       });

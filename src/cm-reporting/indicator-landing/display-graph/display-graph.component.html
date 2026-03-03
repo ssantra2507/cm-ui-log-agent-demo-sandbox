@@ -1,7 +1,7 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-column fill-available">
   <div class="flex-grow-1 d-flex flex-column">
-    <div class="container-fluid no-padding alloybody form-background">
+    <div class="container-fluid no-padding alloybody form-background pe-custom">
       <div class="d-flex flex-column pt-4 pb-1">
         <div class="form-header page-title">Graph</div>
       </div>
@@ -14,7 +14,7 @@
 
     <div class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
       <div class="page-wrapper">
-        <div class="card main-card">
+        <div class="form-indicator">
           <div class="main-layout">
             <!-- LEFT SIDEBAR -->
             <div class="side-menu-graph">
@@ -92,11 +92,16 @@
                     </label>
                   </div>
 
-                  <button class="axis-btn">Axis Properties</button>
+                  <button class="axis-btn" (click)="openEditAxisModal()">Axis Properties</button>
                 </div>
               </div>
 
-              <sympl-icon-button class="side-btn-graph" icon="si-layers" text="Legends" (click)="toggleLegend()">
+              <sympl-icon-button
+                [class]="includeLegendToggle ? 'side-btn-graph active' : 'side-btn-graph'"
+                icon="si-layers"
+                text="Legends"
+                (click)="toggleLegend()"
+              >
               </sympl-icon-button>
 
               <sympl-icon-button
@@ -105,7 +110,12 @@
                 text="Edit Title"
                 (click)="openEditTitleModel()"
               ></sympl-icon-button>
-              <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"></sympl-icon-button>
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-text"
+                text="Edit Legends"
+                (click)="openEditLegendsModal()"
+              ></sympl-icon-button>
             </div>
 
             <!-- CONTENT -->
@@ -130,29 +140,29 @@
               >
                 <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
-                <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
-                </dxo-common-series-settings>
+                  <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
+                  </dxo-common-series-settings>
 
-                @for (item of indicators; track item) { @for (facility of facilities; track facility) {
-                <dxi-series
-                  type="bar"
-                  [valueField]="getSeriesOid(item, facility)"
-                  [name]="getSeriesName(item, facility)"
-                >
-                </dxi-series>
-                } }
-                <dxo-legend
-                  verticalAlignment="bottom"
-                  horizontalAlignment="left"
-                  orientation="horizontal"
-                  [itemTextPosition]="'right'"
-                  [visible]="includeLegendToggle"
-                  [customizeItems]="customizeLegendItems"
-                  [columnCount]="4"
-                >
-                </dxo-legend>
-                <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
-              </dx-chart>
+                  @for (item of indicators; track item) { @for (facility of facilities; track facility) {
+                  <dxi-series
+                    type="bar"
+                    [valueField]="getSeriesOid(item, facility)"
+                    [name]="getSeriesName(item, facility)"
+                  >
+                  </dxi-series>
+                  } }
+                  <dxo-legend
+                    verticalAlignment="bottom"
+                    horizontalAlignment="left"
+                    orientation="horizontal"
+                    [itemTextPosition]="'right'"
+                    [visible]="includeLegendToggle"
+                    [customizeItems]="customizeLegendItems"
+                    [columnCount]="4"
+                  >
+                  </dxo-legend>
+                  <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
+                </dx-chart>
               </div>
             </div>
           </div>
@@ -173,3 +183,8 @@
   [initialData]="{ titleText: graphHeaderTitle, textColor: graphTextColor, fontFamily: graphFontFamily }"
   (saveData)="onTitleSaved($event)"
 ></cm-app-edit-title-modal>
+
+<!-- Edit Axis Modal Component -->
+<cm-app-edit-axis-modal #editAxisModal (saveData)="onAxisSaved($event)"></cm-app-edit-axis-modal>
+<!-- Edit Legends Modal Component -->
+<cm-app-edit-legends-modal #editLegendsModal></cm-app-edit-legends-modal>

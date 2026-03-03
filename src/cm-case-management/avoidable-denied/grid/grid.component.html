@@ -233,7 +233,7 @@
                   class="row mx-0 mt-2"
                   (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
                 >
-                  <div class="ps-0 col d-flex">
+                  <div class="ps-0 d-flex" [ngClass]="pTableParam?.expandViewGrid && fromUtility ? 'alignCloseButton forDocName' :'col' ">
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
                     }@else {
@@ -247,7 +247,7 @@
                       (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
-                    <header class="padding-left-header heading-xsmall d-flex align-items-center">
+                    <header class="padding-left-header heading-xsmall d-flex align-items-center document-name-header">
                       <span [ngClass]="pTableParam?.actionsButton ? 'text-wrap-document' : ''">
                         @if(expandedGrid?.get('isNew')?.value){
                         {{ this.pTableParam?.addText }}
@@ -259,7 +259,7 @@
                       </span>
                     </header>
                   </div>
-                  <div class="text-end pe-3 custom-width" [ngClass]="pTableParam?.tooltipEnable ? 'col-4' : 'col-md-6'">
+                  <div class="text-end pe-3 custom-width" [ngClass]="pTableParam?.tooltipEnable ? pTableParam?.expandViewGrid && fromUtility ? 'alignCloseButton portraitDocUtility' :'col-4'  : 'col-md-6'">
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Delete"

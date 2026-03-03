@@ -12,6 +12,7 @@
             <div class="col-md-2 d-flex justify-content-end align-items-center px-0">
               <sympl-tertiary-button
                 icon="si-help-circle"
+                text="Help"
                 class="mirror-sympl-tools-menu"
                 aria-label="Open Attachments modal"
                 (click)="loadHelpDocument()"
@@ -33,17 +34,25 @@
                 ></sympl-radio-group>
                 <div>
                   <sympl-card-header class="size"
-                    >Select {{this.docOptionSelection === 'Encounter' ? 'an':'a'}} {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
+                    >Select {{ this.docOptionSelection === 'Encounter' ? 'an' : 'a' }}
+                    {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
                   >
                 </div>
                 <form [formGroup]="theForm" (ngSubmit)="submitToSearch()">
                   <div class="row pb-3">
-                    <div class="col-md-6 patAlgn">
+                    <div class="col-md-6 patAlgn" [ngClass]="theForm?.get('patientName')?.invalid &&
+                            (theForm?.get('patientName')?.touched || submittedInvalid) ? 'ipadAirRequired' : ''">
                       <div class="col">
                         <div class="ControlLabel PatientNameAlign requiredAfter">{{ this.docOptionSelection }}</div>
-                        <!-- using dummy dictionary data -->
                         <cm-dictionary
-                          dictionary="Physicians"
+                          [IsDocUtilityScreen]="docOptionSelection === 'Patient' || docOptionSelection === 'Encounter'"
+                          (click)="
+                            (docOptionSelection === 'Patient' || docOptionSelection === 'Encounter') &&
+                              openDictionarySearch()
+                          "
+                          [valueNamePatient]="selectedvalue"
+                          [dictionary]="selectedDictionary"
+                          [dictLookupID]="lookupID"
                           [cmclass]="
                             theForm?.get('patientName')?.invalid &&
                             (theForm?.get('patientName')?.touched || submittedInvalid)
@@ -147,6 +156,8 @@
                   <cm-app-document-list
                     [docListUtilityPayload]="this.dummyData"
                     [isDocListUtility]="true"
+                    [styleGrid]="true"
+                    [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
                     [documentLength]="2"
                   ></cm-app-document-list>

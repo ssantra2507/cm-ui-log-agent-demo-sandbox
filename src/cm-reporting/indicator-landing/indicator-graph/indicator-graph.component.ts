@@ -89,7 +89,7 @@ export class IndicatorGraphComponent {
   get comparisonYearsError(): string | null {
     const control = this.graphForm.get('numberOfComparisonYears');
 
-    if (!control || !control.touched || !control.invalid) {
+    if (!control || !this.submittedIGForm || !control.invalid) {
       return null;
     }
 
@@ -100,18 +100,8 @@ export class IndicatorGraphComponent {
     return null;
   }
 
-  validationError(field: AbstractControl, fieldLabel: string, submittedInvalid): string | boolean {
-    const error = Utilities.validationError(field, fieldLabel, submittedInvalid);
-
-    if (
-      submittedInvalid &&
-      field?.hasError('required') &&
-      (!error || error === 'Required' || error === `${fieldLabel} is required`)
-    ) {
-      return `Please select at least one ${fieldLabel}`;
-    }
-
-    return Utilities.validationError(field, fieldLabel, submittedInvalid);
+    validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
   }
 
   get indicators(): FormArray {
