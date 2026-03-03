@@ -1,8 +1,9 @@
 import { Component, OnInit } from '@angular/core';
-import { AbstractControl } from '@angular/forms';
+import { AbstractControl, UntypedFormControl } from '@angular/forms';
 import { filter } from 'rxjs/operators';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /**
@@ -91,7 +92,7 @@ export class FormlyMultitextComponent extends FormlyBaseComponent implements OnI
   public validationError = Utilities.validationError;
 
   /** Clicked save form flag */
-  clickedSaveForm: boolean = false;
+  public clickedSaveForm: boolean = false;
 
   /** Display field for multitext items */
   displayField: string = 'value';
@@ -103,8 +104,9 @@ export class FormlyMultitextComponent extends FormlyBaseComponent implements OnI
   /**
    * Constructor
    * @param rulesService Rules service for conditional and calculated fields
+   * @param cmValidators CMValidators service for reusable validators
    */
-  constructor(public rulesService: RulesService) {
+  constructor(public rulesService: RulesService, private cmValidators: CMValidators) {
     super();
   }
 
@@ -202,6 +204,7 @@ export class FormlyMultitextComponent extends FormlyBaseComponent implements OnI
   /**
    * Custom validator for FormArray to check for invalid cache characters
    * This validator checks all items in the array for invalid characters (^, ~, \)
+   * Uses the existing noInvalidCacheCharacters validator from CMValidators
    * Returns an error with the specific characters found
    */
   private invalidCharactersArrayValidator = (control: AbstractControl): { invalidCacheCharacters: string } | null => {
@@ -212,22 +215,28 @@ export class FormlyMultitextComponent extends FormlyBaseComponent implements OnI
       return null;
     }
 
+    // Get the validator function from CMValidators
+    const validator = this.cmValidators.noInvalidCacheCharacters();
+
     // Check each item in the array
     for (const item of value) {
+      let stringValue: string = '';
+
       if (typeof item === 'object' && item !== null) {
         // For objects, check the displayField property
-        const displayValue = item[this.displayField];
-        if (displayValue && typeof displayValue === 'string') {
-          const error = this.checkInvalidCharacters(displayValue);
-          if (error) {
-            return { invalidCacheCharacters: error };
-          }
-        }
+        stringValue = item[this.displayField];
       } else if (typeof item === 'string') {
         // For string values
-        const error = this.checkInvalidCharacters(item);
+        stringValue = item;
+      }
+
+      if (stringValue) {
+        // Create a temporary control and validate using the existing validator
+        const tempControl = new UntypedFormControl(stringValue);
+        const error = validator(tempControl);
+
         if (error) {
-          return { invalidCacheCharacters: error };
+          return error;
         }
       }
     }
@@ -260,36 +269,6 @@ export class FormlyMultitextComponent extends FormlyBaseComponent implements OnI
     if (this.fieldData?.onChange) {
       const gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
       this.fieldData.onChange(this.field.key, gridName);
-    }
-  }
-
-  /**
-   * Check if a string contains invalid cache characters (^, ~, \)
-   * Used by invalidCharactersArrayValidator
-   * @param value String to check
-   * @returns Error message string or null
-   */
-  private checkInvalidCharacters(value: string): string | null {
-    const chars: string[] = [];
-
-    if (value.indexOf('^') >= 0) {
-      chars.push('^');
-    }
-    if (value.indexOf('~') >= 0) {
-      chars.push('~');
-    }
-    if (value.indexOf('\\') >= 0) {
-      chars.push('\\');
-    }
-
-    if (chars.length === 0) {
-      return null;
-    } else if (chars.length === 1) {
-      return chars[0];
-    } else if (chars.length === 2) {
-      return chars[0] + ' or ' + chars[1];
-    } else {
-      return chars[0] + ', ' + chars[1] + ', or ' + chars[2];
     }
   }
 }
