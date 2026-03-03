@@ -933,7 +933,13 @@ export class ConcurrentReviewEntryComponent
     };
     const hasDocumentCommentError = documentValidation.hasError;
 
-    if (this.theForm?.valid && !this.validateMultiplUserFields() && !hasDocumentCommentError) {
+    if (
+      this.theForm?.valid &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
+      !this.validateMultiplUserFields() &&
+      !hasDocumentCommentError
+    ) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
