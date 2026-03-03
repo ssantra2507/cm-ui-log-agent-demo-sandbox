@@ -204,6 +204,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnChanges(): void {
+    if (this.isDocListUtility) {
+       this.tableParam.emptyGridMessage = 'No records to display';
+      this.valueData = this.docListUtilityPayload;
+      if (this.typeOfSelection === 'Document Group') {
+        this.generateGroupDocuments();
+      } else {
+        this.generateListOfDocuments();
+      }
+     } 
     if (this.isTabDevice) {
       this.tableParam = {
         ...this.tableParam,
@@ -261,17 +270,51 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       Product: 'Angular',
       NonPatientName: this.nonPatientName,
     };
-    if (this.isDocListUtility) {
-       this.tableParam.emptyGridMessage = 'No records to display';
-      this.valueData = this.docListUtilityPayload;
+    if (!this.isDocListUtility) {
       this.generateListOfDocuments(true);
-    } else {
-      this.generateListOfDocuments();
-    }
+    } 
     this.currentPage = this.targetPage;
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {
         this.saveCurrentPageData();
+      }
+    });
+  }
+
+  generateGroupDocuments(forAddDocumentToList?: boolean){
+    let hasError = false;
+    this.subSink.sink = this.documentService?.documentGenerateGroupList(this.valueData).subscribe((response) => {
+      if (response) {
+        console.log(response);
+        this.tableParam.documentTotalCount = response.PageCount;
+        this.tableParam.currentPage = this.currentPage;
+        this.createFormArrayFromItems(response.Items);
+        this.sortOrder = undefined;
+        if (forAddDocumentToList) {
+          this.countOfList();
+          this.coreService.countOfDocument.set(true);
+          this.coreService.listOfDocument.set(false);
+        }
+        this.restorePageData();
+         if (this.gridComponent && this.currentIndex >= 0) {
+           let collpaseIndex: number = -1;
+           this.gridComponent.closeRowExpansion(collpaseIndex);
+         }
+        this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID ||(this.savedData?.expandedDocumentOID?.[1])) {
+          setTimeout(() => {
+            const formArray = this.theForm as unknown as UntypedFormArray;
+            const targetIndex = formArray?.controls.findIndex(
+              (control) => control.get('DocumentOID')?.value === (this.savedData.invalidDocumentOID||this.savedData?.expandedDocumentOID?.[1])
+            );
+            if (targetIndex >= 0) {
+              this.gridComponent?.rowExpand(targetIndex, true);
+              this.currentIndex = targetIndex;
+              hasError = this.savedData.invalidDocumentOID ? true : false;
+              this.navigateButtons(hasError);
+            }
+          }, 100);
+        }
       }
     });
   }

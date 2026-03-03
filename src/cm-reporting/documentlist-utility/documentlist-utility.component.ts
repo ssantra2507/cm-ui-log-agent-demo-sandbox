@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { DictTerm, FunctionListItem, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { DictTerm, DocumentGroupGetRequest, FunctionListItem, GetDocumentRequest, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -31,7 +31,10 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 type UICMFunction = FunctionListItem & CMFunction;
+import { PatientLookupDetails } from 'src/cm-model/patient';
+import { firstValueFrom } from 'rxjs';
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -90,6 +93,7 @@ export class DocumentlistUtilityComponent
   selectedDictionary: string;
   gridCount: number = 0;
   docListUtilityPayload: ReporTrackDocumentListQuery;
+  PatientDetails: PatientLookupDetails;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -111,6 +115,7 @@ export class DocumentlistUtilityComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     documentService: DocumentService,
+    private documentReport: DocumentViewerService,
     protected fieldTabService: FieldTabService,
     private menuservice: MenuService,
     protected toastService: ToastNotificationService,
@@ -154,6 +159,8 @@ export class DocumentlistUtilityComponent
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
     this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+      console.log(patientLookupDetails);
+      this.PatientDetails = patientLookupDetails;
       this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
       this.selectedvalue = patientLookupDetails?.Name ?? '';
     });
@@ -231,12 +238,12 @@ export class DocumentlistUtilityComponent
     this.helpService.loadHelpDocument('Document_list');
   }
 
-  submitToSearch() {
+  async submitToSearch() {
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (!this.submittedInvalid) {
       this.hasResults = true;
+      await this.buildCompletePayload();
       this.getGridCount();
-      this.sendGridPayloadToDocumentList();
     } else {
       this.hasResults = false;
     }
@@ -248,56 +255,110 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       endDate: this.theForm.get('generatedTo')?.value,*/
   buildPayload(): ReporTrackDocumentListQuery {
     return {
-      OrgOID: 0, //everytime it will be 0
-      CommitteeOID: 0, //everytime it will be 0
-      CurPage: 1,
-      PageSize: 4,
-      Product: 'Angular',
-      ProviderOID: 0, // everytime it will be 0
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
       PatientOID: 0,
       EncounterOID: 0,
-      FocusOID: 0,
-      FunctionCode: this.functionCode,
+      StartDate: this.theForm.get('generatedFrom')?.value,
+      EndDate: this.theForm.get('generatedTo')?.value,
+      CurPage: 1,
+      PageSize: 4,
     };
   }
 
-  getGridCount() {
-    this.gridCount = 22;
-    // this.subSink.sink = this.documentService?.documentCount(this.docListUtilityPayload).subscribe((res) => {
-    //   if (res) {
-    //     //change it as per the response from api, currently simulating the behavior with dummy data
-    //     this.gridCount = res;
-    //   }
-    // });
-  }
-
-  /**sending payload to the document-list component .
-  api call is making inside the document-list component based on the payload received from utility component */
-  sendGridPayloadToDocumentList() {
+  /** Builds and sets the complete payload based on selection type */
+  async buildCompletePayload() {
+    console.log(this.PatientDetails);
+  let encID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+  console.log(encID);
     let payload = this.buildPayload();
+
     switch (this.docOptionSelection) {
       case 'Patient':
-        payload.PatientOID = 18591; // example value
+        payload.PatientOID = this.PatientDetails.OID;
         break;
       case 'Encounter':
-        payload.EncounterOID = 123; // example value
+        payload.PatientOID = this.PatientDetails.OID;
+        payload.EncounterOID = this.PatientDetails.SelectedEncounter?.OID;
         break;
       case 'Document':
-        payload.EncounterOID = 856;
+        try {
+          const response = await this.getDocumentName();
+          payload.DocumentName = response.Report?.Name;
+        } catch (error) {
+          console.error('API Error:', error);
+          throw error;
+        }
         break;
       case 'Document Group':
-        payload.EncounterOID = 12;
+        payload.DocumentName = this.theForm.value.patientName?.Name;
+        try {
+          const groupDocumentRequest: DocumentGroupGetRequest = {
+            GroupName: this.theForm.value.patientName?.Name,
+            ReturnFriendly: true,
+            BWordDocumentsOnly: false,
+          };
+          const DocumentGroupGet = await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
+          if (DocumentGroupGet) {
+            console.log('First API call successful:', DocumentGroupGet);
+            // Store or process documentList if needed
+          }
+        } catch (error) {
+          console.error('Document Group API Error:', error);
+         
+        }
+        // Don't modify payload - leave it as is
         break;
       case 'Function':
-        payload.FunctionCode = 'FPE';
+       try {
+          const result = await this.getReporTrackFunctionCode();
+          console.log(result);
+          // payload.DocumentName = this.theForm.value.patientName?.Name;
+        } catch (error) {
+          console.error('API Error:', error);
+          throw error;
+        }
         break;
       default:
         break;
     }
-    /**payload for grid will be built in this fucntion .
-//  after the actual payload is ready we can pass docListUtilityPayload to document list component .
-// currently simulating the behavior with dummy data */
-    this.docListUtilityPayload = payload;
+
+    
+      this.docListUtilityPayload = { ...payload };
+    
+  }
+
+  getGridCount() {
+    // this.gridCount = 22;
+    this.subSink.sink = this.documentService?.documentCount(this.docListUtilityPayload).subscribe((res) => {
+      if (res) {
+        //change it as per the response from api, currently simulating the behavior with dummy data
+        // this.gridCount = res;
+      }
+    });
+  }
+//inside code needs to be updated once api is ready 
+  async getReporTrackFunctionCode(): Promise<any> {
+    let docName = this.theForm.value.patientName?.Name;
+     const requestPayload : GetDocumentRequest= {
+    Name: docName,  
+    InquiryMode: false,
+    IncludeReport: true,
+    ReportDisplayed: true,
+  };
+    return await firstValueFrom(this.documentReport.getDocument(requestPayload));
+  }
+
+  async getDocumentName(): Promise<any> {
+    let docName = this.theForm.value.patientName?.Name;
+     const requestPayload : GetDocumentRequest= {
+    Name: docName,  
+    InquiryMode: false,
+    IncludeReport: true,
+    ReportDisplayed: true,
+  };
+    return await firstValueFrom(this.documentReport.getDocument(requestPayload));
   }
 
   public validationError(field: AbstractControl): string | boolean {
@@ -313,7 +374,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       FunctionCode: 'CMDL',
       FunctionMenuText: 'Document List Utility',
       FunctionOID: 492,
-      LookupOptions: { FormLevel: 'Patient', ReadOnly: true, HideOptionOnlyFieldsWithData: true },
+      LookupOptions: { FormLevel: this.docOptionSelection as 'Patient' | 'Encounter', ReadOnly: true, HideOptionOnlyFieldsWithData: true },
       SubreportOID: 0,
     };
     this.openPatientLookup(args, event, null);

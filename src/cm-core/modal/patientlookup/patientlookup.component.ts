@@ -509,7 +509,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
   //this function when the functioncode is CMDL and invokes patient lookup and encounter lookup
   openPatientLookupDocumentUtility() {
-    this.patientservice.patientLookupDetails.next(this.selectedPatient);
+    console.log('encounter',this.selectedEncounter)
+    this.patientservice.patientLookupDetails.next({
+      ...this.selectedPatient,
+      SelectedEncounter: this.selectedEncounter
+    });
     this.close();
     this.opening = false;
   }
@@ -1384,8 +1388,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
         let encOpened = false;
         if (this.selectedRecent?.EncOID && this.selectedPatient?.Encounters?.length) {
-          if(this.functionCode === 'CMDL'){
-            this.patientservice.patientLookupDetails.next(this.selectedPatient);
+          if (this.functionCode === 'CMDL') {
+            this.patientservice.patientLookupDetails.next({
+              ...this.selectedPatient,
+              SelectedEncounter: this.selectedEncounter,
+            });
           }
           for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters?.length; iEnc++) {
             if (this.selectedPatient.Encounters[iEnc].OID === this.selectedRecent.EncOID) {
