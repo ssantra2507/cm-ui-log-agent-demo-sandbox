@@ -354,7 +354,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       } else if (this.isTabDevice && this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 515px !important');
       } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
+        this.renderer.setAttribute(wrapper,'style',`overflow-y: auto !important; max-height:  ${this.styleGrid && !this.isPortrait ? '222px' : '440px'} !important`);
       } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
       } else {
@@ -545,6 +545,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         Document: item.Document,
         DisplayFields : 'dummyData',
         Function:'Risk Event',
+        Patient:'Adam Joy',
         Encounter:[formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
       });
       formArray?.push(formGroup);
@@ -561,6 +562,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '278px';
       case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '440px';
+      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && this.styleGrid:
+        return '222px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
       case this.isTabDevice && this.expandedRow:

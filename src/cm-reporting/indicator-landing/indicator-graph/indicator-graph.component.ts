@@ -89,7 +89,7 @@ export class IndicatorGraphComponent {
   get comparisonYearsError(): string | null {
     const control = this.graphForm.get('numberOfComparisonYears');
 
-    if (!control || !control.touched || !control.invalid) {
+    if (!control || !this.submittedIGForm || !control.invalid) {
       return null;
     }
 
