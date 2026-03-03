@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   DoCheck,
+  AfterViewInit,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -80,7 +81,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy, DoCheck
+  implements OnInit, OnDestroy, DoCheck, AfterViewInit
 {
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
@@ -387,7 +388,32 @@ export class IndicatorLandingComponent
       }
     });
   }
+  ngAfterViewInit(): void {
+    // Defer to the next macrotask so the dropdown is fully initialized
+    setTimeout(() => {
+      const stored = this.getStoredData?.();
+      const graphData = stored?.theData?.graphData;
 
+      if (!graphData) {
+        return;
+      }
+
+      // Validate against your option keys
+      const validKeys = new Set(this.trendOptions.map((o) => o.key));
+      const restoredTrend = validKeys.has(graphData.trend) ? graphData.trend : 'Monthly';
+
+      // Only set if the control differs (prevents loops)
+      const trendCtrl = this.theForm.get('GraphTab.trend');
+      if (trendCtrl && trendCtrl.value !== restoredTrend) {
+        trendCtrl.setValue(restoredTrend, { emitEvent: true });
+        // Keep FY toggle consistent with the restored trend
+        this.applyFiscalYearRule(restoredTrend, 'GraphTab', false);
+      }
+
+      // Ensure the UI paints the updated value
+      this.cd.detectChanges();
+    }, 0);
+  }
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
       {

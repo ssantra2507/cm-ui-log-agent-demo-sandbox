@@ -72,7 +72,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected showXLabels = true;
   protected yGrid = false;
   protected yInterlaced = false;
-  valueAxisConfig = [
+  protected valueAxisConfig = [
     {
       type: 'continuous',
       valueMarginsEnabled: false,
@@ -389,7 +389,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.spinner.hide();
 
     // Defer to next tick so the chart binds the data first
-    setTimeout(() => this.updateYAxis(), 0);
+    this.updateYAxis();
   }
 
   get chartHeight(): number {
