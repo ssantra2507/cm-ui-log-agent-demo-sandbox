@@ -38,6 +38,7 @@ import { RdeEncounterComponentComponent } from '../rde-encounter-component/rde-e
 
 /** RDE Home Component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-app-rde-home',
   templateUrl: './rde-home.component.html',

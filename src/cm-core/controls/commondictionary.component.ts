@@ -23,6 +23,7 @@ export interface DictTermItem extends DictTerm {
 }
 
 @Component({
+  standalone: false,
   selector: 'common-dictionary-component',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,

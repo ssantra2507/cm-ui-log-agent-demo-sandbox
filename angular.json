@@ -85,8 +85,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "30mb",
-                  "maximumError": "30mb"
+                  "maximumWarning": "35mb",
+                  "maximumError": "35mb"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -111,8 +111,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "30mb",
-                  "maximumError": "30mb"
+                  "maximumWarning": "35mb",
+                  "maximumError": "35mb"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -133,8 +133,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "30mb",
-                  "maximumError": "30mb"
+                  "maximumWarning": "35mb",
+                  "maximumError": "35mb"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -155,8 +155,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "30mb",
-                  "maximumError": "30mb"
+                  "maximumWarning": "35mb",
+                  "maximumError": "35mb"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -177,8 +177,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "30mb",
-                  "maximumError": "30mb"
+                  "maximumWarning": "35mb",
+                  "maximumError": "35mb"
                 },
                 {
                   "type": "anyComponentStyle",

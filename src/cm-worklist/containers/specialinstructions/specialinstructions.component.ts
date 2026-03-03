@@ -6,6 +6,7 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
  * This component modal can be used to pop up the simple menu content from the worklist
  */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'specialinstructions',
   templateUrl: './specialinstructions.component.html',

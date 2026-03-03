@@ -23,6 +23,7 @@ import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { EncounterModel } from '../../classes/encounter-model';
 /** component declaration for discharge general */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-discharge-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],

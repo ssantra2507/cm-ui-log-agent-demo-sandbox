@@ -9,6 +9,7 @@ import { PatReg } from 'src/cm-model/public-api';
 
 /** Component declarator for the Registration Physicians / Directives component */
 @Component({
+  standalone: false,
   selector: 'cm-rg-physicians-directives',
   templateUrl: './physicians-directives.component.html',
   styleUrls: ['./physicians-directives.component.scss'],

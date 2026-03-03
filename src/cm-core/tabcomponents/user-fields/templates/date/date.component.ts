@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 /** User Fields Date component declaration */
 @Component({
+  standalone: false,
   selector: 'app-user-fields-date',
   template: `
     <ng-container *ngIf="!fieldData.inGrid; else ngDateGridWrapperTemplate">

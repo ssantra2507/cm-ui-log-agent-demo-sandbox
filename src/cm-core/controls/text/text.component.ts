@@ -4,6 +4,7 @@ import { UIControlComponent } from '../uicontrol.component';
 
 /** component declaration for the dictionary common control */
 @Component({
+  standalone: false,
   selector: 'cm-text',
   providers: [
     {

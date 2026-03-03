@@ -27,6 +27,7 @@ import { DictTermItem } from '../commondictionary.component';
 
 /** component declaration for the cm-dictionarylocal control */
 @Component({
+  standalone: false,
   selector: 'cm-dictionarylocal',
   providers: [
     {

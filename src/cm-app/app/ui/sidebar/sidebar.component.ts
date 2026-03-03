@@ -49,6 +49,7 @@ type UICMFunction = FunctionListItem & CMFunction;
 
 /** Component declarator for the Sidebar Component */
 @Component({
+  standalone: false,
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss'],

@@ -36,6 +36,7 @@ import { CleanUpComponent } from './clean-up-component';
 
 /** Procedures / DRGs component will control the tab on the Encounter Entry form for the Outpatient Procedures and DRGs */
 @Component({
+  standalone: false,
   template: '',
 })
 export abstract class MidasTabComponent<T> extends CleanUpComponent implements OnInit, AfterViewInit, OnDestroy {

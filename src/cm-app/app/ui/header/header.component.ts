@@ -43,6 +43,7 @@ import { SettingsComponent } from '../../settings/settings.component';
 
 /** component declaration for the header component */
 @Component({
+  standalone: false,
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],

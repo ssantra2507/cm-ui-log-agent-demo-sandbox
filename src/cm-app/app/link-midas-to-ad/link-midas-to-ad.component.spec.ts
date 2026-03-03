@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { LinkMidasToADComponent } from './link-midas-to-ad.component';
 import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -18,7 +18,7 @@ describe('LinkMidasToADComponent', () => {
   let fixture: ComponentFixture<LinkMidasToADComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [LinkMidasToADComponent],
       imports: [

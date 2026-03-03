@@ -4,6 +4,7 @@ import { ControlValueAccessor } from '@angular/forms';
 import { CleanUpComponent } from '../classes/clean-up-component';
 
 @Component({
+  standalone: false,
   selector: 'common-ui-component',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,

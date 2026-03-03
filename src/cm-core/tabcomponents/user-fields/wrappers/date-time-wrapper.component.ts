@@ -31,6 +31,7 @@ enum defaultminWidth {
 
 /** component declarator for the Formly Date Time Wrapper component */
 @Component({
+  standalone: false,
   selector: 'formly-date-time-wrapper',
   template: `
     <ng-template #labelTooltip>

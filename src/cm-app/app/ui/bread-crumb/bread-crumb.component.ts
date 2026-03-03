@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-bread-crumb',
   templateUrl: './bread-crumb.component.html',
   styleUrls: ['./bread-crumb.component.scss'],

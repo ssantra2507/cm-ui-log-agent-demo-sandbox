@@ -8,6 +8,7 @@ import { Utilities } from '../../classes/utilities';
 
 /** component declaration for the non-patient tab */
 @Component({
+  standalone: false,
   selector: 'cm-tab-non-patient',
   templateUrl: './non-patient.component.html',
   styleUrls: ['./non-patient.component.scss'],

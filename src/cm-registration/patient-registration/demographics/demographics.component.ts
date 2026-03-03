@@ -12,6 +12,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 
 /** Component declarator for the Registration Demographics component */
 @Component({
+  standalone: false,
   selector: 'cm-rg-demographics',
   templateUrl: './demographics.component.html',
   styleUrls: ['./demographics.component.scss'],

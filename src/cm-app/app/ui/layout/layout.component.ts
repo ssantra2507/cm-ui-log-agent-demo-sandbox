@@ -10,6 +10,7 @@ import { AuthenticationService, DictionaryService, PatientService } from 'src/cm
 
 /** component selector for the layout component */
 @Component({
+  standalone: false,
   selector: 'app-layout',
   encapsulation: ViewEncapsulation.None,
   templateUrl: './layout.component.html',

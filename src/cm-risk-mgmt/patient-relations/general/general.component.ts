@@ -14,6 +14,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 
 /** Component declaration for the patient relations general page */
 @Component({
+  standalone: false,
   selector: 'cm-patient-relations-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],

@@ -80,6 +80,7 @@ type stateNavParams = { navParams: navParams };
 
 /** Component decorator for the FocusEntryComponent. */
 @Component({
+  standalone: false,
   selector: 'lib-focus-entry',
   templateUrl: './focus-entry.component.html',
   styleUrls: ['./focus-entry.component.scss'],

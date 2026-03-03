@@ -47,6 +47,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 
 /** Feature component for user-defined forms */
 @Component({
+  standalone: false,
   selector: 'lib-cm-app-rde-form-entry',
   templateUrl: './form-entry.component.html',
   styleUrls: ['./form-entry.component.css'],

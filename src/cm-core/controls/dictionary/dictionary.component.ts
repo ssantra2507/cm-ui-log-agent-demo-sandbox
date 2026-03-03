@@ -21,6 +21,7 @@ import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.com
 
 /** component declaration for the cm-dictionary control */
 @Component({
+  standalone: false,
   selector: 'cm-dictionary',
   providers: [
     {

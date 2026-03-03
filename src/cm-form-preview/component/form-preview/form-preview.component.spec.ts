@@ -1,4 +1,4 @@
-// import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+// import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 // import { FormPreviewComponent } from './form-preview.component';
 
@@ -126,7 +126,7 @@
 //   let customValidators: CMValidators;
 //   let fixture: ComponentFixture<FormPreviewComponent>;
 
-//   beforeEach(async(() => {
+//   beforeEach(waitForAsync(() => {
 //     TestBed.configureTestingModule({
 //       declarations: [FormPreviewComponent],
 //       imports: [

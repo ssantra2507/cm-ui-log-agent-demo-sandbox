@@ -29,6 +29,7 @@ type Rule = {
 };
 /** component declaration for worklist options */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'worklist-options',
   templateUrl: './worklist-options.component.html',

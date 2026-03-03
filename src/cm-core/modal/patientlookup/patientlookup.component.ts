@@ -62,6 +62,7 @@ export interface PatientSecurityResult {
  * a patient, non-patient, and their encounters.  This will allow bringing up module forms.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-patientlookup',
   templateUrl: './patientlookup.component.html',
   styleUrls: ['./patientlookup.component.scss'],

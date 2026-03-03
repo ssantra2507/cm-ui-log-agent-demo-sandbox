@@ -6,6 +6,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 
 /** class declarator for GridCommentComponent */
 @Component({
+  standalone: false,
   selector: 'cm-core-grid-comment',
   templateUrl: './gridcomment.component.html',
   styleUrls: ['./gridcomment.component.scss'],

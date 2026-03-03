@@ -21,6 +21,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
 
 /** component declaration for the dictionary multr control */
 @Component({
+  standalone: false,
   selector: 'cm-dictionarymultr',
   viewProviders: [
     {

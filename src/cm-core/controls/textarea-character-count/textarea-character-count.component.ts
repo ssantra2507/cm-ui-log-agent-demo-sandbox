@@ -23,6 +23,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { of } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 @Component({
+  standalone: false,
   selector: 'cm-app-textarea-character-count',
   templateUrl: './textarea-character-count.component.html',
   styleUrls: ['./textarea-character-count.component.scss'],

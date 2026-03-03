@@ -6,6 +6,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Formly text field component delaration */
 @Component({
+  standalone: false,
   selector: 'formly-field-custom-text',
   template: `
     <div class="col">

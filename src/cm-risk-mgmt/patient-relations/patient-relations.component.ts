@@ -69,6 +69,7 @@ import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-
 
 /** component declaration for the Patient Relations component */
 @Component({
+  standalone: false,
   selector: 'cm-risk-mgmt-patient-relations',
   templateUrl: './patient-relations.component.html',
   styleUrls: ['./patient-relations.component.scss'],

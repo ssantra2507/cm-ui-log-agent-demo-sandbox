@@ -20,6 +20,7 @@ import { Dictionary } from 'projects/cm-midas-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
 @Component({
+  standalone: false,
   selector: 'cm-app-prompt-tab',
   templateUrl: './prompt-tab.component.html',
   styleUrls: ['./prompt-tab.component.scss'],

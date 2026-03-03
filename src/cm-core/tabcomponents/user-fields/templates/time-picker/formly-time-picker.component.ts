@@ -6,6 +6,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** User fields timepicker component delaration */
 @Component({
+  standalone: false,
   selector: 'app-user-fields-time',
   template: `
     <div class="col">

@@ -340,7 +340,7 @@ export class Utilities {
     }
 
     if (field.hasError('invalid')) {
-      return field.errors?.invalid + '' ?? 'invalid field';
+      return (field.errors?.invalid != null ? field.errors.invalid + '' : 'invalid field');
     }
     if (field.hasError('required')) {
       return 'Required';

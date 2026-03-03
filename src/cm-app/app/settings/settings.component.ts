@@ -9,6 +9,7 @@ import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
 
 /** Component Declarator for Settings component */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-settings',
   templateUrl: './settings.component.html',

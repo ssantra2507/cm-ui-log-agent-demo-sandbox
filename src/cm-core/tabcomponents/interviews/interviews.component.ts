@@ -28,6 +28,7 @@ import { disableControl, hasValue, updateFormValidity, Utilities, trackByFnByIte
 
 /** component declarator for the Interviews tab */
 @Component({
+  standalone: false,
   selector: 'cm-tab-interviews',
   templateUrl: './interviews.component.html',
   styleUrls: ['./interviews.component.scss'],

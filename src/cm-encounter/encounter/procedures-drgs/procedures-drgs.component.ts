@@ -21,6 +21,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-procedures-drgs',
   templateUrl: './procedures-drgs.component.html',
   styleUrls: ['./procedures-drgs.component.scss'],

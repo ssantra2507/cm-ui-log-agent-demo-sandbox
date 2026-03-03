@@ -14,6 +14,7 @@ interface fieldObject {
  * component declarator for the Formly radio group input
  */
 @Component({
+  standalone: false,
   selector: 'formly-field-radio',
   template: `
     <div class="col" *ngIf="to.options | formlySelectOptions : field | async; let list">

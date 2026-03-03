@@ -10,6 +10,7 @@ import { hasValue } from '../../classes/utilities';
 
 /** component declarator for the multi text field */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-multitext',
   viewProviders: [

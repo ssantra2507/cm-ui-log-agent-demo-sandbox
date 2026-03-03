@@ -8,6 +8,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 
 /** Formly tab Component */
 @Component({
+  standalone: false,
   selector: 'formly-tab',
   template: `
     <tabset class="formly-tabs" id="cm-formly-tabs" #userFieldFormTabs type="pills">

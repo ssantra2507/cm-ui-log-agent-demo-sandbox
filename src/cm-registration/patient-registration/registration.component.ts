@@ -61,6 +61,7 @@ type stateNavParams = { navParams: navParams };
 
 /** Component declarator for the Registration component */
 @Component({
+  standalone: false,
   selector: 'cm-registration',
   templateUrl: 'registration.component.html',
   styleUrls: ['registration.component.scss'],

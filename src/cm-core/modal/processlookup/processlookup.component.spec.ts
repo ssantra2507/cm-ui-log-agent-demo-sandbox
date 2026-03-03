@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { ProcesslookupComponent } from './processlookup.component';
 import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -51,7 +51,7 @@ xdescribe('ProcesslookupComponent', () => {
   let modalRef: BsModalRef;
   let spy: any;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ProcesslookupComponent, DateComponent, DictionaryComponent],
       imports: [

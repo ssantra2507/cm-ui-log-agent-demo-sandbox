@@ -50,6 +50,7 @@ export interface secureOldComment {
 
 /** component declaration for the dictionary common control */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-comment',
   providers: [

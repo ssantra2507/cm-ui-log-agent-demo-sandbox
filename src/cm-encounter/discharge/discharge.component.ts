@@ -60,6 +60,7 @@ type stateNavParams = { navParams: navParams };
 
 /** Discharge Component used for the Discharge Page from the Encounter menu */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-discharge',
   templateUrl: './discharge.component.html',
   styleUrls: ['./discharge.component.scss'],

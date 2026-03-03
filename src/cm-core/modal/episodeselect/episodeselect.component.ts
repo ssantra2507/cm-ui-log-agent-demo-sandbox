@@ -15,6 +15,7 @@ import { fieldMarkupText } from '../../classes/utilities';
 
 /** component declarion for Episode Select Component */
 @Component({
+  standalone: false,
   selector: 'cm-core-episodeselect',
   templateUrl: './episodeselect.component.html',
   styleUrls: ['./episodeselect.component.scss'],

@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SelectfocusComponent } from './selectfocus.component';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -71,7 +71,7 @@ xdescribe('SelectfocusComponent', () => {
   let coreService: CoreService;
   let fixture: ComponentFixture<SelectfocusComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [SelectfocusComponent],
       imports: [

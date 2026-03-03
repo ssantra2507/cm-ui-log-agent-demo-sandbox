@@ -50,6 +50,7 @@ enum minWidth {
 
 /** Component declaration for formly-field-datatable */
 @Component({
+  standalone: false,
   selector: 'formly-field-datatable',
   template: `
     <div class="grid-header py-1 mt-2" *ngIf="this.field?.templateOptions?.label">

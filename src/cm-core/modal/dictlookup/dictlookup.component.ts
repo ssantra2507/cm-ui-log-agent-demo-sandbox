@@ -29,6 +29,7 @@ import { AddToDictionaryModalComponent } from './addToDictionary/addToDictionary
  * This is a generic tool designed to be embedded in a modal for both single and multi select dictionaries.
  */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-dictlookup',
   templateUrl: './dictlookup.component.html',

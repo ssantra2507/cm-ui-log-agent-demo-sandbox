@@ -98,6 +98,7 @@ interface statusOptions {
 
 /** component declarator for the worklist component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-worklist',
   templateUrl: './worklist.component.html',

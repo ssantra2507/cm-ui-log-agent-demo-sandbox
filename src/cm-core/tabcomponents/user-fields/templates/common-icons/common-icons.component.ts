@@ -6,6 +6,7 @@ import { delay } from 'rxjs/operators';
 
 /** component declarator for the field rules icon control */
 @Component({
+  standalone: false,
   selector: 'cm-common-icons',
   templateUrl: './common-icons.component.html',
   styleUrls: ['./common-icons.component.scss'],

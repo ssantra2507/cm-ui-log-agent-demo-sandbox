@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ToastrModule } from 'ngx-toastr';
 import { PopoverModule } from 'ngx-bootstrap/popover';
@@ -48,7 +48,7 @@ describe('PtExplorerComponent', () => {
   let coreService: CoreService;
   let fixture: ComponentFixture<PtExplorerComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [PtExplorerComponent],
       imports: [

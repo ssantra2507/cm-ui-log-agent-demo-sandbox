@@ -8,6 +8,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration for FormlyDateTimeComponent */
 @Component({
+  standalone: false,
   selector: 'user-fields-date-time',
   template: `
     <div class="col" *ngIf="!isLoading">

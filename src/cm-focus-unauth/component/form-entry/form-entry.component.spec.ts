@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FormEntryComponent } from './form-entry.component';
 import { FocusUnauthTimeoutComponent } from '../focus-unauth-timeout/focus-unauth-timeout.component';
@@ -127,7 +127,7 @@ describe('FocusEntryComponent', () => {
   let customValidators: CMValidators;
   let fixture: ComponentFixture<FormEntryComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FormEntryComponent],
       imports: [

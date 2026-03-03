@@ -4,6 +4,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration for Fomly Checkbox */
 @Component({
+  standalone: false,
   selector: 'formly-field-checkbox',
   styleUrls: ['./formly-checkbox.component.scss'],
   template: `

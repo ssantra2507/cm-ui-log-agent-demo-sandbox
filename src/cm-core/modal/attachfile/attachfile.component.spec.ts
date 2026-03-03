@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -23,7 +23,7 @@ describe('AttachfileComponent', () => {
   let fileService: FileService;
   let fixture: ComponentFixture<AttachfileComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [AttachfileComponent, MessageComponent],
       providers: [BsModalService, BsModalRef, HelpService, ApiCoreService, ApiAuthService, ApiHelpService],

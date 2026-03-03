@@ -11,6 +11,7 @@ import { AuthenticationService, DictionaryService, FavoritesService } from 'src/
 
 /** Component declarator for the Manage Favorites Component */
 @Component({
+  standalone: false,
   selector: 'app-favoritelookup',
   templateUrl: './favoritelookup.component.html',
   styleUrls: ['./favoritelookup.component.scss'],

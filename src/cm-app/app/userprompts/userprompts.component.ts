@@ -9,6 +9,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 
 /** component declarator for the prompt control. */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-userprompts',
   templateUrl: './userprompts.component.html',

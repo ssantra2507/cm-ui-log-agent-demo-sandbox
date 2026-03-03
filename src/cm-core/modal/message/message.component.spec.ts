@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MessageComponent } from './message.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
@@ -14,7 +14,7 @@ describe('MessageComponent', () => {
   let spy: any;
   const responseButtons = [{ text: 'Save', value: 'save', class: '' }];
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [MessageComponent],
       imports: [HttpClientTestingModule, RouterTestingModule, NgIdleKeepaliveModule.forRoot(), ModalModule.forRoot()],

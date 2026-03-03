@@ -5,6 +5,7 @@ import { UIControlComponent } from '../uicontrol.component';
 
 /** component declarator for the time field */
 @Component({
+  standalone: false,
   selector: 'cm-time',
   providers: [
     {

@@ -78,6 +78,7 @@ import { EncounterModel } from '../classes/encounter-model';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-encounter',
   templateUrl: './encounter.component.html',
   styleUrls: ['./encounter.component.scss'],
