@@ -816,6 +816,7 @@ export class IndicatorLandingComponent
         selectAllFacilitiesCheckBox: graph?.selectAllFacilitiesCheckBox,
         facilitiesPlaceholder: this.placeholderSubjectMap.GraphTab?.facility?.getValue(),
         facilitiesCountCache: this.allCountCacheMap.GraphTab?.facility,
+        submittedIGForm: this.submittedIGForm,
       },
       profileData: {
         // Date and trend fields
@@ -856,6 +857,8 @@ export class IndicatorLandingComponent
         specialtiesCountCache: this.allCountCacheMap.ProfileTab?.specialty,
         servicesCountCache: this.allCountCacheMap.ProfileTab?.service,
         providerGroupsCountCache: this.allCountCacheMap.ProfileTab?.providerGroup,
+
+        submittedIPForm: this.submittedIPForm,
       },
     };
   }
@@ -889,6 +892,13 @@ export class IndicatorLandingComponent
     this.activeTab = storedData.activeTab;
     this.functionCode = storedData.functionCode;
     this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
+
+    // Update footer based on restored active tab
+    if (this.activeTab === 'GraphTab') {
+      this.updateMyFooter({ description: 'Graph' });
+    } else if (this.activeTab === 'ProfileTab') {
+      this.updateMyFooter({ description: 'Profile' });
+    }
 
     // Restore Graph Tab state
     const graphData = this.theData.graphData;
@@ -925,6 +935,9 @@ export class IndicatorLandingComponent
       if (graphData.selectAllFacilitiesCheckBox) {
         this.disableLookupMap.GraphTab.facility = true;
       }
+
+      // Restore validation state
+      this.submittedIGForm = graphData.submittedIGForm ?? false;
     }
 
     // Restore Profile Tab state
@@ -1018,6 +1031,9 @@ export class IndicatorLandingComponent
           this.disableLookupMap.ProfileTab[config.type] = true;
         }
       });
+
+      // Restore validation state
+      this.submittedIPForm = profileData.submittedIPForm ?? false;
     }
 
     this.cd.detectChanges();

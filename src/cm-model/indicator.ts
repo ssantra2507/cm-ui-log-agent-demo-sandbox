@@ -70,6 +70,7 @@ export interface IndicatorEntity {
     selectAllFacilitiesCheckBox?: boolean;
     facilitiesPlaceholder?: string;
     facilitiesCountCache?: number;
+    submittedIGForm?: boolean;
   };
 
   profileData?: {
@@ -111,6 +112,8 @@ export interface IndicatorEntity {
     specialtiesCountCache?: number;
     servicesCountCache?: number;
     providerGroupsCountCache?: number;
+
+    submittedIPForm?: boolean;
   };
 }
 
