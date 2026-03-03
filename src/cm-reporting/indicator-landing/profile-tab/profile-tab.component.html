@@ -23,7 +23,7 @@
           <div>
             @if (theForm.get('startMonth')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              Start month is required
+              Required
             </span>
             } @else if (theForm.get('startMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid Date </span>
@@ -52,7 +52,7 @@
           <div>
             @if (theForm.get('endMonth')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              End month is required
+              Required
             </span>
             } @else if (theForm.get('endMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid date </span>
@@ -145,7 +145,7 @@
           <div>
             @if (theForm.get('profile')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              Profile is required. </span
+              Required</span
             >}
           </div>
 
