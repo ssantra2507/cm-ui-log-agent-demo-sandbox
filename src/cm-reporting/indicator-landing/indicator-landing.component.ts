@@ -92,6 +92,7 @@ export class IndicatorLandingComponent
   };
 
   submittedIGForm = false;
+  submittedIPForm = false;
   facilityList = [];
   public multiSelectData = {
     indicators: [],
@@ -313,10 +314,12 @@ export class IndicatorLandingComponent
     switch (name) {
       case 'graph':
         this.activeTab = 'GraphTab';
+        this.submittedIPForm = false;
         this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
+        this.submittedIGForm = false;
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
           this.SmartMenuUpdateCount('RIND');
@@ -467,6 +470,7 @@ export class IndicatorLandingComponent
   }
 
   viewProfile() {
+    this.submittedIPForm = true;
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.markAllAsTouched();
     profileTab?.markAsDirty();
@@ -754,6 +758,7 @@ export class IndicatorLandingComponent
             service: false,
             providerGroup: false,
           };
+          this.submittedIPForm = false;
         },
       },
     };

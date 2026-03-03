@@ -65,6 +65,7 @@ export class ProfileTabComponent implements OnChanges {
     ProfileProviderGroup: false,
   };
   @Input() disableAllFacilityCheck: boolean = false;
+  @Input() submittedIPForm: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
   @Input() restrictionData: {
