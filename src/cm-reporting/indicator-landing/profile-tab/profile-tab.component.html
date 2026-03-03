@@ -22,9 +22,7 @@
           ></cm-date>
           <div>
             @if (theForm.get('startMonth')?.hasError('required') && submittedIPForm) {
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              Required
-            </span>
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             } @else if (theForm.get('startMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid Date </span>
             }@else if (theForm.get('startMonth')?.hasError('yearTooHigh') && submittedIPForm) {
@@ -51,9 +49,7 @@
           ></cm-date>
           <div>
             @if (theForm.get('endMonth')?.hasError('required') && submittedIPForm) {
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              Required
-            </span>
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             } @else if (theForm.get('endMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid date </span>
             } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') && submittedIPForm) {
@@ -144,9 +140,7 @@
           ></cm-dictionary>
           <div>
             @if (theForm.get('profile')?.hasError('required') && submittedIPForm) {
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              Required</span
-            >}
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required</span>}
           </div>
 
           <ng-container *ngIf="crossTabCount$ | async as count">
@@ -192,7 +186,8 @@
               [applyInvalidClass]="theForm?.get('provider')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('provider').invalid && submittedIPForm){
+          @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('provider'))
           }}</span>
@@ -233,7 +228,8 @@
               [applyInvalidClass]="theForm?.get('specialty')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('specialty' ).invalid && submittedIPForm){
+          @if(theForm?.get('specialty')?.hasError('duplicates') || (theForm?.get('specialty')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('specialty'))
           }}</span>
@@ -270,7 +266,8 @@
               [applyInvalidClass]="theForm?.get('services')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('services' ).invalid && submittedIPForm){
+          @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('services'))
           }}</span>
@@ -310,7 +307,8 @@
               [applyInvalidClass]="theForm?.get('providerGroups')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('providerGroups' ).invalid && submittedIPForm){
+          @if(theForm?.get('providerGroups')?.hasError('duplicates') || (theForm?.get('providerGroups')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('providerGroups'))
           }}</span>
@@ -350,7 +348,8 @@
               [applyInvalidClass]="theForm?.get('facilities')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('facilities').invalid && submittedIPForm){
+          @if(theForm?.get('facilities')?.hasError('duplicates') || (theForm?.get('facilities')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('facilities'))
           }}</span>
