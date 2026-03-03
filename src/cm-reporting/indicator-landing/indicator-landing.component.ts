@@ -98,6 +98,10 @@ export class IndicatorLandingComponent
   public multiSelectData = {
     indicators: [],
     facilities: [],
+    provider: [],
+    specialties: [],
+    Services: [],
+    providerGroups: [],
   };
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
@@ -211,27 +215,13 @@ export class IndicatorLandingComponent
     };
   }
 
-  get disableProviderLookup() {
+  get disableProfileLookup() {
     return {
-      ProfileTab: this.disableLookupMap.ProfileTab?.provider ?? false,
-    };
-  }
-
-  get disableSpecialtyLookup() {
-    return {
-      ProfileTab: this.disableLookupMap.ProfileTab?.specialty ?? false,
-    };
-  }
-
-  get disableServiceLookup() {
-    return {
-      ProfileTab: this.disableLookupMap.ProfileTab?.service ?? false,
-    };
-  }
-
-  get disableProviderGroupLookup() {
-    return {
-      ProfileTab: this.disableLookupMap.ProfileTab?.providerGroup ?? false,
+      ProfileFacility: this.disableLookupMap.ProfileTab?.facility ?? false,
+      ProfileProvider: this.disableLookupMap.ProfileTab?.provider ?? false,
+      ProfileSpecialty: this.disableLookupMap.ProfileTab?.specialty ?? false,
+      ProfileService: this.disableLookupMap.ProfileTab?.service ?? false,
+      ProfileProviderGroup: this.disableLookupMap.ProfileTab?.providerGroup ?? false,
     };
   }
 
@@ -456,7 +446,7 @@ export class IndicatorLandingComponent
         numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
         referenceByFiscalYear: [{ value: false, disabled: false }],
 
-        selectAllProvidersCheckBox: [false],
+        includeAllProvidersCheckBox: [false],
         selectAllSpecialitiesCheckBox: [false],
         selectAllServicesCheckBox: [false],
         selectAllProviderGroupsCheckBox: [false],
@@ -764,7 +754,7 @@ export class IndicatorLandingComponent
           trend: 'Monthly',
           numberOfComparisonYears: '',
           referenceByFiscalYear: false,
-          selectAllProvidersCheckBox: false,
+          includeAllProvidersCheckBox: false,
           selectAllSpecialitiesCheckBox: false,
           selectAllServicesCheckBox: false,
           selectAllProviderGroupsCheckBox: false,
@@ -836,7 +826,8 @@ export class IndicatorLandingComponent
   //changes for state management
   private buildDataForStore(): void {
     const graph = this.theForm.get('GraphTab')?.getRawValue();
-    //const formValue = this.theForm.getRawValue() as FormValue;
+    const profile = this.theForm.get('ProfileTab')?.getRawValue();
+
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -847,10 +838,52 @@ export class IndicatorLandingComponent
         indicators: graph?.indicators ?? [],
         facilities: graph?.facilities ?? [],
         selectAllFacilitiesCheckBox: graph?.selectAllFacilitiesCheckBox,
-        facilitiesPlaceholder: this.placeholderSubjectMap[this.activeTab]?.facility?.getValue(),
+        facilitiesPlaceholder: this.placeholderSubjectMap.GraphTab?.facility?.getValue(),
         facilitiesCountCache: this.allCountCacheMap.GraphTab?.facility,
+        submittedIGForm: this.submittedIGForm,
       },
-      profileData: {},
+      profileData: {
+        // Date and trend fields
+        startMonth: profile?.startMonth,
+        endMonth: profile?.endMonth,
+        trend: profile?.trend,
+        numberOfComparisonYears: profile?.numberOfComparisonYears,
+        referenceByFiscalYear: profile?.referenceByFiscalYear,
+
+        // Profile configuration
+        profileType: profile?.profileType,
+        profile: profile?.profile,
+
+        // Select all checkboxes
+        includeAllProvidersCheckBox: profile?.includeAllProvidersCheckBox,
+        selectAllSpecialitiesCheckBox: profile?.selectAllSpecialitiesCheckBox,
+        selectAllServicesCheckBox: profile?.selectAllServicesCheckBox,
+        selectAllProviderGroupsCheckBox: profile?.selectAllProviderGroupsCheckBox,
+        selectAllFacilitiesCheckBox: profile?.selectAllFacilitiesCheckBox,
+
+        // Dictionary arrays
+        facilities: profile?.facilities ?? [],
+        provider: profile?.provider ?? [],
+        specialty: profile?.specialty ?? [],
+        services: profile?.services ?? [],
+        providerGroups: profile?.providerGroups ?? [],
+
+        // Placeholder cache
+        facilitiesPlaceholder: this.placeholderSubjectMap.ProfileTab?.facility?.getValue(),
+        providersPlaceholder: this.placeholderSubjectMap.ProfileTab?.provider?.getValue(),
+        specialtiesPlaceholder: this.placeholderSubjectMap.ProfileTab?.specialty?.getValue(),
+        servicesPlaceholder: this.placeholderSubjectMap.ProfileTab?.service?.getValue(),
+        providerGroupsPlaceholder: this.placeholderSubjectMap.ProfileTab?.providerGroup?.getValue(),
+
+        // Count cache
+        facilitiesCountCache: this.allCountCacheMap.ProfileTab?.facility,
+        providersCountCache: this.allCountCacheMap.ProfileTab?.provider,
+        specialtiesCountCache: this.allCountCacheMap.ProfileTab?.specialty,
+        servicesCountCache: this.allCountCacheMap.ProfileTab?.service,
+        providerGroupsCountCache: this.allCountCacheMap.ProfileTab?.providerGroup,
+
+        submittedIPForm: this.submittedIPForm,
+      },
     };
   }
 
@@ -883,40 +916,150 @@ export class IndicatorLandingComponent
     this.activeTab = storedData.activeTab;
     this.functionCode = storedData.functionCode;
     this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
+
+    // Update footer based on restored active tab
+    if (this.activeTab === 'GraphTab') {
+      this.updateMyFooter({ description: 'Graph' });
+    } else if (this.activeTab === 'ProfileTab') {
+      this.updateMyFooter({ description: 'Profile' });
+    }
+
+    // Restore Graph Tab state
     const graphData = this.theData.graphData;
+    if (graphData) {
+      this.theForm.get('GraphTab')?.patchValue(
+        {
+          startMonth: graphData.startMonth,
+          endMonth: graphData.endMonth,
+          trend: graphData.trend,
+          numberOfComparisonYears: graphData.numberOfComparisonYears,
+          referenceByFiscalYear: graphData.referenceByFiscalYear,
+          selectAllFacilitiesCheckBox: graphData.selectAllFacilitiesCheckBox,
+        },
+        { emitEvent: false }
+      );
 
-    if (!graphData) return;
-    this.theForm.get('GraphTab')?.patchValue(
-      {
-        startMonth: graphData.startMonth,
-        endMonth: graphData.endMonth,
-        trend: graphData.trend,
-        numberOfComparisonYears: graphData.numberOfComparisonYears,
-        referenceByFiscalYear: graphData.referenceByFiscalYear,
-        selectAllFacilitiesCheckBox: graphData.selectAllFacilitiesCheckBox,
-      },
-      { emitEvent: false }
-    );
+      this.multiSelectData.indicators = graphData.indicators;
+      this.multiSelectData.facilities = graphData.facilities;
 
-    this.multiSelectData.indicators = storedData?.theData?.graphData?.indicators;
-    this.multiSelectData.facilities = storedData?.theData?.graphData?.facilities;
-    if (graphData.facilitiesPlaceholder) {
-      this.placeholderSubjectMap.GraphTab?.facility?.next(graphData.facilitiesPlaceholder);
+      if (graphData.facilitiesPlaceholder) {
+        this.placeholderSubjectMap.GraphTab?.facility?.next(graphData.facilitiesPlaceholder);
+      }
+
+      if (graphData.selectAllFacilitiesCheckBox) {
+        this.allCountCacheMap.GraphTab.facility = graphData.facilitiesCountCache ?? 0;
+
+        this.onSelectAllToggle({
+          checked: true,
+          tab: 'GraphTab',
+          type: 'facility',
+        });
+      }
+
+      if (graphData.selectAllFacilitiesCheckBox) {
+        this.disableLookupMap.GraphTab.facility = true;
+      }
+
+      // Restore validation state
+      this.submittedIGForm = graphData.submittedIGForm ?? false;
     }
 
-    if (graphData.selectAllFacilitiesCheckBox) {
-      this.allCountCacheMap.GraphTab.facility = graphData.facilitiesCountCache ?? 0;
+    // Restore Profile Tab state
+    const profileData = this.theData.profileData;
+    if (profileData) {
+      this.theForm.get('ProfileTab')?.patchValue(
+        {
+          startMonth: profileData.startMonth,
+          endMonth: profileData.endMonth,
+          trend: profileData.trend,
+          numberOfComparisonYears: profileData.numberOfComparisonYears,
+          referenceByFiscalYear: profileData.referenceByFiscalYear,
+          profileType: profileData.profileType,
+          profile: profileData.profile,
+          includeAllProvidersCheckBox: profileData.includeAllProvidersCheckBox,
+          selectAllSpecialitiesCheckBox: profileData.selectAllSpecialitiesCheckBox,
+          selectAllServicesCheckBox: profileData.selectAllServicesCheckBox,
+          selectAllProviderGroupsCheckBox: profileData.selectAllProviderGroupsCheckBox,
+          selectAllFacilitiesCheckBox: profileData.selectAllFacilitiesCheckBox,
+        },
+        { emitEvent: false }
+      );
 
-      this.onSelectAllToggle({
-        checked: true,
-        tab: 'GraphTab',
-        type: 'facility',
+      // Restore dictionary arrays
+      this.multiSelectData.facilities = profileData.facilities;
+      this.multiSelectData.provider = profileData.provider;
+      this.multiSelectData.specialties = profileData.specialty;
+      this.multiSelectData.Services = profileData.services;
+      this.multiSelectData.providerGroups = profileData.providerGroups;
+
+      // Restore placeholders
+      if (profileData.facilitiesPlaceholder) {
+        this.placeholderSubjectMap.ProfileTab?.facility?.next(profileData.facilitiesPlaceholder);
+      }
+      if (profileData.providersPlaceholder) {
+        this.placeholderSubjectMap.ProfileTab?.provider?.next(profileData.providersPlaceholder);
+      }
+      if (profileData.specialtiesPlaceholder) {
+        this.placeholderSubjectMap.ProfileTab?.specialty?.next(profileData.specialtiesPlaceholder);
+      }
+      if (profileData.servicesPlaceholder) {
+        this.placeholderSubjectMap.ProfileTab?.service?.next(profileData.servicesPlaceholder);
+      }
+      if (profileData.providerGroupsPlaceholder) {
+        this.placeholderSubjectMap.ProfileTab?.providerGroup?.next(profileData.providerGroupsPlaceholder);
+      }
+
+      // Restore count caches and handle select all state
+      const selectAllConfigs: Array<{
+        checkbox: boolean | undefined;
+        countCache: number | undefined;
+        type: 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
+      }> = [
+        {
+          checkbox: profileData.selectAllFacilitiesCheckBox,
+          countCache: profileData.facilitiesCountCache,
+          type: 'facility',
+        },
+        {
+          checkbox: profileData.includeAllProvidersCheckBox,
+          countCache: profileData.providersCountCache,
+          type: 'provider',
+        },
+        {
+          checkbox: profileData.selectAllSpecialitiesCheckBox || profileData.includeAllProvidersCheckBox,
+          countCache: profileData.specialtiesCountCache,
+          type: 'specialty',
+        },
+        {
+          checkbox: profileData.selectAllServicesCheckBox || profileData.includeAllProvidersCheckBox,
+          countCache: profileData.servicesCountCache,
+          type: 'service',
+        },
+        {
+          checkbox: profileData.selectAllProviderGroupsCheckBox,
+          countCache: profileData.providerGroupsCountCache,
+          type: 'providerGroup',
+        },
+      ];
+
+      selectAllConfigs.forEach((config) => {
+        if (config.checkbox) {
+          this.allCountCacheMap.ProfileTab[config.type] = config.countCache ?? 0;
+
+          this.onSelectAllToggle({
+            checked: true,
+            tab: 'ProfileTab',
+            type: config.type,
+          });
+
+          this.disableLookupMap.ProfileTab[config.type] = true;
+        }
       });
+
+      // Restore validation state
+      this.submittedIPForm = profileData.submittedIPForm ?? false;
     }
 
-    if (graphData.selectAllFacilitiesCheckBox) {
-      this.disableLookupMap.GraphTab.facility = true;
-    }
     this.cd.detectChanges();
   }
 
