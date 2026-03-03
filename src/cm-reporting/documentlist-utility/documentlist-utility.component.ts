@@ -31,6 +31,7 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
+import { CoreService as ApiCoreService, Configuration } from 'projects/cm-midas-api';
 type UICMFunction = FunctionListItem & CMFunction;
 @Component({
   selector: 'cm-app-documentlist-utility',
@@ -172,7 +173,6 @@ export class DocumentlistUtilityComponent
       console.log(res);
     });
   }
-
 
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
@@ -391,5 +391,23 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   protected cleanUpForm(): void {
     // Clear empty fields
   }
-  public async saveForm() {}
+  public saveForm() {
+    if (this.theForm.valid) {
+      //
+    } else {
+      // Invalid
+      // Form Message
+      const childInvalidCount = this.child?.theForm
+        ? this.coreService.getInvalidControlNames(this.child.theForm).length
+        : 0;
+      const invalidFieldCount = childInvalidCount + this.coreService.getInvalidControlNames(this.theForm).length;
+      if (!invalidFieldCount) {
+        this.toastService.ErrorToast();
+      } else if (invalidFieldCount === 1) {
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
+      } else {
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
+    }
+  }
 }
