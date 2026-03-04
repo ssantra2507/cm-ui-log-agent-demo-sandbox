@@ -1185,6 +1185,7 @@ export class RegistrationComponent
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
+      this.processInvalidSave(PatRegTabs);
       return;
     }
     this.isInvalidUF = false;
