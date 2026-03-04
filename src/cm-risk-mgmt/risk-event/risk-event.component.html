@@ -132,9 +132,8 @@
                     [submittedInvalid]="submittedInvalid"></cm-tab-non-patient>
                 </div>
               </tab>
-              <tab heading="User Fields" (selectTab)="onTabSelect($event); loadUFOnSelect($event)" [customClass]="
-                  (isTabValid('UserFields') && child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
-                ">
+              <tab heading="User Fields" (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+                [customClass]="(!isTabValid('UserFields')||this.isInvalidUF) ? 'midastab-invalid' : 'midastab'">
                 <div class="container-fluid userfields-tab-overflow"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'">
                   <ng-container *ngIf="loadedUserFields">

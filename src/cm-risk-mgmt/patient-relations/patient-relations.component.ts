@@ -958,6 +958,7 @@ export class PatientRelationsComponent
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
+      this.processInvalidSave(PatientRelationsTabs);
       return;
     }
     this.isInvalidUF = false;

@@ -1026,6 +1026,7 @@ export class EncounterComponent
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
+      this.processInvalidSave(EncounterTabs);
       return;
     }
     this.isInvalidUF = false;

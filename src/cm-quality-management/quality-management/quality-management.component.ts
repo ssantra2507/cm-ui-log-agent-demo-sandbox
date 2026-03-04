@@ -922,6 +922,7 @@ export class QualityManagementComponent
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.navigateToUserFieldsTab();
+      this.processInvalidSave();
       return;
     }
     this.isInvalidUF = false;
