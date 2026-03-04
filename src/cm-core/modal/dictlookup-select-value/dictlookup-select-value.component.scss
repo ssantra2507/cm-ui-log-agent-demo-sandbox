@@ -43,3 +43,28 @@
   border-right: 2px solid white !important;
   border-top: none !important;
 }
+
+// Highlight selected rows
+::ng-deep .p-datatable .row-selected {
+  background-color: #e8f4f8 !important;
+}
+
+::ng-deep .p-datatable .row-selected td {
+  background-color: #e8f4f8 !important;
+}
+
+// Remove checkbox focus/active state styling
+::ng-deep .p-datatable .form-check-input {
+  &:focus,
+  &:active {
+    box-shadow: none !important;
+    outline: none !important;
+    border-color: #dee2e6 !important;
+  }
+
+  &:checked:focus,
+  &:checked:active {
+    box-shadow: none !important;
+    outline: none !important;
+  }
+}

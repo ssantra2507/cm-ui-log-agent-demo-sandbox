@@ -103,6 +103,8 @@ export class DictlookupSelectValueComponent
   /** selected rows array which is used to indicate which rows as selected */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private selectedRows: any[] = [];
+  /** Map to track selections across all pages, keyed by OID */
+  private allPageSelections: Map<number, DictTermWithSelection> = new Map();
   /** can adjust height boolean */
   private canAdjustHeight = false;
   /** add Terms boolean - controls if the user can add dictionary terms or not. */
@@ -261,6 +263,10 @@ export class DictlookupSelectValueComponent
 
             if (response.Results) {
               this.rowData = this.parseDictionary(response);
+
+              // Restore selection state from cross-page Map
+              this.restorePageSelections();
+
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name') as DictTermWithSelection[];
@@ -462,12 +468,10 @@ export class DictlookupSelectValueComponent
   public loadBatch(action: 'next' | 'previous' | 'page', batchNumber: number): void {
     // Don't update without a batch number, user could be inputting data
     if (batchNumber && batchNumber !== this.currentPageView) {
-      // Reset all checkbox selections when loading new batch
-      if (this.rowData) {
-        this.rowData.forEach(item => item.selected = false);
-      }
-      this.selectedRows = [];
-      // Deselect all entries and reset selection keys
+      // Save current page selections before loading new batch
+      this.saveCurrentPageSelections();
+
+      // Deselect all entries and reset selection keys for PrimeNG compatibility
       this.deselectAll();
       this.lookupGrid.selectionKeys = {};
       this.subSink.sink = this.dictionaryService
@@ -475,6 +479,10 @@ export class DictlookupSelectValueComponent
         .subscribe((response) => {
           if (response) {
             this.rowData = this.parseDictionary(response);
+
+            // Restore selection state from cross-page Map
+            this.restorePageSelections();
+
             /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
             if (this.filter === 'ManageFavoritesFunction') {
               this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name') as DictTermWithSelection[];
@@ -485,18 +493,54 @@ export class DictlookupSelectValueComponent
           this.paging.BatchNumber = response.CurrentPage;
           this.currentPageView = this.paging.BatchNumber;
           this.updateGridHeight();
+
+          // Update selectedRows to reflect all selections across pages
+          this.updateSelectedRows();
         });
     }
   }
 
   /** onCheckboxChange - Fires when a checkbox is changed */
-  public onCheckboxChange(): void {
+  public onCheckboxChange(event?: Event): void {
     this.updateSelectedRows();
+    this.saveCurrentPageSelections();
+
+    // Blur the checkbox to return it to original unfocused state
+    if (event?.target) {
+      (event.target as HTMLInputElement).blur();
+    }
   }
 
   /** updateSelectedRows - Updates the selected rows based on checkbox selections */
   private updateSelectedRows(): void {
     this.selectedRows = this.rowData?.filter((item) => item.selected) || [];
+  }
+
+  /** saveCurrentPageSelections - Saves current page selections to cross-page Map */
+  private saveCurrentPageSelections(): void {
+    if (this.rowData) {
+      this.rowData.forEach(item => {
+        if (item.selected) {
+          // Add to cross-page selections
+          this.allPageSelections.set(item.OID, item);
+        } else {
+          // Remove from cross-page selections if unchecked
+          this.allPageSelections.delete(item.OID);
+        }
+      });
+    }
+  }
+
+  /** restorePageSelections - Restores selection state from cross-page Map */
+  private restorePageSelections(): void {
+    if (this.rowData) {
+      this.rowData.forEach(item => {
+        // Check if this item was previously selected
+        if (this.allPageSelections.has(item.OID)) {
+          item.selected = true;
+        }
+      });
+    }
   }
 
   /** onRowSelect - Fires when a row is clicked on. Pushes row selection to internal tracking Array
@@ -589,17 +633,22 @@ export class DictlookupSelectValueComponent
     this.lookupGrid.selection = null;
   }
 
-  /** rowsSelected - returns count of rows selected by checkbox.
-   * @returns number of rows selected on current page
+  /** rowsSelected - returns count of rows selected across all pages.
+   * @returns total number of rows selected across all pages
    */
   public rowsSelected(): number {
-    return this.rowData?.filter((item) => item.selected)?.length || 0;
+    // Save current page selections first
+    this.saveCurrentPageSelections();
+    return this.allPageSelections.size;
   }
 
   /** save - Saves the form */
   public save(): void {
-    // Get selected items from checkboxes
-    this.selectedRows = this.rowData?.filter((item) => item.selected) || [];
+    // Save current page selections before closing
+    this.saveCurrentPageSelections();
+
+    // Get all selected items from cross-page Map
+    this.selectedRows = Array.from(this.allPageSelections.values());
     this.selectedData = this.selectedRows;
 
     this.close();

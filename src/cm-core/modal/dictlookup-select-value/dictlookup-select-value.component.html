@@ -125,7 +125,7 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-rowIndex="rowIndex">
-            <tr>
+            <tr [ngClass]="{'row-selected': dict.selected}">
               <td
                 [style.width.px]="150"
                 [ngClass]="rowDisabled(rowIndex) ? 'dictionary-lookup-data-disabled' : 'dictionary-lookup-data'"
@@ -139,7 +139,7 @@
                 <input
                   type="checkbox"
                   [(ngModel)]="dict.selected"
-                  (change)="onCheckboxChange()"
+                  (change)="onCheckboxChange($event)"
                   [disabled]="rowDisabled(rowIndex)"
                   class="form-check-input"
                 />
