@@ -30,8 +30,9 @@ const mockAuthService = {
   getUser: jasmine.createSpy('getUser').and.returnValue({ SessionID: '123', name: 'Test User' }),
   isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
 };
-const mockCoreService = jasmine.createSpyObj('CoreService', ['init', 'getSiteParameter']);
+const mockCoreService = jasmine.createSpyObj('CoreService', ['init', 'getSiteParameter', 'getInvalidControlNames']);
 mockCoreService.getSiteParameter.and.returnValue(of({}));
+mockCoreService.getInvalidControlNames.and.returnValue([]);
 const mockDocumentService = {
   uiAllCMDocsLUSet: jasmine.createSpy('uiAllCMDocsLUSet').and.returnValue(of([])),
   uIReporTrackLetterModuleLUBuild: jasmine.createSpy('uIReporTrackLetterModuleLUBuild').and.returnValue(of([])),
@@ -81,7 +82,7 @@ mockLoaderService.isLoading = of(false);
 const mockRulesService = jasmine.createSpyObj('RulesService', ['applyRules', 'getInterQualValue']);
 mockRulesService.getInterQualValue.and.returnValue(of({ data: { INTERQUALCRITERIACriteriaStatus: null } }));
 const mockSpinnerService = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
-const mockToastNotificationService = jasmine.createSpyObj('ToastNotificationService', ['showSuccess', 'showError']);
+const mockToastNotificationService = jasmine.createSpyObj('ToastNotificationService', ['showSuccess', 'showError', 'ErrorToast', 'genericToast']);
 const mockFieldTabService = jasmine.createSpyObj('FieldTabService', ['getFieldTabs']);
 const mockMenuService = jasmine.createSpyObj('MenuService', ['getMenuItems']);
 const mockChangeDetectorRef = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges', 'markForCheck']);
@@ -712,6 +713,109 @@ describe('DocumentlistUtilityComponent', () => {
       expect(touchedSpy).toHaveBeenCalled();
       expect(validitySpy).toHaveBeenCalled();
       expect(component.hasResults).toBe(false);
+    });
+  });
+
+  describe('saveForm', () => {
+    const setFormValidity = (isValid: boolean) => {
+      spyOnProperty(component.theForm, 'valid', 'get').and.returnValue(isValid);
+    };
+
+    const mockInvalidControlNames = (returnValue: string[]) => {
+      mockCoreService.getInvalidControlNames.and.returnValue(returnValue);
+      return mockCoreService.getInvalidControlNames;
+    };
+
+    beforeEach(() => {
+      mockToastNotificationService.ErrorToast.calls.reset();
+      mockToastNotificationService.genericToast.calls.reset();
+      component.child = undefined;
+    });
+
+    it('should not show any error messages when form is valid', () => {
+      setFormValidity(true);
+
+      component.saveForm();
+
+      expect(mockToastNotificationService.ErrorToast).not.toHaveBeenCalled();
+      expect(mockToastNotificationService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should call ErrorToast when form is invalid and no invalid controls found', () => {
+      setFormValidity(false);
+      const spy = mockInvalidControlNames([]);
+
+      component.saveForm();
+
+      expect(spy).toHaveBeenCalledWith(component.theForm);
+      expect(mockToastNotificationService.ErrorToast).toHaveBeenCalled();
+      expect(mockToastNotificationService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should call genericToast with "A problem was found" when form is invalid with exactly 1 invalid control', () => {
+      setFormValidity(false);
+      const spy = mockInvalidControlNames(['patientName']);
+
+      component.saveForm();
+
+      expect(spy).toHaveBeenCalledWith(component.theForm);
+      expect(mockToastNotificationService.ErrorToast).not.toHaveBeenCalled();
+      expect(mockToastNotificationService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'A problem was found',
+        'error'
+      );
+    });
+
+    it('should call genericToast with "Multiple problems found" when form is invalid with multiple invalid controls', () => {
+      setFormValidity(false);
+      const spy = mockInvalidControlNames(['patientName', 'generatedFrom']);
+
+      component.saveForm();
+
+      expect(spy).toHaveBeenCalledWith(component.theForm);
+      expect(mockToastNotificationService.ErrorToast).not.toHaveBeenCalled();
+      expect(mockToastNotificationService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'Multiple problems found',
+        'error'
+      );
+    });
+
+    it('should include child form invalid controls in the count when child exists', () => {
+      setFormValidity(false);
+      const mockChildForm = jasmine.createSpyObj('FormGroup', ['valid']);
+      component.child = { theForm: mockChildForm } as any;
+
+      let callCount = 0;
+      mockCoreService.getInvalidControlNames.and.callFake(() => {
+        return callCount++ === 0 ? ['childControl1', 'childControl2'] : ['parentControl1'];
+      });
+
+      component.saveForm();
+
+      expect(mockCoreService.getInvalidControlNames).toHaveBeenCalledWith(mockChildForm);
+      expect(mockCoreService.getInvalidControlNames).toHaveBeenCalledWith(component.theForm);
+      expect(mockToastNotificationService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'Multiple problems found',
+        'error'
+      );
+    });
+
+    it('should handle when child exists but has no theForm property', () => {
+      setFormValidity(false);
+      component.child = {} as any;
+      const spy = mockInvalidControlNames(['control1', 'control2']);
+
+      component.saveForm();
+
+      expect(spy).toHaveBeenCalledWith(component.theForm);
+      expect(mockToastNotificationService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'Multiple problems found',
+        'error'
+      );
     });
   });
 });
