@@ -275,8 +275,7 @@ describe('SidebarComponent', () => {
       const openProcessFocusLookup = spyOn(component, 'openProcessFocusLookup').and.callThrough();
       const showSpy = spyOn(modalService, 'show').and.callThrough();
       const mockArgs: UICMFunction = {
-        ClickAction: 'openFocusLookup',
-        DisplayCode: 'ESD',
+        ClickAction: 'openFocusStudy',
         DisplayName: 'Open Process Focus Lookup',
         FunctionCode: 'FPRE',
         LookupOptions: { LookupTitle: 'Open Process Focus Lookup' },
@@ -355,8 +354,7 @@ describe('SidebarComponent', () => {
     //   // const service: MenuService = TestBed.inject(MenuService);
     //   const openProcessFocusLookup = spyOn(component, 'openProcessFocusLookup').and.callThrough();
     //   const mockArgs: UICMFunction = {
-    //     ClickAction: 'openFocusLookup',
-    //     DisplayCode: 'ESD',
+    //     ClickAction: 'openFocusStudy',
     //     DisplayName: 'User Fields Definition',
     //     FunctionCode: 'ESD',
     //     LookupOptions: { LookupTitle: 'User Fields Definition' },
@@ -391,14 +389,14 @@ describe('SidebarComponent', () => {
       //expect(component.openPatientLookup).toHaveBeenCalled();
     });
 
-    it(`clickEventHandler - openFocusLookup`, () => {
+    it(`clickEventHandler - openFocusStudy`, () => {
       spyOn(component, 'clickEventHandler');
 
       let event = jasmine.createSpyObj('e', ['preventDefault']);
       var args: CMFunction = {
         FunctionCode: MidasFunctions.RDEEHE,
       };
-      component.clickEventHandler('openFocusLookup', event, args);
+      component.clickEventHandler('openFocusStudy', event, args);
       expect(component.clickEventHandler).toHaveBeenCalled();
     });
 

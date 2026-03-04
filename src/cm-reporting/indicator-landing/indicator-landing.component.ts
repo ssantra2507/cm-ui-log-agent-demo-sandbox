@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   DoCheck,
+  AfterViewInit,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -80,7 +81,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
 })
 export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
-  implements OnInit, OnDestroy, DoCheck
+  implements OnInit, OnDestroy, DoCheck, AfterViewInit
 {
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
@@ -184,7 +185,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab';
+  activeTab: TabKey | 'ManualEntryTab' = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -314,12 +315,10 @@ export class IndicatorLandingComponent
     switch (name) {
       case 'graph':
         this.activeTab = 'GraphTab';
-        this.submittedIPForm = false;
         this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
-        this.submittedIGForm = false;
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
           this.SmartMenuUpdateCount('RIND');
@@ -384,7 +383,30 @@ export class IndicatorLandingComponent
       }
     });
   }
+  ngAfterViewInit(): void {
+    setTimeout(() => {
+      const stored = this.getStoredData?.();
+      const graphData = stored?.theData?.graphData;
 
+      if (!graphData) {
+        return;
+      }
+
+      // Validate  option keys
+      const validKeys = new Set(this.trendOptions.map((o) => o.key));
+      const restoredTrend = validKeys.has(graphData.trend) ? graphData.trend : 'Monthly';
+
+      const trendCtrl = this.theForm.get('GraphTab.trend');
+      if (trendCtrl && trendCtrl.value !== restoredTrend) {
+        trendCtrl.setValue(restoredTrend, { emitEvent: true });
+        // Keep FY toggle consistent with the restored trend
+        this.applyFiscalYearRule(restoredTrend, 'GraphTab', false);
+      }
+
+      // Ensure the UI paints the updated value
+      this.cd.detectChanges();
+    }, 0);
+  }
   getDefaultForm(): UntypedFormGroup {
     const graphTab = this.fb.group(
       {
@@ -619,6 +641,18 @@ export class IndicatorLandingComponent
   }
 
   ngOnDestroy(): void {
+    // Complete all BehaviorSubjects to prevent memory leaks
+    this.placeholderSubjectMap.GraphTab?.facility?.complete();
+    this.placeholderSubjectMap.ProfileTab?.facility?.complete();
+    this.placeholderSubjectMap.ProfileTab?.provider?.complete();
+    this.placeholderSubjectMap.ProfileTab?.specialty?.complete();
+    this.placeholderSubjectMap.ProfileTab?.service?.complete();
+    this.placeholderSubjectMap.ProfileTab?.providerGroup?.complete();
+
+    // Clear the shared graphPayload$ to prevent stale data
+    this.dashboardService.graphPayload$.next(null);
+
+    // Unsubscribe from all subscriptions
     this.subSink.unsubscribe();
     super.ngOnDestroy();
   }

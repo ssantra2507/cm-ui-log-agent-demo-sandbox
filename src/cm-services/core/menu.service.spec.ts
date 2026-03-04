@@ -78,7 +78,6 @@ describe('MenuService', () => {
         ShowFacilitySearch: true,
         LookupTitle: 'Discharge',
       },
-      DisplayCode: 'DC',
     };
     const eventMock = {
       originalEvent: {
@@ -97,36 +96,6 @@ describe('MenuService', () => {
     expect(openPatientLookupSpy).toHaveBeenCalled();
   });
 
-  xit('should open focus lookup', () => {
-    const service: MenuService = TestBed.inject(MenuService);
-    const openFocusLookupSpy = spyOn(service, 'openFocusLookup').and.callThrough();
-    const cmfunctionMock: CMFunction = {
-      FunctionCode: 'ANGFE',
-      DisplayCode: 'FS',
-      DisplayName: 'Focus Study',
-      ClickAction: 'openFocusLookup',
-      LookupOptions: {
-        LookupTitle: 'Focus Study',
-      },
-    };
-
-    const eventMock = {
-      originalEvent: {
-        isTrusted: true,
-        preventDefault: () => true,
-      },
-      item: {
-        label: 'Focus Study',
-        icon: 'menu-item-circle-FS',
-        styleClass: 'p-submenu-dropdown-item',
-        badge: 'openFocusLookup',
-        title: null,
-      },
-    };
-    service.openFocusLookup(cmfunctionMock, eventMock);
-    expect(openFocusLookupSpy).toHaveBeenCalled();
-  });
-
   it('should open open Remote Data Entry Parameter Lookup', () => {
     const service: MenuService = TestBed.inject(MenuService);
     const rdeParameterLookup = spyOn(service, 'openRemoteDataEntryParameterLookup').and.callThrough();
@@ -137,7 +106,6 @@ describe('MenuService', () => {
       LookupOptions: {
         ReadOnly: false,
       },
-      DisplayCode: 'RDEP',
     };
     const eventMock = {
       originalEvent: {
@@ -159,7 +127,6 @@ describe('MenuService', () => {
     const openUserFieldDefinitionLookup = spyOn(service, 'openUserFieldDefinitionLookup').and.callThrough();
     const mockArgs: UICMFunction = {
       ClickAction: 'openUserFieldDefinitionLookup',
-      DisplayCode: 'ESD',
       DisplayName: 'User Fields Definition',
       FunctionCode: 'ESD',
       LookupOptions: { LookupTitle: 'User Fields Definition' },
