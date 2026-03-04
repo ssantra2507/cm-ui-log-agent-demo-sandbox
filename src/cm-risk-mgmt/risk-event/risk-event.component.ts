@@ -957,6 +957,7 @@ export class RiskEventComponent
         await this.child?.processOnSaveRules();
         this.isInvalidUF = true;
         this.navigateToUserFieldsTab();
+        this.processInvalidSave(RiskEventTabs);
         return;
       }
     }

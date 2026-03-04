@@ -695,7 +695,8 @@ export class SupportServicesEntryComponent
 
     if (
       this.theForm?.valid &&
-      this.child?.theForm?.valid &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
       !this.validateMultiplUserFields() &&
       !hasDocumentCommentError &&
       (await this.chkAgencyFilterValidation())
@@ -1230,9 +1231,9 @@ export class SupportServicesEntryComponent
     if (this.theForm.valid && this.seriesUserFields?.theForm?.valid && this.episodeUserFieldsTab?.theForm?.valid) {
       this.clearValidation();
     } else {
-        closeEventTriggered = true;
+      closeEventTriggered = true;
     }
-     this.valueChangeSub?.unsubscribe();
+    this.valueChangeSub?.unsubscribe();
     if (event?.action === 'Close') {
       this.closeOption(event);
     } else if (event?.action === 'EpisodeChanged') {

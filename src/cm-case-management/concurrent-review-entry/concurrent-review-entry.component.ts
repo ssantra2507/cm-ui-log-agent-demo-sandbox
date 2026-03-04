@@ -933,7 +933,13 @@ export class ConcurrentReviewEntryComponent
     };
     const hasDocumentCommentError = documentValidation.hasError;
 
-    if (this.theForm?.valid && !this.validateMultiplUserFields() && !hasDocumentCommentError) {
+    if (
+      this.theForm?.valid &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
+      !this.validateMultiplUserFields() &&
+      !hasDocumentCommentError
+    ) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -946,6 +952,12 @@ export class ConcurrentReviewEntryComponent
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
       this.subTabValidation(subTabs, true);
+      if (this.seriesUserFields?.theModel?.invalidGrids?.length !== 0) {
+        const tab: HTMLElement =
+        this.accordionOrSubTab?._results[subTabs[1].accordionParentOrderID].nativeElement?.children[subTabs[1].tabOrder];
+        tab.classList?.add('midastab-invalid');
+        this.addInvalidTab(subTabs[1]?.tabName);
+      }
       this.ErrorAccordionSettings();
       /**
        * Sub accordion switching does work well when both subaccordions are collapsed.
@@ -961,6 +973,7 @@ export class ConcurrentReviewEntryComponent
       }
       this.focusInvalidInEntry = true;
       this.documentGenerateSelectied = null; // reset document generation selection to null
+      this.symplrAccordionState = this.seriesUserFields?.theModel?.invalidGrids?.length !== 0 ? [1] : this.symplrAccordionState;
     }
   }
   private ErrorAccordionSettings() {
