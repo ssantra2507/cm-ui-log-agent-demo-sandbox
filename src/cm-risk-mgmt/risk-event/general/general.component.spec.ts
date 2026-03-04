@@ -92,7 +92,7 @@ xdescribe('GeneralComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(GeneralComponent);
     component = fixture.componentInstance;
-    cd = TestBed.get(ChangeDetectorRef);
+    cd = TestBed.inject(ChangeDetectorRef);
     component.theModel = {};
     component.theForm = formBuilder.group({
       OID: ['', Validators.required],

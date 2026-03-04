@@ -111,7 +111,7 @@ xdescribe('RemotedataentrylookupComponent', () => {
     modalService = TestBed.inject(BsModalService);
     rdeDefinitionService = TestBed.inject(FormDefinitionService);
     coreService = TestBed.inject(CoreService);
-    helpService = TestBed.get(HelpService);
+    helpService = TestBed.inject(HelpService);
     accessLogService = TestBed.inject(AccessLogService);
     (component.theForm = formBuilder.group({
       rdeName: '',

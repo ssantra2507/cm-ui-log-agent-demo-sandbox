@@ -48,8 +48,8 @@ describe('LinkMidasToADComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(LinkMidasToADComponent);
     component = fixture.componentInstance;
-    linkmidasRef = TestBed.get(BsModalRef);
-    authService = TestBed.get(AuthenticationService);
+    linkmidasRef = TestBed.inject(BsModalRef);
+    authService = TestBed.inject(AuthenticationService);
     fixture.detectChanges();
   });
 

@@ -116,8 +116,8 @@ describe('FocusUnauthHomeComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthHomeComponent);
-    coreService = TestBed.get(CoreService);
-    helpService = TestBed.get(HelpService);
+    coreService = TestBed.inject(CoreService);
+    helpService = TestBed.inject(HelpService);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

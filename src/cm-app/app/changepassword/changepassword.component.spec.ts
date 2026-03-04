@@ -78,7 +78,7 @@ describe('ChangepasswordComponent', () => {
       newPassword: ['munchkin1', [Validators.minLength(3), Validators.required]],
       reEnterNewpassword: ['munchkin1', [Validators.minLength(3), Validators.required]],
     });
-    authService = TestBed.get(AuthenticationService);
+    authService = TestBed.inject(AuthenticationService);
 
     fixture.detectChanges();
   });

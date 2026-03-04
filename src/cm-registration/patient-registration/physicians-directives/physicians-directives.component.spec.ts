@@ -59,7 +59,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RGPhysiciansDirectivesComponent);
     component = fixture.componentInstance;
-    fb = TestBed.get(UntypedFormBuilder);
+    fb = TestBed.inject(UntypedFormBuilder);
     component.theModel = {};
     component.theForm = formBuilder.group({
       /** Demographic Tab */

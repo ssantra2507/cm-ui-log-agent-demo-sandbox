@@ -1,6 +1,6 @@
 import { EventEmitter, Injectable } from '@angular/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
-import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
+import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
 import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';

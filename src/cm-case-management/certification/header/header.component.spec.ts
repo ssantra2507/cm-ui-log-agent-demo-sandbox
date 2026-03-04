@@ -47,7 +47,7 @@ describe('HeaderComponent', () => {
 
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
-    fb = TestBed.get(UntypedFormBuilder);
+    fb = TestBed.inject(UntypedFormBuilder);
     fixture.detectChanges();
   });
 

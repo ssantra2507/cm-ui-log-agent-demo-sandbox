@@ -68,7 +68,7 @@ describe('FocusUnauthLoginComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthLoginComponent);
-    helpService = TestBed.get(HelpService);
+    helpService = TestBed.inject(HelpService);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

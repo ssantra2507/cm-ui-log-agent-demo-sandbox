@@ -50,7 +50,7 @@ xdescribe('DictLookupComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(DictLookupComponent);
     component = fixture.componentInstance;
-    dictionaryService = TestBed.get(DictionaryService);
+    dictionaryService = TestBed.inject(DictionaryService);
     fixture.detectChanges();
   });
 

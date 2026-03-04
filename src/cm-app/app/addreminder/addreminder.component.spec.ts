@@ -130,10 +130,10 @@ class MockHomeService extends HomeService {
   beforeEach(() => {
     fixture = TestBed.createComponent(AddReminderComponent);
     component = fixture.componentInstance;
-    modalService = TestBed.get(BsModalService);
-    homeService = TestBed.get(HomeService);
-    reminderNoteService = TestBed.get(RemindernoteService);
-    openItemsService = TestBed.get(OpenitemsService);
+    modalService = TestBed.inject(BsModalService);
+    homeService = TestBed.inject(HomeService);
+    reminderNoteService = TestBed.inject(RemindernoteService);
+    openItemsService = TestBed.inject(OpenitemsService);
 
     openItemsService.initializeItemList();
 

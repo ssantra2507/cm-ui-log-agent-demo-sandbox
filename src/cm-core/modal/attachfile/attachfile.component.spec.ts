@@ -44,7 +44,7 @@ describe('AttachfileComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(AttachfileComponent);
     component = fixture.componentInstance;
-    fileService = TestBed.get(FileService);
+    fileService = TestBed.inject(FileService);
     fixture.detectChanges();
     component.Files = [
       { Name: 'Linked-0', OID: 12345, Linked: true },

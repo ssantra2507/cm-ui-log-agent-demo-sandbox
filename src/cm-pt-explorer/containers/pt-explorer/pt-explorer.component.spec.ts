@@ -88,11 +88,11 @@ describe('PtExplorerComponent', () => {
     const th = new TestHarness();
     fixture = TestBed.createComponent(PtExplorerComponent);
     component = fixture.componentInstance;
-    patientService = TestBed.get(PatientService);
-    accessLogService = TestBed.get(AccessLogService);
+    patientService = TestBed.inject(PatientService);
+    accessLogService = TestBed.inject(AccessLogService);
     component.patientService.setPatient(getSamplePatient());
-    openItemsService = TestBed.get(OpenitemsService);
-    coreService = TestBed.get(CoreService);
+    openItemsService = TestBed.inject(OpenitemsService);
+    coreService = TestBed.inject(CoreService);
     openItemsService.initializeItemList();
 
     fixture.detectChanges();

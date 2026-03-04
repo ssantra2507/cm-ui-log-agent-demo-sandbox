@@ -97,13 +97,13 @@ xdescribe('RegistrationComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RegistrationComponent);
     component = fixture.componentInstance;
-    homeService = TestBed.get(HomeService);
+    homeService = TestBed.inject(HomeService);
 
-    patientService = TestBed.get(PatientService);
-    registrationService = TestBed.get(RegistrationService);
-    openItemsService = TestBed.get(OpenitemsService);
-    fb = TestBed.get(UntypedFormBuilder);
-    ruleService = TestBed.get(RulesService);
+    patientService = TestBed.inject(PatientService);
+    registrationService = TestBed.inject(RegistrationService);
+    openItemsService = TestBed.inject(OpenitemsService);
+    fb = TestBed.inject(UntypedFormBuilder);
+    ruleService = TestBed.inject(RulesService);
 
     openItemsService.initializeItemList();
 

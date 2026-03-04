@@ -57,10 +57,10 @@ describe('LoginComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
-    authenticationService = TestBed.get(AuthenticationService);
-    modalService = TestBed.get(BsModalService);
-    deviceService = TestBed.get(DeviceDetectorService);
-    // router = TestBed.get(Router);
+    authenticationService = TestBed.inject(AuthenticationService);
+    modalService = TestBed.inject(BsModalService);
+    deviceService = TestBed.inject(DeviceDetectorService);
+    // router = TestBed.inject(Router);
     fixture.detectChanges();
   });
 

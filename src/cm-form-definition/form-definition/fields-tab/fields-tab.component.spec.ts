@@ -911,7 +911,7 @@ describe('FieldsTabComponent', () => {
     component = fixture.componentInstance;
     component.theModel = [{ Active: true }];
     modalService = TestBed.inject(BsModalService);
-    route = TestBed.get(ActivatedRoute);
+    route = TestBed.inject(ActivatedRoute);
 
     formDefinitionService = TestBed.inject(FormDefinitionService); // Inject the FormDefinitionService
     component['fieldsData'] = new Set(); // Initialize fieldsData array

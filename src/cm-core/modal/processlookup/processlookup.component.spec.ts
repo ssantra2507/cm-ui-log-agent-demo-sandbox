@@ -99,11 +99,11 @@ xdescribe('ProcesslookupComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(ProcesslookupComponent);
-    fb = TestBed.get(UntypedFormBuilder);
+    fb = TestBed.inject(UntypedFormBuilder);
     component = fixture.componentInstance;
     component.lookupForm = component.getLookupForm();
-    focusService = TestBed.get(FocusService);
-    modalRef = TestBed.get(BsModalRef);
+    focusService = TestBed.inject(FocusService);
+    modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
   });
 

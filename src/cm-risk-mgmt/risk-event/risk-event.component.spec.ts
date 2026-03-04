@@ -88,15 +88,15 @@ xdescribe('RiskEventComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RiskEventComponent);
     component = fixture.componentInstance;
-    patientService = TestBed.get(PatientService);
-    router = TestBed.get(Router);
-    toastr = TestBed.get(ToastrService);
-    modalService = TestBed.get(BsModalService);
-    dictionaryService = TestBed.get(DictionaryService);
-    fb = TestBed.get(UntypedFormBuilder);
-    riskEventService = TestBed.get(RiskEventService);
-    customValidators = TestBed.get(CMValidators);
-    lockingService = TestBed.get(LockingService);
+    patientService = TestBed.inject(PatientService);
+    router = TestBed.inject(Router);
+    toastr = TestBed.inject(ToastrService);
+    modalService = TestBed.inject(BsModalService);
+    dictionaryService = TestBed.inject(DictionaryService);
+    fb = TestBed.inject(UntypedFormBuilder);
+    riskEventService = TestBed.inject(RiskEventService);
+    customValidators = TestBed.inject(CMValidators);
+    lockingService = TestBed.inject(LockingService);
     fixture.detectChanges();
   });
 

@@ -72,13 +72,13 @@ xdescribe('FooterComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FooterComponent);
     component = fixture.componentInstance;
-    router = TestBed.get(Router);
-    openitemsService = TestBed.get(OpenitemsService);
-    modalService = TestBed.get(BsModalService);
-    reminderNoteService = TestBed.get(RemindernoteService);
-    lockingService = TestBed.get(LockingService);
-    authenticationService = TestBed.get(AuthenticationService);
-    registrationService = TestBed.get(RegistrationService);
+    router = TestBed.inject(Router);
+    openitemsService = TestBed.inject(OpenitemsService);
+    modalService = TestBed.inject(BsModalService);
+    reminderNoteService = TestBed.inject(RemindernoteService);
+    lockingService = TestBed.inject(LockingService);
+    authenticationService = TestBed.inject(AuthenticationService);
+    registrationService = TestBed.inject(RegistrationService);
     fixture.detectChanges();
   });
 

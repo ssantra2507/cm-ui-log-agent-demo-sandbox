@@ -26,7 +26,7 @@ describe('MessageComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(MessageComponent);
     component = fixture.componentInstance;
-    modalRef = TestBed.get(BsModalRef);
+    modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
   });
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-**symplrcm** v11.3.0 is an Angular 19 enterprise healthcare care management application with a domain-driven modular architecture. Features include case management, patient registration, risk management, worklists, dashboards, quality management, remote data entry (RDE), and focus studies. The application uses lazy-loaded feature modules, hash-based routing for IIS deployment, and the Symplr Alloy design system.
+**symplrcm** v11.3.0 is an Angular 20 enterprise healthcare care management application with a domain-driven modular architecture. Features include case management, patient registration, risk management, worklists, dashboards, quality management, remote data entry (RDE), and focus studies. The application uses lazy-loaded feature modules, hash-based routing for IIS deployment, and the Symplr Alloy design system.
 
 **Browser Support**: Chrome >61, Edge >79, Firefox >60, iOS >11
 

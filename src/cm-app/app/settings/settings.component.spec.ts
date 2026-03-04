@@ -172,8 +172,8 @@ describe('SettingsComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(SettingsComponent);
     component = fixture.componentInstance;
-    authService = TestBed.get(AuthenticationService);
-    homeService = TestBed.get(HomeService);
+    authService = TestBed.inject(AuthenticationService);
+    homeService = TestBed.inject(HomeService);
     fixture.detectChanges();
 
     spyOn(authService, 'getUser').and.callFake(() => midasUser);

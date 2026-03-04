@@ -116,17 +116,17 @@ xdescribe('PatientRelationsComponent', () => {
     const mUser: MidasUser = th.getDefaultUser();
     fixture = TestBed.createComponent(PatientRelationsComponent);
     component = fixture.componentInstance;
-    patientService = TestBed.get(PatientService);
-    riskEventService = TestBed.get(RiskEventService);
-    patientRelationsService = TestBed.get(PatientRelationsService);
-    fb = TestBed.get(UntypedFormBuilder);
-    router = TestBed.get(Router);
-    dictionaryService = TestBed.get(DictionaryService);
-    toastr = TestBed.get(ToastrService);
-    coreService = TestBed.get(CoreService);
-    rulesService = TestBed.get(RulesService);
-    authenticationService = TestBed.get(AuthenticationService);
-    customValidators = TestBed.get(CMValidators);
+    patientService = TestBed.inject(PatientService);
+    riskEventService = TestBed.inject(RiskEventService);
+    patientRelationsService = TestBed.inject(PatientRelationsService);
+    fb = TestBed.inject(UntypedFormBuilder);
+    router = TestBed.inject(Router);
+    dictionaryService = TestBed.inject(DictionaryService);
+    toastr = TestBed.inject(ToastrService);
+    coreService = TestBed.inject(CoreService);
+    rulesService = TestBed.inject(RulesService);
+    authenticationService = TestBed.inject(AuthenticationService);
+    customValidators = TestBed.inject(CMValidators);
     fixture.detectChanges();
   });
 

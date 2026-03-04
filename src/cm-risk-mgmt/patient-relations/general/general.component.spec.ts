@@ -74,7 +74,7 @@ describe('PatientRelationsGeneralComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(PatientRelationsGeneralComponent);
     component = fixture.componentInstance;
-    patientRelationsService = TestBed.get(RiskEventService);
+    patientRelationsService = TestBed.inject(RiskEventService);
     component.theModel = {};
     component.theForm = formBuilder.group({
       OID: ['', Validators.required],
