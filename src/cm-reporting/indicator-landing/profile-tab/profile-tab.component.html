@@ -22,9 +22,7 @@
           ></cm-date>
           <div>
             @if (theForm.get('startMonth')?.hasError('required') && submittedIPForm) {
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              Start month is required
-            </span>
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             } @else if (theForm.get('startMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid Date </span>
             }@else if (theForm.get('startMonth')?.hasError('yearTooHigh') && submittedIPForm) {
@@ -51,9 +49,7 @@
           ></cm-date>
           <div>
             @if (theForm.get('endMonth')?.hasError('required') && submittedIPForm) {
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              End month is required
-            </span>
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             } @else if (theForm.get('endMonth')?.hasError('invalidDate') && submittedIPForm) {
             <span class="text-invalid"> Invalid date </span>
             } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') && submittedIPForm) {
@@ -144,9 +140,7 @@
           ></cm-dictionary>
           <div>
             @if (theForm.get('profile')?.hasError('required') && submittedIPForm) {
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-              Profile is required. </span
-            >}
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required</span>}
           </div>
 
           <ng-container *ngIf="crossTabCount$ | async as count">
@@ -170,13 +164,15 @@
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider </label>
             <div class="form-check d-flex align-items-center">
               <input
-                id="selectAllProviders"
+                id="includeAllProviders"
                 type="checkbox"
                 class="form-check-input"
-                formControlName="selectAllProvidersCheckBox"
-                (input)="onSelectAllChange($event, 'provider')"
+                formControlName="includeAllProvidersCheckBox"
+                (input)="onIncludeAllProvidersChange($event)"
               />
-              <label class="form-check-label facility-label pb-1" for="selectAllProviders"> Select all provider </label>
+              <label class="form-check-label facility-label pb-1" for="includeAllProviders">
+                Include all providers
+              </label>
             </div>
           </div>
           <div formArrayName="provider">
@@ -186,13 +182,14 @@
               [parentArray]="multiSelect?.provider"
               [templateItem]="{ provider: [''], providerName: '' }"
               displayField="providerName"
-              [disabled]="disableProviderLookup"
+              [disabled]="disableProfileLookup?.ProfileProvider"
               fieldLabelText="Provider"
               [placeholder$]="placeholder$?.provider"
               [applyInvalidClass]="theForm?.get('provider')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('provider').invalid && submittedIPForm){
+          @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('provider'))
           }}</span>
@@ -207,6 +204,7 @@
             <label class="pb-1 label-padding-concurrent">
               <span class="text-danger req-color">*</span> Specialty
             </label>
+            @if (this.theForm?.get('profileType')?.value !== 'Provider') {
             <div class="form-check d-flex align-items-center">
               <input
                 id="selectAllSpecialities"
@@ -219,6 +217,7 @@
                 Select all specialties
               </label>
             </div>
+            }
           </div>
           <div formArrayName="specialty">
             <cm-dictionarymultr
@@ -227,13 +226,14 @@
               [parentArray]="multiSelect?.specialties"
               [templateItem]="{ specialty: [''], specialtyName: '' }"
               displayField="specialtyName"
-              [disabled]="disableSpecialtyLookup"
+              [disabled]="disableProfileLookup?.ProfileSpecialty"
               fieldLabelText="Specialty"
               [placeholder$]="placeholder$?.specialty"
               [applyInvalidClass]="theForm?.get('specialty')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('specialty' ).invalid && submittedIPForm){
+          @if(theForm?.get('specialty')?.hasError('duplicates') || (theForm?.get('specialty')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('specialty'))
           }}</span>
@@ -246,6 +246,7 @@
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Service </label>
+            @if (this.theForm?.get('profileType')?.value !== 'Provider') {
             <div class="form-check d-flex align-items-center">
               <input
                 id="selectAllServices"
@@ -256,6 +257,7 @@
               />
               <label class="form-check-label facility-label pb-1" for="selectAllServices"> Select all services </label>
             </div>
+            }
           </div>
           <div formArrayName="services">
             <cm-dictionarymultr
@@ -264,20 +266,21 @@
               [parentArray]="multiSelect?.Services"
               [templateItem]="{ service: [''], serviceName: '' }"
               displayField="serviceName"
-              [disabled]="disableServiceLookup"
+              [disabled]="disableProfileLookup?.ProfileService"
               fieldLabelText="Service"
               [placeholder$]="placeholder$?.service"
               [applyInvalidClass]="theForm?.get('services')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('services' ).invalid && submittedIPForm){
+          @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('services'))
           }}</span>
           }
         </div>
       </div>
-      }@if (this.theForm?.get('profileType')?.value === 'Provider Group') {
+      } @if (this.theForm?.get('profileType')?.value === 'Provider Group') {
       <div class="col-lg-6 mb-2">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -304,13 +307,14 @@
               [parentArray]="multiSelect?.providerGroups"
               [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
               displayField="providerGroupName"
-              [disabled]="disableProviderGroupLookup"
+              [disabled]="disableProfileLookup?.ProfileProviderGroup"
               fieldLabelText="Provider groups"
               [placeholder$]="placeholder$?.providerGroup"
               [applyInvalidClass]="theForm?.get('providerGroups')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('providerGroups' ).invalid && submittedIPForm){
+          @if(theForm?.get('providerGroups')?.hasError('duplicates') || (theForm?.get('providerGroups')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('providerGroups'))
           }}</span>
@@ -344,13 +348,14 @@
               [parentArray]="multiSelect?.facilities"
               [templateItem]="{ facility: [''], facilityName: '' }"
               displayField="facility"
-              [disabled]="disableFacilityLookup"
+              [disabled]="disableProfileLookup?.ProfileFacility"
               fieldLabelText="Facility"
               [placeholder$]="placeholder$?.facility"
               [applyInvalidClass]="theForm?.get('facilities')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if( theForm?.get('facilities').invalid && submittedIPForm){
+          @if(theForm?.get('facilities')?.hasError('duplicates') || (theForm?.get('facilities')?.invalid &&
+          submittedIPForm)){
           <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('facilities'))
           }}</span>

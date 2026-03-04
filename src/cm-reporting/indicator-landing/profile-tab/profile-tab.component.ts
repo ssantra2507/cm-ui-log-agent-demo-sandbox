@@ -20,8 +20,10 @@ import { map, Observable } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
-import { IndicatorProfileService } from 'projects/cm-midas-api';
+import { IndicatorProfileService, Dictionary } from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 
 export interface FacilityDto {
   OID: number;
@@ -51,11 +53,19 @@ export class ProfileTabComponent implements OnChanges {
     providerGroup: Observable<string>;
   };
   @Input({ required: true }) graphForm!: UntypedFormGroup;
-  @Input() disableProviderLookup: boolean = false;
-  @Input() disableSpecialtyLookup: boolean = false;
-  @Input() disableServiceLookup: boolean = false;
-  @Input() disableProviderGroupLookup: boolean = false;
-  @Input() disableFacilityLookup: boolean = false;
+  @Input() disableProfileLookup: {
+    ProfileFacility: boolean;
+    ProfileProvider: boolean;
+    ProfileSpecialty: boolean;
+    ProfileService: boolean;
+    ProfileProviderGroup: boolean;
+  } = {
+    ProfileFacility: false,
+    ProfileProvider: false,
+    ProfileSpecialty: false,
+    ProfileService: false,
+    ProfileProviderGroup: false,
+  };
   @Input() disableAllFacilityCheck: boolean = false;
   @Input() submittedIPForm: boolean = false;
 
@@ -114,6 +124,8 @@ export class ProfileTabComponent implements OnChanges {
 
   private indicatorService = inject(IndicatorProfileService);
   private cdr = inject(ChangeDetectorRef);
+  private modalService = inject(BsModalService);
+  private modalRef: BsModalRef;
 
   onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
@@ -125,11 +137,63 @@ export class ProfileTabComponent implements OnChanges {
     });
   }
 
+  onIncludeAllProvidersChange(event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    const isChecked = !!target?.checked;
+
+    // Update form controls for service and specialty checkboxes
+    this.theForm?.get('selectAllServicesCheckBox')?.setValue(isChecked);
+    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(isChecked);
+
+    // Emit events for all three types
+    ['provider', 'service', 'specialty'].forEach((type) => {
+      this.selectAllToggle.emit({
+        checked: isChecked,
+        tab: 'ProfileTab',
+        type: type as 'provider' | 'service' | 'specialty',
+      });
+    });
+
+    this.cdr.detectChanges();
+  }
+
   valueChanged(option): void {
     const profileTypeValue = String(option?.detail);
+    const previousProfileType = this.theForm?.get('profileType')?.value;
+
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
     this.theForm?.get('numberOfComparisonYears')?.setValue(null);
+    this.cdr.detectChanges();
+
+    if (profileTypeValue === 'Provider') {
+      this.handleProviderSelection();
+    } else if (previousProfileType === 'Provider') {
+      this.clearServiceAndSpecialtySelections();
+    }
+  }
+
+  private handleProviderSelection(): void {
+    Promise.resolve().then(() => {
+      const isIncludeAllChecked = this.theForm?.get('includeAllProvidersCheckBox')?.value;
+      const types: Array<'provider' | 'service' | 'specialty'> = ['provider', 'service', 'specialty'];
+
+      this.theForm?.get('selectAllServicesCheckBox')?.setValue(isIncludeAllChecked);
+      this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(isIncludeAllChecked);
+
+      types.forEach((type) => {
+        this.selectAllToggle.emit({ checked: !!isIncludeAllChecked, tab: 'ProfileTab', type });
+      });
+
+      this.cdr.detectChanges();
+    });
+  }
+
+  private clearServiceAndSpecialtySelections(): void {
+    this.theForm?.get('selectAllServicesCheckBox')?.setValue(false);
+    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(false);
+    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'service' });
+    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'specialty' });
     this.cdr.detectChanges();
   }
 
@@ -206,7 +270,26 @@ export class ProfileTabComponent implements OnChanges {
     this.cdr.detectChanges();
   }
   enableCrossTab(): void {
-    console.log('Enable CrossTab button clicked for profile: ');
+    // Open dictionary lookup modal temporarily to see the design
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        dictionary: 'Providers_1' as Dictionary,
+        title: 'Select Crosstab Value',
+        fieldLabelText: 'Select crosstab variable',
+        selectionMode: 'multiple',
+        searchSelectors: ['Description', 'Code'],
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+      if (this.modalRef?.content?.selectedData) {
+        // Selected data available in this.modalRef.content.selectedData
+      }
+    });
   }
   onTrendChanged(val): void {
     this.trendChange.emit(val);

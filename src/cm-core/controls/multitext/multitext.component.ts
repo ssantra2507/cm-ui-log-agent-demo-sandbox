@@ -110,8 +110,21 @@ export class MultitextComponent implements OnChanges {
 
   /** Handle Change Event */
   ngOnChanges(changes) {
-    if (changes.parentArray) {
+    // Only rebuild control on first change or when FormArray doesn't exist
+    // This prevents rebuilding during normal user operations like deleting rows
+    if (changes.parentArray && (changes.parentArray.firstChange || !this.controlForm?.form?.get(this.fgName))) {
       this.buildControl();
+    }
+    // Handle dynamic changes to disabled state
+    if (changes.disabled || changes.inputDisabled) {
+      const fa = this.controlForm?.form?.get(this.fgName) as UntypedFormArray;
+      if (fa) {
+        if (this.disabled || this.inputDisabled) {
+          fa.disable();
+        } else {
+          fa.enable();
+        }
+      }
     }
   }
 
@@ -163,13 +176,20 @@ export class MultitextComponent implements OnChanges {
       return;
     }
     const items = this.controlForm.form.get(this.fgName) as UntypedFormArray;
-    // const items = item._parent as FormArray;
     if (items.length < 1 || this.hasValue(items.controls[items.controls.length - 1] as UntypedFormControl)) {
       // Using spread operator to make sure we create a copy of the template
       items.insert(items.length, this.fb.group({ ...this.templateItem }));
     }
     items.updateValueAndValidity();
     this.changed.emit(items.value);
+  }
+
+  /** Emit current value for real-time validation without adding new rows */
+  emitCurrentValue() {
+    const items = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    if (items) {
+      this.changed.emit(items.value);
+    }
   }
 
   /** Determine whether an item can be deleted
@@ -181,7 +201,6 @@ export class MultitextComponent implements OnChanges {
     if (!item) {
       return false;
     }
-    // const fa = item._parent as FormArray;
     const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
 
     // Can delete if the item has a content.  Can delete if we're not on the last item.
@@ -283,7 +302,6 @@ export class MultitextComponent implements OnChanges {
     const fc = this.clipboard[this.textValue] as UntypedFormControl;
     // Using spread operator to make sure we create a copy of the template
     const pasteItem = this.fb.group({ ...fc.value });
-    // const pasteItem = this.fb.group( { ...this.templateItem } );
     if (this.hasValue(item)) {
       fa.insert(index + 1, pasteItem);
     } else {
