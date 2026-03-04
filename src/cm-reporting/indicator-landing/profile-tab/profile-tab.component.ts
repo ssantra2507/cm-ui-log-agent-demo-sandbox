@@ -20,8 +20,10 @@ import { map, Observable } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
-import { IndicatorProfileService } from 'projects/cm-midas-api';
+import { IndicatorProfileService, Dictionary } from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 
 export interface FacilityDto {
   OID: number;
@@ -122,6 +124,8 @@ export class ProfileTabComponent implements OnChanges {
 
   private indicatorService = inject(IndicatorProfileService);
   private cdr = inject(ChangeDetectorRef);
+  private modalService = inject(BsModalService);
+  private modalRef: BsModalRef;
 
   onSelectAllChange(event: Event, Type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility'): void {
     const target = event.target as HTMLInputElement | null;
@@ -266,7 +270,26 @@ export class ProfileTabComponent implements OnChanges {
     this.cdr.detectChanges();
   }
   enableCrossTab(): void {
-    console.log('Enable CrossTab button clicked for profile: ');
+    // Open dictionary lookup modal temporarily to see the design
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        dictionary: 'Providers_1' as Dictionary,
+        title: 'Select Crosstab Value',
+        fieldLabelText: 'Select crosstab variable',
+        selectionMode: 'multiple',
+        searchSelectors: ['Description', 'Code'],
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+      if (this.modalRef?.content?.selectedData) {
+        // Selected data available in this.modalRef.content.selectedData
+      }
+    });
   }
   onTrendChanged(val): void {
     this.trendChange.emit(val);
