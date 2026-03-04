@@ -114,17 +114,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.sidebarService.setCrossTabSidebarStatus(false);
   }
 
-  public onSave(): void {
-    // Handle save logic
-    // You can emit an event or call a service method to save the data
-    this.closeSidebar();
-  }
-
-  public onCancel(): void {
-    this.crossTabForm.reset();
-    this.closeSidebar();
-  }
-
   private computeDescription(formData: CrossTabFormData): string {
     if (!formData.isSelected) {
       return 'Not included in the report';
@@ -151,7 +140,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   public onCheckboxChange(index: number, event: CustomEvent | Event): void {
-    //const checked = customEvent?.target?. ?? false;
     const controlName = `crossTab_${index}`;
     const checked = (event as CustomEvent)?.detail ?? false;
 
@@ -163,21 +151,12 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       };
       this.crossTabForm.get(controlName)?.setValue(updatedFormData, { emitEvent: true });
       this.updateDescription(index);
-      console.log('CrossTab Form Value:', this.crossTabForm.value);
-      console.log('Updated isSelected for index', index, ':', checked);
-
-      // Mark for check with OnPush strategy
       this.cdRef.markForCheck();
     }
   }
 
-  public onSelectValues(index: number): void {
-    console.log('Select values for index:', index);
-  }
-
   /**
    * Public method to update description after values are selected.
-   * Call this method after updating the form control for selected values.
    */
   public refreshDescription(index: number): void {
     this.updateDescription(index);
@@ -249,9 +228,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public getIsSelected(index: number): boolean {
     const controlName = `crossTab_${index}`;
     const formData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
-    const isSelected = formData?.isSelected ?? false;
-    console.log(`getIsSelected(${index}):`, isSelected);
-    return isSelected;
+    return formData?.isSelected ?? false;
   }
 
   /**
@@ -261,21 +238,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public getCrossTabFormData(index: number): CrossTabFormData | null {
     const controlName = `crossTab_${index}`;
     return (this.crossTabForm.get(controlName)?.value as CrossTabFormData) || null;
-  }
-
-  /**
-   * Get all CrossTab form data (for passing to other components or state management)
-   */
-  public getAllCrossTabFormData(): CrossTabFormData[] {
-    const result: CrossTabFormData[] = [];
-    this.crossTabs.forEach((_, index) => {
-      const controlName = `crossTab_${index}`;
-      const formData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
-      if (formData) {
-        result.push(formData);
-      }
-    });
-    return result;
   }
 
   /**
