@@ -241,7 +241,7 @@ export class DocumentlistUtilityComponent
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (!this.submittedInvalid) {
       this.hasResults = true;
-      await this.buildCompletePayload();
+      await this.sendGridPayloadToDocumentList();
       this.getGridCount();
     } else {
       this.hasResults = false;
@@ -267,7 +267,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   }
 
   /** Builds and sets the complete payload based on selection type */
-  async buildCompletePayload() {
+  async sendGridPayloadToDocumentList() {
     console.log(this.PatientDetails);
   let encID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
   console.log(encID);
