@@ -263,6 +263,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       EndDate: this.theForm.get('generatedTo')?.value,
       CurPage: 1,
       PageSize: 4,
+      Product: 'Angular',
     };
   }
 
@@ -329,11 +330,9 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   }
 
   getGridCount() {
-    // this.gridCount = 22;
     this.subSink.sink = this.documentService?.documentCount(this.docListUtilityPayload).subscribe((res) => {
       if (res) {
-        //change it as per the response from api, currently simulating the behavior with dummy data
-        // this.gridCount = res;
+        this.gridCount = res;
       }
     });
   }
