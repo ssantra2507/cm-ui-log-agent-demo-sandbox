@@ -287,7 +287,7 @@ export class ProfileTabComponent implements OnChanges {
 
     this.subSink.sink = this.modalService.onHidden.subscribe(() => {
       if (this.modalRef?.content?.selectedData) {
-        console.log('Selected data:', this.modalRef.content.selectedData);
+        // Selected data available in this.modalRef.content.selectedData
       }
     });
   }
