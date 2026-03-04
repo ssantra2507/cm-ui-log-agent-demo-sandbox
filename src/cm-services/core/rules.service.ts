@@ -2047,17 +2047,31 @@ export class RulesService {
   /** Delete items from control on action */
   private deleteElementItems(abstractControl: AbstractControl, fieldId: string): void {
     if (abstractControl instanceof UntypedFormArray) {
-      // curretly we have only two controls which are formarray
-      if (this.context.userFields.get(fieldId)?.Type === BaseFieldTypes.Grid && abstractControl?.length > 0) {
+      const fieldType = this.context.userFields.get(fieldId)?.Type;
+
+      if (fieldType === BaseFieldTypes.Grid && abstractControl?.length > 0) {
         //in case of grid removed the last line also as last row control can have values
         while (abstractControl?.length !== 0 && this.context.theModel[fieldId]?.length !== 0) {
           abstractControl.removeAt(0);
           this.context.theModel[fieldId]?.splice(0, 1);
         }
-      } else if (
-        this.context.userFields.get(fieldId)?.Type === BaseFieldTypes.SelectMultipleFromLookup &&
-        abstractControl?.length > 1
-      ) {
+      } else if (fieldType === BaseFieldTypes.TextMultiple && abstractControl?.length > 0) {
+        // Remove all but one row
+        while (abstractControl.length > 1) {
+          abstractControl.removeAt(0);
+        }
+
+        // Clear the remaining row and update model
+        const control = abstractControl.at(0);
+        if (control) {
+          const emptyItem = {};
+          Object.keys(control.value).forEach(key => {
+            control.get(key)?.setValue('');  // Clear form control
+            emptyItem[key] = '';              // Build model item
+          });
+          this.context.theModel[fieldId] = [emptyItem];
+        }
+      } else if (fieldType === BaseFieldTypes.SelectMultipleFromLookup && abstractControl?.length > 1) {
         while (abstractControl?.length !== 1) {
           abstractControl.removeAt(0);
           if (this.context.theModel[fieldId]?.length !== 1) {

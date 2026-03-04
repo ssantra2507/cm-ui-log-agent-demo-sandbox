@@ -32,19 +32,22 @@ import { UserFieldsModel } from 'src/cm-model/user-fields';
 })
 /** Core Service declarator */
 export class CoreService {
-
   // Set common codes
- public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
-   this.functionCode = functionCode;
+  public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
+    this.functionCode = functionCode;
     this.episodeOID = episodeOID;
     this.patientOID = patientOID;
     this.encounterOID = encounterOID;
   }
-// Get common codes
+  // Get common codes
   public getCommonCodes() {
-    return {functionCode: this.functionCode, episodeOID: this.episodeOID, patientOID: this.patientOID, encounterOID: this.encounterOID};
+    return {
+      functionCode: this.functionCode,
+      episodeOID: this.episodeOID,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+    };
   }
-
 
   /** The model on user fields */
   private theModel: UserFieldsModel;
@@ -77,7 +80,7 @@ export class CoreService {
 
   public listOfDocument = signal<boolean>(null);
 
-  public fileDirty =  new BehaviorSubject<Boolean>(false);
+  public fileDirty = new BehaviorSubject<Boolean>(false);
 
   public focusFunctionCode = new BehaviorSubject<string>(null);
 
@@ -529,6 +532,23 @@ export class CoreService {
           theField.ApplicationVariableOID = 0;
           break;
         }
+        case BaseFieldTypes.TextMultiple:
+          // Convert array of objects [{value: "..."}, ...] to newline-separated string
+          if (Array.isArray(baseForm.value)) {
+            const values = baseForm.value
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+              .map((item) => (typeof item === 'object' && item?.value ? item.value : item))
+              .filter((val) => val && val.toString().trim().length > 0);
+            theField.DisplayValue = values.join('\n');
+          } else {
+            theField.DisplayValue = baseForm.value || '';
+          }
+          theField.LogicalValue = '';
+          theField.ParentRowID = 0;
+          theField.RowID = 0;
+          theField.OID = 0;
+          theField.ApplicationVariableOID = 0;
+          break;
         default:
           theField.DisplayValue = baseForm.value;
           // theField.LogicalValue = baseForm.value;
@@ -613,6 +633,18 @@ export class CoreService {
               } else {
                 newDisplayValue = 'False';
               }
+            }
+            break;
+          case BaseFieldTypes.TextMultiple:
+            // Convert array of objects [{value: "..."}, ...] to newline-separated string
+            if (Array.isArray(baseForm?.value)) {
+              const values = baseForm.value
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+                .map((item) => (typeof item === 'object' && item?.value ? item.value : item))
+                .filter((val) => val && val.toString().trim().length > 0);
+              newDisplayValue = values.join('\n');
+            } else {
+              newDisplayValue = baseForm?.value || '';
             }
             break;
           default:
