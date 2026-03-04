@@ -1,4 +1,7 @@
 :host ::ng-deep {
+  .sympl-modal {
+    min-width: 33vw;
+  }
   .sympl-modal__header {
     // over-ride bootstrap styling to set alloy style
     h5 {
@@ -7,6 +10,10 @@
   }
 }
 
+label {
+  padding-top: 0px !important;
+  font-weight: var(--alloy-alias-type-bodylg-weight);
+}
 .legends-content {
   padding: 1rem 0;
 
@@ -33,33 +40,56 @@
       border: 1px solid var(--alloy-alias-color-border-midtone);
       border-radius: 0.375rem;
       background-color: #ffffff;
-      transition: border-color 0.2s ease;
+      transition: all 0.2s ease;
+      cursor: pointer;
 
       &:hover {
         border-color: #9ca3af;
+        background-color: #f9fafb;
       }
 
-      .legend-color-box {
-        width: 20px;
-        height: 20px;
-        border-radius: 0.25rem;
-        flex-shrink: 0;
+      .legend-checkbox {
         margin-right: 0.75rem;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        width: 18px;
+        height: 18px;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        border: 2px solid #d1d5db;
+        border-radius: 3px;
+        outline: none;
+        transition: all 0.2s ease;
+        background: white;
+        flex-shrink: 0;
+
+        &:checked {
+          border-color: currentColor;
+          background-color: currentColor;
+        }
+
+        &:checked::before,
+        &:checked::after {
+          content: none !important;
+          display: none !important;
+        }
+
+        &::before,
+        &::after {
+          content: none !important;
+          display: none !important;
+        }
+
+        &:hover {
+          border-color: #9ca3af;
+        }
       }
 
       .legend-name {
         font-size: var(--alloy-alias-type-bodymd-size);
         line-height: 1.5;
+        cursor: pointer;
       }
-    }
-  }
-
-  .note-section {
-    .note-text {
-      font-size: 0.875rem;
-      color: var(--alloy-alias-color-text-midtone);
-      line-height: 1.6;
     }
   }
 }

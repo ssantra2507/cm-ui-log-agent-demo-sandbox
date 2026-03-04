@@ -14,6 +14,10 @@
       font-size: 1.25rem;
     }
   }
+  // Fix dropdown positioning to prevent negative top value
+  .sympl-callout[style] {
+    top: 0px !important;
+  }
 }
 
 label {

@@ -34,7 +34,6 @@
   background: transparent;
   border: none;
   padding: 10px 6px;
-  cursor: pointer;
   text-align: center;
   font-size: 11px;
   color: #3b3f46;
@@ -117,7 +116,6 @@
   border: none;
   padding: 10px;
   border-radius: 6px;
-  cursor: pointer;
 }
 .palette-dropdown {
   position: absolute;
@@ -138,7 +136,7 @@
 
 .palette-row:hover,
 .palette-row:focus-visible {
-  background: #f3f6fb;
+  background: var(--alloy-alias-color-background-secondary-subtle);
 }
 
 .palette-row-label {
@@ -282,6 +280,9 @@
   height: 100% !important;
 }
 
-.pe-custom{
+.pe-custom {
   padding-left: 2.2rem;
+}
+::ng-deep .sympl-tertiary-button--sm:hover .sympl-tertiary-button__text {
+  text-decoration: none !important;
 }
