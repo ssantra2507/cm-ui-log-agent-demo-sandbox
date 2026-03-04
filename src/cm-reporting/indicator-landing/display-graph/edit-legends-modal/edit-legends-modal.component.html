@@ -5,19 +5,14 @@
 
       <div class="legend-list">
         @for (item of legendItems; track item.name; let i = $index) {
-        <div class="legend-item" (click)="onItemClick(item)">
-          <input
-            type="checkbox"
-            [id]="'legend-' + i"
-            [(ngModel)]="item.enabled"
-            (ngModelChange)="onToggleChange()"
-            (click)="onCheckboxClick(); $event.stopPropagation()"
-            class="legend-checkbox"
-            [style.color]="item.color"
-          />
-          <label [for]="'legend-' + i" class="legend-name" (click)="$event.stopPropagation()">{{ item.name }}</label>
+        <div class="legend-item">
+          <div class="color-box" [style.background-color]="item.color"></div>
+          <label class="legend-name">{{ item.name }}</label>
         </div>
         }
+      </div>
+      <div class="note-section">
+        <p class="note-text">Note: Legend customization options will be available in a future update.</p>
       </div>
     </div>
   </storybook-slot-placeholder>
