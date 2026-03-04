@@ -185,7 +185,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab';
+  activeTab: TabKey | 'ManualEntryTab' = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -315,12 +315,10 @@ export class IndicatorLandingComponent
     switch (name) {
       case 'graph':
         this.activeTab = 'GraphTab';
-        this.submittedIPForm = false;
         this.updateMyFooter({ description: 'Graph' });
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
-        this.submittedIGForm = false;
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
           this.SmartMenuUpdateCount('RIND');
@@ -643,6 +641,15 @@ export class IndicatorLandingComponent
   }
 
   ngOnDestroy(): void {
+    // Complete all BehaviorSubjects to prevent memory leaks
+    this.placeholderSubjectMap.GraphTab?.facility?.complete();
+    this.placeholderSubjectMap.ProfileTab?.facility?.complete();
+    this.placeholderSubjectMap.ProfileTab?.provider?.complete();
+    this.placeholderSubjectMap.ProfileTab?.specialty?.complete();
+    this.placeholderSubjectMap.ProfileTab?.service?.complete();
+    this.placeholderSubjectMap.ProfileTab?.providerGroup?.complete();
+
+    // Unsubscribe from all subscriptions
     this.subSink.unsubscribe();
     super.ngOnDestroy();
   }

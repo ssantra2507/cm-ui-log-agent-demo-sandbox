@@ -31,7 +31,6 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { CoreService as ApiCoreService, Configuration } from 'projects/cm-midas-api';
 type UICMFunction = FunctionListItem & CMFunction;
 @Component({
   selector: 'cm-app-documentlist-utility',
@@ -308,7 +307,6 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     let args: UICMFunction = {
       ButtonText: 'Document List Utility',
       ClickAction: 'openPatientLookup',
-      DisplayCode: 'E',
       DisplayName: 'Document List Utility',
       FunctionCode: 'CMDL',
       FunctionMenuText: 'Document List Utility',
