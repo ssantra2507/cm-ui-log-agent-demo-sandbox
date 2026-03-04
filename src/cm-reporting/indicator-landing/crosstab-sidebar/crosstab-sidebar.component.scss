@@ -124,7 +124,6 @@
             font-weight: 600;
             color: #292e35;
             margin-bottom: 0.25rem;
-            cursor: pointer;
             line-height: 1.4;
           }
 
@@ -132,6 +131,32 @@
             font-size: 0.8125rem;
             color: #6c757d;
             line-height: 1.4;
+
+            &.clickable {
+              display: flex;
+              align-items: center;
+              cursor: pointer;
+              user-select: none;
+
+              &:hover {
+                opacity: 0.8;
+              }
+            }
+          }
+
+          .selected-values {
+            margin-top: 0.5rem;
+
+            .selected-list {
+              margin-top: 0.25rem;
+              padding-left: 1.5rem;
+              list-style-type: disc;
+
+              li {
+                margin-bottom: 0.125rem;
+                color: #6c757d;
+              }
+            }
           }
         }
 

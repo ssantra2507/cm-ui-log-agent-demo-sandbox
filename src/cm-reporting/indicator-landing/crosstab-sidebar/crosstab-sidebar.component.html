@@ -30,18 +30,26 @@
                 <div class="crosstab-label">
                   {{ crossTab?.CrossTabVar?.Name }}
                 </div>
-                <div class="crosstab-description">
-                  {{ crossTabDescriptions[$index] }}
+
+                @if(crossTab.CrossTabType === 'DICT' && formData?.selectedValues?.length){
+                <div class="crosstab-description clickable" (click)="toggleExpand($index)">
+                  <sympl-icon
+                    [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                    class="me-1"
+                  ></sympl-icon>
+                  <span>{{ crossTabDescriptions[$index] }}</span>
                 </div>
 
-                @if(crossTab.CrossTabType === 'DICT'){
-                <div class="selected-values" *ngIf="formData?.selectedValues?.length">
-                  <small>Selected:</small>
-                  <ul class="small mb-0">
+                <div class="selected-values" *ngIf="isExpanded($index)">
+                  <ul class="small mb-0 selected-list">
                     <li *ngFor="let val of formData?.selectedValues">
                       {{ val.Name }}
                     </li>
                   </ul>
+                </div>
+                } @else {
+                <div class="crosstab-description">
+                  {{ crossTabDescriptions[$index] }}
                 </div>
                 }
               </div>

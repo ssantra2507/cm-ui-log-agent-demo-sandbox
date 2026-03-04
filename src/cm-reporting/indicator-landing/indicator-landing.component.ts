@@ -906,7 +906,6 @@ export class IndicatorLandingComponent
 
         submittedIPForm: this.submittedIPForm,
       },
-      profileData: {},
       crossTabData: crossTabDetails
         ? {
             crossTabs: crossTabDetails.crossTabs,

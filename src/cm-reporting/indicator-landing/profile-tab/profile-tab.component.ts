@@ -312,6 +312,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
         // Selected data available in this.modalRef.content.selectedData
       }
     });
+  }
+
   toggleCrossTabButton(): void {
     const currentStatus = this.sidebarService.showCrossTabSidebar.value;
 

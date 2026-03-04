@@ -13,7 +13,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { CrossTabObj } from 'src/cm-model/sidebarComments';
 import { DictItem, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 export interface CrossTabFormData {
@@ -39,6 +39,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public crossTabForm!: UntypedFormGroup;
   public isDataReady: boolean = false;
   public crossTabDescriptions: string[] = [];
+  public expandedItems: { [key: number]: boolean } = {};
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
@@ -84,6 +85,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     // Clear arrays
     this.crossTabDescriptions = [];
+    this.expandedItems = {};
 
     this.crossTabs.forEach((crossTab, index) => {
       const controlName = `crossTab_${index}`;
@@ -103,6 +105,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.crossTabForm.addControl(controlName, this.fb.control(formData));
 
       this.crossTabDescriptions[index] = this.computeDescription(formData);
+      // Default to collapsed (false)
+      this.expandedItems[index] = false;
     });
   }
 
@@ -184,11 +188,12 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     if (_index == null || !_item) return;
 
     const selectionMode: 'single' | 'multiple' = 'multiple';
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
         dictionary: _item.CrossTabDictNumber,
-        lookuptitle: _item.CrossTabVar.Name,
-        fieldLabelText: _item.CrossTabDict?.Name || '',
+        title: 'Select Crosstab Values',
+        lookuptitle: _item.CrossTabVar?.Name || '',
+        fieldLabelText: _item.CrossTabDict?.Name || 'Select Values',
         ignoreList: this.generateIgnoreList(_index),
         selectionMode,
         searchSelectors: ['Code', 'Description'],
@@ -196,7 +201,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       'dictionary-lookup-modal',
       false
     );
-    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
+    this.bsModalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
 
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
@@ -271,5 +276,22 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       }
     });
     return result;
+  }
+
+  /**
+   * Toggle expand/collapse state for a specific crosstab item
+   * @param index - crosstab index
+   */
+  public toggleExpand(index: number): void {
+    this.expandedItems[index] = !this.expandedItems[index];
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Check if a crosstab item is expanded
+   * @param index - crosstab index
+   */
+  public isExpanded(index: number): boolean {
+    return this.expandedItems[index] ?? false;
   }
 }
