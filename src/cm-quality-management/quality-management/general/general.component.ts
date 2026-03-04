@@ -449,17 +449,15 @@ export class GeneralComponent
       const physician = physiciansGroup.controls?.Physician?.value?.OID;
       const physType = physiciansGroup.controls?.PhysType?.value?.OID;
       const qmDisposition = physiciansGroup.controls?.QMDisposition?.value?.OID;
-      const ExpectedDate = physiciansGroup.controls?.ExpectedDate?.value;
       if (!serviceHasError) {
-        if (physician === 0 && physType === 0 && qmDisposition === 0 && ExpectedDate === '') {
+        if (physician === 0 && physType === 0 && qmDisposition === 0) {
           serviceHasErrorFlag = false; // false - skipping if condition below such that no inline errors are shown
           physiciansGroup.controls?.ServiceCommittee?.setErrors(null);
           physiciansGroup.controls?.ServiceCommittee?.clearValidators();
         } else if (
           (physician !== 0 && physician !== undefined) ||
           (physType !== 0 && physType !== undefined) ||
-          (qmDisposition !== 0 && qmDisposition !== undefined) ||
-          (ExpectedDate !== '' && ExpectedDate !== undefined)
+          (qmDisposition !== 0 && qmDisposition !== undefined)
         ) {
           physiciansGroup.controls?.ServiceCommittee?.setErrors({ conditionallyRequired: true });
         }
