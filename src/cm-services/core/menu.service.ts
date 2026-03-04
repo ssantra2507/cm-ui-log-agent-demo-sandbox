@@ -5,7 +5,6 @@ import { MegaMenuItem, MenuItem } from 'primeng/api';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
@@ -367,40 +366,6 @@ export class MenuService {
     }
   }
 
-  /** opens the patient lookup modal
-   * @param cmFunction is the Care Management Functions object to use.
-   * @param event is the handler to the lookup event.
-   */
-  public openFocusLookup(cmFunction: CMFunction, event): void {
-    if (event) {
-      if (event.originalEvent) {
-        event.originalEvent.preventDefault();
-      } else {
-        event.preventDefault();
-      }
-    }
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const modalOptions = Utilities.getModalOptions<FocuslookupComponent>(
-      {
-        uiFunctionCode: cmFunction.FunctionCode,
-        cmFunction,
-      },
-      'focus-lookup-modal'
-    );
-
-    const nv = new Navigation(
-      this.toastr,
-      this.toastService,
-      this.router,
-      this.authenticationService,
-      this.modalService,
-      this.openitemsService,
-      this.lockingService,
-      this.encounterService
-    );
-    nv.navigate(cmFunction.FunctionCode, 0, 0, 0, '', null, null, null, 0);
-  }
-
   /** opens the form definition lookup modal
    * @param cmFunction is the Care Management Functions object to use.
    */
@@ -445,10 +410,10 @@ export class MenuService {
     return false;
   }
 
-  /** opens System Management modules directly (no modal lookup)
+  /** opens modules directly using Default Route of module and Function Code only (no modal lookup)
    * @param cmFunction is the Care Management Functions object to use.
    */
-  public openSysMgmtFunction(cmFunction: CMFunction): void {
+  public openDefaultRouteFunction(cmFunction: CMFunction): void {
     const nv = new Navigation(
       this.toastr,
       this.toastService,

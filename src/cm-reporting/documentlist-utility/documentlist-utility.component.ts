@@ -368,7 +368,6 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     let args: UICMFunction = {
       ButtonText: 'Document List Utility',
       ClickAction: 'openPatientLookup',
-      DisplayCode: 'E',
       DisplayName: 'Document List Utility',
       FunctionCode: 'CMDL',
       FunctionMenuText: 'Document List Utility',
