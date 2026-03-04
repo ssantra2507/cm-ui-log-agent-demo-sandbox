@@ -638,7 +638,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
         strips.push({
           startValue: s,
           endValue: e,
-          color: 'rgba(0, 0, 0, 0.06)',
+          color: 'rgba(198, 198, 198, 1)',
         });
       }
       paint = !paint;
@@ -860,7 +860,21 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };
+  onVerticalLabelsChange(): void {
+    if (this.verticalLabels) {
+      // rotate and stagger are exclusive
+      this.staggeredLabels = false;
+    }
+    this.updateXAxisLabel(); // you already apply to instance here
+  }
 
+  onStaggeredLabelsChange(): void {
+    if (this.staggeredLabels) {
+      // stagger and rotate are exclusive
+      this.verticalLabels = false;
+    }
+    this.updateXAxisLabel();
+  }
   @HostListener('window:resize')
   onResize() {
     if (window.innerWidth < 900) {
