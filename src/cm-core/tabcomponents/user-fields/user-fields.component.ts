@@ -1874,6 +1874,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         formType = 'cm-formly-text'; // categorical
         break;
 
+      case BaseFieldTypes.TextMultiple:
+        formType = 'cm-formly-multitext'; // multi text
+        break;
+
       case BaseFieldTypes.CheckBox:
         formType = 'cm-formly-checkbox'; // checkbox
         break;

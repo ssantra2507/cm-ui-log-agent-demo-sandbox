@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store';
+import { getPalette } from 'devextreme/viz/palette';
 import {
   DashboardService as DashboardServiceAPI,
   DictTerm,
@@ -31,6 +32,8 @@ import { map, tap } from 'rxjs/operators';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
+import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
+import { EditLegendsModalComponent, LegendsUpdateData } from './edit-legends-modal/edit-legends-modal.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -39,7 +42,15 @@ export interface IndicatorStorageEntity extends PillEntity {
 @Component({
   selector: 'cm-app-display-graph',
   standalone: true,
-  imports: [DxChartModule, FormsModule, ReactiveFormsModule, CommonModule, EditTitleModalComponent],
+  imports: [
+    DxChartModule,
+    FormsModule,
+    ReactiveFormsModule,
+    CommonModule,
+    EditTitleModalComponent,
+    EditAxisModalComponent,
+    EditLegendsModalComponent,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
@@ -50,6 +61,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected graphTextColor: string;
   protected graphFontFamily: string;
   @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
+  @ViewChild('editAxisModal') editAxisModal!: EditAxisModalComponent;
+  @ViewChild('editLegendsModal') editLegendsModal!: EditLegendsModalComponent;
 
   protected graphHeaderTitle: string = '';
   public dataSource: DataSource;
@@ -70,8 +83,21 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected verticalLabels = false;
   protected staggeredLabels = false;
   protected showXLabels = true;
-  protected yGrid = true;
-  protected yInterlaced = true;
+  protected yGrid = false;
+  protected yInterlaced = false;
+  protected valueAxisConfig = [
+    {
+      type: 'continuous',
+      valueMarginsEnabled: false,
+      tickInterval: 1,
+      endOnTick: true,
+      showZero: true,
+      grid: {
+        visible: this.yGrid,
+      },
+      stripStyle: this.yInterlaced ? { color: '#dcdcdc', opacity: 0.35 } : { opacity: 0 },
+    },
+  ];
 
   // Flag to prevent recursive render calls
   private isApplyingAxisConfig = false;
@@ -86,6 +112,12 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   };
   graphPayload: SmarTrackCompile;
 
+  // Cache for all indicators data (for legend toggling without re-fetching)
+  private allIndicatorsCache: DictTerm[] = [];
+  private enabledIndicatorOIDs: Set<number> = new Set();
+  private indicatorColorMap: Map<number, string> = new Map(); // OID -> color mapping
+  private cachedDataSource: DataSource | null = null; // Cached dataSource to avoid API calls on toggle
+
   // Additional titles from tabs 2 and 3
   protected graphHeaderTitle2: string = '';
   protected graphTextColor2: string = '';
@@ -94,6 +126,72 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected graphHeaderTitle3: string = '';
   protected graphTextColor3: string = '';
   protected graphFontFamily3: string = '';
+  seriesType: string;
+
+  showGraphGalleryDropdown = false;
+
+  // Axis properties for Value Axis and Time Line Axis
+  private static readonly EMPTY_TITLE: AxisTitleData = {
+    text: '',
+    alignment: 'center',
+    textColor: '#292e35',
+    fontFamily: 'Tahoma',
+    fontStyle: 'regular',
+    fontSize: '8.25',
+    fontSizeUnit: 'point',
+    bold: false,
+    italic: false,
+    underline: false,
+    strikeout: false,
+  };
+  protected valueAxisData: EditAxisTabData = {
+    titles: [
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+    ],
+    labelAngle: '0',
+    labelStaggered: false,
+    labelFontFamily: 'Tahoma',
+    labelFontStyle: 'regular',
+    labelFontSize: '8.25',
+    labelFontSizeUnit: 'point',
+    labelBold: false,
+    labelItalic: false,
+    labelUnderline: false,
+    labelStrikeout: false,
+    labelTextColor: '#292e35',
+    automaticScaling: true,
+    scaleMinimum: '',
+    scaleMaximum: '',
+    scaleTickInterval: '',
+    scaleDecimals: '',
+    scaleFormat: 'number',
+  };
+  protected timeLineAxisData: EditAxisTabData = {
+    titles: [
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+    ],
+    labelAngle: '0',
+    labelStaggered: false,
+    labelFontFamily: 'Tahoma',
+    labelFontStyle: 'regular',
+    labelFontSize: '8.25',
+    labelFontSizeUnit: 'point',
+    labelBold: false,
+    labelItalic: false,
+    labelUnderline: false,
+    labelStrikeout: false,
+    labelTextColor: '#292e35',
+    automaticScaling: true,
+    scaleMinimum: '',
+    scaleMaximum: '',
+    scaleTickInterval: '',
+    scaleDecimals: '',
+    scaleFormat: 'number',
+  };
 
   constructor(
     private dashboardServiceApi: DashboardServiceAPI,
@@ -104,7 +202,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private spinner: NgxSpinnerService,
-    private dashboardService: DashboardService,
+    protected dashboardService: DashboardService,
     private elementRef: ElementRef,
     private patientService: PatientService
   ) {
@@ -137,8 +235,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   // Separate method to apply config to instance without triggering re-render loop
   private applyAxisConfigToInstance(): void {
-    const inst = this.chart?.instance;
-    if (!inst) return;
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) return;
 
     this.isApplyingAxisConfig = true;
 
@@ -148,7 +246,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide', // ← FIX: was 'none'
     };
     /* eslint-disable @typescript-eslint/no-explicit-any */
-    inst.option('argumentAxis', {
+    chartInstance.option('argumentAxis', {
       label: labelConfig,
       margin: this.xAxisMargin,
       grid: { visible: this.xGrid },
@@ -264,6 +362,225 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     this.graphTextColor3 = tab3Data.textColor;
     this.graphFontFamily3 = tab3Data.fontFamily;
   }
+  private initializeIndicatorColorMap(): void {
+    // Get colors from the current palette
+    const palette = getPalette(String(this.chartPalette));
+    const colors = palette.simpleSet || [];
+
+    // Assign a color to each indicator based on its position in the full list
+    this.allIndicatorsCache.forEach((indicator, index) => {
+      const color = colors[index % colors.length];
+      this.indicatorColorMap.set(indicator.OID, color);
+    });
+  }
+
+  openEditLegendsModal(): void {
+    // Pass the current chart palette to the modal
+    this.editLegendsModal.chartPalette = String(this.chartPalette);
+
+    // Pass ALL cached indicators to the modal (not just the currently visible ones)
+    if (this.allIndicatorsCache.length > 0) {
+      this.editLegendsModal.setIndicators(this.allIndicatorsCache, this.enabledIndicatorOIDs, this.indicatorColorMap);
+    }
+    // Open the edit legends modal
+    this.editLegendsModal.open();
+  }
+
+  onLegendsUpdated(data: LegendsUpdateData): void {
+    // Process updates asynchronously to avoid blocking checkbox UI update
+    requestAnimationFrame(() => {
+      try {
+        // Validate that at least one indicator is enabled
+        if (data.enabledOIDs.length === 0) {
+          console.warn('At least one indicator must be enabled');
+          this.editLegendsModal.rollbackToggle();
+          return;
+        }
+
+        // Update the enabled indicators set
+        this.enabledIndicatorOIDs = new Set(data.enabledOIDs);
+
+        // Filter indicators based on enabled OIDs
+        const filteredIndicators = this.allIndicatorsCache.filter((indicator) =>
+          data.enabledOIDs.includes(indicator.OID)
+        );
+
+        // Validate filtered indicators
+        if (filteredIndicators.length === 0) {
+          throw new Error('No valid indicators found for the selected OIDs');
+        }
+
+        // Simply update the options.Indicators to show/hide series without re-fetching data
+        if (this.options) {
+          this.options = {
+            ...this.options,
+            Indicators: filteredIndicators,
+          };
+
+          // Trigger change detection to update the view
+          this.cdr.detectChanges();
+
+          // Clear saved state after successful update
+          this.editLegendsModal.clearPreviousState();
+        } else {
+          throw new Error('Options not initialized');
+        }
+      } catch (error) {
+        // Rollback the toggle if something went wrong
+        console.error('Error updating legends:', error);
+        this.editLegendsModal.rollbackToggle();
+
+        // Optionally show an error message to the user
+        // You could use a toast notification service here
+        alert('Failed to update chart. Please try again.');
+      }
+    });
+  }
+
+  openEditAxisModal(): void {
+    this.editAxisModal.initialData = [{ ...this.valueAxisData }, { ...this.timeLineAxisData }];
+
+    // Load the data into the form
+    this.editAxisModal.ngOnInit();
+
+    // Open the modal
+    this.editAxisModal.open();
+  }
+
+  onAxisSaved(dataArray: EditAxisTabData[]): void {
+    // Value Axis (Tab 1)
+    this.valueAxisData = { ...dataArray[0] };
+
+    // Time Line Axis (Tab 2)
+    this.timeLineAxisData = { ...dataArray[1] };
+
+    // Apply to chart
+    this.applyAxisSettings();
+  }
+
+  private applyAxisSettings(): void {
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) return;
+
+    // --- Value Axis → Y axis ---
+    const vData = this.valueAxisData;
+    const vTitleText = vData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
+    const vFirstTitle = vData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
+
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    const valueAxisConfig: any = {
+      title: {
+        text: vTitleText || undefined,
+        font: {
+          family: vFirstTitle.fontFamily,
+          size: parseFloat(vFirstTitle.fontSize) || 8.25,
+          weight: this.resolveFontWeight(vFirstTitle.fontStyle),
+          style: this.resolveFontStyle(vFirstTitle.fontStyle),
+          color: vFirstTitle.textColor || '#292e35',
+        },
+        alignment: vFirstTitle.alignment,
+      },
+      label: {
+        font: {
+          family: vData.labelFontFamily,
+          size: parseFloat(vData.labelFontSize) || 8.25,
+          weight: this.resolveFontWeight(vData.labelFontStyle),
+          style: this.resolveFontStyle(vData.labelFontStyle),
+          color: vData.labelTextColor || '#292e35',
+        },
+        rotationAngle: parseFloat(vData.labelAngle) || 0,
+        overlappingBehavior: vData.labelStaggered ? 'stagger' : 'hide',
+      },
+    };
+
+    // Scale properties (Value Axis only)
+    if (!vData.automaticScaling) {
+      if (vData.scaleMinimum !== '') valueAxisConfig.visualRange = valueAxisConfig.visualRange || {};
+      if (vData.scaleMinimum !== '') valueAxisConfig.visualRange.startValue = parseFloat(vData.scaleMinimum);
+      if (vData.scaleMaximum !== '') valueAxisConfig.visualRange = valueAxisConfig.visualRange || {};
+      if (vData.scaleMaximum !== '') valueAxisConfig.visualRange.endValue = parseFloat(vData.scaleMaximum);
+      if (vData.scaleTickInterval !== '') valueAxisConfig.tickInterval = parseFloat(vData.scaleTickInterval);
+    }
+
+    // Format
+    if (vData.scaleFormat && vData.scaleFormat !== 'number') {
+      valueAxisConfig.label.format = vData.scaleFormat;
+    }
+
+    chartInstance.option('valueAxis', valueAxisConfig);
+
+    // --- Time Line Axis → X axis (argument axis) ---
+    const tData = this.timeLineAxisData;
+    const tTitleText = tData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
+    const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
+
+    chartInstance.option('argumentAxis', {
+      title: {
+        text: tTitleText || undefined,
+        font: {
+          family: tFirstTitle.fontFamily,
+          size: parseFloat(tFirstTitle.fontSize) || 8.25,
+          weight: this.resolveFontWeight(tFirstTitle.fontStyle),
+          style: this.resolveFontStyle(tFirstTitle.fontStyle),
+          color: tFirstTitle.textColor || '#292e35',
+        },
+        alignment: tFirstTitle.alignment,
+      },
+      label: {
+        font: {
+          family: tData.labelFontFamily,
+          size: parseFloat(tData.labelFontSize) || 8.25,
+          weight: this.resolveFontWeight(tData.labelFontStyle),
+          style: this.resolveFontStyle(tData.labelFontStyle),
+          color: tData.labelTextColor || '#292e35',
+        },
+        rotationAngle: parseFloat(tData.labelAngle) || 0,
+        overlappingBehavior: tData.labelStaggered ? 'stagger' : 'hide',
+      },
+    } as any);
+
+    // Apply text-decoration (underline / strikethrough) to SVG title elements after render
+    setTimeout(() => this.applyAxisTitleTextDecoration());
+  }
+
+  private applyAxisTitleTextDecoration(): void {
+    const chartEl = this.elementRef.nativeElement.querySelector('dx-chart');
+    if (!chartEl) return;
+
+    // Value axis title (Y axis) — SVG group class: dxc-val-title
+    const vDecoration = this.resolveTextDecoration(this.valueAxisData.titles[0]);
+    chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan').forEach((el: SVGElement) => {
+      el.setAttribute('text-decoration', vDecoration);
+    });
+
+    // Argument axis title (X axis) — SVG group class: dxc-arg-title
+    const tDecoration = this.resolveTextDecoration(this.timeLineAxisData.titles[0]);
+    chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan').forEach((el: SVGElement) => {
+      el.setAttribute('text-decoration', tDecoration);
+    });
+  }
+
+  private resolveTextDecoration(title: AxisTitleData): string {
+    if (!title) return 'none';
+    const parts: string[] = [];
+    if (title.underline) parts.push('underline');
+    if (title.strikeout) parts.push('line-through');
+    return parts.length > 0 ? parts.join(' ') : 'none';
+  }
+
+  private resolveFontWeight(fontStyle: string): number {
+    return fontStyle === 'bold' || fontStyle === 'boldItalic' ? 700 : 400;
+  }
+
+  private resolveFontStyle(fontStyle: string): string {
+    return fontStyle === 'italic' || fontStyle === 'boldItalic' ? 'italic' : 'normal';
+  }
 
   //apply the styles on the header
   getStyles() {
@@ -272,6 +589,63 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       'font-family': this.graphFontFamily ? this.graphFontFamily : 'Lato',
       'text-align': 'center',
     };
+  }
+
+  updateYAxis(): void {
+    const strips = this.yInterlaced ? this.buildYStrips() : [];
+
+    this.valueAxisConfig = [
+      {
+        valueMarginsEnabled: false,
+        tickInterval: 1,
+        grid: { visible: this.yGrid },
+        stripStyle: {
+          label: {},
+        },
+        strips,
+      } as any,
+    ];
+
+    // Push updated axis to the live instance
+    const inst = this.chart?.instance;
+    if (inst) inst.option('valueAxis', this.valueAxisConfig as any);
+  }
+
+  /** Builds alternating Y-axis strips using a subtle gray with alpha. */
+  private buildYStrips(): any[] {
+    const inst = this.chart?.instance;
+    if (!inst) return [];
+
+    // Read current visual range
+    const vAxis = inst.getValueAxis();
+    const range = vAxis?.visualRange?.() ?? {};
+    const start = typeof range.startValue === 'number' ? range.startValue : 0;
+    const end = typeof range.endValue === 'number' ? range.endValue : 0;
+    if (end <= start) return [];
+
+    // Use configured tickInterval if present; otherwise derive ~10 bands
+    let step = this.valueAxisConfig?.[0]?.tickInterval ?? 0;
+    if (step <= 0) step = (end - start) / 10;
+
+    const strips: any[] = [];
+    let i = Math.floor(start / step) * step;
+    let paint = false; // alternate on/off
+
+    while (i < end) {
+      const s = i;
+      const e = Math.min(i + step, end);
+      if (paint) {
+        strips.push({
+          startValue: s,
+          endValue: e,
+          color: 'rgba(198, 198, 198, 1)',
+        });
+      }
+      paint = !paint;
+      i += step;
+    }
+
+    return strips;
   }
 
   getStyles2() {
@@ -294,29 +668,52 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     };
   }
   public getData(): void {
-    this.options = this.graphPayload;
-    this.dataSource = new DataSource({
-      store: new CustomStore({
-        load: () => {
-          return lastValueFrom(
-            this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
-              map((results) => {
-                const processedData = this.buildDataForCommonChart(results);
-                return processedData;
-              }),
-              tap((results) => {
-                this.indData = results;
-              })
-            )
-          );
-        },
+    // Cache all indicators on very first load (before any filtering)
+    if (this.allIndicatorsCache.length === 0 && this.graphPayload?.Indicators?.length > 0) {
+      this.allIndicatorsCache = [...this.graphPayload.Indicators];
+      // Initialize all indicators as enabled
+      this.enabledIndicatorOIDs = new Set(this.graphPayload.Indicators.map((ind) => ind.OID));
+      // Initialize color map for consistent colors
+      this.initializeIndicatorColorMap();
+    }
 
-        loadMode: 'raw',
-      }),
-      paginate: false,
-    });
+    this.options = this.graphPayload;
+
+    // Initialize legend toggle from payload options
+    if (this.options?.includeLegend !== undefined) {
+      this.includeLegendToggle = this.options.includeLegend;
+    }
+
+    // Create dataSource only once and cache it
+    if (!this.cachedDataSource) {
+      this.cachedDataSource = new DataSource({
+        store: new CustomStore({
+          load: () => {
+            return lastValueFrom(
+              this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
+                map((results) => {
+                  const processedData = this.buildDataForCommonChart(results);
+                  return processedData;
+                }),
+                tap((results) => {
+                  this.indData = results;
+                })
+              )
+            );
+          },
+
+          loadMode: 'raw',
+        }),
+        paginate: false,
+      });
+    }
+
+    this.dataSource = this.cachedDataSource;
     this.cdr.markForCheck();
     this.spinner.hide();
+
+    // Defer to next tick so the chart binds the data first
+    this.updateYAxis();
   }
 
   get chartHeight(): number {
@@ -363,6 +760,10 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
     return indicator.Name + ' (' + facility.Name + ')';
+  }
+
+  public getSeriesColor(indicator: DictTerm): string | undefined {
+    return this.indicatorColorMap.get(indicator.OID);
   }
 
   /**
@@ -449,13 +850,16 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
 
   applyTheme(paletteName: string): void {
     this.chartPalette = paletteName;
+    // Reinitialize color map with new palette colors
+    if (this.allIndicatorsCache.length > 0) {
+      this.initializeIndicatorColorMap();
+    }
     this.closePaletteDropdown();
   }
 
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };
-
   @HostListener('window:resize')
   onResize() {
     if (window.innerWidth < 900) {

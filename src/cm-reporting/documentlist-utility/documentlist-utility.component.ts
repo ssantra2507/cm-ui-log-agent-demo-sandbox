@@ -2,10 +2,10 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { DictTerm, FunctionListItem, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -26,6 +26,12 @@ import { ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/a
 import { ReactiveFormsModule } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
+type UICMFunction = FunctionListItem & CMFunction;
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -39,6 +45,7 @@ export class DocumentlistUtilityComponent
   implements OnInit
 {
   private midasUser: MidasUser;
+  public bsModalRef: BsModalRef;
 
   public docOptions: ISymplRadioGroupOption[] = [
     {
@@ -78,6 +85,9 @@ export class DocumentlistUtilityComponent
     Product: 'Angular',
     ProviderOID: 0,
   };
+  selectedvalue: string;
+  lookupID: string | number;
+  selectedDictionary: string;
   gridCount: number = 0;
   docListUtilityPayload: ReporTrackDocumentListQuery;
 
@@ -100,6 +110,9 @@ export class DocumentlistUtilityComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
+    documentService: DocumentService,
+    protected fieldTabService: FieldTabService,
+    private menuservice: MenuService,
     protected toastService: ToastNotificationService,
     public cdRef: ChangeDetectorRef
   ) {
@@ -139,8 +152,26 @@ export class DocumentlistUtilityComponent
       this.initializePageTracking({ functionCode: this.functionCode });
     }
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
-  }
 
+    this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+      this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
+      this.selectedvalue = patientLookupDetails?.Name ?? '';
+    });
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
+    // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
+    let WordDocsOnly: boolean = true;
+    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe((res) => {
+      console.log(res);
+    });
+
+    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe((res) => {
+      console.log(res);
+    });
+    this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe((res) => {
+      console.log(res);
+    });
+  }
 
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
@@ -173,6 +204,21 @@ export class DocumentlistUtilityComponent
     this.radioSelected = radio.detail ?? this.docOptions[0].key;
     this.docOptionSelection = this.docUtilSelected(this.radioSelected);
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = `${responseType?.SessionID}`;
+    switch (this.docOptionSelection) {
+      case 'Document':
+        this.selectedDictionary = 'AllCareManagementDocuments';
+        break;
+      case 'Document Group':
+        this.selectedDictionary = 'ReporTrackGroupsByProduct';
+        break;
+      case 'Function':
+        this.selectedDictionary = 'CareManagementDocFunctions';
+        break;
+      default:
+        break;
+    }
   }
 
   public docUtilSelected(radioKey: string): string {
@@ -257,6 +303,32 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     return Utilities.validationError(field);
   }
 
+  openDictionarySearch() {
+    let args: UICMFunction = {
+      ButtonText: 'Document List Utility',
+      ClickAction: 'openPatientLookup',
+      DisplayName: 'Document List Utility',
+      FunctionCode: 'CMDL',
+      FunctionMenuText: 'Document List Utility',
+      FunctionOID: 492,
+      LookupOptions: { FormLevel: 'Patient', ReadOnly: true, HideOptionOnlyFieldsWithData: true },
+      SubreportOID: 0,
+    };
+    this.openPatientLookup(args, event, null);
+  }
+  /* This function is used to open the patient lookup modal with the given parameters.*/
+  openPatientLookup(cmFunction: CMFunction, event, focus?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      {
+        cmFunction,
+        focusDefn: focus,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+  }
+
   validationOfDate() {
     this.theForm.get('generatedFrom').updateValueAndValidity();
     this.theForm.get('generatedTo').updateValueAndValidity();
@@ -317,5 +389,23 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   protected cleanUpForm(): void {
     // Clear empty fields
   }
-  public async saveForm() {}
+  public saveForm() {
+    if (this.theForm.valid) {
+      //
+    } else {
+      // Invalid
+      // Form Message
+      const childInvalidCount = this.child?.theForm
+        ? this.coreService.getInvalidControlNames(this.child.theForm).length
+        : 0;
+      const invalidFieldCount = childInvalidCount + this.coreService.getInvalidControlNames(this.theForm).length;
+      if (!invalidFieldCount) {
+        this.toastService.ErrorToast();
+      } else if (invalidFieldCount === 1) {
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
+      } else {
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
+    }
+  }
 }

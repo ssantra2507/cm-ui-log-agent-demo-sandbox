@@ -70,10 +70,50 @@ export interface IndicatorEntity {
     selectAllFacilitiesCheckBox?: boolean;
     facilitiesPlaceholder?: string;
     facilitiesCountCache?: number;
+    submittedIGForm?: boolean;
   };
 
   profileData?: {
-    //add for profile
+    // Date and trend fields (5 fields)
+    startMonth?: string;
+    endMonth?: string;
+    trend?: string;
+    numberOfComparisonYears?: number;
+    referenceByFiscalYear?: boolean;
+
+    // Profile configuration (2 fields)
+    profileType?: string;
+    profile?: unknown;
+
+    // Select all checkboxes (5 fields)
+    includeAllProvidersCheckBox?: boolean;
+    selectAllSpecialitiesCheckBox?: boolean;
+    selectAllServicesCheckBox?: boolean;
+    selectAllProviderGroupsCheckBox?: boolean;
+    selectAllFacilitiesCheckBox?: boolean;
+
+    // Dictionary arrays (5 arrays)
+    facilities?: FacilityItem[];
+    provider?: ProviderItem[];
+    specialty?: SpecialtyItem[];
+    services?: ServiceItem[];
+    providerGroups?: ProviderGroupItem[];
+
+    // Placeholder cache (5 placeholders)
+    facilitiesPlaceholder?: string;
+    providersPlaceholder?: string;
+    specialtiesPlaceholder?: string;
+    servicesPlaceholder?: string;
+    providerGroupsPlaceholder?: string;
+
+    // Count cache (5 counts)
+    facilitiesCountCache?: number;
+    providersCountCache?: number;
+    specialtiesCountCache?: number;
+    servicesCountCache?: number;
+    providerGroupsCountCache?: number;
+
+    submittedIPForm?: boolean;
   };
 
   crossTabData?: {
@@ -101,4 +141,40 @@ export interface FacilityItem {
     Name?: string;
   };
   facilityName?: string;
+}
+
+export interface ProviderItem {
+  provider?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  providerName?: string;
+}
+
+export interface SpecialtyItem {
+  specialty?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  specialtyName?: string;
+}
+
+export interface ServiceItem {
+  service?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  serviceName?: string;
+}
+
+export interface ProviderGroupItem {
+  providerGroup?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  providerGroupName?: string;
 }

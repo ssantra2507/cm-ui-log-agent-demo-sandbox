@@ -74,28 +74,29 @@
         </div>
         }
       </div>
-      @if(this.typeOfSelection === 'Patient'){
-            <div class="col-12 pt-3 d-flex">
-        <div
-          class="pr-3 -mt-1"
-          [ngClass]="[ isPortrait ? styleGrid ? 'col-6': 'date-generate' : 'col-6'
-          ]"
-        >
-          <label>Function</label>
-          <cm-text
-            formControlName="Function"
-            [id]="'cm_' + tableData[1]?.formControl + index"
-            readonly="true"
-            tabindex="-1"
-          ></cm-text>
-        </div>
+      @if(['Patient', 'Encounter', 'Document'].includes(typeOfSelection)){
+      <div class="col-12 pt-3 d-flex">
+      @if(['Patient', 'Encounter'].includes(typeOfSelection)){
+      <div class="pr-3 -mt-1" [ngClass]="[ isPortrait ? styleGrid ? 'col-6': 'date-generate' : 'col-6']">
+        <label>Function</label>
+        <cm-text formControlName="Function" [id]="'cm_' + tableData[1]?.formControl + index" readonly="true"
+          tabindex="-1"></cm-text>
+      </div>
+      }
+      @if(this.typeOfSelection === 'Document'){
+      <div class="pr-3 -mt-1" [ngClass]="[ isPortrait ? styleGrid ? 'col-6': 'date-generate' : 'col-6']">
+        <label>Patient</label>
+        <cm-text formControlName="Patient" [id]="'cm_' + tableData[1]?.formControl + index" readonly="true"
+          tabindex="-1"></cm-text>
+      </div>
+      }
         <div
           class="-mt-1 col-6"
           [ngClass]="{
             'ipadAir-width': isPortrait && !popOutStatus && isTabDevice,
           }"
         >
-          <label>Encounter</label>
+          <label>{{this.typeOfSelection === 'Document' ? 'Encounter date' : 'Encounter'}}</label>
           <cm-date
             formControlName="Encounter"
             [id]="'cm_' + tableData[1]?.formControl + index"

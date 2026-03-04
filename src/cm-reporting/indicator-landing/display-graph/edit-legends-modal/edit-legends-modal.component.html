@@ -1,0 +1,28 @@
+<sympl-modal #modal lang="en" draggable="false" closable="" header="Edit Legends">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <div class="legends-content">
+      <p class="section-title">Current indicators displayed in the legend:</p>
+
+      <div class="legend-list">
+        @for (item of legendItems; track item.name; let i = $index) {
+        <div class="legend-item" (click)="onItemClick(item)">
+          <input
+            type="checkbox"
+            [id]="'legend-' + i"
+            [(ngModel)]="item.enabled"
+            (ngModelChange)="onToggleChange()"
+            (click)="onCheckboxClick(); $event.stopPropagation()"
+            class="legend-checkbox"
+            [style.color]="item.color"
+          />
+          <label [for]="'legend-' + i" class="legend-name" (click)="$event.stopPropagation()">{{ item.name }}</label>
+        </div>
+        }
+      </div>
+    </div>
+  </storybook-slot-placeholder>
+
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-primary-button text="Close" (click)="onClose()"></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>
