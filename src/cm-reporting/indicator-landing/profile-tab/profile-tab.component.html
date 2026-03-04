@@ -186,13 +186,13 @@
               [applyInvalidClass]="theForm?.get('provider')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid &&
-          submittedIPForm)){
-          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('provider'))
-          }}</span>
-          }
         </div>
+        @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('provider'))
+        }}</div>
+        }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
       'Provider') {
@@ -228,13 +228,13 @@
               [applyInvalidClass]="theForm?.get('specialty')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if(theForm?.get('specialty')?.hasError('duplicates') || (theForm?.get('specialty')?.invalid &&
-          submittedIPForm)){
-          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('specialty'))
-          }}</span>
-          }
         </div>
+        @if(theForm?.get('specialty')?.hasError('duplicates') || (theForm?.get('specialty')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('specialty'))
+        }}</div>
+        }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
       'Provider') {
@@ -266,13 +266,13 @@
               [applyInvalidClass]="theForm?.get('services')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid &&
-          submittedIPForm)){
-          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('services'))
-          }}</span>
-          }
         </div>
+        @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('services'))
+        }}</div>
+        }
       </div>
       }@if (this.theForm?.get('profileType')?.value === 'Provider Group') {
       <div class="col-lg-6 mb-2">
@@ -307,13 +307,13 @@
               [applyInvalidClass]="theForm?.get('providerGroups')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if(theForm?.get('providerGroups')?.hasError('duplicates') || (theForm?.get('providerGroups')?.invalid &&
-          submittedIPForm)){
-          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('providerGroups'))
-          }}</span>
-          }
         </div>
+        @if(theForm?.get('providerGroups')?.hasError('duplicates') || (theForm?.get('providerGroups')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('providerGroups'))
+        }}</div>
+        }
       </div>
       }
       <!-- Facility -->
@@ -348,13 +348,13 @@
               [applyInvalidClass]="theForm?.get('facilities')?.invalid && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
-          @if(theForm?.get('facilities')?.hasError('duplicates') || (theForm?.get('facilities')?.invalid &&
-          submittedIPForm)){
-          <span class="text-invalid pt-2 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('facilities'))
-          }}</span>
-          }
         </div>
+        @if(theForm?.get('facilities')?.hasError('duplicates') || (theForm?.get('facilities')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('facilities'))
+        }}</div>
+        }
       </div>
     </div>
   </div>

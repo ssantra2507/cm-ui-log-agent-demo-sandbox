@@ -194,13 +194,6 @@ export class ProfileTabComponent implements OnChanges {
           console.error('Something went wrong while validating the profile.', err);
         },
       });
-    } else {
-      updateFacilityControl(false, false);
-      this.selectAllToggle.emit({
-        checked: false,
-        tab: 'ProfileTab',
-        type: 'facility',
-      });
     }
 
     this.cdr.detectChanges();
