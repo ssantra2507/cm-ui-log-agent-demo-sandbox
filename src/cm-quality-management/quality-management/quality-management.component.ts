@@ -921,6 +921,7 @@ export class QualityManagementComponent
     ) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
       this.processInvalidSave();
       return;
