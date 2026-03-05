@@ -197,8 +197,9 @@ export class IndicatorLandingComponent
     { key: 'Period', text: 'Period' },
   ];
 
-  disableFiscalYearOptions: boolean = true;
   spHasValue: boolean = false;
+  private siteParametersLoaded: boolean = false;
+  private facilityRestrictionsLoaded: boolean = false;
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   protected tabAccess = {
@@ -279,9 +280,7 @@ export class IndicatorLandingComponent
     this.functionCode = functionCode;
     this.patientService.clearPatient();
 
-    // Initialize form first before other operations
     this.theForm = this.getDefaultForm();
-    this.indicatorsMaintSingleFac();
     this.initializePageTracking({ FunctionCode: functionCode });
 
     this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
@@ -289,6 +288,7 @@ export class IndicatorLandingComponent
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
     this.restoreFromStorageIfExists();
+    this.indicatorsMaintSingleFac();
     this.getSiteParameters();
   }
 
@@ -330,6 +330,9 @@ export class IndicatorLandingComponent
   }
 
   getSiteParameters(): void {
+    if (this.siteParametersLoaded) {
+      return;
+    }
     this.subSink.sink = this.apiCoreService?.getSiteParameter('IND-FISCAL YEAR START MONTH').subscribe((response) => {
       const sp = (response ?? '').toString().trim();
       this.spHasValue = sp.length > 0;
@@ -339,6 +342,7 @@ export class IndicatorLandingComponent
 
       this.applyFiscalYearRule(graphTrend, 'GraphTab');
       this.applyFiscalYearRule(profileTrend, 'ProfileTab');
+      this.siteParametersLoaded = true;
     });
   }
 
@@ -936,6 +940,9 @@ export class IndicatorLandingComponent
       },
       activeTab: this.activeTab,
       isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
+      spHasValue: this.spHasValue,
+      siteParametersLoaded: this.siteParametersLoaded,
+      facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
     };
   }
 
@@ -959,19 +966,31 @@ export class IndicatorLandingComponent
     this.functionCode = storedData.functionCode;
     this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
 
-    // Restore restriction data
-    if (storedData.restrictionData) {
-      this.restrictionData = storedData.restrictionData;
+    if (storedData.spHasValue !== undefined) {
+      this.spHasValue = storedData.spHasValue;
+      this.siteParametersLoaded = storedData.siteParametersLoaded ?? true;
     }
 
-    // Update footer based on restored active tab
+    if (storedData.facilityRestrictionsLoaded !== undefined) {
+      this.facilityRestrictionsLoaded = storedData.facilityRestrictionsLoaded;
+    }
+
+    // Recalculate disableAllFacilityCheck from stored restriction data
+    if (storedData.restrictionData) {
+      this.restrictionData = storedData.restrictionData;
+      if (this.restrictionData.mbSingleFacility) {
+        this.disableAllFacilityCheck = true;
+      } else {
+        this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
+      }
+    }
+
     if (this.activeTab === 'GraphTab') {
       this.updateMyFooter({ description: 'Graph' });
     } else if (this.activeTab === 'ProfileTab') {
       this.updateMyFooter({ description: 'Profile' });
     }
 
-    // Restore Graph Tab state
     const graphData = this.theData.graphData;
     if (graphData) {
       this.theForm.get('GraphTab')?.patchValue(
@@ -989,6 +1008,10 @@ export class IndicatorLandingComponent
       this.multiSelectData.indicators = graphData.indicators;
       this.multiSelectData.facilities = graphData.facilities;
 
+      if (graphData.trend) {
+        this.applyFiscalYearRule(graphData.trend, 'GraphTab', false);
+      }
+
       if (graphData.facilitiesPlaceholder) {
         this.placeholderSubjectMap.GraphTab?.facility?.next(graphData.facilitiesPlaceholder);
       }
@@ -1004,16 +1027,20 @@ export class IndicatorLandingComponent
         this.disableLookupMap.GraphTab.facility = true;
       }
 
-      // Restore validation state
       this.submittedIGForm = graphData.submittedIGForm ?? false;
     }
 
-    // Restore Profile Tab state
     const profileData = this.theData.profileData;
     if (profileData) {
-      this.theForm.get('ProfileTab')?.patchValue({ ...profileData }, { emitEvent: false });
+      // Exclude FormArray fields from patchValue - they're handled separately via multiSelectData
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { facilities, provider, specialty, services, providerGroups, ...scalarFields } = profileData;
+      this.theForm.get('ProfileTab')?.patchValue(scalarFields, { emitEvent: false });
 
-      // Restore dictionary arrays
+      if (profileData.trend) {
+        this.applyFiscalYearRule(profileData.trend, 'ProfileTab', false);
+      }
+
       Object.assign(this.multiSelectData, {
         facilities: profileData.facilities,
         provider: profileData.provider,
@@ -1022,7 +1049,6 @@ export class IndicatorLandingComponent
         providerGroups: profileData.providerGroups,
       });
 
-      // Restore select all state
       const selectAllConfigs: Array<{
         checkbox: boolean | undefined;
         type: 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
@@ -1061,7 +1087,6 @@ export class IndicatorLandingComponent
         }
       });
 
-      // Restore validation state
       this.submittedIPForm = profileData.submittedIPForm ?? false;
     }
 
@@ -1105,6 +1130,10 @@ export class IndicatorLandingComponent
    */
 
   private indicatorsMaintSingleFac(): void {
+    if (this.facilityRestrictionsLoaded) {
+      return;
+    }
+
     this.subSink.sink = this.indicatorService
       .indicatorsMaintainedForSingleFacility()
       .pipe(
@@ -1145,6 +1174,7 @@ export class IndicatorLandingComponent
           this.restrictionData.mbSingleFacility = result.value;
           this.disableAllFacilityCheck = result.value;
         }
+        this.facilityRestrictionsLoaded = true;
       });
   }
 }
