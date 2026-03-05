@@ -13,10 +13,27 @@
 .sidebar-comment-Inquiry {
   height: 19vh !important;
 }
+:host.style-resolution {
+  ::ng-deep .p-datatable-wrapper {
+    height: 450px !important;
+    overflow-y: auto !important;
+  }
+}
 ::ng-deep .sidebar-document-comment-popout {
   height: 15vh;
   .new-comment {
     width: 100% !important;
+  }
+}
+:host.style-resolution-popout {
+  ::ng-deep .sidebar-document-comment-popout {
+    height: 17vh !important;
+    .error-section {
+      min-height: calc(50dvh - 18rem) !important;
+    }
+  }
+  ::ng-deep .side-bar-popout .text-wrap-document {
+    width: 30vw !important;
   }
 }
 :host ::ng-deep .comments textarea {
@@ -43,7 +60,7 @@
     }
   }
 }
- ::ng-deep .side-bar-popout .text-wrap-document {
+::ng-deep .side-bar-popout .text-wrap-document {
   width: 488px;
 }
 ::ng-deep .side-bar-popout {

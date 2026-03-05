@@ -14,6 +14,7 @@ import {
   ViewChild,
   effect,
   EffectRef,
+  HostBinding,
 } from '@angular/core';
 import {
   FormArray,
@@ -99,8 +100,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   targetPage: any;
   listOfDocumentEffect: EffectRef;
-  indexAndDocId: (string | number)[]=[-1, -1];
+  indexAndDocId: (string | number)[] = [-1, -1];
   expandedDocumentOID: number;
+  @HostBinding('class.style-resolution') get isStyleresolution() {
+    return !this.isTabDevice && window.screen.height === 864 && !this.popOutStatus;
+  }
+  @HostBinding('class.style-resolution-popout') get isStyleresolutionpopout() {
+    return !this.isTabDevice && window.screen.height === 864;
+  }
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
