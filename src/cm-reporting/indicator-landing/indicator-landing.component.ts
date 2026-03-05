@@ -347,12 +347,13 @@ export class IndicatorLandingComponent
     });
   }
 
-  onTrendChange(trendValue: string): void {
-    if (!this.activeTab || this.activeTab === 'ManualEntryTab') return;
+  onTrendChange(event: { tab: TabKey; value: string }): void {
+    const { tab, value } = event;
+    if (!tab) return;
 
-    const ctrl = this.theForm.get(`${this.activeTab}.trend`);
-    ctrl?.setValue(trendValue);
-    this.applyFiscalYearRule(trendValue, this.activeTab);
+    const ctrl = this.theForm.get(`${tab}.trend`);
+    ctrl?.setValue(value);
+    this.applyFiscalYearRule(value, tab);
   }
 
   private applyFiscalYearRule(trendValue: string, tab: TabKey, emitEvent = true) {
@@ -1022,6 +1023,7 @@ export class IndicatorLandingComponent
     const profileData = this.theData.profileData;
     if (profileData) {
       this.theForm.get('ProfileTab')?.patchValue({ ...profileData }, { emitEvent: false });
+      console.log(this.theForm.get('ProfileTab').value);
 
       Object.assign(this.multiSelectData, {
         facilities: profileData.facilities,
