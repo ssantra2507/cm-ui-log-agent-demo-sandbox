@@ -141,9 +141,10 @@ export class ProfileTabComponent implements OnChanges {
     const target = event.target as HTMLInputElement | null;
     const isChecked = !!target?.checked;
 
-    // Update form controls for service and specialty checkboxes
-    this.theForm?.get('selectAllServicesCheckBox')?.setValue(isChecked);
-    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(isChecked);
+    // Update form controls for all three checkboxes
+    this.theForm?.get('includeAllProvidersCheckBox')?.setValue(isChecked, { emitEvent: false });
+    this.theForm?.get('selectAllServicesCheckBox')?.setValue(isChecked, { emitEvent: false });
+    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(isChecked, { emitEvent: false });
 
     // Emit events for all three types
     ['provider', 'service', 'specialty'].forEach((type) => {
