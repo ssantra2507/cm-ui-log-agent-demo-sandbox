@@ -36,23 +36,6 @@ export interface TabBooleanMap {
   ProfileTab: ProfileTabBooleanMap;
 }
 
-export interface GraphTabNumberMap {
-  facility?: number;
-}
-
-export interface ProfileTabNumberMap {
-  facility?: number;
-  provider?: number;
-  specialty?: number;
-  service?: number;
-  providerGroup?: number;
-}
-
-export interface TabNumberMap {
-  GraphTab: GraphTabNumberMap;
-  ProfileTab: ProfileTabNumberMap;
-}
-
 export interface IndicatorEntity {
   OID?: number;
   LockID?: number;
@@ -92,26 +75,12 @@ export interface IndicatorEntity {
     selectAllProviderGroupsCheckBox?: boolean;
     selectAllFacilitiesCheckBox?: boolean;
 
-    // Dictionary arrays (5 arrays)
+    // FormArray data
     facilities?: FacilityItem[];
     provider?: ProviderItem[];
     specialty?: SpecialtyItem[];
     services?: ServiceItem[];
     providerGroups?: ProviderGroupItem[];
-
-    // Placeholder cache (5 placeholders)
-    facilitiesPlaceholder?: string;
-    providersPlaceholder?: string;
-    specialtiesPlaceholder?: string;
-    servicesPlaceholder?: string;
-    providerGroupsPlaceholder?: string;
-
-    // Count cache (5 counts)
-    facilitiesCountCache?: number;
-    providersCountCache?: number;
-    specialtiesCountCache?: number;
-    servicesCountCache?: number;
-    providerGroupsCountCache?: number;
 
     submittedIPForm?: boolean;
   };
