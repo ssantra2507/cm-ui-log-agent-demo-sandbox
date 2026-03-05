@@ -1,45 +1,49 @@
-<ng-container *ngIf="rdeService.isReady | async">
-  <!-- Timeoout Screen -->
-  <div *ngIf="this.rdeService.timeoutExpired" class="p-4">
-    <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
-  </div>
-
-  <!-- Form Header -->
-  <div *ngIf="!this.rdeService.timeoutExpired">
-    <div class="container-fluid">
-      <div class="row mt-4">
-        <div class="col-md-1"></div>
-        <div class="col-md-8 text-start fs-6">
-          <span class="modal-subtitle">
-            {{ formTitle }}
-          </span>
-        </div>
-        <div class="col-md-2 bottom-5-px">
-          <sympl-tertiary-button
-            icon="si-help-circle"
-            text="Help"
-            class="float-end mirror-sympl-tools-menu"
-            (click)="loadHelpDocument()"
-          >
-          </sympl-tertiary-button>
-        </div>
+@if (rdeService.isReady | async) {
+<!-- Timeoout Screen -->
+@if (this.rdeService.timeoutExpired) {
+<div class="p-4">
+  <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
+</div>
+}
+<!-- Form Header -->
+@if (!this.rdeService.timeoutExpired) {
+<div>
+  <div class="container-fluid">
+    <div class="row mt-4">
+      <div class="col-md-1"></div>
+      <div class="col-md-8 text-start fs-6">
+        <span class="modal-subtitle">
+          {{ formTitle }}
+        </span>
       </div>
-      <div class="row p-0">
-        <div class="col-md-1"></div>
-        <div class="col-md-10 bottom-20-px">
-          <hr class="border-alloy-default" />
-        </div>
+      <div class="col-md-2 bottom-5-px">
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          class="float-end mirror-sympl-tools-menu"
+          (click)="loadHelpDocument()"
+        >
+        </sympl-tertiary-button>
       </div>
     </div>
-
-    <!-- Patient Lookup-->
-    <div *ngIf="this.formType === 'Patient'">
-      <lib-cm-focus-unauth-select-patient></lib-cm-focus-unauth-select-patient>
-    </div>
-
-    <!-- Encounter Lookup-->
-    <div *ngIf="this.formType === 'Encounter'">
-      <lib-cm-focus-unauth-select-encounter></lib-cm-focus-unauth-select-encounter>
+    <div class="row p-0">
+      <div class="col-md-1"></div>
+      <div class="col-md-10 bottom-20-px">
+        <hr class="border-alloy-default" />
+      </div>
     </div>
   </div>
-</ng-container>
+  <!-- Patient Lookup-->
+  @if (this.formType === 'Patient') {
+  <div>
+    <lib-cm-focus-unauth-select-patient></lib-cm-focus-unauth-select-patient>
+  </div>
+  }
+  <!-- Encounter Lookup-->
+  @if (this.formType === 'Encounter') {
+  <div>
+    <lib-cm-focus-unauth-select-encounter></lib-cm-focus-unauth-select-encounter>
+  </div>
+  }
+</div>
+} }

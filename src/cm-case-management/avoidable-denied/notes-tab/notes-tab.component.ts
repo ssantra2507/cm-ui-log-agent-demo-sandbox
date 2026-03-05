@@ -11,7 +11,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
-import { CommonModule } from '@angular/common';
+
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SubSink } from 'subsink';
@@ -23,7 +23,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
   encapsulation: ViewEncapsulation.None,
   templateUrl: './notes-tab.component.html',
   styleUrl: './notes-tab.component.scss',
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class NotesTabComponent implements OnInit, OnChanges {

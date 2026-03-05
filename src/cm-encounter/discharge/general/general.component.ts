@@ -34,17 +34,17 @@ export class DischargeGeneralComponent
   extends MidasTabComponent<EncounterModel>
   implements OnDestroy, OnInit, OnChanges, AfterViewInit
 {
-  @HostListener('wheel', ['$event'])
+  @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend', ['$event'])
+  @HostListener('touchend')
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('window:orientationchange', ['$event'])
+  @HostListener('window:orientationchange')
   onOrientationChange() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -216,7 +216,7 @@ export class DischargeGeneralComponent
   }
 
   /** Detect window width of browser */
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   onResize() {
     const deviceWidth = window.innerWidth;
     if (deviceWidth >= 768 && deviceWidth < 1024) {

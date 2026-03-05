@@ -1,5 +1,5 @@
 import { TestBed, waitForAsync } from '@angular/core/testing';
-import { CommonModule } from '@angular/common';
+
 import { NumericOnlyDirective } from './numeric-only.directive';
 import { Component, ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
 

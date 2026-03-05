@@ -81,7 +81,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   @ViewChild(BsDatepickerDirective, { static: false }) private datepicker: BsDatepickerDirective;
 
   /** Host Binding */
-  @HostBinding('attr.currentDateError') private currentDateErrorMessage = '';
+  @HostBinding('attr.currentDateError') protected currentDateErrorMessage = '';
 
   /** Input */
   @Input()

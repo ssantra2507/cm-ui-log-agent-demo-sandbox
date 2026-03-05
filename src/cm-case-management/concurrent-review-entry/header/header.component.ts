@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild } from '@angular/core';
 import { ConcurrentReviewHistoryComponent } from 'src/cm-case-management/concurrent-review-history/concurrent-review-history.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -11,13 +10,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [
-    CommonModule,
-    CmCoreModule,
-    ConcurrentReviewHistoryComponent,
-    OutSideClickDirective,
-    GenerateDocumentsComponent,
-  ],
+  imports: [CmCoreModule, ConcurrentReviewHistoryComponent, OutSideClickDirective, GenerateDocumentsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',

@@ -7,7 +7,7 @@ import { Directive, ElementRef, HostListener } from '@angular/core';
 export class NumericOnlyDirective {
   constructor(private el: ElementRef) {}
 
-  @HostListener('input', ['$event']) onInputChange(): void {
+  @HostListener('input') onInputChange(): void {
     const inputElement = this.el.nativeElement as HTMLInputElement;
     let inputValue = inputElement?.value;
 

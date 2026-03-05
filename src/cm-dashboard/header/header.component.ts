@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -9,7 +8,7 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',

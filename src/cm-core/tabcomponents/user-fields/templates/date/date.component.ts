@@ -8,48 +8,46 @@ import { FormlyBaseComponent } from '../formly-base.component';
   standalone: false,
   selector: 'app-user-fields-date',
   template: `
-    <ng-container *ngIf="!fieldData.inGrid; else ngDateGridWrapperTemplate">
-      <div class="col">
-        <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-          <div class="col-6 form-icon-wrapper pe-3 cmdatestyles w-100">
-            <cm-date
-              [formControl]="formControl"
-              [cmclass]="
-                checkDateValidation(rulesService.validationDisplayStatus$ | async) ? 'form-icon-field-invalid' : ''
-              "
-              (changed)="onChange()"
-              [disabled]="to.disabled || this.fieldData.isInquiry"
-            ></cm-date>
-            <span
-              *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
-              class="text-invalid"
-            >
-              {{ validationError(formControl, '', false) }}
-            </span>
-          </div>
-          <div class="col-3">
-            <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
-          </div>
-        </div>
-      </div>
-    </ng-container>
-    <ng-template #ngDateGridWrapperTemplate>
-      <div class="row">
-        <div class="form-icon-wrapper col p-0 my-0 mx-3">
+    @if (!fieldData.inGrid) {
+    <div class="col">
+      <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
+        <div class="col-6 form-icon-wrapper pe-3 cmdatestyles w-100">
           <cm-date
             [formControl]="formControl"
-            (changed)="onChange()"
-            [name]="fieldID"
-            [attr.grid-name]="gridName"
-            [attr.grid-field-name]="fieldID"
-            [disabled]="(to.disabled || this.fieldData.isInquiry) && !to.multiple"
             [cmclass]="
               checkDateValidation(rulesService.validationDisplayStatus$ | async) ? 'form-icon-field-invalid' : ''
             "
+            (changed)="onChange()"
+            [disabled]="to.disabled || this.fieldData.isInquiry"
           ></cm-date>
+          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm) {
+          <span class="text-invalid">
+            {{ validationError(formControl, '', false) }}
+          </span>
+          }
+        </div>
+        <div class="col-3">
+          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>
-    </ng-template>
+    </div>
+    } @else {
+    <div class="row">
+      <div class="form-icon-wrapper col p-0 my-0 mx-3">
+        <cm-date
+          [formControl]="formControl"
+          (changed)="onChange()"
+          [name]="fieldID"
+          [attr.grid-name]="gridName"
+          [attr.grid-field-name]="fieldID"
+          [disabled]="(to.disabled || this.fieldData.isInquiry) && !to.multiple"
+          [cmclass]="
+            checkDateValidation(rulesService.validationDisplayStatus$ | async) ? 'form-icon-field-invalid' : ''
+          "
+        ></cm-date>
+      </div>
+    </div>
+    }
   `,
   styles: [
     `

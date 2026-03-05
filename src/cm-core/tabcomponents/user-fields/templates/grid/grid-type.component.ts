@@ -53,189 +53,192 @@ enum minWidth {
   standalone: false,
   selector: 'formly-field-datatable',
   template: `
-    <div class="grid-header py-1 mt-2" *ngIf="this.field?.templateOptions?.label">
+    @if (this.field?.templateOptions?.label) {
+    <div class="grid-header py-1 mt-2">
       <p class="text-center">
-        <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
+        @if (!fieldData.isInquiry && checkGridMandatory()) {
+        <span class="grid-header-asterisk">*</span>
+        }
         <span [innerHTML]="sanitizeHtml(this.fieldData?.field?.Prompt)"></span>
       </p>
     </div>
-    <ng-container *ngIf="to.columns?.length > 0 && formControl.controls?.length > 0">
-      <ngx-datatable
-        #table
-        id="grid"
-        class="bootstrap"
-        [ngClass]="!fieldData.isInquiry && displayValidation === '' ? 'footer-disabled' : ''"
-        style="width: calc(100% + 1px);"
-        [rows]="formControl.controls"
-        [columns]="to.columns"
-        [columnMode]="ColumnMode.standard"
-        [rowHeight]="to.rowHeight"
-        [headerHeight]="'100%'"
-        [footerHeight]="to.footerHeight"
-        [limit]="to.limit"
-        [scrollbarH]="to.scrollbarH"
-        [reorderable]="to.reorderable"
-        [externalSorting]="true"
-        [selectionType]="'single'"
-        [selected]="selected"
-        (change)="onChange()"
-        [disabled]="fieldData.isInquiry"
+    } @if (to.columns?.length > 0 && formControl.controls?.length > 0) {
+    <ngx-datatable
+      #table
+      id="grid"
+      class="bootstrap"
+      [ngClass]="!fieldData.isInquiry && displayValidation === '' ? 'footer-disabled' : ''"
+      style="width: calc(100% + 1px);"
+      [rows]="formControl.controls"
+      [columns]="to.columns"
+      [columnMode]="ColumnMode.standard"
+      [rowHeight]="to.rowHeight"
+      [headerHeight]="'100%'"
+      [footerHeight]="to.footerHeight"
+      [limit]="to.limit"
+      [scrollbarH]="to.scrollbarH"
+      [reorderable]="to.reorderable"
+      [externalSorting]="true"
+      [selectionType]="'single'"
+      [selected]="selected"
+      (change)="onChange()"
+      [disabled]="fieldData.isInquiry"
+    >
+      @for (col of to.columns; track col) {
+      <ngx-datatable-column
+        [name]="col?.name"
+        [prop]="col?.prop"
+        [width]="getColumnWidth(col, true)"
+        canAutoResize="false"
       >
-        <ngx-datatable-column
-          *ngFor="let col of to.columns"
-          [name]="col?.name"
-          [prop]="col?.prop"
-          [width]="getColumnWidth(col, true)"
-          canAutoResize="false"
+        <ng-template let-column="col" ngx-datatable-header-template>
+          <div class="d-flex p-1">
+            <div
+              class="column-caption-text two-line-wrap"
+              [tooltip]="col?.name"
+              container="body"
+              [innerHTML]="sanitizeHtml(col?.name)"
+            ></div>
+            <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
+          </div>
+        </ng-template>
+        <ng-template
+          ngx-datatable-cell-template
+          let-rowIndex="rowIndex"
+          let-value="value"
+          let-row="row"
+          let-column="col"
         >
-          <ng-template let-column="col" ngx-datatable-header-template>
-            <div class="d-flex p-1">
-              <div
-                class="column-caption-text two-line-wrap"
-                [tooltip]="col?.name"
-                container="body"
-                [innerHTML]="sanitizeHtml(col?.name)"
-              ></div>
-              <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
+          <div class="grid-mandatory-row py-1">
+            @if (!fieldData.isInquiry && col.field?.Mandatory) {
+            <div>
+              <span
+                style="color: {{
+                  !fieldData.isInquiry && isDisplayvalidation && hasRequiredError(col, rowIndex) ? '' : 'transparent'
+                }};"
+                >*</span
+              >
             </div>
-          </ng-template>
-          <ng-template
-            ngx-datatable-cell-template
-            let-rowIndex="rowIndex"
-            let-value="value"
-            let-row="row"
-            let-column="col"
-          >
-            <div class="grid-mandatory-row py-1">
-              <div *ngIf="!fieldData.isInquiry && col.field?.Mandatory">
-                <span
-                  style="color: {{
-                    !fieldData.isInquiry && isDisplayvalidation && hasRequiredError(col, rowIndex) ? '' : 'transparent'
-                  }};"
-                  >*</span
-                >
-              </div>
-              <div
-                class="m-0"
-                style="overflow:hidden;
+            }
+            <div
+              class="m-0"
+              style="overflow:hidden;
               padding: 0px 2px;
               min-width: {{ getColumnWidth(col) }}px;"
-                [ngStyle]="{
-                  width: col?.field?.Type === 'SelectSingleFromList' ? getColumnWidth(col) + 'px' : '100%'
-                }"
-              >
-                <formly-field
-                  [field]="getField(field, col, rowIndex)"
-                  (change)="fillLastItem(formControl.controls, rowIndex); onChange()"
-                  (click)="setCurrentRow(rowIndex)"
-                  [disabled]="fieldData.isInquiry"
-                  id="isInquiry{{ rowIndex }}"
-                  style="min-height:30px;"
-                  appLongPress
-                  [tooltip]="displayValidation"
-                  [isDisabled]="utils.isBsTooltipHidden"
-                  [tooltipAppendToBody]="true"
-                  [isTextControl]="true"
-                  #DisplayValidation="bs-tooltip"
-                  (longPress)="DisplayValidation.show()"
-                  (hideTooltip)="DisplayValidation.hide()"
-                ></formly-field>
-              </div>
-            </div>
-          </ng-template>
-        </ngx-datatable-column>
-        <ngx-datatable-column name="" prop="name" [maxWidth]="25" [width]="25" style="display: contents">
-          <ng-template ngx-datatable-cell-template let-rowIndex="rowIndex" let-value="value" let-row="row">
-            <div class="col-auto px-0 my-0 menu-button">
-              <sympl-icon
-                id="userFormGrid{{ rowIndex }}"
-                name="si-more-horizontal"
-                class="multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
-                [disabled]="fieldData.isInquiry || to.disabled"
-                data-bs-toggle="dropdown"
-                aria-haspopup="true"
-                aria-expanded="false"
-                (focus)="this.setCurrentRow(rowIndex)"
-              ></sympl-icon>
-              <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                container="body"
-                aria-labelledby="dropdownMenuButton"
-                [attr.aria-labelledby]="'menu' + rowIndex"
-                style="min-width: 50px; width: auto;"
-              >
-                <li class="dropdown-header text-body">Row Actions</li>
-                <br />
-                <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow(rowIndex + 1)">
-                  <sympl-icon name="si-plus" size="sm">
-                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
-                  </sympl-icon>
-                </li>
-
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
-                  (click)="cutItem(rowIndex, row, 'gridItem')"
-                >
-                  <sympl-icon name="si-scissors" size="sm"
-                    ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Cut Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
-                  (click)="copyItem(rowIndex, row, 'gridItem')"
-                >
-                  <sympl-icon name="si-copy" size="sm"
-                    ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Copy Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="isClipboardEmpty('gridItem') ? 'dropdown-item-disabled' : ''"
-                  (click)="pasteItem(rowIndex, row, 'gridItem')"
-                >
-                  <sympl-icon name="si-clipboard-paste" size="sm"
-                    ><sympl-tooltip [text]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!canDeleteItem(rowIndex, row) ? 'dropdown-item-disabled' : ''"
-                  (click)="removeItem(rowIndex, row)"
-                >
-                  <sympl-icon name="si-trash-2" size="sm"
-                    ><sympl-tooltip [text]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-              </ul>
-            </div>
-          </ng-template>
-        </ngx-datatable-column>
-        <ngx-datatable-footer>
-          <ng-template ngx-datatable-footer-template>
-            <div
-              [tooltip]="displayValidation"
-              appLongPress
-              #DisplayValidation="bs-tooltip"
-              [isDisabled]="utils.isBsTooltipHidden"
-              [tooltipAppendToBody]="true"
-              (longPress)="DisplayValidation.show()"
-              (hideTooltip)="DisplayValidation.hide()"
-              placement="right"
-              class="grids-validation-section"
+              [ngStyle]="{
+                width: col?.field?.Type === 'SelectSingleFromList' ? getColumnWidth(col) + 'px' : '100%'
+              }"
             >
-              @if(displayValidation){
-              <span id="displayValidation" class="grid-validation-section" [innerHTML]="displayValidation"></span>
-              }
+              <formly-field
+                [field]="getField(field, col, rowIndex)"
+                (change)="fillLastItem(formControl.controls, rowIndex); onChange()"
+                (click)="setCurrentRow(rowIndex)"
+                [disabled]="fieldData.isInquiry"
+                id="isInquiry{{ rowIndex }}"
+                style="min-height:30px;"
+                appLongPress
+                [tooltip]="displayValidation"
+                [isDisabled]="utils.isBsTooltipHidden"
+                [tooltipAppendToBody]="true"
+                [isTextControl]="true"
+                #DisplayValidation="bs-tooltip"
+                (longPress)="DisplayValidation.show()"
+                (hideTooltip)="DisplayValidation.hide()"
+              ></formly-field>
             </div>
-          </ng-template>
-        </ngx-datatable-footer>
-      </ngx-datatable>
-    </ng-container>
-
-    <ng-container *ngIf="formControl.controls.length < 1 && !fieldData.isInquiry" class="row add-row">
+          </div>
+        </ng-template>
+      </ngx-datatable-column>
+      }
+      <ngx-datatable-column name="" prop="name" [maxWidth]="25" [width]="25" style="display: contents">
+        <ng-template ngx-datatable-cell-template let-rowIndex="rowIndex" let-value="value" let-row="row">
+          <div class="col-auto px-0 my-0 menu-button">
+            <sympl-icon
+              id="userFormGrid{{ rowIndex }}"
+              name="si-more-horizontal"
+              class="multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
+              [disabled]="fieldData.isInquiry || to.disabled"
+              data-bs-toggle="dropdown"
+              aria-haspopup="true"
+              aria-expanded="false"
+              (focus)="this.setCurrentRow(rowIndex)"
+            ></sympl-icon>
+            <ul
+              class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+              container="body"
+              aria-labelledby="dropdownMenuButton"
+              [attr.aria-labelledby]="'menu' + rowIndex"
+              style="min-width: 50px; width: auto;"
+            >
+              <li class="dropdown-header text-body">Row Actions</li>
+              <br />
+              <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow(rowIndex + 1)">
+                <sympl-icon name="si-plus" size="sm">
+                  <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                </sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
+                (click)="cutItem(rowIndex, row, 'gridItem')"
+              >
+                <sympl-icon name="si-scissors" size="sm"
+                  ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Cut Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
+                (click)="copyItem(rowIndex, row, 'gridItem')"
+              >
+                <sympl-icon name="si-copy" size="sm"
+                  ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Copy Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="isClipboardEmpty('gridItem') ? 'dropdown-item-disabled' : ''"
+                (click)="pasteItem(rowIndex, row, 'gridItem')"
+              >
+                <sympl-icon name="si-clipboard-paste" size="sm"
+                  ><sympl-tooltip [text]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!canDeleteItem(rowIndex, row) ? 'dropdown-item-disabled' : ''"
+                (click)="removeItem(rowIndex, row)"
+              >
+                <sympl-icon name="si-trash-2" size="sm"
+                  ><sympl-tooltip [text]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+            </ul>
+          </div>
+        </ng-template>
+      </ngx-datatable-column>
+      <ngx-datatable-footer>
+        <ng-template ngx-datatable-footer-template>
+          <div
+            [tooltip]="displayValidation"
+            appLongPress
+            #DisplayValidation="bs-tooltip"
+            [isDisabled]="utils.isBsTooltipHidden"
+            [tooltipAppendToBody]="true"
+            (longPress)="DisplayValidation.show()"
+            (hideTooltip)="DisplayValidation.hide()"
+            placement="right"
+            class="grids-validation-section"
+          >
+            @if(displayValidation){
+            <span id="displayValidation" class="grid-validation-section" [innerHTML]="displayValidation"></span>
+            }
+          </div>
+        </ng-template>
+      </ngx-datatable-footer>
+    </ngx-datatable>
+    } @if (formControl.controls.length < 1 && !fieldData.isInquiry) {
+    <ng-container class="row add-row">
       <div (click)="addGridRow()">
         <i class="fa fa-plus add-row-icon" tooltip="Insert Row" container="body"></i> Add a row
         <br />
@@ -243,6 +246,7 @@ enum minWidth {
         <br />
       </div>
     </ng-container>
+    }
   `,
   styleUrls: ['./grid-type.component.scss'],
 })

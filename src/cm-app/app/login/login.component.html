@@ -32,34 +32,30 @@
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menuPoral'"
           >
-            <li
-              class="dropdown-item text-center"
-              *ngIf="!this.authenticationService.isAppModeRDE()"
-              (click)="openRDE()"
-            >
-              Remote Data Entry
-            </li>
-            <li class="dropdown-item text-center" *ngIf="this.authenticationService.isAppModeRDE()" (click)="openCM()">
-              Care Management
-            </li>
+            @if (!this.authenticationService.isAppModeRDE()) {
+            <li class="dropdown-item text-center" (click)="openRDE()">Remote Data Entry</li>
+            } @if (this.authenticationService.isAppModeRDE()) {
+            <li class="dropdown-item text-center" (click)="openCM()">Care Management</li>
+            }
             <li class="dropdown-item text-center" (click)="openFocus()">Focus</li>
           </ul>
         </div>
         <div class="align-right buttons-menu">
+          @if (!this.authenticationService.isAppModeRDE()) {
           <sympl-primary-button
             type="button"
             text="Remote Data Entry"
             class="m-2"
-            *ngIf="!this.authenticationService.isAppModeRDE()"
             (click)="openRDE()"
           ></sympl-primary-button>
+          } @if (this.authenticationService.isAppModeRDE()) {
           <sympl-primary-button
             type="button"
             text="Care Management"
             class="m-2"
-            *ngIf="this.authenticationService.isAppModeRDE()"
             (click)="openCM()"
           ></sympl-primary-button>
+          }
           <sympl-primary-button type="button" text="Focus" class="m-2" (click)="openFocus()"></sympl-primary-button>
         </div>
       </div>
@@ -67,45 +63,46 @@
     <div #loginform class="row align-items-center login-screen">
       <div class="col"></div>
       <div class="col-xl-5 col-lg-9 col-md-11 col-sm-11">
-        <img
-          *ngIf="this.authenticationService?.Config?.BrandingImagePath"
-          src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
-          alt="Your Brand Here"
-        />
+        @if (this.authenticationService?.Config?.BrandingImagePath) {
+        <img src="{{ this.authenticationService?.Config?.BrandingImagePath }}" alt="Your Brand Here" />
+        }
         <div class="text-center py-0 px-2 modal-header">Midas</div>
         <div class="text-center p-2 modal-header">
           {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
         </div>
-        <div
-          *ngIf="this.authenticationService?.Config?.BrandingMarkup"
-          class="text-center p-2"
-          [innerHtml]="getBrandingMarkup()"
-        ></div>
-        <div *ngIf="this.isADConfigured()" class="text-center fa-md active-dir-font">Active Directory Login</div>
-        @if(authType !== 'SSO' || this.notSSOLogin){
+        @if (this.authenticationService?.Config?.BrandingMarkup) {
+        <div class="text-center p-2" [innerHtml]="getBrandingMarkup()"></div>
+        } @if (this.isADConfigured()) {
+        <div class="text-center fa-md active-dir-font">Active Directory Login</div>
+        } @if(authType !== 'SSO' || this.notSSOLogin){
         <div class="text-center">
-          <div *ngIf="!this.anyError()" class="error-message-placeholder">&nbsp;</div>
-          <div *ngIf="this.loginError" class="error-message" [ngSwitch]="this.loginStatus">
-            <span *ngSwitchCase="'Failed'"
-              >Your username or password is incorrect. Try again or contact your System Administrator.</span
-            >
-            <span *ngSwitchCase="'MidasUpdateNetworkFailed'"
-              >Error updating Midas Network ID, contact your System Administrator.</span
-            >
-            <span *ngSwitchCase="'MidasDomainNameUpdate'"
-              >Error updating Midas Domain Name, contact your System Administrator</span
-            >
-            <span *ngSwitchDefault> Unexpected Login Status. Notify your Midas System manager.</span>
+          @if (!this.anyError()) {
+          <div class="error-message-placeholder">&nbsp;</div>
+          } @if (this.loginError) {
+          <div class="error-message">
+            @switch (this.loginStatus) { @case ('Failed') {
+            <span>Your username or password is incorrect. Try again or contact your System Administrator.</span>
+            } @case ('MidasUpdateNetworkFailed') {
+            <span>Error updating Midas Network ID, contact your System Administrator.</span>
+            } @case ('MidasDomainNameUpdate') {
+            <span>Error updating Midas Domain Name, contact your System Administrator</span>
+            } @default {
+            <span> Unexpected Login Status. Notify your Midas System manager.</span>
+            } }
           </div>
-          <div *ngIf="this.authenticationService.timedOut" class="error-message">
+          } @if (this.authenticationService.timedOut) {
+          <div class="error-message">
             <span>Signed out due to inactivity.</span>
           </div>
-          <div *ngIf="this.authenticationService.sessionExpired" class="error-message">
+          } @if (this.authenticationService.sessionExpired) {
+          <div class="error-message">
             <span>Your Midas session has expired.</span>
           </div>
-          <div *ngIf="this.authenticationService.unauthorizedCall" class="error-message">
+          } @if (this.authenticationService.unauthorizedCall) {
+          <div class="error-message">
             <span>Signed out due to unauthorized call to a server.</span>
           </div>
+          }
         </div>
         }@else{
         <div class="text-center">
@@ -118,7 +115,8 @@
         </div>
         }
         <div class="login-input">
-          <div *ngIf="this.authenticationService.isAppModeRDE()">
+          @if (this.authenticationService.isAppModeRDE()) {
+          <div>
             <div class="col d-flex justify-content-center">
               <sympl-secondary-button
                 type="button"
@@ -133,6 +131,7 @@
               </div>
             </div>
           </div>
+          }
           <div class="row">
             <div
               class="col form-icon-wrapper max-w-300-px"
@@ -163,9 +162,11 @@
             @if(authType !== 'SSO'){
             <div class="row p-0">
               <div class="col text-center p-2">
-                <div *ngIf="!this.isADConfigured()">
+                @if (!this.isADConfigured()) {
+                <div>
                   <a class="text-muteblue email-pointer" (click)="resetPassword()">Forgot password</a>
                 </div>
+                }
               </div>
             </div>
             }
@@ -188,12 +189,15 @@
             Version {{ version }} | Server {{ server }} | Database {{ namespace }} | {{ copyright() }}
           </div>
         </div>
-        <div class="row m-1 p-1" *ngIf="this.cptCopyright$ | async"></div>
-        <div class="row text-justify" *ngIf="this.cptCopyright$ | async">
+        @if (this.cptCopyright$ | async) {
+        <div class="row m-1 p-1"></div>
+        } @if (this.cptCopyright$ | async) {
+        <div class="row text-justify">
           <div class="col-1"></div>
           <div class="col-10" [innerHTML]="cptCopyright$ | async | sanitizeHtml"></div>
           <div class="col-1"></div>
         </div>
+        }
       </storybook-slot-placeholder>
     </sympl-footer>
   </div>

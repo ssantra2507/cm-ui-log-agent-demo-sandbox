@@ -26,7 +26,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
   @Input() setTooltip: boolean = true;
 
   /** ReplaceSelect flag when set to true will replace the Ng-Select or ng-Select multiple fields with cm-text fields in disabled or readonly mode */
-  @HostBinding('attr.replaceSelect') private _replaceSelect: boolean = null;
+  @HostBinding('attr.replaceSelect') protected _replaceSelect: boolean = null;
   @Input() paddingTextBox: string;
   /** Input of replaceSelect property */
   @Input()
@@ -39,7 +39,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
   }
 
   /** type allows for setting the input type attribute */
-  @HostBinding('attr.type') private _type: string = '';
+  @HostBinding('attr.type') protected _type: string = '';
 
   /** Input  of text component */
   @Input()
@@ -53,7 +53,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
   }
 
   /** currency controls the control's currency flag which will turn a text control into a currency control.. */
-  @HostBinding('attr.currency') private _currency: boolean = null;
+  @HostBinding('attr.currency') protected _currency: boolean = null;
 
   /**  currency controls the control's currency flag which will turn a text control into a currency control.. */
   @Input()
@@ -69,7 +69,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
     return this._currency;
   }
   /** weight controls the control's weight flag which will turn a text control into a weight control.. */
-  @HostBinding('attr.weight') private _weight: boolean = null;
+  @HostBinding('attr.weight') protected _weight: boolean = null;
 
   /** weight controls the control's weight flag which will turn a text control into a weight control.. */
   @Input()
@@ -85,7 +85,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
     return this._weight;
   }
   /** Max length attribute */
-  @HostBinding('attr.maxlength') private _maxLength: number = null;
+  @HostBinding('attr.maxlength') protected _maxLength: number = null;
   private maxLengthSet = true;
 
   /** Max length setter */

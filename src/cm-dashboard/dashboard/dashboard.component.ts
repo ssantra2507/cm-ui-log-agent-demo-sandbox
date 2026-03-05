@@ -9,7 +9,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService, OpenitemsService, PatientService, DictionaryService } from 'src/cm-services/public-api';
@@ -52,7 +52,6 @@ export interface DashboardStorageEntity extends PillEntity {
     HeaderComponent,
     FooterComponent,
     ReactiveFormsModule,
-    CommonModule,
     GridsterComponent,
     GridsterItemComponent,
     DynamicWidgetComponent,

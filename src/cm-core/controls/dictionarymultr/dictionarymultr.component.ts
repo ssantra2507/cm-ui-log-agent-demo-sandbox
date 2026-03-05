@@ -106,7 +106,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   }
 
   /** Load From Form is used if the intention is to NOT use the ParentArray, this is in the case of dependent grids. */
-  @HostBinding('attr.loadfromform') private _loadFromForm = false;
+  @HostBinding('attr.loadfromform') protected _loadFromForm = false;
 
   /** loadfromform setter */
   @Input()

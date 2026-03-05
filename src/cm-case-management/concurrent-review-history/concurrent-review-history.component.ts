@@ -1,6 +1,6 @@
 import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, Output, EventEmitter } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { CommonModule } from '@angular/common';
+
 import { CoreService } from 'src/cm-services/public-api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
@@ -15,7 +15,7 @@ export interface ISymplListOption {
 @Component({
   selector: 'cm-app-concurrent-review-history',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './concurrent-review-history.component.html',
   styleUrl: './concurrent-review-history.component.scss',

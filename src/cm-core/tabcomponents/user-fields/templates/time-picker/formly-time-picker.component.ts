@@ -23,17 +23,20 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
             (onblur)="onChange()"
           ></cm-time>
+          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm) {
           <span
-            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
             class="text-invalid"
             [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
           >
             {{ validationError(formControl, '', false) }}
           </span>
+          }
         </div>
-        <div *ngIf="!this.fieldData.inGrid" class="col-3 ps-3">
+        @if (!this.fieldData.inGrid) {
+        <div class="col-3 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
+        }
       </div>
     </div>
   `,

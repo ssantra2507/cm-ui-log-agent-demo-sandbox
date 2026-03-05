@@ -1,4 +1,4 @@
-import { enableProdMode } from '@angular/core';
+import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import { defineCustomElements } from '@symplr-ux/alloy-components/dist/loader';
 
@@ -12,7 +12,7 @@ if (environment.production) {
 defineCustomElements();
 
 platformBrowserDynamic()
-  .bootstrapModule(AppModule)
+  .bootstrapModule(AppModule, { applicationProviders: [provideZoneChangeDetection()] })
   .then((ref) => {
     // Ensure Angular destroys itself on hot reloads
     // eslint-disable-next-line @typescript-eslint/dot-notation

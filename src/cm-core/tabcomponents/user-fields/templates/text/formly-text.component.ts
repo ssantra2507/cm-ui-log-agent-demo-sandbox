@@ -36,22 +36,18 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
-          <span
-            *ngIf="
-            formControl?.invalid &&
-            !this.fieldData?.inGrid &&
-            formControl?.touched &&
-            !formControl?.errors?.required &&
-            !(clikedsaveForm && rulesService.validationDisplayStatus$.value)
-          "
-          class="text-invalid"
-        >
+          @if ( formControl?.invalid && !this.fieldData?.inGrid && formControl?.touched &&
+          !formControl?.errors?.required && !(clikedsaveForm && rulesService.validationDisplayStatus$.value) ) {
+          <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>
+          }
         </div>
-        <div *ngIf="!fieldData.inGrid" class="col-3 ps-3">
+        @if (!fieldData.inGrid) {
+        <div class="col-3 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
+        }
       </div>
     </div>
   `,

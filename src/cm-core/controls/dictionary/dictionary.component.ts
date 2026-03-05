@@ -57,7 +57,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() IsDisabledTooltip: boolean = false;
   private elementTODisaplay;
   /** autofocus attribute declaration */
-  @HostBinding('attr.autofocus') private autoFocus: string = null;
+  @HostBinding('attr.autofocus') protected autoFocus: string = null;
   /** autofocus setter */
   @Input()
   public set autofocus(value: string) {

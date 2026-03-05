@@ -12,12 +12,9 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   selector: 'formly-tab',
   template: `
     <tabset class="formly-tabs" id="cm-formly-tabs" #userFieldFormTabs type="pills">
-      <tab
-        *ngFor="let f of field.fieldGroup; let index = index"
-        [id]="f.id"
-        [heading]="f.templateOptions.tabTitle"
-        (selectTab)="this.onSelectTab(index)"
-      >
+      @for (f of field.fieldGroup; track f; let index = $index) {
+      <tab [id]="f.id" [heading]="f.templateOptions.tabTitle" (selectTab)="this.onSelectTab(index)">
+        @if (activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])) {
         <div
           class="tab-body"
           [ngStyle]="
@@ -28,12 +25,13 @@ import { RulesService } from 'src/cm-services/core/rules.service';
                 }
               : null
           "
-          *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])"
           [hidden]="f?.hide || (hideStatus | async)"
         >
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
         </div>
+        }
       </tab>
+      }
     </tabset>
   `,
   styleUrls: ['./formly-tabs.component.scss'],

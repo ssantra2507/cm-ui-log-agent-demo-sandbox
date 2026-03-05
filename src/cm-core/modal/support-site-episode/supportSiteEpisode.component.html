@@ -13,87 +13,95 @@
 <div class="row mx-0">
   <div class="col px-3">
     <label class="pt-0">{{ selectTitle }}</label>
-    <div *ngIf="!this.toggleformsflag; else npCaption" class="time-stamp">
-      <span
-        class="text-break"
+    @if (!this.toggleformsflag) {
+      <div class="time-stamp">
+        <span
+          class="text-break"
         [ngclass]="
           encounter?.StartDate && encounter?.StartDate !== '<Blocked>'
             ? episode - select__patient - name
             : episode - select__patient - info
         "
-      >
-        {{ this.getPatientInfo() }}</span
-      >
-      <span *ngIf="encounter?.StartDate && encounter?.StartDate !== '<Blocked>'">
-        {{ this.encounterLabel }}
-      </span>
-    </div>
-    <ng-template #npCaption>
-      <div class="time-stamp">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
-    </ng-template>
-  </div>
-  <div class="col-auto ps-0 pe-3">
-    <sympl-secondary-button
-      size="sm"
-      type="button"
-      text="Add"
-      icon="si-plus"
-      (click)="newEpisode()"
-    ></sympl-secondary-button>
-  </div>
-</div>
-@if (episoderesult.length){
-<!-- Episode Table -->
-<div class="row ms-3 mt-1 me-3 h-100">
-  <p-table
-    #supportSiteEpisode
-    [value]="episoderesult"
-    [scrollable]="true"
-    [scrollHeight]="'220px'"
-    [resizableColumns]="true"
-    [columns]="colHeaders"
-    [(selection)]="selectedepisode"
-    [class]="'encounter-table px-0 pb-3'"
-    dataKey="OID"
-    selectionMode="single"
-    stickyHeader="true"
-    [autoLayout]="true"
-  >
-    <ng-template pTemplate="header" let-columns>
-      <tr class="episode-table-header-row">
-        <th *ngFor="let col of colHeaders" pResizableColumn [ngClass]="'episode-table-header'">
-          {{ col }}
-        </th>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-episode let-rowIndex="rowIndex">
-      <tr
-        class="patient-table-data-row"
-        [pSelectableRow]="episode"
-        [pSelectableRowDisabled]="episode.IsSecured && !allowLookup"
-      >
-        <td *ngFor="let col of mappingKeys; index as i" container="body" class="encounter-table-data">
-          @if (episode[col]) {
-          <span>
-            {{ getModalValue(episode[col]) }}
-          </span>
+          >
+          {{ this.getPatientInfo() }}</span
+          >
+          @if (encounter?.StartDate && encounter?.StartDate !== '<Blocked>') {
+            <span>
+              {{ this.encounterLabel }}
+            </span>
           }
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
-</div>
-}
-
-<div class="row mt-4 mb-3 btn-footer">
-  <div class="col button-section lower-btn-section d-flex justify-content-end">
-    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
-    <sympl-primary-button
-      type="button"
-      text="Load"
-      class="m-2"
-      (click)="openEpisode()"
-      [disabled]="!selectedepisode"
-    ></sympl-primary-button>
+        </div>
+      }
+      @else {
+        <div class="time-stamp">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
+      }
+    </div>
+    <div class="col-auto ps-0 pe-3">
+      <sympl-secondary-button
+        size="sm"
+        type="button"
+        text="Add"
+        icon="si-plus"
+        (click)="newEpisode()"
+      ></sympl-secondary-button>
+    </div>
   </div>
-</div>
+  @if (episoderesult.length){
+    <!-- Episode Table -->
+    <div class="row ms-3 mt-1 me-3 h-100">
+      <p-table
+        #supportSiteEpisode
+        [value]="episoderesult"
+        [scrollable]="true"
+        [scrollHeight]="'220px'"
+        [resizableColumns]="true"
+        [columns]="colHeaders"
+        [(selection)]="selectedepisode"
+        [class]="'encounter-table px-0 pb-3'"
+        dataKey="OID"
+        selectionMode="single"
+        stickyHeader="true"
+        [autoLayout]="true"
+        >
+        <ng-template pTemplate="header" let-columns>
+          <tr class="episode-table-header-row">
+            @for (col of colHeaders; track col) {
+              <th pResizableColumn [ngClass]="'episode-table-header'">
+                {{ col }}
+              </th>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-episode let-rowIndex="rowIndex">
+          <tr
+            class="patient-table-data-row"
+            [pSelectableRow]="episode"
+            [pSelectableRowDisabled]="episode.IsSecured && !allowLookup"
+            >
+            @for (col of mappingKeys; track col; let i = $index) {
+              <td container="body" class="encounter-table-data">
+                @if (episode[col]) {
+                  <span>
+                    {{ getModalValue(episode[col]) }}
+                  </span>
+                }
+              </td>
+            }
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+
+  <div class="row mt-4 mb-3 btn-footer">
+    <div class="col button-section lower-btn-section d-flex justify-content-end">
+      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
+      <sympl-primary-button
+        type="button"
+        text="Load"
+        class="m-2"
+        (click)="openEpisode()"
+        [disabled]="!selectedepisode"
+      ></sympl-primary-button>
+    </div>
+  </div>

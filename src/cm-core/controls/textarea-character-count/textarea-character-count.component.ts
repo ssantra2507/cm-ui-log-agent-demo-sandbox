@@ -55,7 +55,7 @@ export class TextareaCharacterCountComponent
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
-  @HostBinding('attr.inquire') private _inquire: boolean = null;
+  @HostBinding('attr.inquire') protected _inquire: boolean = null;
   @Input() public commentRows = 2;
   @Input() public placeHolder = '';
   /** Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled */

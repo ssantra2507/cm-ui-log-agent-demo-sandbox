@@ -8,44 +8,43 @@ import { FormlyBaseComponent } from '../formly-base.component';
   selector: 'formly-field-checkbox',
   styleUrls: ['./formly-checkbox.component.scss'],
   template: `
-    <ng-container *ngIf="!fieldData.inGrid; else ngCheckboxGridWrapperTemplate">
-      <div class="form-check form-check-inline check-input-margin">
-        <div class="form-icon-wrapper">
-          <div class="row-fluid d-flex">
-            <input
-              type="checkbox"
-              [attr.grid-name]="gridName"
-              [attr.grid-field-name]="fieldID"
-              class="check-inline"
-              [class.is-invalid]="showError"
-              [indeterminate]="to.indeterminate && formControl.value === null"
-              [formControl]="formControl"
-              [formlyAttributes]="field"
-              (change)="onChange()"
-            />
-            <div class="common-icon-padding">
-              <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
-            </div>
+    @if (!fieldData.inGrid) {
+    <div class="form-check form-check-inline check-input-margin">
+      <div class="form-icon-wrapper">
+        <div class="row-fluid d-flex">
+          <input
+            type="checkbox"
+            [attr.grid-name]="gridName"
+            [attr.grid-field-name]="fieldID"
+            class="check-inline"
+            [class.is-invalid]="showError"
+            [indeterminate]="to.indeterminate && formControl.value === null"
+            [formControl]="formControl"
+            [formlyAttributes]="field"
+            (change)="onChange()"
+          />
+          <div class="common-icon-padding">
+            <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
         </div>
       </div>
-    </ng-container>
-    <ng-template #ngCheckboxGridWrapperTemplate>
-      <div class="row m-0 p-0" style="height:30px">
-        <div class="col m-auto p-0 align-middle text-center">
-          <input
-            type="checkbox"
-            [attr.grid-field-name]="fieldID"
-            [class.is-invalid]="showError"
-            [formControl]="formControl"
-            [formlyAttributes]="field"
-            [indeterminate]="to.indeterminate && formControl.value === null"
-            (change)="onChange()"
-            class="align-middle"
-          />
-        </div>
+    </div>
+    } @else {
+    <div class="row m-0 p-0" style="height:30px">
+      <div class="col m-auto p-0 align-middle text-center">
+        <input
+          type="checkbox"
+          [attr.grid-field-name]="fieldID"
+          [class.is-invalid]="showError"
+          [formControl]="formControl"
+          [formlyAttributes]="field"
+          [indeterminate]="to.indeterminate && formControl.value === null"
+          (change)="onChange()"
+          class="align-middle"
+        />
       </div>
-    </ng-template>
+    </div>
+    }
   `,
 })
 

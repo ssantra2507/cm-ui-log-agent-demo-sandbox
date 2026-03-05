@@ -8,7 +8,7 @@ import {
   UntypedFormGroup,
   ValidationErrors,
 } from '@angular/forms';
-import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
+import { FormlyFieldConfig } from '@ngx-formly/core';
 import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';

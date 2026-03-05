@@ -17,7 +17,7 @@ import { HCMDischPlanning, HCMService, PatientService } from 'projects/cm-midas-
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { AbstractControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { CommonModule } from '@angular/common';
+
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { customTable, dischargeGridStateManagement, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
@@ -28,7 +28,7 @@ import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './assessment-tab.component.html',
   styleUrl: './assessment-tab.component.scss',
-  imports: [CmCoreModule, CommonModule, GridComponent],
+  imports: [CmCoreModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AssessmentTabComponent

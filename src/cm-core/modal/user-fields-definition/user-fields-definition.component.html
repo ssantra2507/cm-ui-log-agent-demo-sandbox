@@ -1,63 +1,62 @@
-<ng-container *ngIf="!isDataLoaded">
-  <div class="spinner-style">
-    Data loading, please wait...&nbsp;&nbsp;<span class="spinner-border" role="status" [hidden]="isDataLoaded"></span>
-  </div>
-</ng-container>
-
-<ng-container *ngIf="isDataLoaded">
-  <div class="container-fluid form-section text-wrap p-3" *ngIf="userFieldItems?.length > 0">
-    <div class="row mx-0">
-      <div class="col modal-header flex-grow-1 p-0" appDraggable>
-        {{ title }}
-      </div>
-      <div class="col-2 modal-header text-end p-0">
-        <sympl-icon
-          name="si-help-circle"
-          size="md"
-          class="mr-1"
-          aria-label="Help"
-          (click)="loadHelpDocument()"
-        ></sympl-icon>
-        <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
-      </div>
+@if (!isDataLoaded) {
+<div class="spinner-style">
+  Data loading, please wait...&nbsp;&nbsp;<span class="spinner-border" role="status" [hidden]="isDataLoaded"></span>
+</div>
+} @if (isDataLoaded) { @if (userFieldItems?.length > 0) {
+<div class="container-fluid form-section text-wrap p-3">
+  <div class="row mx-0">
+    <div class="col modal-header flex-grow-1 p-0" appDraggable>
+      {{ title }}
+    </div>
+    <div class="col-2 modal-header text-end p-0">
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
-  <label class="row mx-3 my-0 pt-0">Select one:</label>
-  <div class="row mx-3 mt-2">
-    <ng-container *ngIf="isDataLoaded">
-      <p-listbox
-        #listbox
-        [options]="userFieldItems"
-        [optionLabel]="'Name'"
-        [optionValue]="'Name'"
-        [(ngModel)]="selectedUFDName"
-        name="userDefList"
-        [multiple]="false"
-        [showToggleAll]="false"
-        [metaKeySelection]="false"
-        class="px-0"
-        styleClass="cm-listbox ufd-listbox"
-      >
-        <ng-template let-userFieldItem let-i="index" pTemplate="item">
-          <p class="clickable">{{ userFieldItem?.Name }}</p>
-        </ng-template>
-      </p-listbox>
-    </ng-container>
+</div>
+}
+<label class="row mx-3 my-0 pt-0">Select one:</label>
+<div class="row mx-3 mt-2">
+  @if (isDataLoaded) {
+  <p-listbox
+    #listbox
+    [options]="userFieldItems"
+    [optionLabel]="'Name'"
+    [optionValue]="'Name'"
+    [(ngModel)]="selectedUFDName"
+    name="userDefList"
+    [multiple]="false"
+    [showToggleAll]="false"
+    [metaKeySelection]="false"
+    class="px-0"
+    styleClass="cm-listbox ufd-listbox"
+  >
+    <ng-template let-userFieldItem let-i="index" pTemplate="item">
+      <p class="clickable">{{ userFieldItem?.Name }}</p>
+    </ng-template>
+  </p-listbox>
+  }
+</div>
+<div class="row">
+  <div class="col text-end d-flex justify-content-end">
+    <sympl-secondary-button
+      type="button"
+      text="Close"
+      class="m-2 text-nowrap button-pad"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="submit"
+      text="OK"
+      class="m-2 text-nowrap button-pad float-end"
+      (click)="submitUFD()"
+    ></sympl-primary-button>
   </div>
-  <div class="row">
-    <div class="col text-end d-flex justify-content-end">
-      <sympl-secondary-button
-        type="button"
-        text="Close"
-        class="m-2 text-nowrap button-pad"
-        (click)="close()"
-      ></sympl-secondary-button>
-      <sympl-primary-button
-        type="submit"
-        text="OK"
-        class="m-2 text-nowrap button-pad float-end"
-        (click)="submitUFD()"
-      ></sympl-primary-button>
-    </div>
-  </div>
-</ng-container>
+</div>
+}
