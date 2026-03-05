@@ -144,6 +144,11 @@ export class DocumentlistUtilityComponent
       toastService
     );
   }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+    this.theForm.controls.patientName.setValue(null);
+  }
   ngOnInit() {
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
@@ -163,10 +168,10 @@ export class DocumentlistUtilityComponent
       .subscribe((patientLookupDetails) => {
         console.log(patientLookupDetails);
         this.PatientDetails = patientLookupDetails;
-        this.selectedvalue = patientLookupDetails?.Name;
+        this.selectedvalue = (this.docOptionSelection === 'Encounter') ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}` : `${patientLookupDetails?.Name}`;
         this.theForm.controls.patientName.setValue({
           OID: patientLookupDetails?.OID ?? 0,
-          Name: patientLookupDetails?.Name ?? '',
+          Name: (this.docOptionSelection === 'Encounter') ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}` : `${patientLookupDetails?.Name}`,
           Code: ''
         });
       });
@@ -371,11 +376,11 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
 
   openDictionarySearch() {
     let args: UICMFunction = {
-      ButtonText: 'Document List Utility',
+      ButtonText: 'Document List ',
       ClickAction: 'openPatientLookup',
-      DisplayName: 'Document List Utility',
+      DisplayName: 'Document List ',
       FunctionCode: 'CMDL',
-      FunctionMenuText: 'Document List Utility',
+      FunctionMenuText: 'Document List ',
       FunctionOID: 492,
       LookupOptions: { FormLevel: this.docOptionSelection as 'Patient' | 'Encounter', ReadOnly: true, HideOptionOnlyFieldsWithData: true },
       SubreportOID: 0,
@@ -407,6 +412,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       generatedFrom: '',
       generatedTo: '',
     });
+     this.theForm.controls.patientName.setValue(null);
     this.theForm.markAllAsTouched();
     this.theForm.updateValueAndValidity();
     if (this.submittedInvalid) this.submittedInvalid = true;
