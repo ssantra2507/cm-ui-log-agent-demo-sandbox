@@ -185,15 +185,15 @@
               [disabled]="disableProfileLookup?.ProfileProvider"
               fieldLabelText="Provider"
               [placeholder$]="placeholder$?.provider"
-              [applyInvalidClass]="theForm?.get('provider')?.invalid && submittedIPForm"
+              [applyInvalidClass]="
+                theForm?.get('provider')?.hasError('duplicates') ||
+                (theForm?.get('provider')?.invalid && submittedIPForm)
+              "
             ></cm-dictionarymultr>
           </div>
         </div>
-        @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid &&
-        submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('provider'))
-        }}</div>
+        @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid && submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('provider')) }}</div>
         }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
@@ -229,15 +229,16 @@
               [disabled]="disableProfileLookup?.ProfileSpecialty"
               fieldLabelText="Specialty"
               [placeholder$]="placeholder$?.specialty"
-              [applyInvalidClass]="theForm?.get('specialty')?.invalid && submittedIPForm"
+              [applyInvalidClass]="
+                theForm?.get('specialty')?.hasError('duplicates') ||
+                (theForm?.get('specialty')?.invalid && submittedIPForm)
+              "
             ></cm-dictionarymultr>
           </div>
         </div>
         @if(theForm?.get('specialty')?.hasError('duplicates') || (theForm?.get('specialty')?.invalid &&
         submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('specialty'))
-        }}</div>
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('specialty')) }}</div>
         }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
@@ -269,15 +270,15 @@
               [disabled]="disableProfileLookup?.ProfileService"
               fieldLabelText="Service"
               [placeholder$]="placeholder$?.service"
-              [applyInvalidClass]="theForm?.get('services')?.invalid && submittedIPForm"
+              [applyInvalidClass]="
+                theForm?.get('services')?.hasError('duplicates') ||
+                (theForm?.get('services')?.invalid && submittedIPForm)
+              "
             ></cm-dictionarymultr>
           </div>
         </div>
-        @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid &&
-        submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('services'))
-        }}</div>
+        @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid && submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('services')) }}</div>
         }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Provider Group') {
@@ -310,15 +311,15 @@
               [disabled]="disableProfileLookup?.ProfileProviderGroup"
               fieldLabelText="Provider groups"
               [placeholder$]="placeholder$?.providerGroup"
-              [applyInvalidClass]="theForm?.get('providerGroups')?.invalid && submittedIPForm"
+              [applyInvalidClass]="theForm?.get('providerGroups')?.hasError('duplicates') && submittedIPForm"
             ></cm-dictionarymultr>
           </div>
         </div>
         @if(theForm?.get('providerGroups')?.hasError('duplicates') || (theForm?.get('providerGroups')?.invalid &&
         submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('providerGroups'))
-        }}</div>
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(theForm?.get('providerGroups')) }}
+        </div>
         }
       </div>
       }
@@ -351,15 +352,18 @@
               [disabled]="disableProfileLookup?.ProfileFacility"
               fieldLabelText="Facility"
               [placeholder$]="placeholder$?.facility"
-              [applyInvalidClass]="theForm?.get('facilities')?.invalid && submittedIPForm"
+              [applyInvalidClass]="
+                theForm?.get('facilities')?.hasError('duplicates') ||
+                (theForm?.get('facilities')?.invalid && submittedIPForm)
+              "
             ></cm-dictionarymultr>
           </div>
         </div>
         @if(theForm?.get('facilities')?.hasError('duplicates') || (theForm?.get('facilities')?.invalid &&
         submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('facilities'))
-        }}</div>
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(theForm?.get('facilities')) }}
+        </div>
         }
       </div>
     </div>
