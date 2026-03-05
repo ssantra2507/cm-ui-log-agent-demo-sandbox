@@ -1,6 +1,7 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
 import { BehaviorSubject } from 'rxjs';
+import { CrossTabObj } from './sidebarComments';
 
 export interface GraphTabPlaceholderMap {
   facility: BehaviorSubject<string>;
@@ -85,13 +86,7 @@ export interface IndicatorEntity {
     submittedIPForm?: boolean;
   };
 
-  crossTabData?: {
-    crossTabs?: unknown[]; // Array of SmarTrackCompileCrossTab
-    profileOID?: number;
-    profileName?: string;
-    formValues?: Record<string, unknown>; // Stores checkbox states and selected values
-    checkedCount?: number;
-  };
+  crossTabData?: CrossTabObj;
 }
 
 export interface IndicatorItem {
