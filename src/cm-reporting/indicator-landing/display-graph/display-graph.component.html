@@ -64,7 +64,7 @@
                     <strong>Y Axis</strong>
                     <label>
                       <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yGrid" />
-                      Grid
+                      Grid]
                     </label>
                     <label>
                       <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yInterlaced" />
@@ -79,11 +79,15 @@
                       Grid
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()" />
+                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()" 
+                          [disabled]="staggeredLabels" />
+                      
                       Vertical Labels
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()" />
+                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()" 
+                        [disabled]="verticalLabels" />
+                    
                       Staggered
                     </label>
                     <label>
