@@ -103,10 +103,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   indexAndDocId: (string | number)[] = [-1, -1];
   expandedDocumentOID: number;
   @HostBinding('class.style-resolution') get isStyleresolution() {
-    return !this.isTabDevice && window.screen.height === 864 && !this.popOutStatus;
+    return !this.isTabDevice && window.screen.height <= 864 && !this.popOutStatus;
   }
   @HostBinding('class.style-resolution-popout') get isStyleresolutionpopout() {
-    return !this.isTabDevice && window.screen.height === 864;
+    return !this.isTabDevice && window.screen.height <= 864;
   }
   constructor(
     protected authenticationService: AuthenticationService,
@@ -555,6 +555,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '440px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
+      case !this.isTabDevice && !this.popOutStatus && height <= 864:
+        return '420px';
       case this.isTabDevice && this.expandedRow:
         return '515px';
       default:
