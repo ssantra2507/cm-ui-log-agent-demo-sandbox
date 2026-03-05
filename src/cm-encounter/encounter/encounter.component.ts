@@ -1025,6 +1025,7 @@ export class EncounterComponent
     if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
       this.processInvalidSave(EncounterTabs);
       return;
