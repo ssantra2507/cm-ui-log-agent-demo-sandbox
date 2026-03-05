@@ -164,7 +164,9 @@ export class ProfileTabComponent implements OnChanges {
 
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
-    this.theForm?.get('numberOfComparisonYears')?.setValue(null);
+    if (this.disableNumberofComaprison) {
+      this.theForm?.get('numberOfComparisonYears')?.setValue(null);
+    }
     this.cdr.detectChanges();
 
     if (profileTypeValue === 'Provider') {
