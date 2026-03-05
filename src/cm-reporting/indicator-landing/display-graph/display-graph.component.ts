@@ -38,7 +38,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
-import { EditLegendsModalComponent, LegendsUpdateData } from './edit-legends-modal/edit-legends-modal.component';
+import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { IndicatorEntity } from 'src/cm-model/indicator';
 import { ToastrService } from 'ngx-toastr';
@@ -48,6 +48,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -96,7 +97,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   // X Axis flags
   protected xGrid = false;
   protected verticalLabels = false;
-  protected staggeredLabels = false;
+  protected staggeredLabels = true;
   protected showXLabels = true;
   protected yGrid = false;
   protected yInterlaced = false;
@@ -127,11 +128,9 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   };
   graphPayload: SmarTrackCompile;
 
-  // Cache for all indicators data (for legend toggling without re-fetching)
-  private allIndicatorsCache: DictTerm[] = [];
-  private enabledIndicatorOIDs: Set<number> = new Set();
-  private indicatorColorMap: Map<number, string> = new Map(); // OID -> color mapping
-  private cachedDataSource: DataSource | null = null; // Cached dataSource to avoid API calls on toggle
+  // Map to store consistent colors for each indicator by OID
+  private indicatorColorMap: Map<number, string> = new Map();
+  private cachedDataSource: DataSource | null = null;
 
   // Additional titles from tabs 2 and 3
   protected graphHeaderTitle2: string = '';
@@ -415,8 +414,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     const palette = getPalette(String(this.chartPalette));
     const colors = palette.simpleSet || [];
 
-    // Assign a color to each indicator based on its position in the full list
-    this.allIndicatorsCache.forEach((indicator, index) => {
+    // Assign a color to each indicator based on its position in the list
+    this.graphPayload?.Indicators?.forEach((indicator: DictTerm, index: number) => {
       const color = colors[index % colors.length];
       this.indicatorColorMap.set(indicator.OID, color);
     });
@@ -426,63 +425,12 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     // Pass the current chart palette to the modal
     this.editLegendsModal.chartPalette = String(this.chartPalette);
 
-    // Pass ALL cached indicators to the modal (not just the currently visible ones)
-    if (this.allIndicatorsCache.length > 0) {
-      this.editLegendsModal.setIndicators(this.allIndicatorsCache, this.enabledIndicatorOIDs, this.indicatorColorMap);
+    // Pass indicators with their colors from the graph
+    if (this.options?.Indicators) {
+      this.editLegendsModal.setIndicators(this.options.Indicators, this.indicatorColorMap);
     }
     // Open the edit legends modal
     this.editLegendsModal.open();
-  }
-
-  onLegendsUpdated(data: LegendsUpdateData): void {
-    // Process updates asynchronously to avoid blocking checkbox UI update
-    requestAnimationFrame(() => {
-      try {
-        // Validate that at least one indicator is enabled
-        if (data.enabledOIDs.length === 0) {
-          console.warn('At least one indicator must be enabled');
-          this.editLegendsModal.rollbackToggle();
-          return;
-        }
-
-        // Update the enabled indicators set
-        this.enabledIndicatorOIDs = new Set(data.enabledOIDs);
-
-        // Filter indicators based on enabled OIDs
-        const filteredIndicators = this.allIndicatorsCache.filter((indicator) =>
-          data.enabledOIDs.includes(indicator.OID)
-        );
-
-        // Validate filtered indicators
-        if (filteredIndicators.length === 0) {
-          throw new Error('No valid indicators found for the selected OIDs');
-        }
-
-        // Simply update the options.Indicators to show/hide series without re-fetching data
-        if (this.options) {
-          this.options = {
-            ...this.options,
-            Indicators: filteredIndicators,
-          };
-
-          // Trigger change detection to update the view
-          this.cd.detectChanges();
-
-          // Clear saved state after successful update
-          this.editLegendsModal.clearPreviousState();
-        } else {
-          throw new Error('Options not initialized');
-        }
-      } catch (error) {
-        // Rollback the toggle if something went wrong
-        console.error('Error updating legends:', error);
-        this.editLegendsModal.rollbackToggle();
-
-        // Optionally show an error message to the user
-        // You could use a toast notification service here
-        alert('Failed to update chart. Please try again.');
-      }
-    });
   }
 
   openEditAxisModal(): void {
@@ -716,12 +664,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     };
   }
   public getData(): void {
-    // Cache all indicators on very first load (before any filtering)
-    if (this.allIndicatorsCache.length === 0 && this.graphPayload?.Indicators?.length > 0) {
-      this.allIndicatorsCache = [...this.graphPayload.Indicators];
-      // Initialize all indicators as enabled
-      this.enabledIndicatorOIDs = new Set(this.graphPayload.Indicators.map((ind) => ind.OID));
-      // Initialize color map for consistent colors
+    // Initialize color map for consistent colors
+    if (this.graphPayload?.Indicators?.length > 0) {
       this.initializeIndicatorColorMap();
     }
 
@@ -899,7 +843,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   applyTheme(paletteName: string): void {
     this.chartPalette = paletteName;
     // Reinitialize color map with new palette colors
-    if (this.allIndicatorsCache.length > 0) {
+    if (this.graphPayload?.Indicators?.length > 0) {
       this.initializeIndicatorColorMap();
     }
     this.closePaletteDropdown();
