@@ -97,6 +97,7 @@ export class IndicatorLandingComponent
   facilityList = [];
   public multiSelectData = {
     indicators: [],
+    graphFacilities: [],
     facilities: [],
     provider: [],
     specialties: [],
@@ -764,9 +765,9 @@ export class IndicatorLandingComponent
         Route: `/reporting/display-graph/${this.functionCode}`,
         componentKey: 'INDICATOR_GRAPH',
       };
+      this.saveDataToSessionStorage();
       this.getOrInitializePill(pillParams);
       this.dashboardService.graphPayload$.next(buildPayload);
-
       this.router.navigate([pillParams.Route]);
     });
   }
@@ -993,20 +994,12 @@ export class IndicatorLandingComponent
 
     const graphData = this.theData.graphData;
     if (graphData) {
-      this.theForm.get('GraphTab')?.patchValue(
-        {
-          startMonth: graphData.startMonth,
-          endMonth: graphData.endMonth,
-          trend: graphData.trend,
-          numberOfComparisonYears: graphData.numberOfComparisonYears,
-          referenceByFiscalYear: graphData.referenceByFiscalYear,
-          selectAllFacilitiesCheckBox: graphData.selectAllFacilitiesCheckBox,
-        },
-        { emitEvent: false }
-      );
+      this.theForm.get('GraphTab')?.patchValue({ ...graphData }, { emitEvent: false });
 
-      this.multiSelectData.indicators = graphData.indicators;
-      this.multiSelectData.facilities = graphData.facilities;
+      Object.assign(this.multiSelectData, {
+        indicators: graphData.indicators,
+        graphFacilities: graphData.facilities,
+      });
 
       if (graphData.facilitiesPlaceholder) {
         this.placeholderSubjectMap.GraphTab?.facility?.next(graphData.facilitiesPlaceholder);
