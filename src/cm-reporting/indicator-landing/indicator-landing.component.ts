@@ -1023,7 +1023,6 @@ export class IndicatorLandingComponent
     const profileData = this.theData.profileData;
     if (profileData) {
       this.theForm.get('ProfileTab')?.patchValue({ ...profileData }, { emitEvent: false });
-      console.log(this.theForm.get('ProfileTab').value);
 
       Object.assign(this.multiSelectData, {
         facilities: profileData.facilities,
