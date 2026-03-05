@@ -79,11 +79,23 @@
                       Grid
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()" />
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="verticalLabels"
+                        (change)="updateXAxisLabel()"
+                        [disabled]="staggeredLabels"
+                      />
+
                       Vertical Labels
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()" />
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="staggeredLabels"
+                        (change)="updateXAxisLabel()"
+                        [disabled]="verticalLabels"
+                      />
+
                       Staggered
                     </label>
                     <label>
