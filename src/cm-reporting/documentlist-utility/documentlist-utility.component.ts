@@ -34,7 +34,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 type UICMFunction = FunctionListItem & CMFunction;
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, filter } from 'rxjs';
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -158,12 +158,18 @@ export class DocumentlistUtilityComponent
     }
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
-    this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
-      console.log(patientLookupDetails);
-      this.PatientDetails = patientLookupDetails;
-      this.theForm.controls.patientName.setValue(patientLookupDetails?.Name ?? '');
-      this.selectedvalue = patientLookupDetails?.Name ?? '';
-    });
+    this.subSink.sink = this.patientService.patientLookupDetails
+      .pipe(filter(details => details !== null && details !== undefined))
+      .subscribe((patientLookupDetails) => {
+        console.log(patientLookupDetails);
+        this.PatientDetails = patientLookupDetails;
+        this.selectedvalue = patientLookupDetails?.Name;
+        this.theForm.controls.patientName.setValue({
+          OID: patientLookupDetails?.OID ?? 0,
+          Name: patientLookupDetails?.Name ?? '',
+          Code: ''
+        });
+      });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
     // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
