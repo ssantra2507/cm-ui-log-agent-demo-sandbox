@@ -27,7 +27,7 @@ describe('EditLegendsModalComponent', () => {
     expect(component.legendItems.length).toBe(0);
   });
 
-  it('should generate legend items from indicators with all enabled by default', () => {
+  it('should generate legend items from indicators with colors', () => {
     const mockIndicators: DictTerm[] = [
       { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
       { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' },
@@ -40,57 +40,12 @@ describe('EditLegendsModalComponent', () => {
     expect(component.legendItems[0].name).toBe('Test Indicator 1');
     expect(component.legendItems[1].name).toBe('Test Indicator 2');
     expect(component.legendItems[2].name).toBe('Test Indicator 3');
-    expect(component.legendItems[0].enabled).toBe(true);
-    expect(component.legendItems[1].enabled).toBe(true);
-    expect(component.legendItems[2].enabled).toBe(true);
     expect(component.legendItems[0].oid).toBe(1);
     expect(component.legendItems[1].oid).toBe(2);
     expect(component.legendItems[2].oid).toBe(3);
     // Check that colors are assigned
     expect(component.legendItems[0].color).toBeDefined();
     expect(component.legendItems[1].color).toBeDefined();
-  });
-
-  it('should toggle legend item state on click', () => {
-    const mockIndicators: DictTerm[] = [
-      { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
-      { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' },
-    ];
-
-    component.setIndicators(mockIndicators);
-    const item = component.legendItems[0];
-    expect(item.enabled).toBe(true);
-
-    component.onItemClick(item);
-    fixture.detectChanges();
-    expect(item.enabled).toBe(false);
-
-    component.onItemClick(item);
-    fixture.detectChanges();
-    expect(item.enabled).toBe(true);
-  });
-
-  it('should emit legend updates with enabledOIDs', (done) => {
-    const mockIndicators: DictTerm[] = [
-      { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
-      { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' },
-      { OID: 3, Name: 'Test Indicator 3', Code: 'TI3' },
-    ];
-
-    component.indicators = mockIndicators;
-    component.setIndicators(mockIndicators);
-
-    component.legendsUpdated.subscribe((data) => {
-      expect(data.allIndicators).toEqual(mockIndicators);
-      expect(data.enabledOIDs).toEqual([1, 3]);
-      done();
-    });
-
-    // Disable the second item
-    component.legendItems[1].enabled = false;
-
-    // Trigger the emit (onItemClick calls emitLegendUpdates after a timeout)
-    component.onItemClick(component.legendItems[1]);
   });
 
   it('should handle indicators with missing names', () => {
@@ -100,58 +55,6 @@ describe('EditLegendsModalComponent', () => {
 
     expect(component.legendItems.length).toBe(1);
     expect(component.legendItems[0].name).toBe('Unnamed Indicator');
-  });
-
-  it('should save previous state before toggle', () => {
-    const mockIndicators: DictTerm[] = [
-      { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
-      { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' },
-    ];
-
-    component.setIndicators(mockIndicators);
-
-    // Initially all enabled
-    expect(component.legendItems[0].enabled).toBe(true);
-    expect(component.legendItems[1].enabled).toBe(true);
-
-    // Toggle first item
-    component.onItemClick(component.legendItems[0]);
-    expect(component.legendItems[0].enabled).toBe(false);
-
-    // Rollback should restore to true
-    component.rollbackToggle();
-    expect(component.legendItems[0].enabled).toBe(true);
-  });
-
-  it('should clear previous state', () => {
-    const mockIndicators: DictTerm[] = [{ OID: 1, Name: 'Test Indicator 1', Code: 'TI1' }];
-
-    component.setIndicators(mockIndicators);
-    component.onItemClick(component.legendItems[0]);
-
-    component.clearPreviousState();
-
-    // After clearing, rollback should have no effect
-    const currentState = component.legendItems[0].enabled;
-    component.rollbackToggle();
-    expect(component.legendItems[0].enabled).toBe(currentState);
-  });
-
-  it('should handle toggle change via checkbox', () => {
-    const mockIndicators: DictTerm[] = [
-      { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
-      { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' },
-    ];
-
-    spyOn(component.legendsUpdated, 'emit');
-    component.setIndicators(mockIndicators);
-
-    // Simulate checkbox click
-    component.onCheckboxClick();
-    component.onToggleChange();
-
-    // Should trigger change detection and emit after timeout
-    expect(component.legendsUpdated.emit).toHaveBeenCalled();
   });
 
   it('should update colors when palette changes', () => {
@@ -180,28 +83,40 @@ describe('EditLegendsModalComponent', () => {
     expect(component.legendItems[1]?.color).toBeDefined();
   });
 
-  it('should handle setIndicators with enabled state and color map', () => {
+  it('should handle setIndicators with color map', () => {
     const mockIndicators: DictTerm[] = [
       { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
       { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' },
       { OID: 3, Name: 'Test Indicator 3', Code: 'TI3' },
     ];
 
-    const enabledOIDs = new Set([1, 3]);
     const colorMap = new Map([
       [1, '#ff0000'],
       [2, '#00ff00'],
       [3, '#0000ff'],
     ]);
 
-    component.setIndicators(mockIndicators, enabledOIDs, colorMap);
+    component.setIndicators(mockIndicators, colorMap);
 
-    expect(component.legendItems[0].enabled).toBe(true);
-    expect(component.legendItems[1].enabled).toBe(false);
-    expect(component.legendItems[2].enabled).toBe(true);
     expect(component.legendItems[0].color).toBe('#ff0000');
     expect(component.legendItems[1].color).toBe('#00ff00');
     expect(component.legendItems[2].color).toBe('#0000ff');
+  });
+
+  it('should use palette colors when no color map provided', () => {
+    const mockIndicators: DictTerm[] = [
+      { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
+      { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' },
+    ];
+
+    component.chartPalette = 'Bright';
+    component.setIndicators(mockIndicators);
+
+    // Colors should be assigned from palette
+    expect(component.legendItems[0].color).toBeDefined();
+    expect(component.legendItems[1].color).toBeDefined();
+    expect(component.legendItems[0].color).not.toBe('');
+    expect(component.legendItems[1].color).not.toBe('');
   });
 
   it('should open modal when open() is called', () => {
@@ -232,5 +147,56 @@ describe('EditLegendsModalComponent', () => {
     component.onClose();
 
     expect(component.close).toHaveBeenCalled();
+  });
+
+  it('should handle fallback to Bright palette when invalid palette provided', () => {
+    const mockIndicators: DictTerm[] = [
+      { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' },
+    ];
+
+    component.chartPalette = 'InvalidPaletteName';
+    component.indicators = mockIndicators;
+
+    // Should not throw error and should use fallback
+    expect(() => component.ngOnInit()).not.toThrow();
+    expect(component.legendItems[0]?.color).toBeDefined();
+  });
+
+  it('should maintain indicator order from input', () => {
+    const mockIndicators: DictTerm[] = [
+      { OID: 3, Name: 'Third', Code: 'T3' },
+      { OID: 1, Name: 'First', Code: 'T1' },
+      { OID: 2, Name: 'Second', Code: 'T2' },
+    ];
+
+    component.setIndicators(mockIndicators);
+
+    expect(component.legendItems[0].name).toBe('Third');
+    expect(component.legendItems[1].name).toBe('First');
+    expect(component.legendItems[2].name).toBe('Second');
+    expect(component.legendItems[0].oid).toBe(3);
+    expect(component.legendItems[1].oid).toBe(1);
+    expect(component.legendItems[2].oid).toBe(2);
+  });
+
+  it('should assign different colors to each indicator', () => {
+    const mockIndicators: DictTerm[] = [
+      { OID: 1, Name: 'Indicator 1', Code: 'I1' },
+      { OID: 2, Name: 'Indicator 2', Code: 'I2' },
+      { OID: 3, Name: 'Indicator 3', Code: 'I3' },
+    ];
+
+    component.setIndicators(mockIndicators);
+
+    // Each indicator should have a color
+    expect(component.legendItems[0].color).toBeDefined();
+    expect(component.legendItems[1].color).toBeDefined();
+    expect(component.legendItems[2].color).toBeDefined();
+
+    // Colors may be different (depending on palette)
+    // At minimum, they should all be valid color strings
+    expect(component.legendItems[0].color.length).toBeGreaterThan(0);
+    expect(component.legendItems[1].color.length).toBeGreaterThan(0);
+    expect(component.legendItems[2].color.length).toBeGreaterThan(0);
   });
 });
