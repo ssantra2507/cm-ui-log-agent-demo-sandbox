@@ -11,7 +11,6 @@ import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store';
 import { getPalette } from 'devextreme/viz/palette';
 import {
-  CoreService as ApiCoreService,
   DashboardService as DashboardServiceAPI,
   DictTerm,
   MidasFunctions,
@@ -27,7 +26,6 @@ import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/f
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
@@ -36,9 +34,6 @@ import { lastValueFrom } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
-import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
-import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
-import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { IndicatorEntity } from 'src/cm-model/indicator';
 import { ToastrService } from 'ngx-toastr';
@@ -48,7 +43,9 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-
+import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
+import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
+import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
 
 export interface IndicatorStorageEntity extends PillEntity {
   Title: string;
@@ -71,7 +68,7 @@ export interface IndicatorStorageEntity extends PillEntity {
   styleUrl: './display-graph.component.scss',
 })
 export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity> implements OnInit {
- 
+
   showGraphDropdown = false;
 
   protected graphTextColor: string;
@@ -276,7 +273,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.patientService.clearPatient();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
-    this.initializePageTracking({ FunctionCode: this.functionCode });
+    this.initializePageTracking();
     this.getData();
   }
 
@@ -306,13 +303,13 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     return this.title;
   }
 
-  initializePageTracking(parameters) {
+  initializePageTracking() {
     const route = this.router.url;
     const pillParams = {
       Name: 'Graph',
       Description: 'IndicatorGraph',
       Route: route,
-      componentKey: parameters.FunctionCode + '|',
+      componentKey: 'INDICATOR_GRAPH',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 
