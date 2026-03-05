@@ -170,18 +170,18 @@ describe('IndicatorLandingComponent', () => {
     let refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeTrue();
 
-    component.onTrendChange('Quarterly');
+    component.onTrendChange({ tab: 'GraphTab', value: 'Quarterly' });
     refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
     expect(refFiscalCtrl?.disabled).toBeFalse();
 
-    component.onTrendChange('Period');
+    component.onTrendChange({ tab: 'GraphTab', value: 'Period' });
     expect(refFiscalCtrl?.disabled).toBeTrue();
   });
 
-  it('onTrendChange should call updateReferenceByFYControl with the trend name', () => {
-    const spy = spyOn(component as any, 'updateReferenceByFYControl').and.callThrough();
-    component.onTrendChange('Annually');
-    expect(spy).toHaveBeenCalledWith('Annually');
+  it('onTrendChange should call applyFiscalYearRule with the trend value', () => {
+    const spy = spyOn(component as any, 'applyFiscalYearRule').and.callThrough();
+    component.onTrendChange({ tab: 'GraphTab', value: 'Annually' });
+    expect(spy).toHaveBeenCalledWith('Annually', 'GraphTab');
   });
 
   it('onClear resets the form', () => {
