@@ -81,7 +81,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   // X Axis flags
   protected xGrid = false;
   protected verticalLabels = false;
-  protected staggeredLabels = false;
+  protected staggeredLabels = true;
   protected showXLabels = true;
   protected yGrid = false;
   protected yInterlaced = false;
