@@ -13,16 +13,19 @@ import { getPalette } from 'devextreme/viz/palette';
 import {
   DashboardService as DashboardServiceAPI,
   DictTerm,
+  MidasFunctions,
   SmarTrackCompileGINDIndicator,
 } from 'projects/cm-midas-api';
-import { PatientService } from 'src/cm-services/public-api';
+import {
+  CoreService,
+} from 'src/cm-services/public-api';
+import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DxChartComponent, DxChartModule } from 'devextreme-angular';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
@@ -31,6 +34,15 @@ import { lastValueFrom } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { IndicatorEntity } from 'src/cm-model/indicator';
+import { ToastrService } from 'ngx-toastr';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
@@ -55,7 +67,8 @@ export interface IndicatorStorageEntity extends PillEntity {
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
 })
-export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity> implements OnInit {
+export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity> implements OnInit {
+
   showGraphDropdown = false;
 
   protected graphTextColor: string;
@@ -72,7 +85,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   protected options: SmarTrackCompile;
   protected includeLegendToggle: boolean = false;
   protected showAxesDropdown: boolean = false;
-  protected functionCode: string;
+  functionCode: MidasFunctions;
   protected title: string = 'Graph';
   protected showPalettePopover: boolean = false;
   protected graphTitle: string = 'Graph';
@@ -192,19 +205,52 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   };
 
   constructor(
+     authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    toastService: ToastNotificationService,
     private dashboardServiceApi: DashboardServiceAPI,
     protected modalRef: BsModalRef,
-    protected modalService: BsModalService,
-    protected router: Router,
-    protected openItemsService: OpenitemsService,
-    private route: ActivatedRoute,
-    private cdr: ChangeDetectorRef,
-    private spinner: NgxSpinnerService,
-    protected dashboardService: DashboardService,
     private elementRef: ElementRef,
-    private patientService: PatientService
+    private dashboardService: DashboardService
   ) {
-    super(openItemsService, modalService, router);
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      null,
+      helpService,
+      toastService
+    );
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
     });
@@ -226,8 +272,8 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
   ngOnInit(): void {
     this.patientService.clearPatient();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
-    this.initializePageTracking({ FunctionCode: this.functionCode });
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    this.initializePageTracking();
     this.getData();
   }
 
@@ -257,13 +303,13 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     return this.title;
   }
 
-  initializePageTracking(parameters) {
+  initializePageTracking() {
     const route = this.router.url;
     const pillParams = {
       Name: 'Graph',
       Description: 'IndicatorGraph',
       Route: route,
-      componentKey: parameters.FunctionCode + '|',
+      componentKey: 'INDICATOR_GRAPH',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 
@@ -652,7 +698,7 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
     }
 
     this.dataSource = this.cachedDataSource;
-    this.cdr.markForCheck();
+    this.cd.markForCheck();
     this.spinner.hide();
 
     // Defer to next tick so the chart binds the data first
@@ -811,4 +857,13 @@ export class DisplayGraphComponent extends OpenComponent<IndicatorStorageEntity>
       this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
     }
   }
+
+   public saveForm(): void {}
+
+  protected cleanUpForm(): void {}
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    return { ByField: {} };
+  }
+
 }
