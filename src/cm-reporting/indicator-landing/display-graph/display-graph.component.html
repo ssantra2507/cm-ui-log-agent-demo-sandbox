@@ -79,11 +79,23 @@
                       Grid
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()" />
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="verticalLabels"
+                        (change)="updateXAxisLabel()"
+                        [disabled]="staggeredLabels"
+                      />
+
                       Vertical Labels
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()" />
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="staggeredLabels"
+                        (change)="updateXAxisLabel()"
+                        [disabled]="verticalLabels"
+                      />
+
                       Staggered
                     </label>
                     <label>
@@ -198,4 +210,4 @@
 <!-- Edit Axis Modal Component -->
 <cm-app-edit-axis-modal #editAxisModal (saveData)="onAxisSaved($event)"></cm-app-edit-axis-modal>
 <!-- Edit Legends Modal Component -->
-<cm-app-edit-legends-modal #editLegendsModal (legendsUpdated)="onLegendsUpdated($event)"></cm-app-edit-legends-modal>
+<cm-app-edit-legends-modal #editLegendsModal></cm-app-edit-legends-modal>

@@ -126,7 +126,10 @@
             filter="IndicatorProfileDefnRuleType"
             [functionCode]="functionCode"
             filterParameter="IndicatorProfileDefnRuleType"
-            [applyInvalidClass]="graphForm?.get('indicators')?.invalid && submittedIGForm"
+            [applyInvalidClass]="
+              graphForm?.get('indicators')?.hasError('duplicates') ||
+              (graphForm?.get('indicators')?.invalid && submittedIGForm)
+            "
             [resetRowsTrigger]="rowResetTrigger"
           ></cm-dictionarymultr>
         </div>
@@ -163,7 +166,10 @@
               displayField="facility"
               [disabled]="disableFacilityLookup"
               fieldLabelText="Facility"
-              [applyInvalidClass]="graphForm?.get('facilities')?.invalid && submittedIGForm"
+              [applyInvalidClass]="
+                graphForm?.get('facilities')?.hasError('duplicates') ||
+                (graphForm?.get('facilities')?.invalid && submittedIGForm)
+              "
               [resetRowsTrigger]="rowResetTrigger"
               [placeholder$]="placeholder$"
             >
