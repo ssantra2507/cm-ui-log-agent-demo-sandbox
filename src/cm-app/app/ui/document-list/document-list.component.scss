@@ -15,7 +15,7 @@
 }
 :host.style-resolution {
   ::ng-deep .p-datatable-wrapper {
-    height: 450px !important;
+    height: 420px !important;
     overflow-y: auto !important;
   }
 }
@@ -27,9 +27,9 @@
 }
 :host.style-resolution-popout {
   ::ng-deep .sidebar-document-comment-popout {
-    height: 17vh !important;
+    height: 19vh !important;
     .error-section {
-      min-height: calc(50dvh - 18rem) !important;
+      min-height: calc(50dvh - 17rem) !important;
     }
   }
   ::ng-deep .side-bar-popout .text-wrap-document {
