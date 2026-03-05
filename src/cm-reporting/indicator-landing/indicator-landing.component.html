@@ -12,120 +12,120 @@
       spellcheck="false"
       class="container-fluid py-3 pb-1 pt-0"
     >
-      <!-- Page header -->
+  <!-- Page header -->
 
-      <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
-        <div class="d-flex flex-column pt-4 pb-1">
-          <div class="form-header page-title">Indicators</div>
-        </div>
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-indicator accordion-border mt-2">
-          <!-- Tabs -->
-          <div class="pt-3 pb-3 px-3">
-            <div class="tabs-with-help">
-              <sympl-tabs
-                has-separator="false"
-                has-extended-separator="false"
-                class="hydrated"
-                (selectedTabWithInfo)="selectedTabWithInfo($event)"
+  <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
+    <div class="d-flex flex-column pt-4 pb-1">
+      <div class="form-header page-title">Indicators</div>
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-indicator accordion-border mt-2">
+      <!-- Tabs -->
+      <div class="pt-3 pb-3 px-3">
+        <div class="tabs-with-help">
+          <sympl-tabs
+            has-separator="false"
+            has-extended-separator="false"
+            class="hydrated"
+            (selectedTabWithInfo)="selectedTabWithInfo($event)"
+          >
+            @if(tabAccess.graphs) {
+            <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="activeTab === 'GraphTab'">
+              <!-- Graph tab -->
+              <cm-app-indicator-graph
+                [graphForm]="theForm.get('GraphTab')"
+                [multiSelectData]="multiSelectData"
+                [trendOptions]="trendOptions"
+                [placeholder$]="placeholderSubjectMap.GraphTab.facility"
+                (trendChange)="onTrendChange($event)"
+                [disableFacilityLookup]="disableFacilityLookup.GraphTab"
+                [submittedIGForm]="submittedIGForm"
+                [rowResetTrigger]="rowResetTrigger$"
+                (selectAllToggle)="onSelectAllToggle($event)"
+                [functionCode]="functionCode"
+              ></cm-app-indicator-graph>
+            </sympl-tab>
+            }
+            <!--  End of GraphTab context -->
+            @if(tabAccess.profiles) {
+            <sympl-tab name="Profile" icon="si-folders" [selected]="activeTab === 'ProfileTab'">
+              <!-- Profile tab -->
+              <cm-app-profile-tab
+                [theForm]="theForm.get('ProfileTab')"
+                [trendOptions]="trendOptions"
+                [labelTrend]="labelTrend"
+                (trendChange)="onTrendChange($event)"
+                (monthInput)="formatMonthYear($event.event, $event.field)"
+                (facilityChange)="onFacilityChange($event)"
+                (selectAllToggle)="onSelectAllToggle($event)"
+                [disableProfileLookup]="disableProfileLookup"
+                [multiSelect]="multiSelectData"
+                [placeholder$]="placeholderSubjectMap?.ProfileTab"
+                [disableAllFacilityCheck]="disableAllFacilityCheck"
+                [restrictionData]="restrictionData"
+                [submittedIPForm]="submittedIPForm"
               >
-                @if(tabAccess.graphs) {
-                <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="activeTab === 'GraphTab'">
-                  <!-- Graph tab -->
-                  <cm-app-indicator-graph
-                    [graphForm]="theForm.get('GraphTab')"
-                    [multiSelectData]="multiSelectData"
-                    [trendOptions]="trendOptions"
-                    [placeholder$]="placeholderSubjectMap.GraphTab.facility"
-                    (trendChange)="onTrendChange($event)"
-                    [disableFacilityLookup]="disableFacilityLookup.GraphTab"
-                    [submittedIGForm]="submittedIGForm"
-                    [rowResetTrigger]="rowResetTrigger$"
-                    (selectAllToggle)="onSelectAllToggle($event)"
-                    [functionCode]="functionCode"
-                  ></cm-app-indicator-graph>
-                </sympl-tab>
-                }
-                <!--  End of GraphTab context -->
-                @if(tabAccess.profiles) {
-                <sympl-tab name="Profile" icon="si-folders" [selected]="activeTab === 'ProfileTab'">
-                  <!-- Profile tab -->
-                  <cm-app-profile-tab
-                    [theForm]="theForm.get('ProfileTab')"
-                    [trendOptions]="trendOptions"
-                    [labelTrend]="labelTrend"
-                    (trendChange)="onTrendChange($event)"
-                    (monthInput)="formatMonthYear($event.event, $event.field)"
-                    (facilityChange)="onFacilityChange($event)"
-                    (selectAllToggle)="onSelectAllToggle($event)"
-                    [disableProfileLookup]="disableProfileLookup"
-                    [multiSelect]="multiSelectData"
-                    [placeholder$]="placeholderSubjectMap?.ProfileTab"
-                    [disableAllFacilityCheck]="disableAllFacilityCheck"
-                    [restrictionData]="restrictionData"
-                    [submittedIPForm]="submittedIPForm"
-                  >
-                  </cm-app-profile-tab>
-                </sympl-tab>
-                }
-                <!--  End of ProfileTab context -->
-              </sympl-tabs>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu -mx-1 help-action"
-                aria-label="Open Help Document"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
-            </div>
-          </div>
+              </cm-app-profile-tab>
+            </sympl-tab>
+            }
+            <!--  End of ProfileTab context -->
+          </sympl-tabs>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu -mx-1 help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
         </div>
       </div>
-    </form>
+    </div>
+  </div>
+</form>
 
     <!-- bottom bar (save) -->
     <div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <div class="row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col">
       <div class="row">
-        <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
-          <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
-        </div>
-        <div class="col">
-          <div class="row">
-            <div class="col-md-12 lower-btn-row form-lower-button-row">
-              <div class="button-section float-end lower-btn-section padding-right">
-                @if(this.activeTab == 'GraphTab') {
-                <sympl-primary-button
-                  type="button"
-                  text="View graph"
-                  class="text-nowrap button-pad float-end"
-                  (click)="onViewGraph()"
-                ></sympl-primary-button>
-                <sympl-tertiary-button
-                  type="button"
-                  text="Clear"
-                  class="text-nowrap button-pad float-end"
-                  (click)="cleanUpForm()"
-                ></sympl-tertiary-button>
-                } @if(this.activeTab == 'ProfileTab') {
-                <sympl-primary-button
-                  type="button"
-                  text="View profile"
-                  class="text-nowrap button-pad float-end"
-                  (click)="viewProfile()"
-                ></sympl-primary-button>
-                <sympl-tertiary-button
-                  type="button"
-                  text="Clear"
-                  class="text-nowrap button-pad float-end"
-                  (click)="cleanUpForm()"
-                ></sympl-tertiary-button>
-                }
-              </div>
-            </div>
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section padding-right">
+            @if(this.activeTab == 'GraphTab') {
+            <sympl-primary-button
+              type="button"
+              text="View graph"
+              class="text-nowrap button-pad float-end"
+              (click)="onViewGraph()"
+            ></sympl-primary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Clear"
+              class="text-nowrap button-pad float-end"
+              (click)="cleanUpForm()"
+            ></sympl-tertiary-button>
+            } @if(this.activeTab == 'ProfileTab') {
+            <sympl-primary-button
+              type="button"
+              text="View profile"
+              class="text-nowrap button-pad float-end"
+              (click)="viewProfile()"
+            ></sympl-primary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Clear"
+              class="text-nowrap button-pad float-end"
+              (click)="cleanUpForm()"
+            ></sympl-tertiary-button>
+            }
           </div>
         </div>
       </div>
     </div>
+  </div>
+</div>
   </div>
 
   <!-- Crosstab Sidebar Area -->
