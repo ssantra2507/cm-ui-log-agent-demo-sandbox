@@ -1008,10 +1008,6 @@ export class IndicatorLandingComponent
       this.multiSelectData.indicators = graphData.indicators;
       this.multiSelectData.facilities = graphData.facilities;
 
-      if (graphData.trend) {
-        this.applyFiscalYearRule(graphData.trend, 'GraphTab', false);
-      }
-
       if (graphData.facilitiesPlaceholder) {
         this.placeholderSubjectMap.GraphTab?.facility?.next(graphData.facilitiesPlaceholder);
       }
@@ -1032,14 +1028,7 @@ export class IndicatorLandingComponent
 
     const profileData = this.theData.profileData;
     if (profileData) {
-      // Exclude FormArray fields from patchValue - they're handled separately via multiSelectData
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { facilities, provider, specialty, services, providerGroups, ...scalarFields } = profileData;
-      this.theForm.get('ProfileTab')?.patchValue(scalarFields, { emitEvent: false });
-
-      if (profileData.trend) {
-        this.applyFiscalYearRule(profileData.trend, 'ProfileTab', false);
-      }
+      this.theForm.get('ProfileTab')?.patchValue({ ...profileData }, { emitEvent: false });
 
       Object.assign(this.multiSelectData, {
         facilities: profileData.facilities,
