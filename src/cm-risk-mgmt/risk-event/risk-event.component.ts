@@ -956,6 +956,7 @@ export class RiskEventComponent
       if (hasVisibleMandatory) {
         await this.child?.processOnSaveRules();
         this.isInvalidUF = true;
+        this.invalidTabAndFields.clear();
         this.navigateToUserFieldsTab();
         this.processInvalidSave(RiskEventTabs);
         return;

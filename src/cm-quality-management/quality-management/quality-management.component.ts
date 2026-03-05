@@ -77,7 +77,6 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { GeneralComponent } from './general/general.component';
 
 @Component({
   selector: 'cm-quality-management',
@@ -91,7 +90,6 @@ export class QualityManagementComponent
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
   @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
-  @ViewChild(GeneralComponent) generalComponent: GeneralComponent;
   public storageKey: string;
   public isInvalidDocSidebar: boolean;
   public isDocumentSidebarOpen: boolean = false;
@@ -923,6 +921,7 @@ export class QualityManagementComponent
     ) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
       this.processInvalidSave();
       return;
@@ -947,13 +946,7 @@ export class QualityManagementComponent
       this.rulesService.processSetValueRules(this.extScreenData, this.qualityManagementForm);
     }
 
-    // Re-validate general component's grid error messages before save
-    if (this.generalComponent?.currentFormGroup) {
-      this.generalComponent.attributeErrorCheck();
-    }
-    const hasGridErrors = !!(this.generalComponent?.attributeErrorMsg);
-
-    if (this.qualityManagementForm.valid && userFieldsValid && !hasGridErrors) {
+    if (this.qualityManagementForm.valid && userFieldsValid) {
       // Build QM data only when actually saving
       this.buildQMData();
 
@@ -980,9 +973,6 @@ export class QualityManagementComponent
     } else {
       if (this.qualityManagementForm?.get('_Abstract')?.invalid) {
         this.addInvalidTab('Comments');
-      }
-      if (hasGridErrors) {
-        this.addInvalidTab('General');
       }
       this.processInvalidSave();
       this.documentGenerateSelected = null; // reset document generation selection to null
