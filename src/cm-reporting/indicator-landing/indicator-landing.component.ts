@@ -496,6 +496,14 @@ export class IndicatorLandingComponent
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.markAllAsTouched();
     profileTab?.markAsDirty();
+
+    // Explicitly update validation for all FormArrays to ensure errors are evaluated
+    ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].forEach((arrayName) => {
+      const formArray = profileTab?.get(arrayName);
+      formArray?.markAsTouched();
+      formArray?.updateValueAndValidity({ emitEvent: false });
+    });
+
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
     if (profileTab?.invalid) {
@@ -505,6 +513,43 @@ export class IndicatorLandingComponent
 
   dictionaryRequiredValidator(dictKey: string) {
     return (control: AbstractControl): ValidationErrors | null => {
+      // Get the parent form group (ProfileTab or GraphTab)
+      // The FormArray is a direct child of the tab group, so use control.parent
+      const parentForm = control.parent;
+
+      // Only apply checkbox-aware validation for ProfileTab
+      // ProfileTab has 'profileType' control, GraphTab doesn't
+      const isProfileTab = parentForm?.get('profileType') !== null;
+
+      if (isProfileTab && parentForm) {
+        // Map dictionary keys to their corresponding "select all" checkbox control names
+        const checkboxMap: Record<string, string> = {
+          facility: 'selectAllFacilitiesCheckBox',
+          provider: 'includeAllProvidersCheckBox',
+          specialty: 'selectAllSpecialitiesCheckBox',
+          service: 'selectAllServicesCheckBox',
+          providerGroup: 'selectAllProviderGroupsCheckBox',
+        };
+
+        const checkboxName = checkboxMap[dictKey];
+        if (checkboxName) {
+          const checkboxControl = parentForm.get(checkboxName);
+
+          // If the checkbox is checked, skip validation
+          if (checkboxControl?.value === true) {
+            return null;
+          }
+
+          // For specialty and service, also check includeAllProvidersCheckBox
+          if (
+            (dictKey === 'specialty' || dictKey === 'service') &&
+            parentForm.get('includeAllProvidersCheckBox')?.value === true
+          ) {
+            return null;
+          }
+        }
+      }
+
       const value = control.value;
 
       if (!Array.isArray(value)) {
@@ -875,20 +920,6 @@ export class IndicatorLandingComponent
         services: profile?.services ?? [],
         providerGroups: profile?.providerGroups ?? [],
 
-        // Placeholder cache
-        facilitiesPlaceholder: this.placeholderSubjectMap.ProfileTab?.facility?.getValue(),
-        providersPlaceholder: this.placeholderSubjectMap.ProfileTab?.provider?.getValue(),
-        specialtiesPlaceholder: this.placeholderSubjectMap.ProfileTab?.specialty?.getValue(),
-        servicesPlaceholder: this.placeholderSubjectMap.ProfileTab?.service?.getValue(),
-        providerGroupsPlaceholder: this.placeholderSubjectMap.ProfileTab?.providerGroup?.getValue(),
-
-        // Count cache
-        facilitiesCountCache: this.allCountCacheMap.ProfileTab?.facility,
-        providersCountCache: this.allCountCacheMap.ProfileTab?.provider,
-        specialtiesCountCache: this.allCountCacheMap.ProfileTab?.specialty,
-        servicesCountCache: this.allCountCacheMap.ProfileTab?.service,
-        providerGroupsCountCache: this.allCountCacheMap.ProfileTab?.providerGroup,
-
         submittedIPForm: this.submittedIPForm,
       },
     };
@@ -899,6 +930,10 @@ export class IndicatorLandingComponent
     return {
       functionCode: this.functionCode,
       theData: this.theData,
+      restrictionData: {
+        mbSingleFacility: this.restrictionData.mbSingleFacility,
+        mbHasSecurityForAllFacilities: this.restrictionData.mbHasSecurityForAllFacilities,
+      },
       activeTab: this.activeTab,
       isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
     };
@@ -923,6 +958,11 @@ export class IndicatorLandingComponent
     this.activeTab = storedData.activeTab;
     this.functionCode = storedData.functionCode;
     this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
+
+    // Restore restriction data
+    if (storedData.restrictionData) {
+      this.restrictionData = storedData.restrictionData;
+    }
 
     // Update footer based on restored active tab
     if (this.activeTab === 'GraphTab') {
@@ -955,15 +995,12 @@ export class IndicatorLandingComponent
 
       if (graphData.selectAllFacilitiesCheckBox) {
         this.allCountCacheMap.GraphTab.facility = graphData.facilitiesCountCache ?? 0;
-
         this.onSelectAllToggle({
           checked: true,
           tab: 'GraphTab',
           type: 'facility',
         });
-      }
 
-      if (graphData.selectAllFacilitiesCheckBox) {
         this.disableLookupMap.GraphTab.facility = true;
       }
 
@@ -974,85 +1011,46 @@ export class IndicatorLandingComponent
     // Restore Profile Tab state
     const profileData = this.theData.profileData;
     if (profileData) {
-      this.theForm.get('ProfileTab')?.patchValue(
-        {
-          startMonth: profileData.startMonth,
-          endMonth: profileData.endMonth,
-          trend: profileData.trend,
-          numberOfComparisonYears: profileData.numberOfComparisonYears,
-          referenceByFiscalYear: profileData.referenceByFiscalYear,
-          profileType: profileData.profileType,
-          profile: profileData.profile,
-          includeAllProvidersCheckBox: profileData.includeAllProvidersCheckBox,
-          selectAllSpecialitiesCheckBox: profileData.selectAllSpecialitiesCheckBox,
-          selectAllServicesCheckBox: profileData.selectAllServicesCheckBox,
-          selectAllProviderGroupsCheckBox: profileData.selectAllProviderGroupsCheckBox,
-          selectAllFacilitiesCheckBox: profileData.selectAllFacilitiesCheckBox,
-        },
-        { emitEvent: false }
-      );
+      this.theForm.get('ProfileTab')?.patchValue({ ...profileData }, { emitEvent: false });
 
       // Restore dictionary arrays
-      this.multiSelectData.facilities = profileData.facilities;
-      this.multiSelectData.provider = profileData.provider;
-      this.multiSelectData.specialties = profileData.specialty;
-      this.multiSelectData.Services = profileData.services;
-      this.multiSelectData.providerGroups = profileData.providerGroups;
+      Object.assign(this.multiSelectData, {
+        facilities: profileData.facilities,
+        provider: profileData.provider,
+        specialties: profileData.specialty,
+        Services: profileData.services,
+        providerGroups: profileData.providerGroups,
+      });
 
-      // Restore placeholders
-      if (profileData.facilitiesPlaceholder) {
-        this.placeholderSubjectMap.ProfileTab?.facility?.next(profileData.facilitiesPlaceholder);
-      }
-      if (profileData.providersPlaceholder) {
-        this.placeholderSubjectMap.ProfileTab?.provider?.next(profileData.providersPlaceholder);
-      }
-      if (profileData.specialtiesPlaceholder) {
-        this.placeholderSubjectMap.ProfileTab?.specialty?.next(profileData.specialtiesPlaceholder);
-      }
-      if (profileData.servicesPlaceholder) {
-        this.placeholderSubjectMap.ProfileTab?.service?.next(profileData.servicesPlaceholder);
-      }
-      if (profileData.providerGroupsPlaceholder) {
-        this.placeholderSubjectMap.ProfileTab?.providerGroup?.next(profileData.providerGroupsPlaceholder);
-      }
-
-      // Restore count caches and handle select all state
+      // Restore select all state
       const selectAllConfigs: Array<{
         checkbox: boolean | undefined;
-        countCache: number | undefined;
         type: 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
       }> = [
         {
           checkbox: profileData.selectAllFacilitiesCheckBox,
-          countCache: profileData.facilitiesCountCache,
           type: 'facility',
         },
         {
           checkbox: profileData.includeAllProvidersCheckBox,
-          countCache: profileData.providersCountCache,
           type: 'provider',
         },
         {
           checkbox: profileData.selectAllSpecialitiesCheckBox || profileData.includeAllProvidersCheckBox,
-          countCache: profileData.specialtiesCountCache,
           type: 'specialty',
         },
         {
           checkbox: profileData.selectAllServicesCheckBox || profileData.includeAllProvidersCheckBox,
-          countCache: profileData.servicesCountCache,
           type: 'service',
         },
         {
           checkbox: profileData.selectAllProviderGroupsCheckBox,
-          countCache: profileData.providerGroupsCountCache,
           type: 'providerGroup',
         },
       ];
 
       selectAllConfigs.forEach((config) => {
         if (config.checkbox) {
-          this.allCountCacheMap.ProfileTab[config.type] = config.countCache ?? 0;
-
           this.onSelectAllToggle({
             checked: true,
             tab: 'ProfileTab',
