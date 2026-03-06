@@ -679,7 +679,7 @@ describe('ProfileTabComponent', () => {
 
       component.onTrendChanged('Month');
 
-      expect(component.trendChange.emit).toHaveBeenCalledWith('Month');
+      expect(component.trendChange.emit).toHaveBeenCalledWith({ tab: 'ProfileTab', value: 'Month' });
     });
 
     it('should disable profile type and enable comparison years when Period is selected', () => {

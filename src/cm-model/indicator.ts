@@ -1,6 +1,7 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
 import { BehaviorSubject } from 'rxjs';
+import { CrossTabObj } from './sidebarComments';
 
 export interface GraphTabPlaceholderMap {
   facility: BehaviorSubject<string>;
@@ -84,6 +85,8 @@ export interface IndicatorEntity {
 
     submittedIPForm?: boolean;
   };
+
+  crossTabData?: CrossTabObj;
 }
 
 export interface IndicatorItem {
