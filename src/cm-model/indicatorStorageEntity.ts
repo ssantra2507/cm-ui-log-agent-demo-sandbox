@@ -11,4 +11,7 @@ export interface IndicatorStorageEntity extends PillEntity {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;
   };
+  spHasValue?: boolean;
+  siteParametersLoaded?: boolean;
+  facilityRestrictionsLoaded?: boolean;
 }

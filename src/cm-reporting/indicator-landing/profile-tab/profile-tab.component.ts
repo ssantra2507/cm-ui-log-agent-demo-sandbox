@@ -8,6 +8,8 @@ import {
   inject,
   Input,
   OnChanges,
+  OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
@@ -16,11 +18,12 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { map, Observable } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
-import { IndicatorProfileService, Dictionary } from 'projects/cm-midas-api';
+import { IndicatorProfileService, Dictionary, SmarTrackCompileCrossTabs } from 'projects/cm-midas-api';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { SubSink } from 'subsink';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
@@ -41,7 +44,7 @@ export interface FacilityDto {
   templateUrl: './profile-tab.component.html',
   styleUrl: './profile-tab.component.scss',
 })
-export class ProfileTabComponent implements OnChanges {
+export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   public subSink = new SubSink();
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
@@ -83,7 +86,7 @@ export class ProfileTabComponent implements OnChanges {
     field: 'startMonth' | 'endMonth';
   }>();
   @Output() facilityChange = new EventEmitter<FacilityDto[]>();
-  @Output() trendChange = new EventEmitter<string>();
+  @Output() trendChange = new EventEmitter<{ tab: 'ProfileTab'; value: string }>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'ProfileTab';
@@ -123,7 +126,29 @@ export class ProfileTabComponent implements OnChanges {
   ];
 
   private indicatorService = inject(IndicatorProfileService);
+  private sidebarService = inject(SidebarCommentsService);
+  private selectedProfileOID: number | null = null;
+  private crossTabsData$: Observable<SmarTrackCompileCrossTabs> | null = null;
   private cdr = inject(ChangeDetectorRef);
+
+  ngOnInit(): void {
+    // Subscribe to crosstab details changes to update count when checkboxes are changed
+    this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
+      if (data && data.profileOID === this.selectedProfileOID) {
+        // If checkedCount is provided, use it; otherwise use total count
+        const count = data.checkedCount ?? data.crossTabs?.length ?? 0;
+        this.crossTabCount$ = new Observable((observer) => {
+          observer.next(count);
+          observer.complete();
+        });
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
   private modalService = inject(BsModalService);
   private modalRef: BsModalRef;
 
@@ -173,6 +198,15 @@ export class ProfileTabComponent implements OnChanges {
       this.handleProviderSelection();
     } else if (previousProfileType === 'Provider') {
       this.clearServiceAndSpecialtySelections();
+    } else {
+      if (profileTypeValue === 'Service') {
+        this.theForm?.get('selectAllServicesCheckBox')?.setValue(false);
+        this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'service' });
+      } else if (profileTypeValue === 'Specialty') {
+        this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(false);
+        this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'specialty' });
+      }
+      this.cdr.detectChanges();
     }
   }
 
@@ -205,8 +239,12 @@ export class ProfileTabComponent implements OnChanges {
   }
 
   profileChange(options: { Code: string; Name: string; OID: number }) {
-    const data$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
-    this.crossTabCount$ = data$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+    this.selectedProfileOID = options.OID;
+    this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
+    // Clear existing crosstab details when profile changes
+    this.sidebarService.setCrossTabDetails(null);
+    // Initialize with total count (all checked by default)
+    this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
 
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
     const updateFacilityControl = (value: boolean, disabled: boolean) => {
@@ -287,9 +325,43 @@ export class ProfileTabComponent implements OnChanges {
       }
     });
   }
+
+  toggleCrossTabButton(): void {
+    const currentStatus = this.sidebarService.showCrossTabSidebar.value;
+
+    if (currentStatus) {
+      // If sidebar is open, close it
+      this.sidebarService.setCrossTabSidebarStatus(false);
+    } else if (this.crossTabsData$ && this.selectedProfileOID) {
+      // Check if there's existing data for this profile
+      const existingData = this.sidebarService.crossTabDetails.value;
+      const hasExistingData = existingData && existingData.profileOID === this.selectedProfileOID;
+
+      if (hasExistingData) {
+        // If data exists for this profile, just open the sidebar
+        this.sidebarService.setCrossTabSidebarStatus(true);
+      } else {
+        // If no existing data, set initial details and open sidebar
+        this.crossTabsData$
+          .pipe(
+            tap((data) => {
+              const ProfileName = this.theForm.get('profile')?.value?.Name || 'Unknown Profile';
+              const totalCount = data?.CrossTabs?.length ?? 0;
+              this.sidebarService.setCrossTabDetails({
+                crossTabs: data?.CrossTabs || [],
+                profileOID: this.selectedProfileOID,
+                profileName: ProfileName,
+                checkedCount: totalCount, // Initialize with all checked
+              });
+              this.sidebarService.setCrossTabSidebarStatus(true);
+            })
+          )
+          .subscribe();
+      }
+    }
+  }
   onTrendChanged(val): void {
-    this.trendChange.emit(val);
-    this.theForm.get('trend')?.setValue(val);
+    this.trendChange.emit({ tab: 'ProfileTab', value: val });
     if (String(val) === 'Period') {
       this.theForm?.get('profileType')?.setValue('Total');
       this.isProfileDisabled = true;

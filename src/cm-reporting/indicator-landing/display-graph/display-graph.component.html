@@ -27,26 +27,17 @@
               <!-- PALETTE MENU WRAPPER -->
 
               <div class="menu-wrapper">
-                <sympl-icon-button
-                  class="side-btn-graph"
-                  icon="si-palette"
-                  text="Chart theme"
-                  (click)="togglePaletteDropdown()"
-                >
+                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Chart theme"
+                  (click)="togglePaletteDropdown()">
                 </sympl-icon-button>
 
                 <!-- PALETTE DROPDOWN  -->
                 <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
                     <div class="palette-section">
-                      <sympl-tertiary-button
-                        *ngFor="let theme of chartThemes"
-                        type="button"
-                        class="palette-row"
-                        (click)="applyTheme(theme.key)"
-                        [text]="theme.text"
-                      >
-                      </sympl-tertiary-button>
+                      <div *ngFor="let theme of chartThemes" class="palette-row" (click)="applyTheme(theme.key)">
+                        {{ theme.text }}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -109,10 +100,10 @@
               </div>
 
               <sympl-icon-button
-                [class]="includeLegendToggle ? 'side-btn-graph active' : 'side-btn-graph'"
                 icon="si-layers"
                 text="Legends"
                 (click)="toggleLegend()"
+                class="side-btn-graph"
               >
               </sympl-icon-button>
 
