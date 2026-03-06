@@ -86,7 +86,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     field: 'startMonth' | 'endMonth';
   }>();
   @Output() facilityChange = new EventEmitter<FacilityDto[]>();
-  @Output() trendChange = new EventEmitter<string>();
+  @Output() trendChange = new EventEmitter<{ tab: 'ProfileTab'; value: string }>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'ProfileTab';
@@ -352,8 +352,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
   onTrendChanged(val): void {
-    this.trendChange.emit(val);
-    this.theForm.get('trend')?.setValue(val);
+    this.trendChange.emit({ tab: 'ProfileTab', value: val });
     if (String(val) === 'Period') {
       this.theForm?.get('profileType')?.setValue('Total');
       this.isProfileDisabled = true;
