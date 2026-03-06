@@ -44,7 +44,7 @@ const mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
 const patientLookupDetails$ = new Subject();
 const mockPatientService = {
   clearPatient: jasmine.createSpy('clearPatient'),
-  patientLookupDetails: patientLookupDetails$.asObservable(),
+  patientLookupDetails: patientLookupDetails$,
 };
 const mockToastrService = { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') };
 const mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument', 'getTopicMapID', 'navigatetoHelpDoc']);
@@ -65,6 +65,7 @@ const mockOpenItemsService = {
   setItemDescriptionType: jasmine.createSpy('setItemDescriptionType'),
   setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
   setItemKey: jasmine.createSpy('setItemKey'),
+  getItemProp: jasmine.createSpy('getItemProp').and.returnValue(null),
 };
 const mockLockingService = jasmine.createSpyObj('LockingService', ['releaseLock']);
 const mockAccessLogService = jasmine.createSpyObj('AccessLogService', [
@@ -360,7 +361,6 @@ describe('DocumentlistUtilityComponent', () => {
   describe('submitToSearch', () => {
     beforeEach(() => {
       component.ngOnInit();
-      spyOn(component, 'getGridCount');
       spyOn(component, 'sendGridPayloadToDocumentList').and.returnValue(Promise.resolve());
     });
 
@@ -370,7 +370,6 @@ describe('DocumentlistUtilityComponent', () => {
 
       expect(component.submittedInvalid).toBe(true);
       expect(component.hasResults).toBe(false);
-      expect(component.getGridCount).not.toHaveBeenCalled();
     });
 
     it('should not call sendGridPayloadToDocumentList when form is invalid', async () => {
@@ -382,7 +381,7 @@ describe('DocumentlistUtilityComponent', () => {
 
     it('should set hasResults to true and call grid methods when form is valid', async () => {
       // Make form valid
-      component.theForm.get('patientName')?.setValue({ DictTerm: 'Test', Value: '123' });
+      component.theForm.get('patientName')?.setValue({ Name: 'Test', OID: 123, Code: '' });
       component.theForm.get('generatedFrom')?.setValue('01/01/2026');
       component.theForm.get('generatedTo')?.setValue('02/25/2026');
       component.theForm.setErrors(null);
@@ -391,7 +390,6 @@ describe('DocumentlistUtilityComponent', () => {
 
       expect(component.submittedInvalid).toBe(false);
       expect(component.hasResults).toBe(true);
-      expect(component.getGridCount).toHaveBeenCalled();
       expect(component.sendGridPayloadToDocumentList).toHaveBeenCalled();
     });
 
@@ -442,28 +440,25 @@ describe('DocumentlistUtilityComponent', () => {
     });
   });
 
-  describe('getGridCount', () => {
+  describe('updateGridCount', () => {
     beforeEach(() => {
       component.ngOnInit();
-      component.docListUtilityPayload = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: 0,
-        EncounterOID: 0,
-        CurPage: 1,
-        PageSize: 4,
-      };
     });
 
-    it('should call documentCount with docListUtilityPayload', () => {
-      component.getGridCount();
-      expect(mockDocumentService.documentCount).toHaveBeenCalledWith(component.docListUtilityPayload);
+    it('should update gridCount property with provided value', () => {
+      component.updateGridCount(42);
+      expect(component.gridCount).toBe(42);
     });
 
-    it('should subscribe to documentService.documentCount', () => {
-      component.getGridCount();
-      expect(mockDocumentService.documentCount).toHaveBeenCalled();
+    it('should update gridCount to zero when provided', () => {
+      component.gridCount = 100;
+      component.updateGridCount(0);
+      expect(component.gridCount).toBe(0);
+    });
+
+    it('should update gridCount to large numbers', () => {
+      component.updateGridCount(9999);
+      expect(component.gridCount).toBe(9999);
     });
   });
 
@@ -1088,16 +1083,18 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.controls.patientName.setValue({ OID: 123, Name: 'Test', Code: '' });
       component.ngOnDestroy();
 
+      // subSink.unsubscribe() is called before setValue(null), so subscription won't fire
       expect(component.theForm.controls.patientName.value).toBeNull();
     });
 
     it('should clean up form before destroying component', () => {
       component.theForm.controls.patientName.setValue({ OID: 123, Name: 'Test', Code: '' });
-      spyOn(component.subSink, 'unsubscribe');
+      spyOn(component.subSink, 'unsubscribe').and.callThrough();
 
       component.ngOnDestroy();
 
       expect(component.subSink.unsubscribe).toHaveBeenCalled();
+      // subSink.unsubscribe() is called before setValue(null), so subscription won't fire
       expect(component.theForm.controls.patientName.value).toBeNull();
     });
   });
@@ -1236,58 +1233,6 @@ describe('DocumentlistUtilityComponent', () => {
     });
   });
 
-  describe('getGridCount - Response Handling', () => {
-    beforeEach(() => {
-      component.ngOnInit();
-      component.docListUtilityPayload = {
-        ProviderOID: 0,
-        OrgOID: 0,
-        CommitteeOID: 0,
-        PatientOID: 0,
-        EncounterOID: 0,
-        CurPage: 1,
-        PageSize: 4,
-      };
-    });
-
-    it('should set gridCount to response value when response is truthy', () => {
-      mockDocumentService.documentCount.and.returnValue(of(42));
-      component.getGridCount();
-
-      expect(component.gridCount).toBe(42);
-    });
-
-    it('should handle zero count response', () => {
-      mockDocumentService.documentCount.and.returnValue(of(0));
-      component.getGridCount();
-
-      expect(component.gridCount).toBe(0);
-    });
-
-    it('should handle large count response', () => {
-      mockDocumentService.documentCount.and.returnValue(of(9999));
-      component.getGridCount();
-
-      expect(component.gridCount).toBe(9999);
-    });
-
-    it('should not set gridCount when response is null', () => {
-      component.gridCount = 100;
-      mockDocumentService.documentCount.and.returnValue(of(null));
-      component.getGridCount();
-
-      expect(component.gridCount).toBe(100);
-    });
-
-    it('should not set gridCount when response is undefined', () => {
-      component.gridCount = 50;
-      mockDocumentService.documentCount.and.returnValue(of(undefined));
-      component.getGridCount();
-
-      expect(component.gridCount).toBe(50);
-    });
-  });
-
   describe('docOptions array', () => {
     it('should have correct structure for all options', () => {
       expect(component.docOptions.length).toBe(5);
@@ -1400,8 +1345,8 @@ describe('DocumentlistUtilityComponent', () => {
       expect(component.theForm.controls.patientName.value).toBeNull();
     });
 
-    it('should set patientName to null even if it was already null', () => {
-      component.theForm.controls.patientName.setValue(null);
+    it('should set patientName to null when reset is called', () => {
+      component.theForm.controls.patientName.setValue({ OID: 123, Name: 'Test', Code: '' });
       component.resetForm();
 
       expect(component.theForm.controls.patientName.value).toBeNull();
@@ -1430,7 +1375,6 @@ describe('DocumentlistUtilityComponent', () => {
   describe('submitToSearch - form validation state', () => {
     beforeEach(() => {
       component.ngOnInit();
-      spyOn(component, 'getGridCount');
       spyOn(component, 'sendGridPayloadToDocumentList').and.returnValue(Promise.resolve());
     });
 

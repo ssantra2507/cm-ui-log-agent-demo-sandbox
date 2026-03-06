@@ -165,18 +165,24 @@ export class DocumentlistUtilityComponent
     }
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
-    this.subSink.sink = this.patientService.patientLookupDetails
-      .subscribe((patientLookupDetails) => {
-        console.log(patientLookupDetails);
-        this.PatientDetails = patientLookupDetails;
-        this.selectedvalue = (this.docOptionSelection === 'Encounter') ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}` : `${patientLookupDetails?.Name}`;
+    this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+      this.PatientDetails = patientLookupDetails;
+      this.selectedvalue =
+        this.docOptionSelection === 'Encounter'
+          ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}`
+          : `${patientLookupDetails?.Name}`;
 
-        // Patch the form with patientName so validator works
-        this.theForm.patchValue({
-          patientName: { Name: patientLookupDetails?.Name, OID: patientLookupDetails?.OID }
-        });
-        this.theForm.get('patientName').updateValueAndValidity();
+      // Patch the form with patientName so validator works
+      const patientName =
+        this.docOptionSelection === 'Encounter'
+          ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}`
+          : patientLookupDetails?.Name;
+
+      this.theForm.patchValue({
+        patientName: { Name: patientName, OID: patientLookupDetails?.OID, Code: '' },
       });
+      this.theForm.get('patientName').updateValueAndValidity();
+    });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
     // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
@@ -251,12 +257,16 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch() {
-  
     this.submittedInvalid = this.theForm.invalid ? true : false;
-    if (!this.submittedInvalid) {
-      this.hasResults = true;
+    if (!this.submittedInvalid && this.theForm.value.patientName?.Name) {
       await this.sendGridPayloadToDocumentList();
+      this.hasResults = true;
     } else {
+      if (!this.theForm.value.patientName?.Name) {
+        this.theForm.patchValue({
+          patientName: '',
+        });
+      }
       this.hasResults = false;
     }
   }
@@ -282,11 +292,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
 
   /** Builds and sets the complete payload based on selection type */
   async sendGridPayloadToDocumentList() {
-    console.log(this.PatientDetails);
-  let encID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
-  console.log(encID);
     let payload = this.buildPayload();
-
     switch (this.docOptionSelection) {
       case 'Patient':
         payload.PatientOID = this.PatientDetails.OID;
@@ -298,32 +304,31 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       case 'Document':
         try {
           const response = await this.getDocumentName();
-          payload.DocumentName = response.Report?.Name;
+          if (response) {
+            payload.DocumentName = response.Report?.Name;
+          }
         } catch (error) {
           console.error('API Error:', error);
           throw error;
         }
         break;
       case 'Document Group':
+        payload.DocumentName = this.theForm.value.patientName?.Name;
         try {
           const groupDocumentRequest: DocumentGroupGetRequest = {
             GroupName: this.theForm.value.patientName?.Name,
             ReturnFriendly: true,
             BWordDocumentsOnly: false,
           };
-          const DocumentGroupGet = await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
-          if (DocumentGroupGet) {
-            payload.DocumentName = this.theForm.value.patientName?.Name;
-          }
+          await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
         } catch (error) {
           console.error('Document Group API Error:', error);
         }
         break;
       case 'Function':
-       try {
+        try {
           const result = await this.getReporTrackFunctionCode();
-          console.log(result);
-          // payload.DocumentName = this.theForm.value.patientName?.Name;
+          payload.DocumentName = result?.Report?.Name;
         } catch (error) {
           console.error('API Error:', error);
           throw error;
@@ -333,34 +338,32 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         break;
     }
 
-    
-      this.docListUtilityPayload = { ...payload };
-    
+    this.docListUtilityPayload = { ...payload };
   }
 
   updateGridCount(count: number) {
     this.gridCount = count;
   }
-//inside code needs to be updated once api is ready 
+  //inside code needs to be updated once api is ready
   async getReporTrackFunctionCode(): Promise<any> {
     let docName = this.theForm.value.patientName?.Name;
-     const requestPayload : GetDocumentRequest= {
-    Name: docName,  
-    InquiryMode: false,
-    IncludeReport: true,
-    ReportDisplayed: true,
-  };
+    const requestPayload: GetDocumentRequest = {
+      Name: docName,
+      InquiryMode: false,
+      IncludeReport: true,
+      ReportDisplayed: true,
+    };
     return await firstValueFrom(this.documentReport.getDocument(requestPayload));
   }
 
   async getDocumentName(): Promise<any> {
     let docName = this.theForm.value.patientName?.Name;
-     const requestPayload : GetDocumentRequest= {
-    Name: docName,  
-    InquiryMode: false,
-    IncludeReport: true,
-    ReportDisplayed: true,
-  };
+    const requestPayload: GetDocumentRequest = {
+      Name: docName,
+      InquiryMode: false,
+      IncludeReport: true,
+      ReportDisplayed: true,
+    };
     return await firstValueFrom(this.documentReport.getDocument(requestPayload));
   }
 
@@ -376,7 +379,11 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       FunctionCode: 'CMDL',
       FunctionMenuText: 'Document List ',
       FunctionOID: 492,
-      LookupOptions: { FormLevel: this.docOptionSelection as 'Patient' | 'Encounter', ReadOnly: true, HideOptionOnlyFieldsWithData: true },
+      LookupOptions: {
+        FormLevel: this.docOptionSelection as 'Patient' | 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
       SubreportOID: 0,
     };
     this.openPatientLookup(args, event, null);
@@ -406,7 +413,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       generatedFrom: '',
       generatedTo: '',
     });
-     this.theForm.controls.patientName.setValue(null);
+    this.theForm.controls.patientName.setValue(null);
     this.theForm.markAllAsTouched();
     this.theForm.updateValueAndValidity();
     if (this.submittedInvalid) this.submittedInvalid = true;
