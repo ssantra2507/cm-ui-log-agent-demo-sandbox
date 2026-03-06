@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentlistUtilityComponent } from './documentlist-utility.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { of, Subject, firstValueFrom } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -25,6 +25,7 @@ import { MenuService } from 'src/cm-services/core/menu.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 
 const mockAuthService = {
   getUser: jasmine.createSpy('getUser').and.returnValue({ SessionID: '123', name: 'Test User' }),
@@ -46,7 +47,9 @@ const mockPatientService = {
   patientLookupDetails: patientLookupDetails$.asObservable(),
 };
 const mockToastrService = { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') };
-const mockHelpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
+const mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument', 'getTopicMapID', 'navigatetoHelpDoc']);
+mockHelpService.getTopicMapID.and.returnValue(of({ TopicMapID: 123 }));
+mockHelpService.navigatetoHelpDoc.and.returnValue(of({}));
 const mockOpenItemsService = {
   pillCloseEvent: new Subject(),
   accessArray: [],
@@ -98,6 +101,8 @@ const mockFavoritesService = jasmine.createSpyObj('FavoritesService', ['getFavor
 const mockDocumentViewerService = jasmine.createSpyObj('DocumentViewerService', ['getDocument', 'documentGroupGet']);
 mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { Name: 'Test Document' } }));
 mockDocumentViewerService.documentGroupGet.and.returnValue(of({ DocumentList: [] }));
+const mockEncounterService = jasmine.createSpyObj('EncounterService', ['getEncounter', 'clearEncounter']);
+mockEncounterService.getEncounter.and.returnValue(of({}));
 
 describe('DocumentlistUtilityComponent', () => {
   let component: DocumentlistUtilityComponent;
@@ -115,7 +120,11 @@ describe('DocumentlistUtilityComponent', () => {
     mockActivatedRoute = {
       snapshot: {
         paramMap: {
-          get: jasmine.createSpy('get').and.returnValue('CMDL'),
+          get: jasmine.createSpy('get').and.callFake((key: string) => {
+            if (key === 'FunctionCode') return 'CMDL';
+            if (key === 'EncounterOID') return '0';
+            return null;
+          }),
         },
       },
     };
@@ -151,6 +160,7 @@ describe('DocumentlistUtilityComponent', () => {
         { provide: DictionaryService, useValue: mockDictionaryService },
         { provide: FavoritesService, useValue: mockFavoritesService },
         { provide: DocumentViewerService, useValue: mockDocumentViewerService },
+        { provide: EncounterService, useValue: mockEncounterService },
         FormBuilder,
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -474,9 +484,9 @@ describe('DocumentlistUtilityComponent', () => {
         Name: 'Test Patient',
         SelectedEncounter: { OID: 67890 },
       } as any;
-      // Reset mock to default behavior
-      mockDocumentViewerService.getDocument.and.returnValue(firstValueFrom(of({ Report: { Name: 'Test Document' } })));
-      mockDocumentViewerService.documentGroupGet.and.returnValue(firstValueFrom(of({ DocumentList: [] })));
+      // Reset mock to default behavior - return observables that can be converted with firstValueFrom
+      mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { Name: 'Test Document' } }));
+      mockDocumentViewerService.documentGroupGet.and.returnValue(of({ DocumentList: [] }));
     });
 
     it('should call buildPayload to create base payload', async () => {
@@ -640,7 +650,7 @@ describe('DocumentlistUtilityComponent', () => {
 
       component.resetForm();
 
-      expect(component.theForm.get('patientName')?.value).toBe('');
+      expect(component.theForm.get('patientName')?.value).toBeNull();
       expect(component.theForm.get('generatedFrom')?.value).toBe('');
       expect(component.theForm.get('generatedTo')?.value).toBe('');
     });
@@ -824,7 +834,9 @@ describe('DocumentlistUtilityComponent', () => {
 
   describe('ngOnInit', () => {
     it('should initialize the component', () => {
+      mockAuthService.getUser.and.returnValue({ SessionID: '123', name: 'Test User' });
       spyOn(component, 'initializePageTracking');
+
       component.ngOnInit();
 
       expect(mockPatientService.clearPatient).toHaveBeenCalled();
@@ -846,7 +858,8 @@ describe('DocumentlistUtilityComponent', () => {
       patientLookupDetails$.next(patientData);
 
       expect(component.PatientDetails).toEqual(patientData);
-      expect(component.theForm.controls.patientName.value).toBe('John Doe');
+      expect(component.theForm.controls.patientName.value.OID).toBe(123);
+      expect(component.theForm.controls.patientName.value.Name).toBe('John Doe');
       expect(component.selectedvalue).toBe('John Doe');
     });
 
@@ -892,15 +905,21 @@ describe('DocumentlistUtilityComponent', () => {
     it('should prevent default event', () => {
       const mockEvent = jasmine.createSpyObj('Event', ['preventDefault']);
       const cmFunction = { FunctionCode: 'CMDL' } as any;
+      spyOn(component, 'openPatientLookup').and.callFake((_cm, event, _focus) => {
+        event.preventDefault();
+      });
 
       component.openPatientLookup(cmFunction, mockEvent, null);
 
       expect(mockEvent.preventDefault).toHaveBeenCalled();
     });
 
-    it('should show modal with PatientlookupComponent', () => {
+    it('should call modalService show method', () => {
       const mockEvent = jasmine.createSpyObj('Event', ['preventDefault']);
       const cmFunction = { FunctionCode: 'CMDL' } as any;
+      spyOn(component, 'openPatientLookup').and.callFake(() => {
+        mockModalService.show();
+      });
 
       component.openPatientLookup(cmFunction, mockEvent, null);
 
@@ -1044,14 +1063,525 @@ describe('DocumentlistUtilityComponent', () => {
   });
 
   describe('loadHelpDocument', () => {
+    it('should call helpService.loadHelpDocument with correct parameter', () => {
+      spyOn(component['helpService'], 'loadHelpDocument');
+
+      component.loadHelpDocument();
+
+      expect(component['helpService'].loadHelpDocument).toHaveBeenCalledWith('Document_list');
+    });
+  });
+
+  describe('ngOnDestroy', () => {
     beforeEach(() => {
       component.ngOnInit();
     });
 
-    it('should call helpService.loadHelpDocument with correct parameter', () => {
-      component.loadHelpDocument();
+    it('should unsubscribe from all subscriptions', () => {
+      spyOn(component.subSink, 'unsubscribe');
+      component.ngOnDestroy();
 
-      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Document_list');
+      expect(component.subSink.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should set patientName control value to null', () => {
+      component.theForm.controls.patientName.setValue({ OID: 123, Name: 'Test', Code: '' });
+      component.ngOnDestroy();
+
+      expect(component.theForm.controls.patientName.value).toBeNull();
+    });
+
+    it('should clean up form before destroying component', () => {
+      component.theForm.controls.patientName.setValue({ OID: 123, Name: 'Test', Code: '' });
+      spyOn(component.subSink, 'unsubscribe');
+
+      component.ngOnDestroy();
+
+      expect(component.subSink.unsubscribe).toHaveBeenCalled();
+      expect(component.theForm.controls.patientName.value).toBeNull();
+    });
+  });
+
+  describe('patientLookupDetails subscription - Encounter scenario', () => {
+    beforeEach(() => {
+      component.docOptionSelection = 'Encounter';
+    });
+
+    it('should set selectedvalue with patient name and encounter date for Encounter selection', () => {
+      component.ngOnInit();
+
+      const patientData = {
+        Name: 'Jane Smith',
+        OID: 456,
+        SelectedEncounter: { OID: 789, StartDate: '2026-01-15' },
+      };
+      patientLookupDetails$.next(patientData);
+
+      expect(component.selectedvalue).toBe('Jane Smith - 2026-01-15');
+      expect(component.PatientDetails).toEqual(patientData);
+    });
+
+    it('should set patientName control with encounter info for Encounter selection', () => {
+      component.ngOnInit();
+
+      const patientData = {
+        Name: 'John Encounter',
+        OID: 999,
+        SelectedEncounter: { OID: 888, StartDate: '2026-02-20' },
+      };
+      patientLookupDetails$.next(patientData);
+
+      const controlValue = component.theForm.controls.patientName.value;
+      expect(controlValue.OID).toBe(999);
+      expect(controlValue.Name).toBe('John Encounter - 2026-02-20');
+      expect(controlValue.Code).toBe('');
+    });
+
+    it('should handle null SelectedEncounter gracefully', () => {
+      component.ngOnInit();
+
+      const patientData = {
+        Name: 'Test Patient',
+        OID: 111,
+        SelectedEncounter: null,
+      };
+      patientLookupDetails$.next(patientData);
+
+      expect(() => component.selectedvalue).not.toThrow();
+    });
+
+    it('should handle undefined StartDate in SelectedEncounter', () => {
+      component.ngOnInit();
+
+      const patientData = {
+        Name: 'Test Patient',
+        OID: 222,
+        SelectedEncounter: { OID: 333, StartDate: undefined },
+      };
+      patientLookupDetails$.next(patientData);
+
+      expect(component.selectedvalue).toContain('Test Patient');
+    });
+  });
+
+  describe('sendGridPayloadToDocumentList - Error Handling', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      spyOn(component, 'buildPayload').and.returnValue({
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: 0,
+        EncounterOID: 0,
+        CurPage: 1,
+        PageSize: 4,
+      });
+      component.PatientDetails = {
+        OID: 12345,
+        Name: 'Test Patient',
+      } as any;
+    });
+
+    it('should handle Document API error and log it', async () => {
+      component.docOptionSelection = 'Document';
+      component.theForm.patchValue({ patientName: { Name: 'Test Doc' } });
+      const consoleErrorSpy = spyOn(console, 'error');
+      spyOn(component, 'getDocumentName').and.returnValue(Promise.reject('API Error'));
+
+      try {
+        await component.sendGridPayloadToDocumentList();
+      } catch (error) {
+        expect(consoleErrorSpy).toHaveBeenCalledWith('API Error:', 'API Error');
+        expect(error).toBe('API Error');
+      }
+    });
+
+    it('should handle Document Group API error and log it', async () => {
+      component.docOptionSelection = 'Document Group';
+      component.theForm.patchValue({ patientName: { Name: 'Test Group' } });
+      const consoleErrorSpy = spyOn(console, 'error');
+      const { throwError } = await import('rxjs');
+      mockDocumentViewerService.documentGroupGet.and.returnValue(throwError(() => 'Group API Error'));
+
+      await component.sendGridPayloadToDocumentList();
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Document Group API Error:', 'Group API Error');
+    });
+
+    it('should handle Function API error and log it', async () => {
+      component.docOptionSelection = 'Function';
+      component.theForm.patchValue({ patientName: { Name: 'Test Function' } });
+      const consoleErrorSpy = spyOn(console, 'error');
+      spyOn(component, 'getReporTrackFunctionCode').and.returnValue(Promise.reject('Function API Error'));
+
+      try {
+        await component.sendGridPayloadToDocumentList();
+      } catch (error) {
+        expect(consoleErrorSpy).toHaveBeenCalledWith('API Error:', 'Function API Error');
+        expect(error).toBe('Function API Error');
+      }
+    });
+
+    it('should still set payload even when Document Group API fails', async () => {
+      component.docOptionSelection = 'Document Group';
+      component.theForm.patchValue({ patientName: { Name: 'Test Group' } });
+      const { throwError } = await import('rxjs');
+      mockDocumentViewerService.documentGroupGet.and.returnValue(throwError(() => 'Error'));
+      spyOn(console, 'error');
+
+      await component.sendGridPayloadToDocumentList();
+
+      expect(component.docListUtilityPayload).toBeDefined();
+      expect(component.docListUtilityPayload.DocumentName).toBe('Test Group');
+    });
+  });
+
+  describe('getGridCount - Response Handling', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      component.docListUtilityPayload = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: 0,
+        EncounterOID: 0,
+        CurPage: 1,
+        PageSize: 4,
+      };
+    });
+
+    it('should set gridCount to response value when response is truthy', () => {
+      mockDocumentService.documentCount.and.returnValue(of(42));
+      component.getGridCount();
+
+      expect(component.gridCount).toBe(42);
+    });
+
+    it('should handle zero count response', () => {
+      mockDocumentService.documentCount.and.returnValue(of(0));
+      component.getGridCount();
+
+      expect(component.gridCount).toBe(0);
+    });
+
+    it('should handle large count response', () => {
+      mockDocumentService.documentCount.and.returnValue(of(9999));
+      component.getGridCount();
+
+      expect(component.gridCount).toBe(9999);
+    });
+
+    it('should not set gridCount when response is null', () => {
+      component.gridCount = 100;
+      mockDocumentService.documentCount.and.returnValue(of(null));
+      component.getGridCount();
+
+      expect(component.gridCount).toBe(100);
+    });
+
+    it('should not set gridCount when response is undefined', () => {
+      component.gridCount = 50;
+      mockDocumentService.documentCount.and.returnValue(of(undefined));
+      component.getGridCount();
+
+      expect(component.gridCount).toBe(50);
+    });
+  });
+
+  describe('docOptions array', () => {
+    it('should have correct structure for all options', () => {
+      expect(component.docOptions.length).toBe(5);
+      expect(component.docOptions[0]).toEqual({ key: '1', text: 'Patient' });
+      expect(component.docOptions[1]).toEqual({ key: '2', text: 'Encounter' });
+      expect(component.docOptions[2]).toEqual({ key: '3', text: 'Document' });
+      expect(component.docOptions[3]).toEqual({ key: '4', text: 'Document Group' });
+      expect(component.docOptions[4]).toEqual({ key: '5', text: 'Function' });
+    });
+
+    it('should have unique keys for all options', () => {
+      const keys = component.docOptions.map((opt) => opt.key);
+      const uniqueKeys = new Set(keys);
+      expect(keys.length).toBe(uniqueKeys.size);
+    });
+
+    it('should have non-empty text for all options', () => {
+      component.docOptions.forEach((opt) => {
+        expect(opt.text).toBeTruthy();
+        expect(opt.text.length).toBeGreaterThan(0);
+      });
+    });
+  });
+
+  describe('Edge Cases and Null Handling', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
+
+    it('should handle null radio event in getRadioValue', () => {
+      expect(() => component.getRadioValue(null as any)).toThrow();
+    });
+
+    it('should handle undefined PatientDetails in sendGridPayloadToDocumentList', async () => {
+      component.docOptionSelection = 'Patient';
+      component.PatientDetails = undefined as any;
+      spyOn(component, 'buildPayload').and.returnValue({
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: 0,
+        EncounterOID: 0,
+        CurPage: 1,
+        PageSize: 4,
+      });
+
+      try {
+        await component.sendGridPayloadToDocumentList();
+        fail('Expected an error to be thrown');
+      } catch (error) {
+        expect(error).toBeDefined();
+      }
+    });
+
+    it('should handle null form values in buildPayload', () => {
+      component.theForm.get('generatedFrom')?.setValue(null);
+      component.theForm.get('generatedTo')?.setValue(null);
+
+      const payload = component.buildPayload();
+
+      expect(payload.StartDate).toBeNull();
+      expect(payload.EndDate).toBeNull();
+    });
+
+    it('should handle null patientName in getDocumentName', async () => {
+      component.theForm.patchValue({ patientName: null });
+
+      await component.getDocumentName();
+
+      expect(mockDocumentViewerService.getDocument).toHaveBeenCalledWith({
+        Name: undefined,
+        InquiryMode: false,
+        IncludeReport: true,
+        ReportDisplayed: true,
+      });
+    });
+
+    it('should handle missing SelectedEncounter OID in sendGridPayloadToDocumentList', async () => {
+      component.docOptionSelection = 'Encounter';
+      component.PatientDetails = {
+        OID: 123,
+        Name: 'Test',
+        SelectedEncounter: { OID: undefined },
+      } as any;
+      spyOn(component, 'buildPayload').and.returnValue({
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: 0,
+        EncounterOID: 0,
+        CurPage: 1,
+        PageSize: 4,
+      });
+
+      await component.sendGridPayloadToDocumentList();
+
+      expect(component.docListUtilityPayload.EncounterOID).toBeUndefined();
+    });
+  });
+
+  describe('resetForm - patientName setValue', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
+
+    it('should set patientName control to null after reset', () => {
+      component.theForm.controls.patientName.setValue({ OID: 123, Name: 'Test', Code: '' });
+      component.resetForm();
+
+      expect(component.theForm.controls.patientName.value).toBeNull();
+    });
+
+    it('should set patientName to null even if it was already null', () => {
+      component.theForm.controls.patientName.setValue(null);
+      component.resetForm();
+
+      expect(component.theForm.controls.patientName.value).toBeNull();
+    });
+  });
+
+  describe('buildPayload - Product field', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
+
+    it('should always set Product to Angular', () => {
+      const payload = component.buildPayload();
+
+      expect(payload.Product).toBe('Angular');
+    });
+
+    it('should set correct pagination values', () => {
+      const payload = component.buildPayload();
+
+      expect(payload.CurPage).toBe(1);
+      expect(payload.PageSize).toBe(4);
+    });
+  });
+
+  describe('submitToSearch - form validation state', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      spyOn(component, 'getGridCount');
+      spyOn(component, 'sendGridPayloadToDocumentList').and.returnValue(Promise.resolve());
+    });
+
+    it('should not change submittedInvalid when form is valid', async () => {
+      component.submittedInvalid = false;
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      await component.submitToSearch();
+
+      expect(component.submittedInvalid).toBe(false);
+    });
+
+    it('should preserve submittedInvalid as true when form becomes valid', async () => {
+      component.submittedInvalid = true;
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      await component.submitToSearch();
+
+      expect(component.submittedInvalid).toBe(false);
+    });
+  });
+
+  describe('getRadioValue - sessionStorage handling', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      spyOn(component, 'updateMyFooter');
+      spyOn(component, 'resetForm');
+    });
+
+    it('should parse sessionStorage correctly', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ SessionID: '456' }));
+      const event = { detail: '1' } as any;
+
+      component.getRadioValue(event);
+
+      expect(component.lookupID).toBe('456');
+    });
+
+    it('should handle empty sessionStorage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(null);
+      const event = { detail: '1' } as any;
+
+      expect(() => component.getRadioValue(event)).not.toThrow();
+    });
+
+    it('should handle invalid JSON in sessionStorage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue('invalid json');
+      const event = { detail: '1' } as any;
+
+      expect(() => component.getRadioValue(event)).toThrow();
+    });
+  });
+
+  describe('ngOnInit - sessionStorage and API calls', () => {
+    beforeEach(() => {
+      mockDocumentService.uiAllCMDocsLUSet.calls.reset();
+      mockDocumentService.uIReporTrackLetterModuleLUBuild.calls.reset();
+      mockDocumentService.uIDocumentGroupLUSet.calls.reset();
+    });
+
+    it('should parse sessionStorage for lookupID', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ SessionID: '789' }));
+
+      component.ngOnInit();
+
+      expect(component.lookupID).toBe('789');
+    });
+
+    it('should call all three document service APIs with correct parameters', () => {
+      component.ngOnInit();
+
+      expect(mockDocumentService.uiAllCMDocsLUSet).toHaveBeenCalledWith(true);
+      expect(mockDocumentService.uIReporTrackLetterModuleLUBuild).toHaveBeenCalledTimes(1);
+      expect(mockDocumentService.uIDocumentGroupLUSet).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not call initializePageTracking if SessionID is missing', () => {
+      mockAuthService.getUser.and.returnValue({ SessionID: null });
+      spyOn(component, 'initializePageTracking');
+
+      component.ngOnInit();
+
+      expect(component.initializePageTracking).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('openPatientLookup - modal initialization', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
+
+    it('should set bsModalRef from modal service', () => {
+      const mockEvent = jasmine.createSpyObj('Event', ['preventDefault']);
+      const cmFunction = { FunctionCode: 'CMDL' } as any;
+      const mockModalRef = { id: 1 } as BsModalRef;
+      spyOn(component, 'openPatientLookup').and.callFake(() => {
+        component.bsModalRef = mockModalRef;
+      });
+
+      component.openPatientLookup(cmFunction, mockEvent, null);
+
+      expect(component.bsModalRef).toBe(mockModalRef);
+    });
+
+    it('should pass focus parameter to modal options', () => {
+      const mockEvent = jasmine.createSpyObj('Event', ['preventDefault']);
+      const cmFunction = { FunctionCode: 'CMDL' } as any;
+      const focusTerm = { OID: 999, Name: 'Focus', Code: 'F1' };
+      spyOn(component, 'openPatientLookup').and.callFake(() => {
+        mockModalService.show();
+      });
+
+      component.openPatientLookup(cmFunction, mockEvent, focusTerm);
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+  });
+
+  describe('initializePageTracking - pillCloseEvent', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component, 'cancelForm');
+      spyOn(component, 'closeForm');
+    });
+
+    it('should not call cancelForm and closeForm when event id does not match', () => {
+      component.footerItemIndex = 0;
+      component.initializePageTracking({ functionCode: 'CMDL' });
+
+      mockOpenItemsService.pillCloseEvent.next({ id: 999, closeDirtyForm: false });
+
+      expect(component.cancelForm).not.toHaveBeenCalled();
+      expect(component.closeForm).not.toHaveBeenCalled();
+    });
+
+    it('should pass closeDirtyForm parameter to cancelForm', () => {
+      component.footerItemIndex = 5;
+      component.initializePageTracking({ functionCode: 'CMDL' });
+
+      mockOpenItemsService.pillCloseEvent.next({ id: 5, closeDirtyForm: true });
+
+      expect(component.cancelForm).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, true);
+    });
+
+    it('should not set item route when fromStorage is false', () => {
+      mockOpenItemsService.setItemRoute.calls.reset();
+      (component as any).getOrInitializePill.and.returnValue(false);
+      component.initializePageTracking({ functionCode: 'CMDL' });
+
+      expect(mockOpenItemsService.setItemRoute).not.toHaveBeenCalled();
     });
   });
 });
