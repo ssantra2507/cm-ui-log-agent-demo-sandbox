@@ -203,7 +203,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnChanges(): void {
-    if (this.isTabDevice) {
+    if (this.isTabDevice || window.screen.height <= 864) {
       this.tableParam = {
         ...this.tableParam,
         tableHeight: this.getTableHeight(),
@@ -555,7 +555,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '440px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
-      case !this.isTabDevice && !this.popOutStatus && height <= 864:
+      case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
         return '420px';
       case this.isTabDevice && this.expandedRow:
         return '515px';
