@@ -45,6 +45,16 @@ export function GetEncounterTabReference() {
       Location: EncounterTabs.Other,
       PrincipalPayer: EncounterTabs.Other,
       SecondaryPayer: EncounterTabs.Other,
+      EncounterComments: EncounterTabs.General,
+      // EncounterIDNumbers grid
+      EncounterIDNumbers: EncounterTabs.General,
+      EncounterIDNumber: EncounterTabs.General,
+      EncounterIDType: EncounterTabs.General,
+      // Providers grid
+      Providers: EncounterTabs.General,
+      Provider: EncounterTabs.General,
+      ProviderType: EncounterTabs.General,
+      // Other Tab
       Room: EncounterTabs.Other,
       AccommodationType: EncounterTabs.Other,
       Complaints: EncounterTabs.Other,
@@ -53,6 +63,9 @@ export function GetEncounterTabReference() {
       MedicalGroup: EncounterTabs.Medical,
       AdmittingSpecialty: EncounterTabs.Medical,
       Procedures: EncounterTabs.ProceduresDRGs,
+      Procedure: EncounterTabs.ProceduresDRGs,
+      CPTModifierDetails: EncounterTabs.ProceduresDRGs,
+      DRG: EncounterTabs.ProceduresDRGs,
       Charge: EncounterTabs.ProceduresDRGs,
       DateOfFollowUp: EncounterTabs.ProceduresDRGs,
     },
