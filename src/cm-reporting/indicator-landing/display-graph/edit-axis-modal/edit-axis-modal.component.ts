@@ -318,6 +318,30 @@ export class EditAxisModalComponent implements OnInit {
     this.tabForms[tabIndex].markAsDirty();
   }
 
+  updateAllTitlesFormat(
+    tabIndex: number,
+    controlName: string,
+    value: string
+  ): void {
+    const titlesArray = this.tabForms[tabIndex].controls.titles;
+    titlesArray.controls.forEach((titleGroup) => {
+      titleGroup.get(controlName)?.setValue(value);
+    });
+    this.tabForms[tabIndex].markAsDirty();
+  }
+
+  updateAllTitlesCheckbox(
+    tabIndex: number,
+    controlName: string,
+    checked: boolean
+  ): void {
+    const titlesArray = this.tabForms[tabIndex].controls.titles;
+    titlesArray.controls.forEach((titleGroup) => {
+      titleGroup.get(controlName)?.setValue(checked);
+    });
+    this.tabForms[tabIndex].markAsDirty();
+  }
+
   updateFormValue(
     tabIndex: number,
     controlName: string,

@@ -271,6 +271,11 @@
   flex-direction: column;
 }
 
+.title-area {
+  min-height: 90px;
+  flex-shrink: 0;
+}
+
 .chart-wrapper {
   flex: 1;
   min-height: 0;
