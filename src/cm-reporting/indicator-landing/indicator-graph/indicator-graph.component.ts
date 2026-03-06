@@ -44,7 +44,7 @@ export class IndicatorGraphComponent {
   /** Whatever the dictionary components need for their input values */
   @Input() multiSelectData;
   @Input() functionCode;
-  @Output() trendChange = new EventEmitter<TrendKey>();
+  @Output() trendChange = new EventEmitter<{ tab: 'GraphTab'; value: TrendKey }>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
     tab: 'GraphTab'
@@ -74,7 +74,7 @@ export class IndicatorGraphComponent {
   }
 
   onTrendChange(val) {
-    this.trendChange.emit(val);
+    this.trendChange.emit({ tab: 'GraphTab', value: val });
   }
 
   onSelectAllChange(event: Event): void {
