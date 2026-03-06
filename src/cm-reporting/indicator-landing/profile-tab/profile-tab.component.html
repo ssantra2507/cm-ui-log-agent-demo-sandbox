@@ -313,7 +313,10 @@
               [disabled]="disableProfileLookup?.ProfileProviderGroup"
               fieldLabelText="Provider groups"
               [placeholder$]="placeholder$?.providerGroup"
-              [applyInvalidClass]="theForm?.get('providerGroups')?.hasError('duplicates') && submittedIPForm"
+              [applyInvalidClass]="
+                theForm?.get('providerGroups')?.hasError('duplicates') ||
+                (theForm?.get('providerGroups')?.invalid && submittedIPForm)
+              "
             ></cm-dictionarymultr>
           </div>
         </div>

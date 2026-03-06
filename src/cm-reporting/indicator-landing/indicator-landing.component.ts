@@ -558,10 +558,10 @@ export class IndicatorLandingComponent
             return null;
           }
 
-          // For specialty and service, also check includeAllProvidersCheckBox
           if (
             (dictKey === 'specialty' || dictKey === 'service') &&
-            parentForm.get('includeAllProvidersCheckBox')?.value === true
+            parentForm.get('includeAllProvidersCheckBox')?.value === true &&
+            parentForm.get('profileType')?.value === 'Provider'
           ) {
             return null;
           }
@@ -1056,6 +1056,8 @@ export class IndicatorLandingComponent
         providerGroups: profileData.providerGroups,
       });
 
+      const currentProfileType = profileData.profileType;
+
       const selectAllConfigs: Array<{
         checkbox: boolean | undefined;
         type: 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
@@ -1069,11 +1071,17 @@ export class IndicatorLandingComponent
           type: 'provider',
         },
         {
-          checkbox: profileData.selectAllSpecialitiesCheckBox || profileData.includeAllProvidersCheckBox,
+          checkbox:
+            currentProfileType === 'Provider'
+              ? profileData.includeAllProvidersCheckBox
+              : profileData.selectAllSpecialitiesCheckBox,
           type: 'specialty',
         },
         {
-          checkbox: profileData.selectAllServicesCheckBox || profileData.includeAllProvidersCheckBox,
+          checkbox:
+            currentProfileType === 'Provider'
+              ? profileData.includeAllProvidersCheckBox
+              : profileData.selectAllServicesCheckBox,
           type: 'service',
         },
         {
@@ -1091,6 +1099,8 @@ export class IndicatorLandingComponent
           });
 
           this.disableLookupMap.ProfileTab[config.type] = true;
+        } else {
+          this.disableLookupMap.ProfileTab[config.type] = false;
         }
       });
 
