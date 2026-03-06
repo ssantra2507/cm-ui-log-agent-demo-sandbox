@@ -53,6 +53,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BehaviorSubject, catchError, map, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -60,6 +61,7 @@ import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
+import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
 
 type TabKey = 'GraphTab' | 'ProfileTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
@@ -74,6 +76,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
     NgxSpinnerModule,
     IndicatorGraphComponent,
     ProfileTabComponent,
+    CrosstabSidebarComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
@@ -209,6 +212,8 @@ export class IndicatorLandingComponent
     manualEntry: false,
   };
 
+  public showCrossTabSidebar: boolean = false;
+
   // Backward compatibility getters for template access
   get disableFacilityLookup() {
     return {
@@ -250,7 +255,8 @@ export class IndicatorLandingComponent
     helpService: HelpService,
     protected toastService: ToastNotificationService,
     private dictionaryService: DictionaryService,
-    protected commonPropertiesService: CommonPropertiesService
+    protected commonPropertiesService: CommonPropertiesService,
+    private sidebarService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -288,6 +294,12 @@ export class IndicatorLandingComponent
     this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
+
+    // Subscribe to crosstab sidebar visibility
+    this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
+      this.showCrossTabSidebar = status;
+      this.cd.markForCheck();
+    });
     this.restoreFromStorageIfExists();
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
@@ -856,7 +868,7 @@ export class IndicatorLandingComponent
 
     config.resetFlags();
 
-    const subjects = Object.values(this.placeholderSubjectMap[this.activeTab]) as BehaviorSubject<string>[];
+    const subjects = Object.values(this.placeholderSubjectMap[this.activeTab]);
     subjects.forEach((subj) => subj?.next(''));
 
     const tab = this.theForm.get(this.activeTab);
@@ -885,6 +897,9 @@ export class IndicatorLandingComponent
   private buildDataForStore(): void {
     const graph = this.theForm.get('GraphTab')?.getRawValue();
     const profile = this.theForm.get('ProfileTab')?.getRawValue();
+
+    // Get current crosstab data from the service
+    const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
 
     this.theData = {
       graphData: {
@@ -928,6 +943,15 @@ export class IndicatorLandingComponent
 
         submittedIPForm: this.submittedIPForm,
       },
+      crossTabData: crossTabDetails
+        ? {
+            crossTabs: crossTabDetails.crossTabs,
+            profileOID: crossTabDetails.profileOID,
+            profileName: crossTabDetails.profileName,
+            formValues: crossTabDetails.formValues,
+            checkedCount: crossTabDetails.checkedCount,
+          }
+        : undefined,
     };
   }
 
@@ -1071,6 +1095,19 @@ export class IndicatorLandingComponent
       });
 
       this.submittedIPForm = profileData.submittedIPForm ?? false;
+    }
+
+    // Restore crosstab data if available
+    const crossTabData = this.theData.crossTabData;
+    if (crossTabData) {
+      // Restore the crosstab details to the service
+      this.sidebarService.setCrossTabDetails({
+        crossTabs: crossTabData.crossTabs || [],
+        profileOID: crossTabData.profileOID,
+        profileName: crossTabData.profileName,
+        checkedCount: crossTabData.checkedCount,
+        formValues: crossTabData.formValues,
+      });
     }
 
     this.cd.detectChanges();
