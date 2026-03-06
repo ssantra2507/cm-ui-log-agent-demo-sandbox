@@ -190,9 +190,18 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         const currentFormData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
 
         if (currentFormData) {
-          const merged = [...currentFormData.selectedValues];
+          // Keep only items that exist in selected, then add new ones
+          const merged = currentFormData.selectedValues.filter((existing: DictItem) =>
+            selected.some((item: DictItem) =>
+              // eslint-disable-next-line eqeqeq
+              existing?.OID && item?.OID ? existing.OID == item.OID : existing === item
+            )
+          );
+
+          // Add new items from selected that don't already exist
           selected.forEach((item: DictItem) => {
-            const exists = merged.some((e) => (e?.OID && item?.OID ? e.OID === item.OID : e === item));
+            // eslint-disable-next-line eqeqeq
+            const exists = merged.some((e: DictItem) => (e?.OID && item?.OID ? e.OID == item.OID : e === item));
             if (!exists) {
               merged.push(item);
             }
@@ -204,6 +213,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
           };
           this.crossTabForm.get(controlName)?.setValue(updatedFormData);
           this.refreshDescription(_index);
+          this.generateIgnoreList(_index);
         }
       }
     });
