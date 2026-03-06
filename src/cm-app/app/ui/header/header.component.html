@@ -16,9 +16,9 @@
 
   <!-- MegaMenu Templates -->
   @if (this.authenticationService.isAppModeCM() && megaMenuItems[0]?.items?.length) {
-  <p-megaMenu [model]="megaMenuItems"></p-megaMenu>
+  <p-megaMenu #functionMegaMenu [model]="megaMenuItems"></p-megaMenu>
   } @if (this.authenticationService.isAppModeCM() && megaMenuSMItems[0]?.items?.length) {
-  <p-megaMenu [model]="megaMenuSMItems"></p-megaMenu>
+  <p-megaMenu #smMegaMenu [model]="megaMenuSMItems"></p-megaMenu>
   }
 
   <!-- Menu Bar Items (Right) -->

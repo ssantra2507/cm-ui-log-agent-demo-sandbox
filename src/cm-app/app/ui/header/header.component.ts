@@ -13,6 +13,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { MegaMenuItem, MenuItem, PrimeIcons } from 'primeng/api';
+import { MegaMenu } from 'primeng/megamenu';
 import { MidasAuthType, SecurityDefn } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -55,6 +56,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   @Output() sidebarTogglerClicked = new EventEmitter<boolean>();
   /** viewChild for hiding tooltip for ipad at resolution below 800px */
   @ViewChild('ipadToolTip', { static: false }) public tooltip: TooltipDirective;
+  /** viewChild references for MegaMenu to override hover behavior */
+  @ViewChild('functionMegaMenu') functionMegaMenu: MegaMenu;
+  @ViewChild('smMegaMenu') smMegaMenu: MegaMenu;
   /** bsModalRef is the reference to the Bootstrap Modal used for things like messages, change password, patient lookup */
   private bsModalRef: BsModalRef;
   /** midasUser is the currently logged in user */
@@ -181,15 +185,16 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.changeDetector.detectChanges();
   }
 
-  /** ngAfterViewInit - to perform actionafter view init */
+  /** ngAfterViewInit - to perform action after view init */
   public ngAfterViewInit(): void {
-    //adding eventlistiner on mouse leave to remove active class from submenu added through defaultSubMenuAction
-    if (!Utilities.isIPadScreen())
-      document.querySelectorAll('li.p-menuitem.p-menu-parent').forEach((submenu) => {
-        submenu.addEventListener('mouseleave', () => {
-          submenu.classList.remove('p-menuitem-active');
-        });
-      });
+    // Disable hover-to-open behavior on MegaMenu dropdowns (Function, System Management)
+    // PrimeNG 17 opens MegaMenu on hover by default; override to make it click-only
+    if (this.functionMegaMenu) {
+      this.functionMegaMenu.onItemMouseEnter = () => {};
+    }
+    if (this.smMegaMenu) {
+      this.smMegaMenu.onItemMouseEnter = () => {};
+    }
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */

@@ -716,6 +716,26 @@ body
 body .p-treetable .p-column-resizer-helper {
   background-color: #007ad9;
 }
+// Reset PrimeNG 17 theme styles on .p-menuitem-content in header context
+body #mainheader .p-menuitem > .p-menuitem-content {
+  background: transparent !important;
+  color: #ffffff;
+  border: none !important;
+  border-radius: 0;
+  outline: none !important;
+  box-shadow: none !important;
+}
+body #mainheader .p-menuitem.p-highlight > .p-menuitem-content,
+body #mainheader .p-menuitem.p-focus > .p-menuitem-content,
+body #mainheader .p-menuitem:not(.p-highlight):not(.p-disabled).p-focus > .p-menuitem-content,
+body #mainheader .p-menuitem:not(.p-highlight):not(.p-disabled) > .p-menuitem-content:hover {
+  background: transparent !important;
+  color: #ffffff;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 //header menu items
 body .p-menu .p-menuitem-link,
 body .p-menubar .p-menuitem-link {
@@ -725,6 +745,8 @@ body .p-menubar .p-menuitem-link {
   -moz-border-radius: 0;
   -webkit-border-radius: 0;
   border-radius: 0;
+  padding: 0.5rem 0.25rem;
+  margin: 0.5rem 0.25rem;
   white-space: nowrap;
 }
 body .p-menu .p-menuitem-link .p-menuitem-text,
@@ -825,12 +847,24 @@ body .p-menu .p-menu-separator {
 body .p-menubar {
   padding: 0;
 }
-body .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-link {
+body .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-link,
+body .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content > .p-menuitem-link {
   padding: 0.714em 0.857em;
 }
 
 ul.p-menubar-root-list {
   flex-wrap: nowrap;
+  margin: 0;
+  padding-left: 0;
+}
+
+.p-megamenu-root-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 body .p-menubar .p-menubar-root-list > .p-menu-separator {
@@ -938,17 +972,22 @@ body .p-menubar .p-menuitem {
   }
 }
 
-body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-link {
+body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-link,
+body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-content > .p-menuitem-link {
   color: $activeLink;
 }
-body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-link .p-menuitem-text {
+body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-link .p-menuitem-text,
+body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-content > .p-menuitem-link .p-menuitem-text {
   color: $activeLink;
 }
 body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-link .p-menuitem-icon,
-body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-link .p-submenu-icon {
+body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-link .p-submenu-icon,
+body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-content > .p-menuitem-link .p-menuitem-icon,
+body .p-menubar .p-menuitem.p-menuitem-active > .p-menuitem-content > .p-menuitem-link .p-submenu-icon {
   color: $activeLink;
 }
-.no-drop-down span.p-submenu-icon.pi.pi-angle-down {
+.no-drop-down span.p-submenu-icon.pi.pi-angle-down,
+.no-drop-down .p-submenu-icon {
   display: none;
 }
 
