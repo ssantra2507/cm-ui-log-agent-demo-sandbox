@@ -209,7 +209,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
        this.tableParam.emptyGridMessage = 'No records to display';
       this.valueData = this.docListUtilityPayload;
         this.generateListOfDocuments(true);
-     } 
+     }
     if (this.isTabDevice) {
       this.tableParam = {
         ...this.tableParam,
@@ -277,7 +277,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       NonPatientName: this.nonPatientName,
     };
       this.generateListOfDocuments(true);
-    } 
+    }
     this.currentPage = this.targetPage;
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {

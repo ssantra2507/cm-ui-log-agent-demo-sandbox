@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { DictTerm, DocumentGroupGetRequest, FunctionListItem, GetDocumentRequest, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { DictTerm, DocumentGroupGetRequest, FunctionListItem, GetDocumentRequest, MidasFunctions, ReporTrackDocument, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -34,7 +34,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 type UICMFunction = FunctionListItem & CMFunction;
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { firstValueFrom, filter } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -45,7 +45,7 @@ import { firstValueFrom, filter } from 'rxjs';
 })
 export class DocumentlistUtilityComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   private midasUser: MidasUser;
   public bsModalRef: BsModalRef;
@@ -344,8 +344,8 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   updateGridCount(count: number) {
     this.gridCount = count;
   }
-  //inside code needs to be updated once api is ready
-  async getReporTrackFunctionCode(): Promise<any> {
+
+  async getReporTrackFunctionCode(): Promise<ReporTrackDocument> {
     let docName = this.theForm.value.patientName?.Name;
     const requestPayload: GetDocumentRequest = {
       Name: docName,
@@ -356,7 +356,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     return await firstValueFrom(this.documentReport.getDocument(requestPayload));
   }
 
-  async getDocumentName(): Promise<any> {
+  async getDocumentName(): Promise<ReporTrackDocument> {
     let docName = this.theForm.value.patientName?.Name;
     const requestPayload: GetDocumentRequest = {
       Name: docName,
