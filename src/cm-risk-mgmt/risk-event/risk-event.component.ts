@@ -826,13 +826,19 @@ export class RiskEventComponent
 
     // when the Event Number changes, call the async validation routine.
     this.eventNoSubscription = this.riskEventForm.get('EventNo').valueChanges.subscribe((val) => {
-      if (this.eventNoCached !== val) {
+      // Convert to uppercase to match database storage
+      const upperCaseVal = val ? val.toUpperCase() : val;
+      if (this.eventNoCached !== upperCaseVal) {
         if (val === '') {
           this.duplicateEventNo = false;
           this.riskEventForm.get('EventNo').setErrors(null);
           this.eventNoCached = val;
         } else {
-          this.eventNoCached = val;
+          // Update form value to uppercase if it's different
+          if (val !== upperCaseVal) {
+            this.riskEventForm.get('EventNo').setValue(upperCaseVal, { emitEvent: false });
+          }
+          this.eventNoCached = upperCaseVal;
           this.isEventNumberDuplicated();
         }
       }
@@ -929,8 +935,6 @@ export class RiskEventComponent
     }
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
-    // force a recheck on the Event Number.
-    this.duplicateEventNo = false;
 
     // Clear invalid tabs and fields prior to save attempt
     this.invalidTabAndFields.clear();
