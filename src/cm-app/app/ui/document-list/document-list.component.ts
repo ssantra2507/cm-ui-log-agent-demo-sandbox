@@ -62,6 +62,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() popOutStatus: boolean;
   @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
+  @Output() documentCountEmit = new EventEmitter<number>();
   @Input() patientOID: number;
   @Input() encounterOID: number;
   @Input() formOID: number;
@@ -217,10 +218,18 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
   countOfList() {
-    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
-      if(res){
+    // Use documentgroupCount for Document Group from documentlist-utility, otherwise use documentCount
+    const countObservable = (this.isDocListUtility && this.typeOfSelection === 'Document Group')
+      ? this.documentService?.documentgroupCount(this.valueData)
+      : this.documentService?.documentCount(this.valueData);
+
+    this.subSink.sink = countObservable.subscribe((res) => {
+      if(this.isDocListUtility ? res != null : res){
       this.tableParam.documentLength = res;
       this.coreService.countOfDocument?.set(false);
+      if(this.isDocListUtility){
+        this.documentCountEmit.emit(res);
+      }
       }
     });
   }
@@ -252,7 +261,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         funCodes = funCode;
       });
     }
-    //changing the function code to entry function code to get the values of the list, still it will be opened in inquiry mode as we are making form readonly as per inquiry access and parallel lock mode access
+    if (!this.isDocListUtility) {
+      //changing the function code to entry function code to get the values of the list, still it will be opened in inquiry mode as we are making form readonly as per inquiry access and parallel lock mode access
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
@@ -266,7 +276,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       Product: 'Angular',
       NonPatientName: this.nonPatientName,
     };
-    if (!this.isDocListUtility) {
       this.generateListOfDocuments(true);
     } 
     this.currentPage = this.targetPage;
@@ -553,7 +562,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         DisplayFields :[item?.KeyData || ''],
         Function:[item?.FunctionCode || ''],
         Patient:[item?.Patient?.Name || ''],
-        Encounter: (this.typeOfSelection !== 'Document Group') ? [formatDate?.(item?.Encounter?.Name, 'MM/dd/yyyy', 'en') ?? ''] : [''],
+        Encounter: (item?.Encounter?.Name) ? [formatDate?.(item?.Encounter?.Name, 'MM/dd/yyyy', 'en') ?? ''] : [''],
       });
       formArray?.push(formGroup);
     });

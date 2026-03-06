@@ -148,6 +148,8 @@ export class DocumentlistUtilityComponent
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
     this.theForm.controls.patientName.setValue(null);
+    // Clear the BehaviorSubject to prevent stale data on component reopen
+    this.patientService.patientLookupDetails.next(null);
   }
   ngOnInit() {
     if (!this.theForm.get('documentList')) {
@@ -164,16 +166,16 @@ export class DocumentlistUtilityComponent
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
     this.subSink.sink = this.patientService.patientLookupDetails
-      .pipe(filter(details => details !== null && details !== undefined))
       .subscribe((patientLookupDetails) => {
         console.log(patientLookupDetails);
         this.PatientDetails = patientLookupDetails;
         this.selectedvalue = (this.docOptionSelection === 'Encounter') ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}` : `${patientLookupDetails?.Name}`;
-        this.theForm.controls.patientName.setValue({
-          OID: patientLookupDetails?.OID ?? 0,
-          Name: (this.docOptionSelection === 'Encounter') ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}` : `${patientLookupDetails?.Name}`,
-          Code: ''
+
+        // Patch the form with patientName so validator works
+        this.theForm.patchValue({
+          patientName: { Name: patientLookupDetails?.Name, OID: patientLookupDetails?.OID }
         });
+        this.theForm.get('patientName').updateValueAndValidity();
       });
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
@@ -249,11 +251,11 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch() {
+  
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (!this.submittedInvalid) {
       this.hasResults = true;
       await this.sendGridPayloadToDocumentList();
-      this.getGridCount();
     } else {
       this.hasResults = false;
     }
@@ -303,7 +305,6 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         }
         break;
       case 'Document Group':
-        payload.DocumentName = this.theForm.value.patientName?.Name;
         try {
           const groupDocumentRequest: DocumentGroupGetRequest = {
             GroupName: this.theForm.value.patientName?.Name,
@@ -312,14 +313,11 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
           };
           const DocumentGroupGet = await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
           if (DocumentGroupGet) {
-            console.log('First API call successful:', DocumentGroupGet);
-            // Store or process documentList if needed
+            payload.DocumentName = this.theForm.value.patientName?.Name;
           }
         } catch (error) {
           console.error('Document Group API Error:', error);
-         
         }
-        // Don't modify payload - leave it as is
         break;
       case 'Function':
        try {
@@ -340,12 +338,8 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     
   }
 
-  getGridCount() {
-    this.subSink.sink = this.documentService?.documentCount(this.docListUtilityPayload).subscribe((res) => {
-      if (res) {
-        this.gridCount = res;
-      }
-    });
+  updateGridCount(count: number) {
+    this.gridCount = count;
   }
 //inside code needs to be updated once api is ready 
   async getReporTrackFunctionCode(): Promise<any> {

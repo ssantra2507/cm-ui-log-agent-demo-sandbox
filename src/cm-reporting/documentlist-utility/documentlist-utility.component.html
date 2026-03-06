@@ -159,6 +159,7 @@
                     [styleGrid]="true"
                     [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
+                    (documentCountEmit)="updateGridCount($event)"
                     [documentLength]="2"
                   ></cm-app-document-list>
                 </div>
