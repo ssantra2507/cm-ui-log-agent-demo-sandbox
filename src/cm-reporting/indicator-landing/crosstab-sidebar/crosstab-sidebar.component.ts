@@ -122,9 +122,16 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     if (formData.selectedValues.length > 0) {
       return `Summary and ${formData.selectedValues.length} selected values`;
     }
+    if (formData.selectedValues.length === 0 && formData.crossTab.CrossTabType === 'DICT') {
+      return `No values selected, showing summary only`;
+    }
 
     // Check if there are entries in the original CrossTab
-    if (formData.crossTab.CrossTabEntries && formData.crossTab.CrossTabEntries.length > 0) {
+    if (
+      formData.crossTab.CrossTabType !== 'DICT' &&
+      formData.crossTab.CrossTabEntries &&
+      formData.crossTab.CrossTabEntries.length > 0
+    ) {
       return `Summary and ${formData.crossTab.CrossTabEntries.length} selected values`;
     }
 
@@ -185,7 +192,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
       const selected = this.bsModalRef.content?.selectedData || [];
-      if (selected.length > 0 && _index != null) {
+      if (_index != null) {
         const controlName = `crossTab_${_index}`;
         const currentFormData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
 
