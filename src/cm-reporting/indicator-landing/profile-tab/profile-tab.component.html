@@ -143,14 +143,16 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required</span>}
           </div>
 
-          <ng-container *ngIf="crossTabCount$ | async as count">
+          <div *ngIf="crossTabCount$ | async as count" class="float-end">
             <sympl-tertiary-button
-              [text]="'Crosstab variables' + (count ? ' (' + count + ')' : '')"
+              [text]="'Crosstab variables'"
               size="sm"
-              (click)="enableCrossTab()"
-              ><sympl-icon name="si-shuffle" size="xs"></sympl-icon
+              icon="si-shuffle"
+              icon-position="left"
+              (click)="toggleCrossTabButton()"
+              [count]="count"
             ></sympl-tertiary-button>
-          </ng-container>
+          </div>
         </div>
       </div>
     </div>

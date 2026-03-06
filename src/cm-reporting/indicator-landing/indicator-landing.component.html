@@ -1,14 +1,17 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
-<form
-  *ngIf="theForm"
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="container-fluid py-3 pb-1 pt-0"
->
+<div class="indicator-layout-container">
+  <!-- Main Content Area -->
+  <div class="indicator-content-area" [class.with-sidebar]="showCrossTabSidebar">
+    <form
+      *ngIf="theForm"
+      [formGroup]="theForm"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      class="container-fluid py-3 pb-1 pt-0"
+    >
   <!-- Page header -->
 
   <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
@@ -80,8 +83,8 @@
   </div>
 </form>
 
-<!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <!-- bottom bar (save) -->
+  <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
@@ -121,5 +124,12 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+  </div>
+
+  <!-- Crosstab Sidebar Area -->
+  <div class="indicator-sidebar-area" [class.visible]="showCrossTabSidebar">
+    <cm-app-crosstab-sidebar></cm-app-crosstab-sidebar>
   </div>
 </div>

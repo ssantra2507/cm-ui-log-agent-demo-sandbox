@@ -35,6 +35,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public documentEnabled: boolean = false;
 
+  public crossTabEnabled: boolean = false;
+
   public isQualityManagementRoute: boolean = false;
 
   public isQualityReviewRoute: boolean = false;
@@ -122,6 +124,29 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCrossTabSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.crossTabEnabled = status;
+
+          if (status) {
+            // When crosstab opens, close the favourites bar if it's open
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+              this.sidebarPrevEnabled = false;
+            }
+          } else {
+            // When crosstab closes, only close favourites if it wasn't previously enabled
+            if (!this.sidebarPrevEnabled) {
+              this.authenticationService.setSideBarState(false, false);
+            }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
     this.updateRouteFlags();
 
     this.subSink.add(
@@ -199,6 +224,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setDocumentSidebarStatus(false);
+    } else if (this.crossTabEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setCrossTabSidebarStatus(false);
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
