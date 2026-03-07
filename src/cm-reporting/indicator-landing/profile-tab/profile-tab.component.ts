@@ -198,15 +198,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       this.handleProviderSelection();
     } else if (previousProfileType === 'Provider') {
       this.clearServiceAndSpecialtySelections();
-    } else {
-      if (profileTypeValue === 'Service') {
-        this.theForm?.get('selectAllServicesCheckBox')?.setValue(false);
-        this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'service' });
-      } else if (profileTypeValue === 'Specialty') {
-        this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(false);
-        this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'specialty' });
-      }
-      this.cdr.detectChanges();
     }
   }
 
