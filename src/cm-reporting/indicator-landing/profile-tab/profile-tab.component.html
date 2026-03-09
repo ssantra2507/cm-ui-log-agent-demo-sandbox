@@ -353,6 +353,11 @@
             <cm-dictionarymultr
               dictionary="Facility"
               fgName="facilities"
+              [dictUserOID]="userOID"
+              [dictLookupID]="lookupID"
+              [filterParameter]="filterParameter"
+              [filter]="_filter"
+              [functionCode]="_functionCode"
               [parentArray]="multiSelect?.facilities"
               [templateItem]="{ facility: [''], facilityName: '' }"
               displayField="facility"

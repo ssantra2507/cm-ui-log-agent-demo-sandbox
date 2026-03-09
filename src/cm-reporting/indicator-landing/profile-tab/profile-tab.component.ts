@@ -27,6 +27,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { SubSink } from 'subsink';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 export interface FacilityDto {
   OID: number;
@@ -135,6 +136,13 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   private crossTabsData$: Observable<SmarTrackCompileCrossTabs> | null = null;
   private cdr = inject(ChangeDetectorRef);
 
+  public userOID: number;
+  public authservice = inject(AuthenticationService);
+  public lookupID: string | number;
+  public filterParameter: string = 'R';
+  public _functionCode: string = 'RIND';
+  public _filter: string = 'FacilitiesForUser';
+
   ngOnInit(): void {
     // Subscribe to crosstab details changes to update count when checkboxes are changed
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
@@ -148,6 +156,9 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
         this.cdr.markForCheck();
       }
     });
+    this.userOID = this.authservice.getUser().OID;
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
   }
 
   ngOnDestroy(): void {
@@ -190,7 +201,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   valueChanged(option): void {
     const profileTypeValue = String(option?.detail);
     const previousProfileType = this.theForm?.get('profileType')?.value;
-
+    this.selectedProfile = profileTypeValue;
     // Emit profile type change event for parent to save/restore state
     this.profileTypeChange.emit({
       previousType: previousProfileType,
@@ -242,6 +253,50 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
         OID: this.selectedProfileOID,
       });
     }
+
+    this.cdr.detectChanges();
+    if (profileTypeValue !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
+    } else {
+      this.profileChange({
+        Code: this.theForm?.get('profile')?.value?.Code,
+        Name: this.theForm?.get('profile')?.value?.Name,
+        OID: this.selectedProfileOID,
+      });
+    }
+    if (profileTypeValue !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
+    } else {
+      this.profileChange({
+        Code: this.theForm?.get('profile')?.value?.Code,
+        Name: this.theForm?.get('profile')?.value?.Name,
+        OID: this.selectedProfileOID,
+      });
+    }
+    if (profileTypeValue !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
+    } else {
+      this.profileChange({
+        Code: this.theForm?.get('profile')?.value?.Code,
+        Name: this.theForm?.get('profile')?.value?.Name,
+        OID: this.selectedProfileOID,
+      });
+    }
   }
 
   private handleProviderSelection(): void {
@@ -270,8 +325,16 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     // Clear existing crosstab details when profile changes
     this.sidebarService.setCrossTabDetails(null);
     // Initialize with total count (all checked by default)
-    this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
-
+    if (this.selectedProfile !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
+    } else {
+      this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+    }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
     const updateFacilityControl = (value: boolean, disabled: boolean) => {
       facilityControl.setValue(value, { emitEvent: false });
