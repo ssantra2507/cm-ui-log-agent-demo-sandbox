@@ -153,6 +153,22 @@
   }
 }
 
+@media (max-height: 795px) {
+  :host.style-grid {
+    ::ng-deep {
+      .text-invalid {
+        bottom: 50px !important;
+        position: relative;
+      }
+
+      .counter-qualifying {
+        bottom: 50px !important;
+        position: relative;
+      }
+    }
+  }
+}
+
 ::ng-deep .sidebar-section-visible .error-section .text-invalid {
   display: block;
   top: 4px;

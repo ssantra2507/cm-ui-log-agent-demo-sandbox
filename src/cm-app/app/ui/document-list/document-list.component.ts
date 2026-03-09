@@ -671,6 +671,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     );
   }
 
+  get getColumnClass(): string {
+    if (this.isPortrait && !this.styleGrid) {
+      return 'date-generate';
+    }
+    return this.typeOfSelection === 'Document' ? 'col-5' : 'col-6';
+  }
+
   isLastRow(index: number): boolean {
     const formArray = this.theForm as unknown as UntypedFormArray;
     return index >= formArray.length - 4 && formArray.length > 0;
