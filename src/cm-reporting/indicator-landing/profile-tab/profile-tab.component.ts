@@ -27,6 +27,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { SubSink } from 'subsink';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 export interface FacilityDto {
   OID: number;
@@ -131,6 +132,13 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   private crossTabsData$: Observable<SmarTrackCompileCrossTabs> | null = null;
   private cdr = inject(ChangeDetectorRef);
 
+  public userOID: number;
+  public authservice = inject(AuthenticationService);
+  public lookupID: string | number;
+  public filterParameter: string = 'R';
+  public _functionCode: string = 'RIND';
+  public _filter: string = 'FacilitiesForUser';
+
   ngOnInit(): void {
     // Subscribe to crosstab details changes to update count when checkboxes are changed
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
@@ -144,6 +152,9 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
         this.cdr.markForCheck();
       }
     });
+    this.userOID = this.authservice.getUser().OID;
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
   }
 
   ngOnDestroy(): void {
@@ -186,7 +197,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   valueChanged(option): void {
     const profileTypeValue = String(option?.detail);
     const previousProfileType = this.theForm?.get('profileType')?.value;
-
+    this.selectedProfile = profileTypeValue;
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
     if (this.disableNumberofComaprison) {
@@ -198,15 +209,20 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       this.handleProviderSelection();
     } else if (previousProfileType === 'Provider') {
       this.clearServiceAndSpecialtySelections();
+    }
+    if (profileTypeValue !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
     } else {
-      if (profileTypeValue === 'Service') {
-        this.theForm?.get('selectAllServicesCheckBox')?.setValue(false);
-        this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'service' });
-      } else if (profileTypeValue === 'Specialty') {
-        this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(false);
-        this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'specialty' });
-      }
-      this.cdr.detectChanges();
+      this.profileChange({
+        Code: this.theForm?.get('profile')?.value?.Code,
+        Name: this.theForm?.get('profile')?.value?.Name,
+        OID: this.selectedProfileOID,
+      });
     }
   }
 
@@ -244,8 +260,16 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     // Clear existing crosstab details when profile changes
     this.sidebarService.setCrossTabDetails(null);
     // Initialize with total count (all checked by default)
-    this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
-
+    if (this.selectedProfile !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
+    } else {
+      this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+    }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
     const updateFacilityControl = (value: boolean, disabled: boolean) => {
       facilityControl.setValue(value, { emitEvent: false });

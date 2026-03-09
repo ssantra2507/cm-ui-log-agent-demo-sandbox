@@ -43,7 +43,7 @@
     }
   }
 }
- ::ng-deep .side-bar-popout .text-wrap-document {
+::ng-deep .side-bar-popout .text-wrap-document {
   width: 488px;
 }
 ::ng-deep .side-bar-popout {
@@ -131,9 +131,9 @@
     }
 
     .sidebar-document-comment .new-comment iframe {
-      height: 64% !important;
+      height: 67% !important;
       width: 100% !important;
-      min-height: 64% !important;
+      min-height: 67% !important;
     }
 
     .document-comment .anchor {
@@ -142,7 +142,7 @@
     }
 
     .text-invalid {
-      bottom: 56px;
+      bottom: 47px;
       position: relative;
     }
 
@@ -387,7 +387,7 @@
       padding-right: 12px;
     }
   }
- 
+
   :host ::ng-deep .sidebar-document-comment {
     height: 13vh !important;
     .anchor {

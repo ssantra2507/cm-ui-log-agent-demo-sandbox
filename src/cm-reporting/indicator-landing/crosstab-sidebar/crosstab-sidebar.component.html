@@ -8,7 +8,7 @@
       <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
-    <p class="sidebar-subtitle mt-3 mb-0">Variables you keep checked will be included in the report.</p>
+    <p class="sidebar-subtitle mt-3 mb-0">Uncheck a variable to exclude it from the report.</p>
   </div>
 
   <div class="sidebar-body">
@@ -17,59 +17,59 @@
       <div class="crosstab-list">
         @for (crossTab of crossTabs; track $index) {
         <ng-container *ngIf="getCrossTabFormData($index) as formData">
-        <div class="ps-0 crosstab-item" [class.unchecked]="!formData?.isSelected">
-          <div class="d-flex align-items-start justify-content-between w-100">
-            <div class="d-flex align-items-start flex-grow-1">
-              <div class="checkbox-wrapper">
-                <sympl-check-box
-                  [value]="formData?.isSelected"
-                  (symplvalue)="onCheckboxChange($index, $event)"
-                ></sympl-check-box>
+          <div class="ps-0 crosstab-item" [class.unchecked]="!formData?.isSelected">
+            <div class="d-flex align-items-start justify-content-between w-100">
+              <div class="d-flex align-items-start flex-grow-1">
+                <div class="checkbox-wrapper">
+                  <sympl-check-box
+                    [value]="formData?.isSelected"
+                    (symplvalue)="onCheckboxChange($index, $event)"
+                  ></sympl-check-box>
+                </div>
+                <div class="crosstab-content">
+                  <div class="crosstab-label">
+                    {{ crossTab?.CrossTabVar?.Name }}
+                  </div>
+
+                  @if(crossTab.CrossTabType === 'DICT' && formData?.selectedValues?.length){
+                  <div class="crosstab-description clickable" (click)="toggleExpand($index)">
+                    <sympl-icon
+                      [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                      class="me-1"
+                    ></sympl-icon>
+                    <span>{{ crossTabDescriptions[$index] }}</span>
+                  </div>
+
+                  <div class="selected-values" *ngIf="isExpanded($index)">
+                    <ul class="small mb-0 selected-list">
+                      <li *ngFor="let val of formData?.selectedValues">
+                        {{ val.Name }}
+                      </li>
+                    </ul>
+                  </div>
+                  } @else {
+                  <div class="crosstab-description">
+                    {{ crossTabDescriptions[$index] }}
+                  </div>
+                  }
+                </div>
               </div>
-              <div class="crosstab-content">
-                <div class="crosstab-label">
-                  {{ crossTab?.CrossTabVar?.Name }}
-                </div>
-
-                @if(crossTab.CrossTabType === 'DICT' && formData?.selectedValues?.length){
-                <div class="crosstab-description clickable" (click)="toggleExpand($index)">
-                  <sympl-icon
-                    [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
-                    class="me-1"
-                  ></sympl-icon>
-                  <span>{{ crossTabDescriptions[$index] }}</span>
-                </div>
-
-                <div class="selected-values" *ngIf="isExpanded($index)">
-                  <ul class="small mb-0 selected-list">
-                    <li *ngFor="let val of formData?.selectedValues">
-                      {{ val.Name }}
-                    </li>
-                  </ul>
-                </div>
-                } @else {
-                <div class="crosstab-description">
-                  {{ crossTabDescriptions[$index] }}
-                </div>
-                }
+              @if(crossTab.CrossTabType === 'DICT'){
+              <div class="select-values-wrapper">
+                <sympl-tertiary-button
+                  icon="si-search"
+                  icon-position="left"
+                  size="xs"
+                  text="Select values"
+                  type="button"
+                  [disabled]="!formData?.isSelected"
+                  (click)="openDictionarySearch($index, crossTab)"
+                ></sympl-tertiary-button>
               </div>
-            </div>
-            @if(crossTab.CrossTabType === 'DICT'){
-            <div class="select-values-wrapper">
-              <sympl-tertiary-button
-                icon="si-search"
-                icon-position="left"
-                size="xs"
-                text="Select values"
-                type="button"
-                [disabled]="!formData?.isSelected"
-                (click)="openDictionarySearch($index, crossTab)"
-              ></sympl-tertiary-button>
-            </div>
 
-            }
+              }
+            </div>
           </div>
-        </div>
         </ng-container>
         <sympl-separator type="horizontal"></sympl-separator>
         }

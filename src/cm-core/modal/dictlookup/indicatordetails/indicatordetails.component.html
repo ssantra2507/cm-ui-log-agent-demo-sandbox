@@ -15,17 +15,17 @@
   </div>
   <div class="modal-body">
     <div class="row">
-      <div class="col flex-5">
+      <div class="col-8">
         <label>Title</label>
         <div class="value">
           {{ indicatorDetails?.IndicatorIdentifier ? indicatorDetails?.IndicatorIdentifier : '--' }}
         </div>
       </div>
-      <div class="col">
+      <div class="col-2">
         <label>Code</label>
         <div class="value">{{ code ? code : '--' }}</div>
       </div>
-      <div class="col">
+      <div class="col-2">
         <label>Rule type</label>
         <div class="value">{{ indicatorDetails?.TypeOfRule ? indicatorDetails?.TypeOfRule : '--' }}</div>
       </div>
@@ -58,10 +58,10 @@
           {{ indicatorDetails?.CrosstabulateVariable?.Name ? indicatorDetails?.CrosstabulateVariable?.Name : '--' }}
         </div>
       </div>
-      <div class="col-3" *ngIf="shouldShowTypeOfRuleField()">
-        <label>{{ getTypeOfRuleLabel() }}</label>
+      <div class="col-3" *ngIf="showTypeOfRuleField">
+        <label>{{ typeOfRuleLabel }}</label>
         <div class="value">
-          {{ getTypeOfRuleValue() }}
+          {{ typeOfRuleValue }}
         </div>
       </div>
     </div>
@@ -93,7 +93,136 @@
       </div>
     </div>
     <hr />
-    <div class="row">
+
+    <div class="row" *ngIf="isRateIndicator()">
+      <div class="col">
+        <label>Rate Indicator Restrictions</label>
+        <div class="content">
+          <ng-container *ngIf="IndicatorRestrictionsArr?.length > 0; else noRestrictionData">
+            <div *ngFor="let indicatorRestriction of IndicatorRestrictionsArr; let isLast = last">
+              <div class="value">
+                {{
+                  indicatorRestriction?.IndicatorRestrictions?.Name
+                    ? indicatorRestriction?.IndicatorRestrictions?.Name
+                    : '--'
+                }}
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #noRestrictionData> -- </ng-template>
+        </div>
+      </div>
+    </div>
+    <hr *ngIf="isRateIndicator()" />
+    <!-- Rate Indicator: Show Numerator/Denominator tabs using sympl-tabs -->
+    <div *ngIf="isRateIndicator()" class="rate-tabs-section">
+      <sympl-tabs
+        has-separator="false"
+        has-extended-separator="false"
+        class="hydrated"
+        (selectedTabWithInfo)="selectedTabWithInfo($event)"
+      >
+        @for (tab of rateTabs; track tab.key; let i = $index) {
+        <sympl-tab [name]="tab.name" [selected]="i === 0">
+          <!-- Use local template variable to avoid calling getRateTabData multiple times -->
+          <ng-container *ngIf="getRateTabData(tab.key) as tabData">
+            <div class="rate-tab-content">
+              <!-- Dynamic tab content based on tab key -->
+              <div class="row">
+                <div class="col-8">
+                  <label>Title</label>
+                  <div class="value">{{ tabData.title }}</div>
+                </div>
+                <div class="col-2">
+                  <label>Code</label>
+                  <div class="value">{{ tabData.code }}</div>
+                </div>
+                <div class="col-2">
+                  <label>Rule type</label>
+                  <div class="value">{{ tabData.ruleType }}</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-8">
+                  <label>Description</label>
+                  <div class="value">{{ tabData.description }}</div>
+                </div>
+                <div class="col-4">
+                  <label>Status</label>
+                  <div class="value">{{ tabData?.Active === true ? 'Active' : '--' }}</div>
+                </div>
+              </div>
+              <hr />
+              <div class="row">
+                <div class="col-3">
+                  <label>Reference date</label>
+                  <div class="value">{{ tabData.referenceDate }}</div>
+                </div>
+                <div class="col-3">
+                  <label>Provider</label>
+                  <div class="value">{{ tabData.provider }}</div>
+                </div>
+                <div class="col-3">
+                  <label>Crosstab</label>
+                  <div class="value">{{ tabData.crosstab }}</div>
+                </div>
+                <div class="col-3" *ngIf="tabData.showTypeOfRuleField">
+                  <label>{{ tabData.typeOfRuleLabel }}</label>
+                  <div class="value">{{ tabData.typeOfRuleValue }}</div>
+                </div>
+              </div>
+              <hr />
+              <div class="row">
+                <div class="indicator-last-section">
+                  <div class="indicator-col">
+                    <label>Indicator restriction</label>
+                    <div class="content">
+                      <ng-container *ngIf="tabData.restrictions?.length > 0; else noRestrictionData">
+                        <div *ngFor="let indicatorRestriction of tabData.restrictions">
+                          <div class="value">
+                            {{
+                              indicatorRestriction?.IndicatorRestrictions?.Name
+                                ? indicatorRestriction?.IndicatorRestrictions?.Name
+                                : '--'
+                            }}
+                          </div>
+                        </div>
+                      </ng-container>
+                      <ng-template #noRestrictionData> -- </ng-template>
+                    </div>
+                  </div>
+                  <div class="indicator-col">
+                    <label>Conditions - If:</label>
+                    <div class="content">
+                      <ng-container *ngIf="tabData.qualifyingDetails?.length > 0; else noQualifyingData">
+                        <div *ngFor="let indicatorIf of tabData.qualifyingDetails; let isLast = last">
+                          <div class="value">
+                            {{ indicatorIf?.Variable?.Name ? indicatorIf?.Variable?.Name : '--' }}
+                          </div>
+                          <div
+                            *ngFor="let data of indicatorIf?.ConditionValues; let isFirst = first"
+                            class="condition-row"
+                          >
+                            <div class="condition-label">{{ isFirst ? 'Has Value:' : 'OR:' }}</div>
+                            <div class="condition-value">{{ data?.Value?.Name ? data?.Value?.Name : '--' }}</div>
+                          </div>
+                          <div *ngIf="!isLast && indicatorIf?.Variable?.Name" style="color: green">AND</div>
+                        </div>
+                      </ng-container>
+                      <ng-template #noQualifyingData> -- </ng-template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+        </sympl-tab>
+        }
+      </sympl-tabs>
+    </div>
+
+    <!-- Non-Rate Indicators: Show normal sections -->
+    <div *ngIf="!isRateIndicator()" class="row">
       <div class="indicator-last-section">
         <div class="indicator-col">
           <label>Indicator restriction</label>
