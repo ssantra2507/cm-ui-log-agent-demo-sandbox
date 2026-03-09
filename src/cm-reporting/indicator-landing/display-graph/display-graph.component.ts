@@ -101,11 +101,11 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
   // Value axis (Y-axis) individual properties — bound via <dxi-value-axis> sub-components
   protected valueAxisTickInterval = 1;
-  protected valueAxisStrips: any[] = [];
+  protected valueAxisStrips: { startValue?: number; endValue?: number; color?: string }[] = [];
   protected valueAxisTitleText = '';
-  protected valueAxisTitleFont: any = { family: 'Tahoma', size: 8.25, weight: 400, color: '#292e35' };
+  protected valueAxisTitleFont: Record<string, string | number> = { family: 'Tahoma', size: 8.25, weight: 400, color: '#292e35' };
   protected valueAxisTitleAlignment = 'center';
-  protected valueAxisLabelFont: any = { family: 'Tahoma', size: 11, weight: 400, color: '#292e35' };
+  protected valueAxisLabelFont: Record<string, string | number> = { family: 'Tahoma', size: 11, weight: 400, color: '#292e35' };
   protected valueAxisLabelDisplayMode = 'standard';
   protected valueAxisLabelRotationAngle = 0;
   protected valueAxisLabelOverlapping = 'hide';
@@ -653,7 +653,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   /** Builds alternating Y-axis strips using a subtle gray with alpha. */
-  private buildYStrips(): any[] {
+  private buildYStrips(): { startValue: number; endValue: number; color: string }[] {
     const inst = this.chart?.instance;
     if (!inst) return [];
 
@@ -668,7 +668,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     let step = this.valueAxisTickInterval ?? 0;
     if (step <= 0) step = (end - start) / 10;
 
-    const strips: any[] = [];
+    const strips: { startValue: number; endValue: number; color: string }[] = [];
     let i = Math.floor(start / step) * step;
     let paint = false; // alternate on/off
 
