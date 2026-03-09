@@ -140,13 +140,35 @@
                   [dataSource]="dataSource"
                   [palette]="chartPalette"
                   [margin]="chartMargin"
-                  [valueAxis]="valueAxisConfig"
                   class="responsive-chart px-2"
                 >
                   <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
 
                   <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
                   </dxo-common-series-settings>
+
+                  <dxi-value-axis
+                    type="continuous"
+                    [valueMarginsEnabled]="false"
+                    [tickInterval]="valueAxisTickInterval"
+                    [endOnTick]="true"
+                    [showZero]="true"
+                    [strips]="valueAxisStrips"
+                  >
+                    <dxo-grid [visible]="yGrid"></dxo-grid>
+                    <dxo-title
+                      [text]="valueAxisTitleText"
+                      [font]="valueAxisTitleFont"
+                      [alignment]="valueAxisTitleAlignment"
+                    ></dxo-title>
+                    <dxo-label
+                      [font]="valueAxisLabelFont"
+                      [displayMode]="valueAxisLabelDisplayMode"
+                      [rotationAngle]="valueAxisLabelRotationAngle"
+                      [overlappingBehavior]="valueAxisLabelOverlapping"
+                      [staggeringSpacing]="5"
+                    ></dxo-label>
+                  </dxi-value-axis>
 
                   <dxo-argument-axis>
                     <dxo-label
