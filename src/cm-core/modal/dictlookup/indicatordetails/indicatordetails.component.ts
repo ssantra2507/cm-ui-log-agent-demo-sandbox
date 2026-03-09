@@ -1,27 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
-
-interface RateTab {
-  key: string;
-  name: string;
-}
-
-interface RateTabData {
-  title: string;
-  code: string;
-  ruleType: string;
-  description: string;
-  referenceDate: string;
-  provider: string;
-  crosstab: string;
-  Active: boolean;
-  showTypeOfRuleField: boolean;
-  typeOfRuleLabel: string;
-  typeOfRuleValue: string;
-  restrictions: unknown[];
-  qualifyingDetails: unknown[];
-}
+import { RateTabData, RateTab } from 'src/cm-model/indicator';
 
 @Component({
   selector: 'cm-app-indicatordetails',
