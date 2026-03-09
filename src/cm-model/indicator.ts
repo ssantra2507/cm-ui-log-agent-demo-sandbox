@@ -142,3 +142,23 @@ export interface ProviderGroupItem {
   };
   providerGroupName?: string;
 }
+
+export interface RateTab {
+  key: string;
+  name: string;
+}
+export interface RateTabData {
+  title: string;
+  code: string;
+  ruleType: string;
+  description: string;
+  referenceDate: string;
+  provider: string;
+  crosstab: string;
+  Active: boolean;
+  showTypeOfRuleField: boolean;
+  typeOfRuleLabel: string;
+  typeOfRuleValue: string;
+  restrictions: unknown[];
+  qualifyingDetails: unknown[];
+}
