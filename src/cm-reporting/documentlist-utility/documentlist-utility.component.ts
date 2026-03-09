@@ -301,12 +301,13 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         payload.PatientOID = this.PatientDetails.OID;
         payload.EncounterOID = this.PatientDetails.SelectedEncounter?.OID;
         break;
-      case 'Document':
+      case 'Document': {
         const response = await this.getDocumentName();
         if (response) {
           payload.DocumentName = response.Report?.Name;
         }
         break;
+      }
       case 'Document Group':
         payload.DocumentName = this.theForm.value.patientName?.Name;
         try {
@@ -320,10 +321,11 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
           // Error silently handled
         }
         break;
-      case 'Function':
+      case 'Function': {
         const result = await this.getReporTrackFunctionCode();
         payload.DocumentName = result?.Report?.Name;
         break;
+      }
       default:
         break;
     }
