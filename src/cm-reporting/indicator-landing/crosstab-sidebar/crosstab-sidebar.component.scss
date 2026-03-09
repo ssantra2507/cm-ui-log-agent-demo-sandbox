@@ -21,26 +21,24 @@
   }
 
   .sidebar-header {
-    padding: 1.5rem 1.5rem 1rem 1.5rem;
+    padding: 1rem 1rem 1rem 1rem;
     background-color: #fff;
     flex-shrink: 0;
-
-    sympl-separator {
-      margin: 0 -1.5rem;
-      padding: 0 1.5rem;
-    }
 
     .sidebar-title {
       font-size: 1rem;
       font-weight: 600;
-      color: #212529;
-      line-height: 1.5;
+      color: var(--Alias-Text-strong, var(--Text-strong, #2d4460));
+      font-style: normal;
+      font-weight: 700;
+      line-height: 18px;
     }
 
     .sidebar-subtitle {
-      font-size: 0.8125rem;
-      color: #6c757d;
-      line-height: 1.5;
+      font-size: 14px;
+      font-weight: 400;
+      color: #000;
+      line-height: 20px;
     }
 
     .btn-close {
@@ -120,17 +118,20 @@
 
           .crosstab-label {
             display: block;
-            font-size: 0.9375rem;
-            font-weight: 600;
-            color: #292e35;
             margin-bottom: 0.25rem;
             line-height: 1.4;
+            color: var(--Alias-Text-default, #292e35);
+            font-size: 14px;
+            font-weight: 400;
+            line-height: 20px; /* 142.857% */
           }
 
           .crosstab-description {
-            font-size: 0.8125rem;
-            color: #6c757d;
-            line-height: 1.4;
+            color: var(--Alias-Text-midtone, #464749);
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 400;
+            line-height: 20px; /* 166.667% */
 
             &.clickable {
               display: flex;
@@ -149,12 +150,16 @@
 
             .selected-list {
               margin-top: 0.25rem;
-              padding-left: 1.5rem;
+              padding-left: 2.2rem;
               list-style-type: none;
 
               li {
+                color: var(--Alias-Text-midtone, #464749);
+                font-size: 12px;
+                font-style: normal;
+                font-weight: 400;
+                line-height: 20px;
                 margin-bottom: 0.125rem;
-                color: #6c757d;
               }
             }
           }
