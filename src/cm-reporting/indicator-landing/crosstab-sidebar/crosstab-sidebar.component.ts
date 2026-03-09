@@ -122,9 +122,16 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     if (formData.selectedValues.length > 0) {
       return `Summary and ${formData.selectedValues.length} selected values`;
     }
+    if (formData.selectedValues.length === 0 && formData.crossTab.CrossTabType === 'DICT') {
+      return `No values selected, showing summary only`;
+    }
 
     // Check if there are entries in the original CrossTab
-    if (formData.crossTab.CrossTabEntries && formData.crossTab.CrossTabEntries.length > 0) {
+    if (
+      formData.crossTab.CrossTabType !== 'DICT' &&
+      formData.crossTab.CrossTabEntries &&
+      formData.crossTab.CrossTabEntries.length > 0
+    ) {
       return `Summary and ${formData.crossTab.CrossTabEntries.length} selected values`;
     }
 
@@ -185,14 +192,23 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {
       finishedSubscriber.unsubscribe();
       const selected = this.bsModalRef.content?.selectedData || [];
-      if (selected.length > 0 && _index != null) {
+      if (_index != null) {
         const controlName = `crossTab_${_index}`;
         const currentFormData = this.crossTabForm.get(controlName)?.value as CrossTabFormData;
 
         if (currentFormData) {
-          const merged = [...currentFormData.selectedValues];
+          // Keep only items that exist in selected, then add new ones
+          const merged = currentFormData.selectedValues.filter((existing: DictItem) =>
+            selected.some((item: DictItem) =>
+              // eslint-disable-next-line eqeqeq
+              existing?.OID && item?.OID ? existing.OID == item.OID : existing === item
+            )
+          );
+
+          // Add new items from selected that don't already exist
           selected.forEach((item: DictItem) => {
-            const exists = merged.some((e) => (e?.OID && item?.OID ? e.OID === item.OID : e === item));
+            // eslint-disable-next-line eqeqeq
+            const exists = merged.some((e: DictItem) => (e?.OID && item?.OID ? e.OID == item.OID : e === item));
             if (!exists) {
               merged.push(item);
             }
@@ -204,6 +220,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
           };
           this.crossTabForm.get(controlName)?.setValue(updatedFormData);
           this.refreshDescription(_index);
+          this.generateIgnoreList(_index);
         }
       }
     });

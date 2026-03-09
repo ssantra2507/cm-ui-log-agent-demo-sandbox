@@ -4,7 +4,7 @@
       <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
         <div class="col px-0" *ngIf="fieldLabelText && (lookuptitle || title)">
           <div class="modal-title">{{ fieldLabelText }}</div>
-          <!-- <div class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</div> -->
+          <div class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</div>
         </div>
       </div>
       <div class="col-1 modal-header text-end">
@@ -125,14 +125,11 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-rowIndex="rowIndex">
-            <tr [ngClass]="{'row-selected': dict.selected}">
-              <td
-                [style.width.px]="150"
-                [ngClass]="rowDisabled(rowIndex) ? 'dictionary-lookup-data-disabled' : 'dictionary-lookup-data'"
-              >
+            <tr [ngClass]="{ 'row-selected': dict.selected }">
+              <td [style.width.px]="150" [ngClass]="dictionary - lookup - data">
                 {{ dict.Code }}
               </td>
-              <td [ngClass]="rowDisabled(rowIndex) ? 'dictionary-lookup-data-disabled' : 'dictionary-lookup-data'">
+              <td [ngClass]="dictionary - lookup - data">
                 {{ dict.Name }}
               </td>
               <td [style.width.px]="120" class="dictionary-lookup-data text-center">
@@ -140,7 +137,6 @@
                   type="checkbox"
                   [(ngModel)]="dict.selected"
                   (change)="onCheckboxChange($event)"
-                  [disabled]="rowDisabled(rowIndex)"
                   class="form-check-input"
                 />
               </td>
@@ -237,7 +233,6 @@
               type="button"
               class="float-end"
               text="Done"
-              [attr.disabled]="!rowsSelected() ? 'true' : null"
               (click)="save()"
             ></sympl-primary-button>
             <sympl-primary-button

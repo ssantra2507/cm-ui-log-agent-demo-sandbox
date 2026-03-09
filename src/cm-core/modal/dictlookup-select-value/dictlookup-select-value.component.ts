@@ -269,7 +269,11 @@ export class DictlookupSelectValueComponent
 
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
-                this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name') as DictTermWithSelection[];
+                this.rowData = this.dictionaryService.updateFavoriteList(
+                  this.rowData,
+                  'Code',
+                  'Name'
+                ) as DictTermWithSelection[];
               }
               /** Special case for favorites: Paging will be off for now since we filter results */
               this.paging = {
@@ -359,9 +363,19 @@ export class DictlookupSelectValueComponent
     const result: DictTermWithSelection[] = [];
     for (const entry of dictionaryResponse.Results.Dict) {
       const row = this.parseRowForDisplay(entry, dictionaryResponse.ColumnHeaders);
-      result.push({ ...row, selected: false });
+      result.push({ ...row, selected: this.setSelectedFromSeedValue(row.OID) });
     }
     return result;
+  }
+
+  private setSelectedFromSeedValue(lookupVal): boolean {
+    if (
+      this.ignoreList[0] !== null &&
+      this.ignoreList.findIndex((obj) => obj === parseInt(lookupVal) || parseInt(obj?.OID) === parseInt(lookupVal)) >= 0
+    ) {
+      return true;
+    }
+    return false;
   }
 
   /** parseRowForDisplay - Parses a data row for use in the lookup grid.  Part of this is refactoring special characters in the display.
@@ -485,7 +499,11 @@ export class DictlookupSelectValueComponent
 
             /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
             if (this.filter === 'ManageFavoritesFunction') {
-              this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name') as DictTermWithSelection[];
+              this.rowData = this.dictionaryService.updateFavoriteList(
+                this.rowData,
+                'Code',
+                'Name'
+              ) as DictTermWithSelection[];
             }
           } else {
             this.rowData = [];
@@ -519,7 +537,7 @@ export class DictlookupSelectValueComponent
   /** saveCurrentPageSelections - Saves current page selections to cross-page Map */
   private saveCurrentPageSelections(): void {
     if (this.rowData) {
-      this.rowData.forEach(item => {
+      this.rowData.forEach((item) => {
         if (item.selected) {
           // Add to cross-page selections
           this.allPageSelections.set(item.OID, item);
@@ -534,7 +552,7 @@ export class DictlookupSelectValueComponent
   /** restorePageSelections - Restores selection state from cross-page Map */
   private restorePageSelections(): void {
     if (this.rowData) {
-      this.rowData.forEach(item => {
+      this.rowData.forEach((item) => {
         // Check if this item was previously selected
         if (this.allPageSelections.has(item.OID)) {
           item.selected = true;
