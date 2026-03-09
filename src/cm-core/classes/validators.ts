@@ -1692,20 +1692,20 @@ export class CMValidators {
   maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
     const startMonth = control.get('startMonth')?.value;
     const endMonth = control.get('endMonth')?.value;
-    const profileType = control.get('profileType')?.value;
+    const profileTypeControl = control.get('profileType');
     const comparisonYears = control.get('numberOfComparisonYears')?.value;
 
     if (!startMonth || !endMonth) {
       return null;
     }
 
-    // Only validate when Profile Type is "Total"
-    if (profileType !== 'Total') {
+    // Only validate when numberOfComparisonYears has a value (not empty/null)
+    if (comparisonYears == null || comparisonYears === '') {
       return null;
     }
 
-    // Only validate when numberOfComparisonYears has a value (not empty/null)
-    if (comparisonYears == null || comparisonYears === '') {
+    // Only check profileType constraint if the form has that field (profile tab)
+    if (profileTypeControl && profileTypeControl.value !== 'Total') {
       return null;
     }
 
