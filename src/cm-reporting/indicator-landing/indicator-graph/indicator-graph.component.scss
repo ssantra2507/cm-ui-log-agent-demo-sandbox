@@ -21,7 +21,7 @@
 }
 
 /* Desktop only */
-@media (min-width: 1024px) {
+@media (width > 1024px) {
   .dict-container {
     min-height: 10rem;
     height: auto;
