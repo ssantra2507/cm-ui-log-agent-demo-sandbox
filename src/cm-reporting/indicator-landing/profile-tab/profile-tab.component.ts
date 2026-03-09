@@ -203,27 +203,53 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     if (this.disableNumberofComaprison) {
       this.theForm?.get('numberOfComparisonYears')?.setValue(null);
     }
-    this.cdr.detectChanges();
 
     if (profileTypeValue === 'Provider') {
+      const specialtyArray = this.theForm?.get('specialty');
+      const serviceArray = this.theForm?.get('services');
+
+      specialtyArray?.setErrors(null);
+      serviceArray?.setErrors(null);
+      specialtyArray?.markAsUntouched();
+      serviceArray?.markAsUntouched();
+
       this.handleProviderSelection();
-    } else if (previousProfileType === 'Provider') {
-      this.clearServiceAndSpecialtySelections();
-    }
-    if (profileTypeValue !== 'Total') {
-      this.crossTabCount$ = new Observable((observer) => {
-        observer.next(0);
-        observer.complete();
-      });
-      this.sidebarService.setCrossTabSidebarStatus(true);
-      this.toggleCrossTabButton();
     } else {
-      this.profileChange({
-        Code: this.theForm?.get('profile')?.value?.Code,
-        Name: this.theForm?.get('profile')?.value?.Name,
-        OID: this.selectedProfileOID,
-      });
+      if (previousProfileType === 'Provider') {
+        this.clearServiceAndSpecialtySelections();
+      }
+      if (profileTypeValue !== 'Total') {
+        this.crossTabCount$ = new Observable((observer) => {
+          observer.next(0);
+          observer.complete();
+        });
+        this.sidebarService.setCrossTabSidebarStatus(true);
+        this.toggleCrossTabButton();
+      } else {
+        this.profileChange({
+          Code: this.theForm?.get('profile')?.value?.Code,
+          Name: this.theForm?.get('profile')?.value?.Name,
+          OID: this.selectedProfileOID,
+        });
+      }
+
+      if (this.submittedIPForm) {
+        const specialtyArray = this.theForm?.get('specialty');
+        const serviceArray = this.theForm?.get('services');
+
+        if (profileTypeValue === 'Specialty' || profileTypeValue === 'Provider Group') {
+          specialtyArray?.markAsTouched();
+          specialtyArray?.updateValueAndValidity();
+        }
+
+        if (profileTypeValue === 'Service' || profileTypeValue === 'Provider Group') {
+          serviceArray?.markAsTouched();
+          serviceArray?.updateValueAndValidity();
+        }
+      }
     }
+
+    this.cdr.detectChanges();
   }
 
   private handleProviderSelection(): void {
