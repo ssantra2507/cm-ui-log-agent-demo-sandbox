@@ -1179,42 +1179,40 @@ describe('DocumentlistUtilityComponent', () => {
       } as any;
     });
 
-    it('should handle Document API error and log it', async () => {
+    it('should handle Document API error and propagate it', async () => {
       component.docOptionSelection = 'Document';
       component.theForm.patchValue({ patientName: { Name: 'Test Doc' } });
-      const consoleErrorSpy = spyOn(console, 'error');
       spyOn(component, 'getDocumentName').and.returnValue(Promise.reject('API Error'));
 
       try {
         await component.sendGridPayloadToDocumentList();
+        fail('Expected error to be thrown');
       } catch (error) {
-        expect(consoleErrorSpy).toHaveBeenCalledWith('API Error:', 'API Error');
         expect(error).toBe('API Error');
       }
     });
 
-    it('should handle Document Group API error and log it', async () => {
+    it('should handle Document Group API error silently', async () => {
       component.docOptionSelection = 'Document Group';
       component.theForm.patchValue({ patientName: { Name: 'Test Group' } });
-      const consoleErrorSpy = spyOn(console, 'error');
       const { throwError } = await import('rxjs');
       mockDocumentViewerService.documentGroupGet.and.returnValue(throwError(() => 'Group API Error'));
 
       await component.sendGridPayloadToDocumentList();
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith('Document Group API Error:', 'Group API Error');
+      // Error is caught and handled silently in the try-catch block
+      expect(component.docListUtilityPayload).toBeDefined();
     });
 
-    it('should handle Function API error and log it', async () => {
+    it('should handle Function API error and propagate it', async () => {
       component.docOptionSelection = 'Function';
       component.theForm.patchValue({ patientName: { Name: 'Test Function' } });
-      const consoleErrorSpy = spyOn(console, 'error');
       spyOn(component, 'getReporTrackFunctionCode').and.returnValue(Promise.reject('Function API Error'));
 
       try {
         await component.sendGridPayloadToDocumentList();
+        fail('Expected error to be thrown');
       } catch (error) {
-        expect(consoleErrorSpy).toHaveBeenCalledWith('API Error:', 'Function API Error');
         expect(error).toBe('Function API Error');
       }
     });

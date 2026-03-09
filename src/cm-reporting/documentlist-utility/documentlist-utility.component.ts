@@ -187,16 +187,11 @@ export class DocumentlistUtilityComponent
     this.lookupID = responseType?.SessionID;
     // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
     let WordDocsOnly: boolean = true;
-    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe((res) => {
-      console.log(res);
-    });
+    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe(() => {});
 
-    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe((res) => {
-      console.log(res);
-    });
-    this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe((res) => {
-      console.log(res);
-    });
+    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe(() => {});
+
+    this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe(() => {});
   }
 
   protected getReactiveForm(): FormGroup {
@@ -259,8 +254,13 @@ export class DocumentlistUtilityComponent
   async submitToSearch() {
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (!this.submittedInvalid && this.theForm.value.patientName?.Name) {
-      await this.sendGridPayloadToDocumentList();
-      this.hasResults = true;
+      try {
+        await this.sendGridPayloadToDocumentList();
+        this.hasResults = true;
+      } catch (error) {
+        this.toastService.genericToast('Error', 'Failed to load documents', 'error');
+        this.hasResults = false;
+      }
     } else {
       if (!this.theForm.value.patientName?.Name) {
         this.theForm.patchValue({
@@ -302,14 +302,9 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         payload.EncounterOID = this.PatientDetails.SelectedEncounter?.OID;
         break;
       case 'Document':
-        try {
-          const response = await this.getDocumentName();
-          if (response) {
-            payload.DocumentName = response.Report?.Name;
-          }
-        } catch (error) {
-          console.error('API Error:', error);
-          throw error;
+        const response = await this.getDocumentName();
+        if (response) {
+          payload.DocumentName = response.Report?.Name;
         }
         break;
       case 'Document Group':
@@ -322,17 +317,12 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
           };
           await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
         } catch (error) {
-          console.error('Document Group API Error:', error);
+          // Error silently handled
         }
         break;
       case 'Function':
-        try {
-          const result = await this.getReporTrackFunctionCode();
-          payload.DocumentName = result?.Report?.Name;
-        } catch (error) {
-          console.error('API Error:', error);
-          throw error;
-        }
+        const result = await this.getReporTrackFunctionCode();
+        payload.DocumentName = result?.Report?.Name;
         break;
       default:
         break;
