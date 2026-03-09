@@ -154,11 +154,12 @@
                 <sympl-card-header size="sm" class="pt-2">Search results ({{ gridCount }})</sympl-card-header>
                 <div class="col-md-12 main-title-container">
                   <cm-app-document-list
-                    [docListUtilityPayload]="this.dummyData"
+                    [docListUtilityPayload]="this.docListUtilityPayload"
                     [isDocListUtility]="true"
                     [styleGrid]="true"
                     [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
+                    (documentCountEmit)="updateGridCount($event)"
                     [documentLength]="2"
                   ></cm-app-document-list>
                 </div>
