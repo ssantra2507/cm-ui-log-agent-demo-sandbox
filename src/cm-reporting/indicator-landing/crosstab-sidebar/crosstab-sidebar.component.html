@@ -31,7 +31,7 @@
                     {{ crossTab?.CrossTabVar?.Name }}
                   </div>
 
-                  @if(formData?.selectedValues?.length){
+                  @if(crossTab.CrossTabType === 'DICT' && formData?.selectedValues?.length){
                   <div class="crosstab-description clickable" (click)="toggleExpand($index)">
                     <sympl-icon
                       [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
