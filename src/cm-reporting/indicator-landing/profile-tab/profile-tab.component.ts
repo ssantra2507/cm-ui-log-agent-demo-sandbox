@@ -93,6 +93,10 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     tab: 'ProfileTab';
     type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility';
   }>();
+  @Output() profileTypeChange = new EventEmitter<{
+    previousType: string;
+    newType: string;
+  }>();
 
   baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
@@ -198,6 +202,13 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     const profileTypeValue = String(option?.detail);
     const previousProfileType = this.theForm?.get('profileType')?.value;
     this.selectedProfile = profileTypeValue;
+    // Emit profile type change event for parent to save/restore state
+    this.profileTypeChange.emit({
+      previousType: previousProfileType,
+      newType: profileTypeValue,
+    });
+
+    this.selectedProfile = profileTypeValue;
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
     if (this.disableNumberofComaprison) {
@@ -215,23 +226,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
       this.handleProviderSelection();
     } else {
-      if (previousProfileType === 'Provider') {
-        this.clearServiceAndSpecialtySelections();
-      }
-      if (profileTypeValue !== 'Total') {
-        this.crossTabCount$ = new Observable((observer) => {
-          observer.next(0);
-          observer.complete();
-        });
-        this.sidebarService.setCrossTabSidebarStatus(true);
-        this.toggleCrossTabButton();
-      } else {
-        this.profileChange({
-          Code: this.theForm?.get('profile')?.value?.Code,
-          Name: this.theForm?.get('profile')?.value?.Name,
-          OID: this.selectedProfileOID,
-        });
-      }
+      // State management is handled by parent component's onProfileTypeChange
+      // No need to clear selections here as parent restores saved state
 
       if (this.submittedIPForm) {
         const specialtyArray = this.theForm?.get('specialty');
@@ -249,7 +245,36 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       }
     }
 
+    if (profileTypeValue !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
+    } else {
+      this.profileChange({
+        Code: this.theForm?.get('profile')?.value?.Code,
+        Name: this.theForm?.get('profile')?.value?.Name,
+        OID: this.selectedProfileOID,
+      });
+    }
+
     this.cdr.detectChanges();
+    if (profileTypeValue !== 'Total') {
+      this.crossTabCount$ = new Observable((observer) => {
+        observer.next(0);
+        observer.complete();
+      });
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.toggleCrossTabButton();
+    } else {
+      this.profileChange({
+        Code: this.theForm?.get('profile')?.value?.Code,
+        Name: this.theForm?.get('profile')?.value?.Name,
+        OID: this.selectedProfileOID,
+      });
+    }
   }
 
   private handleProviderSelection(): void {
@@ -266,14 +291,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
       this.cdr.detectChanges();
     });
-  }
-
-  private clearServiceAndSpecialtySelections(): void {
-    this.theForm?.get('selectAllServicesCheckBox')?.setValue(false);
-    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(false);
-    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'service' });
-    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'specialty' });
-    this.cdr.detectChanges();
   }
 
   public validationError(field: AbstractControl): string | boolean {
