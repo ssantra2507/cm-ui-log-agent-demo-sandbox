@@ -31,9 +31,9 @@
                     {{ crossTab?.CrossTabVar?.Name }}
                   </div>
 
-                  @if(formData?.selectedValues?.length){
-                  <div class="crosstab-description clickable" (click)="toggleExpand($index)">
-                  <sympl-icon
+                  @if(crossTab.CrossTabType === 'DICT'){
+                  <div class="crosstab-description" [class.clickable]="formData?.selectedValues?.length > 0" (click)="formData?.selectedValues?.length > 0 ? toggleExpand($index) : null">
+                    <sympl-icon
                       *ngIf="formData?.selectedValues?.length > 0"
                       [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
                       class="me-1"
