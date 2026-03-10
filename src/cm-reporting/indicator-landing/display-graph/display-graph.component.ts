@@ -100,7 +100,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   protected yInterlaced = false;
 
   // Value axis (Y-axis) individual properties — bound via <dxi-value-axis> sub-components
-  protected valueAxisTickInterval = 1;
+  protected valueAxisTickInterval: number | undefined = undefined;
   protected valueAxisStrips: { startValue?: number; endValue?: number; color?: string }[] = [];
   protected valueAxisTitleText = '';
   protected valueAxisTitleFont: Record<string, string | number> = { family: 'Tahoma', size: 8.25, weight: 400, color: '#292e35' };
@@ -446,8 +446,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       titles: tRaw.titles.map((t) => ({ ...t })),
     };
 
-    console.log('[onAxisSaved] valueAxisData:', JSON.stringify(this.valueAxisData));
-
     // Apply to chart
     this.applyAxisSettings();
   }
@@ -483,28 +481,61 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.valueAxisLabelOverlapping = vData.labelStaggered ? 'stagger' : 'hide';
 
     // Scale properties
-    if (!vData.automaticScaling && vData.scaleTickInterval !== '') {
-      this.valueAxisTickInterval = parseFloat(vData.scaleTickInterval) || 1;
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    const chartInstance = this.chart?.instance;
+
+    if (!vData.automaticScaling) {
+      // Manual scaling — bind user values to Y-axis
+      this.valueAxisTickInterval = vData.scaleTickInterval !== ''
+        ? parseFloat(vData.scaleTickInterval) || undefined
+        : undefined;
+
+      if (chartInstance) {
+        const visualRange: Record<string, number> = {};
+        if (vData.scaleMinimum !== '') visualRange.startValue = parseFloat(vData.scaleMinimum);
+        if (vData.scaleMaximum !== '') visualRange.endValue = parseFloat(vData.scaleMaximum);
+        if (Object.keys(visualRange).length > 0) {
+          chartInstance.option('valueAxis[0].visualRange', visualRange);
+        }
+      }
+    } else {
+      this.valueAxisTickInterval = undefined;
+      if (chartInstance) {
+        chartInstance.option('valueAxis[0].visualRange', null);
+      }
     }
 
     // Strips
     this.valueAxisStrips = this.yInterlaced ? this.buildYStrips() : [];
 
-    // Scale min/max via chart instance (no template binding for visualRange)
-    /* eslint-disable @typescript-eslint/no-explicit-any */
-    const chartInstance = this.chart?.instance;
-    if (chartInstance && !vData.automaticScaling) {
-      const visualRange: any = {};
-      if (vData.scaleMinimum !== '') visualRange.startValue = parseFloat(vData.scaleMinimum);
-      if (vData.scaleMaximum !== '') visualRange.endValue = parseFloat(vData.scaleMaximum);
-      if (Object.keys(visualRange).length > 0) {
-        chartInstance.option('valueAxis[0].visualRange', visualRange);
-      }
-    }
+    // Label format & decimals via chart instance
+    if (chartInstance) {
+      const decimals = vData.scaleDecimals !== '' ? parseInt(vData.scaleDecimals, 10) : undefined;
+      const formatType = vData.scaleFormat || 'number';
 
-    // Label format via chart instance
-    if (chartInstance && vData.scaleFormat && vData.scaleFormat !== 'number') {
-      chartInstance.option('valueAxis[0].label.format', vData.scaleFormat);
+      if (formatType === 'percentage') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'percent',
+          precision: decimals,
+        });
+      } else if (formatType === 'currency') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'currency',
+          precision: decimals,
+        });
+      } else if (formatType === 'scientific') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'exponential',
+          precision: decimals,
+        });
+      } else if (decimals !== undefined) {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'fixedPoint',
+          precision: decimals,
+        });
+      } else {
+        chartInstance.option('valueAxis[0].label.format', undefined);
+      }
     }
 
     // --- Time Line Axis → X axis (argument axis title via chart instance) ---

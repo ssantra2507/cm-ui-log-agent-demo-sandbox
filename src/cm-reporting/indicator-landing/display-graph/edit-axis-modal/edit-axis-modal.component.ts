@@ -235,7 +235,7 @@ export class EditAxisModalComponent implements OnInit {
       scaleMinimum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
       scaleMaximum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
       scaleTickInterval: ['', [Validators.pattern(/^\d*\.?\d*$/)]],
-      scaleDecimals: ['', [Validators.pattern(/^\d*$/)]],
+      scaleDecimals: ['', [Validators.pattern(/^\d*$/), Validators.pattern(/^([0-9]|10)?$/)]],
       scaleFormat: ['number'],
     });
   }
