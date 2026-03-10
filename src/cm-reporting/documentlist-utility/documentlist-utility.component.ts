@@ -307,6 +307,10 @@ export class DocumentlistUtilityComponent
     }
   }
 
+   get checkCondition(){
+    return (this.docOptionSelection === 'Patient' || this.docOptionSelection === 'Encounter')
+  }
+
   /** payload for the grid api call, will be updated as per the actual requirement,
 currently simulating the behavior with dummy data
 for future use : startDate: this.theForm.get('generatedFrom')?.value,
@@ -377,7 +381,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         : this.documentService?.documentCount(this.docListUtilityPayload);
 
     const res = await firstValueFrom(countObservable);
-    if (res) {
+    if (res !== null && res !== undefined) {
       this.gridCount = res;
       this.coreService.countOfDocument?.set(false);
     }
