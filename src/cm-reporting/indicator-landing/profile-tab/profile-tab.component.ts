@@ -259,22 +259,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
         OID: this.selectedProfileOID,
       });
     }
-
     this.cdr.detectChanges();
-    if (profileTypeValue !== 'Total') {
-      this.crossTabCount$ = new Observable((observer) => {
-        observer.next(0);
-        observer.complete();
-      });
-      this.sidebarService.setCrossTabSidebarStatus(true);
-      this.toggleCrossTabButton();
-    } else {
-      this.profileChange({
-        Code: this.theForm?.get('profile')?.value?.Code,
-        Name: this.theForm?.get('profile')?.value?.Name,
-        OID: this.selectedProfileOID,
-      });
-    }
   }
 
   private handleProviderSelection(): void {

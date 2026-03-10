@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git cherry-pick 7f0a67987)",
+      "Bash(grep -n -A 5 \"dictKey === ''specialty'' || dictKey === ''service''\" \"c:/Working Folder/grc-cm-ui-angular/src/cm-reporting/indicator-landing/indicator-landing.component.ts\")"
+    ]
+  }
+}
