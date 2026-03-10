@@ -100,7 +100,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   protected yInterlaced = false;
 
   // Value axis (Y-axis) individual properties — bound via <dxi-value-axis> sub-components
-  protected valueAxisTickInterval: number | undefined = undefined;
+  protected valueAxisTickInterval: number = 1;
   protected valueAxisStrips: { startValue?: number; endValue?: number; color?: string }[] = [];
   protected valueAxisTitleText = '';
   protected valueAxisTitleFont: Record<string, string | number> = { family: 'Tahoma', size: 8.25, weight: 400, color: '#292e35' };
@@ -487,8 +487,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     if (!vData.automaticScaling) {
       // Manual scaling — bind user values to Y-axis
       this.valueAxisTickInterval = vData.scaleTickInterval !== ''
-        ? parseFloat(vData.scaleTickInterval) || undefined
-        : undefined;
+        ? parseFloat(vData.scaleTickInterval) || 1
+        : 1;
 
       if (chartInstance) {
         const visualRange: Record<string, number> = {};
@@ -499,7 +499,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
         }
       }
     } else {
-      this.valueAxisTickInterval = undefined;
+      this.valueAxisTickInterval = 1;
       if (chartInstance) {
         chartInstance.option('valueAxis[0].visualRange', null);
       }
