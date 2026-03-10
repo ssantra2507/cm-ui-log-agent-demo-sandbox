@@ -597,7 +597,6 @@ export class IndicatorLandingComponent
 
           if (
             (dictKey === 'specialty' || dictKey === 'service') &&
-            parentForm.get('includeAllProvidersCheckBox')?.value === true &&
             parentForm.get('profileType')?.value === 'Provider'
           ) {
             return null;
