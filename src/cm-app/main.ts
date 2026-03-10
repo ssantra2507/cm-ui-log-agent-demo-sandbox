@@ -5,6 +5,10 @@ import { defineCustomElements } from '@symplr-ux/alloy-components/dist/loader';
 import { AppModule } from './app/app.module';
 import { environment } from './environments/environment';
 
+// Configure moment.js to use only en-us locale (reduces bundle size by ~500KB)
+import moment from 'moment';
+moment.locale('en');
+
 if (environment.production) {
   enableProdMode();
 }

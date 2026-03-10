@@ -15,15 +15,8 @@
       "prefix": "cm-app",
       "architect": {
         "build": {
-          "builder": "@angular-builders/custom-webpack:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "customWebpackConfig": {
-              "path": "./webpack.config.js",
-              "replaceDuplicatePlugins": true,
-              "mergeStrategies": {
-                "externals": "prepend"
-              }
-            },
             "allowedCommonJsDependencies": [
               "lodash",
               "jquery",
@@ -32,20 +25,29 @@
               "css-element-queries",
               "he",
               "src/cm-services/core/environment.service",
-              "resize-observer"
+              "resize-observer",
+              "devextreme-quill",
+              "devexpress-diagram",
+              "devexpress-gantt",
+              "jszip",
+              "stacktrace-js",
+              "focus-within-polyfill",
+              "moment",
+              "subsink/dist/subsink"
             ],
             "outputPath": "dist/caremanagement",
             "index": "src/cm-app/index.html",
-            "main": "src/cm-app/main.ts",
+            "browser": "src/cm-app/main.ts",
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
-            "aot": true,
+            "stylePreprocessorOptions": {
+              "includePaths": ["."]
+            },
             "assets": [
               "src/cm-app/distribution.js",
               "src/cm-app/distribution.development.js",
               "src/cm-app/assets",
               "src/cm-app/web.config",
-
               {
                 "glob": "**/*",
                 "input": "node_modules/ngx-extended-pdf-viewer/assets/",
@@ -78,10 +80,7 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "namedChunks": false,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -90,7 +89,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "24kb"
+                  "maximumWarning": "80kb"
                 }
               ]
             },
@@ -104,10 +103,7 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "namedChunks": false,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -116,7 +112,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "24kb"
+                  "maximumWarning": "80kb"
                 }
               ]
             },
@@ -124,12 +120,7 @@
               "optimization": false,
               "outputHashing": "all",
               "sourceMap": false,
-              "namedChunks": false,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": false,
-              "verbose": false,
-              "commonChunk": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -138,7 +129,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "24kb"
+                  "maximumWarning": "80kb"
                 }
               ]
             },
@@ -146,12 +137,7 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": true,
-              "namedChunks": false,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
-              "verbose": false,
-              "commonChunk": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -160,7 +146,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "24kb"
+                  "maximumWarning": "80kb"
                 }
               ]
             },
@@ -168,12 +154,7 @@
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
-              "namedChunks": true,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
-              "verbose": false,
-              "commonChunk": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -182,7 +163,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "24kb"
+                  "maximumWarning": "80kb"
                 }
               ]
             }

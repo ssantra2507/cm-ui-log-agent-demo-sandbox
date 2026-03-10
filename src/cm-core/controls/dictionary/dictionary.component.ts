@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import * as $ from 'jquery';
+import $ from 'jquery';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';

@@ -12,7 +12,7 @@
 .toast-warning {
   @include border(--alloy-alias-color-status-warning-strong, '');
   background-color: var(--alloy-alias-color-status-warning-subtle);
-  background-image: URL('assets/exclamation.svg');
+  background-image: URL('/assets/exclamation.svg');
   background-size: 24px 24px !important;
   box-shadow: none !important;
   border-radius: 5px;
@@ -45,7 +45,7 @@
 .toast-success {
   @include border(--alloy-alias-color-status-success-strong, '');
   background-color: var(--alloy-alias-color-status-success-subtle);
-  background-image: URL('assets/check.svg');
+  background-image: URL('/assets/check.svg');
   background-size: 24px 24px !important;
   box-shadow: none !important;
   border-radius: 5px;
@@ -74,7 +74,7 @@
 .toast-error {
   @include border(--alloy-alias-color-status-critical-strong, '');
   background-color: var(--alloy-alias-color-status-critical-subtle);
-  background-image: URL('assets/close.svg');
+  background-image: URL('/assets/close.svg');
   background-size: 24px 24px !important;
   box-shadow: none !important;
   border-radius: 5px;
@@ -102,7 +102,7 @@
 .toast-info {
   @include border(--alloy-alias-color-status-info-strong, '');
   background-color: var(--alloy-alias-color-status-info-subtle);
-  background-image: URL('assets/info.svg');
+  background-image: URL('/assets/info.svg');
   background-size: 24px 24px !important;
   box-shadow: none !important;
   border-radius: 5px;

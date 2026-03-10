@@ -11,7 +11,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupResults } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';

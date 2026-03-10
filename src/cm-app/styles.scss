@@ -958,7 +958,7 @@ input::-ms-clear {
 @import 'src/cm-core/styles/module-form.scss';
 
 // ng-select Styles
-@import '~@ng-select/ng-select/themes/default.theme.css';
+@import 'node_modules/@ng-select/ng-select/themes/default.theme.css';
 
 //Alloy Styles
 @import 'src/cm-core/styles/alloy.scss';

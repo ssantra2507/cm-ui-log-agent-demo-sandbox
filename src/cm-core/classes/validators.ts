@@ -9,7 +9,7 @@ import {
   ValidationErrors,
 } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
-import * as moment from 'moment';
+import moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { delay, map, Observable, of } from 'rxjs';

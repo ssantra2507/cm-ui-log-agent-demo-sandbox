@@ -22,7 +22,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import * as moment from 'moment';
+import moment from 'moment';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';

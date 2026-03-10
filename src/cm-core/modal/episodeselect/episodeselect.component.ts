@@ -10,7 +10,7 @@ import {
   PatLUResultsPatient,
 } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import * as moment from 'moment';
+import moment from 'moment';
 import { fieldMarkupText } from '../../classes/utilities';
 
 /** component declarion for Episode Select Component */

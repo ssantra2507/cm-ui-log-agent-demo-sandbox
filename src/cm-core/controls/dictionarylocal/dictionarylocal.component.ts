@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
-import * as $ from 'jquery';
+import $ from 'jquery';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { getStyledText, Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';

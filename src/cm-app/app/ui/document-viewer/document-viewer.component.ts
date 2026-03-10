@@ -42,7 +42,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToListRequest';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
-import * as JSZip from 'jszip';
+import JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { DocumentViewerExportBody } from 'projects/cm-midas-api/model/documentViewerExportBody';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';

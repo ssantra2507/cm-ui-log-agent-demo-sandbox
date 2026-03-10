@@ -11,7 +11,7 @@ import {
   Validators,
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
 import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
