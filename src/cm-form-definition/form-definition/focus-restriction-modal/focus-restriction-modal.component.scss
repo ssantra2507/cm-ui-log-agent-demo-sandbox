@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .focus-restriction-dialog {
   max-width: 39rem !important;

@@ -1,5 +1,5 @@
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .customLinkWidth {
   width: calc(100% - 11.75rem) !important;

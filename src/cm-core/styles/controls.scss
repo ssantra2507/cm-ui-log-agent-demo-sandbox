@@ -1,4 +1,5 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 textarea:disabled,
 textarea[readonly] {
