@@ -1,9 +1,9 @@
 import {
   CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
-  HostListener,
   OnInit,
   ViewChild,
 } from '@angular/core';
@@ -16,12 +16,10 @@ import {
   MidasFunctions,
   SmarTrackCompileGINDIndicator,
 } from 'projects/cm-midas-api';
-import {
-  CoreService,
-} from 'src/cm-services/public-api';
+import { CoreService } from 'src/cm-services/public-api';
 import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { DxChartComponent, DxChartModule } from 'devextreme-angular';
+import { DxChartComponent, DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -62,14 +60,18 @@ export interface IndicatorStorageEntity extends PillEntity {
     EditTitleModalComponent,
     EditAxisModalComponent,
     EditLegendsModalComponent,
+    DxPieChartModule,
+    DxPolarChartModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
   styleUrl: './display-graph.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity> implements OnInit {
-
   showGraphDropdown = false;
+  private rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
+  protected pieChartData: { label: string; value: number }[] = [];
 
   protected graphTextColor: string;
   protected graphFontFamily: string;
@@ -205,7 +207,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   };
 
   constructor(
-     authenticationService: AuthenticationService,
+    authenticationService: AuthenticationService,
+
     patientService: PatientService,
     fb: UntypedFormBuilder,
     router: Router,
@@ -227,7 +230,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     private dashboardServiceApi: DashboardServiceAPI,
     protected modalRef: BsModalRef,
     private elementRef: ElementRef,
-    private dashboardService: DashboardService
+    protected dashboardService: DashboardService,
+    private cdr: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -256,13 +260,13 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     });
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
-    if (sideMenu && !sideMenu.contains(event.target)) {
-      this.closeAllDropdowns();
-    }
-  }
+  // @HostListener('document:click', ['$event'])
+  // onDocumentClick(event: MouseEvent): void {
+  //   const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
+  //   if (sideMenu && !sideMenu.contains(event.target)) {
+  //     this.closeAllDropdowns();
+  //   }
+  // }
 
   facilitiesWithData: DictTerm[] = [];
   showPaletteDropdown: boolean = false;
@@ -681,8 +685,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
             return lastValueFrom(
               this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
                 map((results) => {
-                  const processedData = this.buildDataForCommonChart(results);
-                  return processedData;
+                  this.rawIndicatorData = results; // cache raw API response
+                  return this.isPieChart ? this.buildDataForPieChart(results) : this.buildDataForCommonChart(results);
                 }),
                 tap((results) => {
                   this.indData = results;
@@ -705,14 +709,14 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.updateYAxis();
   }
 
-  get chartHeight(): number {
-    const seriesCount = (this.indicators?.length || 0) * (this.facilities?.length || 0);
-    if (seriesCount === 0) return 600;
-    const baseHeight = 400;
-    const legendItemHeight = 18;
-    const totalHeight = baseHeight + seriesCount * legendItemHeight;
-    return Math.min(totalHeight, 2500);
-  }
+  // get chartHeight(): number {
+  //   const seriesCount = (this.indicators?.length || 0) * (this.facilities?.length || 0);
+  //   if (seriesCount === 0) return 600;
+  //   const baseHeight = 400;
+  //   const legendItemHeight = 18;
+  //   const totalHeight = baseHeight + seriesCount * legendItemHeight;
+  //   return Math.min(totalHeight, 2500);
+  // }
 
   toggleLegend(): void {
     this.includeLegendToggle = !this.includeLegendToggle;
@@ -793,6 +797,32 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     return 'val' + indicator.OID + '-' + facility.OID;
   }
 
+  /**
+   * buildDataForPieChart - aggregate indicator data into a flat list for a single-series pie/doughnut chart.
+   * Each slice represents one indicator–facility combination with the total value summed across all time periods.
+   */
+  private buildDataForPieChart(results: SmarTrackCompileGINDIndicator[]): { argument: string; value: number }[] {
+    const aggregated = new Map<string, { argument: string; value: number }>();
+
+    for (const indicatorData of results) {
+      const key = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+      const seriesName = this.getSeriesName(indicatorData.Indicator, indicatorData.Facility);
+
+      if (!aggregated.has(key)) {
+        aggregated.set(key, { argument: seriesName, value: 0 });
+      }
+
+      const entry = aggregated.get(key);
+      indicatorData.Values.forEach((v, ind) => {
+        if (indicatorData.Labels[ind]?.Label !== 'Total') {
+          entry.value += +v.Value || 0;
+        }
+      });
+    }
+
+    return Array.from(aggregated.values()).filter((d) => d.value !== 0);
+  }
+
   closeAllDropdowns(): void {
     this.showGraphDropdown = false;
     this.showPaletteDropdown = false;
@@ -847,18 +877,18 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   customizeLegendItems = (items) => {
-    return items.length > 14 ? [] : items;
+    return items.length > 21 ? [] : items;
   };
-  @HostListener('window:resize')
-  onResize() {
-    if (window.innerWidth < 900) {
-      this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
-    } else {
-      this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
-    }
-  }
+  // @HostListener('window:resize')
+  // onResize() {
+  //   if (window.innerWidth < 900) {
+  //     this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
+  //   } else {
+  //     this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+  //   }
+  // }
 
-   public saveForm(): void {}
+  public saveForm(): void {}
 
   protected cleanUpForm(): void {}
 
@@ -866,4 +896,131 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     return { ByField: {} };
   }
 
+  public get isPolarChart(): boolean {
+    return this.dashboardService.isPolarChart(this.options?.chartType);
+  }
+
+  private mapChartType(key: string): string {
+    switch (key) {
+      case 'Area':
+        return 'area';
+
+      case 'Line':
+        return 'line';
+
+      case 'Bar':
+        return 'bar';
+
+      case 'Scatter':
+        return 'scatter';
+
+      case 'steparea':
+        return 'stepArea';
+
+      case 'stackedarea':
+        return 'stackedArea';
+
+      case 'stackedBar':
+        return 'stackedBar';
+
+      case 'pie':
+        return 'pie';
+
+      case 'doughnut':
+        return 'doughnut';
+
+      case 'Polar_Area':
+        return 'Polar_Area';
+
+      case 'Polar_Scatter':
+        return 'Polar_Scatter';
+
+      default:
+        return 'bar';
+    }
+  }
+
+  get isPieChart(): boolean {
+    return this.chartType === 'pie' || this.chartType === 'doughnut';
+  }
+
+  get isCartesianChart(): boolean {
+    return !this.isPieChart && !this.isPolarChart;
+  }
+  public get isCommonChart(): boolean {
+    return this.dashboardService.isCommonChart(this.options?.chartType);
+  }
+
+  changeGraph(key: string): void {
+    this.options = {
+      ...this.options,
+      chartType: this.mapChartType(key),
+    };
+
+    this.showGraphDropdown = false;
+
+    if (this.isPolarChart) {
+      this.loadPolarDataSource();
+    } else {
+      this.loadChartDataSource();
+    }
+
+    this.cdr.markForCheck();
+  }
+  private loadChartDataSource(): void {
+    const data = this.isPieChart
+      ? this.buildDataForPieChart(this.rawIndicatorData)
+      : this.buildDataForCommonChart(this.rawIndicatorData);
+    this.dataSource = new DataSource({
+      store: new CustomStore({
+        load: () => Promise.resolve(data),
+        loadMode: 'raw',
+      }),
+      paginate: false,
+    });
+    this.indData = data;
+    this.cdr.markForCheck();
+  }
+
+  private loadPolarDataSource(): void {
+    const polarData = this.buildDataForPolarChart(this.rawIndicatorData);
+    this.dataSource = new DataSource({
+      store: new CustomStore({
+        load: () => Promise.resolve(polarData),
+        loadMode: 'raw',
+      }),
+      paginate: false,
+    });
+    this.indData = polarData;
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * buildDataForPolarChart - build the data object from API response
+   * @param results - API response
+   * @returns - data point object array
+   */
+  private buildDataForPolarChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
+    let rawData = [...this.buildDataForCommonChart(results)];
+    let monthlyDataMap: Map<string, { [key: string]: string | number }> = new Map();
+
+    rawData.forEach((item: { label: string }) => {
+      let month = item?.label.split(' ')[0];
+      if (monthlyDataMap.get(month)) {
+        let monthlyData = monthlyDataMap.get(month);
+        Object.keys(item).forEach((key) => {
+          if (typeof item[key] === 'number') {
+            monthlyData[key] = (monthlyData[key].toString() || '0') + item[key];
+          }
+        });
+        monthlyDataMap.set(month, monthlyData);
+      } else {
+        let monthlyData = { arg: month, ...item };
+        delete monthlyData?.label;
+        monthlyDataMap.set(month, monthlyData);
+      }
+    });
+
+    return [...monthlyDataMap.values()];
+  }
 }
