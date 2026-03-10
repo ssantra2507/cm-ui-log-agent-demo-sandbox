@@ -151,6 +151,10 @@
   color: var(--alloy-alias-color-text-default);
 }
 
+.palette-row--selected {
+  background: var(--alloy-alias-color-background-secondary-subtle);
+}
+
 .palette-row:hover,
 .palette-row:focus-visible {
   background: var(--alloy-alias-color-background-secondary-subtle);
