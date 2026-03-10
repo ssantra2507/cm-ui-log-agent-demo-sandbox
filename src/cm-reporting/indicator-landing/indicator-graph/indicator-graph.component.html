@@ -15,19 +15,17 @@
           [cmclass]="
             (graphForm.get('startMonth')?.invalid && submittedIGForm) ||
             ((graphForm?.hasError('invalidMonthRange') || graphForm?.hasError('maxRangeExceededWithComparison')) &&
-              submittedIGForm)
+              (submittedIGForm || (graphForm.get('startMonth')?.value && graphForm.get('endMonth')?.value)))
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
         ></cm-date>
         <div>
           @if (graphForm.get('startMonth')?.hasError('required') && submittedIGForm) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Required
-          </span>
-          } @if (graphForm.get('startMonth')?.hasError('invalidDate') && submittedIGForm) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+          } @if (graphForm.get('startMonth')?.hasError('invalidDate')) {
           <span class="text-invalid"> Invalid date </span>
-          } @if (graphForm.get('startMonth')?.hasError('yearTooHigh') && submittedIGForm) {
+          } @if (graphForm.get('startMonth')?.hasError('yearTooHigh')) {
           <span class="text-invalid">Must be before 2700</span>
           }
         </div>
@@ -43,25 +41,26 @@
           [cmclass]="
             (graphForm.get('endMonth')?.invalid && submittedIGForm) ||
             ((graphForm?.hasError('invalidMonthRange') || graphForm?.hasError('maxRangeExceededWithComparison')) &&
-              submittedIGForm)
+              graphForm.get('startMonth')?.value &&
+              graphForm.get('endMonth')?.value)
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
         ></cm-date>
         <div>
           @if (graphForm.get('endMonth')?.hasError('required') && submittedIGForm) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-            Required
-          </span>
-          } @else if (graphForm.get('endMonth')?.hasError('invalidDate') && submittedIGForm) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+          } @else if (graphForm.get('endMonth')?.hasError('invalidDate') ) {
           <span class="text-invalid"> Invalid date </span>
-          } @else if (graphForm.get('endMonth')?.hasError('yearTooHigh') && submittedIGForm) {
+          } @else if (graphForm.get('endMonth')?.hasError('yearTooHigh') ) {
           <span class="text-invalid">Must be before 2700</span>
-          } @else if (graphForm?.hasError('invalidMonthRange') && submittedIGForm) {
+          } @else if (graphForm?.hasError('invalidMonthRange') && ( (graphForm.get('startMonth')?.value &&
+          graphForm.get('endMonth')?.value))) {
           <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
             End month cannot be earlier than Start month.
           </div>
-          } @else if (graphForm?.hasError('maxRangeExceededWithComparison') && submittedIGForm) {
+          } @else if (graphForm?.hasError('maxRangeExceededWithComparison') && ( (graphForm.get('startMonth')?.value &&
+          graphForm.get('endMonth')?.value))) {
           <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
           }
         </div>
@@ -90,9 +89,7 @@
           [maxlength]="1"
           [minlength]="0"
           [cmclass]="
-            (graphForm.get('numberOfComparisonYears')?.invalid && submittedIGForm) ||
-            (graphForm.hasError('maxRangeExceededWithComparison') &&
-              submittedIGForm)
+            comparisonYearsError || graphForm.hasError('maxRangeExceededWithComparison')
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
@@ -133,12 +130,12 @@
             [resetRowsTrigger]="rowResetTrigger"
           ></cm-dictionarymultr>
         </div>
-        @if(graphForm?.get('indicators')?.hasError('duplicates') || (graphForm?.get('indicators')?.invalid && submittedIGForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
-          validationError(graphForm.get('indicators'))
-        }}</div>
+        @if(graphForm?.get('indicators')?.hasError('duplicates') || (graphForm?.get('indicators')?.invalid &&
+        submittedIGForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(graphForm.get('indicators')) }}
+        </div>
         }
-           
       </div>
 
       <!-- Facility lookup + Select all -->
@@ -176,10 +173,11 @@
             </cm-dictionarymultr>
           </div>
         </div>
-        @if(graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid && submittedIGForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{
-          validationError(graphForm.get('facilities'))
-        }}</div>
+        @if(graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid &&
+        submittedIGForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(graphForm.get('facilities')) }}
+        </div>
         }
       </div>
     </div>
