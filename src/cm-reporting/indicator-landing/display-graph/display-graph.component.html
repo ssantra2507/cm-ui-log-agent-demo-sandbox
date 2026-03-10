@@ -29,16 +29,15 @@
                 </sympl-icon-button>
 
                 <!-- GRAPH GALLERY DROPDOWN -->
-                <div [hidden]="!showGraphDropdown" class="graph-gallery-dropdown">
-                  <div class="graph-gallery-list">
+                <div [hidden]="!showGraphDropdown" class="palette-dropdown">
+                  <div class="palette-scroll">
                     <div
                       *ngFor="let chart of dashboardService.chartTypes"
-                      class="graph-gallery-item"
+                      class="palette-row"
                       (click)="changeGraph(chart.key)"
                     >
-                      <span class="graph-gallery-text">
                         {{ chart.text }}
-                      </span>
+                   
                     </div>
                   </div>
                 </div>

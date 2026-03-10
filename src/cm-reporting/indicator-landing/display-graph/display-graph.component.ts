@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  HostListener,
   OnInit,
   ViewChild,
 } from '@angular/core';
@@ -260,13 +261,13 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     });
   }
 
-  // @HostListener('document:click', ['$event'])
-  // onDocumentClick(event: MouseEvent): void {
-  //   const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
-  //   if (sideMenu && !sideMenu.contains(event.target)) {
-  //     this.closeAllDropdowns();
-  //   }
-  // }
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
+    if (sideMenu && !sideMenu.contains(event.target)) {
+      this.closeAllDropdowns();
+    }
+  }
 
   facilitiesWithData: DictTerm[] = [];
   showPaletteDropdown: boolean = false;
@@ -709,15 +710,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.updateYAxis();
   }
 
-  // get chartHeight(): number {
-  //   const seriesCount = (this.indicators?.length || 0) * (this.facilities?.length || 0);
-  //   if (seriesCount === 0) return 600;
-  //   const baseHeight = 400;
-  //   const legendItemHeight = 18;
-  //   const totalHeight = baseHeight + seriesCount * legendItemHeight;
-  //   return Math.min(totalHeight, 2500);
-  // }
-
   toggleLegend(): void {
     this.includeLegendToggle = !this.includeLegendToggle;
   }
@@ -879,14 +871,14 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   customizeLegendItems = (items) => {
     return items.length > 21 ? [] : items;
   };
-  // @HostListener('window:resize')
-  // onResize() {
-  //   if (window.innerWidth < 900) {
-  //     this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
-  //   } else {
-  //     this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
-  //   }
-  // }
+  @HostListener('window:resize')
+  onResize() {
+    if (window.innerWidth < 900) {
+      this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
+    } else {
+      this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+    }
+  }
 
   public saveForm(): void {}
 
