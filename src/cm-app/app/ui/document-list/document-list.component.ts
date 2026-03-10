@@ -691,7 +691,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (this.isPortrait && !this.styleGrid) {
       return 'date-generate';
     }
-    return this.typeOfSelection === 'Document' ? 'col-5' : 'col-6';
+    return this.typeOfSelection === 'Document' ? 'col-4' : 'col-6';
   }
 
   isLastRow(index: number): boolean {

@@ -91,7 +91,7 @@
       }
         <div
           class="-mt-1"
-          [ngClass]="[ isPortrait && !popOutStatus && isTabDevice ?  'ipadAir-width' :'', this.typeOfSelection === 'Document' && styleGrid ? 'col-2' : 'col-6']"
+          [ngClass]="[ isPortrait && !popOutStatus && isTabDevice ?  'ipadAir-width' :'', this.typeOfSelection === 'Document' && styleGrid ? 'col-4' : 'col-6']"
         >
           <label>{{this.typeOfSelection === 'Document' ? 'Encounter date' : 'Encounter'}}</label>
           <cm-date
