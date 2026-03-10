@@ -672,7 +672,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                   if (targetPage !== this.currentPage) {
                     this.currentPage = targetPage;
                     this.valueData.CurPage = targetPage;
-                    this.onPageChange({ page: targetPage, rows:  10 });
+                    this.onPageChange({ page: targetPage, rows: this.isDocListUtility ? 4 : 10 });
                   } else {
                     this.createFormArrayFromItems(response.Items);
                   }
