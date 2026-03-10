@@ -157,15 +157,24 @@
   :host.style-grid {
     ::ng-deep {
       .text-invalid {
-        bottom: 50px !important;
+        bottom: 46px !important;
         position: relative;
       }
 
       .counter-qualifying {
-        bottom: 50px !important;
+        bottom: 46px !important;
         position: relative;
       }
     }
+  ::ng-deep {
+    .p-datatable .last-row-expand {
+      max-height: 518px !important;
+
+      &:has(.text-invalid) {
+        max-height: 535px !important;
+      }
+    
+    }}
   }
 }
 
