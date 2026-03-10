@@ -34,7 +34,7 @@
                 <!-- PALETTE DROPDOWN  -->
                 <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
-                      <div *ngFor="let theme of chartThemes" class="palette-row" (click)="applyTheme(theme.key)">
+                      <div *ngFor="let theme of chartThemes" class="palette-row" [class.palette-row--selected]="chartPalette === theme.key" (click)="applyTheme(theme.key)">
                         {{ theme.text }}
                       </div>
                   </div>
