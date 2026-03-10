@@ -62,7 +62,7 @@
                           formControlName="patientName"
                           class="cmDict"
                           name="Patient Name"
-                          fieldLabelText="ID Type"
+                          fieldLabelText="{{docOptionSelection}}"
                         ></cm-dictionary>
                         @if(theForm?.get('patientName')?.invalid && (theForm?.get('patientName')?.touched ||
                         submittedInvalid) ){
