@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  effect,
+  EffectRef,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -76,24 +84,13 @@ export class DocumentlistUtilityComponent
   public radioSelected: string;
   public docOptionSelection: string;
   public submittedInvalid: boolean = false;
-  public dummyData: ReporTrackDocumentListQuery = {
-    CommitteeOID: 0,
-    CurPage: 1,
-    EncounterOID: 0,
-    FocusOID: 856,
-    FunctionCode: 'FPE',
-    OrgOID: 0,
-    PageSize: 4,
-    PatientOID: 18591,
-    Product: 'Angular',
-    ProviderOID: 0,
-  };
   selectedvalue: string;
   lookupID: string | number;
   selectedDictionary: string;
   gridCount: number = 0;
   docListUtilityPayload: ReporTrackDocumentListQuery;
   PatientDetails: PatientLookupDetails;
+  countEffect: EffectRef;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -143,6 +140,15 @@ export class DocumentlistUtilityComponent
       helpService,
       toastService
     );
+    this.countEffect = effect(() => {
+      this.commonEffectDocument();
+    });
+  }
+  commonEffectDocument() {
+    const triggerCount = this.coreService.countOfDocument();
+    if (triggerCount) {
+      this.countOfListDocumentGroup();
+    }
   }
 
   ngOnDestroy(): void {
@@ -150,6 +156,7 @@ export class DocumentlistUtilityComponent
     this.theForm.controls.patientName.setValue(null);
     // Clear the BehaviorSubject to prevent stale data on component reopen
     this.patientService.patientLookupDetails.next(null);
+    this.countEffect.destroy();
   }
   ngOnInit() {
     if (!this.theForm.get('documentList')) {
@@ -163,6 +170,9 @@ export class DocumentlistUtilityComponent
     if (this.midasUser?.SessionID) {
       this.initializePageTracking({ functionCode: this.functionCode });
     }
+
+    // Set initial footer description with default selection
+    this.updateMyFooter({ description: `${this.docOptionSelection} search` });
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
     this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
@@ -281,6 +291,7 @@ export class DocumentlistUtilityComponent
     if (!this.submittedInvalid && this.theForm.value.patientName?.Name) {
       try {
         await this.sendGridPayloadToDocumentList();
+        await this.countOfListDocumentGroup();
         this.hasResults = true;
       } catch (error) {
         this.toastService.genericToast('Error', 'Failed to load documents', 'error');
@@ -358,8 +369,18 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     this.docListUtilityPayload = { ...payload };
   }
 
-  updateGridCount(count: number) {
-    this.gridCount = count;
+  async countOfListDocumentGroup(): Promise<void> {
+    // Use documentgroupCount for Document Group from documentlist-utility, otherwise use documentCount
+    const countObservable =
+      this.docOptionSelection === 'Document Group'
+        ? this.documentService?.documentgroupCount(this.docListUtilityPayload)
+        : this.documentService?.documentCount(this.docListUtilityPayload);
+
+    const res = await firstValueFrom(countObservable);
+    if (res) {
+      this.gridCount = res;
+      this.coreService.countOfDocument?.set(false);
+    }
   }
 
   async getReporTrackFunctionCode(): Promise<ReporTrackDocument> {

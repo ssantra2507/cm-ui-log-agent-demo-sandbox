@@ -18,6 +18,7 @@ import {
 } from '@angular/core';
 import {
   FormArray,
+  FormControl,
   FormGroup,
   ReactiveFormsModule,
   UntypedFormArray,
@@ -50,6 +51,11 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
+interface DocumentListResponse {
+  Items: unknown[];
+  PageCount: number;
+}
+
 @Component({
   selector: 'cm-app-document-list',
   standalone: true,
@@ -62,7 +68,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() popOutStatus: boolean;
   @Output() pageChange = new EventEmitter<{ totalPages: number; currentPage: number }>();
-  @Output() documentCountEmit = new EventEmitter<number>();
   @Input() patientOID: number;
   @Input() encounterOID: number;
   @Input() formOID: number;
@@ -206,10 +211,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
   ngOnChanges(): void {
     if (this.isDocListUtility) {
-       this.tableParam.emptyGridMessage = 'No records to display';
+      this.tableParam.emptyGridMessage = 'No records to display';
       this.valueData = this.docListUtilityPayload;
-        this.generateListOfDocuments(true);
-     }
+      this.tableParam.documentTotalCount = 4;
+      this.generateListOfDocuments(true);
+    } else {
+      this.tableParam.documentTotalCount = 10;
+    }
+    this.tableParam = { ...this.tableParam };
     if (this.isTabDevice) {
       this.tableParam = {
         ...this.tableParam,
@@ -219,17 +228,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
   countOfList() {
     // Use documentgroupCount for Document Group from documentlist-utility, otherwise use documentCount
-    const countObservable = (this.isDocListUtility && this.typeOfSelection === 'Document Group')
-      ? this.documentService?.documentgroupCount(this.valueData)
-      : this.documentService?.documentCount(this.valueData);
+    const countObservable =
+      this.isDocListUtility && this.typeOfSelection === 'Document Group'
+        ? this.documentService?.documentgroupCount(this.valueData)
+        : this.documentService?.documentCount(this.valueData);
 
     this.subSink.sink = countObservable.subscribe((res) => {
-      if(this.isDocListUtility ? res != null : res){
-      this.tableParam.documentLength = res;
-      this.coreService.countOfDocument?.set(false);
-      if(this.isDocListUtility){
-        this.documentCountEmit.emit(res);
-      }
+      if (res) {
+        this.tableParam.documentLength = res;
+        this.coreService.countOfDocument?.set(false);
       }
     });
   }
@@ -289,14 +296,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   generateListOfDocuments(forAddDocumentToList?: boolean) {
     let hasError = false;
     let observable$;
-    if(this.typeOfSelection === 'Document Group'){
-    observable$ =  this.documentService?.documentGenerateGroupList(this.valueData)
-    }else{
-     observable$ = this.documentService?.documentGenerateList(this.valueData)
+    if (this.typeOfSelection === 'Document Group') {
+      observable$ = this.documentService?.documentGenerateGroupList(this.valueData);
+    } else {
+      observable$ = this.documentService?.documentGenerateList(this.valueData);
     }
     this.subSink.sink = observable$.subscribe((response) => {
       if (response) {
-        this.tableParam.documentTotalCount = response.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
@@ -473,7 +479,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.saveCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
-    this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 10;
+    this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 1;
     this.sortOrder = 1;
     this.loadPageData();
   }
@@ -516,9 +522,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private loadPageData(): void {
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+    let observable$;
+    if (this.typeOfSelection === 'Document Group') {
+      observable$ = this.documentService?.documentGenerateGroupList(this.valueData);
+    } else {
+      observable$ = this.documentService?.documentGenerateList(this.valueData);
+    }
+    this.subSink.sink = observable$.subscribe((response) => {
       if (response) {
-        this.tableParam.documentTotalCount = response?.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         let onPageSort = 1;
@@ -628,14 +639,18 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
             this.close();
           }
           if (this.messageRef.content.value === 'Delete') {
+            const observable$ = this.typeOfSelection === 'Document Group'
+              ? this.documentService?.documentGenerateGroupList(this.valueData)
+              : this.documentService?.documentGenerateList(this.valueData);
+
             this.subSink.sink = this.coreService
               .documentListDelete(index)
               .pipe(
                 filter(Boolean),
-                switchMap(() => this.documentService.documentGenerateList(this.valueData))
+                switchMap(() => observable$)
               )
               .subscribe({
-                next: (response) => {
+                next: (response: DocumentListResponse) => {
                   if (!response) return;
 
                   const newTotalPages = response.PageCount;
@@ -649,7 +664,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                   // update params
                   this.tableParam = {
                     ...this.tableParam,
-                    documentTotalCount: response.PageCount,
                     currentPage: targetPage,
                     documentLength: this.documentLength - 1,
                   };
@@ -658,7 +672,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                   if (targetPage !== this.currentPage) {
                     this.currentPage = targetPage;
                     this.valueData.CurPage = targetPage;
-                    this.onPageChange({ page: targetPage, rows: 10 });
+                    this.onPageChange({ page: targetPage, rows: this.isDocListUtility ? 4 : 10 });
                   } else {
                     this.createFormArrayFromItems(response.Items);
                   }
@@ -685,6 +699,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       ],
       documentOID
     );
+  }
+
+  get getColumnClass(): string {
+    if (this.isPortrait && !this.styleGrid) {
+      return 'date-generate';
+    }
+    return this.typeOfSelection === 'Document' ? 'col-4' : 'col-6';
   }
 
   isLastRow(index: number): boolean {
@@ -834,9 +855,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.currentPage = this.currentPage ? this.currentPage : 1;
     if (event?.target?.value) {
       const validator = this.customValidators.noInvalidCacheCharacters();
-      const Control = { value: event.target.value };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      hasError = !!validator(Control as any);
+      const control = new FormControl(event.target.value);
+      hasError = !!validator(control);
     }
     this.sidebarCommentService.doclistComments.next(hasError);
     const validation = this.validateDocumentComments();

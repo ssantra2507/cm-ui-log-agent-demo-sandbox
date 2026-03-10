@@ -155,12 +155,11 @@
                 <div class="col-md-12 main-title-container">
                   <cm-app-document-list
                     [docListUtilityPayload]="this.docListUtilityPayload"
-                    [isDocListUtility]="true"
+                    isDocListUtility="true"
                     [styleGrid]="true"
                     [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
-                    (documentCountEmit)="updateGridCount($event)"
-                    [documentLength]="2"
+                    [documentLength]="gridCount"
                   ></cm-app-document-list>
                 </div>
                 }
