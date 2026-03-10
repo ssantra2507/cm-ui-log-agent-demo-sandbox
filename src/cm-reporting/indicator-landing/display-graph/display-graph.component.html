@@ -46,20 +46,16 @@
               <!-- PALETTE MENU WRAPPER -->
 
               <div class="menu-wrapper">
-                <sympl-icon-button
-                  class="side-btn-graph"
-                  icon="si-palette"
-                  text="Chart theme"
-                  (click)="togglePaletteDropdown()"
-                >
+                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Chart Theme"
+                  (click)="togglePaletteDropdown()">
                 </sympl-icon-button>
 
                 <!-- PALETTE DROPDOWN  -->
                 <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
-                    <div *ngFor="let theme of chartThemes" class="palette-row" (click)="applyTheme(theme.key)">
-                      {{ theme.text }}
-                    </div>
+                      <div *ngFor="let theme of chartThemes" class="palette-row" [class.palette-row--selected]="chartPalette === theme.key" (click)="applyTheme(theme.key)">
+                        {{ theme.text }}
+                      </div>
                   </div>
                 </div>
               </div>
