@@ -87,6 +87,35 @@ export interface IndicatorEntity {
   };
 
   crossTabData?: CrossTabObj;
+
+  profileTypeStorage?: {
+    Service: {
+      services: unknown[];
+      selectAllServicesCheckBox: boolean;
+      servicePlaceholder: string;
+      serviceDisabled: boolean;
+    };
+    Specialty: {
+      specialty: unknown[];
+      selectAllSpecialitiesCheckBox: boolean;
+      specialtyPlaceholder: string;
+      specialtyDisabled: boolean;
+    };
+    Provider: {
+      provider: unknown[];
+      services: unknown[];
+      specialty: unknown[];
+      includeAllProvidersCheckBox: boolean;
+      selectAllServicesCheckBox: boolean;
+      selectAllSpecialitiesCheckBox: boolean;
+      providerPlaceholder: string;
+      servicePlaceholder: string;
+      specialtyPlaceholder: string;
+      providerDisabled: boolean;
+      serviceDisabled: boolean;
+      specialtyDisabled: boolean;
+    };
+  };
 }
 
 export interface IndicatorItem {

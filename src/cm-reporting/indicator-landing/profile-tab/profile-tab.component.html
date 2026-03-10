@@ -15,7 +15,7 @@
             [cmclass]="
               (theForm.get('startMonth')?.invalid && submittedIPForm) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
-                submittedIPForm)
+                (submittedIPForm || (theForm.get('startMonth')?.value && theForm.get('endMonth')?.value)))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
@@ -23,9 +23,9 @@
           <div>
             @if (theForm.get('startMonth')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
-            } @else if (theForm.get('startMonth')?.hasError('invalidDate') && submittedIPForm) {
+            } @if (theForm.get('startMonth')?.hasError('invalidDate')) {
             <span class="text-invalid"> Invalid Date </span>
-            }@else if (theForm.get('startMonth')?.hasError('yearTooHigh') && submittedIPForm) {
+            } @if (theForm.get('startMonth')?.hasError('yearTooHigh')) {
             <span class="text-invalid">Must be before 2700</span>
             }
           </div>
@@ -42,7 +42,8 @@
             [cmclass]="
               (theForm.get('endMonth')?.invalid && submittedIPForm) ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
-                submittedIPForm)
+                theForm.get('startMonth')?.value &&
+                theForm.get('endMonth')?.value)
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
@@ -50,15 +51,17 @@
           <div>
             @if (theForm.get('endMonth')?.hasError('required') && submittedIPForm) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
-            } @else if (theForm.get('endMonth')?.hasError('invalidDate') && submittedIPForm) {
+            } @else if (theForm.get('endMonth')?.hasError('invalidDate') ) {
             <span class="text-invalid"> Invalid date </span>
-            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') && submittedIPForm) {
+            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') ) {
             <span class="text-invalid">Must be before 2700</span>
-            } @else if (theForm?.hasError('invalidMonthRange') && submittedIPForm) {
+            } @else if (theForm?.hasError('invalidMonthRange') && ( (theForm.get('startMonth')?.value &&
+            theForm.get('endMonth')?.value))) {
             <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month cannot be earlier than Start month.
             </div>
-            } @else if (theForm?.hasError('maxRangeExceededWithComparison') && submittedIPForm) {
+            } @else if (theForm?.hasError('maxRangeExceededWithComparison') && ( (theForm.get('startMonth')?.value &&
+            theForm.get('endMonth')?.value))) {
             <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
             }
           </div>
@@ -89,13 +92,12 @@
             placeholder="1-9"
             [disabled]="disableNumberofComaprison"
             [cmclass]="
-              (theForm.get('numberOfComparisonYears')?.invalid && submittedIPForm) ||
-              (theForm.hasError('maxRangeExceededWithComparison') && submittedIPForm)
+              theForm.get('numberOfComparisonYears')?.invalid || theForm.hasError('maxRangeExceededWithComparison')
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
           ></cm-text>
-          @if (theForm.get('numberOfComparisonYears')?.invalid && submittedIPForm) {
+          @if (theForm.get('numberOfComparisonYears')?.invalid) {
           <div class="text-invalid pt-0 ps-1 prompt-required-error position-relative pb-0">
             Number of comparison years must be between 1 and 9.
           </div>
