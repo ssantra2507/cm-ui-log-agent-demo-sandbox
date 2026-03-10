@@ -108,6 +108,29 @@
                     </div>
                   </div>
                   }
+                  } @else if(crossTab.CrossTabType === 'RNG') {
+                  <div class="crosstab-description" [class.clickable]="formData?.selectedValues?.length > 0" (click)="formData?.selectedValues?.length > 0 ? toggleExpand($index) : null">
+                    <sympl-icon
+                      *ngIf="formData?.selectedValues?.length > 0"
+                      [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                      class="me-1"
+                    ></sympl-icon>
+                    <span>{{ crossTabDescriptions[$index] }}</span>
+                  </div>
+
+                  <div class="selected-values" *ngIf="isExpanded($index) && formData?.selectedValues?.length > 0">
+                    <ul class="small mb-0 selected-list">
+                      <li *ngFor="let val of formData?.selectedValues; let valIndex = index" class="d-flex align-items-center justify-content-between">
+                        <span>{{ val.Name }}</span>
+                        <sympl-icon
+                          name="si-x"
+                          size="xs"
+                          class="delete-icon ms-2"
+                          (click)="removeFTXEntry($index, valIndex)"
+                        ></sympl-icon>
+                      </li>
+                    </ul>
+                  </div>
                   } @else {
                   <div class="crosstab-description">
                     {{ crossTabDescriptions[$index] }}

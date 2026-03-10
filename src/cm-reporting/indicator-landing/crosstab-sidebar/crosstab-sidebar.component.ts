@@ -149,6 +149,14 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       return 'Add free text entries';
     }
 
+    // For RNG type, show count instead of values to avoid duplication
+    if (formData.crossTab.CrossTabType === 'RNG') {
+      if (selectedCount > 0) {
+        return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
+      }
+      return 'Summary of all the data';
+    }
+
     if (selectedCount > 0) return `Summary and ${selectedCount} selected values`;
 
     if (formData.crossTab.CrossTabType === 'DICT') {
