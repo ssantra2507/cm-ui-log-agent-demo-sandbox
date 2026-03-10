@@ -200,7 +200,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   };
 
   constructor(
-     authenticationService: AuthenticationService,
+    authenticationService: AuthenticationService,
     patientService: PatientService,
     fb: UntypedFormBuilder,
     router: Router,
@@ -528,9 +528,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       });
     }
 
-    // Force Angular change detection to push new property values to <dxi-value-axis>
-    this.cd.detectChanges();
-
     // Apply text-decoration to SVG elements after render
     setTimeout(() => this.applyAxisTextDecoration(), 200);
   }
@@ -649,10 +646,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     // Grid is handled by template binding [visible]="yGrid"
     // Strips need to be updated for interlaced toggle
     this.valueAxisStrips = this.yInterlaced ? this.buildYStrips() : [];
-    this.cd.detectChanges();
   }
 
-  /** Builds alternating Y-axis strips using a subtle gray with alpha. */
   private buildYStrips(): { startValue: number; endValue: number; color: string }[] {
     const inst = this.chart?.instance;
     if (!inst) return [];
