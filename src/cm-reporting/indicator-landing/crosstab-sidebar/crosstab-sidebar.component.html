@@ -8,7 +8,7 @@
       <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
-    <p class="sidebar-subtitle mt-3 mb-0">Uncheck a variable to exclude it from the report.</p>
+    <p class="sidebar-subtitle mt-3 mb-0">Selected variables will be included in the report</p>
   </div>
 
   <div class="sidebar-body">
@@ -27,9 +27,17 @@
                   ></sympl-check-box>
                 </div>
                 <div class="crosstab-content">
-                  <div class="crosstab-label">
+                  <div
+                    class="crosstab-label"
+                    [id]="'crosstab-label-' + $index">
                     {{ crossTab?.CrossTabVar?.Name }}
                   </div>
+                  @if(isTextTruncated('crosstab-label-' + $index)){
+                  <sympl-tooltip
+                    [target]="'#crosstab-label-' + $index"
+                    [text]="crossTab?.CrossTabVar?.Name"
+                  ></sympl-tooltip>
+                  }
 
                   @if(formData?.selectedValues?.length){
                   <div class="crosstab-description clickable" (click)="toggleExpand($index)">
@@ -42,10 +50,20 @@
 
                   <div class="selected-values" *ngIf="isExpanded($index)">
                     <ul class="small mb-0 selected-list">
-                      <li *ngFor="let val of formData?.selectedValues">
+                      <li
+                        *ngFor="let val of formData?.selectedValues; let i = index"
+                        [id]="'crosstab-value-' + $index + '-' + i">
                         {{ val.Name }}
                       </li>
                     </ul>
+                    @for(val of formData?.selectedValues; track val; let i = $index){
+                      @if(isTextTruncated('crosstab-value-' + $index + '-' + i)){
+                      <sympl-tooltip
+                        [target]="'#crosstab-value-' + $index + '-' + i"
+                        [text]="val.Name"
+                      ></sympl-tooltip>
+                      }
+                    }
                   </div>
                   } @else {
                   <div class="crosstab-description">

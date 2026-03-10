@@ -73,6 +73,7 @@
     .crosstab-list {
       display: flex;
       flex-direction: column;
+      overflow: hidden;
 
       sympl-separator {
         margin: 0;
@@ -85,6 +86,7 @@
         padding: 1rem 1.5rem;
         gap: 0.75rem;
         transition: background-color 0.15s ease;
+        overflow: hidden;
 
         &:hover {
           background-color: #f8f9fa;
@@ -97,6 +99,23 @@
 
           .crosstab-description {
             color: #adb5bd;
+          }
+        }
+
+        // Main flex container inside crosstab-item
+        > div {
+          &.d-flex {
+            min-width: 0;
+            overflow: hidden;
+          }
+        }
+
+        // Ensure flex containers allow text truncation
+        .d-flex {
+          &.flex-grow-1 {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
           }
         }
 
@@ -115,6 +134,7 @@
         .crosstab-content {
           flex: 1;
           min-width: 0;
+          max-width: 100%;
 
           .crosstab-label {
             display: block;
@@ -124,6 +144,9 @@
             font-size: 14px;
             font-weight: 400;
             line-height: 20px; /* 142.857% */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
 
           .crosstab-description {
@@ -160,6 +183,9 @@
                 font-weight: 400;
                 line-height: 20px;
                 margin-bottom: 0.125rem;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
               }
             }
           }
@@ -168,11 +194,16 @@
         .select-values-wrapper {
           flex-shrink: 0;
           display: flex;
+          margin-left: 0.5rem;
 
           sympl-tertiary-button[disabled] {
             opacity: 0.5;
             pointer-events: none;
             cursor: not-allowed;
+          }
+
+          sympl-tertiary-button {
+            white-space: nowrap;
           }
 
           .select-values-btn {
