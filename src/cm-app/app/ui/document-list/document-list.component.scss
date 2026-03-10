@@ -119,10 +119,10 @@
 
   ::ng-deep {
     .p-datatable .last-row-expand {
-      max-height: 515px !important;
+      max-height: 525px !important;
 
       &:has(.text-invalid) {
-        max-height: 535px !important;
+        max-height: 545px !important;
       }
 
       &.has-comment-error {
@@ -147,9 +147,34 @@
     }
 
     .counter-qualifying {
-      bottom: 53px;
+      bottom: 48px;
       position: relative;
     }
+  }
+}
+
+@media (max-height: 795px) {
+  :host.style-grid {
+    ::ng-deep {
+      .text-invalid {
+        bottom: 46px !important;
+        position: relative;
+      }
+
+      .counter-qualifying {
+        bottom: 46px !important;
+        position: relative;
+      }
+    }
+  ::ng-deep {
+    .p-datatable .last-row-expand {
+      max-height: 518px !important;
+
+      &:has(.text-invalid) {
+        max-height: 535px !important;
+      }
+    
+    }}
   }
 }
 
