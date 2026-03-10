@@ -307,7 +307,7 @@
       <sympl-paginator
         [current]="pTableParam?.currentPage"
         (paginate)="onPageChange($event)"
-        [page-size]="pTableParam?.documentTotalCount || 10"
+        [pageSize]="pTableParam?.documentTotalCount"
         [total]="pTableParam?.documentLength"
         class="pt-2"
         compact=""
