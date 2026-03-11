@@ -45,9 +45,8 @@
                       <div class="col">
                         <div class="ControlLabel PatientNameAlign requiredAfter">{{ this.docOptionSelection }}</div>
                         <cm-dictionary
-                          [IsDocUtilityScreen]="docOptionSelection === 'Patient' || docOptionSelection === 'Encounter'"
-                          (click)="
-                            (docOptionSelection === 'Patient' || docOptionSelection === 'Encounter') &&
+                          [IsDocUtilityScreen]="checkCondition"
+                          (click)="checkCondition &&
                               openDictionarySearch()
                           "
                           [valueNamePatient]="selectedvalue"
@@ -62,7 +61,7 @@
                           formControlName="patientName"
                           class="cmDict"
                           name="Patient Name"
-                          fieldLabelText="ID Type"
+                          fieldLabelText="{{docOptionSelection}}"
                         ></cm-dictionary>
                         @if(theForm?.get('patientName')?.invalid && (theForm?.get('patientName')?.touched ||
                         submittedInvalid) ){
