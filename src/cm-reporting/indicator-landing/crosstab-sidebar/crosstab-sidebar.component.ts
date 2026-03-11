@@ -160,10 +160,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     if (selectedCount > 0) return `Summary and ${selectedCount} selected values`;
 
-    if (formData.crossTab.CrossTabType === 'DICT') {
-      return 'No values selected, showing summary only';
-    }
-
     return 'Summary of all the data';
   }
 
@@ -183,6 +179,12 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         .get(this.getControlName(index))
         ?.setValue({ ...currentFormData, isSelected: checked }, { emitEvent: true });
       this.updateDescription(index);
+
+      // Collapse the item if it's being unchecked and is currently expanded
+      if (!checked && this.isExpanded(index)) {
+        this.expandedItems[index] = false;
+      }
+
       this.cdRef.markForCheck();
     }
   }
@@ -261,6 +263,14 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
   public getCrossTabFormData(index: number): CrossTabFormData | null {
     return this.getFormDataByIndex(index);
+  }
+
+  /**
+   * Check if a crosstab item is expanded
+   * @param index - crosstab index
+   */
+  public isExpanded(index: number): boolean {
+    return this.expandedItems[index] ?? false;
   }
 
   /**

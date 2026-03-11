@@ -119,3 +119,14 @@
     overflow-x: hidden;
   }
 }
+@media (max-height: 795px) {
+
+  .forBookmarkAlign {
+    top: 5px;
+    position: relative;
+  }
+
+  .padded-card {
+    bottom: 20px;
+  }
+}
