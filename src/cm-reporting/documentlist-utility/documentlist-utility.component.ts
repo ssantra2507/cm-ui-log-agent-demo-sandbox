@@ -214,7 +214,7 @@ export class DocumentlistUtilityComponent
       return;
     }
 
-    this.patientService.getPatDemo(this.PatientDetails.OID, this.PatientDetails.SelectedEncounter?.OID ?? 0).subscribe(
+    this.subSink.sink = this.patientService.getPatDemo(this.PatientDetails.OID, this.PatientDetails.SelectedEncounter?.OID ?? 0).subscribe(
       (PatientDetails) => {
         this.patient = PatientDetails;
         this.patientService.setPatient(this.patient);
