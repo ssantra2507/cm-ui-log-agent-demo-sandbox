@@ -16,7 +16,7 @@ import { getPalette } from 'devextreme/viz/palette';
 export interface LegendItem {
   name: string;
   color: string;
-  oid: number;
+  seriesKey: string; // Format: "indicatorOID-facilityOID"
 }
 
 @Component({
@@ -31,6 +31,7 @@ export class EditLegendsModalComponent implements OnInit, OnChanges {
   // eslint-disable-next-line no-undef
   @ViewChild('modal') modalRef!: ElementRef<HTMLSymplModalElement>;
   @Input() indicators: DictTerm[] = [];
+  @Input() facilities: DictTerm[] = [];
   @Input() chartPalette: string = 'Bright';
 
   legendItems: LegendItem[] = [];
@@ -64,27 +65,40 @@ export class EditLegendsModalComponent implements OnInit, OnChanges {
     }
   }
 
-  private updateLegendItems(colorMap?: Map<number, string>): void {
-    if (this.indicators && this.indicators.length > 0) {
-      this.legendItems = this.indicators.map((indicator, index) => {
-        // Use color from map if provided, otherwise use palette color by index
-        const color =
-          colorMap?.get(indicator?.OID) || this.currentPaletteColors[index % this.currentPaletteColors.length];
+  private updateLegendItems(colorMap?: Map<string, string>): void {
+    if (this.indicators && this.indicators.length > 0 && this.facilities && this.facilities.length > 0) {
+      // Create legend items for each indicator-facility combination
+      this.legendItems = [];
+      let colorIndex = 0;
 
-        return {
-          name: indicator?.Name || '',
-          color,
-          oid: indicator?.OID || 0,
-        };
+      this.indicators.forEach((indicator) => {
+        this.facilities.forEach((facility) => {
+          const seriesKey = `${indicator.OID}-${facility.OID}`;
+          // Use color from map if provided, otherwise use palette color by index
+          const color =
+            colorMap?.get(seriesKey) || this.currentPaletteColors[colorIndex % this.currentPaletteColors.length];
+
+          // Format: "Indicator Name (Facility Name)"
+          const name = `${indicator?.Name || ''} (${facility?.Name || ''})`;
+
+          this.legendItems.push({
+            name,
+            color,
+            seriesKey,
+          });
+
+          colorIndex++;
+        });
       });
     } else {
-      // Fallback to default items if no indicators provided
+      // Fallback to default items if no indicators or facilities provided
       this.legendItems = [];
     }
   }
 
-  setIndicators(indicators: DictTerm[], colorMap?: Map<number, string>): void {
+  setIndicators(indicators: DictTerm[], facilities: DictTerm[], colorMap?: Map<string, string>): void {
     this.indicators = indicators;
+    this.facilities = facilities;
     this.updateLegendItems(colorMap);
   }
 
