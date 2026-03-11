@@ -9,7 +9,6 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { constantRDE } from 'src/cm-core/classes/constant';
 
-
 export type TrendKey = 'Monthly' | 'Quarterly' | 'Semiannually' | 'Annually' | 'Period';
 
 export interface FacilityDto {
@@ -24,17 +23,15 @@ export interface IndicatorDto {
   Name: string;
 }
 
-
 @Component({
   selector: 'cm-app-indicator-graph',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, CmCoreModule, NgxSpinnerModule],
   templateUrl: './indicator-graph.component.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  styleUrl: './indicator-graph.component.scss'
+  styleUrl: './indicator-graph.component.scss',
 })
 export class IndicatorGraphComponent {
-
   @Input() placeholder$!: Observable<string>;
   @Input({ required: true }) graphForm!: UntypedFormGroup;
 
@@ -47,7 +44,7 @@ export class IndicatorGraphComponent {
   @Output() trendChange = new EventEmitter<{ tab: 'GraphTab'; value: TrendKey }>();
   @Output() selectAllToggle = new EventEmitter<{
     checked: boolean;
-    tab: 'GraphTab'
+    tab: 'GraphTab';
   }>();
 
   @Input() rowResetTrigger?: Observable<void>;
@@ -55,12 +52,12 @@ export class IndicatorGraphComponent {
     containerClass: 'theme-default',
     showWeekNumbers: false,
     returnFocusToInput: true,
-    customTodayClass: 'bspicker-today-date'
+    customTodayClass: 'bspicker-today-date',
   };
 
   monthYearDpConfig: Partial<BsDatepickerConfig> = {
     dateInputFormat: 'MM/YYYY',
-    minMode: 'month'
+    minMode: 'month',
   };
 
   public asterisksMessage = constantRDE?.asterisksMessage;
@@ -69,7 +66,7 @@ export class IndicatorGraphComponent {
   get monthYearConfig(): Partial<BsDatepickerConfig> {
     return {
       ...this.baseDpConfig,
-      ...this.monthYearDpConfig
+      ...this.monthYearDpConfig,
     };
   }
 
@@ -82,14 +79,14 @@ export class IndicatorGraphComponent {
 
     this.selectAllToggle.emit({
       checked: !!target?.checked,
-      tab: 'GraphTab'
+      tab: 'GraphTab',
     });
   }
 
   get comparisonYearsError(): string | null {
     const control = this.graphForm.get('numberOfComparisonYears');
 
-    if (!control || !this.submittedIGForm || !control.invalid) {
+    if (!control || !control.value || !control.invalid) {
       return null;
     }
 
@@ -100,7 +97,7 @@ export class IndicatorGraphComponent {
     return null;
   }
 
-    validationError(field: AbstractControl): string | boolean {
+  validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
 
@@ -111,7 +108,4 @@ export class IndicatorGraphComponent {
   get facilities(): FormArray {
     return this.graphForm.get('facilities') as FormArray;
   }
-
 }
-
-

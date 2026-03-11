@@ -107,6 +107,43 @@ export class IndicatorLandingComponent
     Services: [],
     providerGroups: [],
   };
+
+  /**
+   * Returns initial empty state for profile type storage
+   */
+  private getInitialProfileTypeStorage() {
+    return {
+      Service: {
+        services: [],
+        selectAllServicesCheckBox: false,
+        servicePlaceholder: '',
+        serviceDisabled: false,
+      },
+      Specialty: {
+        specialty: [],
+        selectAllSpecialitiesCheckBox: false,
+        specialtyPlaceholder: '',
+        specialtyDisabled: false,
+      },
+      Provider: {
+        provider: [],
+        services: [],
+        specialty: [],
+        includeAllProvidersCheckBox: false,
+        selectAllServicesCheckBox: false,
+        selectAllSpecialitiesCheckBox: false,
+        providerPlaceholder: '',
+        servicePlaceholder: '',
+        specialtyPlaceholder: '',
+        providerDisabled: false,
+        serviceDisabled: false,
+        specialtyDisabled: false,
+      },
+    };
+  }
+
+  // Local storage for profile type specific values
+  private profileTypeStorage = this.getInitialProfileTypeStorage();
   facilityListLength: number = 0;
   public addlParams: DictLookupParameters = {};
 
@@ -560,7 +597,6 @@ export class IndicatorLandingComponent
 
           if (
             (dictKey === 'specialty' || dictKey === 'service') &&
-            parentForm.get('includeAllProvidersCheckBox')?.value === true &&
             parentForm.get('profileType')?.value === 'Provider'
           ) {
             return null;
@@ -610,6 +646,120 @@ export class IndicatorLandingComponent
   }
 
   /**
+   * Handles profile type changes to save and restore service/specialty/provider states
+   */
+  onProfileTypeChange(event: { previousType: string; newType: string }): void {
+    const { previousType, newType } = event;
+    const profileTab = this.theForm.get('ProfileTab') as UntypedFormGroup;
+    if (!profileTab) return;
+
+    // Save current state
+    const prevStorage = this.profileTypeStorage[previousType];
+    if (prevStorage) {
+      const getFormValue = (field: string): unknown[] =>
+        ((profileTab.get(field) as FormArray)?.value as unknown[]) || [];
+      const getCheckboxValue = (field: string): boolean => !!profileTab.get(field)?.value;
+      const getPlaceholder = (field: 'service' | 'specialty' | 'provider'): string =>
+        this.placeholderSubjectMap.ProfileTab?.[field]?.getValue() || '';
+      const getDisabled = (field: 'service' | 'specialty' | 'provider'): boolean =>
+        !!this.disableLookupMap.ProfileTab?.[field];
+
+      if (previousType === 'Service') {
+        Object.assign(prevStorage, {
+          services: getFormValue('services'),
+          selectAllServicesCheckBox: getCheckboxValue('selectAllServicesCheckBox'),
+          servicePlaceholder: getPlaceholder('service'),
+          serviceDisabled: getDisabled('service'),
+        });
+      } else if (previousType === 'Specialty') {
+        Object.assign(prevStorage, {
+          specialty: getFormValue('specialty'),
+          selectAllSpecialitiesCheckBox: getCheckboxValue('selectAllSpecialitiesCheckBox'),
+          specialtyPlaceholder: getPlaceholder('specialty'),
+          specialtyDisabled: getDisabled('specialty'),
+        });
+      } else if (previousType === 'Provider') {
+        Object.assign(prevStorage, {
+          provider: getFormValue('provider'),
+          services: getFormValue('services'),
+          specialty: getFormValue('specialty'),
+          includeAllProvidersCheckBox: getCheckboxValue('includeAllProvidersCheckBox'),
+          selectAllServicesCheckBox: getCheckboxValue('selectAllServicesCheckBox'),
+          selectAllSpecialitiesCheckBox: getCheckboxValue('selectAllSpecialitiesCheckBox'),
+          providerPlaceholder: getPlaceholder('provider'),
+          servicePlaceholder: getPlaceholder('service'),
+          specialtyPlaceholder: getPlaceholder('specialty'),
+          providerDisabled: getDisabled('provider'),
+          serviceDisabled: getDisabled('service'),
+          specialtyDisabled: getDisabled('specialty'),
+        });
+      }
+    }
+
+    // Clear all fields
+    Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [] });
+    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox'].forEach((ctrl) =>
+      profileTab.get(ctrl)?.setValue(false, { emitEvent: false })
+    );
+    ['service', 'specialty', 'provider'].forEach((field) => {
+      this.placeholderSubjectMap.ProfileTab?.[field]?.next('');
+      this.disableLookupMap.ProfileTab[field] = false;
+    });
+
+    // Restore state
+    const newStorage = this.profileTypeStorage[newType];
+    if (newStorage) {
+      const setCheckbox = (field: string, value: boolean) =>
+        profileTab.get(field)?.setValue(value, { emitEvent: false });
+      const setPlaceholder = (field: 'service' | 'specialty' | 'provider', value: string) =>
+        this.placeholderSubjectMap.ProfileTab?.[field]?.next(value);
+
+      if (newType === 'Service') {
+        if (newStorage.services?.length) {
+          this.multiSelectData.Services = newStorage.services;
+        }
+        setCheckbox('selectAllServicesCheckBox', newStorage.selectAllServicesCheckBox);
+        setPlaceholder('service', newStorage.servicePlaceholder);
+        this.disableLookupMap.ProfileTab.service = newStorage.serviceDisabled;
+      } else if (newType === 'Specialty') {
+        if (newStorage.specialty?.length) {
+          this.multiSelectData.specialties = newStorage.specialty;
+        }
+        setCheckbox('selectAllSpecialitiesCheckBox', newStorage.selectAllSpecialitiesCheckBox);
+        setPlaceholder('specialty', newStorage.specialtyPlaceholder);
+        this.disableLookupMap.ProfileTab.specialty = newStorage.specialtyDisabled;
+      } else if (newType === 'Provider') {
+        if (newStorage.provider?.length || newStorage.services?.length || newStorage.specialty?.length) {
+          Object.assign(this.multiSelectData, {
+            provider: newStorage.provider || [],
+            Services: newStorage.services || [],
+            specialties: newStorage.specialty || [],
+          });
+        }
+        setCheckbox('includeAllProvidersCheckBox', newStorage.includeAllProvidersCheckBox);
+        setCheckbox('selectAllServicesCheckBox', newStorage.selectAllServicesCheckBox);
+        setCheckbox('selectAllSpecialitiesCheckBox', newStorage.selectAllSpecialitiesCheckBox);
+        setPlaceholder('provider', newStorage.providerPlaceholder);
+        setPlaceholder('service', newStorage.servicePlaceholder);
+        setPlaceholder('specialty', newStorage.specialtyPlaceholder);
+        Object.assign(this.disableLookupMap.ProfileTab, {
+          provider: newStorage.providerDisabled,
+          service: newStorage.serviceDisabled,
+          specialty: newStorage.specialtyDisabled,
+        });
+      }
+    }
+    if (newType === 'Provider Group' || newType === 'Total') {
+      const providerGroupsArray = (profileTab.get('providerGroups') as FormArray)?.value || [];
+      const facilitiesArray = (profileTab.get('facilities') as FormArray)?.value || [];
+      this.multiSelectData.providerGroups = providerGroupsArray;
+      this.multiSelectData.facilities = facilitiesArray;
+    }
+
+    this.cd.markForCheck();
+  }
+
+  /**
    * Toggles the "Select All" state for a lookup filter within a tab.
    * Resets the corresponding FormArray, updates disable state, and manages placeholder text.
    * Fetches and caches total item count when selecting all.
@@ -617,15 +767,15 @@ export class IndicatorLandingComponent
   onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType }) => {
     const { tab, checked, type = 'facility' } = event;
 
-    const config: Record<DictItemType, { formArray: string; label: string }> = {
-      facility: { formArray: 'facilities', label: 'facilities' },
-      provider: { formArray: 'provider', label: 'providers' },
-      specialty: { formArray: 'specialty', label: 'specialties' },
-      service: { formArray: 'services', label: 'services' },
-      providerGroup: { formArray: 'providerGroups', label: 'provider groups' },
+    const config: Record<DictItemType, { formArray: string; label: string; multiSelectKey?: string }> = {
+      facility: { formArray: 'facilities', label: 'facilities', multiSelectKey: 'facilities' },
+      provider: { formArray: 'provider', label: 'providers', multiSelectKey: 'provider' },
+      specialty: { formArray: 'specialty', label: 'specialties', multiSelectKey: 'specialties' },
+      service: { formArray: 'services', label: 'services', multiSelectKey: 'Services' },
+      providerGroup: { formArray: 'providerGroups', label: 'provider groups', multiSelectKey: 'providerGroups' },
     };
 
-    const { formArray, label } = config[type];
+    const { formArray, label, multiSelectKey } = config[type];
 
     const fa = this.theForm.get(`${tab}.${formArray}`) as FormArray;
     const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
@@ -640,6 +790,11 @@ export class IndicatorLandingComponent
     }
 
     this.resetFormArray(fa, type);
+    // Clear multiSelectData when selecting all to prevent old individual selections from persisting
+    if (multiSelectKey) {
+      this.multiSelectData[multiSelectKey] = [];
+    }
+
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
@@ -853,6 +1008,8 @@ export class IndicatorLandingComponent
             providerGroup: false,
           };
           this.submittedIPForm = false;
+          // Clear profile type storage
+          this.profileTypeStorage = this.getInitialProfileTypeStorage();
         },
       },
     };
@@ -868,8 +1025,15 @@ export class IndicatorLandingComponent
 
     config.resetFlags();
 
-    const subjects = Object.values(this.placeholderSubjectMap[this.activeTab]);
-    subjects.forEach((subj) => subj?.next(''));
+    // Clear multiSelectData
+    const clearFields =
+      this.activeTab === 'ProfileTab'
+        ? ['facilities', 'provider', 'specialties', 'Services', 'providerGroups']
+        : ['indicators', 'graphFacilities'];
+    clearFields.forEach((field) => (this.multiSelectData[field] = []));
+
+    // Clear placeholders
+    Object.values(this.placeholderSubjectMap[this.activeTab]).forEach((subj) => subj?.next(''));
 
     const tab = this.theForm.get(this.activeTab);
     tab?.markAsPristine();
@@ -952,6 +1116,11 @@ export class IndicatorLandingComponent
             checkedCount: crossTabDetails.checkedCount,
           }
         : undefined,
+      profileTypeStorage: {
+        Service: { ...this.profileTypeStorage.Service },
+        Specialty: { ...this.profileTypeStorage.Specialty },
+        Provider: { ...this.profileTypeStorage.Provider },
+      },
     };
   }
 
@@ -1117,6 +1286,13 @@ export class IndicatorLandingComponent
         profileName: crossTabData.profileName,
         checkedCount: crossTabData.checkedCount,
         formValues: crossTabData.formValues,
+      });
+    }
+
+    // Restore profile type storage if available
+    if (this.theData.profileTypeStorage) {
+      Object.keys(this.profileTypeStorage).forEach((key) => {
+        this.profileTypeStorage[key] = { ...this.profileTypeStorage[key], ...this.theData.profileTypeStorage[key] };
       });
     }
 
