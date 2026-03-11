@@ -4,7 +4,7 @@
       <div class="position-relative padded-card">
         <div class="container-fluid pt-4">
           <div class="row px-3">
-            <div class="col-md-10 main-title-container">
+            <div class="col-md-10 main-title-container forBookmarkAlign">
               <div class="title title-container">
                 <h1 class="page-title mt-0 mb-0">Document List</h1>
               </div>
@@ -45,9 +45,8 @@
                       <div class="col">
                         <div class="ControlLabel PatientNameAlign requiredAfter">{{ this.docOptionSelection }}</div>
                         <cm-dictionary
-                          [IsDocUtilityScreen]="docOptionSelection === 'Patient' || docOptionSelection === 'Encounter'"
-                          (click)="
-                            (docOptionSelection === 'Patient' || docOptionSelection === 'Encounter') &&
+                          [IsDocUtilityScreen]="checkCondition"
+                          (click)="checkCondition &&
                               openDictionarySearch()
                           "
                           [valueNamePatient]="selectedvalue"
@@ -62,7 +61,7 @@
                           formControlName="patientName"
                           class="cmDict"
                           name="Patient Name"
-                          fieldLabelText="ID Type"
+                          fieldLabelText="{{docOptionSelection}}"
                         ></cm-dictionary>
                         @if(theForm?.get('patientName')?.invalid && (theForm?.get('patientName')?.touched ||
                         submittedInvalid) ){
