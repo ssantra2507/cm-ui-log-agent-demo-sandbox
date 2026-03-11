@@ -186,6 +186,25 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
+                gap: 0.5rem;
+
+                span {
+                  flex: 1;
+                  min-width: 0;
+                  word-break: break-word;
+                  overflow-wrap: break-word;
+                }
+
+                .delete-icon {
+                  cursor: pointer;
+                  color: #6c757d;
+                  transition: color 0.15s ease;
+                  flex-shrink: 0;
+
+                  &:hover {
+                    color: #dc3545;
+                  }
+                }
               }
             }
           }
@@ -215,6 +234,24 @@
             border-radius: 0.25rem;
             transition: background-color 0.15s ease;
             white-space: nowrap;
+          }
+        }
+
+        .ftx-input-section {
+          padding: 0.5rem;
+          background-color: #f8f9fa;
+          border-radius: 0.25rem;
+
+          .col-form-label-span {
+            color: var(--Alias-Text-default, #292e35);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+          }
+
+          input.form-control {
+            height: 36px;
+            font-size: 14px;
           }
         }
       }
