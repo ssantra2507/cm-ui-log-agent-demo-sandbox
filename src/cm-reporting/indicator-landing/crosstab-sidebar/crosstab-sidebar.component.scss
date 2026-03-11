@@ -1,3 +1,5 @@
+@import 'src/cm-app/commonmixins.scss';
+
 .crosstab-sidebar-container {
   display: flex;
   flex-direction: column;
@@ -21,24 +23,26 @@
   }
 
   .sidebar-header {
-    padding: 1rem 1rem 1rem 1rem;
+    padding: 1rem;
     background-color: #fff;
     flex-shrink: 0;
 
     .sidebar-title {
-      font-size: 1rem;
-      font-weight: 600;
+      font-family: var(--alloy-alias-type-bodymdbold-font);
+      font-size: var(--alloy-alias-type-bodymdbold-size);
+      line-height: var(--alloy-alias-type-bodymdbold-height);
+      font-weight: var(--alloy-alias-type-bodymdbold-weight);
+      letter-spacing: var(--alloy-alias-type-bodymdbold-spacing);
       color: var(--Alias-Text-strong, var(--Text-strong, #2d4460));
-      font-style: normal;
-      font-weight: 700;
-      line-height: 18px;
     }
 
     .sidebar-subtitle {
-      font-size: 14px;
-      font-weight: 400;
+      font-family: var(--alloy-alias-type-bodysm-font);
+      font-size: var(--alloy-alias-type-bodysm-size);
+      line-height: var(--alloy-alias-type-bodysm-height);
+      font-weight: var(--alloy-alias-type-bodysm-weight);
+      letter-spacing: var(--alloy-alias-type-bodysm-spacing);
       color: #000;
-      line-height: 20px;
     }
 
     .btn-close {
@@ -139,22 +143,24 @@
           .crosstab-label {
             display: block;
             margin-bottom: 0.25rem;
-            line-height: 1.4;
+            font-family: var(--alloy-alias-type-bodysm-font);
+            font-size: var(--alloy-alias-type-bodysm-size);
+            line-height: var(--alloy-alias-type-bodysm-height);
+            font-weight: var(--alloy-alias-type-bodysm-weight);
+            letter-spacing: var(--alloy-alias-type-bodysm-spacing);
             color: var(--Alias-Text-default, #292e35);
-            font-size: 14px;
-            font-weight: 400;
-            line-height: 20px; /* 142.857% */
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
           }
 
           .crosstab-description {
+            font-family: var(--alloy-alias-type-supportlabelsm-font);
+            font-size: var(--alloy-alias-type-supportlabelsm-size);
+            line-height: var(--alloy-alias-type-supportlabelsm-height);
+            font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+            letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
             color: var(--Alias-Text-midtone, #464749);
-            font-size: 12px;
-            font-style: normal;
-            font-weight: 400;
-            line-height: 20px; /* 166.667% */
 
             &.clickable {
               display: flex;
@@ -177,11 +183,12 @@
               list-style-type: none;
 
               li {
+                font-family: var(--alloy-alias-type-supportlabelsm-font);
+                font-size: var(--alloy-alias-type-supportlabelsm-size);
+                line-height: var(--alloy-alias-type-supportlabelsm-height);
+                font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+                letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
                 color: var(--Alias-Text-midtone, #464749);
-                font-size: 12px;
-                font-style: normal;
-                font-weight: 400;
-                line-height: 20px;
                 margin-bottom: 0.125rem;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -243,22 +250,33 @@
           border-radius: 0.25rem;
 
           .col-form-label-span {
+            font-family: var(--alloy-alias-type-supportlabelsm-font);
+            font-size: var(--alloy-alias-type-supportlabelsm-size);
+            line-height: var(--alloy-alias-type-supportlabelsm-height);
+            font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+            letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
             color: var(--Alias-Text-default, #292e35);
-            font-size: 12px;
-            font-weight: 600;
             text-transform: uppercase;
           }
 
           input.form-control {
             height: 36px;
-            font-size: 14px;
+            font-family: var(--alloy-alias-type-bodysm-font);
+            font-size: var(--alloy-alias-type-bodysm-size);
+            line-height: var(--alloy-alias-type-bodysm-height);
+            font-weight: var(--alloy-alias-type-bodysm-weight);
+            letter-spacing: var(--alloy-alias-type-bodysm-spacing);
           }
         }
       }
     }
 
     .alert {
-      font-size: 0.875rem;
+      font-family: var(--alloy-alias-type-bodysm-font);
+      font-size: var(--alloy-alias-type-bodysm-size);
+      line-height: var(--alloy-alias-type-bodysm-height);
+      font-weight: var(--alloy-alias-type-bodysm-weight);
+      letter-spacing: var(--alloy-alias-type-bodysm-spacing);
       padding: 0.75rem 1rem;
       border-radius: 0.375rem;
       margin: 1rem 1.5rem;
@@ -270,38 +288,12 @@
     border-top: 1px solid #dee2e6;
     background-color: #f8f9fa;
     flex-shrink: 0;
-
-    .d-flex {
-      display: flex;
-
-      &.gap-2 {
-        gap: 0.5rem;
-      }
-
-      &.justify-content-end {
-        justify-content: flex-end;
-      }
-    }
   }
 }
 
 // iPad and tablet responsive adjustments
 @media (max-width: 1024px) {
   .crosstab-sidebar-container {
-    .sidebar-header {
-      padding: 1rem;
-
-      .header-content {
-        .sidebar-title {
-          font-size: 1rem;
-        }
-
-        .sidebar-subtitle {
-          font-size: 0.8125rem;
-        }
-      }
-    }
-
     .sidebar-body {
       .crosstab-list {
         .crosstab-item {
@@ -338,16 +330,6 @@
 // iPad-specific adjustments for landscape mode
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   .crosstab-sidebar-container {
-    .sidebar-header {
-      padding: 1rem;
-
-      .header-content {
-        .sidebar-title {
-          font-size: 1rem;
-        }
-      }
-    }
-
     .sidebar-body {
       .crosstab-list {
         .crosstab-item {
