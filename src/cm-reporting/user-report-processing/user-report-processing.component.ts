@@ -50,7 +50,7 @@ export class UserReportProcessComponent
       { key: 'r', text: 'Register Report' },
       { key: 'd', text: 'Discharge Report' },
       { key: 'q', text: 'Quality Report' },
-    ];  
+    ];
   public delimiterOptions: ISymplRadioGroupOption[] = [
     { key: 'comma', text: 'Comma' },
     { key: 'tab', text: 'Tab' },
