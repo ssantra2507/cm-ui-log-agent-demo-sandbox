@@ -105,7 +105,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   protected valueAxisTickInterval: number = 1;
   protected valueAxisStrips: { startValue?: number; endValue?: number; color?: string }[] = [];
   protected valueAxisTitleText = '';
-  protected valueAxisTitleFont: Record<string, string | number> = { family: 'Tahoma', size: 8.25, weight: 400, color: '#292e35' };
   protected valueAxisTitleAlignment = 'center';
   protected valueAxisLabelFont: Record<string, string | number> = { family: 'Tahoma', size: 11, weight: 400, color: '#292e35' };
   protected valueAxisLabelDisplayMode = 'standard';
@@ -514,13 +513,17 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
     // Title properties
     this.valueAxisTitleText = vTitleText;
-    this.valueAxisTitleFont = {
-      family: vFirstTitle.fontFamily,
-      size: parseFloat(vFirstTitle.fontSize) || 8.25,
-      weight: this.resolveFontWeight(vFirstTitle.fontStyle),
-      color: vFirstTitle.textColor || '#292e35',
-    };
     this.valueAxisTitleAlignment = vFirstTitle.alignment;
+
+    // Apply title text via chart instance API for post-render updates
+    const chartInstance = this.chart?.instance;
+    if (chartInstance) {
+      chartInstance.option('valueAxis[0].title', {
+        text: vTitleText || undefined,
+        alignment: vFirstTitle.alignment,
+      });
+    }
+
 
     // Label properties
     this.valueAxisLabelFont = {
@@ -535,7 +538,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
     // Scale properties
     /* eslint-disable @typescript-eslint/no-explicit-any */
-    const chartInstance = this.chart?.instance;
 
     if (!vData.automaticScaling) {
       // Manual scaling — bind user values to Y-axis
@@ -554,7 +556,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     } else {
       this.valueAxisTickInterval = 1;
       if (chartInstance) {
-        chartInstance.option('valueAxis[0].visualRange', null);
+        chartInstance.getValueAxis().visualRange({});
       }
     }
 
@@ -602,12 +604,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
       chartInstance.option('argumentAxis.title', {
         text: tTitleText || undefined,
-        font: {
-          family: tFirstTitle.fontFamily,
-          size: parseFloat(tFirstTitle.fontSize) || 8.25,
-          weight: this.resolveFontWeight(tFirstTitle.fontStyle),
-          color: tFirstTitle.textColor || '#292e35',
-        },
         alignment: tFirstTitle.alignment,
       });
     }
@@ -620,17 +616,31 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     const chartEl = this.elementRef.nativeElement.querySelector('dx-chart');
     if (!chartEl) return;
 
-    // Value axis title (Y axis) — underline/strikeout
-    const vDecoration = this.resolveTextDecoration(this.valueAxisData.titles[0]);
-    chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan').forEach((el: SVGElement) => {
-      el.setAttribute('text-decoration', vDecoration);
-    });
+    // Value axis title (Y axis) — font styling via SVG attributes
+    const vTitle = this.valueAxisData.titles[0];
+    if (vTitle) {
+      const vDecoration = this.resolveTextDecoration(vTitle);
+      chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan').forEach((el: SVGElement) => {
+        el.setAttribute('text-decoration', vDecoration);
+        el.setAttribute('font-weight', vTitle.bold ? '700' : '400');
+        el.setAttribute('font-style', vTitle.italic ? 'italic' : 'normal');
+        el.setAttribute('fill', vTitle.textColor || '#292e35');
+        el.setAttribute('font-family', vTitle.fontFamily || 'Tahoma');
+      });
+    }
 
-    // Argument axis title (X axis) — underline/strikeout
-    const tDecoration = this.resolveTextDecoration(this.timeLineAxisData.titles[0]);
-    chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan').forEach((el: SVGElement) => {
-      el.setAttribute('text-decoration', tDecoration);
-    });
+    // Argument axis title (X axis) — font styling via SVG attributes
+    const tTitle = this.timeLineAxisData.titles[0];
+    if (tTitle) {
+      const tDecoration = this.resolveTextDecoration(tTitle);
+      chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan').forEach((el: SVGElement) => {
+        el.setAttribute('text-decoration', tDecoration);
+        el.setAttribute('font-weight', tTitle.bold ? '700' : '400');
+        el.setAttribute('font-style', tTitle.italic ? 'italic' : 'normal');
+        el.setAttribute('fill', tTitle.textColor || '#292e35');
+        el.setAttribute('font-family', tTitle.fontFamily || 'Tahoma');
+      });
+    }
 
     // Collect Y-axis label elements (exclude title elements)
     const valTitleEls = new Set(chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan'));
