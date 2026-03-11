@@ -754,7 +754,7 @@ export class IndicatorLandingComponent
           service: newStorage.serviceDisabled,
           specialty: newStorage.specialtyDisabled,
         });
-      } else if (newType === 'Provider Group') {
+      } else if (newType === 'Provider Group' || newType === 'Total') {
         if (newStorage.providerGroups?.length) {
           this.multiSelectData.providerGroups = newStorage.providerGroups;
         }
@@ -774,15 +774,15 @@ export class IndicatorLandingComponent
   onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType }) => {
     const { tab, checked, type = 'facility' } = event;
 
-    const config: Record<DictItemType, { formArray: string; label: string; multiSelectKey?: string }> = {
-      facility: { formArray: 'facilities', label: 'facilities', multiSelectKey: 'facilities' },
-      provider: { formArray: 'provider', label: 'providers', multiSelectKey: 'provider' },
-      specialty: { formArray: 'specialty', label: 'specialties', multiSelectKey: 'specialties' },
-      service: { formArray: 'services', label: 'services', multiSelectKey: 'Services' },
-      providerGroup: { formArray: 'providerGroups', label: 'provider groups', multiSelectKey: 'providerGroups' },
+    const config: Record<DictItemType, { formArray: string; label: string }> = {
+      facility: { formArray: 'facilities', label: 'facilities' },
+      provider: { formArray: 'provider', label: 'providers' },
+      specialty: { formArray: 'specialty', label: 'specialties' },
+      service: { formArray: 'services', label: 'services' },
+      providerGroup: { formArray: 'providerGroups', label: 'provider groups' },
     };
 
-    const { formArray, label, multiSelectKey } = config[type];
+    const { formArray, label } = config[type];
 
     const fa = this.theForm.get(`${tab}.${formArray}`) as FormArray;
     const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
@@ -797,11 +797,6 @@ export class IndicatorLandingComponent
     }
 
     this.resetFormArray(fa, type);
-    // Clear multiSelectData when selecting all to prevent old individual selections from persisting
-    if (multiSelectKey) {
-      this.multiSelectData[multiSelectKey] = [];
-    }
-
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
