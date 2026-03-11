@@ -283,14 +283,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Check if a crosstab item is expanded
-   * @param index - crosstab index
-   */
-  public isExpanded(index: number): boolean {
-    return this.expandedItems[index] ?? false;
-  }
-
-  /**
    * Toggle FTX expansion state for a specific crosstab item
    * @param index - crosstab index
    */
@@ -347,7 +339,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const newEntry: DictItem = {
       OID: currentFormData.selectedValues.length,
       Code: trimmedValue,
-      Name: trimmedValue
+      Name: trimmedValue,
     };
 
     // Add to selected values
@@ -355,7 +347,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     this.crossTabForm.get(this.getControlName(index))?.setValue({
       ...currentFormData,
-      selectedValues: updatedValues
+      selectedValues: updatedValues,
     });
 
     // Clear input but keep expanded
@@ -387,7 +379,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     this.crossTabForm.get(this.getControlName(index))?.setValue({
       ...currentFormData,
-      selectedValues: updatedValues
+      selectedValues: updatedValues,
     });
 
     // Clear any error message
