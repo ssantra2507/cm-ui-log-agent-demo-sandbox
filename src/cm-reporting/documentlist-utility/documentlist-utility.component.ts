@@ -177,6 +177,7 @@ export class DocumentlistUtilityComponent
 
     this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
       this.PatientDetails = patientLookupDetails;
+      this.getPatientFromDetails();
       this.selectedvalue =
         this.docOptionSelection === 'Encounter'
           ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}`
@@ -202,6 +203,23 @@ export class DocumentlistUtilityComponent
     this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe(() => {});
 
     this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe(() => {});
+  }
+
+  /**
+   * Get patient from PatientDetails and set in PatientService
+   * This ensures "Current patient" button works in patient lookup modal
+   */
+  private getPatientFromDetails(): void {
+    if (!this.PatientDetails?.OID) {
+      return;
+    }
+
+    this.subSink.sink = this.patientService.getPatDemo(this.PatientDetails.OID, this.PatientDetails.SelectedEncounter?.OID ?? 0).subscribe(
+      (PatientDetails) => {
+        this.patient = PatientDetails;
+        this.patientService.setPatient(this.patient);
+      }
+    );
   }
 
   protected getReactiveForm(): FormGroup {
@@ -282,6 +300,10 @@ export class DocumentlistUtilityComponent
     }
   }
 
+   get checkCondition(){
+    return (this.docOptionSelection === 'Patient' || this.docOptionSelection === 'Encounter')
+  }
+
   /** payload for the grid api call, will be updated as per the actual requirement,
 currently simulating the behavior with dummy data
 for future use : startDate: this.theForm.get('generatedFrom')?.value,
@@ -352,7 +374,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         : this.documentService?.documentCount(this.docListUtilityPayload);
 
     const res = await firstValueFrom(countObservable);
-    if (res) {
+    if (res !== null && res !== undefined) {
       this.gridCount = res;
       this.coreService.countOfDocument?.set(false);
     }
@@ -388,7 +410,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     let args: UICMFunction = {
       ButtonText: 'Document List ',
       ClickAction: 'openPatientLookup',
-      DisplayName: 'Document List ',
+      DisplayName: this.docOptionSelection as 'Patient' | 'Encounter',
       FunctionCode: 'CMDL',
       FunctionMenuText: 'Document List ',
       FunctionOID: 492,
