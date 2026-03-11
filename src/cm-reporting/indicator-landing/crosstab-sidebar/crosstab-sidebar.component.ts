@@ -15,6 +15,7 @@ import { DictItem, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 export interface CrossTabFormData {
   crossTab: SmarTrackCompileCrossTab;
@@ -27,7 +28,7 @@ export interface CrossTabFormData {
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule],
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, CmCoreModule],
   templateUrl: './crosstab-sidebar.component.html',
   styleUrl: './crosstab-sidebar.component.scss',
 })

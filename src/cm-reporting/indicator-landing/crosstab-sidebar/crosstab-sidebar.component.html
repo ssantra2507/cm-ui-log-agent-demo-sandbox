@@ -80,9 +80,7 @@
                     </div>
                     <div class="row mx-0 align-items-center">
                       <div class="col-8 px-0 pe-2">
-                        <input
-                          type="text"
-                          class="form-control"
+                        <cm-text
                           [(ngModel)]="ftxInputValue[$index]"
                           [ngModelOptions]="{standalone: true}"
                           placeholder="Enter text"
@@ -90,7 +88,7 @@
                           autocorrect="off"
                           autocapitalize="off"
                           spellcheck="false"
-                        />
+                        ></cm-text>
                       </div>
                       <div class="col-4 px-0">
                         <sympl-primary-button
