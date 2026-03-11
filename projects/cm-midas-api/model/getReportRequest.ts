@@ -22,4 +22,5 @@ export interface GetReportRequest {
     OutputFolderPath?: string;
     sessionID?: number;
     userPrompts?: { [key: string]: string; };
+    UserName?: string;
 }

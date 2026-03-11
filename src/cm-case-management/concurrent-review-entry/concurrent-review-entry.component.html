@@ -65,7 +65,7 @@
                 <sympl-tab name="Referral" disabled="false" [icon]="isTabValid('Referral') ? '' : 'si-alert-triangle'"
                   selected="false">
                   <cm-app-concurrent-referral [disableFields]="disableFieldsOnCompleteStatus"
-                    [referralForm]="theForm"></cm-app-concurrent-referral>
+                    [referralForm]="theForm" (formValueChange)="formValueChange($event)"></cm-app-concurrent-referral>
                 </sympl-tab>
                 <sympl-tab *ngIf="this.showInterQualMRSTab" name="InterQual" disabled="false"
                   [icon]="isTabValid('InterQualMRS') ? '' : 'si-alert-triangle'" selected="false">
