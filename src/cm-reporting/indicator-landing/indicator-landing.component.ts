@@ -653,11 +653,11 @@ export class IndicatorLandingComponent
     const profileTab = this.theForm.get('ProfileTab') as UntypedFormGroup;
     if (!profileTab) return;
 
-
     // Save current state
     const prevStorage = this.profileTypeStorage[previousType];
     if (prevStorage) {
-      const getFormValue = (field: string): unknown[] => ((profileTab.get(field) as FormArray)?.value as unknown[]) || [];
+      const getFormValue = (field: string): unknown[] =>
+        ((profileTab.get(field) as FormArray)?.value as unknown[]) || [];
       const getCheckboxValue = (field: string): boolean => !!profileTab.get(field)?.value;
       const getPlaceholder = (field: 'service' | 'specialty' | 'provider'): string =>
         this.placeholderSubjectMap.ProfileTab?.[field]?.getValue() || '';
@@ -709,8 +709,10 @@ export class IndicatorLandingComponent
     // Restore state
     const newStorage = this.profileTypeStorage[newType];
     if (newStorage) {
-      const setCheckbox = (field: string, value: boolean) => profileTab.get(field)?.setValue(value, { emitEvent: false });
-      const setPlaceholder = (field: 'service' | 'specialty' | 'provider', value: string) => this.placeholderSubjectMap.ProfileTab?.[field]?.next(value);
+      const setCheckbox = (field: string, value: boolean) =>
+        profileTab.get(field)?.setValue(value, { emitEvent: false });
+      const setPlaceholder = (field: 'service' | 'specialty' | 'provider', value: string) =>
+        this.placeholderSubjectMap.ProfileTab?.[field]?.next(value);
 
       if (newType === 'Service') {
         if (newStorage.services?.length) {
@@ -747,6 +749,12 @@ export class IndicatorLandingComponent
         });
       }
     }
+    if (newType === 'Provider Group' || newType === 'Total') {
+      const providerGroupsArray = (profileTab.get('providerGroups') as FormArray)?.value || [];
+      const facilitiesArray = (profileTab.get('facilities') as FormArray)?.value || [];
+      this.multiSelectData.providerGroups = providerGroupsArray;
+      this.multiSelectData.facilities = facilitiesArray;
+    }
 
     this.cd.markForCheck();
   }
@@ -759,15 +767,15 @@ export class IndicatorLandingComponent
   onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType }) => {
     const { tab, checked, type = 'facility' } = event;
 
-    const config: Record<DictItemType, { formArray: string; label: string }> = {
-      facility: { formArray: 'facilities', label: 'facilities' },
-      provider: { formArray: 'provider', label: 'providers' },
-      specialty: { formArray: 'specialty', label: 'specialties' },
-      service: { formArray: 'services', label: 'services' },
-      providerGroup: { formArray: 'providerGroups', label: 'provider groups' },
+    const config: Record<DictItemType, { formArray: string; label: string; multiSelectKey?: string }> = {
+      facility: { formArray: 'facilities', label: 'facilities', multiSelectKey: 'facilities' },
+      provider: { formArray: 'provider', label: 'providers', multiSelectKey: 'provider' },
+      specialty: { formArray: 'specialty', label: 'specialties', multiSelectKey: 'specialties' },
+      service: { formArray: 'services', label: 'services', multiSelectKey: 'Services' },
+      providerGroup: { formArray: 'providerGroups', label: 'provider groups', multiSelectKey: 'providerGroups' },
     };
 
-    const { formArray, label } = config[type];
+    const { formArray, label, multiSelectKey } = config[type];
 
     const fa = this.theForm.get(`${tab}.${formArray}`) as FormArray;
     const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
@@ -782,6 +790,11 @@ export class IndicatorLandingComponent
     }
 
     this.resetFormArray(fa, type);
+    // Clear multiSelectData when selecting all to prevent old individual selections from persisting
+    if (multiSelectKey) {
+      this.multiSelectData[multiSelectKey] = [];
+    }
+
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
@@ -1013,9 +1026,10 @@ export class IndicatorLandingComponent
     config.resetFlags();
 
     // Clear multiSelectData
-    const clearFields = this.activeTab === 'ProfileTab'
-      ? ['facilities', 'provider', 'specialties', 'Services', 'providerGroups']
-      : ['indicators', 'graphFacilities'];
+    const clearFields =
+      this.activeTab === 'ProfileTab'
+        ? ['facilities', 'provider', 'specialties', 'Services', 'providerGroups']
+        : ['indicators', 'graphFacilities'];
     clearFields.forEach((field) => (this.multiSelectData[field] = []));
 
     // Clear placeholders

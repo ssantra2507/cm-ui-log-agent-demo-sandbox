@@ -39,11 +39,13 @@ const mockDocumentService = {
   uIReporTrackLetterModuleLUBuild: jasmine.createSpy('uIReporTrackLetterModuleLUBuild').and.returnValue(of([])),
   uIDocumentGroupLUSet: jasmine.createSpy('uIDocumentGroupLUSet').and.returnValue(of([])),
   documentCount: jasmine.createSpy('documentCount').and.returnValue(of(22)),
+  documentgroupCount: jasmine.createSpy('documentgroupCount').and.returnValue(of(22)),
 };
 const mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
 const patientLookupDetails$ = new Subject();
 const mockPatientService = {
   clearPatient: jasmine.createSpy('clearPatient'),
+  setPatient: jasmine.createSpy('setPatient'),
   patientLookupDetails: patientLookupDetails$,
 };
 const mockToastrService = { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') };
@@ -445,19 +447,25 @@ describe('DocumentlistUtilityComponent', () => {
       component.ngOnInit();
     });
 
-    it('should update gridCount property with provided value', () => {
-      component.updateGridCount(42);
+    it('should update gridCount property with provided value', async () => {
+      mockDocumentService.documentCount.and.returnValue(of(42));
+      component.docOptionSelection = 'Patient';
+      await component.countOfListDocumentGroup();
       expect(component.gridCount).toBe(42);
     });
 
-    it('should update gridCount to zero when provided', () => {
+    it('should update gridCount to zero when provided', async () => {
       component.gridCount = 100;
-      component.updateGridCount(0);
+      mockDocumentService.documentCount.and.returnValue(of(0));
+      component.docOptionSelection = 'Patient';
+      await component.countOfListDocumentGroup();
       expect(component.gridCount).toBe(0);
     });
 
-    it('should update gridCount to large numbers', () => {
-      component.updateGridCount(9999);
+    it('should update gridCount to large numbers', async () => {
+      mockDocumentService.documentCount.and.returnValue(of(9999));
+      component.docOptionSelection = 'Patient';
+      await component.countOfListDocumentGroup();
       expect(component.gridCount).toBe(9999);
     });
   });
@@ -1119,6 +1127,8 @@ describe('DocumentlistUtilityComponent', () => {
     });
 
     it('should set patientName control with encounter info for Encounter selection', () => {
+      // Set docOptionSelection before ngOnInit so subscription logic uses correct format
+      component.docOptionSelection = 'Encounter';
       component.ngOnInit();
 
       const patientData = {

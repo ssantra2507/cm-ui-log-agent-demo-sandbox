@@ -21,20 +21,20 @@
               <sympl-icon-button
                 class="side-btn-graph"
                 icon="si-bar-chart-horizontal"
-                text="Graph gallery"
+                text="Graph Gallery"
               ></sympl-icon-button>
 
               <!-- PALETTE MENU WRAPPER -->
 
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Chart theme"
+                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Chart Theme"
                   (click)="togglePaletteDropdown()">
                 </sympl-icon-button>
 
                 <!-- PALETTE DROPDOWN  -->
                 <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
-                      <div *ngFor="let theme of chartThemes" class="palette-row" (click)="applyTheme(theme.key)">
+                      <div *ngFor="let theme of chartThemes" class="palette-row" [class.palette-row--selected]="chartPalette === theme.key" (click)="applyTheme(theme.key)">
                         {{ theme.text }}
                       </div>
                   </div>

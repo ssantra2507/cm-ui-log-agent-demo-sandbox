@@ -93,7 +93,7 @@
           class="-mt-1"
           [ngClass]="[ isPortrait && !popOutStatus && isTabDevice ?  'ipadAir-width' :'', this.typeOfSelection === 'Document' && styleGrid ? 'col-4' : 'col-6']"
         >
-          <label>{{this.typeOfSelection === 'Document' ? 'Encounter date' : 'Encounter'}}</label>
+          <label>Encounter</label>
           <cm-date
             formControlName="Encounter"
             [id]="'cm_' + tableData[1]?.formControl + index"
