@@ -220,7 +220,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const selected = this.bsModalRef.content?.selectedData || [];
     const currentFormData = this.getFormDataByIndex(index);
 
-    if (currentFormData) {
+    if (currentFormData && this.bsModalRef.content?.isClosedByXButton === false) {
       const mergedValues = this.mergeSelectedValues(currentFormData.selectedValues, selected);
       this.crossTabForm.get(this.getControlName(index))?.setValue({
         ...currentFormData,

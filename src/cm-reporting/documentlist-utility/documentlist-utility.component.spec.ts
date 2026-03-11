@@ -446,18 +446,18 @@ describe('DocumentlistUtilityComponent', () => {
     });
 
     it('should update gridCount property with provided value', () => {
-      component.updateGridCount(42);
+      component.countOfListDocumentGroup();
       expect(component.gridCount).toBe(42);
     });
 
     it('should update gridCount to zero when provided', () => {
       component.gridCount = 100;
-      component.updateGridCount(0);
+      component.countOfListDocumentGroup();
       expect(component.gridCount).toBe(0);
     });
 
     it('should update gridCount to large numbers', () => {
-      component.updateGridCount(9999);
+      component.countOfListDocumentGroup();
       expect(component.gridCount).toBe(9999);
     });
   });
