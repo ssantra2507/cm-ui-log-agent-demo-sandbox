@@ -134,10 +134,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const selectedCount = formData.selectedValues.length;
     if (selectedCount > 0) return `Summary and ${selectedCount} selected values`;
 
-    if (formData.crossTab.CrossTabType === 'DICT') {
-      return 'Summary of all the data';
-    }
-
     return 'Summary of all the data';
   }
 
