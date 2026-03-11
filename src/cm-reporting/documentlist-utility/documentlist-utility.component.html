@@ -4,7 +4,7 @@
       <div class="position-relative padded-card">
         <div class="container-fluid pt-4">
           <div class="row px-3">
-            <div class="col-md-10 main-title-container">
+            <div class="col-md-10 main-title-container forBookmarkAlign">
               <div class="title title-container">
                 <h1 class="page-title mt-0 mb-0">Document List</h1>
               </div>
@@ -155,12 +155,11 @@
                 <div class="col-md-12 main-title-container">
                   <cm-app-document-list
                     [docListUtilityPayload]="this.docListUtilityPayload"
-                    [isDocListUtility]="true"
+                    isDocListUtility="true"
                     [styleGrid]="true"
                     [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
-                    (documentCountEmit)="updateGridCount($event)"
-                    [documentLength]="2"
+                    [documentLength]="gridCount"
                   ></cm-app-document-list>
                 </div>
                 }
