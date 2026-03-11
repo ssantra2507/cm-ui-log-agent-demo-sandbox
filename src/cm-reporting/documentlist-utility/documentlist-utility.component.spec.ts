@@ -47,6 +47,7 @@ const mockPatientService = {
   clearPatient: jasmine.createSpy('clearPatient'),
   setPatient: jasmine.createSpy('setPatient'),
   patientLookupDetails: patientLookupDetails$,
+  getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
 };
 const mockToastrService = { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') };
 const mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument', 'getTopicMapID', 'navigatetoHelpDoc']);
@@ -1534,6 +1535,103 @@ describe('DocumentlistUtilityComponent', () => {
       component.initializePageTracking({ functionCode: 'CMDL' });
 
       expect(mockOpenItemsService.setItemRoute).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checkCondition', () => {
+    it('should return true for Patient selection', () => {
+      component.docOptionSelection = 'Patient';
+      expect(component.checkCondition).toBe(true);
+    });
+
+    it('should return true for Encounter selection', () => {
+      component.docOptionSelection = 'Encounter';
+      expect(component.checkCondition).toBe(true);
+    });
+
+    it('should return false for Document selection', () => {
+      component.docOptionSelection = 'Document';
+      expect(component.checkCondition).toBe(false);
+    });
+
+    it('should return false for Document Group selection', () => {
+      component.docOptionSelection = 'Document Group';
+      expect(component.checkCondition).toBe(false);
+    });
+
+    it('should return false for Function selection', () => {
+      component.docOptionSelection = 'Function';
+      expect(component.checkCondition).toBe(false);
+    });
+
+    it('should return false when docOptionSelection is undefined', () => {
+      component.docOptionSelection = undefined;
+      expect(component.checkCondition).toBe(false);
+    });
+  });
+
+  describe('commonEffectDocument', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
+
+    it('should call countOfListDocumentGroup when countOfDocument returns truthy', async () => {
+      mockCoreService.countOfDocument = jasmine.createSpy('countOfDocument').and.returnValue(true);
+      spyOn(component, 'countOfListDocumentGroup').and.returnValue(Promise.resolve());
+
+      component.commonEffectDocument();
+
+      expect(component.countOfListDocumentGroup).toHaveBeenCalled();
+    });
+
+    it('should not call countOfListDocumentGroup when countOfDocument returns falsy', () => {
+      mockCoreService.countOfDocument = jasmine.createSpy('countOfDocument').and.returnValue(false);
+      spyOn(component, 'countOfListDocumentGroup').and.returnValue(Promise.resolve());
+
+      component.commonEffectDocument();
+
+      expect(component.countOfListDocumentGroup).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getPatientFromDetails', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
+
+    it('should call getPatDemo and setPatient when PatientDetails has OID', () => {
+      component.PatientDetails = { OID: 100, Name: 'Test', SelectedEncounter: { OID: 200 } } as any;
+
+      component['getPatientFromDetails']();
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 200);
+      expect(mockPatientService.setPatient).toHaveBeenCalled();
+    });
+
+    it('should use 0 for EncounterOID when SelectedEncounter is null', () => {
+      component.PatientDetails = { OID: 100, Name: 'Test', SelectedEncounter: null } as any;
+
+      component['getPatientFromDetails']();
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
+    });
+
+    it('should return early when PatientDetails has no OID', () => {
+      component.PatientDetails = { OID: 0, Name: 'Test' } as any;
+      mockPatientService.getPatDemo.calls.reset();
+
+      component['getPatientFromDetails']();
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
+
+    it('should return early when PatientDetails is null', () => {
+      component.PatientDetails = null;
+      mockPatientService.getPatDemo.calls.reset();
+
+      component['getPatientFromDetails']();
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
     });
   });
 });
