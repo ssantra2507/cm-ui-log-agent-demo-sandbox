@@ -50,8 +50,9 @@
 .ind-scrollbar {
   overflow-y: auto;
   min-height: auto;
-  max-height: calc(100dvh - 7rem);
+  max-height: calc(100dvh - 9rem);
 }
+
 .tabs-with-help {
   position: relative;
 }
