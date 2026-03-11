@@ -207,7 +207,6 @@ export class DocumentlistUtilityComponent
 
   /**
    * Get patient from PatientDetails and set in PatientService
-   * Maps PatientLookupDetails to Patient object structure
    * This ensures "Current patient" button works in patient lookup modal
    */
   private getPatientFromDetails(): void {
@@ -215,18 +214,12 @@ export class DocumentlistUtilityComponent
       return;
     }
 
-    // Map PatientLookupDetails to Patient object
-    this.patient = {
-      Info: {
-        PatientOID: this.PatientDetails.OID,
-        EncounterOID: this.PatientDetails.SelectedEncounter?.OID || 0,
-        Name: this.PatientDetails.Name,
-        DOB: this.PatientDetails.BirthDate,
-        PatientID1: this.PatientDetails.IDNumber1,
-        PatientID2: this.PatientDetails.IDNumber2,
-      },
-    };
-    this.patientService.setPatient(this.patient);
+    this.patientService.getPatDemo(this.PatientDetails.OID, this.PatientDetails.SelectedEncounter?.OID ?? 0).subscribe(
+      (PatientDetails) => {
+        this.patient = PatientDetails;
+        this.patientService.setPatient(this.patient);
+      }
+    );
   }
 
   protected getReactiveForm(): FormGroup {
