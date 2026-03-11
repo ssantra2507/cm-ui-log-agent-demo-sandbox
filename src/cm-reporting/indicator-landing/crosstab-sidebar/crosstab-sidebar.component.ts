@@ -15,6 +15,7 @@ import { DictItem, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 export interface CrossTabFormData {
   crossTab: SmarTrackCompileCrossTab;
@@ -27,7 +28,7 @@ export interface CrossTabFormData {
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FormsModule, CommonModule],
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, CmCoreModule],
   templateUrl: './crosstab-sidebar.component.html',
   styleUrl: './crosstab-sidebar.component.scss',
 })
@@ -40,6 +41,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public isDataReady: boolean = false;
   public crossTabDescriptions: string[] = [];
   public expandedItems: { [key: number]: boolean } = {};
+  public ftxExpandedItems: { [key: number]: boolean } = {};
+  public ftxInputValue: { [key: number]: string } = {};
+  public ftxErrorMessage: { [key: number]: string } = {};
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
@@ -79,6 +83,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => this.crossTabForm.removeControl(key));
     this.crossTabDescriptions = [];
     this.expandedItems = {};
+    this.ftxExpandedItems = {};
+    this.ftxInputValue = {};
+    this.ftxErrorMessage = {};
 
     this.crossTabs.forEach((crossTab, index) => {
       const formData: CrossTabFormData = {
@@ -90,6 +97,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.crossTabForm.addControl(this.getControlName(index), this.fb.control(formData));
       this.crossTabDescriptions[index] = this.computeDescription(formData);
       this.expandedItems[index] = false;
+      // For FTX type, expand by default if no values, collapse if has values
+      this.ftxExpandedItems[index] = crossTab.CrossTabType === 'FTX' && formData.selectedValues.length === 0;
     });
   }
 
@@ -132,6 +141,23 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     if (!formData.isSelected) return 'Not included in the report';
 
     const selectedCount = formData.selectedValues.length;
+
+    // For FTX type, show count instead of values to avoid duplication
+    if (formData.crossTab.CrossTabType === 'FTX') {
+      if (selectedCount > 0) {
+        return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
+      }
+      return 'Add free text entries';
+    }
+
+    // For RNG type, show count instead of values to avoid duplication
+    if (formData.crossTab.CrossTabType === 'RNG') {
+      if (selectedCount > 0) {
+        return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
+      }
+      return 'Summary of all the data';
+    }
+
     if (selectedCount > 0) return `Summary and ${selectedCount} selected values`;
 
     return 'Summary of all the data';
@@ -253,6 +279,114 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
    */
   public toggleExpand(index: number): void {
     this.expandedItems[index] = !this.expandedItems[index];
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Toggle FTX expansion state for a specific crosstab item
+   * @param index - crosstab index
+   */
+  public toggleFTXExpansion(index: number): void {
+    this.ftxExpandedItems[index] = !this.ftxExpandedItems[index];
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Check if an FTX item is expanded
+   * @param index - crosstab index
+   */
+  public isFTXExpanded(index: number): boolean {
+    return this.ftxExpandedItems[index] ?? false;
+  }
+
+  /**
+   * Add FTX entry for a specific crosstab item
+   * @param index - crosstab index
+   */
+  public addFTXEntry(index: number): void {
+    const inputValue = this.ftxInputValue[index];
+
+    if (!inputValue || inputValue.trim() === '') {
+      return;
+    }
+
+    const currentFormData = this.getFormDataByIndex(index);
+    if (!currentFormData) {
+      return;
+    }
+
+    const trimmedValue = inputValue.trim();
+
+    // Check for duplicates
+    const isDuplicate = currentFormData.selectedValues.some(
+      (val) => val.Name.toLowerCase() === trimmedValue.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      this.ftxErrorMessage[index] = 'Duplicate entries found';
+      setTimeout(() => {
+        this.ftxErrorMessage[index] = '';
+        this.cdRef.markForCheck();
+      }, 3000);
+      this.cdRef.markForCheck();
+      return;
+    }
+
+    // Clear any previous error
+    this.ftxErrorMessage[index] = '';
+
+    // Create new DictItem for the FTX entry
+    const newEntry: DictItem = {
+      OID: currentFormData.selectedValues.length,
+      Code: trimmedValue,
+      Name: trimmedValue,
+    };
+
+    // Add to selected values
+    const updatedValues = [...currentFormData.selectedValues, newEntry];
+
+    this.crossTabForm.get(this.getControlName(index))?.setValue({
+      ...currentFormData,
+      selectedValues: updatedValues,
+    });
+
+    // Clear input but keep expanded
+    this.ftxInputValue[index] = '';
+
+    // Update description
+    this.refreshDescription(index);
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Remove FTX entry for a specific crosstab item
+   * @param index - crosstab index
+   * @param valueIndex - index of the value to remove
+   */
+  public removeFTXEntry(index: number, valueIndex: number): void {
+    const currentFormData = this.getFormDataByIndex(index);
+    if (!currentFormData) {
+      return;
+    }
+
+    // Remove the entry at the specified index
+    const updatedValues = currentFormData.selectedValues.filter((_, i) => i !== valueIndex);
+
+    // Update OIDs to maintain sequential order
+    updatedValues.forEach((val, i) => {
+      val.OID = i;
+    });
+
+    this.crossTabForm.get(this.getControlName(index))?.setValue({
+      ...currentFormData,
+      selectedValues: updatedValues,
+    });
+
+    // Clear any error message
+    this.ftxErrorMessage[index] = '';
+
+    // Update description
+    this.refreshDescription(index);
     this.cdRef.markForCheck();
   }
 }
