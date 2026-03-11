@@ -167,7 +167,7 @@
                   <dxi-series
                     [valueField]="getSeriesOid(item, facility)"
                     [name]="getSeriesName(item, facility)"
-                    [type]="this.chartType"
+                    [type]="chartType"
                     [color]="getSeriesColor(item)"
                   >
                   </dxi-series>
@@ -191,7 +191,7 @@
                 @if (isPieChart) {
                 <dx-pie-chart
                   [dataSource]="this.dataSource"
-                  [type]="this.chartType"
+                  [type]="chartType"
                  [palette]="chartPalette"
                   class="px-2"
                   resolveLabelOverlapping="hide"
