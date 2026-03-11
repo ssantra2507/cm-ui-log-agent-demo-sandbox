@@ -693,7 +693,7 @@ export class IndicatorLandingComponent
           serviceDisabled: getDisabled('service'),
           specialtyDisabled: getDisabled('specialty'),
         });
-      } else if (previousType === 'Provider Group' || previousType === 'Total') {
+      } else if (previousType === 'Provider Group') {
         Object.assign(prevStorage, {
           providerGroups: getFormValue('providerGroups'),
           selectAllProviderGroupsCheckBox: getCheckboxValue('selectAllProviderGroupsCheckBox'),
@@ -754,7 +754,7 @@ export class IndicatorLandingComponent
           service: newStorage.serviceDisabled,
           specialty: newStorage.specialtyDisabled,
         });
-      } else if (newType === 'Provider Group' || newType === 'Total') {
+      } else if (newType === 'Provider Group') {
         if (newStorage.providerGroups?.length) {
           this.multiSelectData.providerGroups = newStorage.providerGroups;
         }
