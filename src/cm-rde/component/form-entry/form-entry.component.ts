@@ -427,8 +427,28 @@ export class FormEntryComponent
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(false);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    //Trigger mandatory user fields validation before save
+    let rdeMandatoryError = false;
+    const formControls = this.child?.theForm?.controls;
+    const model = this.child?.theModel;
+    if (formControls && model?.isMandatory) {
+      Object.keys(formControls).forEach((fieldID) => {
+        const isMandatory = model.isMandatory.get(fieldID);
+        const isVisible = model.isVisible.get(fieldID);
 
-    if (this?.child?.theForm?.valid && userFieldRulesPassed) {
+        if (isMandatory && isVisible) {
+          const control = formControls[fieldID];
+          const value = control?.value;
+
+          if (value === null || value === undefined || value.toString().trim() === '') {
+            rdeMandatoryError = true;
+            control.setErrors({ required: true });
+            control.markAsTouched();
+          }
+        }
+      });
+    }
+    if (!rdeMandatoryError && this?.child?.theForm?.valid && userFieldRulesPassed) {
       updateFormValidity(this.child.theForm);
       this.extScreenData = this.child.userFieldsData();
       // EMR Linking Update for original source (US 294628, TLB)
