@@ -15,7 +15,6 @@ import {
   ViewChild,
   effect,
   EffectRef,
-  HostBinding,
 } from '@angular/core';
 import {
   FormArray,
