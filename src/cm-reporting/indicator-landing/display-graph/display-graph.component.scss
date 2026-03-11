@@ -124,7 +124,8 @@
   border-radius: 6px;
 }
 
-.palette-dropdown {
+.palette-dropdown,
+.graph-dropdown {
   position: absolute;
   top: 0;
   left: 100%;
@@ -137,7 +138,8 @@
   overflow: auto;
 }
 
-.palette-row {
+.palette-row,
+.graph-gallery-row {
   padding: 0.25rem 0.5rem;
   width: 100%;
   word-break: break-all;
@@ -151,8 +153,17 @@
   color: var(--alloy-alias-color-text-default);
 }
 
+.palette-row--selected {
+  background: var(--alloy-alias-color-background-secondary-subtle);
+}
+
 .palette-row:hover,
 .palette-row:focus-visible {
+  background: var(--alloy-alias-color-background-secondary-subtle);
+}
+
+.graph-gallery-row:hover,
+.graph-gallery-row:focus-visible {
   background: var(--alloy-alias-color-background-secondary-subtle);
 }
 

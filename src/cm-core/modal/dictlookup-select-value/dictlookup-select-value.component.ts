@@ -130,6 +130,8 @@ export class DictlookupSelectValueComponent
   public dataInput: DictTerm[];
   /** dictionary name of the table */
   public dictName: string;
+
+  public isClosedByXButton = false;
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -184,6 +186,7 @@ export class DictlookupSelectValueComponent
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
   ngOnInit() {
+    this.isClosedByXButton = false;
     this.dictContains = this.seedValue;
     this.dictName = DictionaryEnum.SmarTrackRules;
     if (this.selectionMode === 'multiple') {
@@ -669,11 +672,12 @@ export class DictlookupSelectValueComponent
     this.selectedRows = Array.from(this.allPageSelections.values());
     this.selectedData = this.selectedRows;
 
-    this.close();
+    this.close(false);
   }
 
   /** close - Closes the form */
-  public close(): void {
+  public close(isClosedByXButton: boolean): void {
+    this.isClosedByXButton = isClosedByXButton;
     this.dictLookupRef.hide();
   }
 
@@ -722,7 +726,6 @@ export class DictlookupSelectValueComponent
   }
 
   addToDictionaryModal() {
-    // this.close();
     const modalOptions = Utilities.getModalOptions(
       {
         title: 'Add To Dictionary',

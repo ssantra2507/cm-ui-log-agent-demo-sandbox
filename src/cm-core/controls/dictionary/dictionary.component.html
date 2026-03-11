@@ -28,7 +28,7 @@
     class="form-control doubleicon form-icon-field dictionary-search-control"
     [(ngModel)]="valueName"
     [typeaheadWaitMs]="300"
-    [customTypeahead]="dictData"
+    [customTypeahead]="IsDocUtilityScreen ? null : dictData"
     [typeaheadAsync]="true"
     [typeaheadSearchFields]="displayFields"
     [typeaheadOptionsLimit]="20"
