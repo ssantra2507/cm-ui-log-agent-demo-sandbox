@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store';
-import { getPalette } from 'devextreme/viz/palette';
 import {
   DashboardService as DashboardServiceAPI,
   DictTerm,
@@ -128,8 +127,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   };
   graphPayload: SmarTrackCompile;
 
-  // Map to store consistent colors for each indicator by OID
-  private indicatorColorMap: Map<number, string> = new Map();
   private cachedDataSource: DataSource | null = null;
 
   // Additional titles from tabs 2 and 3
@@ -143,6 +140,11 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   seriesType: string;
 
   showGraphGalleryDropdown = false;
+
+  // Map to store unique colors for each indicator-facility combination (used in chart)
+  // Key format: "indicatorOID-facilityOID"
+  private seriesColorMap: Map<string, string> = new Map();
+  // Map to store indicator colors for legend (shows representative color per indicator)
 
   // Axis properties for Value Axis and Time Line Axis
   private static readonly EMPTY_TITLE: AxisTitleData = {
@@ -209,7 +211,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
   constructor(
     authenticationService: AuthenticationService,
-
     patientService: PatientService,
     fb: UntypedFormBuilder,
     router: Router,
@@ -411,25 +412,72 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.graphTextColor3 = tab3Data.textColor;
     this.graphFontFamily3 = tab3Data.fontFamily;
   }
-  private initializeIndicatorColorMap(): void {
-    // Get colors from the current palette
-    const palette = getPalette(String(this.chartPalette));
-    const colors = palette.simpleSet || [];
 
-    // Assign a color to each indicator based on its position in the list
-    this.graphPayload?.Indicators?.forEach((indicator: DictTerm, index: number) => {
-      const color = colors[index % colors.length];
-      this.indicatorColorMap.set(indicator.OID, color);
-    });
+  /**
+   * Extract actual colors from the rendered chart.
+   * DevExtreme assigns colors automatically based on the palette,
+   * and we extract them to use in the Edit Legends modal.
+   */
+  private extractColorsFromChart(): void {
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) {
+      return;
+    }
+
+    // Clear existing color map
+    this.seriesColorMap.clear();
+
+    try {
+      // Get all series from the chart
+      const allSeries = chartInstance.getAllSeries();
+
+      allSeries.forEach((series: any) => {
+        // Get the series name which matches our format: "Indicator Name (Facility Name)"
+        const seriesName = series.name;
+
+        // Get the actual color DevExtreme assigned to this series
+        const seriesColor = series.getColor();
+
+        // Find the matching indicator and facility
+        if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
+          this.options.Indicators.forEach((indicator: DictTerm) => {
+            this.options.Facilities.Facilities.forEach((facility: DictTerm) => {
+              const expectedName = this.getSeriesName(indicator, facility);
+              if (seriesName === expectedName) {
+                const seriesKey = `${indicator.OID}-${facility.OID}`;
+                this.seriesColorMap.set(seriesKey, seriesColor);
+              }
+            });
+          });
+        }
+      });
+    } catch (error) {
+      console.warn('Could not extract colors from chart:', error);
+    }
+  }
+
+  /**
+   * Called when the chart is drawn/redrawn.
+   * Extract colors from the rendered chart.
+   */
+  onChartDrawn(): void {
+    this.extractColorsFromChart();
   }
 
   openEditLegendsModal(): void {
+    // Extract colors before opening modal to ensure we have the latest colors
+    this.extractColorsFromChart();
+
     // Pass the current chart palette to the modal
     this.editLegendsModal.chartPalette = String(this.chartPalette);
 
-    // Pass indicators with their colors from the graph
-    if (this.options?.Indicators) {
-      this.editLegendsModal.setIndicators(this.options.Indicators, this.indicatorColorMap);
+    // Pass indicators, facilities, and series colors to show all combinations
+    if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
+      this.editLegendsModal.setIndicators(
+        this.options.Indicators,
+        this.options.Facilities.Facilities,
+        this.seriesColorMap
+      );
     }
     // Open the edit legends modal
     this.editLegendsModal.open();
@@ -666,11 +714,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     };
   }
   public getData(): void {
-    // Initialize color map for consistent colors
-    if (this.graphPayload?.Indicators?.length > 0) {
-      this.initializeIndicatorColorMap();
-    }
-
     this.options = this.graphPayload;
 
     // Initialize legend toggle from payload options
@@ -745,10 +788,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
   public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
     return indicator.Name + ' (' + facility.Name + ')';
-  }
-
-  public getSeriesColor(indicator: DictTerm): string | undefined {
-    return this.indicatorColorMap.get(indicator.OID);
   }
 
   /**
@@ -861,10 +900,22 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
   applyTheme(paletteName: string): void {
     this.chartPalette = paletteName;
-    // Reinitialize color map with new palette colors
-    if (this.graphPayload?.Indicators?.length > 0) {
-      this.initializeIndicatorColorMap();
-    }
+
+    // Wait for chart to re-render with new palette, then extract colors
+    setTimeout(() => {
+      this.extractColorsFromChart();
+
+      // Update edit legends modal with new palette and colors
+      if (this.editLegendsModal && this.options?.Indicators && this.options?.Facilities?.Facilities) {
+        this.editLegendsModal.chartPalette = String(this.chartPalette);
+        this.editLegendsModal.setIndicators(
+          this.options.Indicators,
+          this.options.Facilities.Facilities,
+          this.seriesColorMap
+        );
+      }
+    }, 100);
+
     this.closePaletteDropdown();
   }
 
