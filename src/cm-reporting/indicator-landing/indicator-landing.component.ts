@@ -659,9 +659,9 @@ export class IndicatorLandingComponent
     if (prevStorage) {
       const getFormValue = (field: string): unknown[] => ((profileTab.get(field) as FormArray)?.value as unknown[]) || [];
       const getCheckboxValue = (field: string): boolean => !!profileTab.get(field)?.value;
-      const getPlaceholder = (field: 'service' | 'specialty' | 'provider'): string =>
+      const getPlaceholder = (field: 'service' | 'specialty' | 'provider' | 'providerGroup'): string =>
         this.placeholderSubjectMap.ProfileTab?.[field]?.getValue() || '';
-      const getDisabled = (field: 'service' | 'specialty' | 'provider'): boolean =>
+      const getDisabled = (field: 'service' | 'specialty' | 'provider' | 'providerGroup'): boolean =>
         !!this.disableLookupMap.ProfileTab?.[field];
 
       if (previousType === 'Service') {
@@ -693,6 +693,13 @@ export class IndicatorLandingComponent
           serviceDisabled: getDisabled('service'),
           specialtyDisabled: getDisabled('specialty'),
         });
+      } else if (previousType === 'Provider Group' || previousType === 'Total') {
+        Object.assign(prevStorage, {
+          providerGroups: getFormValue('providerGroups'),
+          selectAllProviderGroupsCheckBox: getCheckboxValue('selectAllProviderGroupsCheckBox'),
+          providerGroupPlaceholder: getPlaceholder('providerGroup'),
+          providerGroupDisabled: getDisabled('providerGroup'),
+        });
       }
     }
 
@@ -710,7 +717,7 @@ export class IndicatorLandingComponent
     const newStorage = this.profileTypeStorage[newType];
     if (newStorage) {
       const setCheckbox = (field: string, value: boolean) => profileTab.get(field)?.setValue(value, { emitEvent: false });
-      const setPlaceholder = (field: 'service' | 'specialty' | 'provider', value: string) => this.placeholderSubjectMap.ProfileTab?.[field]?.next(value);
+      const setPlaceholder = (field: 'service' | 'specialty' | 'provider' | 'providerGroup', value: string) => this.placeholderSubjectMap.ProfileTab?.[field]?.next(value);
 
       if (newType === 'Service') {
         if (newStorage.services?.length) {
@@ -745,6 +752,13 @@ export class IndicatorLandingComponent
           service: newStorage.serviceDisabled,
           specialty: newStorage.specialtyDisabled,
         });
+      } else if (newType === 'Provider Group' || newType === 'Total') {
+        if (newStorage.providerGroups?.length) {
+          this.multiSelectData.providerGroups = newStorage.providerGroups;
+        }
+        setCheckbox('selectAllProviderGroupsCheckBox', newStorage.selectAllProviderGroupsCheckBox);
+        setPlaceholder('providerGroup', newStorage.providerGroupPlaceholder);
+        this.disableLookupMap.ProfileTab.providerGroup = newStorage.providerGroupDisabled;
       }
     }
 
