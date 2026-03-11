@@ -920,7 +920,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   customizeLegendItems = (items) => {
-    return items.length > 21 ? [] : items;
+    return items.length > 14 ? [] : items;
   };
   @HostListener('window:resize')
   onResize() {
