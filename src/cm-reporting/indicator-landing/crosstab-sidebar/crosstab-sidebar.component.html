@@ -27,17 +27,9 @@
                   ></sympl-check-box>
                 </div>
                 <div class="crosstab-content">
-                  <div
-                    class="crosstab-label"
-                    [id]="'crosstab-label-' + $index">
+                  <div class="crosstab-label">
                     {{ crossTab?.CrossTabVar?.Name }}
                   </div>
-                  @if(isTextTruncated('crosstab-label-' + $index)){
-                  <sympl-tooltip
-                    [target]="'#crosstab-label-' + $index"
-                    [text]="crossTab?.CrossTabVar?.Name"
-                  ></sympl-tooltip>
-                  }
 
                   @if(formData?.selectedValues?.length){
                   <div class="crosstab-description clickable" (click)="toggleExpand($index)">
@@ -50,20 +42,10 @@
 
                   <div class="selected-values" *ngIf="isExpanded($index)">
                     <ul class="small mb-0 selected-list">
-                      <li
-                        *ngFor="let val of formData?.selectedValues; let i = index"
-                        [id]="'crosstab-value-' + $index + '-' + i">
+                      <li *ngFor="let val of formData?.selectedValues">
                         {{ val.Name }}
                       </li>
                     </ul>
-                    @for(val of formData?.selectedValues; track val; let i = $index){
-                      @if(isTextTruncated('crosstab-value-' + $index + '-' + i)){
-                      <sympl-tooltip
-                        [target]="'#crosstab-value-' + $index + '-' + i"
-                        [text]="val.Name"
-                      ></sympl-tooltip>
-                      }
-                    }
                   </div>
                   } @else {
                   <div class="crosstab-description">

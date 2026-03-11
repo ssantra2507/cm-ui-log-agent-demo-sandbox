@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import {
-  AfterViewChecked,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -32,7 +31,7 @@ export interface CrossTabFormData {
   templateUrl: './crosstab-sidebar.component.html',
   styleUrl: './crosstab-sidebar.component.scss',
 })
-export class CrosstabSidebarComponent implements OnInit, OnDestroy, AfterViewChecked {
+export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   private subSink = new SubSink();
   public showSidebar: boolean = false;
   public crossTabData: CrossTabObj | null = null;
@@ -41,8 +40,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy, AfterViewChe
   public isDataReady: boolean = false;
   public crossTabDescriptions: string[] = [];
   public expandedItems: { [key: number]: boolean } = {};
-  public truncatedElements: Set<string> = new Set();
-  private checkedElements: Set<string> = new Set();
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
@@ -72,12 +69,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy, AfterViewChe
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
-  }
-
-  ngAfterViewChecked(): void {
-    if (this.isDataReady && this.showSidebar) {
-      this.checkTruncatedElements();
-    }
   }
 
   private initializeForm(): void {
@@ -144,7 +135,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy, AfterViewChe
     if (selectedCount > 0) return `Summary and ${selectedCount} selected values`;
 
     if (formData.crossTab.CrossTabType === 'DICT') {
-      return 'No values selected, showing summary only';
+      return 'Summary of all the data';
     }
 
     return 'Summary of all the data';
@@ -261,62 +252,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy, AfterViewChe
   }
 
   /**
-   * Check all elements for text truncation
-   */
-  private checkTruncatedElements(): void {
-    // Check crosstab labels
-    this.crossTabs.forEach((_, index) => {
-      const labelId = `crosstab-label-${index}`;
-      if (!this.checkedElements.has(labelId)) {
-        const element = document.getElementById(labelId);
-        if (element && element.scrollWidth > element.clientWidth) {
-          this.truncatedElements.add(labelId);
-        }
-        this.checkedElements.add(labelId);
-      }
-    });
-
-    // Check selected value list items when expanded
-    this.crossTabs.forEach((_, tabIndex) => {
-      if (this.isExpanded(tabIndex)) {
-        const formData = this.getFormDataByIndex(tabIndex);
-        formData?.selectedValues.forEach((_, valueIndex) => {
-          const valueId = `crosstab-value-${tabIndex}-${valueIndex}`;
-          if (!this.checkedElements.has(valueId)) {
-            const element = document.getElementById(valueId);
-            if (element && element.scrollWidth > element.clientWidth) {
-              this.truncatedElements.add(valueId);
-            }
-            this.checkedElements.add(valueId);
-          }
-        });
-      }
-    });
-  }
-
-  /**
-   * Check if text in an element is truncated (has ellipsis)
-   * @param elementId - ID of the element to check
-   */
-  public isTextTruncated(elementId: string): boolean {
-    return this.truncatedElements.has(elementId);
-  }
-
-  /**
-   * Toggle expand/collapse and reset checked elements for that section
+   * Toggle expand/collapse state for a specific crosstab item
    * @param index - crosstab index
    */
   public toggleExpand(index: number): void {
     this.expandedItems[index] = !this.expandedItems[index];
-
-    // Reset checked elements for this crosstab's values when toggling
-    const formData = this.getFormDataByIndex(index);
-    formData?.selectedValues.forEach((_, valueIndex) => {
-      const valueId = `crosstab-value-${index}-${valueIndex}`;
-      this.checkedElements.delete(valueId);
-      this.truncatedElements.delete(valueId);
-    });
-
     this.cdRef.markForCheck();
   }
 }
