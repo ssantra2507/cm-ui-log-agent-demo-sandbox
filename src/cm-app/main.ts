@@ -1,12 +1,12 @@
 import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import { defineCustomElements } from '@symplr-ux/alloy-components/dist/loader';
+// Configure moment.js to use only en-us locale (reduces bundle size by ~500KB)
+import moment from 'moment';
 
 import { AppModule } from './app/app.module';
 import { environment } from './environments/environment';
 
-// Configure moment.js to use only en-us locale (reduces bundle size by ~500KB)
-import moment from 'moment';
 moment.locale('en');
 
 if (environment.production) {
