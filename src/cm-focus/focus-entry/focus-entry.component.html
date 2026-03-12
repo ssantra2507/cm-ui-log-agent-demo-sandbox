@@ -107,7 +107,6 @@
                       [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                       ngDefaultControl
                       maxlength="30"
-                      (onblur)="theForm.get('focusID').setValue(theForm.get('focusID').value?.toUpperCase())"
                     ></cm-text>
                     <span *ngIf="hasError(theForm.get('focusID'))" class="text-invalid">{{
                       validationError(theForm.get('focusID'), 'Focus ID')
