@@ -235,7 +235,7 @@ export class EditAxisModalComponent implements OnInit {
       scaleMinimum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
       scaleMaximum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
       scaleTickInterval: ['', [Validators.pattern(/^\d*\.?\d*$/)]],
-      scaleDecimals: ['', [Validators.pattern(/^\d*$/)]],
+      scaleDecimals: ['', [Validators.pattern(/^\d*$/), Validators.pattern(/^([0-9]|10)?$/)]],
       scaleFormat: ['number'],
     });
   }
@@ -315,6 +315,30 @@ export class EditAxisModalComponent implements OnInit {
     const titlesArray = this.tabForms[tabIndex].controls.titles;
     const titleGroup = titlesArray.at(titleIndex);
     titleGroup.get(controlName)?.setValue(value);
+    this.tabForms[tabIndex].markAsDirty();
+  }
+
+  updateAllTitlesFormat(
+    tabIndex: number,
+    controlName: string,
+    value: string
+  ): void {
+    const titlesArray = this.tabForms[tabIndex].controls.titles;
+    titlesArray.controls.forEach((titleGroup) => {
+      titleGroup.get(controlName)?.setValue(value);
+    });
+    this.tabForms[tabIndex].markAsDirty();
+  }
+
+  updateAllTitlesCheckbox(
+    tabIndex: number,
+    controlName: string,
+    checked: boolean
+  ): void {
+    const titlesArray = this.tabForms[tabIndex].controls.titles;
+    titlesArray.controls.forEach((titleGroup) => {
+      titleGroup.get(controlName)?.setValue(checked);
+    });
     this.tabForms[tabIndex].markAsDirty();
   }
 
