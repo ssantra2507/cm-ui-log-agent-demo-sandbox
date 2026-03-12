@@ -93,6 +93,10 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     tab: 'ProfileTab';
     type: 'provider' | 'specialty' | 'service' | 'providerGroup' | 'facility';
   }>();
+  @Output() profileTypeChange = new EventEmitter<{
+    previousType: string;
+    newType: string;
+  }>();
 
   baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
@@ -198,18 +202,49 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     const profileTypeValue = String(option?.detail);
     const previousProfileType = this.theForm?.get('profileType')?.value;
     this.selectedProfile = profileTypeValue;
+    // Emit profile type change event for parent to save/restore state
+    this.profileTypeChange.emit({
+      previousType: previousProfileType,
+      newType: profileTypeValue,
+    });
+
+    this.selectedProfile = profileTypeValue;
     this.theForm?.get('profileType')?.setValue(profileTypeValue);
     this.disableNumberofComaprison = profileTypeValue !== 'Total';
     if (this.disableNumberofComaprison) {
       this.theForm?.get('numberOfComparisonYears')?.setValue(null);
     }
-    this.cdr.detectChanges();
 
     if (profileTypeValue === 'Provider') {
+      const specialtyArray = this.theForm?.get('specialty');
+      const serviceArray = this.theForm?.get('services');
+
+      specialtyArray?.setErrors(null);
+      serviceArray?.setErrors(null);
+      specialtyArray?.markAsUntouched();
+      serviceArray?.markAsUntouched();
+
       this.handleProviderSelection();
-    } else if (previousProfileType === 'Provider') {
-      this.clearServiceAndSpecialtySelections();
+    } else {
+      // State management is handled by parent component's onProfileTypeChange
+      // No need to clear selections here as parent restores saved state
+
+      if (this.submittedIPForm) {
+        const specialtyArray = this.theForm?.get('specialty');
+        const serviceArray = this.theForm?.get('services');
+
+        if (profileTypeValue === 'Specialty' || profileTypeValue === 'Provider Group') {
+          specialtyArray?.markAsTouched();
+          specialtyArray?.updateValueAndValidity();
+        }
+
+        if (profileTypeValue === 'Service' || profileTypeValue === 'Provider Group') {
+          serviceArray?.markAsTouched();
+          serviceArray?.updateValueAndValidity();
+        }
+      }
     }
+
     if (profileTypeValue !== 'Total') {
       this.crossTabCount$ = new Observable((observer) => {
         observer.next(0);
@@ -224,6 +259,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
         OID: this.selectedProfileOID,
       });
     }
+    this.cdr.detectChanges();
   }
 
   private handleProviderSelection(): void {
@@ -240,14 +276,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
       this.cdr.detectChanges();
     });
-  }
-
-  private clearServiceAndSpecialtySelections(): void {
-    this.theForm?.get('selectAllServicesCheckBox')?.setValue(false);
-    this.theForm?.get('selectAllSpecialitiesCheckBox')?.setValue(false);
-    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'service' });
-    this.selectAllToggle.emit({ checked: false, tab: 'ProfileTab', type: 'specialty' });
-    this.cdr.detectChanges();
   }
 
   public validationError(field: AbstractControl): string | boolean {
