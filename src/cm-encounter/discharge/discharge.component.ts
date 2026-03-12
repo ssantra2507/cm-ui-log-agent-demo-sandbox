@@ -732,7 +732,7 @@ export class DischargeComponent
       this.invalidTabAndFields.clear();
       // before saving to make sure the form is not valid if any control needs validity updated.
       updateFormValidity(this.theForm);
-
+      this.isLoading = false;
       // Only save if valid
       if (this.theForm.valid && !this.isLoading) {
         // TODO: Check for duplicate Account Numbers?

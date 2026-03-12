@@ -261,7 +261,7 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
     this.dashboardService.removeWidget(this.gridsterItem);
     // Display toast
     this.toastService.genericToast(
-      'Widget removed',
+      'Widget deleted',
       '"' + this.chartTitle + '" was successfully removed from the dashboard.',
       'success'
     );
