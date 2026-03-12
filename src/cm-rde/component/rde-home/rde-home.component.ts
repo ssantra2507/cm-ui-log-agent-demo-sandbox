@@ -390,7 +390,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         : 'Use Risk forms to log events such as patient falls, medication errors, violence, or risks to the hospital or personnel.';
       this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription
         ? this.rdeService?.siteParameters?.RDEPatrelDescription
-        : // eslint-disable-next-line @typescript-eslint/quotes
+        : // eslint-disable-next-line quotes
           "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
 
       this.isRiskCardSelected =

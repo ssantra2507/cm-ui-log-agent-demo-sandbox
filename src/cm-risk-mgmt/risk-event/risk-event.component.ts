@@ -1751,7 +1751,7 @@ export class RiskEventComponent
 
     /* eslint-disable object-shorthand */
     const payloader: BEERequestData = {
-      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+      // eslint-disable-next-line quote-props
       Payload: payloadee,
       EpisodeOID: this.respRequiredAfterSent ?? this.episodeOID,
       UserOID: midasUser.OID, //need for backend audit logs purpose

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/quotes */
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -110,7 +109,7 @@ export class AssessmentTabComponent
     this.tableDataCaretaker = [
       {
         tableHeader: {
-          // eslint-disable-next-line @typescript-eslint/quotes
+          // eslint-disable-next-line quotes
           headerName: "Patient's caretakers",
           headerCssClass: '',
           isMandatory: false,

@@ -221,7 +221,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
           this.setValidatorsForm(index);
         });
       });
-    // eslint-disable-next-line @typescript-eslint/quotes
+    // eslint-disable-next-line quotes
     this.subSink.sink = this.coreService?.getSiteParameter("HCM - CERT & A/D DAYS AS 'TO'?").subscribe((response) => {
       this.includeCertEndDate = response === 'N';
     });
