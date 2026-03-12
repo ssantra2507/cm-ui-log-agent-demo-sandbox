@@ -1,4 +1,12 @@
-import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  ChangeDetectorRef,
+  HostBinding,
+  Input,
+  OnChanges,
+  AfterViewInit,
+  OnDestroy,
+} from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -15,6 +23,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
+import { Observable } from 'rxjs';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -39,7 +48,9 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
  * we believe that this is the best implementation for this control.  Once a form has a multiple dictionary on it we consider it
  * somewhat complex so forcing the reactive model on those forms will be considered a best practice.
  */
-export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit, OnDestroy {
+export class DictionaryMultRComponent
+  extends CommonDictionaryComponent
+  implements OnChanges, AfterViewInit, OnDestroy {
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -52,6 +63,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   @Input() public enableAddToDictionary: boolean = false;
 
   @Input() public applyInvalidClass: boolean = false;
+
+  @Input() placeholder$?: Observable<string>;
 
   expandForItem = -1;
 
@@ -179,7 +192,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
 
   ngAfterViewInit() {
     this.subSink.sink = this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
-      if (fieldName === this.dictDisplayValue){
+      if (fieldName === this.dictDisplayValue) {
         this.changed.emit(this.fa.value);
         this.cdRef.detectChanges();
       }
@@ -627,6 +640,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         filter,
         filterParameter,
         addToDictionary: this.enableAddToDictionary,
+        functionCode: this.functionCode,
       },
       'dictionary-lookup-modal',
       false

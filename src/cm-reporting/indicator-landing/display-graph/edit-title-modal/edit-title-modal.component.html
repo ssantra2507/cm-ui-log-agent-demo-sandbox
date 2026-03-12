@@ -1,0 +1,67 @@
+<sympl-modal #modal lang="en" draggable="false" closable="" header="Edit Title">
+  <storybook-slot-placeholder slot="content" name="Content slot">
+    <sympl-tabs
+      has-separator="false"
+      has-extended-separator="false"
+      class="hydrated"
+      (selectedTabWithInfo)="selectedTabWithInfo($event)"
+    >
+      @for (tab of tabs; track tab.key; let i = $index) {
+      <sympl-tab [name]="tab.name" [selected]="i === 0">
+        <div>
+          <sympl-text-field
+            [placeholder]="'Graph Title ' + (i + 1)"
+            label="Title Text"
+            maxchar="100"
+            [value]="tabForms[i].get('titleText')?.value"
+            (symplvalue)="updateFormValue(i, 'titleText', $event.detail)"
+            [errorMessage]="validationError(tabForms[i].get('titleText'))"
+          ></sympl-text-field>
+
+          <div class="row">
+            <label class="pb-1 sympl-label__text">Text Color </label>
+            <div class="col-3">
+              <input
+                type="color"
+                [value]="tabForms[i].get('textColor')?.value"
+                (input)="updateFormValue(i, 'textColor', $any($event.target).value)"
+                [disabled]="tabForms[i].get('textColor')?.disabled"
+                class="color-selector"
+              />
+            </div>
+            <div class="col-9">
+              <sympl-text-field
+                placeholder="#292e35"
+                [value]="tabForms[i].get('textColor')?.value"
+                (symplvalue)="updateFormValue(i, 'textColor', $event.detail)"
+                [errorMessage]="validationError(tabForms[i].get('textColor'))"
+                [disabled]="tabForms[i].get('textColor')?.disabled"
+              ></sympl-text-field>
+            </div>
+          </div>
+
+          <sympl-dropdown
+            lang="en"
+            label="Font Family"
+            placeholder="Select font family"
+            [options]="this.fontFamily"
+            [value]="tabForms[i].get('fontFamily')?.value"
+            (symplvalue)="updateFormValue(i, 'fontFamily', $event.detail)"
+            [errorMessage]="validationError(tabForms[i].get('fontFamily'))"
+            [disabled]="tabForms[i].get('fontFamily')?.disabled"
+          ></sympl-dropdown>
+        </div>
+      </sympl-tab>
+      }
+    </sympl-tabs>
+  </storybook-slot-placeholder>
+
+  <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="onCancel()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Save Changes"
+      [disabled]="!areAllFormsValid || !isAnyFormDirty"
+      (click)="onSave()"
+    ></sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>

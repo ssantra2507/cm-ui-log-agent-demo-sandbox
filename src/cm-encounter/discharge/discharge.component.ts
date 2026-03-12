@@ -33,7 +33,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { DischargeStorageEntity } from 'src/cm-model/discharge';
+import { DischargeStorageEntity, DischargeTabs, GetDischargeTabReference } from 'src/cm-model/discharge';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -52,7 +52,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { deepCloneObj } from 'src/cm-core/classes/utilities';
+import { deepCloneObj, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
@@ -731,6 +731,8 @@ export class DischargeComponent
       this.sharedDocumentListSave();
       // Clear invalid tabs and fields prior to save attempt
       this.invalidTabAndFields.clear();
+      // before saving to make sure the form is not valid if any control needs validity updated.
+      updateFormValidity(this.theForm);
       this.isLoading = false;
       // Only save if valid
       if (this.theForm.valid && !this.isLoading) {
@@ -738,16 +740,10 @@ export class DischargeComponent
         this.submittedInvalid = false;
         this.checkDRGValid(true);
       } else {
-        this.processInvalidSave();
+        this.processInvalidSave(DischargeTabs);
         this.documentGenerateSelected = null; // reset document generation selection to null
       }
     }, 10);
-  }
-
-  /** Process an invalid save. */
-  processInvalidSave() {
-    this.submittedInvalid = true;
-    this.selectFirstInvalidTab();
   }
 
   /** finish the Save (after validating that Account Number is unique) */
@@ -872,38 +868,8 @@ export class DischargeComponent
     }, 10);
   }
 
-  /** isTabValid - A helper routine to check the validity of the tab in question. Used by all tabs to determine if all fields on that tab are valid
-   * @param tab - the tab name
-   * @returns boolean
-   */
-  isTabValid(tab: string): boolean {
-    if (!this.submittedInvalid) {
-      return true;
-    }
-    return this.theForm.get(tab) ? this.theForm.get(tab).valid : true;
-  }
-
   protected getTabReferences(): { ByField; ByTab? } {
-    return null;
-  }
-
-  /** selectFirstInvalidTab - A helper routine set the focus to the first tab that is invalid. */
-  selectFirstInvalidTab() {
-    const tabSet = this.formTabs.tabs;
-    for (const tab of tabSet) {
-      if (tab.active) {
-        if (!this.isTabValid(tab.id)) {
-          return false;
-        }
-      }
-    }
-
-    for (let i = 0; i < tabSet.length; i++) {
-      if (!this.isTabValid(tabSet[i].id)) {
-        this.selectTab(i);
-        break;
-      }
-    }
+    return GetDischargeTabReference();
   }
 
   /** unsubscribeHandler - Called during OnDestroy and in beforeUnload handler to unsubscribe to any pending subscriptions created on the page. */
@@ -1001,7 +967,7 @@ export class DischargeComponent
         if (this.DRGValid && saving) {
           this.finishSave(this.saveAndClose);
         } else if (saving) {
-          this.processInvalidSave();
+          this.processInvalidSave(DischargeTabs);
         }
       });
   }

@@ -1,0 +1,80 @@
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+.modal-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.row {
+  display: flex;
+}
+.flex-5 {
+  flex: 5;
+}
+hr {
+  margin: 0;
+}
+label {
+  margin-bottom: 0.5rem;
+  padding-top: 0;
+  font-size: var(--alloy-alias-type-bodymdbold-size);
+  line-height: var(--alloy-alias-type-bodymdbold-height);
+}
+.value {
+  color: var(--alloy-alias-color-text-default) !important;
+  font-size: var(--alloy-alias-type-bodymd-size);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: var(--alloy-alias-type-bodysmbold-height);
+}
+.indicator-last-section {
+  display: flex;
+  gap: 0.75rem;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.indicator-col {
+  flex: 1;
+}
+.indicator-col + .indicator-col {
+  border-left: 1px solid #dcdcdc;
+  padding-left: 0.75rem;
+}
+
+.content {
+  line-height: var(--alloy-alias-type-bodysmbold-height);
+  font-size: var(--alloy-alias-type-bodymd-size);
+  color: var(--alloy-alias-color-text-default) !important;
+}
+
+.condition-row {
+  display: flex;
+  align-items: flex-start; /* important for multi-line alignment */
+  margin-bottom: 0.25rem;
+  padding-left: 40px;
+}
+
+.condition-label {
+  width: 72px;
+  text-align: right;
+  padding-right: 0.5rem;
+  flex-shrink: 0; /* prevents label from shrinking */
+}
+
+/* Rate Tabs Styling - using sympl-tabs component */
+.rate-tabs-section {
+  margin-top: 1rem;
+
+  sympl-tabs {
+    margin-bottom: 1rem;
+  }
+}
+
+.rate-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}

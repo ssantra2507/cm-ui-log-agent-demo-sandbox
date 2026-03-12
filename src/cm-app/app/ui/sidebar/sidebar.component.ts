@@ -459,19 +459,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (isNewTabItem) {
       const focusForm = args.Focus ? args.Focus : null;
       switch (method) {
-        case 'openFormDefinitionLookup': {
-          this.openFormDefinitionLookup(args, event, focusForm);
-          break;
-        }
-        case 'openRemoteDataEntryParameterLookup': {
-          this.openRemoteDataEntryParameterLookup(args, event, focusForm);
+        case 'routerLink': {
+          this.router.navigateByUrl(args.ActionArgs[0]);
           break;
         }
         case 'openPatientLookup': {
           this.openPatientLookup(args, event, focusForm);
           break;
         }
-        case 'openFocusLookup': {
+        case 'openFocusStudy': {
           // Focus Study outlined in favorite
           if (focusForm) {
             if (args.FunctionCode === 'FPRE' || args.FunctionCode === 'FPRI') {
@@ -482,21 +478,32 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
               this.openPatientLookup(args, event, focusForm);
             }
           } else {
-            // No Focus Study outlined in favorite - update grouped Focus MidasFunctions codes before launching lookup
+            // No Focus Study outlined in favorite - update grouped Focus MidasFunctions codes before launching focus module
             args.FunctionCode =
-              args.FunctionCode === 'FEE' || args.FunctionCode === 'FPE' || args.FunctionCode === 'FPRE'
+              args.FunctionCode === 'FEE' ||
+              args.FunctionCode === 'FPE' ||
+              args.FunctionCode === 'FPRE' ||
+              args.FunctionCode === 'ANGFE'
                 ? 'ANGFE'
                 : 'ANGFI';
-            this.menuService.openFocusLookup(args, event);
+            this.menuService.openDefaultRouteFunction(args);
           }
           break;
         }
-        case 'routerLink': {
-          this.router.navigateByUrl(args.ActionArgs[0]);
+        case 'openFormDefinitionLookup': {
+          this.openFormDefinitionLookup(args, event, focusForm);
           break;
         }
         case 'openUserFieldDefinitionLookup': {
           this.openUserFieldDefinitionLookup(args);
+          break;
+        }
+        case 'openRemoteDataEntryParameterLookup': {
+          this.openRemoteDataEntryParameterLookup(args, event, focusForm);
+          break;
+        }
+        case 'openDefaultRouteFunction': {
+          this.menuService.openDefaultRouteFunction(args);
           break;
         }
       }

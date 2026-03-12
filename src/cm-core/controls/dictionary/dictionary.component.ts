@@ -55,6 +55,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() detachFromBody: boolean = false;
   @Input() removeCode: boolean = false;
   @Input() IsDisabledTooltip: boolean = false;
+  @Input() IsDocUtilityScreen: boolean = false;
   private elementTODisaplay;
   /** autofocus attribute declaration */
   @HostBinding('attr.autofocus') protected autoFocus: string = null;
@@ -102,6 +103,15 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** Readonly controls the control's read only state. */
   private pReadOnly: boolean = null;
+  private _valueNamePatient: string ='';
+  @Input()
+  set valueNamePatient(value: string) {
+    this._valueNamePatient = value;
+    this.valueName = value;
+  }
+  get valueNamePatient(): string {
+    return this._valueNamePatient;
+  }
 
   /** value input variable for the typeahead control */
   // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
@@ -227,6 +237,9 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     } else {
       this.valueName = null;
       this.onChange({ OID: 0, Name: '', Code: '' });
+      if(this.IsDocUtilityScreen){
+        return;
+      }
     }
 
     this.cdr.detectChanges();

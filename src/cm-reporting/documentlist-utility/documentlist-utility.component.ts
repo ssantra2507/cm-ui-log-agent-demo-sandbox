@@ -1,0 +1,519 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  effect,
+  EffectRef,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { DictTerm, DocumentGroupGetRequest, FunctionListItem, GetDocumentRequest, MidasFunctions, ReporTrackDocument, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
+import { MidasUser } from 'src/cm-model/user';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
+import { ReactiveFormsModule } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+type UICMFunction = FunctionListItem & CMFunction;
+import { PatientLookupDetails } from 'src/cm-model/patient';
+import { firstValueFrom } from 'rxjs';
+@Component({
+  selector: 'cm-app-documentlist-utility',
+  standalone: true,
+  imports: [CommonModule, FormsModule, NgxSpinnerModule, CmCoreModule, ReactiveFormsModule, DocumentListComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './documentlist-utility.component.html',
+  styleUrl: './documentlist-utility.component.scss',
+})
+export class DocumentlistUtilityComponent
+  extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
+  implements OnInit, OnDestroy
+{
+  private midasUser: MidasUser;
+  public bsModalRef: BsModalRef;
+
+  public docOptions: ISymplRadioGroupOption[] = [
+    {
+      key: '1',
+      text: 'Patient',
+    },
+    {
+      key: '2',
+      text: 'Encounter',
+    },
+    {
+      key: '3',
+      text: 'Document',
+    },
+    {
+      key: '4',
+      text: 'Document Group',
+    },
+    {
+      key: '5',
+      text: 'Function',
+    },
+  ];
+  public hasResults: boolean = false;
+  public radioSelected: string;
+  public docOptionSelection: string;
+  public submittedInvalid: boolean = false;
+  selectedvalue: string;
+  lookupID: string | number;
+  selectedDictionary: string;
+  gridCount: number = 0;
+  docListUtilityPayload: ReporTrackDocumentListQuery;
+  PatientDetails: PatientLookupDetails;
+  countEffect: EffectRef;
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: FormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    documentService: DocumentService,
+    private documentReport: DocumentViewerService,
+    protected fieldTabService: FieldTabService,
+    private menuservice: MenuService,
+    protected toastService: ToastNotificationService,
+    public cdRef: ChangeDetectorRef
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      null,
+      helpService,
+      toastService
+    );
+    this.countEffect = effect(() => {
+      this.commonEffectDocument();
+    });
+  }
+  commonEffectDocument() {
+    const triggerCount = this.coreService.countOfDocument();
+    if (triggerCount) {
+      this.countOfListDocumentGroup();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+    this.theForm.controls.patientName.setValue(null);
+    // Clear the BehaviorSubject to prevent stale data on component reopen
+    this.patientService.patientLookupDetails.next(null);
+    this.countEffect.destroy();
+  }
+  ngOnInit() {
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.midasUser = this.authenticationService.getUser();
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    // clear patient
+    this.patientService.clearPatient();
+    // Set up to properly call initializePageTracking
+    if (this.midasUser?.SessionID) {
+      this.initializePageTracking({ functionCode: this.functionCode });
+    }
+
+    // Set initial footer description with default selection
+    this.updateMyFooter({ description: `${this.docOptionSelection} search` });
+    this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
+
+    this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+      this.PatientDetails = patientLookupDetails;
+      this.getPatientFromDetails();
+      this.selectedvalue =
+        this.docOptionSelection === 'Encounter'
+          ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}`
+          : `${patientLookupDetails?.Name}`;
+
+      // Patch the form with patientName so validator works
+      const patientName =
+        this.docOptionSelection === 'Encounter'
+          ? `${patientLookupDetails?.Name} - ${patientLookupDetails?.SelectedEncounter?.StartDate}`
+          : patientLookupDetails?.Name;
+
+      this.theForm.patchValue({
+        patientName: { Name: patientName, OID: patientLookupDetails?.OID, Code: '' },
+      });
+      this.theForm.get('patientName').updateValueAndValidity();
+    });
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
+    // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
+    let WordDocsOnly: boolean = true;
+    this.subSink.sink = this.documentService.uiAllCMDocsLUSet(WordDocsOnly).subscribe(() => {});
+
+    this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe(() => {});
+
+    this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe(() => {});
+  }
+
+  /**
+   * Get patient from PatientDetails and set in PatientService
+   * This ensures "Current patient" button works in patient lookup modal
+   */
+  private getPatientFromDetails(): void {
+    if (!this.PatientDetails?.OID) {
+      return;
+    }
+
+    this.subSink.sink = this.patientService.getPatDemo(this.PatientDetails.OID, this.PatientDetails.SelectedEncounter?.OID ?? 0).subscribe(
+      (PatientDetails) => {
+        this.patient = PatientDetails;
+        this.patientService.setPatient(this.patient);
+      }
+    );
+  }
+
+  protected getReactiveForm(): FormGroup {
+    return this.fb.group({
+      patientName: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
+
+      generatedFrom: [
+        '',
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators?.notAfterOtherDateValidator('generatedTo', 'generated to date'),
+        ],
+      ],
+      generatedTo: [
+        '',
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators?.notBeforeOtherDateValidator('generatedFrom', 'generated from date'),
+        ],
+      ],
+      documentList: this.fb.array([]),
+    });
+  }
+
+  getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+    if (radio && this.theForm.touched && this.theForm.dirty) {
+      this.resetForm();
+    }
+    this.radioSelected = radio.detail ?? this.docOptions[0].key;
+    this.docOptionSelection = this.docUtilSelected(this.radioSelected);
+    this.updateMyFooter({ description: `${this.docOptionSelection} search` });
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = `${responseType?.SessionID}`;
+    switch (this.docOptionSelection) {
+      case 'Document':
+        this.selectedDictionary = 'AllCareManagementDocuments';
+        break;
+      case 'Document Group':
+        this.selectedDictionary = 'ReporTrackGroupsByProduct';
+        break;
+      case 'Function':
+        this.selectedDictionary = 'CareManagementDocFunctions';
+        break;
+      default:
+        break;
+    }
+  }
+
+  public docUtilSelected(radioKey: string): string {
+    const option = this.docOptions.find((keyValue) => keyValue.key === radioKey);
+    return option?.text;
+  }
+
+  public loadHelpDocument() {
+    this.helpService.loadHelpDocument('Document_list');
+  }
+
+  async submitToSearch() {
+    this.submittedInvalid = this.theForm.invalid ? true : false;
+    if (!this.submittedInvalid && this.theForm.value.patientName?.Name) {
+      try {
+        await this.sendGridPayloadToDocumentList();
+        await this.countOfListDocumentGroup();
+        this.hasResults = true;
+      } catch (_error) {
+        this.toastService.genericToast('Error', 'Failed to load documents', 'error');
+        this.hasResults = false;
+      }
+    } else {
+      if (!this.theForm.value.patientName?.Name) {
+        this.theForm.patchValue({
+          patientName: '',
+        });
+      }
+      this.hasResults = false;
+    }
+  }
+
+   get checkCondition(){
+    return (this.docOptionSelection === 'Patient' || this.docOptionSelection === 'Encounter')
+  }
+
+  /** payload for the grid api call, will be updated as per the actual requirement,
+currently simulating the behavior with dummy data
+for future use : startDate: this.theForm.get('generatedFrom')?.value,
+      endDate: this.theForm.get('generatedTo')?.value,*/
+  buildPayload(): ReporTrackDocumentListQuery {
+    return {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: 0,
+      EncounterOID: 0,
+      StartDate: this.theForm.get('generatedFrom')?.value,
+      EndDate: this.theForm.get('generatedTo')?.value,
+      CurPage: 1,
+      PageSize: 4,
+      Product: 'Angular',
+    };
+  }
+
+  /** Builds and sets the complete payload based on selection type */
+  async sendGridPayloadToDocumentList() {
+    let payload = this.buildPayload();
+    switch (this.docOptionSelection) {
+      case 'Patient':
+        payload.PatientOID = this.PatientDetails.OID;
+        break;
+      case 'Encounter':
+        payload.PatientOID = this.PatientDetails.OID;
+        payload.EncounterOID = this.PatientDetails.SelectedEncounter?.OID;
+        break;
+      case 'Document': {
+        const response = await this.getDocumentName();
+        if (response) {
+          payload.DocumentName = response.Report?.Name;
+        }
+        break;
+      }
+      case 'Document Group':
+        payload.DocumentName = this.theForm.value.patientName?.Name;
+        try {
+          const groupDocumentRequest: DocumentGroupGetRequest = {
+            GroupName: this.theForm.value.patientName?.Name,
+            ReturnFriendly: true,
+            BWordDocumentsOnly: false,
+          };
+          await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
+        } catch (_error) {
+          // Error silently handled
+        }
+        break;
+      case 'Function': {
+        const result = await this.getReporTrackFunctionCode();
+        payload.DocumentName = result?.Report?.Name;
+        break;
+      }
+      default:
+        break;
+    }
+
+    this.docListUtilityPayload = { ...payload };
+  }
+
+  async countOfListDocumentGroup(): Promise<void> {
+    // Use documentgroupCount for Document Group from documentlist-utility, otherwise use documentCount
+    const countObservable =
+      this.docOptionSelection === 'Document Group'
+        ? this.documentService?.documentgroupCount(this.docListUtilityPayload)
+        : this.documentService?.documentCount(this.docListUtilityPayload);
+
+    const res = await firstValueFrom(countObservable);
+    if (res !== null && res !== undefined) {
+      this.gridCount = res;
+      this.coreService.countOfDocument?.set(false);
+    }
+  }
+
+  async getReporTrackFunctionCode(): Promise<ReporTrackDocument> {
+    let docName = this.theForm.value.patientName?.Name;
+    const requestPayload: GetDocumentRequest = {
+      Name: docName,
+      InquiryMode: false,
+      IncludeReport: true,
+      ReportDisplayed: true,
+    };
+    return await firstValueFrom(this.documentReport.getDocument(requestPayload));
+  }
+
+  async getDocumentName(): Promise<ReporTrackDocument> {
+    let docName = this.theForm.value.patientName?.Name;
+    const requestPayload: GetDocumentRequest = {
+      Name: docName,
+      InquiryMode: false,
+      IncludeReport: true,
+      ReportDisplayed: true,
+    };
+    return await firstValueFrom(this.documentReport.getDocument(requestPayload));
+  }
+
+  public validationError(field: AbstractControl): string | boolean {
+    return Utilities.validationError(field);
+  }
+
+  openDictionarySearch() {
+    let args: UICMFunction = {
+      ButtonText: 'Document List ',
+      ClickAction: 'openPatientLookup',
+      DisplayName: this.docOptionSelection as 'Patient' | 'Encounter',
+      FunctionCode: 'CMDL',
+      FunctionMenuText: 'Document List ',
+      FunctionOID: 492,
+      LookupOptions: {
+        FormLevel: this.docOptionSelection as 'Patient' | 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+      SubreportOID: 0,
+    };
+    this.openPatientLookup(args, event, null);
+  }
+  /* This function is used to open the patient lookup modal with the given parameters.*/
+  openPatientLookup(cmFunction: CMFunction, event, focus?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      {
+        cmFunction,
+        focusDefn: focus,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+  }
+
+  validationOfDate() {
+    this.theForm.get('generatedFrom').updateValueAndValidity();
+    this.theForm.get('generatedTo').updateValueAndValidity();
+  }
+
+  resetForm() {
+    this.hasResults = false;
+    this.theForm.reset({
+      patientName: '',
+      generatedFrom: '',
+      generatedTo: '',
+    });
+    this.theForm.controls.patientName.setValue(null);
+    this.theForm.markAllAsTouched();
+    this.theForm.updateValueAndValidity();
+    if (this.submittedInvalid) this.submittedInvalid = true;
+  }
+
+  /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
+   * @params parameters - JSON object of parameters from URL.
+   */
+  initializePageTracking(parameters) {
+    const route = this.router.url;
+    const pillParams = {
+      Name: 'Document List',
+      Description: '',
+      Route: route,
+      componentKey: parameters.FunctionCode + '|',
+    };
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      this.openItemsService.setItemRoute(this.footerItemIndex, route);
+    }
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.closeForm();
+      }
+    });
+  }
+  closeForm() {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+  protected getDataToStore(): DocumentListStorageEntity {
+    return {
+      functionCode: this.functionCode,
+      theData: this.theData,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      patient: this.patient,
+    };
+  }
+  protected getTabReferences(): { ByField; ByTab? } {
+    return { ByField: null };
+  }
+  /** clean up form data before save. */
+  protected cleanUpForm(): void {
+    // Clear empty fields
+  }
+  public saveForm() {
+    if (this.theForm.valid) {
+      //
+    } else {
+      // Invalid
+      // Form Message
+      const childInvalidCount = this.child?.theForm
+        ? this.coreService.getInvalidControlNames(this.child.theForm).length
+        : 0;
+      const invalidFieldCount = childInvalidCount + this.coreService.getInvalidControlNames(this.theForm).length;
+      if (!invalidFieldCount) {
+        this.toastService.ErrorToast();
+      } else if (invalidFieldCount === 1) {
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
+      } else {
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+      }
+    }
+  }
+}

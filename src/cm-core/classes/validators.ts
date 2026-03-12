@@ -7,6 +7,7 @@ import {
   UntypedFormControl,
   UntypedFormGroup,
   ValidationErrors,
+  ValidatorFn,
 } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import moment from 'moment';
@@ -418,6 +419,38 @@ export class CMValidators {
         ok = true;
       }
       return ok ? null : { invalidMonthYear: true };
+    };
+  }
+
+  monthYearSyntaxValidator(fieldDisplayName?: string) {
+    return (
+      control: AbstractControl
+    ): { invalidDate?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
+      if (!control?.value) {
+        return null;
+      }
+
+      let current = control?.value.toString().trim();
+
+      // Allow MM/YYYY with / . - space
+      if (!RegExp('^[0-9]{1,2}[/ .-]{1}[0-9]{4}$').test(current)) {
+        return { invalidDate: true, fieldDisplayName };
+      }
+
+      current = current.replace(/ /g, '/').replace(/-/g, '/').replace(/\./g, '/');
+
+      const [monthStr, yearStr] = current.split('/');
+      const month = +monthStr;
+      const year = +yearStr;
+
+      if (year >= 2700) {
+        return { yearTooHigh: true, fieldDisplayName };
+      }
+      if (month < 1 || month > 12 || year < 1800) {
+        return { invalidDate: true, fieldDisplayName };
+      }
+
+      return null;
     };
   }
 
@@ -1632,5 +1665,77 @@ export class CMValidators {
         ? null
         : { duplicateDashboardName: true };
     };
+  }
+
+  monthRangeValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+    const start = group.get('startMonth')?.value;
+    const end = group.get('endMonth')?.value;
+
+    if (!start || !end) {
+      return null;
+    }
+
+    // Expect MM/YYYY
+    const [sm, sy] = start.split('/').map(Number);
+    const [em, ey] = end.split('/').map(Number);
+
+    if (!sm || !sy || !em || !ey) {
+      return { invalidMonthFormat: true };
+    }
+
+    const startValue = sy * 12 + sm;
+    const endValue = ey * 12 + em;
+
+    return endValue < startValue ? { invalidMonthRange: true } : null;
+  };
+
+  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+    const startMonth = control.get('startMonth')?.value;
+    const endMonth = control.get('endMonth')?.value;
+    const profileTypeControl = control.get('profileType');
+    const comparisonYears = control.get('numberOfComparisonYears')?.value;
+
+    if (!startMonth || !endMonth) {
+      return null;
+    }
+
+    // Only validate when numberOfComparisonYears has a value (not empty/null)
+    if (comparisonYears == null || comparisonYears === '') {
+      return null;
+    }
+
+    // Only check profileType constraint if the form has that field (profile tab)
+    if (profileTypeControl && profileTypeControl.value !== 'Total') {
+      return null;
+    }
+
+    const startIndex = this.toMonthIndex(startMonth);
+    const endIndex = this.toMonthIndex(endMonth);
+
+    if (startIndex == null || endIndex == null) {
+      return null;
+    }
+
+    const totalMonths = endIndex - startIndex;
+
+    // Check if range is >= 12 months (inclusive)
+    // totalMonths is the difference, so we need to add 1 for inclusive count
+    if (totalMonths >= 12) {
+      return {
+        maxRangeExceededWithComparison: true,
+      };
+    }
+
+    return null;
+  };
+
+  toMonthIndex(value: string): number | null {
+    if (!value) return null;
+
+    const [month, year] = value.split('/').map(Number);
+
+    if (!month || !year) return null;
+
+    return year * 12 + (month - 1);
   }
 }

@@ -1675,7 +1675,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.invalidTabAndFields?.size > 1) {
       this.timeTab = new Date();
       if (this.timeTab.getTime() - this.timeProcess.getTime() > this.thresholdValue) {
-        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       }
     }
     //enable the save button

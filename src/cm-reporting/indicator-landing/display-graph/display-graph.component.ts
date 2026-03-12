@@ -1,0 +1,1153 @@
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
+import DataSource from 'devextreme/data/data_source';
+import CustomStore from 'devextreme/data/custom_store';
+import {
+  DashboardService as DashboardServiceAPI,
+  DictTerm,
+  MidasFunctions,
+  SmarTrackCompileGINDIndicator,
+} from 'projects/cm-midas-api';
+import { CoreService } from 'src/cm-services/public-api';
+import { AccessLogService, AuthenticationService, LockingService, PatientService } from 'src/cm-services/public-api';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DxChartComponent, DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { ActivatedRoute, Router } from '@angular/router';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { PillEntity } from 'src/cm-model/core';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
+import { CommonModule } from '@angular/common';
+import { lastValueFrom } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { IndicatorEntity } from 'src/cm-model/indicator';
+import { ToastrService } from 'ngx-toastr';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
+import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
+import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
+
+export interface IndicatorStorageEntity extends PillEntity {
+  Title: string;
+}
+
+@Component({
+  selector: 'cm-app-display-graph',
+  standalone: true,
+  imports: [
+    DxChartModule,
+    FormsModule,
+    ReactiveFormsModule,
+    CommonModule,
+    EditTitleModalComponent,
+    EditAxisModalComponent,
+    EditLegendsModalComponent,
+    DxPieChartModule,
+    DxPolarChartModule,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './display-graph.component.html',
+  styleUrl: './display-graph.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity> implements OnInit {
+  showGraphDropdown = false;
+  private rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
+  protected pieChartData: { label: string; value: number }[] = [];
+
+  protected graphTextColor: string;
+  protected graphFontFamily: string;
+  @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
+  @ViewChild('editAxisModal') editAxisModal!: EditAxisModalComponent;
+  @ViewChild('editLegendsModal') editLegendsModal!: EditLegendsModalComponent;
+
+  protected graphHeaderTitle: string = '';
+  public dataSource: DataSource;
+  protected indData: unknown[];
+  protected chartData = [];
+  protected series = [];
+  protected options: SmarTrackCompile;
+  protected includeLegendToggle: boolean = false;
+  protected showAxesDropdown: boolean = false;
+  functionCode: MidasFunctions;
+  protected title: string = 'Graph';
+  protected showPalettePopover: boolean = false;
+  protected graphTitle: string = 'Graph';
+  protected chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+
+  // X Axis flags
+  protected xGrid = false;
+  protected verticalLabels = false;
+  protected staggeredLabels = true;
+  protected showXLabels = true;
+  protected yGrid = false;
+  protected yInterlaced = false;
+
+  // Value axis (Y-axis) individual properties — bound via <dxi-value-axis> sub-components
+  protected valueAxisTickInterval: number = 1;
+  protected valueAxisStrips: { startValue?: number; endValue?: number; color?: string }[] = [];
+  protected valueAxisTitleText = '';
+  protected valueAxisTitleAlignment = 'center';
+  protected valueAxisLabelFont: Record<string, string | number> = { family: 'Tahoma', size: 11, weight: 400, color: '#292e35' };
+  protected valueAxisLabelDisplayMode = 'standard';
+  protected valueAxisLabelRotationAngle = 0;
+  protected valueAxisLabelOverlapping = 'hide';
+
+  @ViewChild('chart', { static: false }) chart!: DxChartComponent;
+  xAxisMargin: { bottom: number } = { bottom: 60 };
+
+  xAxisLabelConfig = {
+    visible: true,
+    rotationAngle: 0,
+    overlappingBehavior: 'hide',
+  };
+  graphPayload: SmarTrackCompile;
+
+  private cachedDataSource: DataSource | null = null;
+
+  // Additional titles from tabs 2 and 3
+  protected graphHeaderTitle2: string = '';
+  protected graphTextColor2: string = '';
+  protected graphFontFamily2: string = '';
+
+  protected graphHeaderTitle3: string = '';
+  protected graphTextColor3: string = '';
+  protected graphFontFamily3: string = '';
+  seriesType: string;
+
+  showGraphGalleryDropdown = false;
+
+  // Map to store unique colors for each indicator-facility combination (used in chart)
+  // Key format: "indicatorOID-facilityOID"
+  private seriesColorMap: Map<string, string> = new Map();
+  // Map to store indicator colors for legend (shows representative color per indicator)
+
+  // Axis properties for Value Axis and Time Line Axis
+  private static readonly EMPTY_TITLE: AxisTitleData = {
+    text: '',
+    alignment: 'center',
+    textColor: '#292e35',
+    fontFamily: 'Tahoma',
+    fontStyle: 'regular',
+    fontSize: '8.25',
+    fontSizeUnit: 'point',
+    bold: false,
+    italic: false,
+    underline: false,
+    strikeout: false,
+  };
+  protected valueAxisData: EditAxisTabData = {
+    titles: [
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+    ],
+    labelAngle: '0',
+    labelStaggered: false,
+    labelFontFamily: 'Tahoma',
+    labelFontStyle: 'regular',
+    labelFontSize: '8.25',
+    labelFontSizeUnit: 'point',
+    labelBold: false,
+    labelItalic: false,
+    labelUnderline: false,
+    labelStrikeout: false,
+    labelTextColor: '#292e35',
+    automaticScaling: true,
+    scaleMinimum: '',
+    scaleMaximum: '',
+    scaleTickInterval: '',
+    scaleDecimals: '',
+    scaleFormat: 'number',
+  };
+  protected timeLineAxisData: EditAxisTabData = {
+    titles: [
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+      { ...DisplayGraphComponent.EMPTY_TITLE },
+    ],
+    labelAngle: '0',
+    labelStaggered: false,
+    labelFontFamily: 'Tahoma',
+    labelFontStyle: 'regular',
+    labelFontSize: '8.25',
+    labelFontSizeUnit: 'point',
+    labelBold: false,
+    labelItalic: false,
+    labelUnderline: false,
+    labelStrikeout: false,
+    labelTextColor: '#292e35',
+    automaticScaling: true,
+    scaleMinimum: '',
+    scaleMaximum: '',
+    scaleTickInterval: '',
+    scaleDecimals: '',
+    scaleFormat: 'number',
+  };
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    toastService: ToastNotificationService,
+    private dashboardServiceApi: DashboardServiceAPI,
+    protected modalRef: BsModalRef,
+    private elementRef: ElementRef,
+    protected dashboardService: DashboardService,
+    private cdr: ChangeDetectorRef
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      null,
+      helpService,
+      toastService
+    );
+    this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
+      this.graphPayload = payload;
+    });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
+    if (sideMenu && !sideMenu.contains(event.target)) {
+      this.closeAllDropdowns();
+    }
+  }
+
+  facilitiesWithData: DictTerm[] = [];
+  showPaletteDropdown: boolean = false;
+  chartThemes: ISymplDropdownOption[] = chartThemes.sort((a, b) => a.text.localeCompare(b.text));
+  chartPalette = this.chartThemes[0].key;
+
+  ngOnInit(): void {
+    this.patientService.clearPatient();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    this.initializePageTracking();
+    this.getData();
+  }
+
+  // Separate method to apply config to instance without triggering re-render loop
+  private applyAxisConfigToInstance(): void {
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) return;
+
+    const labelConfig = {
+      visible: this.showXLabels,
+      rotationAngle: this.verticalLabels ? 90 : 0,
+      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
+    };
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    chartInstance.option('argumentAxis', {
+      label: labelConfig,
+      margin: this.xAxisMargin,
+      grid: { visible: this.xGrid },
+    } as any);
+  }
+
+  protected getDataToStore(): string | IndicatorStorageEntity {
+    return this.title;
+  }
+
+  initializePageTracking() {
+    const route = this.router.url;
+    const pillParams = {
+      Name: 'Graph',
+      Description: 'IndicatorGraph',
+      Route: route,
+      componentKey: 'INDICATOR_GRAPH',
+    };
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      this.openItemsService.setItemRoute(this.footerItemIndex, route);
+    }
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.closeForm();
+      }
+    });
+    this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
+    this.graphHeaderTitle = this.graphTitle;
+    this.updateMyFooter({
+      description: this.graphTitle,
+    });
+  }
+
+  closeForm(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  updateXAxisLabel() {
+    this.xAxisLabelConfig = {
+      visible: this.showXLabels,
+      rotationAngle: this.verticalLabels ? 90 : 0,
+      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
+    };
+
+    this.updateXAxisBottomMargin();
+    this.applyAxisConfigToInstance();
+  }
+
+  private updateXAxisBottomMargin() {
+    /* eslint-disable @typescript-eslint/no-unsafe-return */
+    const labels = this.chartData?.map((d) => d?.label).filter(Boolean) ?? [];
+    const longest = labels.reduce((m, s) => Math.max(m, String(s).length), 0);
+
+    let bottom = 20;
+    if (this.verticalLabels) {
+      bottom = Math.min(200, Math.max(60, 8 * Math.log2(longest + 3) * 7));
+    } else if (this.staggeredLabels) {
+      bottom = 40;
+    }
+    this.xAxisMargin = { bottom };
+  }
+
+  openEditTitleModel(): void {
+    // Set initial data for the modal - array for 3 tabs
+    this.editTitleModal.initialData = [
+      {
+        titleText: this.graphHeaderTitle || '',
+        textColor: this.graphTextColor || '#292e35',
+        fontFamily: this.graphFontFamily || 'Lato',
+      },
+      {
+        titleText: this.graphHeaderTitle2 || '',
+        textColor: this.graphTextColor2 || '#292e35',
+        fontFamily: this.graphFontFamily2 || 'Lato',
+      },
+      {
+        titleText: this.graphHeaderTitle3 || '',
+        textColor: this.graphTextColor3 || '#292e35',
+        fontFamily: this.graphFontFamily3 || 'Lato',
+      },
+    ];
+
+    // Load the data into the form
+    this.editTitleModal.ngOnInit();
+
+    // Open the modal
+    this.editTitleModal.open();
+  }
+
+  onTitleSaved(dataArray: EditTitleModalData[]): void {
+    // Update the graph with values from all 3 tabs
+    const tab1Data = dataArray[0];
+    const tab2Data = dataArray[1];
+    const tab3Data = dataArray[2];
+
+    // Main title (Tab 1)
+    this.graphHeaderTitle = tab1Data.titleText;
+    this.graphTextColor = tab1Data.textColor;
+    this.graphFontFamily = tab1Data.fontFamily;
+
+    // Title 2 (Tab 2)
+    this.graphHeaderTitle2 = tab2Data.titleText;
+    this.graphTextColor2 = tab2Data.textColor;
+    this.graphFontFamily2 = tab2Data.fontFamily;
+
+    // Title 3 (Tab 3)
+    this.graphHeaderTitle3 = tab3Data.titleText;
+    this.graphTextColor3 = tab3Data.textColor;
+    this.graphFontFamily3 = tab3Data.fontFamily;
+  }
+
+  /**
+   * Extract actual colors from the rendered chart.
+   * DevExtreme assigns colors automatically based on the palette,
+   * and we extract them to use in the Edit Legends modal.
+   */
+  private extractColorsFromChart(): void {
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) {
+      return;
+    }
+
+    // Clear existing color map
+    this.seriesColorMap.clear();
+
+    try {
+      // Get all series from the chart
+      const allSeries = chartInstance.getAllSeries();
+
+      allSeries.forEach((series: any) => {
+        // Get the series name which matches our format: "Indicator Name (Facility Name)"
+        const seriesName = series.name;
+
+        // Get the actual color DevExtreme assigned to this series
+        const seriesColor = series.getColor();
+
+        // Find the matching indicator and facility
+        if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
+          this.options.Indicators.forEach((indicator: DictTerm) => {
+            this.options.Facilities.Facilities.forEach((facility: DictTerm) => {
+              const expectedName = this.getSeriesName(indicator, facility);
+              if (seriesName === expectedName) {
+                const seriesKey = `${indicator.OID}-${facility.OID}`;
+                this.seriesColorMap.set(seriesKey, seriesColor);
+              }
+            });
+          });
+        }
+      });
+    } catch (error) {
+      console.warn('Could not extract colors from chart:', error);
+    }
+  }
+
+  /**
+   * Called when the chart is drawn/redrawn.
+   * Extract colors from the rendered chart.
+   */
+  onChartDrawn(): void {
+    this.extractColorsFromChart();
+  }
+
+  openEditLegendsModal(): void {
+    // Extract colors before opening modal to ensure we have the latest colors
+    this.extractColorsFromChart();
+
+    // Pass the current chart palette to the modal
+    this.editLegendsModal.chartPalette = String(this.chartPalette);
+
+    // Pass indicators, facilities, and series colors to show all combinations
+    if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
+      this.editLegendsModal.setIndicators(
+        this.options.Indicators,
+        this.options.Facilities.Facilities,
+        this.seriesColorMap
+      );
+    }
+    // Open the edit legends modal
+    this.editLegendsModal.open();
+  }
+
+  openEditAxisModal(): void {
+    this.editAxisModal.initialData = [{ ...this.valueAxisData }, { ...this.timeLineAxisData }];
+
+    // Load the data into the form
+    this.editAxisModal.ngOnInit();
+
+    // Open the modal
+    this.editAxisModal.open();
+  }
+
+  onAxisSaved(dataArray: EditAxisTabData[]): void {
+
+    // Deep copy to preserve nested titles array
+    const vRaw = dataArray[0];
+    this.valueAxisData = {
+      ...vRaw,
+      titles: vRaw.titles.map((t) => ({ ...t })),
+    };
+
+    const tRaw = dataArray[1];
+    this.timeLineAxisData = {
+      ...tRaw,
+      titles: tRaw.titles.map((t) => ({ ...t })),
+    };
+
+    // Apply to chart
+    this.applyAxisSettings();
+  }
+
+  private applyAxisSettings(): void {
+    // --- Value Axis → Y axis (via individual template-bound properties) ---
+    const vData = this.valueAxisData;
+    const vTitleText = vData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
+    const vFirstTitle = vData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
+
+    // Title properties
+    this.valueAxisTitleText = vTitleText;
+    this.valueAxisTitleAlignment = vFirstTitle.alignment;
+
+    // Apply title text via chart instance API for post-render updates
+    const chartInstance = this.chart?.instance;
+    if (chartInstance) {
+      chartInstance.option('valueAxis[0].title', {
+        text: vTitleText || undefined,
+        alignment: vFirstTitle.alignment,
+      });
+    }
+
+
+    // Label properties
+    this.valueAxisLabelFont = {
+      family: vData.labelFontFamily,
+      size: this.resolveFontSize(vData.labelFontSize, vData.labelFontSizeUnit),
+      weight: vData.labelBold ? 700 : this.resolveFontWeight(vData.labelFontStyle),
+      color: vData.labelTextColor || '#292e35',
+    };
+    this.valueAxisLabelDisplayMode = this.resolveLabelDisplayMode(vData.labelAngle, vData.labelStaggered);
+    this.valueAxisLabelRotationAngle = parseFloat(vData.labelAngle) || 0;
+    this.valueAxisLabelOverlapping = vData.labelStaggered ? 'stagger' : 'hide';
+
+    // Scale properties
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+
+    if (!vData.automaticScaling) {
+      // Manual scaling — bind user values to Y-axis
+      this.valueAxisTickInterval = vData.scaleTickInterval !== ''
+        ? parseFloat(vData.scaleTickInterval) || 1
+        : 1;
+
+      if (chartInstance) {
+        const visualRange: Record<string, number> = {};
+        if (vData.scaleMinimum !== '') visualRange.startValue = parseFloat(vData.scaleMinimum);
+        if (vData.scaleMaximum !== '') visualRange.endValue = parseFloat(vData.scaleMaximum);
+        if (Object.keys(visualRange).length > 0) {
+          chartInstance.option('valueAxis[0].visualRange', visualRange);
+        }
+      }
+    } else {
+      this.valueAxisTickInterval = 1;
+      if (chartInstance) {
+        chartInstance.getValueAxis().visualRange({});
+      }
+    }
+
+    // Strips
+    this.valueAxisStrips = this.yInterlaced ? this.buildYStrips() : [];
+
+    // Label format & decimals via chart instance
+    if (chartInstance) {
+      const decimals = vData.scaleDecimals !== '' ? parseInt(vData.scaleDecimals, 10) : undefined;
+      const formatType = vData.scaleFormat || 'number';
+
+      if (formatType === 'percentage') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'percent',
+          precision: decimals,
+        });
+      } else if (formatType === 'currency') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'currency',
+          precision: decimals,
+        });
+      } else if (formatType === 'scientific') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'exponential',
+          precision: decimals,
+        });
+      } else if (decimals !== undefined) {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'fixedPoint',
+          precision: decimals,
+        });
+      } else {
+        chartInstance.option('valueAxis[0].label.format', undefined);
+      }
+    }
+
+    // --- Time Line Axis → X axis (argument axis title via chart instance) ---
+    if (chartInstance) {
+      const tData = this.timeLineAxisData;
+      const tTitleText = tData.titles
+        .map((t) => t.text)
+        .filter(Boolean)
+        .join('\n');
+      const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
+
+      chartInstance.option('argumentAxis.title', {
+        text: tTitleText || undefined,
+        alignment: tFirstTitle.alignment,
+      });
+    }
+
+    // Apply text-decoration to SVG elements after render
+    setTimeout(() => this.applyAxisTextDecoration(), 200);
+  }
+
+  private applyAxisTextDecoration(): void {
+    const chartEl = this.elementRef.nativeElement.querySelector('dx-chart');
+    if (!chartEl) return;
+
+    // Value axis title (Y axis) — font styling via SVG attributes
+    const vTitle = this.valueAxisData.titles[0];
+    if (vTitle) {
+      const vDecoration = this.resolveTextDecoration(vTitle);
+      chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan').forEach((el: SVGElement) => {
+        el.setAttribute('text-decoration', vDecoration);
+        el.setAttribute('font-weight', vTitle.bold ? '700' : '400');
+        el.setAttribute('font-style', vTitle.italic ? 'italic' : 'normal');
+        el.setAttribute('fill', vTitle.textColor || '#292e35');
+        el.setAttribute('font-family', vTitle.fontFamily || 'Tahoma');
+      });
+    }
+
+    // Argument axis title (X axis) — font styling via SVG attributes
+    const tTitle = this.timeLineAxisData.titles[0];
+    if (tTitle) {
+      const tDecoration = this.resolveTextDecoration(tTitle);
+      chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan').forEach((el: SVGElement) => {
+        el.setAttribute('text-decoration', tDecoration);
+        el.setAttribute('font-weight', tTitle.bold ? '700' : '400');
+        el.setAttribute('font-style', tTitle.italic ? 'italic' : 'normal');
+        el.setAttribute('fill', tTitle.textColor || '#292e35');
+        el.setAttribute('font-family', tTitle.fontFamily || 'Tahoma');
+      });
+    }
+
+    // Collect Y-axis label elements (exclude title elements)
+    const valTitleEls = new Set(chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan'));
+    const vLabelEls: SVGTextElement[] = [];
+    chartEl.querySelectorAll('.dxc-val-elements text, .dxc-val-elements tspan').forEach((el: SVGTextElement) => {
+      if (!valTitleEls.has(el)) {
+        vLabelEls.push(el);
+      }
+    });
+
+    // Y-axis labels — underline/strikeout
+    const vLabelDec = this.resolveLabelTextDecoration(this.valueAxisData);
+    if (vLabelDec !== 'none') {
+      vLabelEls.forEach((el) => el.setAttribute('text-decoration', vLabelDec));
+    }
+
+    // Y-axis labels — rotation (SVG transform, since DevExtreme ignores rotationAngle on valueAxis)
+    const vAngle = parseFloat(this.valueAxisData.labelAngle) || 0;
+    if (vAngle !== 0) {
+      vLabelEls.forEach((el) => {
+        const bbox = el.getBBox();
+        const cx = bbox.x + bbox.width / 2;
+        const cy = bbox.y + bbox.height / 2;
+        const existing = el.getAttribute('transform') || '';
+        el.setAttribute('transform', `${existing} rotate(${vAngle}, ${cx}, ${cy})`);
+      });
+    }
+
+    // Y-axis labels — stagger (offset alternate labels horizontally)
+    if (this.valueAxisData.labelStaggered && vLabelEls.length > 1) {
+      vLabelEls.forEach((el, idx) => {
+        if (idx % 2 === 1) {
+          const currentX = parseFloat(el.getAttribute('x') || '0');
+          el.setAttribute('x', String(currentX - 20));
+        }
+      });
+    }
+
+    // Argument axis labels (X-axis labels) — underline/strikeout
+    const tLabelDec = this.resolveLabelTextDecoration(this.timeLineAxisData);
+    if (tLabelDec !== 'none') {
+      const argTitleEls = new Set(chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan'));
+      chartEl.querySelectorAll('.dxc-arg-elements text, .dxc-arg-elements tspan').forEach((el: SVGElement) => {
+        if (!argTitleEls.has(el)) {
+          el.setAttribute('text-decoration', tLabelDec);
+        }
+      });
+    }
+  }
+
+  private resolveTextDecoration(title: AxisTitleData): string {
+    if (!title) return 'none';
+    const parts: string[] = [];
+    if (title.underline) parts.push('underline');
+    if (title.strikeout) parts.push('line-through');
+    return parts.length > 0 ? parts.join(' ') : 'none';
+  }
+
+  private resolveLabelTextDecoration(data: EditAxisTabData): string {
+    const parts: string[] = [];
+    if (data.labelUnderline) parts.push('underline');
+    if (data.labelStrikeout) parts.push('line-through');
+    return parts.length > 0 ? parts.join(' ') : 'none';
+  }
+
+  private resolveLabelDisplayMode(angle: string, staggered: boolean): string {
+    const numAngle = parseFloat(angle) || 0;
+    if (numAngle !== 0) return 'rotate';
+    if (staggered) return 'stagger';
+    return 'standard';
+  }
+
+  private resolveFontSize(size: string, unit: string): number {
+    const numSize = parseFloat(size) || 8.25;
+    // DevExtreme uses pixels; convert points to pixels (1pt ≈ 1.333px)
+    return unit === 'point' ? numSize * 1.333 : numSize;
+  }
+
+  private resolveFontWeight(fontStyle: string): number {
+    return fontStyle === 'bold' || fontStyle === 'boldItalic' ? 700 : 400;
+  }
+
+  private resolveFontStyle(fontStyle: string): string {
+    return fontStyle === 'italic' || fontStyle === 'boldItalic' ? 'italic' : 'normal';
+  }
+
+  //apply the styles on the header
+  getStyles() {
+    return {
+      color: this.graphTextColor ? this.graphTextColor : '#292e35',
+      'font-family': this.graphFontFamily ? this.graphFontFamily : 'Lato',
+      'text-align': 'center',
+    };
+  }
+
+  updateYAxis(): void {
+    // Grid is handled by template binding [visible]="yGrid"
+    // Strips need to be updated for interlaced toggle
+    this.valueAxisStrips = this.yInterlaced ? this.buildYStrips() : [];
+  }
+
+  private buildYStrips(): { startValue: number; endValue: number; color: string }[] {
+    const inst = this.chart?.instance;
+    if (!inst) return [];
+
+    // Read current visual range
+    const vAxis = inst.getValueAxis();
+    const range = vAxis?.visualRange?.() ?? {};
+    const start = typeof range.startValue === 'number' ? range.startValue : 0;
+    const end = typeof range.endValue === 'number' ? range.endValue : 0;
+    if (end <= start) return [];
+
+    // Use configured tickInterval if present; otherwise derive ~10 bands
+    let step = this.valueAxisTickInterval ?? 0;
+    if (step <= 0) step = (end - start) / 10;
+
+    const strips: { startValue: number; endValue: number; color: string }[] = [];
+    let i = Math.floor(start / step) * step;
+    let paint = false; // alternate on/off
+
+    while (i < end) {
+      const s = i;
+      const e = Math.min(i + step, end);
+      if (paint) {
+        strips.push({
+          startValue: s,
+          endValue: e,
+          color: 'rgba(198, 198, 198, 1)',
+        });
+      }
+      paint = !paint;
+      i += step;
+    }
+
+    return strips;
+  }
+
+  getStyles2() {
+    return {
+      color: this.graphTextColor2 ? this.graphTextColor2 : '#292e35',
+      'font-family': this.graphFontFamily2 ? this.graphFontFamily2 : 'Lato',
+      'font-size': '0.875rem',
+      'margin-top': '0.5rem',
+      'text-align': 'center',
+    };
+  }
+
+  getStyles3() {
+    return {
+      color: this.graphTextColor3 ? this.graphTextColor3 : '#292e35',
+      'font-family': this.graphFontFamily3 ? this.graphFontFamily3 : 'Lato',
+      'font-size': '0.875rem',
+      'margin-top': '0.5rem',
+      'text-align': 'center',
+    };
+  }
+  public getData(): void {
+    this.options = this.graphPayload;
+
+    // Initialize legend toggle from payload options
+    if (this.options?.includeLegend !== undefined) {
+      this.includeLegendToggle = this.options.includeLegend;
+    }
+
+    // Create dataSource only once and cache it
+    if (!this.cachedDataSource) {
+      this.cachedDataSource = new DataSource({
+        store: new CustomStore({
+          load: () => {
+            return lastValueFrom(
+              this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
+                map((results) => {
+                  this.rawIndicatorData = results; // cache raw API response
+                  return this.isPieChart ? this.buildDataForPieChart(results) : this.buildDataForCommonChart(results);
+                }),
+                tap((results) => {
+                  this.indData = results;
+                })
+              )
+            );
+          },
+
+          loadMode: 'raw',
+        }),
+        paginate: false,
+      });
+    }
+
+    this.dataSource = this.cachedDataSource;
+    this.cd.markForCheck();
+    this.spinner.hide();
+
+    // Defer to next tick so the chart binds the data first
+    this.updateYAxis();
+  }
+
+  toggleLegend(): void {
+    this.includeLegendToggle = !this.includeLegendToggle;
+  }
+
+  hasFacilityData(facility: DictTerm): boolean {
+    if (!this.chartData || this.chartData.length === 0) return false;
+    return this.chartData.some((record) => {
+      const seriesOid = this.getSeriesOid(this.indicators[0], facility);
+      const value = record[seriesOid];
+      return value !== undefined && value !== null && value !== '' && value !== 0;
+    });
+  }
+
+  public get indicators(): DictTerm[] {
+    return this.options?.Indicators;
+  }
+
+  public get includeLegend(): boolean {
+    return this.options?.includeLegend;
+  }
+
+  public get facilities(): DictTerm[] {
+    return this.options?.Facilities.Facilities;
+  }
+
+  public get chartType(): string {
+    return this.options?.chartType ?? 'bar';
+  }
+
+  public get chartTheme(): string {
+    return this.options?.chartTheme ?? 'Bright';
+  }
+
+  public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
+    return indicator.Name + ' (' + facility.Name + ')';
+  }
+
+  /**
+   * buildDataForCommonChart - build the data object from API response
+   * @param results - API response
+   * @returns - data point object array
+   */
+  private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
+    let data = new Map<string, unknown>();
+
+    for (let indicatorData of results) {
+      indicatorData.Values.map((v, ind) => {
+        if (indicatorData.Labels[ind].Label !== 'Total') {
+          // Get DataSource record based on compiled indicator label
+          let record = data.get(indicatorData.Labels[ind].Label);
+          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
+          if (!record) {
+            record = { label: indicatorData.Labels[ind].Label };
+            data.set(indicatorData.Labels[ind].Label, record);
+          }
+          // Build unique key given indicator and facility OIDs
+          const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+          // Set key:value pairing used for plotting series data sets
+          if (record[seriesOid]) {
+            record[seriesOid] = record[seriesOid] + +v.Value;
+          }
+          record[seriesOid] = +v.Value;
+        }
+      });
+    }
+    return Array.from(data.values());
+  }
+  public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
+    if (!indicator || !facility) {
+      console.warn('Missing indicator or facility:', { indicator, facility });
+      return 'unknown';
+    }
+    return 'val' + indicator.OID + '-' + facility.OID;
+  }
+
+  /**
+   * buildDataForPieChart - aggregate indicator data into a flat list for a single-series pie/doughnut chart.
+   * Each slice represents one indicator–facility combination with the total value summed across all time periods.
+   */
+  private buildDataForPieChart(results: SmarTrackCompileGINDIndicator[]): { argument: string; value: number }[] {
+    const aggregated = new Map<string, { argument: string; value: number }>();
+
+    for (const indicatorData of results) {
+      const key = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+      const seriesName = this.getSeriesName(indicatorData.Indicator, indicatorData.Facility);
+
+      if (!aggregated.has(key)) {
+        aggregated.set(key, { argument: seriesName, value: 0 });
+      }
+
+      const entry = aggregated.get(key);
+      indicatorData.Values.forEach((v, ind) => {
+        if (indicatorData.Labels[ind]?.Label !== 'Total') {
+          entry.value += +v.Value || 0;
+        }
+      });
+    }
+
+    return Array.from(aggregated.values()).filter((d) => d.value !== 0);
+  }
+
+  closeAllDropdowns(): void {
+    this.showGraphDropdown = false;
+    this.showPaletteDropdown = false;
+    this.showAxesDropdown = false;
+  }
+
+  toggleGraphDropdown() {
+    const wasOpen = this.showGraphDropdown;
+    this.closeAllDropdowns();
+    this.showGraphDropdown = !wasOpen;
+  }
+
+  public customizeTooltip(arg) {
+    return {
+      text: `${arg.seriesName}<br/>${
+        arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument
+      }<br/>${parseFloat(arg.valueText).toLocaleString()}`,
+    };
+  }
+
+  selectChartType() {
+    this.showGraphDropdown = false;
+  }
+
+  closeDropdown() {
+    this.showGraphDropdown = false;
+  }
+
+  toggleAxesDropdown() {
+    const wasOpen = this.showAxesDropdown;
+    this.closeAllDropdowns();
+    this.showAxesDropdown = !wasOpen;
+  }
+
+  togglePaletteDropdown(): void {
+    const wasOpen = this.showPaletteDropdown;
+    this.closeAllDropdowns();
+    this.showPaletteDropdown = !wasOpen;
+  }
+
+  closePaletteDropdown(): void {
+    this.showPaletteDropdown = false;
+  }
+
+  applyTheme(paletteName: string): void {
+    this.chartPalette = paletteName;
+
+    // Wait for chart to re-render with new palette, then extract colors
+    setTimeout(() => {
+      this.extractColorsFromChart();
+
+      // Update edit legends modal with new palette and colors
+      if (this.editLegendsModal && this.options?.Indicators && this.options?.Facilities?.Facilities) {
+        this.editLegendsModal.chartPalette = String(this.chartPalette);
+        this.editLegendsModal.setIndicators(
+          this.options.Indicators,
+          this.options.Facilities.Facilities,
+          this.seriesColorMap
+        );
+      }
+    }, 100);
+
+    this.closePaletteDropdown();
+  }
+
+  customizeLegendItems = (items) => {
+    return items.length > 14 ? [] : items;
+  };
+  @HostListener('window:resize')
+  onResize() {
+    if (window.innerWidth < 900) {
+      this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
+    } else {
+      this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+    }
+  }
+
+  public saveForm(): void {}
+
+  protected cleanUpForm(): void {}
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    return { ByField: {} };
+  }
+
+  public get isPolarChart(): boolean {
+    return this.dashboardService.isPolarChart(this.options?.chartType);
+  }
+
+  private mapChartType(key: string): string {
+    switch (key) {
+      case 'Area':
+        return 'area';
+
+      case 'Line':
+        return 'line';
+
+      case 'Bar':
+        return 'bar';
+
+      case 'Scatter':
+        return 'scatter';
+
+      case 'steparea':
+        return 'stepArea';
+
+      case 'stackedarea':
+        return 'stackedArea';
+
+      case 'stackedBar':
+        return 'stackedBar';
+
+      case 'pie':
+        return 'pie';
+
+      case 'doughnut':
+        return 'doughnut';
+
+      case 'Polar_Area':
+        return 'Polar_Area';
+
+      case 'Polar_Scatter':
+        return 'Polar_Scatter';
+
+      default:
+        return 'bar';
+    }
+  }
+
+  get isPieChart(): boolean {
+    return this.chartType === 'pie' || this.chartType === 'doughnut';
+  }
+
+  get isCartesianChart(): boolean {
+    return !this.isPieChart && !this.isPolarChart;
+  }
+  public get isCommonChart(): boolean {
+    return this.dashboardService.isCommonChart(this.options?.chartType);
+  }
+
+  changeGraph(key: string): void {
+    this.options = {
+      ...this.options,
+      chartType: this.mapChartType(key),
+    };
+
+    this.showGraphDropdown = false;
+
+    if (this.isPolarChart) {
+      this.loadPolarDataSource();
+    } else {
+      this.loadChartDataSource();
+    }
+
+    this.cdr.markForCheck();
+  }
+  private loadChartDataSource(): void {
+    const data = this.isPieChart
+      ? this.buildDataForPieChart(this.rawIndicatorData)
+      : this.buildDataForCommonChart(this.rawIndicatorData);
+    this.dataSource = new DataSource({
+      store: new CustomStore({
+        load: () => Promise.resolve(data),
+        loadMode: 'raw',
+      }),
+      paginate: false,
+    });
+    this.indData = data;
+    this.cdr.markForCheck();
+  }
+
+  private loadPolarDataSource(): void {
+    const polarData = this.buildDataForPolarChart(this.rawIndicatorData);
+    this.dataSource = new DataSource({
+      store: new CustomStore({
+        load: () => Promise.resolve(polarData),
+        loadMode: 'raw',
+      }),
+      paginate: false,
+    });
+    this.indData = polarData;
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * buildDataForPolarChart - build the data object from API response
+   * @param results - API response
+   * @returns - data point object array
+   */
+  private buildDataForPolarChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
+    let rawData = [...this.buildDataForCommonChart(results)];
+    let monthlyDataMap: Map<string, { [key: string]: string | number }> = new Map();
+
+    rawData.forEach((item: { label: string }) => {
+      let month = item?.label.split(' ')[0];
+      if (monthlyDataMap.get(month)) {
+        let monthlyData = monthlyDataMap.get(month);
+        Object.keys(item).forEach((key) => {
+          if (typeof item[key] === 'number') {
+            monthlyData[key] = (monthlyData[key].toString() || '0') + item[key];
+          }
+        });
+        monthlyDataMap.set(month, monthlyData);
+      } else {
+        let monthlyData = { arg: month, ...item };
+        delete monthlyData?.label;
+        monthlyDataMap.set(month, monthlyData);
+      }
+    });
+
+    return [...monthlyDataMap.values()];
+  }
+}

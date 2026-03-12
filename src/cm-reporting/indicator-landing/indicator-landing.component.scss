@@ -1,0 +1,194 @@
+// Flex layout for sidebar
+.indicator-layout-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px); // Account for header
+  min-height: 100%;
+}
+
+.indicator-content-area {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  transition: width 0.3s ease, transform 0.3s ease;
+  flex-shrink: 0;
+  will-change: width;
+
+  &.with-sidebar {
+    width: 70%;
+  }
+}
+
+.indicator-sidebar-area {
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+  transition: width 0.3s ease, opacity 0.3s ease;
+
+  &.visible {
+    display: block;
+    width: 30%;
+    overflow-y: auto;
+    background-color: #f8f9fa;
+    border-left: 1px solid #dee2e6;
+    opacity: 1;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+.ind-scrollbar {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  max-height: calc(100dvh - 7rem);
+}
+
+.tabs-with-help {
+  position: relative;
+}
+.help-action {
+  position: absolute;
+  top: 0px;
+  right: 1rem;
+}
+
+.form-indicator {
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+}
+
+// Responsive adjustments for tablets and mobile
+@media (max-width: 1024px) {
+  .indicator-layout-container {
+    display: block;
+    height: 100vh;
+    transition: all 0.3s ease;
+  }
+
+  // Default: content takes full height when sidebar is closed
+  .indicator-content-area {
+    position: static;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    transition: height 0.3s ease, transform 0.3s ease;
+  }
+
+  // When sidebar is open: split 50/50 with smooth transition
+  .indicator-content-area.with-sidebar {
+    width: 100% !important;
+    height: calc(50vh - 3.59rem);
+    transition: height 0.3s ease, transform 0.3s ease;
+  }
+
+  .indicator-sidebar-area {
+    transition: height 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .indicator-sidebar-area.visible {
+    position: static;
+    width: 100%;
+    height: calc(50vh - 3.59rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+    opacity: 1;
+    transform: translateY(0);
+    transition: height 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  // Fix bottom button bar positioning only when sidebar is visible
+  .indicator-content-area.with-sidebar .global-actions {
+    position: fixed !important;
+    bottom: 2.375rem;
+    left: 0;
+    width: 100%;
+    padding-bottom: 1.25rem;
+    z-index: 9;
+    background: var(--alloy-alias-color-background-default);
+    transition: bottom 0.3s ease;
+  }
+}
+
+// iPad-specific adjustments for portrait mode
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  // Force vertical stacking with smooth transitions
+  .indicator-layout-container {
+    display: block !important;
+    flex-direction: column;
+    transition: all 0.3s ease;
+  }
+
+  // Default state: full height
+  .indicator-content-area {
+    width: 100% !important;
+    height: 100%;
+    transition: height 0.3s ease;
+  }
+
+  // Only apply when sidebar is visible - smooth transition
+  .indicator-content-area.with-sidebar {
+    width: 100% !important;
+    height: calc(50dvh - 3.59rem) !important;
+    transition: height 0.3s ease;
+  }
+
+  .indicator-sidebar-area {
+    width: 100% !important;
+    transition: height 0.3s ease, opacity 0.3s ease;
+  }
+
+  .indicator-sidebar-area.visible {
+    width: 100% !important;
+    height: calc(50dvh - 3.59rem) !important;
+    opacity: 1;
+    transition: height 0.3s ease, opacity 0.3s ease;
+  }
+  .ind-scrollbar {
+    max-height: calc(100dvh - 8.5rem);
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .indicator-layout-container {
+    display: flex;
+    flex-direction: row;
+    transition: all 0.3s ease;
+  }
+
+  .indicator-content-area {
+    transition: width 0.3s ease;
+  }
+
+  .indicator-content-area.with-sidebar {
+    width: 60%;
+    height: 100%;
+    transition: width 0.3s ease;
+  }
+
+  .indicator-sidebar-area.visible {
+    width: 40%;
+    height: 100%;
+    transition: width 0.3s ease, opacity 0.3s ease;
+  }
+}
+
+.button-pad {
+  margin-right: 0.7rem !important;
+}
+
+.padding-fix {
+  padding-right: 1.3rem !important;
+}

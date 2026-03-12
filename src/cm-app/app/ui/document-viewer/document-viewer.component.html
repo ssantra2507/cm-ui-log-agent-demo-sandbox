@@ -26,14 +26,16 @@
           <div class="d-flex flex-wrap align-items-center toolbar-controls-row">
             <!-- Pagination -->
             <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+              @if (paginator) {
               <sympl-paginator
                 compact="true"
-                current="1"
+                [current]="currentPage"
                 insert-text="Document"
                 (paginate)="onPageChange($event)"
                 page-size="1"
                 [total]="numOfDocuments"
               ></sympl-paginator>
+              }
             </div>
             <!-- Buttons -->
             <div class="d-flex align-items-center flex-wrap">
@@ -63,12 +65,14 @@
                 </div>
               </div>
               <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
-                <sympl-tertiary-button
+                @if (isDocTypeWordDocument ) {<sympl-tertiary-button
                   icon="si-folder-open"
                   text="Add documents to the document list"
                   class="mirror-sympl-tools-menu"
                   (click)="toggleDocumentListDropdown($event)"
-                ></sympl-tertiary-button>
+                ></sympl-tertiary-button
+                >}
+
                 <div class="dropdown-menu dropdown-width" [class.show]="showDocumentListOptions">
                   @if (showDocumentListOptions) {
                   <sympl-list-field

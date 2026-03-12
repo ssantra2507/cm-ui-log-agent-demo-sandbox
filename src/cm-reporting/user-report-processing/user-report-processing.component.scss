@@ -1,0 +1,74 @@
+.form-background{
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: auto;
+  max-height: 90%;
+  padding: 1.5rem 3.5rem 0;
+}
+.custom-form-control{
+    border: none;
+    outline: none;
+}
+
+.sub-tittle{
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+// Details button alignment
+.align-self-end {
+  padding-bottom: 0.25rem;
+}
+
+// Delimiter section
+.delimiter-section {
+  margin-top: 1rem;
+}
+
+:host ::ng-deep .vertical-radio-group .sympl-radio {
+  display: block !important;
+  margin-bottom: 12px;
+  border: none !important;
+}
+
+:host ::ng-deep .vertical-radio-group .sympl-radio:hover {
+  background: none !important;
+}
+
+// Custom delimiter section
+.custom-delimiter-section {
+  margin-top: 0.75rem;
+  margin-left: 1.5rem;
+}
+
+.custom-delimiter-section .form-control {
+  max-width: 300px;
+}
+
+// Form separator
+.form-separator {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-color: var(--alloy-alias-color-border-subtle, #c0c7cf);
+  opacity: 1;
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+}
+
+.form-area form {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}

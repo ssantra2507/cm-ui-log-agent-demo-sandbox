@@ -1,0 +1,185 @@
+<div [formGroup]="graphForm">
+  <p class="required pt-1 pb-3 asterisk-text">
+    {{ asterisksMessage }}
+  </p>
+
+  <!-- Row 1: Start month / End month -->
+  <div class="row g-3">
+    <div class="col-lg-3 col-md-6">
+      <div class="form-icon-wrapper">
+        <label class="pb-1 required">Start month</label>
+
+        <cm-date
+          formControlName="startMonth"
+          [dpConfig]="monthYearConfig"
+          [cmclass]="
+            (graphForm.get('startMonth')?.invalid && submittedIGForm) ||
+            ((graphForm?.hasError('invalidMonthRange') || graphForm?.hasError('maxRangeExceededWithComparison')) &&
+              (submittedIGForm || (graphForm.get('startMonth')?.value && graphForm.get('endMonth')?.value)))
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
+        ></cm-date>
+        <div>
+          @if (graphForm.get('startMonth')?.hasError('required') && submittedIGForm) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+          } @if (graphForm.get('startMonth')?.hasError('invalidDate')) {
+          <span class="text-invalid"> Invalid date </span>
+          } @if (graphForm.get('startMonth')?.hasError('yearTooHigh')) {
+          <span class="text-invalid">Must be before 2700</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+      <div class="form-icon-wrapper">
+        <label class="pb-1 required">End month </label>
+        <cm-date
+          formControlName="endMonth"
+          [dpConfig]="monthYearConfig"
+          [cmclass]="
+            (graphForm.get('endMonth')?.invalid && submittedIGForm) ||
+            ((graphForm?.hasError('invalidMonthRange') || graphForm?.hasError('maxRangeExceededWithComparison')) &&
+              graphForm.get('startMonth')?.value &&
+              graphForm.get('endMonth')?.value)
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
+        ></cm-date>
+        <div>
+          @if (graphForm.get('endMonth')?.hasError('required') && submittedIGForm) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+          } @else if (graphForm.get('endMonth')?.hasError('invalidDate') ) {
+          <span class="text-invalid"> Invalid date </span>
+          } @else if (graphForm.get('endMonth')?.hasError('yearTooHigh') ) {
+          <span class="text-invalid">Must be before 2700</span>
+          } @else if (graphForm?.hasError('invalidMonthRange') && ( (graphForm.get('startMonth')?.value &&
+          graphForm.get('endMonth')?.value))) {
+          <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+            End month cannot be earlier than Start month.
+          </div>
+          } @else if (graphForm?.hasError('maxRangeExceededWithComparison') && ( (graphForm.get('startMonth')?.value &&
+          graphForm.get('endMonth')?.value))) {
+          <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Trend -->
+    <div class="col-lg-3 col-md-6">
+      <div class="form-icon-wrapper staticdropdown">
+        <label class="pb-1">Trend</label>
+        <cm-staticdropdown
+          [labelname]="'Trend'"
+          (dropdownValueChanged)="onTrendChange($event.detail)"
+          [optionList]="trendOptions"
+          [value]="graphForm.get('trend')?.value"
+        ></cm-staticdropdown>
+      </div>
+    </div>
+
+    <!-- Number of comparison years + Reference by fiscal year -->
+    <div class="col-lg-3 col-md-6">
+      <div class="form-icon-wrapper">
+        <label class="pb-1">Number of comparison years</label>
+        <cm-text
+          formControlName="numberOfComparisonYears"
+          [maxlength]="1"
+          [minlength]="0"
+          [cmclass]="
+            comparisonYearsError || graphForm.hasError('maxRangeExceededWithComparison')
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
+          "
+        ></cm-text>
+        @if (comparisonYearsError) {
+        <div class="text-invalid d-block">
+          {{ comparisonYearsError }}
+        </div>
+        }
+        <div class="form-check mt-2">
+          <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
+          <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Indicator / Facility + Select all -->
+    <div class="row g-3 align-items-start">
+      <!-- Indicator lookup -->
+      <div class="col-lg-6 mb-2">
+        <div class="multiline-frame multi-height multi-margin dict-container" formArrayName="indicators">
+          <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">* </span>Indicator</label>
+          <cm-dictionarymultr
+            dictionary="SmarTrackRules"
+            fgName="indicators"
+            [parentArray]="multiSelectData?.indicators"
+            [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }"
+            [disabled]="false"
+            [preserveRowsOnReset]="true"
+            fieldLabelText="Indicator"
+            filter="IndicatorProfileDefnRuleType"
+            [functionCode]="functionCode"
+            filterParameter="IndicatorProfileDefnRuleType"
+            [applyInvalidClass]="
+              graphForm?.get('indicators')?.hasError('duplicates') ||
+              (graphForm?.get('indicators')?.invalid && submittedIGForm)
+            "
+            [resetRowsTrigger]="rowResetTrigger"
+          ></cm-dictionarymultr>
+        </div>
+        @if(graphForm?.get('indicators')?.hasError('duplicates') || (graphForm?.get('indicators')?.invalid &&
+        submittedIGForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(graphForm.get('indicators')) }}
+        </div>
+        }
+      </div>
+
+      <!-- Facility lookup + Select all -->
+      <div class="col-lg-6 mb-2">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">* </span>Facility</label>
+            <div class="form-check d-flex align-items-center gap-1">
+              <input
+                id="selectAllFacilities"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllFacilitiesCheckBox"
+                (input)="onSelectAllChange($event)"
+              />
+              <label class="form-check-label facility-label" for="selectAllFacilities"> Select all facilities </label>
+            </div>
+          </div>
+          <div formArrayName="facilities">
+            <cm-dictionarymultr
+              dictionary="Facility"
+              fgName="facilities"
+              [parentArray]="multiSelectData?.graphFacilities"
+              [templateItem]="{ facility: [''], facilityName: '' }"
+              displayField="facility"
+              [disabled]="disableFacilityLookup"
+              fieldLabelText="Facility"
+              [applyInvalidClass]="
+                graphForm?.get('facilities')?.hasError('duplicates') ||
+                (graphForm?.get('facilities')?.invalid && submittedIGForm)
+              "
+              [resetRowsTrigger]="rowResetTrigger"
+              [placeholder$]="placeholder$"
+            >
+            </cm-dictionarymultr>
+          </div>
+        </div>
+        @if(graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid &&
+        submittedIGForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(graphForm.get('facilities')) }}
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

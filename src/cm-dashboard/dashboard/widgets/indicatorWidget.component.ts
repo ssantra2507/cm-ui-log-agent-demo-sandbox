@@ -123,7 +123,6 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
           return lastValueFrom(
             this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
               map((results) => {
-                //console.log('results: ', results);
                 if (this.isCommonChart || this.isPieChart) {
                   const processedData = this.buildDataForCommonChart(results);
                   return processedData;

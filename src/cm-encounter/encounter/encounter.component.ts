@@ -484,6 +484,9 @@ export class EncounterComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    this.subSink.sink = this.uiControlComponentService?.UIControlValueChanges?.subscribe(() => {
+      this.subSink.sink = this.setupAppVarsWithPromise(this.encounter, this.theForm).subscribe();
+    });
   }
   ngOnChanges(changes: SimpleChanges) {
     if (changes && !this.submittedInvalid) {
@@ -1023,7 +1026,9 @@ export class EncounterComponent
     if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
+      this.processInvalidSave(EncounterTabs);
       return;
     }
     this.isInvalidUF = false;

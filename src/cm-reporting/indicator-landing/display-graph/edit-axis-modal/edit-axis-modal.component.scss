@@ -1,0 +1,64 @@
+.axis-container{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+  height:520px;
+  overflow:hidden;
+}
+
+.axis-left,
+.axis-right{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  overflow:hidden;
+}
+
+.property-card{
+  border:1px solid #d9dee8;
+  border-radius:6px;
+  padding:12px;
+  background:#fff;
+
+  max-height:300px;
+  overflow-y:auto;
+}
+
+.property-description{
+  border:1px solid #cfd6e4;
+  background:#f7f8fb;
+  padding:8px;
+  border-radius:4px;
+  font-size:12px;
+}
+
+.title-block{
+  border:1px solid #e4e8f2;
+  border-radius:4px;
+  padding:10px;
+  margin-bottom:10px;
+  background:#fafbff;
+}
+
+.title-row-header{
+  font-weight:600;
+  margin-bottom:6px;
+}
+
+.checkbox-group{
+  display:flex;
+  gap:12px;
+}
+
+.property-header{
+  font-weight:600;
+  font-size:13px;
+  margin-bottom:2px;
+}
+
+.checkbox-field{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:8px 0;
+}

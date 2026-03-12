@@ -24,6 +24,7 @@
             [ngClass]="item.get(displayField).invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             [tabIndex]="tabIDX"
             [maxlength]="maxLength"
+            (input)="emitCurrentValue()"
             (change)="fillLastItem()"
             [disabled]="disabled"
             triggers="pointerenter:pointerout"
@@ -33,6 +34,7 @@
         <button
           [disabled]="disabled || inputDisabled"
           class="fa fa-times form-icon mt-0 text-conduentblue me-2"
+          (mousedown)="$event.preventDefault()"
           (click)="clearItem(i)"
           (touchend)="clearItem(i)"
           [hidden]="!hasValue(item) || inputDisabled"

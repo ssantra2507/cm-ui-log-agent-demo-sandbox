@@ -299,6 +299,7 @@ export class ConcurrentReviewEntryComponent
     });
     this.formName = 'Concurrent Review';
     this.isTabDevice = isIOSDevice();
+    this.rulesService.pageName.set('concurrent-review-entry');
   }
 
   public async ngOnInit() {
@@ -457,6 +458,13 @@ export class ConcurrentReviewEntryComponent
           this.scriptLoader.loadScript('./assets/scripts/interqual-api.js', false, true);
         }
       });
+  }
+
+  protected formValueChange(valueChanges){
+    const AppId = this.episodeExtScreenData.AppVars?.find(AppVar => AppVar?.Name?.replace(/\s+/g, '').includes(valueChanges?.fieldname))?.OID;
+    this.rulesService.updateAppVarIDDisplayNameValue(AppId,valueChanges?.value);
+    this.child.updateAppVarData(AppId,valueChanges?.value);
+    this.child?.establishContext();
   }
 
   protected loadTheData() {
@@ -925,7 +933,13 @@ export class ConcurrentReviewEntryComponent
     };
     const hasDocumentCommentError = documentValidation.hasError;
 
-    if (this.theForm?.valid && !this.validateMultiplUserFields() && !hasDocumentCommentError) {
+    if (
+      this.theForm?.valid &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
+      !this.validateMultiplUserFields() &&
+      !hasDocumentCommentError
+    ) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -938,6 +952,12 @@ export class ConcurrentReviewEntryComponent
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
       this.subTabValidation(subTabs, true);
+      if (this.seriesUserFields?.theModel?.invalidGrids?.length !== 0) {
+        const tab: HTMLElement =
+        this.accordionOrSubTab?._results[subTabs[1].accordionParentOrderID].nativeElement?.children[subTabs[1].tabOrder];
+        tab.classList?.add('midastab-invalid');
+        this.addInvalidTab(subTabs[1]?.tabName);
+      }
       this.ErrorAccordionSettings();
       /**
        * Sub accordion switching does work well when both subaccordions are collapsed.
@@ -953,6 +973,7 @@ export class ConcurrentReviewEntryComponent
       }
       this.focusInvalidInEntry = true;
       this.documentGenerateSelectied = null; // reset document generation selection to null
+      this.symplrAccordionState = this.seriesUserFields?.theModel?.invalidGrids?.length !== 0 ? [1] : this.symplrAccordionState;
     }
   }
   private ErrorAccordionSettings() {
@@ -1245,6 +1266,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngOnDestroy(): void {
+    this.rulesService.pageName.set('');
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);

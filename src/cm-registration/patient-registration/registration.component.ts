@@ -1185,7 +1185,9 @@ export class RegistrationComponent
     if (this.patRegForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
+      this.processInvalidSave(PatRegTabs);
       return;
     }
     this.isInvalidUF = false;

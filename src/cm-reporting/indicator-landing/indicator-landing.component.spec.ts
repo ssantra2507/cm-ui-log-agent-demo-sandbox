@@ -1,0 +1,199 @@
+import { TestBed } from '@angular/core/testing';
+import { IndicatorLandingComponent } from './indicator-landing.component';
+import { of, Subject } from 'rxjs';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Router, ActivatedRoute } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Location } from '@angular/common';
+
+enum DictionaryEnum {
+  Facilities = 'Facilities',
+}
+
+interface DictItem {
+  OID: string;
+  Code: string;
+  DisplayValue: string;
+}
+
+interface DictResponse {
+  Results?: {
+    Dict?: DictItem[];
+  };
+}
+
+// ===== Mock Services =====
+class MockRouter {
+  url = '/indicator/landing?FunctionCode=TEST-FN';
+  navigate = jasmine.createSpy('navigate');
+}
+
+class MockActivatedRoute {
+  snapshot = {
+    paramMap: {
+      get: (key: string) => (key === 'FunctionCode' ? 'TEST-FN' : null),
+    },
+  };
+}
+
+class MockOpenItemsService {
+  // Emits when pills are closed
+  pillCloseEvent = new Subject<{ id: number }>();
+  setItemRoute = jasmine.createSpy('setItemRoute');
+}
+
+class MockDictionaryService {
+  getDictionary = jasmine.createSpy('getDictionary').and.returnValue(of<DictResponse>({ Results: { Dict: [] } }));
+}
+
+class MockApiCoreService {
+  getSiteParameter = jasmine.createSpy('getSiteParameter').and.returnValue(of('')); // default, overridden per test
+}
+
+class MockToastNotificationService {
+  show = jasmine.createSpy('show');
+}
+
+class MockBsModalService {}
+
+class MockLocation {
+  back = jasmine.createSpy('back');
+}
+
+// Minimal test double for DictionaryMultRComponent just to capture placeholder changes
+class MockDictionaryMultRComponent {
+  placeholder$ = new Subject<string>();
+}
+
+describe('IndicatorLandingComponent', () => {
+  let component: IndicatorLandingComponent;
+
+  // Mocks
+  let router: MockRouter;
+  let activatedRoute: MockActivatedRoute;
+  let openItemsService: MockOpenItemsService;
+  let dictionaryService: MockDictionaryService;
+  let apiCoreService: MockApiCoreService;
+  let toastService: MockToastNotificationService;
+  let modalService: MockBsModalService;
+  let locationSvc: MockLocation;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [IndicatorLandingComponent], // standalone component
+      providers: [
+        { provide: Router, useClass: MockRouter },
+        { provide: ActivatedRoute, useClass: MockActivatedRoute },
+        { provide: 'OpenitemsService', useClass: MockOpenItemsService }, // in case you alias differently, adjust accordingly
+        { provide: 'DictionaryService', useClass: MockDictionaryService },
+        { provide: 'ApiCoreService', useClass: MockApiCoreService },
+        { provide: 'ToastNotificationService', useClass: MockToastNotificationService },
+        { provide: BsModalService, useClass: MockBsModalService },
+        { provide: Location, useClass: MockLocation },
+      ],
+
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
+    router = TestBed.inject(Router) as unknown as MockRouter;
+    activatedRoute = TestBed.inject(ActivatedRoute) as unknown as MockActivatedRoute;
+    openItemsService = TestBed.inject('OpenitemsService' as any) as MockOpenItemsService;
+    dictionaryService = TestBed.inject('DictionaryService' as any) as MockDictionaryService;
+    apiCoreService = TestBed.inject('ApiCoreService' as any) as MockApiCoreService;
+    toastService = TestBed.inject('ToastNotificationService' as any) as MockToastNotificationService;
+    modalService = TestBed.inject(BsModalService) as unknown as MockBsModalService;
+    locationSvc = TestBed.inject(Location) as unknown as MockLocation;
+
+    const fixture = TestBed.createComponent(IndicatorLandingComponent);
+    component = fixture.componentInstance;
+
+    (component as any).facilityDict = new MockDictionaryMultRComponent();
+
+    spyOn(component as any, 'getIndicatorTabAccess').and.callThrough();
+
+    component.ngOnInit();
+  });
+
+  afterEach(() => {
+    component?.ngOnDestroy();
+  });
+
+  it('should initialize component correctly on ngOnInit', () => {
+    // Tab access checks
+    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('GIND');
+    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('RIND');
+    expect((component as any).getIndicatorTabAccess).toHaveBeenCalledWith('MIND');
+
+    expect((component as any).tabAccess.graphs).toBeTrue();
+    expect((component as any).tabAccess.profiles).toBeTrue();
+    expect((component as any).tabAccess.manualEntry).toBeTrue();
+  });
+
+  it('should create and initialize the default form', () => {
+    expect(component).toBeTruthy();
+    expect(component.theForm).toBeTruthy();
+
+    const graph = component.theForm.get('GraphTab');
+    expect(graph).toBeTruthy();
+
+    // Default controls present
+    expect(graph?.get('startMonth')).toBeTruthy();
+    expect(graph?.get('endMonth')).toBeTruthy();
+    expect(graph?.get('trend')?.value).toBe('Monthly');
+
+    // Numeric control with validators
+    const compYearsCtrl = graph?.get('numberOfComparisonYears');
+    expect(compYearsCtrl).toBeTruthy();
+    compYearsCtrl?.setValue(-1);
+    expect(compYearsCtrl?.valid).toBeFalse();
+    compYearsCtrl?.setValue(10);
+    expect(compYearsCtrl?.valid).toBeFalse();
+    compYearsCtrl?.setValue(3.5);
+    expect(compYearsCtrl?.valid).toBeFalse();
+    compYearsCtrl?.setValue(3);
+    expect(compYearsCtrl?.valid).toBeTrue();
+
+    // Checkboxes and arrays
+    expect(graph?.get('referenceByFiscalYear')).toBeTruthy();
+    expect(graph?.get('indicator')).toBeTruthy();
+    expect(graph?.get('facilities')).toBeTruthy();
+  });
+
+  it('getSiteParameters → disables referenceByFiscalYear when SP is empty', () => {
+    const refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
+    expect(refFiscalCtrl?.disabled).toBeTrue(); // because spHasValue=false
+  });
+
+  it('getSiteParameters → enables/disables referenceByFiscalYear based on trend and SP', () => {
+    apiCoreService.getSiteParameter.and.returnValue(of('  10 '));
+    component.getSiteParameters();
+    let refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
+    expect(refFiscalCtrl?.disabled).toBeTrue();
+
+    component.onTrendChange({ tab: 'GraphTab', value: 'Quarterly' });
+    refFiscalCtrl = component.theForm.get('GraphTab.referenceByFiscalYear');
+    expect(refFiscalCtrl?.disabled).toBeFalse();
+
+    component.onTrendChange({ tab: 'GraphTab', value: 'Period' });
+    expect(refFiscalCtrl?.disabled).toBeTrue();
+  });
+
+  it('onTrendChange should call applyFiscalYearRule with the trend value', () => {
+    const spy = spyOn(component as any, 'applyFiscalYearRule').and.callThrough();
+    component.onTrendChange({ tab: 'GraphTab', value: 'Annually' });
+    expect(spy).toHaveBeenCalledWith('Annually', 'GraphTab');
+  });
+
+  it('onClear resets the form', () => {
+    component.theForm.get('GraphTab.startMonth')?.setValue('01/2024');
+    component.theForm.get('GraphTab.endMonth')?.setValue('02/2024');
+    component.theForm.get('GraphTab.trend')?.setValue('Quarterly');
+
+    component.cleanUpForm();
+
+    const graph = component.theForm.get('GraphTab')!;
+    expect(graph.get('startMonth')?.value).toBeNull();
+    expect(graph.get('endMonth')?.value).toBeNull();
+    expect(graph.get('trend')?.value).toBeNull();
+  });
+});

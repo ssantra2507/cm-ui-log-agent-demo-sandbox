@@ -163,6 +163,7 @@ export class CommentComponent
   }
 
   @Input() showCounter: boolean = true;
+  @Input() documentList: boolean = false;
 
   /** Defines if select template option should be available */
   showTemplateSelection: boolean = false;

@@ -489,7 +489,6 @@ export class SupportServicesEntryComponent
       if (item) {
         this.theForm.markAsTouched();
         this.theForm.markAsDirty();
-        this.isDirty = true;
       }
     });
   }
@@ -570,7 +569,6 @@ export class SupportServicesEntryComponent
         }
       }
       this.theForm?.patchValue(filterData[0]);
-      fileFA.clear();
     }
   }
   protected loadTheData() {
@@ -697,7 +695,8 @@ export class SupportServicesEntryComponent
 
     if (
       this.theForm?.valid &&
-      this.child?.theForm?.valid &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
       !this.validateMultiplUserFields() &&
       !hasDocumentCommentError &&
       (await this.chkAgencyFilterValidation())
@@ -946,9 +945,8 @@ export class SupportServicesEntryComponent
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.theForm?.markAsPristine();
       this.child?.theForm.markAsPristine();
-
-      // }
       this.isFormDirty();
+      this.valueChangeSub?.unsubscribe();
     }
   }
   isFormDirty() {
@@ -1229,19 +1227,22 @@ export class SupportServicesEntryComponent
   }
 
   loadEpisode(event: routeAction) {
-    if (this.theForm.valid && this.seriesUserFields?.theForm?.valid && this.episodeUserFieldsTab?.theForm.valid) {
+    let closeEventTriggered = false;
+    if (this.theForm.valid && this.seriesUserFields?.theForm?.valid && this.episodeUserFieldsTab?.theForm?.valid) {
       this.clearValidation();
+    } else {
+      closeEventTriggered = true;
     }
+    this.valueChangeSub?.unsubscribe();
     if (event?.action === 'Close') {
       this.closeOption(event);
     } else if (event?.action === 'EpisodeChanged') {
       this.episodeOID = Number(event?.selectedEpisodeOID);
       this.formIdentifier.episodeOID = this.episodeOID;
-      this.navigateToRoute(false, event);
+      this.navigateToRoute(closeEventTriggered, event);
     } else if (event?.action === 'EpisodeExist') {
       this.router.navigate([event?.pill]);
     }
-    this.valueChangeSub?.unsubscribe();
     this.sidebarCommentService?.setCommentSidebarStatus(false);
   }
   navigateToRoute(closeEventTriggered = false, event?) {

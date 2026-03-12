@@ -289,13 +289,7 @@ describe('DocumentViewerComponent', () => {
 
     spyOn(component, 'saveEditedDocument');
 
-    const mockExportBody: DocumentViewerExportBody = {
-      base64: 'abc',
-      filePathBase64: 'dad',
-      documentFormat: 'xyz',
-    };
-
-    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve(mockExportBody));
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve(true));
 
     mockService.downloadDocumentViewer.and.returnValue(of(fakeBlob) as any);
 
@@ -355,7 +349,7 @@ describe('DocumentViewerComponent', () => {
     };
 
     spyOn(component, 'saveEditedDocument');
-    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve({} as DocumentViewerExportBody));
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve(true));
 
     mockService.addDocumentToDocList.and.returnValue(of([1]) as any);
 
@@ -427,7 +421,7 @@ describe('DocumentViewerComponent', () => {
     modalRef.content = { value: 'Yes' };
 
     spyOn(component, 'saveEditedDocument');
-    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve({} as DocumentViewerExportBody));
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve(true));
 
     mockService.addDocumentToDocList.and.returnValue(of([1, 2]) as any);
 
@@ -457,7 +451,7 @@ describe('DocumentViewerComponent', () => {
     };
 
     spyOn(component, 'saveEditedDocument');
-    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve({} as DocumentViewerExportBody));
+    spyOn(component, 'waitForEditedDocumentSave').and.returnValue(Promise.resolve(true));
 
     mockService.addDocumentToDocList.and.returnValue(of([1, 2]) as any);
 

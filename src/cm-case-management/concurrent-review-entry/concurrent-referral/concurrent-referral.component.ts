@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -23,7 +23,7 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   @Input() referralForm: FormGroup;
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
-
+  @Output() formValueChange = new EventEmitter<{ fieldname: string; value: string }>();
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
   public isPortrait: boolean = false;
@@ -48,7 +48,22 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
         this.CalculateElapsedTime('Disposition');
       }
     });
+    this.loadForm('DispositionDate');
+    this.loadForm('DispositionTime');
     this.getTabInfo();
+  }
+
+  private loadForm(fieldName: string = ''): void {
+    let previousValue = this.referralForm.get(fieldName)?.value;
+    let field = '';
+    this.subSink.sink = this.referralForm.get(fieldName).valueChanges.subscribe((currValue) => {
+      if (currValue !== previousValue) {
+        field = fieldName === 'DispositionTime' ? 'HCMCONCURRENTREVIEWS:DispositionDate/Time' : fieldName;
+        currValue = this.referralForm.get('DispositionDate').value || this.referralForm.get('DispositionTime').value;
+        this.formValueChange.emit({ fieldname: field , value: currValue });
+        previousValue = currValue;
+      }
+    });
   }
 
   public checkSpelling(): void {

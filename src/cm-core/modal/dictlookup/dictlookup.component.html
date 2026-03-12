@@ -126,6 +126,14 @@
                 {{ col.header }}
               </th>
               }
+              <th
+                *ngIf="this.dictionary === this.dictName"
+                [style.width.px]="115"
+                pResizableColumn
+                class="'dictionary-lookup-header px-2 th-head-text Action"
+              >
+                Actions
+              </th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-columns="columns" let-rowIndex="rowIndex">
@@ -143,6 +151,15 @@
                 {{ dict[col.field] }}
               </td>
               }
+              <td *ngIf="this.dictionary === this.dictName">
+                <sympl-icon-button
+                  icon="si-file-search"
+                  size="sm"
+                  text="Details"
+                  (click)="getIndicatorsDetails(dict)"
+                  type="button"
+                ></sympl-icon-button>
+              </td>
             </tr>
           </ng-template>
         </p-table>
