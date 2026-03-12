@@ -247,7 +247,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         : this.documentService?.documentCount(this.valueData);
 
     this.subSink.sink = countObservable.subscribe((res) => {
-      if (res !== undefined && res !== null) {
+      if (res !== null) {
         this.tableParam = {
           ...this.tableParam,
           documentLength: res,
