@@ -75,6 +75,7 @@
               [cmclass]="hasError(theForm.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               (cleared)="this.clearAccountNumber()"
               (changed)="this.clearAccountNumber()"
+              [readonly]="this.encounterOID !== 0"
             ></cm-dictionary>
           </div>
         </div>

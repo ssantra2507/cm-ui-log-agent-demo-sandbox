@@ -538,6 +538,12 @@ export class DashboardComponent
     // Set dashboard
     this.subSink.sink = this.dashboardService.deleteDashboard(dashboard.ID).subscribe((response) => {
       if (response) {
+        // Display toast
+        this.toastService.genericToast(
+          'Dashboard deleted',
+          '"' + dashboard.Name + '" was successfully deleted.',
+          'success'
+        );
         // remove currently selected dashboard OID to ensure updateDashboardList method loads from updated list
         this.dashboardService.selectedDashboardOID = 0;
         // Refresh dashboard list

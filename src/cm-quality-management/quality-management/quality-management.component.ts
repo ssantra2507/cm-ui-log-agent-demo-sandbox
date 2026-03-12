@@ -291,12 +291,7 @@ export class QualityManagementComponent
   }
 
   /** Initialize current instance */
-   ngOnInit() {
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
-    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
-    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
-    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+  ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -673,6 +668,7 @@ export class QualityManagementComponent
         this.isDocumentSidebarOpen = storedData.isDocumentSidebarOpen ?? false;
         this.documentLength = storedData.documentLength;
         this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+        this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
         if (this.isInvalidDocSidebar || this.isDocumentSidebarOpen) {
           this.toggleDocumentSidebar();
         }
@@ -925,7 +921,9 @@ export class QualityManagementComponent
     ) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
+      this.processInvalidSave();
       return;
     }
     this.isInvalidUF = false;
@@ -1258,8 +1256,11 @@ export class QualityManagementComponent
     let componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
     this.updateMyFooter({ componentKey });
     const newUrl = this.router?.serializeUrl(currentUrlTree);
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
-    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    const openItem = this.openItemsService.cmItemList?.OpenItems[this.footerItemIndex];
+    if (openItem) {
+      openItem.route = newUrl;
+      openItem.componentKey = componentKey;
+    }
     this.locationcur.go(newUrl);
   }
 

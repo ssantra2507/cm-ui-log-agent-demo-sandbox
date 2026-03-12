@@ -44,7 +44,6 @@ import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToL
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import * as JSZip from 'jszip';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
-import { DocumentViewerExportBody } from 'projects/cm-midas-api/model/documentViewerExportBody';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
@@ -65,7 +64,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   showDownloadOptions = false;
   showDocumentListOptions = false;
   selectedOptionKey: number | null = null;
-  listRenderKey = 0;
+  paginator = true;
   @Input() isInquiry;
   public isSingle;
   @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
@@ -298,6 +297,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 episodeOID,
                 sessionID,
                 userPrompts,
+                UserName: this.authenticationService.getUser()?.Name || '',
               })
               .pipe(
                 catchError(() => {
@@ -480,10 +480,21 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     event.stopPropagation();
   }
 
+  private resetPaginator(): void {
+    this.paginator = false;
+    this.cd.detectChanges();
+    this.paginator = true;
+  }
+
   async onPageChange(event) {
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      this.currentPage = event.detail.previous.page;
+      this.resetPaginator();
+      return;
+    }
     const page = event.detail.page - 1;
     this.currentPage = event.detail.page;
-    await this.saveAndSyncDocument();
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     this.filePath = this.files[page];
@@ -548,7 +559,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     } else if (event.detail === 2) {
       this.downloadAllDocx();
     } else if (event.detail === 1) {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        this.showDownloadOptions = false;
+        return;
+      }
       this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
     }
     this.showDownloadOptions = false;
@@ -557,7 +572,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   async onDocumentOptionSelected(event) {
     this.showDocumentListOptions = false;
     if (event.detail === 1) {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
       const hasEditedDocs = this.editedPages.size > 0;
       if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
         const message = 'All documents have already been added to the Document List';
@@ -583,7 +601,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         );
       }
     } else if (event.detail === 0) {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
       if (this.docAddedList.includes(this.currentPage) && !this.wasEdited) {
         const message = 'Current document has already been added to the Document List';
         this.openMessage(
@@ -604,7 +625,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         this.addCurrentDocumentToList();
       }
     } else {
-      await this.saveAndSyncDocument();
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
       const hasEditedDocs = this.editedPages.size > 0;
       if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
         const message = 'All documents have already been added to the Document List';
@@ -623,7 +647,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           false
         );
       } else {
-        await this.saveAndSyncDocument();
+        if (!(await this.saveAndSyncDocument())) {
+          return;
+        }
         this.addAllDocumentToList();
       }
     }
@@ -710,7 +736,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   async downloadCurrentDocx() {
-    await this.saveAndSyncDocument();
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
       saveAs(blob, `${this.documentName}.docx`);
     });
@@ -768,7 +797,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     const iframe: HTMLIFrameElement = this.iFrame?.nativeElement;
     if (iframe) iframe.contentWindow?.postMessage({ command: 'saveDocument' }, '*');
   }
-  waitForEditedDocumentSave(): Promise<DocumentViewerExportBody> {
+  waitForEditedDocumentSave(): Promise<boolean> {
     return new Promise((resolve) => {
       let resolved = false;
       const handler = (event: MessageEvent) => {
@@ -778,19 +807,24 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           this.subSink.sink = this.documentViewerService
             .apiDocumentViewerExportPostForm(base64, format, encodedPath)
             .subscribe((res) => {
-              if (res?.isEdited) {
-                this.editedPages.add(this.currentPage);
-                this.wasEdited = true;
-                this.docAddedList = this.docAddedList.filter((id) => id !== this.currentPage);
+              if (!res?.success) {
+                this.toastService.ErrorToast(
+                  'Something went wrong',
+                  'The temporary folder for storing reporting files is either not specified or lacks read/write permissions. Please reach out to your system administrator.'
+                );
+                window.removeEventListener('message', handler);
+                resolve(false);
               } else {
-                this.wasEdited = false;
+                if (res?.isEdited) {
+                  this.editedPages.add(this.currentPage);
+                  this.wasEdited = true;
+                  this.docAddedList = this.docAddedList.filter((id) => id !== this.currentPage);
+                } else {
+                  this.wasEdited = false;
+                }
+                window.removeEventListener('message', handler);
+                resolve(true);
               }
-              window.removeEventListener('message', handler);
-              resolve({
-                base64,
-                documentFormat: format,
-                filePathBase64: encodedPath,
-              });
             });
         }
       };
@@ -799,18 +833,17 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       setTimeout(() => {
         if (!resolved) {
           window.removeEventListener('message', handler);
-          resolve({
-            base64: '',
-            format: '',
-            encodedPath: '',
-          } as DocumentViewerExportBody);
+          resolve(true);
         }
       }, 500);
     });
   }
 
   async downloadAllDocx() {
-    await this.saveAndSyncDocument();
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
     if (this.isTabDevice) {
       this.downloadAllZip();
     } else {
@@ -996,6 +1029,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   getDocumentDetails(): void {
+    this.showDownloadOptions = false;
+    this.showDocumentListOptions = false;
     // This method is used to fetch document details data.
     if (!this.buttonsDisabled) {
       const documentRequest: GetDocumentRequest = {
@@ -1218,8 +1253,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   /**
    * Saves the current document and waits until export completes.
    */
-  private async saveAndSyncDocument(): Promise<void> {
+  private async saveAndSyncDocument(): Promise<boolean> {
     this.saveEditedDocument();
-    await this.waitForEditedDocumentSave();
+    return await this.waitForEditedDocumentSave();
   }
 }

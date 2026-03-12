@@ -1846,6 +1846,7 @@ export class WorklistComponent
           if (this.worklistOptionsRef.content.saveParams === 1) {
             // Successfully saved the last worklist batch in the options modal.
             this.isDirty = false;
+            this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
           }
           // worklist results have been loaded into the content worklist.
           const result = this.worklistOptionsRef.content.worklistresult;

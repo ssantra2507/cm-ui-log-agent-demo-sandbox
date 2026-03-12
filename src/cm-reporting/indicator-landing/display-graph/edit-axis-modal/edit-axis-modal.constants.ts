@@ -17,9 +17,9 @@ export const FONT_FAMILY_OPTIONS: DropdownOption[] = [
 ];
 
 export const ALIGNMENT_OPTIONS: DropdownOption[] = [
-  { key: 'left', text: 'Left' },
+  { key: 'left', text: 'LeftOrBottom' },
   { key: 'center', text: 'Center' },
-  { key: 'right', text: 'Right' },
+  { key: 'right', text: 'RightOrTop' },
 ];
 
 export const FONT_STYLE_OPTIONS: DropdownOption[] = [

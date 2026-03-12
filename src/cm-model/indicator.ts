@@ -115,6 +115,12 @@ export interface IndicatorEntity {
       serviceDisabled: boolean;
       specialtyDisabled: boolean;
     };
+    'Provider Group': {
+      providerGroups: unknown[];
+      selectAllProviderGroupsCheckBox: boolean;
+      providerGroupPlaceholder: string;
+      providerGroupDisabled: boolean;
+    };
   };
 }
 

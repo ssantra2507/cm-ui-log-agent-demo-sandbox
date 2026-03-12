@@ -117,6 +117,12 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   listOfDocumentEffect: EffectRef;
   indexAndDocId: (string | number)[] = [-1, -1];
   expandedDocumentOID: number;
+  @HostBinding('class.style-resolution') get isStyleresolution() {
+    return !this.isTabDevice && window.screen.height <= 864 && !this.popOutStatus;
+  }
+  @HostBinding('class.style-resolution-popout') get isStyleresolutionpopout() {
+    return !this.isTabDevice && window.screen.height <= 864;
+  }
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -226,7 +232,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         documentTotalCount: 10,
       };
     }
-    if (this.isTabDevice) {
+    if (this.isTabDevice || window.screen.height <= 864) {
       this.tableParam = {
         ...this.tableParam,
         tableHeight: this.getTableHeight(),
@@ -630,6 +636,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '222px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
+      case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
+        return '420px';
       case this.isTabDevice && this.expandedRow:
         return '515px';
       default:
@@ -815,7 +823,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const files = control.get('Files')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID && !deleteOrSave) {
-        if ((valuechange && comment?.trim()) || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+        if (valuechange || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
           if (!valuechange) {
             control.get('Files').markAsDirty();
             control.get('Files').markAllAsTouched();
@@ -870,7 +878,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         const docOID = control.get('DocumentOID')?.value;
         const data = documentData[docOID];
         if (data) {
-          if (data.DocumentComment) control.get('DocumentComment')?.setValue(data.DocumentComment);
+          control.get('DocumentComment')?.setValue(data.DocumentComment);
           if (data.Files) {
             const filesArray = control.get('Files') as UntypedFormArray;
             filesArray.clear();
