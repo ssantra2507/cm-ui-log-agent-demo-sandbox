@@ -22,6 +22,7 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
+  AccessLogAction,
   CoreService as ApiCoreService,
   Dictionary,
   DictItem,
@@ -371,6 +372,9 @@ export class IndicatorLandingComponent
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
+          this.accessLog.Action = AccessLogAction.None;
+          this.accessLog.FunctionCode = 'RIND';
+          this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
           this.SmartMenuUpdateCount('RIND');
         }
         break;

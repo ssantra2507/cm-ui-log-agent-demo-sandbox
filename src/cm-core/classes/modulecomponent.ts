@@ -70,7 +70,8 @@ import { CMValidators } from './validators';
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   extends OpenComponent<S>
-  implements OnDestroy, AfterViewInit, OnInit, DoCheck, AfterViewChecked {
+  implements OnDestroy, AfterViewInit, OnInit, DoCheck, AfterViewChecked
+{
   /** Current Patient ID */
   public patientOID: number;
   public resetSubSink = new SubSink();
@@ -225,7 +226,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   valueData: any;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
-  protected resetFormArrays(): void { }
+  protected resetFormArrays(): void {}
 
   /** onAssignedField called after form data was loaded from storage or from web api*/
   protected onAssignedField(fromStorage?: boolean): void {
@@ -254,23 +255,23 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** saveForm function required. */
   public abstract saveForm(): void;
   /**This method is used to delete index DB reference */
-  public deleteDataFromStorage() { }
+  public deleteDataFromStorage() {}
 
   /**This method is used to update existing index DB reference with new Data */
-  public updateIndexDBData() { }
+  public updateIndexDBData() {}
 
   /** cleanUpForm function required. */
   protected abstract cleanUpForm(): void;
 
-  protected loadLocalDictionaries() { }
+  protected loadLocalDictionaries() {}
 
   /** tabReference is the JSON object containing validation fields for tabs */
-  protected tabReference: { ByField; ByTab?};
+  protected tabReference: { ByField; ByTab? };
 
   /** Method to return tab reference object with tabs/fields for validation.
    * Only fields that are need validation needs to be included
    * Return null if processInvaliSave method will be not used */
-  protected abstract getTabReferences(): { ByField; ByTab?};
+  protected abstract getTabReferences(): { ByField; ByTab? };
 
   public subSink = new SubSink();
   /**cpt copyright message for module */
@@ -498,16 +499,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
-          const currentFiles = data.Files && Array.isArray(data.Files) ? this.sharedExtractFiles(data.Files) : [];
-          const item = {
-            DocumentOID: docOID,
-            Comment: data.DocumentComment ?? '',
-            OID: docOID,
-            Files: currentFiles,
-          } as unknown as ReporTrackDocumentListItem;
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
+        Object.entries(documentData)
+          .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.sharedExtractFiles(data.Files) : [];
+            const item = {
+              DocumentOID: docOID,
+              Comment: data.DocumentComment ?? '',
+              OID: docOID,
+              Files: currentFiles,
+            } as unknown as ReporTrackDocumentListItem;
+            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+          });
       }
     }
   }
@@ -1156,10 +1159,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           accessLog.Action = null;
         }
         break;
+      case MidasFunctions.RIND:
+        accessLog.Action = action;
+        accessLog.FunctionCode = functionCode;
+        break;
     }
 
     // When user logged out automatically, its happening before page leave, so we cannot add a log
-    if (this.authenticationService.isUserLoggedIn) {
+    if (this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn) {
       //To check adding logs without Action and details
       if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
@@ -1770,7 +1777,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
-    this.coreService.setCommonCodes(this.functionCode, this.episodeOID , this.patientOID, this.encounterOID);
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
 
     this.loadLocalDictionaries();
 
@@ -1839,7 +1846,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Override if your module have comments and you need to assign secure and override flags */
-  protected async setSecureCommentsSettings() { }
+  protected async setSecureCommentsSettings() {}
 
   /** Returns reactive form definition for component */
   protected getReactiveForm(): UntypedFormGroup {
@@ -1847,11 +1854,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** Override to load and assign theData and user fields from database */
-  protected loadTheData() { }
+  protected loadTheData() {}
 
   /** Called when data is loading from session storage. Assign the data, user fields and otherucstom flags from your pill entity  */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected assignDataFromStorage(storedData: S): void { }
+  protected assignDataFromStorage(storedData: S): void {}
 
   /** Returns true if user fields are valid, false if not */
   protected async isUserFieldsValid() {
