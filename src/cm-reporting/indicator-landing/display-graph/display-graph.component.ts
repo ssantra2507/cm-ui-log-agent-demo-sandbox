@@ -100,22 +100,16 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   protected showXLabels = true;
   protected yGrid = false;
   protected yInterlaced = false;
-  protected valueAxisConfig = [
-    {
-      type: 'continuous',
-      valueMarginsEnabled: false,
-      tickInterval: 1,
-      endOnTick: true,
-      showZero: true,
-      grid: {
-        visible: this.yGrid,
-      },
-      stripStyle: this.yInterlaced ? { color: '#dcdcdc', opacity: 0.35 } : { opacity: 0 },
-    },
-  ];
 
-  // Flag to prevent recursive render calls
-  private isApplyingAxisConfig = false;
+  // Value axis (Y-axis) individual properties — bound via <dxi-value-axis> sub-components
+  protected valueAxisTickInterval: number = 1;
+  protected valueAxisStrips: { startValue?: number; endValue?: number; color?: string }[] = [];
+  protected valueAxisTitleText = '';
+  protected valueAxisTitleAlignment = 'center';
+  protected valueAxisLabelFont: Record<string, string | number> = { family: 'Tahoma', size: 11, weight: 400, color: '#292e35' };
+  protected valueAxisLabelDisplayMode = 'standard';
+  protected valueAxisLabelRotationAngle = 0;
+  protected valueAxisLabelOverlapping = 'hide';
 
   @ViewChild('chart', { static: false }) chart!: DxChartComponent;
   xAxisMargin: { bottom: number } = { bottom: 60 };
@@ -288,12 +282,10 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     const chartInstance = this.chart?.instance;
     if (!chartInstance) return;
 
-    this.isApplyingAxisConfig = true;
-
     const labelConfig = {
       visible: this.showXLabels,
       rotationAngle: this.verticalLabels ? 90 : 0,
-      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide', // ← FIX: was 'none'
+      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
     };
     /* eslint-disable @typescript-eslint/no-explicit-any */
     chartInstance.option('argumentAxis', {
@@ -301,8 +293,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       margin: this.xAxisMargin,
       grid: { visible: this.xGrid },
     } as any);
-
-    this.isApplyingAxisConfig = false;
   }
 
   protected getDataToStore(): string | IndicatorStorageEntity {
@@ -494,21 +484,26 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   onAxisSaved(dataArray: EditAxisTabData[]): void {
-    // Value Axis (Tab 1)
-    this.valueAxisData = { ...dataArray[0] };
 
-    // Time Line Axis (Tab 2)
-    this.timeLineAxisData = { ...dataArray[1] };
+    // Deep copy to preserve nested titles array
+    const vRaw = dataArray[0];
+    this.valueAxisData = {
+      ...vRaw,
+      titles: vRaw.titles.map((t) => ({ ...t })),
+    };
+
+    const tRaw = dataArray[1];
+    this.timeLineAxisData = {
+      ...tRaw,
+      titles: tRaw.titles.map((t) => ({ ...t })),
+    };
 
     // Apply to chart
     this.applyAxisSettings();
   }
 
   private applyAxisSettings(): void {
-    const chartInstance = this.chart?.instance;
-    if (!chartInstance) return;
-
-    // --- Value Axis → Y axis ---
+    // --- Value Axis → Y axis (via individual template-bound properties) ---
     const vData = this.valueAxisData;
     const vTitleText = vData.titles
       .map((t) => t.text)
@@ -516,100 +511,184 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       .join('\n');
     const vFirstTitle = vData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
 
-    /* eslint-disable @typescript-eslint/no-explicit-any */
-    const valueAxisConfig: any = {
-      title: {
+    // Title properties
+    this.valueAxisTitleText = vTitleText;
+    this.valueAxisTitleAlignment = vFirstTitle.alignment;
+
+    // Apply title text via chart instance API for post-render updates
+    const chartInstance = this.chart?.instance;
+    if (chartInstance) {
+      chartInstance.option('valueAxis[0].title', {
         text: vTitleText || undefined,
-        font: {
-          family: vFirstTitle.fontFamily,
-          size: parseFloat(vFirstTitle.fontSize) || 8.25,
-          weight: this.resolveFontWeight(vFirstTitle.fontStyle),
-          style: this.resolveFontStyle(vFirstTitle.fontStyle),
-          color: vFirstTitle.textColor || '#292e35',
-        },
         alignment: vFirstTitle.alignment,
-      },
-      label: {
-        font: {
-          family: vData.labelFontFamily,
-          size: parseFloat(vData.labelFontSize) || 8.25,
-          weight: this.resolveFontWeight(vData.labelFontStyle),
-          style: this.resolveFontStyle(vData.labelFontStyle),
-          color: vData.labelTextColor || '#292e35',
-        },
-        rotationAngle: parseFloat(vData.labelAngle) || 0,
-        overlappingBehavior: vData.labelStaggered ? 'stagger' : 'hide',
-      },
+      });
+    }
+
+
+    // Label properties
+    this.valueAxisLabelFont = {
+      family: vData.labelFontFamily,
+      size: this.resolveFontSize(vData.labelFontSize, vData.labelFontSizeUnit),
+      weight: vData.labelBold ? 700 : this.resolveFontWeight(vData.labelFontStyle),
+      color: vData.labelTextColor || '#292e35',
     };
+    this.valueAxisLabelDisplayMode = this.resolveLabelDisplayMode(vData.labelAngle, vData.labelStaggered);
+    this.valueAxisLabelRotationAngle = parseFloat(vData.labelAngle) || 0;
+    this.valueAxisLabelOverlapping = vData.labelStaggered ? 'stagger' : 'hide';
 
-    // Scale properties (Value Axis only)
+    // Scale properties
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+
     if (!vData.automaticScaling) {
-      if (vData.scaleMinimum !== '') valueAxisConfig.visualRange = valueAxisConfig.visualRange || {};
-      if (vData.scaleMinimum !== '') valueAxisConfig.visualRange.startValue = parseFloat(vData.scaleMinimum);
-      if (vData.scaleMaximum !== '') valueAxisConfig.visualRange = valueAxisConfig.visualRange || {};
-      if (vData.scaleMaximum !== '') valueAxisConfig.visualRange.endValue = parseFloat(vData.scaleMaximum);
-      if (vData.scaleTickInterval !== '') valueAxisConfig.tickInterval = parseFloat(vData.scaleTickInterval);
+      // Manual scaling — bind user values to Y-axis
+      this.valueAxisTickInterval = vData.scaleTickInterval !== ''
+        ? parseFloat(vData.scaleTickInterval) || 1
+        : 1;
+
+      if (chartInstance) {
+        const visualRange: Record<string, number> = {};
+        if (vData.scaleMinimum !== '') visualRange.startValue = parseFloat(vData.scaleMinimum);
+        if (vData.scaleMaximum !== '') visualRange.endValue = parseFloat(vData.scaleMaximum);
+        if (Object.keys(visualRange).length > 0) {
+          chartInstance.option('valueAxis[0].visualRange', visualRange);
+        }
+      }
+    } else {
+      this.valueAxisTickInterval = 1;
+      if (chartInstance) {
+        chartInstance.getValueAxis().visualRange({});
+      }
     }
 
-    // Format
-    if (vData.scaleFormat && vData.scaleFormat !== 'number') {
-      valueAxisConfig.label.format = vData.scaleFormat;
+    // Strips
+    this.valueAxisStrips = this.yInterlaced ? this.buildYStrips() : [];
+
+    // Label format & decimals via chart instance
+    if (chartInstance) {
+      const decimals = vData.scaleDecimals !== '' ? parseInt(vData.scaleDecimals, 10) : undefined;
+      const formatType = vData.scaleFormat || 'number';
+
+      if (formatType === 'percentage') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'percent',
+          precision: decimals,
+        });
+      } else if (formatType === 'currency') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'currency',
+          precision: decimals,
+        });
+      } else if (formatType === 'scientific') {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'exponential',
+          precision: decimals,
+        });
+      } else if (decimals !== undefined) {
+        chartInstance.option('valueAxis[0].label.format', {
+          type: 'fixedPoint',
+          precision: decimals,
+        });
+      } else {
+        chartInstance.option('valueAxis[0].label.format', undefined);
+      }
     }
 
-    chartInstance.option('valueAxis', valueAxisConfig);
+    // --- Time Line Axis → X axis (argument axis title via chart instance) ---
+    if (chartInstance) {
+      const tData = this.timeLineAxisData;
+      const tTitleText = tData.titles
+        .map((t) => t.text)
+        .filter(Boolean)
+        .join('\n');
+      const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
 
-    // --- Time Line Axis → X axis (argument axis) ---
-    const tData = this.timeLineAxisData;
-    const tTitleText = tData.titles
-      .map((t) => t.text)
-      .filter(Boolean)
-      .join('\n');
-    const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
-
-    chartInstance.option('argumentAxis', {
-      title: {
+      chartInstance.option('argumentAxis.title', {
         text: tTitleText || undefined,
-        font: {
-          family: tFirstTitle.fontFamily,
-          size: parseFloat(tFirstTitle.fontSize) || 8.25,
-          weight: this.resolveFontWeight(tFirstTitle.fontStyle),
-          style: this.resolveFontStyle(tFirstTitle.fontStyle),
-          color: tFirstTitle.textColor || '#292e35',
-        },
         alignment: tFirstTitle.alignment,
-      },
-      label: {
-        font: {
-          family: tData.labelFontFamily,
-          size: parseFloat(tData.labelFontSize) || 8.25,
-          weight: this.resolveFontWeight(tData.labelFontStyle),
-          style: this.resolveFontStyle(tData.labelFontStyle),
-          color: tData.labelTextColor || '#292e35',
-        },
-        rotationAngle: parseFloat(tData.labelAngle) || 0,
-        overlappingBehavior: tData.labelStaggered ? 'stagger' : 'hide',
-      },
-    } as any);
+      });
+    }
 
-    // Apply text-decoration (underline / strikethrough) to SVG title elements after render
-    setTimeout(() => this.applyAxisTitleTextDecoration());
+    // Apply text-decoration to SVG elements after render
+    setTimeout(() => this.applyAxisTextDecoration(), 200);
   }
 
-  private applyAxisTitleTextDecoration(): void {
+  private applyAxisTextDecoration(): void {
     const chartEl = this.elementRef.nativeElement.querySelector('dx-chart');
     if (!chartEl) return;
 
-    // Value axis title (Y axis) — SVG group class: dxc-val-title
-    const vDecoration = this.resolveTextDecoration(this.valueAxisData.titles[0]);
-    chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan').forEach((el: SVGElement) => {
-      el.setAttribute('text-decoration', vDecoration);
+    // Value axis title (Y axis) — font styling via SVG attributes
+    const vTitle = this.valueAxisData.titles[0];
+    if (vTitle) {
+      const vDecoration = this.resolveTextDecoration(vTitle);
+      chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan').forEach((el: SVGElement) => {
+        el.setAttribute('text-decoration', vDecoration);
+        el.setAttribute('font-weight', vTitle.bold ? '700' : '400');
+        el.setAttribute('font-style', vTitle.italic ? 'italic' : 'normal');
+        el.setAttribute('fill', vTitle.textColor || '#292e35');
+        el.setAttribute('font-family', vTitle.fontFamily || 'Tahoma');
+      });
+    }
+
+    // Argument axis title (X axis) — font styling via SVG attributes
+    const tTitle = this.timeLineAxisData.titles[0];
+    if (tTitle) {
+      const tDecoration = this.resolveTextDecoration(tTitle);
+      chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan').forEach((el: SVGElement) => {
+        el.setAttribute('text-decoration', tDecoration);
+        el.setAttribute('font-weight', tTitle.bold ? '700' : '400');
+        el.setAttribute('font-style', tTitle.italic ? 'italic' : 'normal');
+        el.setAttribute('fill', tTitle.textColor || '#292e35');
+        el.setAttribute('font-family', tTitle.fontFamily || 'Tahoma');
+      });
+    }
+
+    // Collect Y-axis label elements (exclude title elements)
+    const valTitleEls = new Set(chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan'));
+    const vLabelEls: SVGTextElement[] = [];
+    chartEl.querySelectorAll('.dxc-val-elements text, .dxc-val-elements tspan').forEach((el: SVGTextElement) => {
+      if (!valTitleEls.has(el)) {
+        vLabelEls.push(el);
+      }
     });
 
-    // Argument axis title (X axis) — SVG group class: dxc-arg-title
-    const tDecoration = this.resolveTextDecoration(this.timeLineAxisData.titles[0]);
-    chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan').forEach((el: SVGElement) => {
-      el.setAttribute('text-decoration', tDecoration);
-    });
+    // Y-axis labels — underline/strikeout
+    const vLabelDec = this.resolveLabelTextDecoration(this.valueAxisData);
+    if (vLabelDec !== 'none') {
+      vLabelEls.forEach((el) => el.setAttribute('text-decoration', vLabelDec));
+    }
+
+    // Y-axis labels — rotation (SVG transform, since DevExtreme ignores rotationAngle on valueAxis)
+    const vAngle = parseFloat(this.valueAxisData.labelAngle) || 0;
+    if (vAngle !== 0) {
+      vLabelEls.forEach((el) => {
+        const bbox = el.getBBox();
+        const cx = bbox.x + bbox.width / 2;
+        const cy = bbox.y + bbox.height / 2;
+        const existing = el.getAttribute('transform') || '';
+        el.setAttribute('transform', `${existing} rotate(${vAngle}, ${cx}, ${cy})`);
+      });
+    }
+
+    // Y-axis labels — stagger (offset alternate labels horizontally)
+    if (this.valueAxisData.labelStaggered && vLabelEls.length > 1) {
+      vLabelEls.forEach((el, idx) => {
+        if (idx % 2 === 1) {
+          const currentX = parseFloat(el.getAttribute('x') || '0');
+          el.setAttribute('x', String(currentX - 20));
+        }
+      });
+    }
+
+    // Argument axis labels (X-axis labels) — underline/strikeout
+    const tLabelDec = this.resolveLabelTextDecoration(this.timeLineAxisData);
+    if (tLabelDec !== 'none') {
+      const argTitleEls = new Set(chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan'));
+      chartEl.querySelectorAll('.dxc-arg-elements text, .dxc-arg-elements tspan').forEach((el: SVGElement) => {
+        if (!argTitleEls.has(el)) {
+          el.setAttribute('text-decoration', tLabelDec);
+        }
+      });
+    }
   }
 
   private resolveTextDecoration(title: AxisTitleData): string {
@@ -618,6 +697,26 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     if (title.underline) parts.push('underline');
     if (title.strikeout) parts.push('line-through');
     return parts.length > 0 ? parts.join(' ') : 'none';
+  }
+
+  private resolveLabelTextDecoration(data: EditAxisTabData): string {
+    const parts: string[] = [];
+    if (data.labelUnderline) parts.push('underline');
+    if (data.labelStrikeout) parts.push('line-through');
+    return parts.length > 0 ? parts.join(' ') : 'none';
+  }
+
+  private resolveLabelDisplayMode(angle: string, staggered: boolean): string {
+    const numAngle = parseFloat(angle) || 0;
+    if (numAngle !== 0) return 'rotate';
+    if (staggered) return 'stagger';
+    return 'standard';
+  }
+
+  private resolveFontSize(size: string, unit: string): number {
+    const numSize = parseFloat(size) || 8.25;
+    // DevExtreme uses pixels; convert points to pixels (1pt ≈ 1.333px)
+    return unit === 'point' ? numSize * 1.333 : numSize;
   }
 
   private resolveFontWeight(fontStyle: string): number {
@@ -638,27 +737,12 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   updateYAxis(): void {
-    const strips = this.yInterlaced ? this.buildYStrips() : [];
-
-    this.valueAxisConfig = [
-      {
-        valueMarginsEnabled: false,
-        tickInterval: 1,
-        grid: { visible: this.yGrid },
-        stripStyle: {
-          label: {},
-        },
-        strips,
-      } as any,
-    ];
-
-    // Push updated axis to the live instance
-    const inst = this.chart?.instance;
-    if (inst) inst.option('valueAxis', this.valueAxisConfig as any);
+    // Grid is handled by template binding [visible]="yGrid"
+    // Strips need to be updated for interlaced toggle
+    this.valueAxisStrips = this.yInterlaced ? this.buildYStrips() : [];
   }
 
-  /** Builds alternating Y-axis strips using a subtle gray with alpha. */
-  private buildYStrips(): any[] {
+  private buildYStrips(): { startValue: number; endValue: number; color: string }[] {
     const inst = this.chart?.instance;
     if (!inst) return [];
 
@@ -670,10 +754,10 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     if (end <= start) return [];
 
     // Use configured tickInterval if present; otherwise derive ~10 bands
-    let step = this.valueAxisConfig?.[0]?.tickInterval ?? 0;
+    let step = this.valueAxisTickInterval ?? 0;
     if (step <= 0) step = (end - start) / 10;
 
-    const strips: any[] = [];
+    const strips: { startValue: number; endValue: number; color: string }[] = [];
     let i = Math.floor(start / step) * step;
     let paint = false; // alternate on/off
 

@@ -139,6 +139,12 @@ export class IndicatorLandingComponent
         serviceDisabled: false,
         specialtyDisabled: false,
       },
+      'Provider Group': {
+        providerGroups: [],
+        selectAllProviderGroupsCheckBox: false,
+        providerGroupPlaceholder: '',
+        providerGroupDisabled: false,
+      },
     };
   }
 
@@ -659,9 +665,9 @@ export class IndicatorLandingComponent
       const getFormValue = (field: string): unknown[] =>
         ((profileTab.get(field) as FormArray)?.value as unknown[]) || [];
       const getCheckboxValue = (field: string): boolean => !!profileTab.get(field)?.value;
-      const getPlaceholder = (field: 'service' | 'specialty' | 'provider'): string =>
+      const getPlaceholder = (field: 'service' | 'specialty' | 'provider' | 'providerGroup'): string =>
         this.placeholderSubjectMap.ProfileTab?.[field]?.getValue() || '';
-      const getDisabled = (field: 'service' | 'specialty' | 'provider'): boolean =>
+      const getDisabled = (field: 'service' | 'specialty' | 'provider' | 'providerGroup'): boolean =>
         !!this.disableLookupMap.ProfileTab?.[field];
 
       if (previousType === 'Service') {
@@ -693,15 +699,22 @@ export class IndicatorLandingComponent
           serviceDisabled: getDisabled('service'),
           specialtyDisabled: getDisabled('specialty'),
         });
+      } else if (previousType === 'Provider Group') {
+        Object.assign(prevStorage, {
+          providerGroups: getFormValue('providerGroups'),
+          selectAllProviderGroupsCheckBox: getCheckboxValue('selectAllProviderGroupsCheckBox'),
+          providerGroupPlaceholder: getPlaceholder('providerGroup'),
+          providerGroupDisabled: getDisabled('providerGroup'),
+        });
       }
     }
 
     // Clear all fields
-    Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [] });
-    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox'].forEach((ctrl) =>
+    Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [], providerGroups: [] });
+    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox', 'selectAllProviderGroupsCheckBox'].forEach((ctrl) =>
       profileTab.get(ctrl)?.setValue(false, { emitEvent: false })
     );
-    ['service', 'specialty', 'provider'].forEach((field) => {
+    ['service', 'specialty', 'provider', 'providerGroup'].forEach((field) => {
       this.placeholderSubjectMap.ProfileTab?.[field]?.next('');
       this.disableLookupMap.ProfileTab[field] = false;
     });
@@ -711,7 +724,7 @@ export class IndicatorLandingComponent
     if (newStorage) {
       const setCheckbox = (field: string, value: boolean) =>
         profileTab.get(field)?.setValue(value, { emitEvent: false });
-      const setPlaceholder = (field: 'service' | 'specialty' | 'provider', value: string) =>
+      const setPlaceholder = (field: 'service' | 'specialty' | 'provider' | 'providerGroup', value: string) =>
         this.placeholderSubjectMap.ProfileTab?.[field]?.next(value);
 
       if (newType === 'Service') {
@@ -747,15 +760,15 @@ export class IndicatorLandingComponent
           service: newStorage.serviceDisabled,
           specialty: newStorage.specialtyDisabled,
         });
+      } else if (newType === 'Provider Group') {
+        if (newStorage.providerGroups?.length) {
+          this.multiSelectData.providerGroups = newStorage.providerGroups;
+        }
+        setCheckbox('selectAllProviderGroupsCheckBox', newStorage.selectAllProviderGroupsCheckBox);
+        setPlaceholder('providerGroup', newStorage.providerGroupPlaceholder);
+        this.disableLookupMap.ProfileTab.providerGroup = newStorage.providerGroupDisabled;
       }
     }
-    if (newType === 'Provider Group' || newType === 'Total') {
-      const providerGroupsArray = (profileTab.get('providerGroups') as FormArray)?.value || [];
-      const facilitiesArray = (profileTab.get('facilities') as FormArray)?.value || [];
-      this.multiSelectData.providerGroups = providerGroupsArray;
-      this.multiSelectData.facilities = facilitiesArray;
-    }
-
     this.cd.markForCheck();
   }
 
@@ -767,15 +780,15 @@ export class IndicatorLandingComponent
   onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType }) => {
     const { tab, checked, type = 'facility' } = event;
 
-    const config: Record<DictItemType, { formArray: string; label: string; multiSelectKey?: string }> = {
-      facility: { formArray: 'facilities', label: 'facilities', multiSelectKey: 'facilities' },
-      provider: { formArray: 'provider', label: 'providers', multiSelectKey: 'provider' },
-      specialty: { formArray: 'specialty', label: 'specialties', multiSelectKey: 'specialties' },
-      service: { formArray: 'services', label: 'services', multiSelectKey: 'Services' },
-      providerGroup: { formArray: 'providerGroups', label: 'provider groups', multiSelectKey: 'providerGroups' },
+    const config: Record<DictItemType, { formArray: string; label: string }> = {
+      facility: { formArray: 'facilities', label: 'facilities' },
+      provider: { formArray: 'provider', label: 'providers' },
+      specialty: { formArray: 'specialty', label: 'specialties' },
+      service: { formArray: 'services', label: 'services' },
+      providerGroup: { formArray: 'providerGroups', label: 'provider groups' },
     };
 
-    const { formArray, label, multiSelectKey } = config[type];
+    const { formArray, label } = config[type];
 
     const fa = this.theForm.get(`${tab}.${formArray}`) as FormArray;
     const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
@@ -790,11 +803,6 @@ export class IndicatorLandingComponent
     }
 
     this.resetFormArray(fa, type);
-    // Clear multiSelectData when selecting all to prevent old individual selections from persisting
-    if (multiSelectKey) {
-      this.multiSelectData[multiSelectKey] = [];
-    }
-
     placeholder$.next(`Selecting all ${label}...`);
 
     const cached = this.allCountCacheMap[tab][type];
@@ -1120,6 +1128,7 @@ export class IndicatorLandingComponent
         Service: { ...this.profileTypeStorage.Service },
         Specialty: { ...this.profileTypeStorage.Specialty },
         Provider: { ...this.profileTypeStorage.Provider },
+        'Provider Group': { ...this.profileTypeStorage['Provider Group'] },
       },
     };
   }
