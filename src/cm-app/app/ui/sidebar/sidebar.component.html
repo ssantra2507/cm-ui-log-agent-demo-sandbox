@@ -156,7 +156,15 @@
     </div>
   </div>
   <div
-    [hidden]="!checkRemindersEnabled() || isNotesCollapsed || showComments || showDocument"
+    [hidden]="
+      !checkRemindersEnabled() ||
+      this.isNotesCollapsed ||
+      checkNotificationsEnabled() ||
+      checkRSSFeedEnabled() ||
+      showComments ||
+      showDashboards ||
+      showDocument
+    "
     id="collapseNotes"
     class="collapse show"
     [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"

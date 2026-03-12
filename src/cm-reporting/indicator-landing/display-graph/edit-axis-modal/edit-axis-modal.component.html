@@ -18,103 +18,85 @@
             <div class="property-header">Title Properties:</div>
             <div class="property-card">
 
+              <!-- Title Texts -->
               <div formArrayName="titles">
-
                 @for (title of tabForms[i].get('titles').controls; track title; let t = $index) {
-
-                <div class="title-block" [formGroupName]="t">
-
-                  <div class="title-row-header">
-                    Title {{ t + 1 }}
-                  </div>
-
-                  <!-- Text -->
-                  <sympl-text-field label="Text" placeholder="Enter title"
+                <div [formGroupName]="t">
+                  <sympl-text-field [label]="'Title ' + (t + 1)" placeholder="Enter title"
                     [value]="tabForms[i].get('titles')['controls'][t].get('text')?.value"
                     (symplvalue)="updateTitleFormValue(i, t, 'text', $event.detail)" (click)="setTitleDesc('text', t)">
                   </sympl-text-field>
-
-                  <!-- Alignment -->
-                  <sympl-dropdown label="Alignment" [options]="alignmentOptions"
-                    [value]="tabForms[i].get('titles')['controls'][t].get('alignment')?.value"
-                    (symplvalue)="updateTitleFormValue(i, t, 'alignment', $event.detail)"
-                    (click)="setTitleDesc('alignment')">
-                  </sympl-dropdown>
-
-                  <!-- Text Color -->
-                  <div class="row mt-2" (click)="setTitleDesc('textColor')">
-                    <label class="pb-1 sympl-label__text">Text Color</label>
-                    <div class="col-3">
-                      <input type="color" [value]="tabForms[i].get('titles')['controls'][t].get('textColor')?.value"
-                        (input)="updateTitleFormValue(i, t, 'textColor', $any($event.target).value)"
-                        class="color-selector" />
-                    </div>
-                    <div class="col-9">
-                      <sympl-text-field placeholder="#292e35"
-                        [value]="tabForms[i].get('titles')['controls'][t].get('textColor')?.value"
-                        (symplvalue)="updateTitleFormValue(i, t, 'textColor', $event.detail)">
-                      </sympl-text-field>
-                    </div>
-                  </div>
-
-                  <!-- Font Family -->
-                  <sympl-dropdown label="Font" [options]="fontFamilyOptions"
-                    [value]="tabForms[i].get('titles')['controls'][t].get('fontFamily')?.value"
-                    (symplvalue)="updateTitleFormValue(i, t, 'fontFamily', $event.detail)"
-                    (click)="setTitleDesc('fontFamily')">
-                  </sympl-dropdown>
-
-                  <!-- Font Style -->
-                  <sympl-dropdown label="Font Style" [options]="fontStyleOptions"
-                    [value]="tabForms[i].get('titles')['controls'][t].get('fontStyle')?.value"
-                    (symplvalue)="updateTitleFormValue(i, t, 'fontStyle', $event.detail)"
-                    (click)="setTitleDesc('fontStyle')">
-                  </sympl-dropdown>
-
-                  <!-- Font Size -->
-                  <sympl-text-field label="Size" placeholder="8"
-                    [value]="tabForms[i].get('titles')['controls'][t].get('fontSize')?.value"
-                    (symplvalue)="updateTitleFormValue(i, t, 'fontSize', $event.detail)"
-                    (click)="setTitleDesc('fontSize')">
-                  </sympl-text-field>
-
-                  <!-- Font Size Unit -->
-                  <sympl-dropdown label="Unit" [options]="fontSizeUnitOptions"
-                    [value]="tabForms[i].get('titles')['controls'][t].get('fontSizeUnit')?.value"
-                    (symplvalue)="updateTitleFormValue(i, t, 'fontSizeUnit', $event.detail)"
-                    (click)="setTitleDesc('fontSizeUnit')">
-                  </sympl-dropdown>
-
-                  <!-- Effects -->
-                  <div class="checkbox-group">
-
-                    <label (click)="setTitleDesc('bold')">
-                      <input type="checkbox" formControlName="bold">
-                      Bold
-                    </label>
-
-                    <label (click)="setTitleDesc('italic')">
-                      <input type="checkbox" formControlName="italic">
-                      Italic
-                    </label>
-
-                    <label (click)="setTitleDesc('underline')">
-                      <input type="checkbox" formControlName="underline">
-                      Underline
-                    </label>
-
-                    <label (click)="setTitleDesc('strikeout')">
-                      <input type="checkbox" formControlName="strikeout">
-                      Strikeout
-                    </label>
-
-                  </div>
-
                 </div>
-
                 }
-
               </div>
+
+              <!-- Shared Format -->
+              <sympl-dropdown label="Alignment" [options]="alignmentOptions"
+                [value]="tabForms[i].get('titles')['controls'][0].get('alignment')?.value"
+                (symplvalue)="updateAllTitlesFormat(i, 'alignment', $event.detail)"
+                (click)="setTitleDesc('alignment')">
+              </sympl-dropdown>
+
+              <div class="row mt-2" (click)="setTitleDesc('textColor')">
+                <label class="pb-1 sympl-label__text">Text Color</label>
+                <div class="col-3">
+                  <input type="color" [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
+                    (input)="updateAllTitlesFormat(i, 'textColor', $any($event.target).value)"
+                    class="color-selector" />
+                </div>
+                <div class="col-9">
+                  <sympl-text-field placeholder="#292e35"
+                    [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
+                    (symplvalue)="updateAllTitlesFormat(i, 'textColor', $event.detail)">
+                  </sympl-text-field>
+                </div>
+              </div>
+
+              <sympl-dropdown label="Font" [options]="fontFamilyOptions"
+                [value]="tabForms[i].get('titles')['controls'][0].get('fontFamily')?.value"
+                (symplvalue)="updateAllTitlesFormat(i, 'fontFamily', $event.detail)"
+                (click)="setTitleDesc('fontFamily')">
+              </sympl-dropdown>
+
+              <label class="pb-1 sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
+                <label (click)="setTitleDesc('bold')">
+                  <input type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('bold')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'bold', $any($event.target).checked)">
+                  Bold
+                </label>
+                <label (click)="setTitleDesc('italic')">
+                  <input type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('italic')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'italic', $any($event.target).checked)">
+                  Italic
+                </label>
+                <label (click)="setTitleDesc('underline')">
+                  <input type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('underline')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'underline', $any($event.target).checked)">
+                  Underline
+                </label>
+                <label (click)="setTitleDesc('strikeout')">
+                  <input type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('strikeout')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'strikeout', $any($event.target).checked)">
+                  Strikeout
+                </label>
+              </div>
+
+              <sympl-text-field label="Size" placeholder="8"
+                [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
+                (symplvalue)="updateAllTitlesFormat(i, 'fontSize', $event.detail)"
+                (click)="setTitleDesc('fontSize')">
+              </sympl-text-field>
+
+              <sympl-dropdown label="Unit" [options]="fontSizeUnitOptions"
+                [value]="tabForms[i].get('titles')['controls'][0].get('fontSizeUnit')?.value"
+                (symplvalue)="updateAllTitlesFormat(i, 'fontSizeUnit', $event.detail)"
+                (click)="setTitleDesc('fontSizeUnit')">
+              </sympl-dropdown>
 
             </div>
 
@@ -146,10 +128,29 @@
                 (symplvalue)="updateFormValue(i,'labelFontFamily',$event.detail)" (click)="setLabelDesc('fontFamily')">
               </sympl-dropdown>
 
-              <sympl-dropdown label="Font Style" [options]="fontStyleOptions"
-                [value]="tabForms[i].get('labelFontStyle')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontStyle',$event.detail)" (click)="setLabelDesc('fontStyle')">
-              </sympl-dropdown>
+              <label class="pb-1 sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
+                <label (click)="setLabelDesc('bold')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelBold')?.value"
+                    (change)="updateCheckboxValue(i,'labelBold',$any($event.target).checked)">
+                  Bold
+                </label>
+                <label (click)="setLabelDesc('italic')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelItalic')?.value"
+                    (change)="updateCheckboxValue(i,'labelItalic',$any($event.target).checked)">
+                  Italic
+                </label>
+                <label (click)="setLabelDesc('underline')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelUnderline')?.value"
+                    (change)="updateCheckboxValue(i,'labelUnderline',$any($event.target).checked)">
+                  Underline
+                </label>
+                <label (click)="setLabelDesc('strikeout')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelStrikeout')?.value"
+                    (change)="updateCheckboxValue(i,'labelStrikeout',$any($event.target).checked)">
+                  Strikeout
+                </label>
+              </div>
 
               <sympl-text-field label="Font Size" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
                 (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')">
@@ -172,30 +173,6 @@
                     (symplvalue)="updateFormValue(i,'labelTextColor',$event.detail)">
                   </sympl-text-field>
                 </div>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('bold')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelBold')?.value"
-                  (change)="updateCheckboxValue(i,'labelBold',$any($event.target).checked)">
-                <label>Bold</label>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('italic')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelItalic')?.value"
-                  (change)="updateCheckboxValue(i,'labelItalic',$any($event.target).checked)">
-                <label>Italic</label>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('underline')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelUnderline')?.value"
-                  (change)="updateCheckboxValue(i,'labelUnderline',$any($event.target).checked)">
-                <label>Underline</label>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('strikeout')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelStrikeout')?.value"
-                  (change)="updateCheckboxValue(i,'labelStrikeout',$any($event.target).checked)">
-                <label>Strikeout</label>
               </div>
 
             </div>
@@ -226,20 +203,35 @@
               </div>
 
               <sympl-text-field label="Minimum" placeholder="Auto" [value]="tabForms[i].get('scaleMinimum')?.value"
-                (symplvalue)="updateFormValue(i,'scaleMinimum',$event.detail)" (click)="setScaleDesc('minimum')">
+                (symplvalue)="updateFormValue(i,'scaleMinimum',$event.detail)" (click)="setScaleDesc('minimum')"
+                [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
+              @if (tabForms[i].get('scaleMinimum')?.invalid) {
+              <div class="text-invalid">Must be a valid number.</div>
+              }
 
               <sympl-text-field label="Maximum" placeholder="Auto" [value]="tabForms[i].get('scaleMaximum')?.value"
-                (symplvalue)="updateFormValue(i,'scaleMaximum',$event.detail)" (click)="setScaleDesc('maximum')">
+                (symplvalue)="updateFormValue(i,'scaleMaximum',$event.detail)" (click)="setScaleDesc('maximum')"
+                [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
+              @if (tabForms[i].get('scaleMaximum')?.invalid) {
+              <div class="text-invalid">Must be a valid number.</div>
+              }
 
               <sympl-text-field label="Step" placeholder="Auto" [value]="tabForms[i].get('scaleTickInterval')?.value"
-                (symplvalue)="updateFormValue(i,'scaleTickInterval',$event.detail)" (click)="setScaleDesc('step')">
+                (symplvalue)="updateFormValue(i,'scaleTickInterval',$event.detail)" (click)="setScaleDesc('step')"
+                [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
+              @if (tabForms[i].get('scaleTickInterval')?.invalid) {
+              <div class="text-invalid">Must be a valid number.</div>
+              }
 
               <sympl-text-field label="Decimals" placeholder="Auto" [value]="tabForms[i].get('scaleDecimals')?.value"
                 (symplvalue)="updateFormValue(i,'scaleDecimals',$event.detail)" (click)="setScaleDesc('decimals')">
               </sympl-text-field>
+              @if (tabForms[i].get('scaleDecimals')?.invalid) {
+              <div class="text-invalid">Must be a valid number (0-10).</div>
+              }
 
               <sympl-dropdown label="Format" [options]="formatOptions" [value]="tabForms[i].get('scaleFormat')?.value"
                 (symplvalue)="updateFormValue(i,'scaleFormat',$event.detail)" (click)="setScaleDesc('format')">
@@ -280,10 +272,29 @@
                 (symplvalue)="updateFormValue(i,'labelFontFamily',$event.detail)" (click)="setLabelDesc('fontFamily')">
               </sympl-dropdown>
 
-              <sympl-dropdown label="Font Style" [options]="fontStyleOptions"
-                [value]="tabForms[i].get('labelFontStyle')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontStyle',$event.detail)" (click)="setLabelDesc('fontStyle')">
-              </sympl-dropdown>
+              <label class="pb-1 sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
+                <label (click)="setLabelDesc('bold')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelBold')?.value"
+                    (change)="updateCheckboxValue(i,'labelBold',$any($event.target).checked)">
+                  Bold
+                </label>
+                <label (click)="setLabelDesc('italic')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelItalic')?.value"
+                    (change)="updateCheckboxValue(i,'labelItalic',$any($event.target).checked)">
+                  Italic
+                </label>
+                <label (click)="setLabelDesc('underline')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelUnderline')?.value"
+                    (change)="updateCheckboxValue(i,'labelUnderline',$any($event.target).checked)">
+                  Underline
+                </label>
+                <label (click)="setLabelDesc('strikeout')">
+                  <input type="checkbox" [checked]="tabForms[i].get('labelStrikeout')?.value"
+                    (change)="updateCheckboxValue(i,'labelStrikeout',$any($event.target).checked)">
+                  Strikeout
+                </label>
+              </div>
 
               <sympl-text-field label="Font Size" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
                 (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')">
@@ -306,30 +317,6 @@
                     (symplvalue)="updateFormValue(i,'labelTextColor',$event.detail)">
                   </sympl-text-field>
                 </div>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('bold')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelBold')?.value"
-                  (change)="updateCheckboxValue(i,'labelBold',$any($event.target).checked)">
-                <label>Bold</label>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('italic')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelItalic')?.value"
-                  (change)="updateCheckboxValue(i,'labelItalic',$any($event.target).checked)">
-                <label>Italic</label>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('underline')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelUnderline')?.value"
-                  (change)="updateCheckboxValue(i,'labelUnderline',$any($event.target).checked)">
-                <label>Underline</label>
-              </div>
-
-              <div class="checkbox-field" (click)="setLabelDesc('strikeout')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelStrikeout')?.value"
-                  (change)="updateCheckboxValue(i,'labelStrikeout',$any($event.target).checked)">
-                <label>Strikeout</label>
               </div>
 
             </div>

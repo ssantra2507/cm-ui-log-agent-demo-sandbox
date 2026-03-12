@@ -150,15 +150,17 @@
 
             <!-- CONTENT -->
             <div class="content-area">
-              <!-- Main Title (Large) -->
-              <h2 [ngStyle]="getStyles()">{{ graphHeaderTitle }}</h2>
+              <div class="title-area">
+                <!-- Main Title (Large) -->
+                <h2 [ngStyle]="getStyles()">{{ graphHeaderTitle }}</h2>
 
-              <!-- Additional Titles (Smaller) - Only show if they exist -->
-              @if(graphHeaderTitle2) {
-              <h4 [ngStyle]="getStyles2()">{{ graphHeaderTitle2 }}</h4>
-              } @if(graphHeaderTitle3) {
-              <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
-              }
+                <!-- Additional Titles (Smaller) - Only show if they exist -->
+                @if(graphHeaderTitle2) {
+                <h4 [ngStyle]="getStyles2()">{{ graphHeaderTitle2 }}</h4>
+                } @if(graphHeaderTitle3) {
+                <h4 [ngStyle]="getStyles3()">{{ graphHeaderTitle3 }}</h4>
+                }
+              </div>
               <div class="chart-wrapper">
                 <!--Common Charts (bar, line, etc.)-->
                 @if (isCommonChart) {
@@ -178,7 +180,42 @@
                     [ignoreEmptyPoints]="false"
                   ></dxo-common-series-settings>
 
-                  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+                  <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
+                  </dxo-common-series-settings>
+
+                  <dxi-value-axis
+                    type="continuous"
+                    [valueMarginsEnabled]="false"
+                    [tickInterval]="valueAxisTickInterval"
+                    [endOnTick]="true"
+                    [showZero]="true"
+                    [strips]="valueAxisStrips"
+                  >
+                    <dxo-grid [visible]="yGrid"></dxo-grid>
+                    <dxo-title
+                      [text]="valueAxisTitleText"
+                      [alignment]="valueAxisTitleAlignment"
+                    ></dxo-title>
+                    <dxo-label
+                      [font]="valueAxisLabelFont"
+                      [displayMode]="valueAxisLabelDisplayMode"
+                      [rotationAngle]="valueAxisLabelRotationAngle"
+                      [overlappingBehavior]="valueAxisLabelOverlapping"
+                      [staggeringSpacing]="5"
+                    ></dxo-label>
+                  </dxi-value-axis>
+
+                  <dxo-argument-axis>
+                    <dxo-label
+                      [visible]="showXLabels"
+                      [displayMode]="verticalLabels ? 'rotate' : staggeredLabels ? 'stagger' : 'standard'"
+                      [rotationAngle]="verticalLabels ? 90 : 0"
+                      [staggeringSpacing]="8"
+                    >
+                    </dxo-label>
+                  </dxo-argument-axis>
+
+                  @for (item of indicators; track item) { @for (facility of facilities; track facility) {
                   <dxi-series
                     [valueField]="getSeriesOid(item, facility)"
                     [name]="getSeriesName(item, facility)"

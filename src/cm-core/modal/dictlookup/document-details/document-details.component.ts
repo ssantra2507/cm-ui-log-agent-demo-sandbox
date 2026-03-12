@@ -2,7 +2,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { ReporTrackReportItem, ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { CoreService, ReporTrackReportItem, ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +12,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ActivatedRoute } from '@angular/router';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
 // report-item-type.enum.ts
@@ -103,7 +104,9 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     public deviceService: DeviceDetectorService,
     private route: ActivatedRoute,
     protected modalRef: BsModalRef,
-    private authenticationService: AuthenticationService
+    private authenticationService: AuthenticationService,
+    private coreService: CoreService,
+    private toastService: ToastNotificationService
   ) {
     super();
   }
@@ -368,7 +371,16 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   }
 
   onDocument(name: string) {
-    window.open(this.generateRDEURL(name), '_blank');
+   this.subSink.sink = this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
+      if (path) {
+        window.open(this.generateRDEURL(name), '_blank');
+      } else {
+        this.toastService.ErrorToast(
+          'Something went wrong',
+          'The temporary folder for storing reporting files is either not specified or lacks read/write permissions. Please reach out to your system administrator.'
+        );
+      }
+    });
   }
 
   private generateRDEURL(name: string): string {

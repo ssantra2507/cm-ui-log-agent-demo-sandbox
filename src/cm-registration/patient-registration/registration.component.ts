@@ -404,7 +404,7 @@ export class RegistrationComponent
   }
 
   /** Initialization Function */
-   ngOnInit() {
+  ngOnInit() {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
@@ -1123,16 +1123,19 @@ export class RegistrationComponent
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
-          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
-          const item = {
-            DocumentOID: docOID,
-            Comment: data.DocumentComment ?? '',
-            OID: docOID,
-            Files: currentFiles,
-          } as unknown as ReporTrackDocumentListItem;
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
+        Object.entries(documentData)
+          .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+            const item = {
+              DocumentOID: docOID,
+              Comment: data.DocumentComment ?? '',
+              OID: docOID,
+              Files: currentFiles,
+            } as unknown as ReporTrackDocumentListItem;
+            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+          });
       }
     }
   }
@@ -1181,7 +1184,9 @@ export class RegistrationComponent
     if (this.patRegForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
+      this.processInvalidSave(PatRegTabs);
       return;
     }
     this.isInvalidUF = false;
@@ -1315,6 +1320,9 @@ export class RegistrationComponent
                 this.generateDocumentsComponent.loadGroupDocument();
               }
               this.documentGenerateSelected = null; // reset document generation selection to null
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
               return;
             }
             /** End */
