@@ -211,14 +211,19 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
   ngOnChanges(): void {
     if (this.isDocListUtility) {
-      this.tableParam.emptyGridMessage = 'No records to display';
+      this.tableParam = {
+        ...this.tableParam,
+        emptyGridMessage: 'No records to display',
+        documentTotalCount: 4,
+      };
       this.valueData = this.docListUtilityPayload;
-      this.tableParam.documentTotalCount = 4;
       this.generateListOfDocuments(true);
     } else {
-      this.tableParam.documentTotalCount = 10;
+      this.tableParam = {
+        ...this.tableParam,
+        documentTotalCount: 10,
+      };
     }
-    this.tableParam = { ...this.tableParam };
     if (this.isTabDevice) {
       this.tableParam = {
         ...this.tableParam,
@@ -234,8 +239,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         : this.documentService?.documentCount(this.valueData);
 
     this.subSink.sink = countObservable.subscribe((res) => {
-      if (res) {
-        this.tableParam.documentLength = res;
+      if (res !== undefined && res !== null) {
+        setTimeout(() => {
+          this.tableParam = {
+            ...this.tableParam,
+            documentLength: res,
+          };
+        });
         this.coreService.countOfDocument?.set(false);
       }
     });
