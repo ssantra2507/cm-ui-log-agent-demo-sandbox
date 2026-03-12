@@ -572,7 +572,7 @@ export class Utilities {
 
         elapsedTime = this.elapsedDateTime(sdt, edt, hoursMinutesOnly);
       }
-    } catch (e) {
+    } catch (_e) {
       // do nothing
     }
     return elapsedTime;
@@ -1284,7 +1284,7 @@ export function getElapsedDayTimeValue(dayTime: string): Date {
       resultDate.setMinutes(resultDate.getMinutes() + Number(timeArr[1]));
     }
     return resultDate;
-  } catch (error) {
+  } catch (_error) {
     return undefined;
   }
 }

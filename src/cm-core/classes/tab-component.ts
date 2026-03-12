@@ -355,7 +355,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
           }
           try {
             newItemTemplate[tempKeys[index]] = fb.array(newItemTemplate[tempKeys[index]][0]);
-          } catch (e) {
+          } catch (_e) {
             console.log('Failed to fill last item due to array object definition.');
           }
         }

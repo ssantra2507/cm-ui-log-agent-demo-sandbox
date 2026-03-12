@@ -31,7 +31,7 @@ import {
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { Observable, forkJoin, Subscription, of, Subject } from 'rxjs';
+import { Observable, forkJoin, Subscription, of, Subject, EMPTY } from 'rxjs';
 import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import {
@@ -228,7 +228,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
               true
             );
-            return;
+            return EMPTY;
           }
           if (val?.Report?.ReportItems) {
             let reportItems = val.Report?.ReportItems;
@@ -253,6 +253,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             } else {
               return of([val, {} as { [key: string]: string }] as const);
             }
+          } else {
+            return of([val, {} as { [key: string]: string }] as const);
           }
         }),
         switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) =>

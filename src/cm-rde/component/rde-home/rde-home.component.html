@@ -116,13 +116,13 @@
       <div class="row rde-form-type-select p-0 pb-3">
         <div class="col-md-2"></div>
         <div class="col-md-7 d-flex">
-          @if(rdeForm.controls.formType.value == 'risk' ){
+          @if(rdeForm.controls.formType.value === 'risk' ){
           <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Risk form</div>
-          } @if(rdeForm.controls.formType.value == 'pt-relation' ){
+          } @if(rdeForm.controls.formType.value === 'pt-relation' ){
           <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Patient Relations form</div>
-          } @if(showFacilityLookup && rdeForm.controls.formType.value == 'risk' ){
+          } @if(showFacilityLookup && rdeForm.controls.formType.value === 'risk' ){
           <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">Enter the details of the selected Risk form</div>
-          } @if(showFacilityLookup && rdeForm.controls.formType.value == 'pt-relation' ){
+          } @if(showFacilityLookup && rdeForm.controls.formType.value === 'pt-relation' ){
           <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">
             Enter the details of the selected Patient Relations form
           </div>

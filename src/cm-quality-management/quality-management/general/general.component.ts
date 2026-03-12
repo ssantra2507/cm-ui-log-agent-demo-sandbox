@@ -991,7 +991,7 @@ export class GeneralComponent
           item.setValue(clonedControl.value);
           this.setCurrentRow(index, gridName);
         }
-      } catch (err) {
+      } catch (_err) {
         // eslint-disable-next-line no-empty
       }
       this.fillLastItem(item, itemTemplate);

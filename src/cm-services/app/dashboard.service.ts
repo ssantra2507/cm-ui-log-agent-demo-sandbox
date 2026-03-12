@@ -40,7 +40,7 @@ export class MidasGridsterItem implements DashboardWidget, GridsterItemConfig {
   resizeEnabled?: boolean;
   minItemRows?: number;
   minItemCols?: number;
-  [propName: string]: any;
+  [propName: string]: unknown;
 }
 
 /** Injectable declarator for the service */

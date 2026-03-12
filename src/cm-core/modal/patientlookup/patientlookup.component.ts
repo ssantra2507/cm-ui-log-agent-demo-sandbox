@@ -2383,7 +2383,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
                     : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
                         .map((word) => word[0].toLowerCase() + word.slice(1))
-                        // eslint-disable-next-line @typescript-eslint/quotes
                         .join(' ');
                   setTimeout(
                     () =>

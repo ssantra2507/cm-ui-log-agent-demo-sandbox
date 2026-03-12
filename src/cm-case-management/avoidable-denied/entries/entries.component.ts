@@ -63,7 +63,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   ngOnInit(): void {
     this.initialConfig();
     this.dtSelectedRows = this.theForm.controls[this.selectedRowIndex];
-    // eslint-disable-next-line @typescript-eslint/quotes
+    // eslint-disable-next-line quotes
     this.subSink.sink = this.coreService?.getSiteParameter("HCM - CERT & A/D DAYS AS 'TO'?").subscribe((response) => {
       this.includeCertEndDate = response === 'N';
     });
