@@ -166,7 +166,7 @@
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider </label>
-            <div class="form-check d-flex align-items-center">
+            <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="includeAllProviders"
                 type="checkbox"
@@ -174,7 +174,7 @@
                 formControlName="includeAllProvidersCheckBox"
                 (input)="onIncludeAllProvidersChange($event)"
               />
-              <label class="form-check-label facility-label pb-1" for="includeAllProviders">
+              <label class="form-check-label facility-label" for="includeAllProviders">
                 Include all providers
               </label>
             </div>
@@ -209,7 +209,7 @@
               @if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span>} Specialty
             </label>
             @if (this.theForm?.get('profileType')?.value !== 'Provider') {
-            <div class="form-check d-flex align-items-center">
+            <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="selectAllSpecialities"
                 type="checkbox"
@@ -217,7 +217,7 @@
                 formControlName="selectAllSpecialitiesCheckBox"
                 (input)="onSelectAllChange($event, 'specialty')"
               />
-              <label class="form-check-label facility-label pb-1" for="selectAllSpecialities">
+              <label class="form-check-label facility-label" for="selectAllSpecialities">
                 Select all specialties
               </label>
             </div>
@@ -252,7 +252,7 @@
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent">@if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span>} Service </label>
             @if (this.theForm?.get('profileType')?.value !== 'Provider') {
-            <div class="form-check d-flex align-items-center">
+            <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="selectAllServices"
                 type="checkbox"
@@ -260,7 +260,7 @@
                 formControlName="selectAllServicesCheckBox"
                 (input)="onSelectAllChange($event, 'service')"
               />
-              <label class="form-check-label facility-label pb-1" for="selectAllServices"> Select all services </label>
+              <label class="form-check-label facility-label" for="selectAllServices"> Select all services </label>
             </div>
             }
           </div>
@@ -292,7 +292,7 @@
             <label class="pb-1 label-padding-concurrent"
               ><span class="text-danger req-color">*</span> Provider groups</label
             >
-            <div class="form-check d-flex align-items-center">
+            <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="selectAllProviderGroups"
                 type="checkbox"
@@ -300,7 +300,7 @@
                 formControlName="selectAllProviderGroupsCheckBox"
                 (input)="onSelectAllChange($event, 'providerGroup')"
               />
-              <label class="form-check-label facility-label pb-1" for="selectAllProviderGroups">
+              <label class="form-check-label facility-label" for="selectAllProviderGroups">
                 Select all provider groups
               </label>
             </div>
@@ -335,7 +335,7 @@
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Facility </label>
-            <div class="form-check d-flex align-items-center">
+            <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="selectAllFacilities"
                 type="checkbox"
@@ -343,7 +343,7 @@
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllChange($event, 'facility')"
               />
-              <label class="form-check-label facility-label pb-1" for="selectAllFacilities">
+              <label class="form-check-label facility-label" for="selectAllFacilities">
                 Select all facilities
               </label>
             </div>
