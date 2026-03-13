@@ -114,12 +114,6 @@
                 (symplvalue)="updateFormValue(i,'labelAngle',$event.detail)" (click)="setLabelDesc('angle')">
               </sympl-dropdown>
 
-              <div class="checkbox-field" (click)="setLabelDesc('staggered')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelStaggered')?.value"
-                  (change)="updateCheckboxValue(i,'labelStaggered',$any($event.target).checked)">
-                <label>Staggered</label>
-              </div>
-
               <sympl-dropdown label="Font Family" [options]="fontFamilyOptions"
                 [value]="tabForms[i].get('labelFontFamily')?.value"
                 (symplvalue)="updateFormValue(i,'labelFontFamily',$event.detail)" (click)="setLabelDesc('fontFamily')">
