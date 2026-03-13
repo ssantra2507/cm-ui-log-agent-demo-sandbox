@@ -136,6 +136,7 @@
               [readonly]="isInquiry"
               maxlength="22"
               [cmclass]="hasError(theForm.get('EventNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (onblur)="theForm.get('EventNo').setValue(theForm.get('EventNo').value?.toUpperCase())"
             ></cm-text>
           </div>
         </div>

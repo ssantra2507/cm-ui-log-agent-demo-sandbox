@@ -185,6 +185,7 @@
               [cmclass]="
                 hasError(theForm.get('EventNo')) && !EventNoValidation ? 'form-icon-field-invalid' : 'form-icon-field'
               "
+              (onblur)="theForm.get('EventNo').setValue(theForm.get('EventNo').value?.toUpperCase())"
               [readonly]="isInquiry"
             ></cm-text>
             @if(!EventNoValidation){
