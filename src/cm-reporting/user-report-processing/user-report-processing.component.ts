@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
 import { FormBuilder, FormsModule, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -44,7 +44,21 @@ export class UserReportProcessComponent
       { key: 'excel', text: 'Export to excel' },
       { key: 'pdf', text: 'Save as PDF' },
       { key: 'text', text: 'Save as text file' },
-    ]
+    ];
+  public reportList:ISymplDropdownOption[] = [
+      { key: 'p', text: 'Patient Report' },
+      { key: 'r', text: 'Register Report' },
+      { key: 'd', text: 'Discharge Report' },
+      { key: 'q', text: 'Quality Report' },
+    ];
+  public delimiterOptions: ISymplRadioGroupOption[] = [
+    { key: 'comma', text: 'Comma' },
+    { key: 'tab', text: 'Tab' },
+    { key: 'space', text: 'Space' },
+    { key: 'other', text: 'Other' }
+  ];
+  public showDelimiterOptions: boolean = false;
+  public showCustomDelimiter: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -103,13 +117,49 @@ export class UserReportProcessComponent
     this.userReportForm = this.getDefaultForm();
     this.userReportForm.get('ReportCreteria.report')?.valueChanges.subscribe(()=>{
       this.userReportForm.get('ReportCreteria.reportType')?.setValue('ReportTRack Document');
-    })
+    });
+
+    // Subscribe to output changes to show/hide delimiter options
+    this.subSink.sink = this.userReportForm.get('ReportCreteria.output')?.valueChanges.subscribe((value) => {
+      this.showDelimiterOptions = value === 'text';
+
+      if (this.showDelimiterOptions) {
+        // Add required validator when shown
+        this.userReportForm.get('ReportCreteria.delimiter')?.setValidators([Validators.required]);
+      } else {
+        // Clear validators and value when hidden
+        this.userReportForm.get('ReportCreteria.delimiter')?.clearValidators();
+        this.userReportForm.get('ReportCreteria.delimiter')?.setValue('');
+        this.showCustomDelimiter = false;
+        this.userReportForm.get('ReportCreteria.customDelimiter')?.clearValidators();
+        this.userReportForm.get('ReportCreteria.customDelimiter')?.setValue('');
+      }
+      this.userReportForm.get('ReportCreteria.delimiter')?.updateValueAndValidity();
+      this.userReportForm.get('ReportCreteria.customDelimiter')?.updateValueAndValidity();
+    });
+
+    // Subscribe to delimiter changes to show/hide custom delimiter input
+    this.subSink.sink = this.userReportForm.get('ReportCreteria.delimiter')?.valueChanges.subscribe((value) => {
+      this.showCustomDelimiter = value === 'other';
+
+      if (this.showCustomDelimiter) {
+        // Add required validator when shown
+        this.userReportForm.get('ReportCreteria.customDelimiter')?.setValidators([Validators.required]);
+      } else {
+        // Clear validators and value when hidden
+        this.userReportForm.get('ReportCreteria.customDelimiter')?.clearValidators();
+        this.userReportForm.get('ReportCreteria.customDelimiter')?.setValue('');
+      }
+      this.userReportForm.get('ReportCreteria.customDelimiter')?.updateValueAndValidity();
+    });
   }
   getDefaultForm(): UntypedFormGroup {
     const reportCreteria = this.fb.group({
       report: ['', [Validators.required]],
       reportType: ['', [Validators.required]],
-      output: ['', [Validators.required]]
+      output: ['', [Validators.required]],
+      delimiter: [''],
+      customDelimiter: ['']
     });
 
     return this.fb.group({
@@ -156,8 +206,11 @@ export class UserReportProcessComponent
   }
   /** clean up form data before save. */
   protected cleanUpForm(): void {}
-  public onOutputChange(value){
-    this.userReportForm.get('ReportCreteria.output')?.setValue(value);
+  public onOutputChange(value,formControlName): void {
+    this.userReportForm.get('ReportCreteria.' + formControlName)?.setValue(value);
+  }
+  public onDelimiterChange(event: SymplRadioGroupCustomEvent<string>): void {
+    this.userReportForm.get('ReportCreteria.delimiter')?.setValue(event.detail);
   }
   public openDocumentDetail(){}
   public async saveForm(){}
