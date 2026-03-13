@@ -24,7 +24,6 @@ import {
   ALIGNMENT_OPTIONS,
   FONT_STYLE_OPTIONS,
   ANGLE_OPTIONS,
-  FONT_SIZE_UNIT_OPTIONS,
   FORMAT_OPTIONS,
   TITLE_DESCRIPTIONS,
   LABEL_DESCRIPTIONS,
@@ -44,7 +43,6 @@ export interface AxisTitleData {
   fontFamily: string;
   fontStyle: string;
   fontSize: string;
-  fontSizeUnit: string;
   bold: boolean;
   italic: boolean;
   underline: boolean;
@@ -58,7 +56,6 @@ export interface EditAxisTabData {
   labelFontFamily: string;
   labelFontStyle: string;
   labelFontSize: string;
-  labelFontSizeUnit: string;
   labelBold: boolean;
   labelItalic: boolean;
   labelUnderline: boolean;
@@ -84,7 +81,6 @@ interface TitleFormControls {
   fontFamily: FormControl<string | null>;
   fontStyle: FormControl<string | null>;
   fontSize: FormControl<string | null>;
-  fontSizeUnit: FormControl<string | null>;
   bold: FormControl<boolean | null>;
   italic: FormControl<boolean | null>;
   underline: FormControl<boolean | null>;
@@ -98,7 +94,6 @@ interface TabFormControls {
   labelFontFamily: FormControl<string | null>;
   labelFontStyle: FormControl<string | null>;
   labelFontSize: FormControl<string | null>;
-  labelFontSizeUnit: FormControl<string | null>;
   labelBold: FormControl<boolean | null>;
   labelItalic: FormControl<boolean | null>;
   labelUnderline: FormControl<boolean | null>;
@@ -159,7 +154,6 @@ export class EditAxisModalComponent implements OnInit {
   alignmentOptions = ALIGNMENT_OPTIONS;
   fontStyleOptions = FONT_STYLE_OPTIONS;
   angleOptions = ANGLE_OPTIONS;
-  fontSizeUnitOptions = FONT_SIZE_UNIT_OPTIONS;
   formatOptions = FORMAT_OPTIONS;
 
   private static readonly DEFAULT_TITLE: AxisTitleData = {
@@ -169,7 +163,6 @@ export class EditAxisModalComponent implements OnInit {
     fontFamily: 'Tahoma',
     fontStyle: 'regular',
     fontSize: '8.25',
-    fontSizeUnit: 'point',
     bold: false,
     italic: false,
     underline: false,
@@ -188,7 +181,6 @@ export class EditAxisModalComponent implements OnInit {
       labelFontFamily: 'Tahoma',
       labelFontStyle: 'regular',
       labelFontSize: '8.25',
-      labelFontSizeUnit: 'point',
       labelBold: false,
       labelItalic: false,
       labelUnderline: false,
@@ -226,8 +218,7 @@ export class EditAxisModalComponent implements OnInit {
       labelStaggered: [false],
       labelFontFamily: ['Tahoma'],
       labelFontStyle: ['regular'],
-      labelFontSize: ['8.25'],
-      labelFontSizeUnit: ['point'],
+      labelFontSize: ['8.25', [Validators.min(6), Validators.max(40), Validators.pattern(/^\d*\.?\d*$/)]],
       labelBold: [false],
       labelItalic: [false],
       labelUnderline: [false],
@@ -250,8 +241,7 @@ export class EditAxisModalComponent implements OnInit {
       textColor: [d.textColor],
       fontFamily: [d.fontFamily],
       fontStyle: [d.fontStyle],
-      fontSize: [d.fontSize],
-      fontSizeUnit: [d.fontSizeUnit],
+      fontSize: [d.fontSize, [Validators.min(6), Validators.max(40), Validators.pattern(/^\d*\.?\d*$/)]],
       bold: [d.bold],
       italic: [d.italic],
       underline: [d.underline],
@@ -281,7 +271,6 @@ export class EditAxisModalComponent implements OnInit {
         labelFontFamily: data.labelFontFamily,
         labelFontStyle: data.labelFontStyle,
         labelFontSize: data.labelFontSize,
-        labelFontSizeUnit: data.labelFontSizeUnit,
         labelBold: data.labelBold,
         labelItalic: data.labelItalic,
         labelUnderline: data.labelUnderline,

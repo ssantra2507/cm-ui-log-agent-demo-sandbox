@@ -148,7 +148,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     fontFamily: 'Tahoma',
     fontStyle: 'regular',
     fontSize: '8.25',
-    fontSizeUnit: 'point',
     bold: false,
     italic: false,
     underline: false,
@@ -165,7 +164,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     labelFontFamily: 'Tahoma',
     labelFontStyle: 'regular',
     labelFontSize: '8.25',
-    labelFontSizeUnit: 'point',
     labelBold: false,
     labelItalic: false,
     labelUnderline: false,
@@ -189,7 +187,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     labelFontFamily: 'Tahoma',
     labelFontStyle: 'regular',
     labelFontSize: '8.25',
-    labelFontSizeUnit: 'point',
     labelBold: false,
     labelItalic: false,
     labelUnderline: false,
@@ -561,6 +558,12 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       chartInstance.option('valueAxis[0].title', {
         text: vTitleText || undefined,
         alignment: vFirstTitle.alignment,
+        font: {
+          family: vFirstTitle.fontFamily || 'Tahoma',
+          size: this.resolveFontSize(vFirstTitle.fontSize),
+          weight: vFirstTitle.bold ? 700 : this.resolveFontWeight(vFirstTitle.fontStyle),
+          color: vFirstTitle.textColor || '#292e35',
+        },
       });
     }
 
@@ -569,7 +572,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     const labelAngle = parseFloat(vData.labelAngle) || 0;
     this.valueAxisLabelFont = {
       family: vData.labelFontFamily,
-      size: this.resolveFontSize(vData.labelFontSize, vData.labelFontSizeUnit),
+      size: this.resolveFontSize(vData.labelFontSize),
       weight: vData.labelBold ? 700 : this.resolveFontWeight(vData.labelFontStyle),
       color: vData.labelTextColor || '#292e35',
     };
@@ -644,6 +647,20 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       chartInstance.option('argumentAxis.title', {
         text: tTitleText || undefined,
         alignment: tFirstTitle.alignment,
+        font: {
+          family: tFirstTitle.fontFamily || 'Tahoma',
+          size: this.resolveFontSize(tFirstTitle.fontSize),
+          weight: tFirstTitle.bold ? 700 : this.resolveFontWeight(tFirstTitle.fontStyle),
+          color: tFirstTitle.textColor || '#292e35',
+        },
+      });
+
+      // Argument axis label font
+      chartInstance.option('argumentAxis.label.font', {
+        family: tData.labelFontFamily || 'Tahoma',
+        size: this.resolveFontSize(tData.labelFontSize),
+        weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
+        color: tData.labelTextColor || '#292e35',
       });
     }
 
@@ -664,6 +681,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
         el.setAttribute('font-style', vTitle.italic ? 'italic' : 'normal');
         el.setAttribute('fill', vTitle.textColor || '#292e35');
         el.setAttribute('font-family', vTitle.fontFamily || 'Tahoma');
+        el.setAttribute('font-size', String(this.resolveFontSize(vTitle.fontSize)));
       });
     }
 
@@ -677,6 +695,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
         el.setAttribute('font-style', tTitle.italic ? 'italic' : 'normal');
         el.setAttribute('fill', tTitle.textColor || '#292e35');
         el.setAttribute('font-family', tTitle.fontFamily || 'Tahoma');
+        el.setAttribute('font-size', String(this.resolveFontSize(tTitle.fontSize)));
       });
     }
 
@@ -744,10 +763,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     return parts.length > 0 ? parts.join(' ') : 'none';
   }
 
-  private resolveFontSize(size: string, unit: string): number {
-    const numSize = parseFloat(size) || 8.25;
-    // DevExtreme uses pixels; convert points to pixels (1pt ≈ 1.333px)
-    return unit === 'point' ? numSize * 1.333 : numSize;
+  private resolveFontSize(size: string): number {
+    return parseFloat(size) || 8;
   }
 
   private resolveFontWeight(fontStyle: string): number {

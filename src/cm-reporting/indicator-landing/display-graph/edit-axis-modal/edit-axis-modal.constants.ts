@@ -35,15 +35,6 @@ export const ANGLE_OPTIONS: DropdownOption[] = [
   { key: '90', text: 'Vertical' },
 ];
 
-export const FONT_SIZE_UNIT_OPTIONS: DropdownOption[] = [
-  { key: 'world', text: 'World' },
-  { key: 'pixel', text: 'Pixel' },
-  { key: 'point', text: 'Point' },
-  { key: 'inch', text: 'Inch' },
-  { key: 'document', text: 'Document' },
-  { key: 'millimeter', text: 'Millimeter' },
-];
-
 export const FORMAT_OPTIONS: DropdownOption[] = [
   { key: 'number', text: 'Number' },
   { key: 'percentage', text: 'Percentage' },
@@ -69,7 +60,6 @@ export const TITLE_DESCRIPTIONS: DescriptionMap = {
   fontFamily: { title: 'Font', text: 'Determines font of title text.' },
   fontStyle: { title: 'Font Style', text: 'Determines font style of title text.' },
   fontSize: { title: 'Size', text: 'Determines font size of title text.' },
-  fontSizeUnit: { title: 'Unit', text: 'Determines the unit of measurement for title font size.' },
   bold: { title: 'Bold', text: 'Determines if title text is bold.' },
   italic: { title: 'Italic', text: 'Determines if title text is italic.' },
   underline: { title: 'Underline', text: 'Determines if title text is underlined.' },
@@ -82,7 +72,6 @@ export const LABEL_DESCRIPTIONS: DescriptionMap = {
   fontFamily: { title: 'Font Family', text: 'Determines font family of axis labels.' },
   fontStyle: { title: 'Font Style', text: 'Determines font of axis labels Text' },
   fontSize: { title: 'Font Size', text: 'Determines font size of axis labels.' },
-  fontSizeUnit: { title: 'Unit', text: 'Determines the unit of measurement for axis label font size.' },
   bold: { title: 'Bold', text: 'Determines if axis label text is bold.' },
   italic: { title: 'Italic', text: 'Determines if axis label text is italic.' },
   underline: { title: 'Underline', text: 'Determines if axis label text is underlined.' },
