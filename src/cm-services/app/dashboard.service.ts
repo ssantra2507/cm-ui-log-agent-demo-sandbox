@@ -122,7 +122,6 @@ export class DashboardService {
   }
 
   public isLoaded: boolean = false;
-  public hasDashboards: boolean = false;
   public totalDashboards: number = 0;
 
   /** Selected Dashboard */
@@ -223,7 +222,6 @@ export class DashboardService {
         this.loadDashboard(Number(list[0]?.key));
       }
       // User Dashboards Loaded
-      this.hasDashboards = response?.length > 0 ? true : false;
       this.isLoaded = true;
     });
     // Set all dashboards in memory

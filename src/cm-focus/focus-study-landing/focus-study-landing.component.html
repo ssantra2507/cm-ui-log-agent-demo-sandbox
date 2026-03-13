@@ -64,6 +64,7 @@
                       name="focusId"
                       id="focusId"
                       ngDefaultControl
+                      (search)="findFocusForm()"
                       (keydown)="focusIdErrorMessage = ''"
                       (onfocus)="OnTextBoxEnter()"
                       (clear)="focusIdErrorMessage = ''; focusId = ''"

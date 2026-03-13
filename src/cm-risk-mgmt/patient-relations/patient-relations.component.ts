@@ -256,7 +256,7 @@ export class PatientRelationsComponent
   }
 
   /** Initialize current instance */
-   ngOnInit() {
+  ngOnInit() {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
@@ -481,9 +481,12 @@ export class PatientRelationsComponent
   }
 
   toggleCommentSidebar() {
+    const docCtrl = this.patientRelationsForm?.get('documentList');
+    const abstractCtrl = this.patientRelationsForm?.get('_Abstract');
+
     if (
-      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid) ||
-      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid)
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid)
     ) {
       return;
     }
@@ -540,19 +543,55 @@ export class PatientRelationsComponent
     return fields.some((field) => {
       // Check if this field is mandatory and empty
       if (field.Mandatory === true) {
-        // Check if field has a value in the user fields data
-        const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
-        if (!fieldData) return true; // No data means it's empty
+        if (field.Type === 'Grid') {
+          // For mandatory Grids, check if the Grid has any rows with data
+          // Grid data is stored with child field IDs, not the parent Grid ID
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const childFieldIDs = field.Fields?.map((f) => f.FieldID) || [];
 
-        const value = fieldData.DisplayValue || fieldData.LogicalValue;
-        const isEmpty =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+          if (childFieldIDs.length === 0) {
+            // Grid has no child fields defined
+            return true;
+          }
 
-        if (isEmpty) return true; // Mandatory field is empty
+          // Get all data entries for any of the child fields
+          const gridData = this.extScreenData?.Data?.filter((d) => childFieldIDs.includes(d.FieldID));
+
+          // If no grid data exists, the mandatory Grid is empty
+          if (!gridData || gridData.length === 0) {
+            return true;
+          }
+
+          // Check if any row has at least one field with a non-empty value
+          const hasAnyData = gridData.some((rowData) => {
+            const value = rowData.DisplayValue || rowData.LogicalValue;
+            return value && value !== '' && value !== '0' &&
+                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                   !(typeof value === 'object' && value && (value as any).OID === 0);
+          });
+
+          // If no data found, the mandatory Grid is empty
+          if (!hasAnyData) {
+            return true;
+          }
+
+          // Grid has data, now check if any mandatory fields inside are empty
+          return this.hasMandatoryField(field.Fields);
+        } else {
+          // Check if field has a value in the user fields data
+          const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+          if (!fieldData) return true; // No data means it's empty
+
+          const value = fieldData.DisplayValue || fieldData.LogicalValue;
+          const isEmpty =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+
+          if (isEmpty) return true; // Mandatory field is empty
+        }
       }
 
-      // Recursively check nested fields
+      // Recursively check nested fields (for non-mandatory parent containers)
       if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
         return true;
       }
@@ -925,7 +964,9 @@ export class PatientRelationsComponent
     ) {
       await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
       this.navigateToUserFieldsTab();
+      this.processInvalidSave(PatientRelationsTabs);
       return;
     }
     this.isInvalidUF = false;
@@ -2118,11 +2159,15 @@ export class PatientRelationsComponent
     }
   }
   toggleDocumentSidebar() {
+    const abstractCtrl = this.patientRelationsForm?.get('_Abstract');
+    const docCtrl = this.patientRelationsForm?.get('documentList');
+
     if (
-      (this.sidebarEnabled && !this.patientRelationsForm?.get('_Abstract')?.valid) ||
-      (this.isDocumentSidebarEnabled && !this.patientRelationsForm?.get('documentList')?.valid)
-    )
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid) ||
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
+    }
 
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
@@ -2212,17 +2257,19 @@ export class PatientRelationsComponent
     if (savedData) {
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Object.entries(documentData).filter(([docOID]) => docOID !== 'expandedDocumentOID').forEach(([docOID, data]: [string, any]) => {
-          const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
-          const item = {
-            DocumentOID: docOID,
-            Comment: data.DocumentComment ?? '',
-            OID: docOID,
-            Files: currentFiles,
-          } as unknown as ReporTrackDocumentListItem;
-          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
-        });
+        Object.entries(documentData)
+          .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+            const item = {
+              DocumentOID: docOID,
+              Comment: data.DocumentComment ?? '',
+              OID: docOID,
+              Files: currentFiles,
+            } as unknown as ReporTrackDocumentListItem;
+            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+          });
       }
     }
   }

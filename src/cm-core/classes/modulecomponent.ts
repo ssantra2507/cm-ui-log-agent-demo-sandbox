@@ -374,7 +374,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
         ) {
           this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
-          this.isFormDirty();
         }
       }
     }
@@ -501,6 +500,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         Object.entries(documentData)
           .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           .forEach(([docOID, data]: [string, any]) => {
             const currentFiles = data.Files && Array.isArray(data.Files) ? this.sharedExtractFiles(data.Files) : [];
             const item = {

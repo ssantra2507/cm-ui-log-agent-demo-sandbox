@@ -140,6 +140,12 @@ export class IndicatorLandingComponent
         serviceDisabled: false,
         specialtyDisabled: false,
       },
+      'Provider Group': {
+        providerGroups: [],
+        selectAllProviderGroupsCheckBox: false,
+        providerGroupPlaceholder: '',
+        providerGroupDisabled: false,
+      },
     };
   }
 
@@ -708,11 +714,11 @@ export class IndicatorLandingComponent
     }
 
     // Clear all fields
-    Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [] });
-    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox'].forEach((ctrl) =>
+    Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [], providerGroups: [] });
+    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox', 'selectAllProviderGroupsCheckBox'].forEach((ctrl) =>
       profileTab.get(ctrl)?.setValue(false, { emitEvent: false })
     );
-    ['service', 'specialty', 'provider'].forEach((field) => {
+    ['service', 'specialty', 'provider', 'providerGroup'].forEach((field) => {
       this.placeholderSubjectMap.ProfileTab?.[field]?.next('');
       this.disableLookupMap.ProfileTab[field] = false;
     });
@@ -1126,6 +1132,7 @@ export class IndicatorLandingComponent
         Service: { ...this.profileTypeStorage.Service },
         Specialty: { ...this.profileTypeStorage.Specialty },
         Provider: { ...this.profileTypeStorage.Provider },
+        'Provider Group': { ...this.profileTypeStorage['Provider Group'] },
       },
     };
   }

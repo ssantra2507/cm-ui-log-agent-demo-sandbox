@@ -79,7 +79,7 @@
                   <cm-tab-user-fields [formRawData]="episodeExtScreenData"
                     [isInquiry]="isInquiryMode || disableFieldsOnCompleteStatus" [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Support Services User Fields'"
-                    [userFieldsID]="'episodeSupportUserFields'" #episodeUserFieldsTab
+                    [userFieldsID]="'episodeSupportUserFields'" #episodeUserFieldsTab [isFormDirty]="isDirty"
                     [isTabSelected]="selectedTabIndex === 2"></cm-tab-user-fields>
                   }
                 </sympl-tab>
