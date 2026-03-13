@@ -202,7 +202,7 @@
                 <label>Automatic Scaling</label>
               </div>
 
-              <sympl-text-field label="Minimum" placeholder="Auto" [value]="tabForms[i].get('scaleMinimum')?.value"
+              <sympl-text-field label="Minimum" placeholder="0" [value]="tabForms[i].get('scaleMinimum')?.value"
                 (symplvalue)="updateFormValue(i,'scaleMinimum',$event.detail)" (click)="setScaleDesc('minimum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
@@ -210,7 +210,7 @@
               <div class="text-invalid">Must be a valid number.</div>
               }
 
-              <sympl-text-field label="Maximum" placeholder="Auto" [value]="tabForms[i].get('scaleMaximum')?.value"
+              <sympl-text-field label="Maximum" placeholder="0" [value]="tabForms[i].get('scaleMaximum')?.value"
                 (symplvalue)="updateFormValue(i,'scaleMaximum',$event.detail)" (click)="setScaleDesc('maximum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
@@ -218,7 +218,7 @@
               <div class="text-invalid">Must be a valid number.</div>
               }
 
-              <sympl-text-field label="Step" placeholder="Auto" [value]="tabForms[i].get('scaleTickInterval')?.value"
+              <sympl-text-field label="Step" placeholder="0" [value]="tabForms[i].get('scaleTickInterval')?.value"
                 (symplvalue)="updateFormValue(i,'scaleTickInterval',$event.detail)" (click)="setScaleDesc('step')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
@@ -226,7 +226,7 @@
               <div class="text-invalid">Must be a valid number.</div>
               }
 
-              <sympl-text-field label="Decimals" placeholder="Auto" [value]="tabForms[i].get('scaleDecimals')?.value"
+              <sympl-text-field label="Decimals" placeholder="0" [value]="tabForms[i].get('scaleDecimals')?.value"
                 (symplvalue)="updateFormValue(i,'scaleDecimals',$event.detail)" (click)="setScaleDesc('decimals')">
               </sympl-text-field>
               @if (tabForms[i].get('scaleDecimals')?.invalid) {

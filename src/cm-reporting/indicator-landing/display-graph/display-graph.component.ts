@@ -91,7 +91,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   protected title: string = 'Graph';
   protected showPalettePopover: boolean = false;
   protected graphTitle: string = 'Graph';
-  protected chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+  protected chartMargin = { left: 20, right: 10, top: 20, bottom: 60 };
 
   // X Axis flags
   protected xGrid = false;
@@ -136,7 +136,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   showGraphGalleryDropdown = false;
 
   // Map to store unique colors for each indicator-facility combination (used in chart)
-  // Key format: "indicatorOID-facilityOID"
+  // Key format: 'indicatorOID-facilityOID'
   private seriesColorMap: Map<string, string> = new Map();
   // Map to store indicator colors for legend (shows representative color per indicator)
 
@@ -422,7 +422,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       const allSeries = chartInstance.getAllSeries();
 
       allSeries.forEach((series: any) => {
-        // Get the series name which matches our format: "Indicator Name (Facility Name)"
+        // Get the series name which matches our format: 'Indicator Name (Facility Name)'
         const seriesName = series.name;
 
         // Get the actual color DevExtreme assigned to this series
@@ -452,6 +452,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
    */
   onChartDrawn(): void {
     this.extractColorsFromChart();
+    this.applyAxisTextDecoration();
   }
 
   openEditLegendsModal(): void {
@@ -476,11 +477,50 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   openEditAxisModal(): void {
     this.editAxisModal.initialData = [{ ...this.valueAxisData }, { ...this.timeLineAxisData }];
 
+    // Pass chart min/max values so the modal can populate them when automatic scaling is unchecked
+    this.editAxisModal.chartMinMax = this.getChartMinMax();
+
     // Load the data into the form
     this.editAxisModal.ngOnInit();
 
     // Open the modal
     this.editAxisModal.open();
+  }
+
+  private getChartMinMax(): { min: number; max: number; step: number } {
+    const chartInstance = this.chart?.instance;
+    if (!chartInstance) return { min: 0, max: 0, step: 0 };
+
+    try {
+      const vAxis = chartInstance.getValueAxis();
+      const range = vAxis?.visualRange?.() ?? {};
+      const min = typeof range.startValue === 'number' ? range.startValue : 0;
+      const max = typeof range.endValue === 'number' ? range.endValue : 0;
+      const step = this.calculateTickInterval(min, max);
+      return { min, max, step };
+    } catch {
+      return { min: 0, max: 0, step: 0 };
+    }
+  }
+
+  /**
+   * Calculate tick interval using the same 'nice numbers' algorithm DevExtreme uses.
+   * Produces ~10 evenly spaced ticks with round step values (1, 2, 2.5, 5 × 10^n).
+   */
+  private calculateTickInterval(min: number, max: number): number {
+    const range = max - min;
+    if (range <= 0) return 1;
+    const desiredTicks = 10;
+    const roughStep = range / desiredTicks;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const normalized = roughStep / magnitude;
+    let niceStep: number;
+    if (normalized <= 1) niceStep = 1;
+    else if (normalized <= 2) niceStep = 2;
+    else if (normalized <= 2.5) niceStep = 2.5;
+    else if (normalized <= 5) niceStep = 5;
+    else niceStep = 10;
+    return niceStep * magnitude;
   }
 
   onAxisSaved(dataArray: EditAxisTabData[]): void {
@@ -526,15 +566,14 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
 
     // Label properties
+    const labelAngle = parseFloat(vData.labelAngle) || 0;
     this.valueAxisLabelFont = {
       family: vData.labelFontFamily,
       size: this.resolveFontSize(vData.labelFontSize, vData.labelFontSizeUnit),
       weight: vData.labelBold ? 700 : this.resolveFontWeight(vData.labelFontStyle),
       color: vData.labelTextColor || '#292e35',
     };
-    this.valueAxisLabelDisplayMode = this.resolveLabelDisplayMode(vData.labelAngle, vData.labelStaggered);
-    this.valueAxisLabelRotationAngle = parseFloat(vData.labelAngle) || 0;
-    this.valueAxisLabelOverlapping = vData.labelStaggered ? 'stagger' : 'hide';
+    this.valueAxisLabelRotationAngle = labelAngle;
 
     // Scale properties
     /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -608,8 +647,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       });
     }
 
-    // Apply text-decoration to SVG elements after render
-    setTimeout(() => this.applyAxisTextDecoration(), 200);
+    // Text decoration is applied via onChartDrawn after the chart re-renders
   }
 
   private applyAxisTextDecoration(): void {
@@ -706,13 +744,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     return parts.length > 0 ? parts.join(' ') : 'none';
   }
 
-  private resolveLabelDisplayMode(angle: string, staggered: boolean): string {
-    const numAngle = parseFloat(angle) || 0;
-    if (numAngle !== 0) return 'rotate';
-    if (staggered) return 'stagger';
-    return 'standard';
-  }
-
   private resolveFontSize(size: string, unit: string): number {
     const numSize = parseFloat(size) || 8.25;
     // DevExtreme uses pixels; convert points to pixels (1pt ≈ 1.333px)
@@ -721,10 +752,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
   private resolveFontWeight(fontStyle: string): number {
     return fontStyle === 'bold' || fontStyle === 'boldItalic' ? 700 : 400;
-  }
-
-  private resolveFontStyle(fontStyle: string): string {
-    return fontStyle === 'italic' || fontStyle === 'boldItalic' ? 'italic' : 'normal';
   }
 
   //apply the styles on the header
@@ -737,7 +764,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   updateYAxis(): void {
-    // Grid is handled by template binding [visible]="yGrid"
+    // Grid is handled by template binding [visible]='yGrid'
     // Strips need to be updated for interlaced toggle
     this.valueAxisStrips = this.yInterlaced ? this.buildYStrips() : [];
   }
@@ -1011,7 +1038,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     if (window.innerWidth < 900) {
       this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
     } else {
-      this.chartMargin = { left: 40, right: 20, top: 20, bottom: 60 };
+      this.chartMargin = { left: 20, right: 10, top: 20, bottom: 60 };
     }
   }
 

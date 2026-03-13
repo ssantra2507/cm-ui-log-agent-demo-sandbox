@@ -2,6 +2,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
+  Input,
   OnInit,
   Output,
   EventEmitter,
@@ -121,6 +122,7 @@ interface TabFormControls {
 })
 export class EditAxisModalComponent implements OnInit {
   @ViewChild('modal') modalRef!: ElementRef<HTMLSymplModalElement>;
+  @Input() chartMinMax: { min: number; max: number; step: number } = { min: 0, max: 0, step: 0 };
   @Output() saveData = new EventEmitter<EditAxisTabData[]>();
 
   activeTabIndex = 0;
@@ -293,6 +295,19 @@ export class EditAxisModalComponent implements OnInit {
         scaleFormat: data.scaleFormat,
       });
 
+      // If automatic scaling is off, populate min/max/step from chart values
+      if (!data.automaticScaling && this.chartMinMax) {
+        if (!data.scaleMinimum) {
+          form.get('scaleMinimum')?.setValue(String(this.chartMinMax.min));
+        }
+        if (!data.scaleMaximum) {
+          form.get('scaleMaximum')?.setValue(String(this.chartMinMax.max));
+        }
+        if (!data.scaleTickInterval && this.chartMinMax.step) {
+          form.get('scaleTickInterval')?.setValue(String(this.chartMinMax.step));
+        }
+      }
+
       form.markAsPristine();
       form.markAsUntouched();
     });
@@ -350,6 +365,11 @@ export class EditAxisModalComponent implements OnInit {
     const form = this.tabForms[tabIndex];
     form.get(controlName)?.setValue(value);
     form.markAsDirty();
+
+    // Recalculate step when min or max changes and automatic scaling is off
+    if ((controlName === 'scaleMinimum' || controlName === 'scaleMaximum') && !form.get('automaticScaling')?.value) {
+      this.recalculateStep(form);
+    }
   }
 
   updateCheckboxValue(
@@ -360,6 +380,51 @@ export class EditAxisModalComponent implements OnInit {
     const form = this.tabForms[tabIndex];
     form.get(controlName)?.setValue(checked);
     form.markAsDirty();
+
+    // When automatic scaling is unchecked, populate min/max from chart values
+    if (controlName === 'automaticScaling' && !checked) {
+      if (this.chartMinMax) {
+        form.get('scaleMinimum')?.setValue(String(this.chartMinMax.min));
+        form.get('scaleMaximum')?.setValue(String(this.chartMinMax.max));
+        if (this.chartMinMax.step) {
+          form.get('scaleTickInterval')?.setValue(String(this.chartMinMax.step));
+        }
+      }
+    }
+
+    // When automatic scaling is checked, clear min/max/step
+    if (controlName === 'automaticScaling' && checked) {
+      form.get('scaleMinimum')?.setValue('');
+      form.get('scaleMaximum')?.setValue('');
+      form.get('scaleTickInterval')?.setValue('');
+    }
+  }
+
+  private recalculateStep(form: FormGroup): void {
+    const min = parseFloat(form.get('scaleMinimum')?.value) || 0;
+    const max = parseFloat(form.get('scaleMaximum')?.value) || 0;
+    const step = this.calculateTickInterval(min, max);
+    form.get('scaleTickInterval')?.setValue(String(step));
+  }
+
+  /**
+   * Calculate tick interval using the same 'nice numbers' algorithm DevExtreme uses.
+   * Produces ~10 evenly spaced ticks with round step values (1, 2, 2.5, 5 * 10^n).
+   */
+  private calculateTickInterval(min: number, max: number): number {
+    const range = max - min;
+    if (range <= 0) return 1;
+    const desiredTicks = 10;
+    const roughStep = range / desiredTicks;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const normalized = roughStep / magnitude;
+    let niceStep: number;
+    if (normalized <= 1) niceStep = 1;
+    else if (normalized <= 2) niceStep = 2;
+    else if (normalized <= 2.5) niceStep = 2.5;
+    else if (normalized <= 5) niceStep = 5;
+    else niceStep = 10;
+    return niceStep * magnitude;
   }
 
   open(): void {
