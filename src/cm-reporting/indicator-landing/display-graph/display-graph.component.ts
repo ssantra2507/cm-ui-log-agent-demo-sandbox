@@ -811,7 +811,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
         store: new CustomStore({
           load: () => {
             return lastValueFrom(
-              this.dashboardServiceApi.getIndicatorData(this.options, this.options?.predefinedPeriod).pipe(
+              this.dashboardServiceApi.getIndicatorGraphData(this.options, this.options?.predefinedPeriod).pipe(
                 map((results) => {
                   this.rawIndicatorData = results; // cache raw API response
                   return this.isPieChart ? this.buildDataForPieChart(results) : this.buildDataForCommonChart(results);
