@@ -304,7 +304,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       disabled ? facilityControl.disable({ emitEvent: false }) : facilityControl.enable({ emitEvent: false });
     };
-
     if (options?.OID > 0) {
       this.subSink.sink = this.indicatorService.smarTrackCompileProfileCheck(options.OID)?.subscribe({
         next: (result) => {
@@ -313,38 +312,36 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
              * 'If employee health or workman's comp profile, all facilities
                 'checkbox is checked and disabled.
              */
-            this.selectAllToggle.emit({
-              checked: true,
-              tab: 'ProfileTab',
-              type: 'facility',
-            });
+            this.updateFacilityCOntrol(true);
 
-            updateFacilityControl(true, true);
-            return;
-          }
-          facilityControl.enable({ emitEvent: false });
-          if (this.restrictionData?.mbSingleFacility) {
-            /**
-             * If single facility site, all facilities checkbox is checked and disabled.
-             */
-            updateFacilityControl(true, true);
-            return;
-          }
-
-          if (!this.restrictionData?.mbHasSecurityForAllFacilities) {
-            /**
-             *  If user doesn't have inquiry security for all facilities,facilities checkbox is
-             *  unchecked and disabled and the facilities grid is not readonly.
-             */
-
-            updateFacilityControl(false, true);
-            return;
-          }
-          /**
-           *  If chkAllFacilities.Checked = False Then FormReadOnly.MakeControlReadOnly(Me.grdFacility, False)
-           */
-          if (!facilityControl?.value) {
-            updateFacilityControl(false, false);
+            facilityControl.enable({ emitEvent: false });
+            facilityControl.setValue(true, { emitEvent: false });
+            facilityControl.disable({ emitEvent: false });
+          } else {
+            facilityControl.enable({ emitEvent: false });
+            if (this.restrictionData?.mbSingleFacility) {
+              /**
+               * If single facility site, all facilities checkbox is checked and disabled.
+               */
+              facilityControl.setValue(true, { emitEvent: false });
+              facilityControl.disable({ emitEvent: false });
+              this.updateFacilityCOntrol(true);
+            } else if (!this.restrictionData?.mbHasSecurityForAllFacilities) {
+              /**
+               *  If user doesn't have inquiry security for all facilities,facilities checkbox is
+               *  unchecked and disabled and the facilities grid is not readonly.
+               */
+              facilityControl.setValue(false, { emitEvent: false });
+              facilityControl.disable({ emitEvent: false });
+              this.updateFacilityCOntrol(false);
+            } else {
+              /**
+               *  If chkAllFacilities.Checked = False Then FormReadOnly.MakeControlReadOnly(Me.grdFacility, False)
+               */
+              if (!facilityControl?.value) {
+                this.updateFacilityCOntrol(false);
+              }
+            }
           }
         },
         error: (err) => {
@@ -434,5 +431,13 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
+  }
+
+  updateFacilityCOntrol(status: boolean): void {
+    this.selectAllToggle.emit({
+      checked: status,
+      tab: 'ProfileTab',
+      type: 'facility',
+    });
   }
 }
