@@ -32,9 +32,9 @@
                   </div>
 
                   @if(formData.CrossTabType === 'DICT'){
-                  <div class="crosstab-description" [class.clickable]="formData?.CrossTabEntries?.length > 0" (click)="formData?.CrossTabEntries?.length > 0 ? toggleExpand($index) : null">
+                  <div class="crosstab-description" [class.clickable]="formData?.isSelected && formData?.CrossTabEntries?.length > 0" (click)="formData?.isSelected && formData?.CrossTabEntries?.length > 0 ? toggleExpand($index) : null">
                     <sympl-icon
-                      *ngIf="formData?.CrossTabEntries?.length > 0"
+                      *ngIf="formData?.isSelected && formData?.CrossTabEntries?.length > 0"
                       [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
                       class="me-1"
                     ></sympl-icon>
@@ -49,8 +49,9 @@
                     </ul>
                   </div>
                   } @else if(formData.CrossTabType === 'FTX') {
-                  <div class="crosstab-description clickable" (click)="toggleFTXExpansion($index)">
+                  <div class="crosstab-description" [class.clickable]="formData?.isSelected" (click)="formData?.isSelected ? toggleFTXExpansion($index) : null">
                     <sympl-icon
+                      *ngIf="formData?.isSelected"
                       [name]="isFTXExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
                       class="me-1"
                     ></sympl-icon>
@@ -64,7 +65,7 @@
                         <span>{{ entry.CrossTabEntry?.replace('=', '') }}</span>
                         <sympl-icon
                           name="si-x"
-                          size="xs"
+                          size="sm"
                           class="delete-icon ms-2"
                           (click)="removeEntry($index, valIndex)"
                         ></sympl-icon>
@@ -108,8 +109,9 @@
                   </div>
                   }
                   } @else if(formData.CrossTabType === 'SET') {
-                  <div class="crosstab-description clickable" (click)="toggleSETExpansion($index)">
+                  <div class="crosstab-description" [class.clickable]="formData?.isSelected" (click)="formData?.isSelected ? toggleSETExpansion($index) : null">
                     <sympl-icon
+                      *ngIf="formData?.isSelected"
                       [name]="isSETExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
                       class="me-1"
                     ></sympl-icon>
@@ -166,9 +168,9 @@
                   </div>
                   }
                   } @else if(formData.CrossTabType === 'RNG') {
-                  <div class="crosstab-description" [class.clickable]="formData?.CrossTabEntries?.length > 0" (click)="formData?.CrossTabEntries?.length > 0 ? toggleExpand($index) : null">
+                  <div class="crosstab-description" [class.clickable]="formData?.isSelected && formData?.CrossTabEntries?.length > 0" (click)="formData?.isSelected && formData?.CrossTabEntries?.length > 0 ? toggleExpand($index) : null">
                     <sympl-icon
-                      *ngIf="formData?.CrossTabEntries?.length > 0"
+                      *ngIf="formData?.isSelected && formData?.CrossTabEntries?.length > 0"
                       [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
                       class="me-1"
                     ></sympl-icon>
@@ -181,7 +183,7 @@
                         <span>{{ entry.CrossTabEntry?.replace('=', '') }}</span>
                         <sympl-icon
                           name="si-x"
-                          size="xs"
+                          size="sm"
                           class="delete-icon ms-2"
                           (click)="removeEntry($index, valIndex)"
                         ></sympl-icon>

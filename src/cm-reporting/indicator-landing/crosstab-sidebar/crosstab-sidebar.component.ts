@@ -192,7 +192,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       if (selectedCount > 0) {
         return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
       }
-      return 'Add free text entries';
+      return 'Summary of all the data';
     }
 
     // For RNG type, show count instead of values to avoid duplication
@@ -208,7 +208,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       if (selectedCount > 0) {
         return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
       }
-      return 'Select values from dropdown';
+      return 'Summary of all the data';
     }
 
     if (selectedCount > 0) return `Summary and ${selectedCount} selected values`;
@@ -234,8 +234,16 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.updateDescription(index);
 
       // Collapse the item if it's being unchecked and is currently expanded
-      if (!checked && this.isExpanded(index)) {
-        this.expandedItems[index] = false;
+      if (!checked) {
+        if (this.isExpanded(index)) {
+          this.expandedItems[index] = false;
+        }
+        if (this.isFTXExpanded(index)) {
+          this.ftxExpandedItems[index] = false;
+        }
+        if (this.isSETExpanded(index)) {
+          this.setExpandedItems[index] = false;
+        }
       }
 
       this.cdRef.markForCheck();
