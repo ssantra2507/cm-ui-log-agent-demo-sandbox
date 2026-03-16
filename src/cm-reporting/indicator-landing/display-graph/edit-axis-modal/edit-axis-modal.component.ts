@@ -8,14 +8,7 @@ import {
   EventEmitter,
   ViewChild,
 } from '@angular/core';
-import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -126,7 +119,10 @@ export class EditAxisModalComponent implements OnInit {
   // Dynamic description state
   titleDesc: DescriptionItem = { title: 'Alignment', text: 'Determines alignment of title text.' };
   labelDesc: DescriptionItem = { title: 'Angle', text: 'Determines the angle of the axis labels.' };
-  scaleDesc: DescriptionItem = { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' };
+  scaleDesc: DescriptionItem = {
+    title: 'Automatic Scaling',
+    text: 'Determines if scale properties are determined automatically.',
+  };
 
   private readonly titleDescriptions = TITLE_DESCRIPTIONS;
   private readonly labelDescriptions = LABEL_DESCRIPTIONS;
@@ -150,7 +146,7 @@ export class EditAxisModalComponent implements OnInit {
     { name: 'Time Line Axis', key: 'timeLineAxis' },
   ];
 
-  fontFamilyOptions = FONT_FAMILY_OPTIONS;
+  fontFamilyOptions = [...FONT_FAMILY_OPTIONS].sort((a, b) => a.text.localeCompare(b.text));
   alignmentOptions = ALIGNMENT_OPTIONS;
   fontStyleOptions = FONT_STYLE_OPTIONS;
   angleOptions = ANGLE_OPTIONS;
@@ -185,7 +181,7 @@ export class EditAxisModalComponent implements OnInit {
       labelItalic: false,
       labelUnderline: false,
       labelStrikeout: false,
-      labelTextColor: '#292e35',
+      labelTextColor: '#767676',
       automaticScaling: true,
       scaleMinimum: '',
       scaleMaximum: '',
@@ -195,25 +191,17 @@ export class EditAxisModalComponent implements OnInit {
     };
   }
 
-  initialData: EditAxisTabData[] = [
-    EditAxisModalComponent.defaultTabData(),
-    EditAxisModalComponent.defaultTabData(),
-  ];
+  initialData: EditAxisTabData[] = [EditAxisModalComponent.defaultTabData(), EditAxisModalComponent.defaultTabData()];
 
   tabForms: FormGroup<TabFormControls>[] = [];
 
-  constructor(
-    private fb: FormBuilder,
-    private toastService: ToastNotificationService
-  ) {
+  constructor(private fb: FormBuilder, private toastService: ToastNotificationService) {
     this.tabForms = this.tabs.map(() => this.createTabForm());
   }
 
   private createTabForm(): FormGroup<TabFormControls> {
     return this.fb.group({
-      titles: this.fb.array(
-        Array.from({ length: 3 }, () => this.createTitleGroup())
-      ),
+      titles: this.fb.array(Array.from({ length: 3 }, () => this.createTitleGroup())),
       labelAngle: ['0'],
       labelStaggered: [false],
       labelFontFamily: ['Tahoma'],
@@ -223,7 +211,7 @@ export class EditAxisModalComponent implements OnInit {
       labelItalic: [false],
       labelUnderline: [false],
       labelStrikeout: [false],
-      labelTextColor: ['#292e35'],
+      labelTextColor: ['#767676'],
       automaticScaling: [true],
       scaleMinimum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
       scaleMaximum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
@@ -251,18 +239,14 @@ export class EditAxisModalComponent implements OnInit {
 
   ngOnInit(): void {
     this.tabForms.forEach((form, index) => {
-      const data =
-        this.initialData[index] ||
-        EditAxisModalComponent.defaultTabData();
+      const data = this.initialData[index] || EditAxisModalComponent.defaultTabData();
 
       // Rebuild titles FormArray
       const titlesArray = form.controls.titles;
       titlesArray.clear();
-      (data.titles || EditAxisModalComponent.defaultTitles()).forEach(
-        (titleData: AxisTitleData) => {
-          titlesArray.push(this.createTitleGroup(titleData));
-        }
-      );
+      (data.titles || EditAxisModalComponent.defaultTitles()).forEach((titleData: AxisTitleData) => {
+        titlesArray.push(this.createTitleGroup(titleData));
+      });
 
       // Patch non-title fields
       form.patchValue({
@@ -310,23 +294,14 @@ export class EditAxisModalComponent implements OnInit {
     return (this.tabForms[tabIndex].controls.titles.at(titleIndex).get(field)?.value as string | boolean) ?? null;
   }
 
-  updateTitleFormValue(
-    tabIndex: number,
-    titleIndex: number,
-    controlName: string,
-    value: string
-  ): void {
+  updateTitleFormValue(tabIndex: number, titleIndex: number, controlName: string, value: string): void {
     const titlesArray = this.tabForms[tabIndex].controls.titles;
     const titleGroup = titlesArray.at(titleIndex);
     titleGroup.get(controlName)?.setValue(value);
     this.tabForms[tabIndex].markAsDirty();
   }
 
-  updateAllTitlesFormat(
-    tabIndex: number,
-    controlName: string,
-    value: string
-  ): void {
+  updateAllTitlesFormat(tabIndex: number, controlName: string, value: string): void {
     const titlesArray = this.tabForms[tabIndex].controls.titles;
     titlesArray.controls.forEach((titleGroup) => {
       titleGroup.get(controlName)?.setValue(value);
@@ -334,11 +309,7 @@ export class EditAxisModalComponent implements OnInit {
     this.tabForms[tabIndex].markAsDirty();
   }
 
-  updateAllTitlesCheckbox(
-    tabIndex: number,
-    controlName: string,
-    checked: boolean
-  ): void {
+  updateAllTitlesCheckbox(tabIndex: number, controlName: string, checked: boolean): void {
     const titlesArray = this.tabForms[tabIndex].controls.titles;
     titlesArray.controls.forEach((titleGroup) => {
       titleGroup.get(controlName)?.setValue(checked);
@@ -346,11 +317,7 @@ export class EditAxisModalComponent implements OnInit {
     this.tabForms[tabIndex].markAsDirty();
   }
 
-  updateFormValue(
-    tabIndex: number,
-    controlName: string,
-    value: string
-  ): void {
+  updateFormValue(tabIndex: number, controlName: string, value: string): void {
     const form = this.tabForms[tabIndex];
     form.get(controlName)?.setValue(value);
     form.markAsDirty();
@@ -361,11 +328,7 @@ export class EditAxisModalComponent implements OnInit {
     }
   }
 
-  updateCheckboxValue(
-    tabIndex: number,
-    controlName: string,
-    checked: boolean
-  ): void {
+  updateCheckboxValue(tabIndex: number, controlName: string, checked: boolean): void {
     const form = this.tabForms[tabIndex];
     form.get(controlName)?.setValue(checked);
     form.markAsDirty();
@@ -428,16 +391,11 @@ export class EditAxisModalComponent implements OnInit {
     const anyInvalid = this.tabForms.some((form) => form.invalid);
 
     if (anyInvalid) {
-      this.toastService.ErrorToast(
-        'Validation Error',
-        'Please fix the errors in all tabs'
-      );
+      this.toastService.ErrorToast('Validation Error', 'Please fix the errors in all tabs');
       return;
     }
 
-    const results: EditAxisTabData[] = this.tabForms.map((form) =>
-      form.getRawValue() as EditAxisTabData
-    );
+    const results: EditAxisTabData[] = this.tabForms.map((form) => form.getRawValue() as EditAxisTabData);
 
     this.saveData.emit(results);
     this.modalRef.nativeElement.close();
@@ -446,9 +404,7 @@ export class EditAxisModalComponent implements OnInit {
   selectedTabWithInfo(selected: { detail?: { name?: string } }): void {
     const name = selected?.detail?.name?.toLowerCase();
 
-    this.activeTabIndex = this.tabs.findIndex(
-      (tab) => tab.name.toLowerCase() === name
-    );
+    this.activeTabIndex = this.tabs.findIndex((tab) => tab.name.toLowerCase() === name);
 
     if (this.activeTabIndex === -1) {
       this.activeTabIndex = 0;

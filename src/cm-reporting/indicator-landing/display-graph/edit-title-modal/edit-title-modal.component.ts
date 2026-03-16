@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { CommonModule } from '@angular/common';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { FONT_FAMILY_OPTIONS } from '../edit-axis-modal/edit-axis-modal.constants';
 
 export interface EditTitleModalData {
   titleText: string;
@@ -37,17 +38,7 @@ export class EditTitleModalComponent implements OnInit {
     { name: 'Title 3', key: 'tab3' },
   ];
 
-  fontFamily = [
-    { key: 'Lato', text: 'Lato' },
-    { key: 'Arial', text: 'Arial' },
-    { key: 'Helvetica', text: 'Helvetica' },
-    { key: 'Times New Roman', text: 'Times New Roman' },
-    { key: 'Georgia', text: 'Georgia' },
-    { key: 'Courier New', text: 'Courier New' },
-    { key: 'Verdana', text: 'Verdana' },
-    { key: 'Impact', text: 'Impact' },
-    { key: 'Lucida Console', text: 'Lucida Console' },
-  ];
+  fontFamily = [...FONT_FAMILY_OPTIONS].sort((a, b) => a.text.localeCompare(b.text));
 
   // Input data from parent component - array of data for each tab
   initialData: EditTitleModalData[] = [

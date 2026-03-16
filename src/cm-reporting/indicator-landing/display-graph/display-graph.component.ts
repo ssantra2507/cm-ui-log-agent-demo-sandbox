@@ -106,7 +106,12 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   protected valueAxisStrips: { startValue?: number; endValue?: number; color?: string }[] = [];
   protected valueAxisTitleText = '';
   protected valueAxisTitleAlignment = 'center';
-  protected valueAxisLabelFont: Record<string, string | number> = { family: 'Tahoma', size: 11, weight: 400, color: '#292e35' };
+  protected valueAxisLabelFont: Record<string, string | number> = {
+    family: 'Tahoma',
+    size: 11,
+    weight: 400,
+    color: '#292e35',
+  };
   protected valueAxisLabelDisplayMode = 'standard';
   protected valueAxisLabelRotationAngle = 0;
   protected valueAxisLabelOverlapping = 'hide';
@@ -119,6 +124,10 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     rotationAngle: 0,
     overlappingBehavior: 'hide',
   };
+
+  // Argument axis (X-axis) properties for template binding
+  protected argumentAxisLabelRotationAngle = 0;
+  protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
   graphPayload: SmarTrackCompile;
 
   private cachedDataSource: DataSource | null = null;
@@ -168,7 +177,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     labelItalic: false,
     labelUnderline: false,
     labelStrikeout: false,
-    labelTextColor: '#292e35',
+    labelTextColor: '#767676',
     automaticScaling: true,
     scaleMinimum: '',
     scaleMaximum: '',
@@ -183,7 +192,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       { ...DisplayGraphComponent.EMPTY_TITLE },
     ],
     labelAngle: '0',
-    labelStaggered: false,
+    labelStaggered: true,
     labelFontFamily: 'Tahoma',
     labelFontStyle: 'regular',
     labelFontSize: '8.25',
@@ -191,7 +200,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     labelItalic: false,
     labelUnderline: false,
     labelStrikeout: false,
-    labelTextColor: '#292e35',
+    labelTextColor: '#767676',
     automaticScaling: true,
     scaleMinimum: '',
     scaleMaximum: '',
@@ -271,7 +280,23 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.initializePageTracking();
+    this.initializeAxisConfiguration();
     this.getData();
+  }
+
+  private initializeAxisConfiguration(): void {
+    // Sync component properties with data model for initial state
+    const tAxisLabelAngle = parseFloat(this.timeLineAxisData.labelAngle) || 0;
+    this.argumentAxisLabelRotationAngle = tAxisLabelAngle;
+    this.argumentAxisLabelDisplayMode = this.timeLineAxisData.labelStaggered
+      ? 'stagger'
+      : tAxisLabelAngle !== 0
+      ? 'rotate'
+      : 'standard';
+
+    // Sync checkbox values with data model
+    this.verticalLabels = tAxisLabelAngle === 90;
+    this.staggeredLabels = this.timeLineAxisData.labelStaggered;
   }
 
   // Separate method to apply config to instance without triggering re-render loop
@@ -279,10 +304,21 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     const chartInstance = this.chart?.instance;
     if (!chartInstance) return;
 
+    // Use timeLineAxisData properties for argument axis configuration
+    const tData = this.timeLineAxisData;
+    const labelAngle = parseFloat(tData.labelAngle) || 0;
+    const overlappingBehavior = tData.labelStaggered ? 'stagger' : labelAngle !== 0 ? 'rotate' : 'hide';
+
     const labelConfig = {
       visible: this.showXLabels,
-      rotationAngle: this.verticalLabels ? 90 : 0,
-      overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
+      rotationAngle: labelAngle,
+      overlappingBehavior,
+      font: {
+        family: tData.labelFontFamily || 'Tahoma',
+        size: this.resolveFontSize(tData.labelFontSize, 'point'),
+        weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
+        color: tData.labelTextColor || '#767676',
+      },
     };
     /* eslint-disable @typescript-eslint/no-explicit-any */
     chartInstance.option('argumentAxis', {
@@ -327,11 +363,20 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   updateXAxisLabel() {
+    // Sync checkbox values with timeLineAxisData properties
+    this.timeLineAxisData.labelAngle = this.verticalLabels ? '90' : '0';
+    this.timeLineAxisData.labelStaggered = this.staggeredLabels;
+
+    const rotationAngle = this.verticalLabels ? 90 : 0;
     this.xAxisLabelConfig = {
       visible: this.showXLabels,
-      rotationAngle: this.verticalLabels ? 90 : 0,
+      rotationAngle,
       overlappingBehavior: this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'hide',
     };
+
+    // Update template-bound properties
+    this.argumentAxisLabelRotationAngle = rotationAngle;
+    this.argumentAxisLabelDisplayMode = this.verticalLabels ? 'rotate' : this.staggeredLabels ? 'stagger' : 'standard';
 
     this.updateXAxisBottomMargin();
     this.applyAxisConfigToInstance();
@@ -342,12 +387,23 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     const labels = this.chartData?.map((d) => d?.label).filter(Boolean) ?? [];
     const longest = labels.reduce((m, s) => Math.max(m, String(s).length), 0);
 
+    const labelAngle = parseFloat(this.timeLineAxisData.labelAngle) || 0;
     let bottom = 20;
-    if (this.verticalLabels) {
+
+    if (labelAngle === 90) {
+      // Vertical labels
       bottom = Math.min(200, Math.max(60, 8 * Math.log2(longest + 3) * 7));
+    } else if (labelAngle === 45) {
+      // 45-degree labels need more space
+      bottom = Math.min(150, Math.max(50, 6 * Math.log2(longest + 3) * 7));
     } else if (this.staggeredLabels) {
+      // Staggered labels
       bottom = 40;
+    } else {
+      // Horizontal labels
+      bottom = 20;
     }
+
     this.xAxisMargin = { bottom };
   }
 
@@ -472,7 +528,11 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   openEditAxisModal(): void {
-    this.editAxisModal.initialData = [{ ...this.valueAxisData }, { ...this.timeLineAxisData }];
+    // Deep copy to prevent modal from modifying original data
+    this.editAxisModal.initialData = [
+      { ...this.valueAxisData, titles: this.valueAxisData.titles.map((t) => ({ ...t })) },
+      { ...this.timeLineAxisData, titles: this.timeLineAxisData.titles.map((t) => ({ ...t })) },
+    ];
 
     // Pass chart min/max values so the modal can populate them when automatic scaling is unchecked
     this.editAxisModal.chartMinMax = this.getChartMinMax();
@@ -521,7 +581,6 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   onAxisSaved(dataArray: EditAxisTabData[]): void {
-
     // Deep copy to preserve nested titles array
     const vRaw = dataArray[0];
     this.valueAxisData = {
@@ -540,6 +599,11 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   private applyAxisSettings(): void {
+    // Sync timeLineAxisData with checkbox properties for backwards compatibility
+    const tLabelAngle = parseFloat(this.timeLineAxisData.labelAngle) || 0;
+    this.verticalLabels = tLabelAngle === 90;
+    this.staggeredLabels = this.timeLineAxisData.labelStaggered;
+
     // --- Value Axis → Y axis (via individual template-bound properties) ---
     const vData = this.valueAxisData;
     const vTitleText = vData.titles
@@ -567,14 +631,13 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       });
     }
 
-
     // Label properties
     const labelAngle = parseFloat(vData.labelAngle) || 0;
     this.valueAxisLabelFont = {
       family: vData.labelFontFamily,
       size: this.resolveFontSize(vData.labelFontSize),
       weight: vData.labelBold ? 700 : this.resolveFontWeight(vData.labelFontStyle),
-      color: vData.labelTextColor || '#292e35',
+      color: vData.labelTextColor || '#767676',
     };
     this.valueAxisLabelRotationAngle = labelAngle;
 
@@ -583,9 +646,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
     if (!vData.automaticScaling) {
       // Manual scaling — bind user values to Y-axis
-      this.valueAxisTickInterval = vData.scaleTickInterval !== ''
-        ? parseFloat(vData.scaleTickInterval) || 1
-        : 1;
+      this.valueAxisTickInterval = vData.scaleTickInterval !== '' ? parseFloat(vData.scaleTickInterval) || 1 : 1;
 
       if (chartInstance) {
         const visualRange: Record<string, number> = {};
@@ -635,7 +696,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       }
     }
 
-    // --- Time Line Axis → X axis (argument axis title via chart instance) ---
+    // --- Time Line Axis → X axis (argument axis title and labels via chart instance) ---
     if (chartInstance) {
       const tData = this.timeLineAxisData;
       const tTitleText = tData.titles
@@ -643,25 +704,48 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
         .filter(Boolean)
         .join('\n');
       const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
+      const tAxisLabelAngle = parseFloat(tData.labelAngle) || 0;
+      const tAxisOverlapping = tData.labelStaggered ? 'stagger' : tAxisLabelAngle !== 0 ? 'rotate' : 'hide';
 
-      chartInstance.option('argumentAxis.title', {
-        text: tTitleText || undefined,
-        alignment: tFirstTitle.alignment,
-        font: {
-          family: tFirstTitle.fontFamily || 'Tahoma',
-          size: this.resolveFontSize(tFirstTitle.fontSize),
-          weight: tFirstTitle.bold ? 700 : this.resolveFontWeight(tFirstTitle.fontStyle),
-          color: tFirstTitle.textColor || '#292e35',
+      // Update template-bound properties for argument axis
+      this.argumentAxisLabelRotationAngle = tAxisLabelAngle;
+      this.argumentAxisLabelDisplayMode = tData.labelStaggered
+        ? 'stagger'
+        : tAxisLabelAngle !== 0
+        ? 'rotate'
+        : 'standard';
+
+      // Recalculate margin based on the current label angle
+      this.updateXAxisBottomMargin();
+
+      chartInstance.option('argumentAxis', {
+        title: {
+          text: tTitleText || undefined,
+          alignment: tFirstTitle.alignment,
+          font: {
+            family: tFirstTitle.fontFamily || 'Tahoma',
+            size: this.resolveFontSize(tFirstTitle.fontSize),
+            weight: tFirstTitle.bold ? 700 : this.resolveFontWeight(tFirstTitle.fontStyle),
+            color: tFirstTitle.textColor || '#292e35',
+          },
         },
-      });
+        label: {
+          visible: this.showXLabels,
+          rotationAngle: tAxisLabelAngle,
+          overlappingBehavior: tAxisOverlapping,
+          font: {
+            family: tData.labelFontFamily || 'Tahoma',
+            size: this.resolveFontSize(tData.labelFontSize),
+            weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
+            color: tData.labelTextColor || '#767676',
+          },
+        },
+        margin: this.xAxisMargin,
+        grid: { visible: this.xGrid },
+      } as any);
 
-      // Argument axis label font
-      chartInstance.option('argumentAxis.label.font', {
-        family: tData.labelFontFamily || 'Tahoma',
-        size: this.resolveFontSize(tData.labelFontSize),
-        weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
-        color: tData.labelTextColor || '#292e35',
-      });
+      // Force chart to re-render with new axis configuration
+      chartInstance.render();
     }
 
     // Text decoration is applied via onChartDrawn after the chart re-renders
@@ -763,8 +847,10 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     return parts.length > 0 ? parts.join(' ') : 'none';
   }
 
-  private resolveFontSize(size: string): number {
-    return parseFloat(size) || 8;
+  private resolveFontSize(size: string, unit: string = 'point'): number {
+    const numSize = parseFloat(size) || 8.25;
+    // DevExtreme uses pixels; convert points to pixels (1pt ≈ 1.333px)
+    return unit === 'point' ? numSize * 1.333 : numSize;
   }
 
   private resolveFontWeight(fontStyle: string): number {
