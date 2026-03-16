@@ -86,17 +86,14 @@
                 </label>
               </div>
 
-              <sympl-text-field label="Size" placeholder="8"
+              <sympl-text-field label="Size (px)" placeholder="8"
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontSize', $event.detail)"
                 (click)="setTitleDesc('fontSize')">
               </sympl-text-field>
-
-              <sympl-dropdown label="Unit" [options]="fontSizeUnitOptions"
-                [value]="tabForms[i].get('titles')['controls'][0].get('fontSizeUnit')?.value"
-                (symplvalue)="updateAllTitlesFormat(i, 'fontSizeUnit', $event.detail)"
-                (click)="setTitleDesc('fontSizeUnit')">
-              </sympl-dropdown>
+              @if (tabForms[i].get('titles')['controls'][0].get('fontSize')?.invalid) {
+              <div class="text-invalid">Must be a number between 6 and 40.</div>
+              }
 
             </div>
 
@@ -116,12 +113,6 @@
               <sympl-dropdown label="Angle" [options]="angleOptions" [value]="tabForms[i].get('labelAngle')?.value"
                 (symplvalue)="updateFormValue(i,'labelAngle',$event.detail)" (click)="setLabelDesc('angle')">
               </sympl-dropdown>
-
-              <div class="checkbox-field" (click)="setLabelDesc('staggered')">
-                <input type="checkbox" [checked]="tabForms[i].get('labelStaggered')?.value"
-                  (change)="updateCheckboxValue(i,'labelStaggered',$any($event.target).checked)">
-                <label>Staggered</label>
-              </div>
 
               <sympl-dropdown label="Font Family" [options]="fontFamilyOptions"
                 [value]="tabForms[i].get('labelFontFamily')?.value"
@@ -152,15 +143,12 @@
                 </label>
               </div>
 
-              <sympl-text-field label="Font Size" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
+              <sympl-text-field label="Font Size (px)" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
                 (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')">
               </sympl-text-field>
-
-              <sympl-dropdown label="Unit" [options]="fontSizeUnitOptions"
-                [value]="tabForms[i].get('labelFontSizeUnit')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontSizeUnit',$event.detail)"
-                (click)="setLabelDesc('fontSizeUnit')">
-              </sympl-dropdown>
+              @if (tabForms[i].get('labelFontSize')?.invalid) {
+              <div class="text-invalid">Must be a number between 6 and 40.</div>
+              }
 
               <div class="row mt-2" (click)="setLabelDesc('textColor')">
                 <label class="pb-1 sympl-label__text">Text Color</label>
@@ -202,7 +190,7 @@
                 <label>Automatic Scaling</label>
               </div>
 
-              <sympl-text-field label="Minimum" placeholder="Auto" [value]="tabForms[i].get('scaleMinimum')?.value"
+              <sympl-text-field label="Minimum" placeholder="0" [value]="tabForms[i].get('scaleMinimum')?.value"
                 (symplvalue)="updateFormValue(i,'scaleMinimum',$event.detail)" (click)="setScaleDesc('minimum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
@@ -210,7 +198,7 @@
               <div class="text-invalid">Must be a valid number.</div>
               }
 
-              <sympl-text-field label="Maximum" placeholder="Auto" [value]="tabForms[i].get('scaleMaximum')?.value"
+              <sympl-text-field label="Maximum" placeholder="0" [value]="tabForms[i].get('scaleMaximum')?.value"
                 (symplvalue)="updateFormValue(i,'scaleMaximum',$event.detail)" (click)="setScaleDesc('maximum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
@@ -218,7 +206,7 @@
               <div class="text-invalid">Must be a valid number.</div>
               }
 
-              <sympl-text-field label="Step" placeholder="Auto" [value]="tabForms[i].get('scaleTickInterval')?.value"
+              <sympl-text-field label="Step" placeholder="0" [value]="tabForms[i].get('scaleTickInterval')?.value"
                 (symplvalue)="updateFormValue(i,'scaleTickInterval',$event.detail)" (click)="setScaleDesc('step')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value">
               </sympl-text-field>
@@ -226,7 +214,7 @@
               <div class="text-invalid">Must be a valid number.</div>
               }
 
-              <sympl-text-field label="Decimals" placeholder="Auto" [value]="tabForms[i].get('scaleDecimals')?.value"
+              <sympl-text-field label="Decimals" placeholder="0" [value]="tabForms[i].get('scaleDecimals')?.value"
                 (symplvalue)="updateFormValue(i,'scaleDecimals',$event.detail)" (click)="setScaleDesc('decimals')">
               </sympl-text-field>
               @if (tabForms[i].get('scaleDecimals')?.invalid) {
@@ -296,15 +284,12 @@
                 </label>
               </div>
 
-              <sympl-text-field label="Font Size" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
+              <sympl-text-field label="Font Size (px)" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
                 (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')">
               </sympl-text-field>
-
-              <sympl-dropdown label="Unit" [options]="fontSizeUnitOptions"
-                [value]="tabForms[i].get('labelFontSizeUnit')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontSizeUnit',$event.detail)"
-                (click)="setLabelDesc('fontSizeUnit')">
-              </sympl-dropdown>
+              @if (tabForms[i].get('labelFontSize')?.invalid) {
+              <div class="text-invalid">Must be a number between 6 and 40.</div>
+              }
 
               <div class="row mt-2" (click)="setLabelDesc('textColor')">
                 <label class="pb-1 sympl-label__text">Text Color</label>

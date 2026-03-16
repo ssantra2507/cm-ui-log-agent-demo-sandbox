@@ -193,15 +193,16 @@
                   >
                     <dxo-grid [visible]="yGrid"></dxo-grid>
                     <dxo-title
-                      [text]="valueAxisTitleText"
+                      [text]="valueAxisTitleText"
+
                       [alignment]="valueAxisTitleAlignment"
                     ></dxo-title>
                     <dxo-label
                       [font]="valueAxisLabelFont"
-                      [displayMode]="valueAxisLabelDisplayMode"
+                      [displayMode]="valueAxisData.labelStaggered ? 'stagger' : 'standard'"
                       [rotationAngle]="valueAxisLabelRotationAngle"
-                      [overlappingBehavior]="valueAxisLabelOverlapping"
-                      [staggeringSpacing]="5"
+                      [overlappingBehavior]="valueAxisData.labelStaggered ? 'none' : 'hide'"
+                      [staggeringSpacing]="8"
                     ></dxo-label>
                   </dxi-value-axis>
 
