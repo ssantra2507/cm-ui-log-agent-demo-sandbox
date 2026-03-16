@@ -60,6 +60,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
@@ -616,11 +617,7 @@ export class IndicatorLandingComponent
           }
         }
 
-        // ProfileTab-specific: skip validation for specialty/service when Provider type is selected
-        if (
-          (dictKey === 'specialty' || dictKey === 'service') &&
-          parentForm.get('profileType')?.value === 'Provider'
-        ) {
+        if ((dictKey === 'specialty' || dictKey === 'service') && parentForm.get('profileType')?.value === 'Provider') {
           return null;
         }
       }
@@ -943,17 +940,30 @@ export class IndicatorLandingComponent
     /* eslint-disable @typescript-eslint/no-unsafe-return */
     const facilities$ = graph.selectAllFacilitiesCheckBox
       ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, { ...this.addlParams }, false).pipe(
-          map((response) =>
-            response.Results.Dict.map((item) => ({
+          map((response) => {
+            if (response.Results?.Dict.length === 0) {
+              this.openMessage(
+                '',
+                'No facilities are assigned to you. Please contact your system administrator',
+                MessageIcon.warning,
+                [{ text: 'Ok', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+              );
+              return [];
+            }
+            return response.Results.Dict.map((item) => ({
               OID: item.OID,
               Code: item.Code,
               Name: item.Description,
-            }))
-          )
+            }));
+          })
         )
       : of(facilitiesSelected);
 
     facilities$.subscribe((facilities) => {
+      if (!facilities || facilities.length === 0) {
+        return;
+      }
+
       const buildPayload = {
         Indicators: indicators,
         Facilities: {
