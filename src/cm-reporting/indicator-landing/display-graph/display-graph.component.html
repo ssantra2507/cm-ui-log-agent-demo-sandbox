@@ -69,7 +69,8 @@
               </div>
               <!-- AXES MENU WRAPPER -->
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
+                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes"
+                  (click)="isCartesianChart && toggleAxesDropdown()" [attr.disabled]="!isCartesianChart || null">
                 </sympl-icon-button>
 
                 <!-- AXES DROPDOWN -->
