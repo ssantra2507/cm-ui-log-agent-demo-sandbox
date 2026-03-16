@@ -105,7 +105,10 @@
                           *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
                           class="d-flex align-items-center justify-content-between"
                         >
-                          <span>{{ entry.CrossTabEntry?.replace('=', '') }}</span>
+                          <span
+                            >{{ entry.CrossTabEntry?.replace('=', '')
+                            }}<sympl-tooltip [text]="entry.CrossTabEntry?.replace('=', '') || ''"></sympl-tooltip
+                          ></span>
                           <sympl-icon
                             name="si-x"
                             size="sm"
@@ -170,7 +173,12 @@
                           *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
                           class="d-flex align-items-center justify-content-between"
                         >
-                          <span>{{ getSETDisplayText($index, entry.CrossTabEntry || '') }}</span>
+                          <span
+                            >{{ getSETDisplayText($index, entry.CrossTabEntry || '')
+                            }}<sympl-tooltip
+                              [text]="getSETDisplayText($index, entry.CrossTabEntry || '')"
+                            ></sympl-tooltip
+                          ></span>
                           <sympl-icon
                             name="si-x"
                             size="sm"
@@ -203,7 +211,10 @@
                         *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
                         class="d-flex align-items-center justify-content-between"
                       >
-                        <span>{{ entry.CrossTabEntry?.replace('=', '') }}</span>
+                        <span
+                          >{{ entry.CrossTabEntry?.replace('=', '')
+                          }}<sympl-tooltip [text]="entry.CrossTabEntry?.replace('=', '') || ''"></sympl-tooltip
+                        ></span>
                         <sympl-icon
                           name="si-x"
                           size="sm"
@@ -241,7 +252,10 @@
                   *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
                   class="d-flex align-items-center justify-content-between"
                 >
-                  <span>{{ entry.CrossTabDictEntry?.Name }}</span>
+                  <span
+                    >{{ entry.CrossTabDictEntry?.Name
+                    }}<sympl-tooltip [text]="entry.CrossTabDictEntry?.Name || ''"></sympl-tooltip
+                  ></span>
                   <sympl-icon name="si-x" size="sm" (click)="removeEntry($index, valIndex)"></sympl-icon>
                 </li>
               </ul>
