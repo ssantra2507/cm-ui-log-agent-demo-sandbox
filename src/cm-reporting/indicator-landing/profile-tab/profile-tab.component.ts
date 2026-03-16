@@ -299,11 +299,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
     }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
-    const updateFacilityControl = (value: boolean, disabled: boolean) => {
-      facilityControl.setValue(value, { emitEvent: false });
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      disabled ? facilityControl.disable({ emitEvent: false }) : facilityControl.enable({ emitEvent: false });
-    };
+
     if (options?.OID > 0) {
       this.subSink.sink = this.indicatorService.smarTrackCompileProfileCheck(options.OID)?.subscribe({
         next: (result) => {
