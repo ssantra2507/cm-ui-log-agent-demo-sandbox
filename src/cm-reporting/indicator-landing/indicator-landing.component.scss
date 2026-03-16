@@ -15,6 +15,10 @@
   flex-shrink: 0;
   will-change: width;
 
+  .lower-button-bar {
+    position: sticky;
+  }
+
   &.with-sidebar {
     width: 70%;
   }
