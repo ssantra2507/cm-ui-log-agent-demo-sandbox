@@ -2,6 +2,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
+  Input,
   OnInit,
   Output,
   EventEmitter,
@@ -23,7 +24,6 @@ import {
   ALIGNMENT_OPTIONS,
   FONT_STYLE_OPTIONS,
   ANGLE_OPTIONS,
-  FONT_SIZE_UNIT_OPTIONS,
   FORMAT_OPTIONS,
   TITLE_DESCRIPTIONS,
   LABEL_DESCRIPTIONS,
@@ -43,7 +43,6 @@ export interface AxisTitleData {
   fontFamily: string;
   fontStyle: string;
   fontSize: string;
-  fontSizeUnit: string;
   bold: boolean;
   italic: boolean;
   underline: boolean;
@@ -57,7 +56,6 @@ export interface EditAxisTabData {
   labelFontFamily: string;
   labelFontStyle: string;
   labelFontSize: string;
-  labelFontSizeUnit: string;
   labelBold: boolean;
   labelItalic: boolean;
   labelUnderline: boolean;
@@ -83,7 +81,6 @@ interface TitleFormControls {
   fontFamily: FormControl<string | null>;
   fontStyle: FormControl<string | null>;
   fontSize: FormControl<string | null>;
-  fontSizeUnit: FormControl<string | null>;
   bold: FormControl<boolean | null>;
   italic: FormControl<boolean | null>;
   underline: FormControl<boolean | null>;
@@ -97,7 +94,6 @@ interface TabFormControls {
   labelFontFamily: FormControl<string | null>;
   labelFontStyle: FormControl<string | null>;
   labelFontSize: FormControl<string | null>;
-  labelFontSizeUnit: FormControl<string | null>;
   labelBold: FormControl<boolean | null>;
   labelItalic: FormControl<boolean | null>;
   labelUnderline: FormControl<boolean | null>;
@@ -121,6 +117,7 @@ interface TabFormControls {
 })
 export class EditAxisModalComponent implements OnInit {
   @ViewChild('modal') modalRef!: ElementRef<HTMLSymplModalElement>;
+  @Input() chartMinMax: { min: number; max: number; step: number } = { min: 0, max: 0, step: 0 };
   @Output() saveData = new EventEmitter<EditAxisTabData[]>();
 
   activeTabIndex = 0;
@@ -157,7 +154,6 @@ export class EditAxisModalComponent implements OnInit {
   alignmentOptions = ALIGNMENT_OPTIONS;
   fontStyleOptions = FONT_STYLE_OPTIONS;
   angleOptions = ANGLE_OPTIONS;
-  fontSizeUnitOptions = FONT_SIZE_UNIT_OPTIONS;
   formatOptions = FORMAT_OPTIONS;
 
   private static readonly DEFAULT_TITLE: AxisTitleData = {
@@ -167,7 +163,6 @@ export class EditAxisModalComponent implements OnInit {
     fontFamily: 'Tahoma',
     fontStyle: 'regular',
     fontSize: '8.25',
-    fontSizeUnit: 'point',
     bold: false,
     italic: false,
     underline: false,
@@ -186,7 +181,6 @@ export class EditAxisModalComponent implements OnInit {
       labelFontFamily: 'Tahoma',
       labelFontStyle: 'regular',
       labelFontSize: '8.25',
-      labelFontSizeUnit: 'point',
       labelBold: false,
       labelItalic: false,
       labelUnderline: false,
@@ -224,8 +218,7 @@ export class EditAxisModalComponent implements OnInit {
       labelStaggered: [false],
       labelFontFamily: ['Tahoma'],
       labelFontStyle: ['regular'],
-      labelFontSize: ['8.25'],
-      labelFontSizeUnit: ['point'],
+      labelFontSize: ['8.25', [Validators.min(6), Validators.max(40), Validators.pattern(/^\d*\.?\d*$/)]],
       labelBold: [false],
       labelItalic: [false],
       labelUnderline: [false],
@@ -248,8 +241,7 @@ export class EditAxisModalComponent implements OnInit {
       textColor: [d.textColor],
       fontFamily: [d.fontFamily],
       fontStyle: [d.fontStyle],
-      fontSize: [d.fontSize],
-      fontSizeUnit: [d.fontSizeUnit],
+      fontSize: [d.fontSize, [Validators.min(6), Validators.max(40), Validators.pattern(/^\d*\.?\d*$/)]],
       bold: [d.bold],
       italic: [d.italic],
       underline: [d.underline],
@@ -279,7 +271,6 @@ export class EditAxisModalComponent implements OnInit {
         labelFontFamily: data.labelFontFamily,
         labelFontStyle: data.labelFontStyle,
         labelFontSize: data.labelFontSize,
-        labelFontSizeUnit: data.labelFontSizeUnit,
         labelBold: data.labelBold,
         labelItalic: data.labelItalic,
         labelUnderline: data.labelUnderline,
@@ -292,6 +283,19 @@ export class EditAxisModalComponent implements OnInit {
         scaleDecimals: data.scaleDecimals,
         scaleFormat: data.scaleFormat,
       });
+
+      // If automatic scaling is off, populate min/max/step from chart values
+      if (!data.automaticScaling && this.chartMinMax) {
+        if (!data.scaleMinimum) {
+          form.get('scaleMinimum')?.setValue(String(this.chartMinMax.min));
+        }
+        if (!data.scaleMaximum) {
+          form.get('scaleMaximum')?.setValue(String(this.chartMinMax.max));
+        }
+        if (!data.scaleTickInterval && this.chartMinMax.step) {
+          form.get('scaleTickInterval')?.setValue(String(this.chartMinMax.step));
+        }
+      }
 
       form.markAsPristine();
       form.markAsUntouched();
@@ -350,6 +354,11 @@ export class EditAxisModalComponent implements OnInit {
     const form = this.tabForms[tabIndex];
     form.get(controlName)?.setValue(value);
     form.markAsDirty();
+
+    // Recalculate step when min or max changes and automatic scaling is off
+    if ((controlName === 'scaleMinimum' || controlName === 'scaleMaximum') && !form.get('automaticScaling')?.value) {
+      this.recalculateStep(form);
+    }
   }
 
   updateCheckboxValue(
@@ -360,6 +369,51 @@ export class EditAxisModalComponent implements OnInit {
     const form = this.tabForms[tabIndex];
     form.get(controlName)?.setValue(checked);
     form.markAsDirty();
+
+    // When automatic scaling is unchecked, populate min/max from chart values
+    if (controlName === 'automaticScaling' && !checked) {
+      if (this.chartMinMax) {
+        form.get('scaleMinimum')?.setValue(String(this.chartMinMax.min));
+        form.get('scaleMaximum')?.setValue(String(this.chartMinMax.max));
+        if (this.chartMinMax.step) {
+          form.get('scaleTickInterval')?.setValue(String(this.chartMinMax.step));
+        }
+      }
+    }
+
+    // When automatic scaling is checked, clear min/max/step
+    if (controlName === 'automaticScaling' && checked) {
+      form.get('scaleMinimum')?.setValue('');
+      form.get('scaleMaximum')?.setValue('');
+      form.get('scaleTickInterval')?.setValue('');
+    }
+  }
+
+  private recalculateStep(form: FormGroup): void {
+    const min = parseFloat(form.get('scaleMinimum')?.value) || 0;
+    const max = parseFloat(form.get('scaleMaximum')?.value) || 0;
+    const step = this.calculateTickInterval(min, max);
+    form.get('scaleTickInterval')?.setValue(String(step));
+  }
+
+  /**
+   * Calculate tick interval using the same 'nice numbers' algorithm DevExtreme uses.
+   * Produces ~10 evenly spaced ticks with round step values (1, 2, 2.5, 5 * 10^n).
+   */
+  private calculateTickInterval(min: number, max: number): number {
+    const range = max - min;
+    if (range <= 0) return 1;
+    const desiredTicks = 10;
+    const roughStep = range / desiredTicks;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const normalized = roughStep / magnitude;
+    let niceStep: number;
+    if (normalized <= 1) niceStep = 1;
+    else if (normalized <= 2) niceStep = 2;
+    else if (normalized <= 2.5) niceStep = 2.5;
+    else if (normalized <= 5) niceStep = 5;
+    else niceStep = 10;
+    return niceStep * magnitude;
   }
 
   open(): void {
