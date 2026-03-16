@@ -18,6 +18,7 @@
         @for (crossTab of crossTabs; track $index) {
         <ng-container *ngIf="getCrossTabFormData($index) as formData">
           <div class="ps-0 crosstab-item" [class.unchecked]="!formData?.isSelected">
+            <!-- ── Row 1: checkbox + label/description  |  Select values button ── -->
             <div class="d-flex align-items-start justify-content-between w-100">
               <div class="d-flex align-items-start flex-grow-1">
                 <div class="checkbox-wrapper">
@@ -32,6 +33,7 @@
                   </div>
 
                   @if(formData.CrossTabType === 'DICT'){
+                  <!-- Description/chevron only — expanded list moved to Row 2 below -->
                   <div
                     class="crosstab-description"
                     [class.clickable]="formData?.isSelected && formData?.CrossTabEntries?.length > 0"
@@ -47,13 +49,6 @@
                     <span>{{ crossTabDescriptions[$index] }}</span>
                   </div>
 
-                  <div class="selected-values" *ngIf="isExpanded($index) && formData?.CrossTabEntries?.length > 0">
-                    <ul class="small mb-0 selected-list">
-                      <li *ngFor="let entry of formData?.CrossTabEntries">
-                        {{ entry.CrossTabDictEntry?.Name }}
-                      </li>
-                    </ul>
-                  </div>
                   } @else if(formData.CrossTabType === 'FTX') {
                   <div
                     class="crosstab-description"
@@ -226,6 +221,8 @@
                   }
                 </div>
               </div>
+
+              <!-- Select values button (DICT only) -->
               @if(formData.CrossTabType === 'DICT'){
               <div class="select-values-wrapper">
                 <sympl-tertiary-button
@@ -240,6 +237,23 @@
               </div>
               }
             </div>
+            <!-- ── END Row 1 ── -->
+
+            <!-- ── Row 2: DICT expanded list — spans full width of the item ── -->
+            @if(formData.CrossTabType === 'DICT'){
+            <div class="dict-selected-values" *ngIf="isExpanded($index) && formData?.CrossTabEntries?.length > 0">
+              <ul class="small mb-0 dict-selected-list">
+                <li
+                  *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
+                  class="d-flex align-items-center justify-content-between"
+                >
+                  <span>{{ entry.CrossTabDictEntry?.Name }}</span>
+                  <sympl-icon name="si-x" size="sm" (click)="removeEntry($index, valIndex)"></sympl-icon>
+                </li>
+              </ul>
+            </div>
+            }
+            <!-- ── END Row 2 ── -->
           </div>
         </ng-container>
         <sympl-separator type="horizontal"></sympl-separator>
