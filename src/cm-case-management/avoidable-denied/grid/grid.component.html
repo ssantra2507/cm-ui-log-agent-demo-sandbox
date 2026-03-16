@@ -233,7 +233,10 @@
                   class="row mx-0 mt-2"
                   (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
                 >
-                  <div class="ps-0 d-flex" [ngClass]="pTableParam?.expandViewGrid && fromUtility ? 'alignCloseButton forDocName' :'col' ">
+                  <div
+                    class="ps-0 d-flex"
+                    [ngClass]="pTableParam?.expandViewGrid && fromUtility ? 'alignCloseButton forDocName' : 'col'"
+                  >
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
                     }@else {
@@ -259,7 +262,16 @@
                       </span>
                     </header>
                   </div>
-                  <div class="text-end pe-3 custom-width" [ngClass]="pTableParam?.tooltipEnable ? pTableParam?.expandViewGrid && fromUtility ? 'alignCloseButton portraitDocUtility' :'col-4'  : 'col-md-6'">
+                  <div
+                    class="text-end pe-3 custom-width"
+                    [ngClass]="
+                      pTableParam?.tooltipEnable
+                        ? pTableParam?.expandViewGrid && fromUtility
+                          ? 'alignCloseButton portraitDocUtility'
+                          : 'col-4'
+                        : 'col-md-6'
+                    "
+                  >
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Delete"
@@ -304,6 +316,7 @@
           </tr>
         </ng-template>
       </p-table>
+      @if(pTableParam?.pagination && pTableParam?.documentLength > 0) {
       <sympl-paginator
         [current]="pTableParam?.currentPage"
         (paginate)="onPageChange($event)"
@@ -314,6 +327,7 @@
         [ngClass]="{ 'padding-adjust': isQualityManagementRoute || isQualityReviewRoute }"
         [hidden]="!pTableParam?.pagination"
       ></sympl-paginator>
+      }
     </div>
     }
   </div>

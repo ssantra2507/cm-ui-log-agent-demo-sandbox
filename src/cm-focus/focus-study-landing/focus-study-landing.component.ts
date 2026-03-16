@@ -523,6 +523,13 @@ export class FocusStudyLandingComponent extends OpenComponent<FocusSearchEntity>
             response?.FunctionCode === 'FPRI'
           ) {
             lookupFunctionCode = response?.FunctionCode;
+          } else if (
+            !this.hasEntryAccess &&
+            this.hasInquiryAccess &&
+            (newestString.trim() === 'FPE' || newestString.trim() === 'FEE') &&
+            response?.FunctionCode === 'FCI'
+          ) {
+            lookupFunctionCode = response?.FunctionCode;
           }
         }
 

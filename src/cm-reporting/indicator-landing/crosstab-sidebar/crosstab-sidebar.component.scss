@@ -28,7 +28,7 @@
     flex-shrink: 0;
 
     .sidebar-title {
-      @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
     }
 
     .sidebar-subtitle {

@@ -325,14 +325,17 @@ export class AvoidableDeniedComponent
     }
   }
   toggleDocumentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const avoidableCtrl = this.theForm?.get('AvoidableDaysComments');
     if (
-      !this.documentSidebarEnabled ||
-      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
-      this.isInquiryMode
+      (this.sidebarEnabled && avoidableCtrl?.enabled && avoidableCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
     ) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+      return;
     }
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService
@@ -1114,13 +1117,19 @@ export class AvoidableDeniedComponent
   }
 
   toggleCommentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const avoidableCtrl = this.theForm?.get('AvoidableDaysComments');
     if (
-      (!this.sidebarEnabled ||
-        (this.sidebarEnabled && this.theForm?.get('AvoidableDaysComments')?.valid) ||
-        this.isInquiryMode) &&
-      this.theForm?.get('documentList')?.valid
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && avoidableCtrl?.enabled && avoidableCtrl?.invalid)
     ) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      return;
+    }
+    if (!this.sidebarEnabled || (this.sidebarEnabled && avoidableCtrl?.valid) || this.isInquiryMode) {
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }

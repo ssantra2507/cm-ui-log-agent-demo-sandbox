@@ -5,7 +5,7 @@
     </div>
     <div class="col">
       <sympl-secondary-button
-        [hidden]="!this.homeService.showRSSFeed || !this.dashboardService.hasDashboards"
+        [hidden]="!this.homeService.showRSSFeed || !this.dashboardService.userDashboards?.length"
         icon="si-megaphone-2"
         text="News feed"
         class="float-end"
@@ -15,7 +15,7 @@
       </sympl-secondary-button>
     </div>
   </div>
-  @if (this.dashboardService.hasDashboards) {
+  @if (this.dashboardService.userDashboards?.length) {
   <!-- Dashboard Component-->
   <cm-dashboard></cm-dashboard>
   } @else {
