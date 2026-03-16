@@ -1148,7 +1148,6 @@ export class CareManagementFunctions {
       DisplayName: 'Dashboard Management',
       FunctionCode: MidasFunctions.DBM,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
   ];
 

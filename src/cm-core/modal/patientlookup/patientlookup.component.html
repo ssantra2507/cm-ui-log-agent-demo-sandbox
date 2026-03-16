@@ -413,7 +413,7 @@
         >
           <ng-template pTemplate="header" let-columns>
             <tr class="patient-table-row-fix-size">
-              @for (col of recentresults.PatientColumnHeaders; track identify($index, col)) {
+              @for (col of recentresults.PatientColumnHeaders; track $index) {
               <th pResizableColumn [ngClass]="''">
                 {{ col }}
               </th>
@@ -524,7 +524,7 @@
         >
           <ng-template pTemplate="header" let-columns>
             <tr class="patient-table-header-row">
-              @for (col of results.PatientColumnHeaders; track identify($index, col)) {
+              @for (col of results.PatientColumnHeaders; track $index) {
               <th class="patient-table-header" pResizableColumn>
                 {{ col }}
               </th>
@@ -661,7 +661,7 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr class="">
-                @for (col of results.EncounterColumnHeaders; track identify($index, col)) {
+                @for (col of results.EncounterColumnHeaders; track $index) {
                 <th pResizableColumn [ngClass]="''">
                   {{ col }}
                 </th>

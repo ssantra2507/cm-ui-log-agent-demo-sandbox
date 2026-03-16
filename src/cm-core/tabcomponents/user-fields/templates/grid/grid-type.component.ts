@@ -73,9 +73,8 @@ enum minWidth {
       [columns]="to.columns"
       [columnMode]="ColumnMode.standard"
       [rowHeight]="to.rowHeight"
-      [headerHeight]="'100%'"
+      [headerHeight]="50"
       [footerHeight]="to.footerHeight"
-      [limit]="to.limit"
       [scrollbarH]="to.scrollbarH"
       [reorderable]="to.reorderable"
       [externalSorting]="true"
@@ -422,7 +421,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     const fieldHeight: number = fieldData?.data?.field?.FieldHeight
       ? fieldData.data.field.FieldHeight
       : fieldData?.data?.rows;
-    if (this?.table?.bodyComponent?._bodyHeight) {
+    if (this?.table?.bodyComponent && fieldHeight) {
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
     /**Ends */
