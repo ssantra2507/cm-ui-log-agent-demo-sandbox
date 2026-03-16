@@ -22,6 +22,7 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
+  AccessLogAction,
   CoreService as ApiCoreService,
   Dictionary,
   DictItem,
@@ -379,6 +380,9 @@ export class IndicatorLandingComponent
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
+          this.accessLog.Action = AccessLogAction.None;
+          this.accessLog.FunctionCode = 'RIND';
+          this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
           this.SmartMenuUpdateCount('RIND');
         }
         break;
@@ -713,9 +717,12 @@ export class IndicatorLandingComponent
 
     // Clear all fields
     Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [], providerGroups: [] });
-    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox', 'selectAllProviderGroupsCheckBox'].forEach((ctrl) =>
-      profileTab.get(ctrl)?.setValue(false, { emitEvent: false })
-    );
+    [
+      'selectAllServicesCheckBox',
+      'selectAllSpecialitiesCheckBox',
+      'includeAllProvidersCheckBox',
+      'selectAllProviderGroupsCheckBox',
+    ].forEach((ctrl) => profileTab.get(ctrl)?.setValue(false, { emitEvent: false }));
     ['service', 'specialty', 'provider', 'providerGroup'].forEach((field) => {
       this.placeholderSubjectMap.ProfileTab?.[field]?.next('');
       this.disableLookupMap.ProfileTab[field] = false;
@@ -1027,6 +1034,9 @@ export class IndicatorLandingComponent
     const config = tabConfig[this.activeTab];
     if (!config) return;
 
+    if (this.activeTab === 'ProfileTab' && !this.disableAllFacilityCheck) {
+      this.theForm.get(this.activeTab).get('selectAllFacilitiesCheckBox').enable();
+    }
     this.theForm.get(this.activeTab)?.reset(config.resetValues, { emitEvent: false });
 
     config.formArrays.forEach(({ path, type }) => {
