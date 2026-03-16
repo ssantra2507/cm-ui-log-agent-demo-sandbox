@@ -18,7 +18,6 @@
         @for (crossTab of crossTabs; track $index) {
         <ng-container *ngIf="getCrossTabFormData($index) as formData">
           <div class="ps-0 crosstab-item" [class.unchecked]="!formData?.isSelected">
-            <!-- ── Row 1: checkbox + label/description  |  Select values button ── -->
             <div class="d-flex align-items-start justify-content-between w-100">
               <div class="d-flex align-items-start flex-grow-1">
                 <div class="checkbox-wrapper">
@@ -221,8 +220,6 @@
                   }
                 </div>
               </div>
-
-              <!-- Select values button (DICT only) -->
               @if(formData.CrossTabType === 'DICT'){
               <div class="select-values-wrapper">
                 <sympl-tertiary-button
@@ -237,9 +234,6 @@
               </div>
               }
             </div>
-            <!-- ── END Row 1 ── -->
-
-            <!-- ── Row 2: DICT expanded list — spans full width of the item ── -->
             @if(formData.CrossTabType === 'DICT'){
             <div class="dict-selected-values" *ngIf="isExpanded($index) && formData?.CrossTabEntries?.length > 0">
               <ul class="small mb-0 dict-selected-list">
@@ -253,7 +247,6 @@
               </ul>
             </div>
             }
-            <!-- ── END Row 2 ── -->
           </div>
         </ng-container>
         <sympl-separator type="horizontal"></sympl-separator>
