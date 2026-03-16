@@ -1,4 +1,14 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule, AbstractControl, FormArray } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -8,6 +18,7 @@ import { NgxSpinnerModule } from 'ngx-spinner';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 export type TrendKey = 'Monthly' | 'Quarterly' | 'Semiannually' | 'Annually' | 'Period';
 
@@ -31,9 +42,10 @@ export interface IndicatorDto {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   styleUrl: './indicator-graph.component.scss',
 })
-export class IndicatorGraphComponent {
+export class IndicatorGraphComponent implements OnInit, OnChanges {
   @Input() placeholder$!: Observable<string>;
   @Input({ required: true }) graphForm!: UntypedFormGroup;
+  @Input() disableAllFacilityCheck: boolean = false;
 
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() disableFacilityLookup;
@@ -62,6 +74,26 @@ export class IndicatorGraphComponent {
 
   public asterisksMessage = constantRDE?.asterisksMessage;
 
+  public userOID: number;
+  public authservice = inject(AuthenticationService);
+  public lookupID: string | number;
+  public filterParameter: string = 'R';
+  public _functionCode: string = 'GIND';
+  public _filter: string = 'FacilitiesForUser';
+  @Input() disableProfileLookup: {
+    ProfileFacility: boolean;
+    ProfileProvider: boolean;
+    ProfileSpecialty: boolean;
+    ProfileService: boolean;
+    ProfileProviderGroup: boolean;
+  } = {
+    ProfileFacility: false,
+    ProfileProvider: false,
+    ProfileSpecialty: false,
+    ProfileService: false,
+    ProfileProviderGroup: false,
+  };
+
   /** FINAL merged config */
   get monthYearConfig(): Partial<BsDatepickerConfig> {
     return {
@@ -72,6 +104,11 @@ export class IndicatorGraphComponent {
 
   onTrendChange(val) {
     this.trendChange.emit({ tab: 'GraphTab', value: val });
+  }
+  ngOnInit() {
+    this.userOID = this.authservice.getUser().OID;
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
   }
 
   onSelectAllChange(event: Event): void {
@@ -107,5 +144,16 @@ export class IndicatorGraphComponent {
 
   get facilities(): FormArray {
     return this.graphForm.get('facilities') as FormArray;
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const change = changes.disableAllFacilityCheck;
+    if (!change) return;
+
+    const control = this.graphForm?.get('selectAllFacilitiesCheckBox');
+    if (!control) return;
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
   }
 }

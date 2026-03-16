@@ -23,6 +23,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   CoreService as ApiCoreService,
+  DictFilter,
   Dictionary,
   DictItem,
   DictLookupParameters,
@@ -107,6 +108,7 @@ export class IndicatorLandingComponent
     Services: [],
     providerGroups: [],
   };
+  userOID: number;
 
   /**
    * Returns initial empty state for profile type storage
@@ -166,7 +168,11 @@ export class IndicatorLandingComponent
       providerGroup: false,
     },
   };
-
+  public lookupID: string | number;
+  public filterParameter: string = 'R';
+  public _functionCode: string = 'RIND';
+  public _filter = 'FacilitiesForUser';
+  public authservice = inject(AuthenticationService);
   // Separate placeholders for each type
   placeholderSubjectMap: PlaceholderSubjectMap = {
     GraphTab: {
@@ -346,6 +352,17 @@ export class IndicatorLandingComponent
     this.restoreFromStorageIfExists();
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
+    this.userOID = this.authservice.getUser().OID;
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
+
+    this.addlParams = {
+      UserOID: this.userOID,
+      LookupID: this.lookupID.toString(),
+      Filter: this._filter as DictFilter,
+      FunctionCode: this._functionCode as MidasFunctions,
+      FilterParameter: this.filterParameter,
+    };
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
@@ -711,9 +728,12 @@ export class IndicatorLandingComponent
 
     // Clear all fields
     Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [], providerGroups: [] });
-    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox', 'selectAllProviderGroupsCheckBox'].forEach((ctrl) =>
-      profileTab.get(ctrl)?.setValue(false, { emitEvent: false })
-    );
+    [
+      'selectAllServicesCheckBox',
+      'selectAllSpecialitiesCheckBox',
+      'includeAllProvidersCheckBox',
+      'selectAllProviderGroupsCheckBox',
+    ].forEach((ctrl) => profileTab.get(ctrl)?.setValue(false, { emitEvent: false }));
     ['service', 'specialty', 'provider', 'providerGroup'].forEach((field) => {
       this.placeholderSubjectMap.ProfileTab?.[field]?.next('');
       this.disableLookupMap.ProfileTab[field] = false;
@@ -909,7 +929,7 @@ export class IndicatorLandingComponent
       .map((r) => this.mapToDictItem(r.facility));
     /* eslint-disable @typescript-eslint/no-unsafe-return */
     const facilities$ = graph.selectAllFacilitiesCheckBox
-      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, {}, false).pipe(
+      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, { ...this.addlParams }, false).pipe(
           map((response) =>
             response.Results.Dict.map((item) => ({
               OID: item.OID,
