@@ -89,11 +89,9 @@
               <sympl-text-field label="Size (px)" placeholder="8"
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontSize', $event.detail)"
-                (click)="setTitleDesc('fontSize')">
+                (click)="setTitleDesc('fontSize')"
+                [errorMessage]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''">
               </sympl-text-field>
-              @if (tabForms[i].get('titles')['controls'][0].get('fontSize')?.invalid) {
-              <div class="text-invalid">Must be a number between 6 and 40.</div>
-              }
 
             </div>
 
@@ -144,11 +142,9 @@
               </div>
 
               <sympl-text-field label="Font Size (px)" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')">
+                (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')"
+                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''">
               </sympl-text-field>
-              @if (tabForms[i].get('labelFontSize')?.invalid) {
-              <div class="text-invalid">Must be a number between 6 and 40.</div>
-              }
 
               <div class="row mt-2" (click)="setLabelDesc('textColor')">
                 <label class="pb-1 sympl-label__text">Text Color</label>
@@ -192,34 +188,26 @@
 
               <sympl-text-field label="Minimum" placeholder="0" [value]="tabForms[i].get('scaleMinimum')?.value"
                 (symplvalue)="updateFormValue(i,'scaleMinimum',$event.detail)" (click)="setScaleDesc('minimum')"
-                [disabled]="tabForms[i].get('automaticScaling')?.value">
+                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [errorMessage]="tabForms[i].get('scaleMinimum')?.invalid ? 'Must be a valid number.' : ''">
               </sympl-text-field>
-              @if (tabForms[i].get('scaleMinimum')?.invalid) {
-              <div class="text-invalid">Must be a valid number.</div>
-              }
 
               <sympl-text-field label="Maximum" placeholder="0" [value]="tabForms[i].get('scaleMaximum')?.value"
                 (symplvalue)="updateFormValue(i,'scaleMaximum',$event.detail)" (click)="setScaleDesc('maximum')"
-                [disabled]="tabForms[i].get('automaticScaling')?.value">
+                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [errorMessage]="tabForms[i].get('scaleMaximum')?.invalid ? 'Must be a valid number.' : ''">
               </sympl-text-field>
-              @if (tabForms[i].get('scaleMaximum')?.invalid) {
-              <div class="text-invalid">Must be a valid number.</div>
-              }
 
               <sympl-text-field label="Step" placeholder="0" [value]="tabForms[i].get('scaleTickInterval')?.value"
                 (symplvalue)="updateFormValue(i,'scaleTickInterval',$event.detail)" (click)="setScaleDesc('step')"
-                [disabled]="tabForms[i].get('automaticScaling')?.value">
+                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [errorMessage]="tabForms[i].get('scaleTickInterval')?.invalid ? 'Must be a valid number.' : ''">
               </sympl-text-field>
-              @if (tabForms[i].get('scaleTickInterval')?.invalid) {
-              <div class="text-invalid">Must be a valid number.</div>
-              }
 
               <sympl-text-field label="Decimals" placeholder="0" [value]="tabForms[i].get('scaleDecimals')?.value"
-                (symplvalue)="updateFormValue(i,'scaleDecimals',$event.detail)" (click)="setScaleDesc('decimals')">
+                (symplvalue)="updateFormValue(i,'scaleDecimals',$event.detail)" (click)="setScaleDesc('decimals')"
+                [errorMessage]="tabForms[i].get('scaleDecimals')?.invalid ? 'Must be a valid number (0-10).' : ''">
               </sympl-text-field>
-              @if (tabForms[i].get('scaleDecimals')?.invalid) {
-              <div class="text-invalid">Must be a valid number (0-10).</div>
-              }
 
               <sympl-dropdown label="Format" [options]="formatOptions" [value]="tabForms[i].get('scaleFormat')?.value"
                 (symplvalue)="updateFormValue(i,'scaleFormat',$event.detail)" (click)="setScaleDesc('format')">
@@ -285,11 +273,9 @@
               </div>
 
               <sympl-text-field label="Font Size (px)" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')">
+                (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')"
+                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''">
               </sympl-text-field>
-              @if (tabForms[i].get('labelFontSize')?.invalid) {
-              <div class="text-invalid">Must be a number between 6 and 40.</div>
-              }
 
               <div class="row mt-2" (click)="setLabelDesc('textColor')">
                 <label class="pb-1 sympl-label__text">Text Color</label>
