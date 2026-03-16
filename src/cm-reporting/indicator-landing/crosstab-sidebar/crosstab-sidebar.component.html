@@ -66,7 +66,7 @@
                           name="si-x"
                           size="xs"
                           class="delete-icon ms-2"
-                          (click)="removeFTXEntry($index, valIndex)"
+                          (click)="removeEntry($index, valIndex)"
                         ></sympl-icon>
                       </li>
                     </ul>
@@ -82,6 +82,7 @@
                       <div class="col-8 px-0 pe-2">
                         <cm-text
                           [(ngModel)]="ftxInputValue[$index]"
+                          (ngModelChange)="onFTXInputChange($index)"
                           [ngModelOptions]="{standalone: true}"
                           placeholder="Enter text"
                           autocomplete="off"
@@ -106,6 +107,64 @@
                     </div>
                   </div>
                   }
+                  } @else if(formData.CrossTabType === 'SET') {
+                  <div class="crosstab-description clickable" (click)="toggleSETExpansion($index)">
+                    <sympl-icon
+                      [name]="isSETExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                      class="me-1"
+                    ></sympl-icon>
+                    <span>{{ crossTabDescriptions[$index] }}</span>
+                  </div>
+
+                  @if(isSETExpanded($index)){
+                  <div class="ftx-input-section mt-2">
+                    <div class="row mx-0 mb-2">
+                      <div class="col-8 px-0 pe-2">
+                        <label class="col-form-label-span">SELECT VALUE</label>
+                      </div>
+                    </div>
+                    <div class="row mx-0 align-items-center">
+                      <div class="col-8 px-0 pe-2">
+                        <sympl-dropdown
+                          [options]="getSetDropdownOptions(crossTabs[$index]?.CrossTabSetItems)"
+                          [value]="setInputValue[$index]"
+                          (symplvalue)="onSETDropdownChange($index, $event)"
+                          placeholder="Select a value"
+                          calloutClass="dropdown-open-upward"
+                        ></sympl-dropdown>
+                      </div>
+                      <div class="col-4 px-0">
+                        <sympl-secondary-button
+                          type="button"
+                          icon="si-plus"
+                          icon-position="left"
+                          text="Add"
+                          size="sm"
+                          (click)="addSETEntry($index)"
+                        ></sympl-secondary-button>
+                      </div>
+                    </div>
+                    <div class="row mx-0 mt-2" *ngIf="setErrorMessage[$index]">
+                      <div class="col-12 px-0">
+                        <small class="text-danger">{{ setErrorMessage[$index] }}</small>
+                      </div>
+                    </div>
+
+                    <div class="selected-values mt-3" *ngIf="formData?.CrossTabEntries?.length > 0">
+                      <ul class="small mb-0 selected-list">
+                        <li *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index" class="d-flex align-items-center justify-content-between">
+                          <span>{{ getSETDisplayText($index, entry.CrossTabEntry || '') }}</span>
+                          <sympl-icon
+                            name="si-x"
+                            size="xs"
+                            class="delete-icon ms-2"
+                            (click)="removeEntry($index, valIndex)"
+                          ></sympl-icon>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  }
                   } @else if(formData.CrossTabType === 'RNG') {
                   <div class="crosstab-description" [class.clickable]="formData?.CrossTabEntries?.length > 0" (click)="formData?.CrossTabEntries?.length > 0 ? toggleExpand($index) : null">
                     <sympl-icon
@@ -124,7 +183,7 @@
                           name="si-x"
                           size="xs"
                           class="delete-icon ms-2"
-                          (click)="removeFTXEntry($index, valIndex)"
+                          (click)="removeEntry($index, valIndex)"
                         ></sympl-icon>
                       </li>
                     </ul>
