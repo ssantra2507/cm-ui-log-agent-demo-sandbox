@@ -595,12 +595,9 @@ export class IndicatorLandingComponent
       // The FormArray is a direct child of the tab group, so use control.parent
       const parentForm = control.parent;
 
-      // Only apply checkbox-aware validation for ProfileTab
-      // ProfileTab has 'profileType' control, GraphTab doesn't
       const isProfileTab = parentForm?.get('profileType') !== null;
 
       if (isProfileTab && parentForm) {
-        // Map dictionary keys to their corresponding "select all" checkbox control names
         const checkboxMap: Record<string, string> = {
           facility: 'selectAllFacilitiesCheckBox',
           provider: 'includeAllProvidersCheckBox',
@@ -617,13 +614,14 @@ export class IndicatorLandingComponent
           if (checkboxControl?.value === true) {
             return null;
           }
+        }
 
-          if (
-            (dictKey === 'specialty' || dictKey === 'service') &&
-            parentForm.get('profileType')?.value === 'Provider'
-          ) {
-            return null;
-          }
+        // ProfileTab-specific: skip validation for specialty/service when Provider type is selected
+        if (
+          (dictKey === 'specialty' || dictKey === 'service') &&
+          parentForm.get('profileType')?.value === 'Provider'
+        ) {
+          return null;
         }
       }
 
@@ -912,10 +910,25 @@ export class IndicatorLandingComponent
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
+
+    // When selectAll is checked, temporarily disable facilities so validation skips it
+    const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
+    const facilitiesCtrl = graphTab?.get('facilities');
+    if (selectAllChecked) {
+      facilitiesCtrl?.disable({ emitEvent: false });
+    }
+
     graphTab?.updateValueAndValidity({ emitEvent: false });
 
     if (graphTab?.invalid) {
+      if (selectAllChecked) {
+        facilitiesCtrl?.enable({ emitEvent: false });
+      }
       return;
+    }
+
+    if (selectAllChecked) {
+      facilitiesCtrl?.enable({ emitEvent: false });
     }
 
     const graph = this.theForm.get('GraphTab')?.getRawValue();
