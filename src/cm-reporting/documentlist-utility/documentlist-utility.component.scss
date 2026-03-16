@@ -13,6 +13,11 @@
   padding: 10px 0px 16px 0px;
 }
 
+:host ::ng-deep .sympl-radio-group .sympl-radio__label {
+  top: unset;
+  bottom: 5px;
+}
+
 .patAlgn {
   display: flex;
   align-items: end;
