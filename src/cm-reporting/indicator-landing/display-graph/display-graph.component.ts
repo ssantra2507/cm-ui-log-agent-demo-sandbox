@@ -315,9 +315,10 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       overlappingBehavior,
       font: {
         family: tData.labelFontFamily || 'Tahoma',
-        size: this.resolveFontSize(tData.labelFontSize, 'point'),
+        size: this.resolveFontSize(tData.labelFontSize),
         weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
         color: tData.labelTextColor || '#767676',
+        style: tData.labelItalic ? 'italic' : 'normal',
       },
     };
     /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -638,6 +639,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       size: this.resolveFontSize(vData.labelFontSize),
       weight: vData.labelBold ? 700 : this.resolveFontWeight(vData.labelFontStyle),
       color: vData.labelTextColor || '#767676',
+      style: vData.labelItalic ? 'italic' : 'normal',
     };
     this.valueAxisLabelRotationAngle = labelAngle;
 
@@ -738,6 +740,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
             size: this.resolveFontSize(tData.labelFontSize),
             weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
             color: tData.labelTextColor || '#767676',
+            style: tData.labelItalic ? 'italic' : 'normal',
           },
         },
         margin: this.xAxisMargin,
@@ -792,10 +795,14 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       }
     });
 
-    // Y-axis labels — underline/strikeout
+    // Y-axis labels — font style and text decoration
     const vLabelDec = this.resolveLabelTextDecoration(this.valueAxisData);
-    if (vLabelDec !== 'none') {
-      vLabelEls.forEach((el) => el.setAttribute('text-decoration', vLabelDec));
+    const vLabelItalic = this.valueAxisData.labelItalic;
+    if (vLabelDec !== 'none' || vLabelItalic) {
+      vLabelEls.forEach((el) => {
+        if (vLabelDec !== 'none') el.setAttribute('text-decoration', vLabelDec);
+        if (vLabelItalic) el.setAttribute('font-style', 'italic');
+      });
     }
 
     // Y-axis labels — rotation (SVG transform, since DevExtreme ignores rotationAngle on valueAxis)
@@ -820,13 +827,15 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
       });
     }
 
-    // Argument axis labels (X-axis labels) — underline/strikeout
+    // Argument axis labels (X-axis labels) — font style and text decoration
     const tLabelDec = this.resolveLabelTextDecoration(this.timeLineAxisData);
-    if (tLabelDec !== 'none') {
+    const tLabelItalic = this.timeLineAxisData.labelItalic;
+    if (tLabelDec !== 'none' || tLabelItalic) {
       const argTitleEls = new Set(chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan'));
       chartEl.querySelectorAll('.dxc-arg-elements text, .dxc-arg-elements tspan').forEach((el: SVGElement) => {
         if (!argTitleEls.has(el)) {
-          el.setAttribute('text-decoration', tLabelDec);
+          if (tLabelDec !== 'none') el.setAttribute('text-decoration', tLabelDec);
+          if (tLabelItalic) el.setAttribute('font-style', 'italic');
         }
       });
     }
@@ -847,10 +856,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     return parts.length > 0 ? parts.join(' ') : 'none';
   }
 
-  private resolveFontSize(size: string, unit: string = 'point'): number {
-    const numSize = parseFloat(size) || 8.25;
-    // DevExtreme uses pixels; convert points to pixels (1pt ≈ 1.333px)
-    return unit === 'point' ? numSize * 1.333 : numSize;
+  private resolveFontSize(size: string): number {
+    return parseFloat(size) || 8;
   }
 
   private resolveFontWeight(fontStyle: string): number {

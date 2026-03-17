@@ -60,6 +60,12 @@
   gap: 6px;
   margin: 8px 0;
 }
+
+::ng-deep .sympl-modal__header__title__text {
+  font-weight: 700 !important;
+  font-size: 1.25rem;
+}
+
 input[type='color'] {
   padding: 4px;
   border: 1px solid var(--alloy-alias-color-border-default);
