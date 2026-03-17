@@ -24,7 +24,6 @@ import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/f
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { PillEntity } from 'src/cm-model/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
 import { CommonModule } from '@angular/common';
@@ -41,41 +40,10 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
-
-export interface DisplayGraphStorageEntity extends PillEntity {
-  Title: string;
-  // Edit Title data (3 tabs)
-  graphHeaderTitle?: string;
-  graphTextColor?: string;
-  graphFontFamily?: string;
-  graphHeaderTitle2?: string;
-  graphTextColor2?: string;
-  graphFontFamily2?: string;
-  graphHeaderTitle3?: string;
-  graphTextColor3?: string;
-  graphFontFamily3?: string;
-  // Edit Axis data
-  valueAxisData?: EditAxisTabData;
-  timeLineAxisData?: EditAxisTabData;
-  // Chart theme
-  chartPalette?: string | number;
-  // X-axis flags
-  xGrid?: boolean;
-  verticalLabels?: boolean;
-  staggeredLabels?: boolean;
-  showXLabels?: boolean;
-  yGrid?: boolean;
-  yInterlaced?: boolean;
-  // Legend toggle
-  includeLegendToggle?: boolean;
-  // Chart data cache
-  indData?: unknown[];
-  chartData?: unknown[];
-  options?: SmarTrackCompile;
-}
 
 @Component({
   selector: 'cm-app-display-graph',
