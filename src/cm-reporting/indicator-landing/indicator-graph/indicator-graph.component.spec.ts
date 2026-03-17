@@ -6,6 +6,8 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { of } from 'rxjs';
 import { CoreService, DictionaryService } from 'src/cm-services/public-api';
+import { IndicatorProfileService } from 'projects/cm-midas-api/api/indicatorProfile.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
 
 class MockDictionaryService {
@@ -13,6 +15,14 @@ class MockDictionaryService {
 }
 
 class MockCoreService {}
+
+class MockIndicatorProfileService {
+  getIndicatorIsEmpHealthWorkCompRule = jasmine.createSpy().and.returnValue(of(false));
+}
+
+class MockAuthenticationService {
+  getUser = jasmine.createSpy().and.returnValue({ OID: 1 });
+}
 
 describe('IndicatorGraphComponent', () => {
   let component: IndicatorGraphComponent;
@@ -29,6 +39,8 @@ describe('IndicatorGraphComponent', () => {
         providers: [
         { provide: DictionaryService, useClass: MockDictionaryService },
         { provide: CoreService, useClass: MockCoreService },
+        { provide: IndicatorProfileService, useClass: MockIndicatorProfileService },
+        { provide: AuthenticationService, useClass: MockAuthenticationService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]
     }).compileComponents();
@@ -86,6 +98,7 @@ describe('IndicatorGraphComponent', () => {
   ------------------------- */
   it('should return error when pattern invalid', () => {
     const control = component.graphForm.get('numberOfComparisonYears')!;
+    control.setValue('abc');
     control.setErrors({ pattern: true });
     control.markAsTouched();
 
@@ -111,7 +124,7 @@ describe('IndicatorGraphComponent', () => {
 
     component.onTrendChange('Monthly');
 
-    expect(component.trendChange.emit).toHaveBeenCalledWith('Monthly');
+    expect(component.trendChange.emit).toHaveBeenCalledWith({ tab: 'GraphTab', value: 'Monthly' });
   });
 
   /* -------------------------
@@ -150,5 +163,149 @@ describe('IndicatorGraphComponent', () => {
     const config = component.monthYearConfig;
     expect(config.dateInputFormat).toBe('MM/YYYY');
     expect(config.containerClass).toBe('theme-default');
+  });
+
+  /* -------------------------
+     select all unchecked
+  ------------------------- */
+  it('should emit selectAllToggle with false when unchecked', () => {
+    spyOn(component.selectAllToggle, 'emit');
+
+    const event = {
+      target: { checked: false }
+    } as unknown as Event;
+
+    component.onSelectAllChange(event);
+
+    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
+      checked: false,
+      tab: 'GraphTab'
+    });
+  });
+
+  /* -------------------------
+     comparisonYearsError - min/max
+  ------------------------- */
+  it('should return error when min is invalid', () => {
+    const control = component.graphForm.get('numberOfComparisonYears')!;
+    control.setValue(-1);
+    control.setErrors({ min: true });
+    control.markAsTouched();
+
+    expect(component.comparisonYearsError).toBe('Number of comparison years must be between 1 and 9.');
+  });
+
+  it('should return error when max is invalid', () => {
+    const control = component.graphForm.get('numberOfComparisonYears')!;
+    control.setValue(10);
+    control.setErrors({ max: true });
+    control.markAsTouched();
+
+    expect(component.comparisonYearsError).toBe('Number of comparison years must be between 1 and 9.');
+  });
+
+  it('should return null when numberOfComparisonYears has no value', () => {
+    const control = component.graphForm.get('numberOfComparisonYears')!;
+    control.setValue(null);
+
+    expect(component.comparisonYearsError).toBeNull();
+  });
+
+  /* -------------------------
+     ngOnChanges - disableAllFacilityCheck
+  ------------------------- */
+  it('should disable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes true', () => {
+    const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
+    control.enable();
+
+    component.ngOnChanges({
+      disableAllFacilityCheck: {
+        currentValue: true,
+        previousValue: false,
+        firstChange: false,
+        isFirstChange: () => false,
+      }
+    });
+
+    expect(control.disabled).toBeTrue();
+  });
+
+  it('should enable selectAllFacilitiesCheckBox when disableAllFacilityCheck becomes false', () => {
+    const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
+    control.disable();
+
+    component.ngOnChanges({
+      disableAllFacilityCheck: {
+        currentValue: false,
+        previousValue: true,
+        firstChange: false,
+        isFirstChange: () => false,
+      }
+    });
+
+    expect(control.enabled).toBeTrue();
+  });
+
+  it('should do nothing when ngOnChanges has no disableAllFacilityCheck', () => {
+    const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
+    control.enable();
+
+    component.ngOnChanges({});
+
+    expect(control.enabled).toBeTrue();
+  });
+
+  /* -------------------------
+     onIndicatorChange - empty indicators
+  ------------------------- */
+  it('should reset selectAll and emit false when indicators are empty and not disabled', () => {
+    spyOn(component.selectAllToggle, 'emit');
+    component.disableAllFacilityCheck = false;
+
+    const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
+    control.setValue(true);
+
+    component.onIndicatorChange([]);
+
+    expect(control.value).toBeFalse();
+    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
+    expect(control.enabled).toBeTrue();
+  });
+
+  it('should emit false when indicators are empty and disableAllFacilityCheck is true', () => {
+    spyOn(component.selectAllToggle, 'emit');
+    component.disableAllFacilityCheck = true;
+
+    const control = component.graphForm.get('selectAllFacilitiesCheckBox')!;
+    control.setValue(true);
+
+    component.onIndicatorChange([]);
+
+    expect(component.selectAllToggle.emit).toHaveBeenCalledWith({ checked: false, tab: 'GraphTab' });
+    expect(control.value).toBeFalse();
+  });
+
+  /* -------------------------
+     trend change with different values
+  ------------------------- */
+  it('should emit trend change with Quarterly', () => {
+    spyOn(component.trendChange, 'emit');
+
+    component.onTrendChange('Quarterly');
+
+    expect(component.trendChange.emit).toHaveBeenCalledWith({ tab: 'GraphTab', value: 'Quarterly' });
+  });
+
+  /* -------------------------
+     monthYearConfig includes all base properties
+  ------------------------- */
+  it('should include showWeekNumbers from base config', () => {
+    const config = component.monthYearConfig;
+    expect(config.showWeekNumbers).toBeFalse();
+  });
+
+  it('should include minMode from monthYear config', () => {
+    const config = component.monthYearConfig;
+    expect(config.minMode).toBe('month');
   });
 });
