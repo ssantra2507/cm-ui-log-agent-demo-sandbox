@@ -145,14 +145,14 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required</span>}
           </div>
 
-          <div *ngIf="crossTabCount$ | async as count" class="float-end">
+          <div *ngIf="selectedProfileOID" class="float-end">
             <sympl-tertiary-button
               [text]="'Crosstab variables'"
               size="sm"
               icon="si-shuffle"
               icon-position="left"
               (click)="toggleCrossTabButton()"
-              [count]="count"
+              [count]="crossTabCount$()"
             ></sympl-tertiary-button>
           </div>
         </div>
