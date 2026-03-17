@@ -116,8 +116,8 @@ export class MultitextComponent implements OnChanges {
     if (changes.parentArray && (changes.parentArray.firstChange || !this.controlForm?.form?.get(this.fgName))) {
       this.buildControl();
     }
-    // Handle dynamic changes to disabled state
-    if (changes.disabled || changes.inputDisabled) {
+    // Handle dynamic changes to disabled state (also re-check on parentArray change in case something external re-enabled the form)
+    if (changes.disabled || changes.inputDisabled || changes.parentArray) {
       const fa = this.controlForm?.form?.get(this.fgName) as UntypedFormArray;
       if (fa) {
         if (this.disabled || this.inputDisabled) {
