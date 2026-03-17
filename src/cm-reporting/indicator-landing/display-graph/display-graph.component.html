@@ -69,7 +69,8 @@
               </div>
               <!-- AXES MENU WRAPPER -->
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
+                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes"
+                  (click)="isCartesianChart && toggleAxesDropdown()" [attr.disabled]="!isCartesianChart || null">
                 </sympl-icon-button>
 
                 <!-- AXES DROPDOWN -->
@@ -192,11 +193,7 @@
                     [strips]="valueAxisStrips"
                   >
                     <dxo-grid [visible]="yGrid"></dxo-grid>
-                    <dxo-title
-                      [text]="valueAxisTitleText"
-
-                      [alignment]="valueAxisTitleAlignment"
-                    ></dxo-title>
+                    <dxo-title [text]="valueAxisTitleText" [alignment]="valueAxisTitleAlignment"></dxo-title>
                     <dxo-label
                       [font]="valueAxisLabelFont"
                       [displayMode]="valueAxisData.labelStaggered ? 'stagger' : 'standard'"
@@ -209,8 +206,8 @@
                   <dxo-argument-axis>
                     <dxo-label
                       [visible]="showXLabels"
-                      [displayMode]="verticalLabels ? 'rotate' : staggeredLabels ? 'stagger' : 'standard'"
-                      [rotationAngle]="verticalLabels ? 90 : 0"
+                      [displayMode]="argumentAxisLabelDisplayMode"
+                      [rotationAngle]="argumentAxisLabelRotationAngle"
                       [staggeringSpacing]="8"
                     >
                     </dxo-label>
