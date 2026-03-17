@@ -110,10 +110,15 @@ export class MultitextComponent implements OnChanges {
 
   /** Handle Change Event */
   ngOnChanges(changes) {
-    // Only rebuild control on first change or when FormArray doesn't exist
-    // This prevents rebuilding during normal user operations like deleting rows
-    if (changes.parentArray && (changes.parentArray.firstChange || !this.controlForm?.form?.get(this.fgName))) {
-      this.buildControl();
+    // Rebuild control when necessary, but avoid disrupting user interaction
+    if (changes.parentArray) {
+      const fa = this.controlForm?.form?.get(this.fgName) as UntypedFormArray;
+      const curr = changes.parentArray.currentValue;
+
+      // Rebuild if: first load, FormArray missing, or incoming data has more items than FormArray
+      if (changes.parentArray.firstChange || !fa || (curr?.length > 0 && curr.length > fa.length)) {
+        this.buildControl();
+      }
     }
     // Handle dynamic changes to disabled state
     if (changes.disabled || changes.inputDisabled) {
@@ -128,33 +133,95 @@ export class MultitextComponent implements OnChanges {
     }
   }
 
+  /**
+   * Normalize parent array data to handle malformed API responses
+   * Handles: newline-delimited strings, field name variations (singular/plural)
+   * @param data - Raw data from API (array, string, or null)
+   * @returns Normalized array format
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private normalizeParentArray(data: unknown): any[] {
+    // Handle array data
+    if (Array.isArray(data)) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return data
+        .map((item) => {
+          if (typeof item === 'object' && item !== null) {
+            let fieldValue = item[this.displayField];
+
+            // Handle field name variations (e.g., OtherWitness vs OtherWitnesses)
+            if (fieldValue === undefined) {
+              // Try common variations: add 's'/'es' or remove 'es'/'s'
+              fieldValue =
+                item[this.displayField + 's'] ??
+                item[this.displayField + 'es'] ??
+                (this.displayField.endsWith('es') ? item[this.displayField.slice(0, -2)] : undefined) ??
+                (this.displayField.endsWith('s') ? item[this.displayField.slice(0, -1)] : undefined);
+
+              // Normalize to expected field name
+              if (fieldValue !== undefined) {
+                return { [this.displayField]: fieldValue };
+              }
+            }
+
+            // Split newline-delimited strings into separate items (handles legacy corrupt data)
+            if (typeof fieldValue === 'string' && fieldValue.includes('\n')) {
+              return fieldValue
+                .split('\n')
+                .map((line) => line.trim())
+                .filter((line) => line.length > 0)
+                .map((line) => ({ [this.displayField]: line }));
+            }
+          }
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          return item;
+        })
+        .flat(); // Flatten in case we split any items
+    }
+
+    // Handle newline-delimited string format
+    if (typeof data === 'string' && data.trim().length > 0) {
+      return data
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .map((line) => ({ [this.displayField]: line }));
+    }
+
+    // Handle null/undefined
+    return [];
+  }
+
   /** Create the control */
   buildControl() {
     const validator = this.controlForm.form.get(this.fgName).validator;
     this.controlForm.form.controls[this.fgName] = this.fb.array([], validator);
     const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    // Normalize the parent array to handle malformed API responses (e.g., string instead of array)
+    const normalizedArray = this.normalizeParentArray(this.parentArray);
     // Always need one empty row in the array
-    if (fa.length === 0 && (this.parentArray === undefined || this.parentArray.length === 0)) {
+    if (fa.length === 0 && (normalizedArray === undefined || normalizedArray.length === 0)) {
       fa.push(this.fb.group(this.templateItem));
     }
     // Load the form array so it has enough positions to patch
-    if (this.parentArray) {
-      //checking the parentArray-- if the length of the parentArray is one and it object's key has empty value then making the parentArray to [] to avoid rendering multiple controls because from the bove if condition we already generating one control by default.
-      if (
-        this.parentArray.length > 0 &&
-        this.parentArray.length < 2 &&
-        this.parentArray?.[0]?.[this.dictKeyValue]?.trim().length === 0
-      ) {
-        this.parentArray.length = 0;
-      }
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < this.parentArray.length; i++) {
-        fa.push(this.fb.group(this.templateItem));
-      }
-      fa.patchValue(this.parentArray);
-      // Fill Name (used for typeahead) with name from Object
-      for (let i = 0; i < this.parentArray.length; i++) {
-        fa.controls[i].get(this.displayField).setValue(fa.value[i][this.displayField]);
+    if (normalizedArray && normalizedArray.length > 0) {
+      //checking the normalizedArray-- if the length of the normalizedArray is one and it object's key has empty value then making the normalizedArray to [] to avoid rendering multiple controls because from the above if condition we already generating one control by default.
+      if (normalizedArray.length === 1 && normalizedArray?.[0]?.[this.dictKeyValue]?.trim().length === 0) {
+        normalizedArray.length = 0;
+      } else {
+        // eslint-disable-next-line @typescript-eslint/prefer-for-of
+        for (let i = 0; i < normalizedArray.length; i++) {
+          fa.push(this.fb.group(this.templateItem));
+        }
+        fa.patchValue(normalizedArray);
+        // Fill Name (used for typeahead) with name from Object
+        for (let i = 0; i < normalizedArray.length; i++) {
+          fa.controls[i].get(this.displayField).setValue(fa.value[i][this.displayField]);
+        }
+        // Add empty row at the end for new entries
+        if (!this.dontFillLastItem) {
+          fa.push(this.fb.group(this.templateItem));
+        }
       }
     }
     if (this.disabled || this.inputDisabled) {
