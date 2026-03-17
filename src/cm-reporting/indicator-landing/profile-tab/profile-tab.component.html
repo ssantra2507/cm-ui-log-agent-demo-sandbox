@@ -13,7 +13,9 @@
             formControlName="startMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
-              (theForm.get('startMonth')?.invalid && submittedIPForm) ||
+              (theForm.get('startMonth')?.hasError('required') && submittedIPForm) ||
+              theForm.get('startMonth')?.hasError('invalidDate') ||
+              theForm.get('startMonth')?.hasError('yearTooHigh') ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (submittedIPForm || (theForm.get('startMonth')?.value && theForm.get('endMonth')?.value)))
                 ? 'form-icon-field-invalid'
@@ -40,10 +42,11 @@
             formControlName="endMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="
-              (theForm.get('endMonth')?.invalid && submittedIPForm) ||
+              (theForm.get('endMonth')?.hasError('required') && submittedIPForm) ||
+              theForm.get('endMonth')?.hasError('invalidDate') ||
+              theForm.get('endMonth')?.hasError('yearTooHigh') ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
-                theForm.get('startMonth')?.value &&
-                theForm.get('endMonth')?.value)
+                (submittedIPForm || (theForm.get('startMonth')?.value && theForm.get('endMonth')?.value)))
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
@@ -174,9 +177,7 @@
                 formControlName="includeAllProvidersCheckBox"
                 (input)="onIncludeAllProvidersChange($event)"
               />
-              <label class="form-check-label facility-label" for="includeAllProviders">
-                Include all providers
-              </label>
+              <label class="form-check-label facility-label" for="includeAllProviders"> Include all providers </label>
             </div>
           </div>
           <div formArrayName="provider">
@@ -206,7 +207,8 @@
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
             <label class="pb-1 label-padding-concurrent">
-              @if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span>} Specialty
+              @if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span
+              >} Specialty
             </label>
             @if (this.theForm?.get('profileType')?.value !== 'Provider') {
             <div class="form-check d-flex align-items-center gap-1">
@@ -250,7 +252,10 @@
       <div class="col-lg-6 mb-2">
         <div class="multiline-frame multi-height multi-margin dict-container">
           <div class="d-flex align-items-center justify-content-between mb-1">
-            <label class="pb-1 label-padding-concurrent">@if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span>} Service </label>
+            <label class="pb-1 label-padding-concurrent"
+              >@if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span
+              >} Service
+            </label>
             @if (this.theForm?.get('profileType')?.value !== 'Provider') {
             <div class="form-check d-flex align-items-center gap-1">
               <input
@@ -343,9 +348,7 @@
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllChange($event, 'facility')"
               />
-              <label class="form-check-label facility-label" for="selectAllFacilities">
-                Select all facilities
-              </label>
+              <label class="form-check-label facility-label" for="selectAllFacilities"> Select all facilities </label>
             </div>
           </div>
 
