@@ -1057,16 +1057,6 @@ export class DisplayGraphComponent
         paginate: false,
       });
       this.cachedDataSource = this.dataSource;
-      this.cd.markForCheck();
-      this.spinner.hide();
-
-      // Apply axis settings after chart is ready
-      setTimeout(() => {
-        this.applyAxisSettings(); // Now includes grid & strips
-        this.applyAxisConfigToInstance();
-      }, 150);
-
-      return;
     }
 
     // Create dataSource only once and cache it
