@@ -40,8 +40,8 @@
               >
               </sympl-dropdown>
 
-              <div class="row mt-2" (click)="setTitleDesc('textColor')">
-                <label class="pb-1 sympl-label__text">Text Color</label>
+              <div class="row" (click)="setTitleDesc('textColor')">
+                <label class="sympl-label__text">Text Color</label>
                 <div class="col-3 mt-1">
                   <input
                     type="color"
@@ -69,8 +69,8 @@
               >
               </sympl-dropdown>
 
-              <label class="pb-1 sympl-label__text">Font Style</label>
-              <div class="checkbox-group pb-1">
+              <label class="sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
                 <label (click)="setTitleDesc('bold')">
                   <input
                     type="checkbox"
@@ -108,12 +108,17 @@
               <sympl-text-field
                 label="Size (px)"
                 placeholder="8"
+                class="mt-2"
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontSize', $event.detail)"
                 (click)="setTitleDesc('fontSize')"
-                [errorMessage]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''">
+                [errorMessage]="
+                  tabForms[i].get('titles')['controls'][0].get('fontSize')?.invalid
+                    ? 'Must be a number between 6 and 40.'
+                    : ''
+                "
+              >
               </sympl-text-field>
-
             </div>
 
             <!-- TITLE DESCRIPTION -->
@@ -146,8 +151,8 @@
               >
               </sympl-dropdown>
 
-              <label class="pb-1 sympl-label__text">Font Style</label>
-              <div class="checkbox-group pb-1">
+              <label class="sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
                 <label (click)="setLabelDesc('bold')">
                   <input
                     type="checkbox"
@@ -182,13 +187,18 @@
                 </label>
               </div>
 
-              <sympl-text-field label="Font Size (px)" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')"
-                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''">
+              <sympl-text-field
+                label="Font Size (px)"
+                placeholder="8"
+                [value]="tabForms[i].get('labelFontSize')?.value"
+                (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
+                (click)="setLabelDesc('fontSize')"
+                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
+              >
               </sympl-text-field>
 
-              <div class="row mt-2" (click)="setLabelDesc('textColor')">
-                <label class="pb-1 sympl-label__text">Text Color</label>
+              <div class="row" (click)="setLabelDesc('textColor')">
+                <label class="sympl-label__text">Text Color</label>
                 <div class="col-3 mt-1">
                   <input
                     type="color"
@@ -233,27 +243,47 @@
                 <label>Automatic Scaling</label>
               </div>
 
-              <sympl-text-field label="Minimum" placeholder="0" [value]="tabForms[i].get('scaleMinimum')?.value"
-                (symplvalue)="updateFormValue(i,'scaleMinimum',$event.detail)" (click)="setScaleDesc('minimum')"
+              <sympl-text-field
+                label="Minimum"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleMinimum')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleMinimum', $event.detail)"
+                (click)="setScaleDesc('minimum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value"
-                [errorMessage]="tabForms[i].get('scaleMinimum')?.invalid ? 'Must be a valid number.' : ''">
+                [errorMessage]="tabForms[i].get('scaleMinimum')?.invalid ? 'Must be a valid number.' : ''"
+              >
               </sympl-text-field>
 
-              <sympl-text-field label="Maximum" placeholder="0" [value]="tabForms[i].get('scaleMaximum')?.value"
-                (symplvalue)="updateFormValue(i,'scaleMaximum',$event.detail)" (click)="setScaleDesc('maximum')"
+              <sympl-text-field
+                label="Maximum"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleMaximum')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleMaximum', $event.detail)"
+                (click)="setScaleDesc('maximum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value"
-                [errorMessage]="tabForms[i].get('scaleMaximum')?.invalid ? 'Must be a valid number.' : ''">
+                [errorMessage]="tabForms[i].get('scaleMaximum')?.invalid ? 'Must be a valid number.' : ''"
+              >
               </sympl-text-field>
 
-              <sympl-text-field label="Step" placeholder="0" [value]="tabForms[i].get('scaleTickInterval')?.value"
-                (symplvalue)="updateFormValue(i,'scaleTickInterval',$event.detail)" (click)="setScaleDesc('step')"
+              <sympl-text-field
+                label="Step"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleTickInterval')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleTickInterval', $event.detail)"
+                (click)="setScaleDesc('step')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value"
-                [errorMessage]="tabForms[i].get('scaleTickInterval')?.invalid ? 'Must be a valid number.' : ''">
+                [errorMessage]="tabForms[i].get('scaleTickInterval')?.invalid ? 'Must be a valid number.' : ''"
+              >
               </sympl-text-field>
 
-              <sympl-text-field label="Decimals" placeholder="0" [value]="tabForms[i].get('scaleDecimals')?.value"
-                (symplvalue)="updateFormValue(i,'scaleDecimals',$event.detail)" (click)="setScaleDesc('decimals')"
-                [errorMessage]="tabForms[i].get('scaleDecimals')?.invalid ? 'Must be a valid number (0-10).' : ''">
+              <sympl-text-field
+                label="Decimals"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleDecimals')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleDecimals', $event.detail)"
+                (click)="setScaleDesc('decimals')"
+                [errorMessage]="tabForms[i].get('scaleDecimals')?.invalid ? 'Must be a valid number (0-10).' : ''"
+              >
               </sympl-text-field>
 
               <sympl-dropdown
@@ -292,9 +322,10 @@
                 <input
                   type="checkbox"
                   [checked]="tabForms[i].get('labelStaggered')?.value"
+                  [disabled]="isStaggeredDisabled(i)"
                   (change)="updateCheckboxValue(i, 'labelStaggered', $any($event.target).checked)"
                 />
-                <label>Staggered</label>
+                <label [class.disabled]="isStaggeredDisabled(i)">Staggered</label>
               </div>
 
               <sympl-dropdown
@@ -306,8 +337,8 @@
               >
               </sympl-dropdown>
 
-              <label class="pb-1 sympl-label__text">Font Style</label>
-              <div class="checkbox-group pb-1">
+              <label class="sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
                 <label (click)="setLabelDesc('bold')">
                   <input
                     type="checkbox"
@@ -342,13 +373,18 @@
                 </label>
               </div>
 
-              <sympl-text-field label="Font Size (px)" placeholder="8" [value]="tabForms[i].get('labelFontSize')?.value"
-                (symplvalue)="updateFormValue(i,'labelFontSize',$event.detail)" (click)="setLabelDesc('fontSize')"
-                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''">
+              <sympl-text-field
+                label="Font Size (px)"
+                placeholder="8"
+                [value]="tabForms[i].get('labelFontSize')?.value"
+                (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
+                (click)="setLabelDesc('fontSize')"
+                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
+              >
               </sympl-text-field>
 
-              <div class="row mt-2" (click)="setLabelDesc('textColor')">
-                <label class="pb-1 sympl-label__text">Text Color</label>
+              <div class="row" (click)="setLabelDesc('textColor')">
+                <label class="sympl-label__text">Text Color</label>
                 <div class="col-3 mt-1">
                   <input
                     type="color"
