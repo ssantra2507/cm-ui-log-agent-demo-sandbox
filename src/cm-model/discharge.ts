@@ -4,10 +4,10 @@ import { Patient } from './patient';
 
 /** DischargeTabs enum for validation checking and navigation */
 export enum DischargeTabs {
-  General,
-  Procedures,
-  Changes,
-  Severity,
+  GeneralTab,
+  ProceduresTab,
+  ChangesTab,
+  SeverityTab,
 }
 
 /** GetDischargeTabReference returns the JSON object containing validation fields for tabs for the discharge */
@@ -16,36 +16,36 @@ export function GetDischargeTabReference() {
   return {
     ByField: {
       // General Tab
-      EndDate: DischargeTabs.General,
-      EndTime: DischargeTabs.General,
-      DRG: DischargeTabs.General,
+      EndDate: DischargeTabs.GeneralTab,
+      EndTime: DischargeTabs.GeneralTab,
+      DRG: DischargeTabs.GeneralTab,
       // Diagnoses grid
-      Diagnoses: DischargeTabs.General,
-      Dx: DischargeTabs.General,
-      DateOfOnset: DischargeTabs.General,
+      Diagnoses: DischargeTabs.GeneralTab,
+      Dx: DischargeTabs.GeneralTab,
+      DateOfOnset: DischargeTabs.GeneralTab,
       // APC grid
-      APC: DischargeTabs.General,
+      APC: DischargeTabs.GeneralTab,
       // Procedures Tab
-      Procedures: DischargeTabs.Procedures,
-      Procedure: DischargeTabs.Procedures,
-      DateOfProcedure: DischargeTabs.Procedures,
+      Procedures: DischargeTabs.ProceduresTab,
+      Procedure: DischargeTabs.ProceduresTab,
+      DateOfProcedure: DischargeTabs.ProceduresTab,
       // CPTModifierDetails grid
-      CPTModifierDetails: DischargeTabs.Procedures,
+      CPTModifierDetails: DischargeTabs.ProceduresTab,
       // Consultants grid
-      Consultants: DischargeTabs.Procedures,
+      Consultants: DischargeTabs.ProceduresTab,
       // Changes Tab
-      DRGReimbursement: DischargeTabs.Changes,
-      ActualReimbursement: DischargeTabs.Changes,
-      Charge: DischargeTabs.Changes,
-      Cost: DischargeTabs.Changes,
+      DRGReimbursement: DischargeTabs.ChangesTab,
+      ActualReimbursement: DischargeTabs.ChangesTab,
+      Charge: DischargeTabs.ChangesTab,
+      Cost: DischargeTabs.ChangesTab,
       // CostCenters grid
-      CostCenters: DischargeTabs.Changes,
-      CostCenter: DischargeTabs.Changes,
-      CostCenterAmount: DischargeTabs.Changes,
+      CostCenters: DischargeTabs.ChangesTab,
+      CostCenter: DischargeTabs.ChangesTab,
+      CostCenterAmount: DischargeTabs.ChangesTab,
       // Severity Tab
-      SeverityAdmission: DischargeTabs.Severity,
-      SeverityOutcome: DischargeTabs.Severity,
-      SeverityOther: DischargeTabs.Severity,
+      SeverityAdmission: DischargeTabs.SeverityTab,
+      SeverityOutcome: DischargeTabs.SeverityTab,
+      SeverityOther: DischargeTabs.SeverityTab,
     },
   };
 }
