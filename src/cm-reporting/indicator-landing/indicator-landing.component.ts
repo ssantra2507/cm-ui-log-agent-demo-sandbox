@@ -391,6 +391,8 @@ export class IndicatorLandingComponent
       case 'graph':
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
+        // Close crosstab sidebar when switching to Graph tab (crosstab is Profile-only)
+        this.sidebarService.setCrossTabSidebarStatus(false);
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
