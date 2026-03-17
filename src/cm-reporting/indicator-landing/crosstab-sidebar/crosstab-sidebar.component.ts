@@ -105,7 +105,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.crossTabForm.addControl(this.getControlName(index), this.fb.control(formData));
       this.crossTabDescriptions[index] = this.computeDescription(formData);
       // Expand by default if no entries exist for FTX or SET types
-      this.expandedItems[index] = ['FTX', 'SET'].includes(crossTab.CrossTabType || '') && formData.CrossTabEntries?.length === 0;
+      this.expandedItems[index] =
+        ['FTX', 'SET'].includes(crossTab.CrossTabType || '') && formData.CrossTabEntries?.length === 0;
     });
 
     // Initialize the checked count
@@ -180,6 +181,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
   private computeDescription(formData: CrossTabFormData): string {
     if (!formData.isSelected) return 'Not included in the report';
+
+    // For FTX type, always show "Add free text entries"
+    if (formData.CrossTabType === 'FTX') {
+      return 'Add free text entries';
+    }
 
     const selectedCount = formData.CrossTabEntries?.length || 0;
 

@@ -248,9 +248,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
     this.subSink.sink = countObservable.subscribe((res) => {
       if (res !== null) {
+        if (this.isDocListUtility) {
+          this.currentPage = 1;
+        }
         this.tableParam = {
           ...this.tableParam,
           documentLength: res,
+          currentPage: this.currentPage,
         };
         this.coreService.countOfDocument?.set(false);
       }
