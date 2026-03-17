@@ -4,16 +4,45 @@ export interface DropdownOption {
 }
 
 export const FONT_FAMILY_OPTIONS: DropdownOption[] = [
+  // Sans-serif fonts (recommended for charts)
   { key: 'Lato', text: 'Lato' },
   { key: 'Arial', text: 'Arial' },
   { key: 'Helvetica', text: 'Helvetica' },
+  { key: 'Helvetica Neue', text: 'Helvetica Neue' },
+  { key: 'Verdana', text: 'Verdana' },
   { key: 'Tahoma', text: 'Tahoma' },
+  { key: 'Trebuchet MS', text: 'Trebuchet MS' },
+  { key: 'Segoe UI', text: 'Segoe UI' },
+  { key: 'Arial Black', text: 'Arial Black' },
+  { key: 'Impact', text: 'Impact' },
+  { key: 'Calibri', text: 'Calibri' },
+  { key: 'Century Gothic', text: 'Century Gothic' },
+  { key: 'Futura', text: 'Futura' },
+  { key: 'Gill Sans', text: 'Gill Sans' },
+  { key: 'Geneva', text: 'Geneva' },
+
+  // Serif fonts
   { key: 'Times New Roman', text: 'Times New Roman' },
   { key: 'Georgia', text: 'Georgia' },
+  { key: 'Garamond', text: 'Garamond' },
+  { key: 'Palatino', text: 'Palatino' },
+  { key: 'Baskerville', text: 'Baskerville' },
+  { key: 'Cambria', text: 'Cambria' },
+  { key: 'Book Antiqua', text: 'Book Antiqua' },
+  { key: 'Didot', text: 'Didot' },
+  { key: 'Bodoni MT', text: 'Bodoni MT' },
+
+  // Monospace fonts
   { key: 'Courier New', text: 'Courier New' },
-  { key: 'Verdana', text: 'Verdana' },
-  { key: 'Impact', text: 'Impact' },
+  { key: 'Courier', text: 'Courier' },
   { key: 'Lucida Console', text: 'Lucida Console' },
+  { key: 'Monaco', text: 'Monaco' },
+  { key: 'Consolas', text: 'Consolas' },
+
+  // Display fonts
+  { key: 'Comic Sans MS', text: 'Comic Sans MS' },
+  { key: 'Brush Script MT', text: 'Brush Script MT' },
+  { key: 'Papyrus', text: 'Papyrus' },
 ];
 
 export const ALIGNMENT_OPTIONS: DropdownOption[] = [
@@ -80,7 +109,10 @@ export const LABEL_DESCRIPTIONS: DescriptionMap = {
 };
 
 export const SCALE_DESCRIPTIONS: DescriptionMap = {
-  automaticScaling: { title: 'Automatic Scaling', text: 'Determines if scale properties are determined automatically.' },
+  automaticScaling: {
+    title: 'Automatic Scaling',
+    text: 'Determines if scale properties are determined automatically.',
+  },
   minimum: { title: 'Minimum', text: 'Determines minimum value on axis.' },
   maximum: { title: 'Maximum', text: 'Determines maximum value on axis.' },
   step: { title: 'Step', text: 'Determines the increment value for each tick of the axis.' },
