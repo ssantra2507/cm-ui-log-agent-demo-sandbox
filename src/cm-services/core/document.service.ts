@@ -7,7 +7,7 @@ import {
   DocumentListService,
   DocumentCMDocListUIUXDto,
 } from 'projects/cm-midas-api';
-import { map, Observable } from 'rxjs';
+import { map, Observable , of } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -15,8 +15,29 @@ import { map, Observable } from 'rxjs';
 export class DocumentService {
   constructor(private apiCoreService: ApiCoreService, private documentListService: DocumentListService) {}
 
-  public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
+public uiAllCMDocsLUSet(WordDocsOnly): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.allCMDocsLUSet(WordDocsOnly);
+  }
+public uIReporTrackLetterModuleLUBuild(): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.reporTrackLetterModuleLUBuild();
+  }
+public uIDocumentGroupLUSet(): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.documentListService.documentGroupLUSet();
+  }
+
+  public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
+    const { FunctionCode, EncounterOID = 0, PatientOID = 0 } = Item ?? {};
+
+    const shouldReturnZero =
+      (FunctionCode === 'EE' && (EncounterOID === 0 || Number(PatientOID) === 0)) ||
+      (FunctionCode === 'REG' && Number(PatientOID) === 0);
+
+    if (shouldReturnZero) {
+      return of(0);
+    }
     return this.apiCoreService.documentCMDocListGetCount(Item);
   }
   public documentgroupCount(Item: ReporTrackDocumentListQuery): Observable<number> {

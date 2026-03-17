@@ -1068,7 +1068,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.PrIs,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrFluDt]: 'PrIs',
+      [SmarTrackWorklistColumnType.PrIs]: 'PrIs',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrLoc,
@@ -1256,7 +1256,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.RMRefTEmp,
       IsPatientRow: false,
       AssociatedFunctions: ['RE', 'RI', 'RETR', 'RITR'],
-      [SmarTrackWorklistColumnType.RMRefTEmp]: 'RMRefTemp',
+      [SmarTrackWorklistColumnType.RMRefTEmp]: 'RmRefTemp',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.RmSig,
@@ -1420,7 +1420,9 @@ export class WorklistColumns {
     if (patientRow && items.IsPatientRow) {
       return data[items[columnType as string]] as string;
     }
-    if (!patientRow && !items.IsPatientRow) return data[items[columnType as string]] as string;
+    if (!patientRow && !items.IsPatientRow) {
+      return data[items[columnType as string]] as string;
+    }
   }
 
   /** code will filter out columns for which the user does not have security */

@@ -18,6 +18,7 @@ import {
 } from '@angular/core';
 import {
   FormArray,
+  FormControl,
   FormGroup,
   ReactiveFormsModule,
   UntypedFormArray,
@@ -50,6 +51,11 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
+interface DocumentListResponse {
+  Items: unknown[];
+  PageCount: number;
+}
+
 @Component({
   selector: 'cm-app-document-list',
   standalone: true,
@@ -72,11 +78,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() nonPatientName: string = null;
   // using these dummyvariables to show the behavior of grid data on search and clear action button
   // will be removed once we integrate actual api based on document, group document , function, patient and encounter
-  @Input() docListUtilityPayload:ReporTrackDocumentListQuery;
-  @Input() isDocListUtility:boolean = false;
-  @Input() styleGrid:boolean = false;
-  @Input() typeOfSelection:string;
-  @HostBinding('class.style-grid') get isStyleGrid() { return this.styleGrid; }
+  @Input() docListUtilityPayload: ReporTrackDocumentListQuery;
+  @Input() isDocListUtility: boolean = false;
+  @Input() styleGrid: boolean = false;
+  @Input() typeOfSelection: string;
+  @HostBinding('class.style-grid') get isStyleGrid() {
+    return this.styleGrid;
+  }
   isTabDevice: boolean;
   currentPage: number = 1;
   public subSink = new SubSink();
@@ -107,8 +115,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   targetPage: any;
   listOfDocumentEffect: EffectRef;
-  indexAndDocId: (string | number)[]=[-1, -1];
+  indexAndDocId: (string | number)[] = [-1, -1];
   expandedDocumentOID: number;
+  @HostBinding('class.style-resolution') get isStyleresolution() {
+    return !this.isTabDevice && window.screen.height <= 864 && !this.popOutStatus;
+  }
+  @HostBinding('class.style-resolution-popout') get isStyleresolutionpopout() {
+    return !this.isTabDevice && window.screen.height <= 864;
+  }
   constructor(
     protected authenticationService: AuthenticationService,
     private uiControlService: UIControlComponentService,
@@ -204,7 +218,21 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnChanges(): void {
-    if (this.isTabDevice) {
+    if (this.isDocListUtility) {
+      this.tableParam = {
+        ...this.tableParam,
+        emptyGridMessage: 'No records to display',
+        documentTotalCount: 4,
+      };
+      this.valueData = this.docListUtilityPayload;
+      this.generateListOfDocuments(true);
+    } else {
+      this.tableParam = {
+        ...this.tableParam,
+        documentTotalCount: 10,
+      };
+    }
+    if (this.isTabDevice || window.screen.height <= 864) {
       this.tableParam = {
         ...this.tableParam,
         tableHeight: this.getTableHeight(),
@@ -212,10 +240,23 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
   countOfList() {
-    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
-      if(res){
-      this.tableParam.documentLength = res;
-      this.coreService.countOfDocument?.set(false);
+    // Use documentgroupCount for Document Group from documentlist-utility, otherwise use documentCount
+    const countObservable =
+      this.isDocListUtility && this.typeOfSelection === 'Document Group'
+        ? this.documentService?.documentgroupCount(this.valueData)
+        : this.documentService?.documentCount(this.valueData);
+
+    this.subSink.sink = countObservable.subscribe((res) => {
+      if (res !== null) {
+        if (this.isDocListUtility) {
+          this.currentPage = 1;
+        }
+        this.tableParam = {
+          ...this.tableParam,
+          documentLength: res,
+          currentPage: this.currentPage,
+        };
+        this.coreService.countOfDocument?.set(false);
       }
     });
   }
@@ -247,26 +288,22 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         funCodes = funCode;
       });
     }
-    //changing the function code to entry function code to get the values of the list, still it will be opened in inquiry mode as we are making form readonly as per inquiry access and parallel lock mode access
-    this.valueData = {
-      ProviderOID: 0,
-      OrgOID: 0,
-      CommitteeOID: 0,
-      FunctionCode: funCodes?.trim(),
-      PatientOID: this.patientOID,
-      EncounterOID: this.encounterOID,
-      FocusOID: this.formOID,
-      CurPage: this.targetPage,
-      PageSize: 10,
-      Product: 'Angular',
-      NonPatientName: this.nonPatientName,
-    };
-    if (this.isDocListUtility) {
-       this.tableParam.emptyGridMessage = 'No records to display';
-      this.valueData = this.docListUtilityPayload;
+    if (!this.isDocListUtility) {
+      //changing the function code to entry function code to get the values of the list, still it will be opened in inquiry mode as we are making form readonly as per inquiry access and parallel lock mode access
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        FunctionCode: funCodes?.trim(),
+        PatientOID: this.patientOID,
+        EncounterOID: this.encounterOID,
+        FocusOID: this.formOID,
+        CurPage: this.targetPage,
+        PageSize: 10,
+        Product: 'Angular',
+        NonPatientName: this.nonPatientName,
+      };
       this.generateListOfDocuments(true);
-    } else {
-      this.generateListOfDocuments();
     }
     this.currentPage = this.targetPage;
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
@@ -278,9 +315,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   generateListOfDocuments(forAddDocumentToList?: boolean) {
     let hasError = false;
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+    let observable$;
+    if (this.typeOfSelection === 'Document Group') {
+      observable$ = this.documentService?.documentGenerateGroupList(this.valueData);
+    } else {
+      observable$ = this.documentService?.documentGenerateList(this.valueData);
+    }
+    this.subSink.sink = observable$.subscribe((response) => {
       if (response) {
-        this.tableParam.documentTotalCount = response.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         this.sortOrder = undefined;
@@ -290,16 +332,21 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           this.coreService.listOfDocument.set(false);
         }
         this.restorePageData();
-         if (this.gridComponent && this.currentIndex >= 0) {
-           let collpaseIndex: number = -1;
-           this.gridComponent.closeRowExpansion(collpaseIndex);
-         }
+        if (this.gridComponent && this.currentIndex >= 0) {
+          let collpaseIndex: number = -1;
+          this.gridComponent.closeRowExpansion(collpaseIndex);
+        }
         this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-        if (this.savedData.invalidPage && this.savedData.invalidDocumentOID ||(this.savedData?.expandedDocumentOID?.[1])) {
+        if (
+          (this.savedData.invalidPage && this.savedData.invalidDocumentOID) ||
+          this.savedData?.expandedDocumentOID?.[1]
+        ) {
           setTimeout(() => {
             const formArray = this.theForm as unknown as UntypedFormArray;
             const targetIndex = formArray?.controls.findIndex(
-              (control) => control.get('DocumentOID')?.value === (this.savedData.invalidDocumentOID||this.savedData?.expandedDocumentOID?.[1])
+              (control) =>
+                control.get('DocumentOID')?.value ===
+                (this.savedData.invalidDocumentOID || this.savedData?.expandedDocumentOID?.[1])
             );
             if (targetIndex >= 0) {
               this.gridComponent?.rowExpand(targetIndex, true);
@@ -323,45 +370,57 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   public getSelectedRowIndex(event: number) {
-    if(event !== undefined){
-    const invalidComment = this.validateDocumentComments(event);
-    this.indexAndDocId = [Number(event), Number(invalidComment.documentOID)];
-    if (this.storageKey){
-    const expandedDoc = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-    expandedDoc.expandedDocumentOID = this.indexAndDocId;
-    sessionStorage.setItem(this.storageKey, JSON.stringify(expandedDoc));
-    }
-    if (invalidComment.hasError) {
-      this.currentIndex = invalidComment.firstErrorIndex;
-      this.setCommentsTemplate(this.currentIndex);
-    } else {
-      this.currentIndex = event;
-      if (this.isTabDevice && this.lastValidCurrentIndex >= 0) {
-        this.currentIndex = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
+    if (event !== undefined) {
+      const invalidComment = this.validateDocumentComments(event);
+      this.indexAndDocId = [Number(event), Number(invalidComment.documentOID)];
+      if (this.storageKey) {
+        const expandedDoc = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+        expandedDoc.expandedDocumentOID = this.indexAndDocId;
+        sessionStorage.setItem(this.storageKey, JSON.stringify(expandedDoc));
       }
-      if (this.currentIndex >= 0) {
-        this.lastValidCurrentIndex = this.currentIndex;
+      if (invalidComment.hasError) {
+        this.currentIndex = invalidComment.firstErrorIndex;
         this.setCommentsTemplate(this.currentIndex);
-      }
-    }
-    const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
-    if (wrapper && this.currentIndex >= 0) {
-      this.expandedRow = true;
-      if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 245px !important');
-      } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
-      } else if (this.isTabDevice && this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 515px !important');
-      } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
-      } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
       } else {
-        this.renderer.setAttribute(wrapper, 'style', `overflow-y: visible !important; max-height: ${this.styleGrid && !this.isPortrait ? '222px' : '505px'} !important`);
+        this.currentIndex = event;
+        if (this.isTabDevice && this.lastValidCurrentIndex >= 0) {
+          this.currentIndex = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
+        }
+        if (this.currentIndex >= 0) {
+          this.lastValidCurrentIndex = this.currentIndex;
+          this.setCommentsTemplate(this.currentIndex);
+        }
+      }
+      const wrapper = this.el.nativeElement.querySelector('.p-datatable .p-datatable-wrapper');
+      if (wrapper && this.currentIndex >= 0) {
+        this.expandedRow = true;
+        if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+          this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 245px !important');
+        } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
+          this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
+        } else if (this.isTabDevice && this.popOutStatus) {
+          this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 515px !important');
+        } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+          this.renderer.setAttribute(
+            wrapper,
+            'style',
+            `overflow-y: auto !important; max-height:  ${
+              this.styleGrid && !this.isPortrait ? '222px' : '440px'
+            } !important`
+          );
+        } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+          this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
+        } else {
+          this.renderer.setAttribute(
+            wrapper,
+            'style',
+            `overflow-y: visible !important; max-height: ${
+              this.styleGrid && !this.isPortrait ? '222px' : '505px'
+            } !important`
+          );
+        }
       }
     }
-  }
   }
 
   public collapseAttempted() {
@@ -376,7 +435,17 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
       } else {
-        this.renderer.setAttribute(wrapper, 'style', `overflow-y: visible !important; max-height: ${this.styleGrid && !this.isPortrait ? '222px' : this.styleGrid && this.isPortrait && this.currentIndex ? '505px' : '521px'} !important`);
+        this.renderer.setAttribute(
+          wrapper,
+          'style',
+          `overflow-y: visible !important; max-height: ${
+            this.styleGrid && !this.isPortrait
+              ? '222px'
+              : this.styleGrid && this.isPortrait && this.currentIndex
+              ? '505px'
+              : '521px'
+          } !important`
+        );
       }
     }
   }
@@ -449,7 +518,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle page change event */
   public onPageChange(event?): void {
-    if (this.gridComponent && (this.currentIndex>=0 || this.savedData?.expandedDocumentOID?.[0]) >= 0) {
+    if (this.gridComponent && (this.currentIndex >= 0 || this.savedData?.expandedDocumentOID?.[0]) >= 0) {
       let collpaseIndex: number = -1;
       this.gridComponent.closeRowExpansion(collpaseIndex);
     }
@@ -457,7 +526,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.saveCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
-    this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 10;
+    this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 1;
     this.sortOrder = 1;
     this.loadPageData();
   }
@@ -500,9 +569,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private loadPageData(): void {
-    this.subSink.sink = this.documentService?.documentGenerateList(this.valueData).subscribe((response) => {
+    let observable$;
+    if (this.typeOfSelection === 'Document Group') {
+      observable$ = this.documentService?.documentGenerateGroupList(this.valueData);
+    } else {
+      observable$ = this.documentService?.documentGenerateList(this.valueData);
+    }
+    this.subSink.sink = observable$.subscribe((response) => {
       if (response) {
-        this.tableParam.documentTotalCount = response?.PageCount;
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
         let onPageSort = 1;
@@ -542,10 +616,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         DocumentComment: [item.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
         DocumentOID: [item?.OID || 0],
         Files: filesArray,
-        Document: item.Document,
-        DisplayFields : 'dummyData',
-        Function:'Risk Event',
-        Encounter:[formatDate(item?.SentDate, 'MM/dd/yyyy', 'en') || ''],
+        Document: [item?.Document || ''],
+        DisplayFields: [item?.KeyData || ''],
+        Function: [item?.FunctionCode || ''],
+        Patient: [item?.Patient?.Name || ''],
+        Encounter: item?.Encounter?.Name ? [formatDate?.(item?.Encounter?.Name, 'MM/dd/yyyy', 'en') ?? ''] : [''],
       });
       formArray?.push(formGroup);
     });
@@ -561,8 +636,12 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '278px';
       case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '440px';
+      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && this.styleGrid:
+        return '222px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
+      case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
+        return '420px';
       case this.isTabDevice && this.expandedRow:
         return '515px';
       default:
@@ -609,14 +688,19 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
             this.close();
           }
           if (this.messageRef.content.value === 'Delete') {
+            const observable$ =
+              this.typeOfSelection === 'Document Group'
+                ? this.documentService?.documentGenerateGroupList(this.valueData)
+                : this.documentService?.documentGenerateList(this.valueData);
+
             this.subSink.sink = this.coreService
               .documentListDelete(index)
               .pipe(
                 filter(Boolean),
-                switchMap(() => this.documentService.documentGenerateList(this.valueData))
+                switchMap(() => observable$)
               )
               .subscribe({
-                next: (response) => {
+                next: (response: DocumentListResponse) => {
                   if (!response) return;
 
                   const newTotalPages = response.PageCount;
@@ -630,7 +714,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                   // update params
                   this.tableParam = {
                     ...this.tableParam,
-                    documentTotalCount: response.PageCount,
                     currentPage: targetPage,
                     documentLength: this.documentLength - 1,
                   };
@@ -639,7 +722,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                   if (targetPage !== this.currentPage) {
                     this.currentPage = targetPage;
                     this.valueData.CurPage = targetPage;
-                    this.onPageChange({ page: targetPage, rows: 10 });
+                    this.onPageChange({ page: targetPage, rows: this.isDocListUtility ? 4 : 10 });
                   } else {
                     this.createFormArrayFromItems(response.Items);
                   }
@@ -668,18 +751,29 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     );
   }
 
+  get getColumnClass(): string {
+    if (this.isPortrait && !this.styleGrid) {
+      return 'date-generate';
+    }
+    return this.typeOfSelection === 'Document' ? 'col-4' : 'col-6';
+  }
+
   isLastRow(index: number): boolean {
     const formArray = this.theForm as unknown as UntypedFormArray;
     return index >= formArray.length - 4 && formArray.length > 0;
   }
 
-  validateDocumentComments(index?:number): { hasError: boolean; firstErrorIndex: number; documentOID?: number | null } {
+  validateDocumentComments(index?: number): {
+    hasError: boolean;
+    firstErrorIndex: number;
+    documentOID?: number | null;
+  } {
     const formArray = this.theForm as unknown as UntypedFormArray;
     let hasError = false;
     let firstErrorIndex = -1;
 
     if (!formArray || !formArray.length) {
-      return { hasError, firstErrorIndex,documentOID: null  };
+      return { hasError, firstErrorIndex, documentOID: null };
     }
 
     for (let i = 0; i < formArray.length; i++) {
@@ -692,8 +786,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           if (firstErrorIndex === -1) {
             firstErrorIndex = i;
           }
-        }else if(index === i){
-          return { hasError:false, firstErrorIndex:-1, documentOID: this.expandedDocumentOID };
+        } else if (index === i) {
+          return { hasError: false, firstErrorIndex: -1, documentOID: this.expandedDocumentOID };
         }
       }
     }
@@ -707,7 +801,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     const validation = this.validateDocumentComments();
 
-    existingData.expandedDocumentOID = [-1,-1];
+    existingData.expandedDocumentOID = [-1, -1];
 
     this.saveAndDeleteIterate(formArray, existingData, false);
 
@@ -733,7 +827,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const files = control.get('Files')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID && !deleteOrSave) {
-        if ((valuechange && comment?.trim()) || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+        if (valuechange || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
           if (!valuechange) {
             control.get('Files').markAsDirty();
             control.get('Files').markAllAsTouched();
@@ -788,7 +882,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         const docOID = control.get('DocumentOID')?.value;
         const data = documentData[docOID];
         if (data) {
-          if (data.DocumentComment) control.get('DocumentComment')?.setValue(data.DocumentComment);
+          control.get('DocumentComment')?.setValue(data.DocumentComment);
           if (data.Files) {
             const filesArray = control.get('Files') as UntypedFormArray;
             filesArray.clear();
@@ -815,9 +909,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.currentPage = this.currentPage ? this.currentPage : 1;
     if (event?.target?.value) {
       const validator = this.customValidators.noInvalidCacheCharacters();
-      const Control = { value: event.target.value };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      hasError = !!validator(Control as any);
+      const control = new FormControl(event.target.value);
+      hasError = !!validator(control);
     }
     this.sidebarCommentService.doclistComments.next(hasError);
     const validation = this.validateDocumentComments();

@@ -10,7 +10,6 @@
 }
 .row {
   display: flex;
-  gap: 0.5rem;
 }
 .flex-5 {
   flex: 5;
@@ -63,4 +62,19 @@ label {
   text-align: right;
   padding-right: 0.5rem;
   flex-shrink: 0; /* prevents label from shrinking */
+}
+
+/* Rate Tabs Styling - using sympl-tabs component */
+.rate-tabs-section {
+  margin-top: 1rem;
+
+  sympl-tabs {
+    margin-bottom: 1rem;
+  }
+}
+
+.rate-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }

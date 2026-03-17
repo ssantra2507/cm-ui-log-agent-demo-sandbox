@@ -4,12 +4,23 @@ import {
   Patient as ApiPatient,
   PatLUResultsPatient,
   UserFormForm,
+  PatLUResultsEncounter,
 } from 'projects/cm-midas-api';
 
 /** Patient describes the patient object */
 // eslint-disable-next-line
 export interface Patient extends PatientDemographics {
   FocusName?: string;
+}
+
+export interface PatientLookupDetails {
+Name?: string;
+    BirthDate?: string;
+    IDNumber1?: string;
+    IDNumber2?: string;
+    OID?: number;
+    Encounters?: Array<PatLUResultsEncounter>;
+    SelectedEncounter?: PatLUResultsEncounter;
 }
 
 interface PatientDemographics extends PatDemographics {

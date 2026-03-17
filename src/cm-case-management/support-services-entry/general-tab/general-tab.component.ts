@@ -42,7 +42,6 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-details.component';
-
 @Component({
   selector: 'cm-app-general-tab',
   standalone: true,
@@ -67,6 +66,7 @@ export class GeneralTabComponent
   @Input() submittedInvalid;
   @Input() disableFields: boolean;
   @Input() multiSelect;
+  @Input() isFormDirty:boolean;
 
   @Input() certPayer: Array<HCMSupportCertificationPayer>;
   @Input() isStorageData: boolean;
@@ -74,7 +74,6 @@ export class GeneralTabComponent
   /** User settings and preferences */
   midasUser = signal<MidasUser>(null);
   userOID: number;
-
   agencyFilter = signal<HCMFilterAgency>(null);
   dictAgencyFilter: string = '';
 
@@ -243,7 +242,7 @@ export class GeneralTabComponent
       ? true
       : false;
 
-    if (!(isFormValidExcept && isDateEnteredValid && isServiceTypeValid) && this.theForm.touched) {
+    if (!(isFormValidExcept && isDateEnteredValid && isServiceTypeValid) && this.theForm.touched && this.isFormDirty) {
       this.toastService.genericToast(
         'Please fix invalid data to check if the agency meets the applied filters',
         '',

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -222,6 +222,8 @@ export class RulesService {
   public tabIsVisibleModel = new Subject();
   tabIsVisibleModel$ = this.tabIsVisibleModel.asObservable();
 
+  public pageName = signal<string>('');
+
   /** getter for gridFieldState: get the grid field state (disable/mandatory) for a given grid id,
    *  grid row and the field inside a row
     @param rowIndex: Grid Row Index
@@ -313,7 +315,6 @@ export class RulesService {
   public setContext(context: ContextInterface): void {
     this.context = context;
   }
-
   /**
    * Set Grid Curent Row
    * @param rowIndex
@@ -459,6 +460,17 @@ export class RulesService {
   public updateAppVarIDValue(appVarID: number, value: string): void {
     if (this.context?.appVarData[appVarID]?.data) {
       this.context.appVarData[appVarID].data.DisplayValue = value;
+    }
+  }
+
+  public updateAppVarIDDisplayNameValue(appVarID: number, value: string): void {
+    if (this.context?.appVarData) {
+      this.context.appVarData = Object.assign({}, this.context.appVarData, {
+        [appVarID]: {
+          data: value !== '' ? { DisplayValue: value } : {},
+          rules: []
+        }
+      });
     }
   }
 
@@ -779,7 +791,6 @@ export class RulesService {
     let isFound = false;
     value = this.getFieldValue(condition, index);
     value = this.setNullForDefaultValue(value, condition?.FieldID);
-    if (value !== undefined) {
       if (condition && condition.Values && condition.Values[0]) {
         let checkValue = this.processValue(condition.Values[0]);
         if (checkValue?.hasOwnProperty('OID') || value?.hasOwnProperty('OID')) {
@@ -828,7 +839,7 @@ export class RulesService {
                 let combined = checkValue ? (checkValue as string).replace('#', ' ').replace('null', '').trim() : null;
 
                 checkValue =
-                  combined?.length > 0 ? ((checkValue as string).startsWith('#') ? null : new Date(combined)) : null;
+                  combined?.length > 0 ? ((checkValue as string)?.startsWith('#') ? null : new Date(combined)) : null;
               }
 
               if (!(typeof value === 'object') && isNaN(value)) {
@@ -847,7 +858,7 @@ export class RulesService {
                 }
                 value =
                   combinedValue?.length > 0
-                    ? (value as string).startsWith('#')
+                    ? (value as string)?.startsWith('#')
                       ? null
                       : new Date(combinedValue)
                     : null;
@@ -972,7 +983,6 @@ export class RulesService {
             break;
         }
       }
-    }
     return isMet;
   }
 
@@ -1108,7 +1118,10 @@ export class RulesService {
             ) {
               return true;
             } else {
-              return false;
+              //condition for multi-text string if no oid as literal string for multi-text
+              // false if this condition fails and maintaining existing false for failed condition
+             let hasValueinMultiText = value.some(values => !!values) ? true : false;
+             return hasValueinMultiText;
             }
           });
           isMet = dictFieldCondition ? true : false;
@@ -2047,17 +2060,31 @@ export class RulesService {
   /** Delete items from control on action */
   private deleteElementItems(abstractControl: AbstractControl, fieldId: string): void {
     if (abstractControl instanceof UntypedFormArray) {
-      // curretly we have only two controls which are formarray
-      if (this.context.userFields.get(fieldId)?.Type === BaseFieldTypes.Grid && abstractControl?.length > 0) {
+      const fieldType = this.context.userFields.get(fieldId)?.Type;
+
+      if (fieldType === BaseFieldTypes.Grid && abstractControl?.length > 0) {
         //in case of grid removed the last line also as last row control can have values
         while (abstractControl?.length !== 0 && this.context.theModel[fieldId]?.length !== 0) {
           abstractControl.removeAt(0);
           this.context.theModel[fieldId]?.splice(0, 1);
         }
-      } else if (
-        this.context.userFields.get(fieldId)?.Type === BaseFieldTypes.SelectMultipleFromLookup &&
-        abstractControl?.length > 1
-      ) {
+      } else if (fieldType === BaseFieldTypes.TextMultiple && abstractControl?.length > 0) {
+        // Remove all but one row
+        while (abstractControl.length > 1) {
+          abstractControl.removeAt(0);
+        }
+
+        // Clear the remaining row and update model
+        const control = abstractControl.at(0);
+        if (control) {
+          const emptyItem = {};
+          Object.keys(control.value).forEach(key => {
+            control.get(key)?.setValue('');  // Clear form control
+            emptyItem[key] = '';              // Build model item
+          });
+          this.context.theModel[fieldId] = [emptyItem];
+        }
+      } else if (fieldType === BaseFieldTypes.SelectMultipleFromLookup && abstractControl?.length > 1) {
         while (abstractControl?.length !== 1) {
           abstractControl.removeAt(0);
           if (this.context.theModel[fieldId]?.length !== 1) {
@@ -2203,7 +2230,7 @@ export class RulesService {
         }
       }
 
-      if (fieldForm) {
+      if (fieldForm  && !this.isGridLastEmptyRowField(fieldID, index ?? this.gridCurentRowIndex)) {
         if (conditionMet) {
           if (action.DictionaryTerm) {
             switch (this.context.userFields.get(fieldID)?.Type) {
@@ -2783,20 +2810,57 @@ export class RulesService {
     return fields.some((field) => {
       // Check if this field is mandatory and empty
       if (field.Mandatory === true) {
-        // Check if field has a value in the user fields data
-        const fieldData = extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
-        if (!fieldData) return true; // No data means it's empty
+        if (field.Type === 'Grid') {
+          // For mandatory Grids, check if the Grid has any rows with data
+          // Grid data is stored with child field IDs, not the parent Grid ID
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const childFieldIDs = field.Fields?.map((f) => f.FieldID) || [];
 
-        const value = fieldData.DisplayValue || fieldData.LogicalValue;
-        const isEmpty =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
-          !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+          if (childFieldIDs.length === 0) {
+            // Grid has no child fields defined
+            return true;
+          }
 
-        if (isEmpty) return true; // Mandatory field is empty
+          // Get all data entries for any of the child fields
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const gridData = extScreenData?.Data?.filter((d) => childFieldIDs.includes(d.FieldID));
+
+          // If no grid data exists, the mandatory Grid is empty
+          if (!gridData || gridData.length === 0) {
+            return true;
+          }
+
+          // Check if any row has at least one field with a non-empty value
+          const hasAnyData = gridData.some((rowData) => {
+            const value = rowData.DisplayValue || rowData.LogicalValue;
+            return value && value !== '' && value !== '0' &&
+                   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any
+                   !(typeof value === 'object' && value && (value as any).OID === 0);
+          });
+
+          // If no data found, the mandatory Grid is empty
+          if (!hasAnyData) {
+            return true;
+          }
+
+          // Grid has data, now check if any mandatory fields inside are empty
+          return this.hasMandatoryField(field.Fields, extScreenData);
+        } else {
+          // Check if field has a value in the user fields data
+          const fieldData = extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+          if (!fieldData) return true; // No data means it's empty
+
+          const value = fieldData.DisplayValue || fieldData.LogicalValue;
+          const isEmpty =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
+            !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+
+          if (isEmpty) return true; // Mandatory field is empty
+        }
       }
 
-      // Recursively check nested fields
-      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+      // Recursively check nested fields (for non-mandatory parent containers)
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields, extScreenData)) {
         return true;
       }
 

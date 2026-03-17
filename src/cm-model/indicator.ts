@@ -1,6 +1,7 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
 import { BehaviorSubject } from 'rxjs';
+import { CrossTabObj } from './sidebarComments';
 
 export interface GraphTabPlaceholderMap {
   facility: BehaviorSubject<string>;
@@ -36,23 +37,6 @@ export interface TabBooleanMap {
   ProfileTab: ProfileTabBooleanMap;
 }
 
-export interface GraphTabNumberMap {
-  facility?: number;
-}
-
-export interface ProfileTabNumberMap {
-  facility?: number;
-  provider?: number;
-  specialty?: number;
-  service?: number;
-  providerGroup?: number;
-}
-
-export interface TabNumberMap {
-  GraphTab: GraphTabNumberMap;
-  ProfileTab: ProfileTabNumberMap;
-}
-
 export interface IndicatorEntity {
   OID?: number;
   LockID?: number;
@@ -70,10 +54,73 @@ export interface IndicatorEntity {
     selectAllFacilitiesCheckBox?: boolean;
     facilitiesPlaceholder?: string;
     facilitiesCountCache?: number;
+    submittedIGForm?: boolean;
   };
 
   profileData?: {
-    //add for profile
+    // Date and trend fields (5 fields)
+    startMonth?: string;
+    endMonth?: string;
+    trend?: string;
+    numberOfComparisonYears?: number;
+    referenceByFiscalYear?: boolean;
+
+    // Profile configuration (2 fields)
+    profileType?: string;
+    profile?: unknown;
+
+    // Select all checkboxes (5 fields)
+    includeAllProvidersCheckBox?: boolean;
+    selectAllSpecialitiesCheckBox?: boolean;
+    selectAllServicesCheckBox?: boolean;
+    selectAllProviderGroupsCheckBox?: boolean;
+    selectAllFacilitiesCheckBox?: boolean;
+
+    // FormArray data
+    facilities?: FacilityItem[];
+    provider?: ProviderItem[];
+    specialty?: SpecialtyItem[];
+    services?: ServiceItem[];
+    providerGroups?: ProviderGroupItem[];
+
+    submittedIPForm?: boolean;
+  };
+
+  crossTabData?: CrossTabObj;
+
+  profileTypeStorage?: {
+    Service: {
+      services: unknown[];
+      selectAllServicesCheckBox: boolean;
+      servicePlaceholder: string;
+      serviceDisabled: boolean;
+    };
+    Specialty: {
+      specialty: unknown[];
+      selectAllSpecialitiesCheckBox: boolean;
+      specialtyPlaceholder: string;
+      specialtyDisabled: boolean;
+    };
+    Provider: {
+      provider: unknown[];
+      services: unknown[];
+      specialty: unknown[];
+      includeAllProvidersCheckBox: boolean;
+      selectAllServicesCheckBox: boolean;
+      selectAllSpecialitiesCheckBox: boolean;
+      providerPlaceholder: string;
+      servicePlaceholder: string;
+      specialtyPlaceholder: string;
+      providerDisabled: boolean;
+      serviceDisabled: boolean;
+      specialtyDisabled: boolean;
+    };
+    'Provider Group': {
+      providerGroups: unknown[];
+      selectAllProviderGroupsCheckBox: boolean;
+      providerGroupPlaceholder: string;
+      providerGroupDisabled: boolean;
+    };
   };
 }
 
@@ -93,4 +140,60 @@ export interface FacilityItem {
     Name?: string;
   };
   facilityName?: string;
+}
+
+export interface ProviderItem {
+  provider?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  providerName?: string;
+}
+
+export interface SpecialtyItem {
+  specialty?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  specialtyName?: string;
+}
+
+export interface ServiceItem {
+  service?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  serviceName?: string;
+}
+
+export interface ProviderGroupItem {
+  providerGroup?: {
+    OID?: string | number;
+    Code?: string;
+    Name?: string;
+  };
+  providerGroupName?: string;
+}
+
+export interface RateTab {
+  key: string;
+  name: string;
+}
+export interface RateTabData {
+  title: string;
+  code: string;
+  ruleType: string;
+  description: string;
+  referenceDate: string;
+  provider: string;
+  crosstab: string;
+  Active: boolean;
+  showTypeOfRuleField: boolean;
+  typeOfRuleLabel: string;
+  typeOfRuleValue: string;
+  restrictions: unknown[];
+  qualifyingDetails: unknown[];
 }

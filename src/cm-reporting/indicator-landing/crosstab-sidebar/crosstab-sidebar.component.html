@@ -1,0 +1,278 @@
+<div class="crosstab-sidebar-container" *ngIf="showSidebar">
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <sympl-icon name="si-shuffle" size="sm"></sympl-icon>
+        <h3 class="sidebar-title mb-0">Crosstab variables</h3>
+      </div>
+      <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+    <p class="sidebar-subtitle mt-3 mb-0">Selected variables will be included in the report</p>
+  </div>
+
+  <div class="sidebar-body">
+    @if (isDataReady && crossTabData && crossTabs && crossTabs.length > 0) {
+    <form [formGroup]="crossTabForm">
+      <div class="crosstab-list">
+        @for (crossTab of crossTabs; track $index) {
+        <ng-container *ngIf="getCrossTabFormData($index) as formData">
+          <div class="ps-0 crosstab-item" [class.unchecked]="!formData?.isSelected">
+            <div class="d-flex align-items-start justify-content-between w-100">
+              <div class="d-flex align-items-start flex-grow-1">
+                <div class="checkbox-wrapper">
+                  <sympl-check-box
+                    [value]="formData?.isSelected"
+                    (symplvalue)="onCheckboxChange($index, $event)"
+                  ></sympl-check-box>
+                </div>
+                <div class="crosstab-content">
+                  <div class="crosstab-label">
+                    {{ formData?.CrossTabVar?.Name }}
+                  </div>
+
+                  @if(formData.CrossTabType === 'DICT'){
+                  <!-- Description/chevron only — expanded list moved to Row 2 below -->
+                  <div
+                    class="crosstab-description"
+                    [class.clickable]="formData?.isSelected && formData?.CrossTabEntries?.length > 0"
+                    (click)="
+                      formData?.isSelected && formData?.CrossTabEntries?.length > 0 ? toggleExpand($index) : null
+                    "
+                  >
+                    <sympl-icon
+                      *ngIf="formData?.isSelected && formData?.CrossTabEntries?.length > 0"
+                      [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                      class="me-1"
+                    ></sympl-icon>
+                    <span>{{ crossTabDescriptions[$index] }}</span>
+                  </div>
+
+                  } @else if(formData.CrossTabType === 'FTX') {
+                  <div
+                    class="crosstab-description"
+                    [class.clickable]="formData?.isSelected"
+                    (click)="formData?.isSelected ? toggleFTXExpansion($index) : null"
+                  >
+                    <sympl-icon
+                      *ngIf="formData?.isSelected"
+                      [name]="isFTXExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                      class="me-1"
+                    ></sympl-icon>
+                    <span>{{ crossTabDescriptions[$index] }}</span>
+                  </div>
+
+                  @if(isFTXExpanded($index)){
+                  <div class="ftx-input-section mt-2">
+                    <div class="row mx-0 mb-2">
+                      <div class="col-8 px-0 pe-2">
+                        <label class="col-form-label-span">Free text</label>
+                      </div>
+                    </div>
+                    <div class="row mx-0 align-items-center">
+                      <div class="col-8 px-0 pe-2">
+                        <cm-text
+                          [(ngModel)]="ftxInputValue[$index]"
+                          (ngModelChange)="onFTXInputChange($index)"
+                          [ngModelOptions]="{ standalone: true }"
+                          placeholder="Enter text"
+                          autocomplete="off"
+                          autocorrect="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                        ></cm-text>
+                      </div>
+                      <div class="col-4 px-0">
+                        <sympl-secondary-button
+                          type="button"
+                          icon="si-plus"
+                          icon-position="left"
+                          text="Add"
+                          size="sm"
+                          (click)="addFTXEntry($index)"
+                        ></sympl-secondary-button>
+                      </div>
+                    </div>
+                    <div class="row mx-0 mt-2" *ngIf="ftxErrorMessage[$index]">
+                      <div class="col-12 px-0">
+                        <small class="text-danger">{{ ftxErrorMessage[$index] }}</small>
+                      </div>
+                    </div>
+
+                    <div class="selected-values mt-3" *ngIf="formData?.CrossTabEntries?.length > 0">
+                      <ul class="small mb-0 selected-list">
+                        <li
+                          *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
+                          class="d-flex align-items-center justify-content-between"
+                        >
+                          <span
+                            >{{ entry.CrossTabEntry?.replace('=', '')
+                            }}<sympl-tooltip [text]="entry.CrossTabEntry?.replace('=', '') || ''"></sympl-tooltip
+                          ></span>
+                          <sympl-icon
+                            name="si-x"
+                            size="sm"
+                            class="delete-icon ms-2"
+                            (click)="removeEntry($index, valIndex)"
+                          ></sympl-icon>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  } } @else if(formData.CrossTabType === 'SET') {
+                  <div
+                    class="crosstab-description"
+                    [class.clickable]="formData?.isSelected"
+                    (click)="formData?.isSelected ? toggleSETExpansion($index) : null"
+                  >
+                    <sympl-icon
+                      *ngIf="formData?.isSelected"
+                      [name]="isSETExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                      class="me-1"
+                    ></sympl-icon>
+                    <span>{{ crossTabDescriptions[$index] }}</span>
+                  </div>
+
+                  @if(isSETExpanded($index)){
+                  <div class="ftx-input-section mt-2">
+                    <div class="row mx-0 mb-2">
+                      <div class="col-8 px-0 pe-2">
+                        <label class="col-form-label-span">SELECT VALUE</label>
+                      </div>
+                    </div>
+                    <div class="row mx-0 align-items-center">
+                      <div class="col-8 px-0 pe-2">
+                        <sympl-dropdown
+                          [options]="getSetDropdownOptions(crossTabs[$index]?.CrossTabSetItems)"
+                          [value]="setInputValue[$index]"
+                          (symplvalue)="onSETDropdownChange($index, $event)"
+                          placeholder="Select a value"
+                          calloutClass="dropdown-open-upward"
+                        ></sympl-dropdown>
+                      </div>
+                      <div class="col-4 px-0">
+                        <sympl-secondary-button
+                          type="button"
+                          icon="si-plus"
+                          icon-position="left"
+                          text="Add"
+                          size="sm"
+                          (click)="addSETEntry($index)"
+                        ></sympl-secondary-button>
+                      </div>
+                    </div>
+                    <div class="row mx-0 mt-2" *ngIf="setErrorMessage[$index]">
+                      <div class="col-12 px-0">
+                        <small class="text-danger">{{ setErrorMessage[$index] }}</small>
+                      </div>
+                    </div>
+
+                    <div class="selected-values mt-3" *ngIf="formData?.CrossTabEntries?.length > 0">
+                      <ul class="small mb-0 selected-list">
+                        <li
+                          *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
+                          class="d-flex align-items-center justify-content-between"
+                        >
+                          <span
+                            >{{ getSETDisplayText($index, entry.CrossTabEntry || '')
+                            }}<sympl-tooltip
+                              [text]="getSETDisplayText($index, entry.CrossTabEntry || '')"
+                            ></sympl-tooltip
+                          ></span>
+                          <sympl-icon
+                            name="si-x"
+                            size="sm"
+                            class="delete-icon ms-2"
+                            (click)="removeEntry($index, valIndex)"
+                          ></sympl-icon>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  } } @else if(formData.CrossTabType === 'RNG') {
+                  <div
+                    class="crosstab-description"
+                    [class.clickable]="formData?.isSelected && formData?.CrossTabEntries?.length > 0"
+                    (click)="
+                      formData?.isSelected && formData?.CrossTabEntries?.length > 0 ? toggleExpand($index) : null
+                    "
+                  >
+                    <sympl-icon
+                      *ngIf="formData?.isSelected && formData?.CrossTabEntries?.length > 0"
+                      [name]="isExpanded($index) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'"
+                      class="me-1"
+                    ></sympl-icon>
+                    <span>{{ crossTabDescriptions[$index] }}</span>
+                  </div>
+
+                  <div class="selected-values" *ngIf="isExpanded($index) && formData?.CrossTabEntries?.length > 0">
+                    <ul class="small mb-0 selected-list">
+                      <li
+                        *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
+                        class="d-flex align-items-center justify-content-between"
+                      >
+                        <span
+                          >{{ entry.CrossTabEntry?.replace('=', '')
+                          }}<sympl-tooltip [text]="entry.CrossTabEntry?.replace('=', '') || ''"></sympl-tooltip
+                        ></span>
+                        <sympl-icon
+                          name="si-x"
+                          size="sm"
+                          class="delete-icon ms-2"
+                          (click)="removeEntry($index, valIndex)"
+                        ></sympl-icon>
+                      </li>
+                    </ul>
+                  </div>
+                  } @else {
+                  <div class="crosstab-description">
+                    {{ crossTabDescriptions[$index] }}
+                  </div>
+                  }
+                </div>
+              </div>
+              @if(formData.CrossTabType === 'DICT'){
+              <div class="select-values-wrapper">
+                <sympl-tertiary-button
+                  icon="si-search"
+                  icon-position="left"
+                  size="xs"
+                  text="Select values"
+                  type="button"
+                  [disabled]="!formData?.isSelected"
+                  (click)="openDictionarySearch($index)"
+                ></sympl-tertiary-button>
+              </div>
+              }
+            </div>
+            @if(formData.CrossTabType === 'DICT'){
+            <div class="dict-selected-values" *ngIf="isExpanded($index) && formData?.CrossTabEntries?.length > 0">
+              <ul class="small mb-0 dict-selected-list">
+                <li
+                  *ngFor="let entry of formData?.CrossTabEntries; let valIndex = index"
+                  class="d-flex align-items-center justify-content-between"
+                >
+                  <span
+                    >{{ entry.CrossTabDictEntry?.Name
+                    }}<sympl-tooltip [text]="entry.CrossTabDictEntry?.Name || ''"></sympl-tooltip
+                  ></span>
+                  <sympl-icon name="si-x" size="sm" (click)="removeEntry($index, valIndex)"></sympl-icon>
+                </li>
+              </ul>
+            </div>
+            }
+          </div>
+        </ng-container>
+        <sympl-separator type="horizontal"></sympl-separator>
+        }
+      </div>
+    </form>
+    } @else if (!crossTabData) {
+    <div class="alert alert-warning">No profile data available.</div>
+    } @else {
+    <div class="alert alert-info">No crosstab variables found for this profile.</div>
+    }
+  </div>
+
+  <div class="sidebar-footer"></div>
+</div>

@@ -8,6 +8,11 @@ import { Idle, IdleExpiry } from '@ng-idle/core';
 import { Injectable } from '@angular/core';
 import { HomeService } from 'src/cm-services/app/home.service';
 import { ToastrModule } from 'ngx-toastr';
+import { ActivatedRoute } from '@angular/router';
+import { of } from 'rxjs';
+import { HttpResponse } from '@angular/common/http';
+import { LocalStorageService } from 'src/cm-services/core/local-storage.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 
 @Injectable()
 class MockExpiry extends IdleExpiry {
@@ -30,23 +35,33 @@ class MockExpiry extends IdleExpiry {
 describe('DocumentDetailsComponent', () => {
   let component: DocumentDetailsComponent;
   let fixture: ComponentFixture<DocumentDetailsComponent>;
+  let coreService: jasmine.SpyObj<CoreService>;
 
   beforeEach(async () => {
+    const coreServiceSpy = jasmine.createSpyObj('CoreService', ['getSiteParameter']);
+    coreServiceSpy.getSiteParameter.and.returnValue(of(new HttpResponse({ body: '' })));
+    const localStorageSpy = jasmine.createSpyObj('LocalStorageService', ['getItemAsValue', 'setItem']);
+    const sessionStorageSpy = jasmine.createSpyObj('SessionStorageService', ['getItemAsValue', 'setItem']);
+    
     await TestBed.configureTestingModule({
       imports: [DocumentDetailsComponent, ToastrModule.forRoot({})],
       providers: [
-        CoreService,
+        { provide: CoreService, useValue: coreServiceSpy },
+        { provide: LocalStorageService, useValue: localStorageSpy },
+        { provide: SessionStorageService, useValue: sessionStorageSpy },
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
         AuthService,
         HomeService,
         HelpService,
+        { provide: ActivatedRoute, useValue: {} },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DocumentDetailsComponent);
     component = fixture.componentInstance;
+    coreService = TestBed.inject(CoreService) as jasmine.SpyObj<CoreService>;
     component.data = {
       Report: {
         AssociatedViewName: '',
@@ -576,6 +591,7 @@ describe('DocumentDetailsComponent', () => {
     it('should call window.open with generated URL', () => {
       const spyOpen = spyOn(window, 'open');
       spyOn<any>(component, 'generateRDEURL').and.returnValue('http://fake-url');
+      coreService.getSiteParameter.and.returnValue(of(new HttpResponse({ body: '/temp/path' })));
 
       component.onDocument('MyDoc');
 

@@ -1,17 +1,20 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
-<form
-  *ngIf="theForm"
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="container-fluid py-3 pb-1 pt-0"
->
+<div class="indicator-layout-container">
+  <!-- Main Content Area -->
+  <div class="indicator-content-area" [class.with-sidebar]="showCrossTabSidebar">
+    <form
+      *ngIf="theForm"
+      [formGroup]="theForm"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      class="container-fluid ind-scrollbar py-3 pb-1 pt-0"
+    >
   <!-- Page header -->
 
-  <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
+  <div class="container-fluid no-padding alloybody form-background pb-3">
     <div class="d-flex flex-column pt-4 pb-1">
       <div class="form-header page-title">Indicators</div>
     </div>
@@ -26,7 +29,7 @@
             (selectedTabWithInfo)="selectedTabWithInfo($event)"
           >
             @if(tabAccess.graphs) {
-            <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="true">
+            <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="activeTab === 'GraphTab'">
               <!-- Graph tab -->
               <cm-app-indicator-graph
                 [graphForm]="theForm.get('GraphTab')"
@@ -39,12 +42,13 @@
                 [rowResetTrigger]="rowResetTrigger$"
                 (selectAllToggle)="onSelectAllToggle($event)"
                 [functionCode]="functionCode"
+                [disableAllFacilityCheck]="disableAllFacilityCheck"
               ></cm-app-indicator-graph>
             </sympl-tab>
             }
             <!--  End of GraphTab context -->
             @if(tabAccess.profiles) {
-            <sympl-tab name="Profile" icon="si-folders">
+            <sympl-tab name="Profile" icon="si-folders" [selected]="activeTab === 'ProfileTab'">
               <!-- Profile tab -->
               <cm-app-profile-tab
                 [theForm]="theForm.get('ProfileTab')"
@@ -54,15 +58,13 @@
                 (monthInput)="formatMonthYear($event.event, $event.field)"
                 (facilityChange)="onFacilityChange($event)"
                 (selectAllToggle)="onSelectAllToggle($event)"
-                [disableProviderLookup]="disableProviderLookup?.ProfileTab"
-                [disableSpecialtyLookup]="disableSpecialtyLookup?.ProfileTab"
-                [disableServiceLookup]="disableServiceLookup?.ProfileTab"
-                [disableProviderGroupLookup]="disableProviderGroupLookup?.ProfileTab"
-                [disableFacilityLookup]="disableFacilityLookup?.ProfileTab"
+                (profileTypeChange)="onProfileTypeChange($event)"
+                [disableProfileLookup]="disableProfileLookup"
                 [multiSelect]="multiSelectData"
                 [placeholder$]="placeholderSubjectMap?.ProfileTab"
                 [disableAllFacilityCheck]="disableAllFacilityCheck"
                 [restrictionData]="restrictionData"
+                [submittedIPForm]="submittedIPForm"
               >
               </cm-app-profile-tab>
             </sympl-tab>
@@ -83,15 +85,15 @@
   </div>
 </form>
 
-<!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <!-- bottom bar (save) -->
+  <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
       <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
     </div>
     <div class="col">
       <div class="row">
-        <div class="col-md-12 lower-btn-row form-lower-button-row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row padding-fix">
           <div class="button-section float-end lower-btn-section padding-right">
             @if(this.activeTab == 'GraphTab') {
             <sympl-primary-button
@@ -124,5 +126,12 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+  </div>
+
+  <!-- Crosstab Sidebar Area -->
+  <div class="indicator-sidebar-area" [class.visible]="showCrossTabSidebar">
+    <cm-app-crosstab-sidebar></cm-app-crosstab-sidebar>
   </div>
 </div>

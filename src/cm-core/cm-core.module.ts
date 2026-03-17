@@ -68,9 +68,11 @@ import { FormlySelectComponent } from './tabcomponents/user-fields/templates/sel
 import { FormlyTabTypeComponent } from './tabcomponents/user-fields/templates/tabs/formly-tabs.component';
 import { FormlyTextComponent } from './tabcomponents/user-fields/templates/text/formly-text.component';
 import { FormlyTimePickerComponent } from './tabcomponents/user-fields/templates/time-picker/formly-time-picker.component';
+import { FormlyMultitextComponent } from './tabcomponents/user-fields/templates/multitext/formly-multitext.component';
 import { UserFieldsComponent } from './tabcomponents/user-fields/user-fields.component';
 import { DateTimeWrapperComponent } from './tabcomponents/user-fields/wrappers/date-time-wrapper.component';
 import { HorizontalWrapperComponent } from './tabcomponents/user-fields/wrappers/horizontal-wrapper.component';
+import { MultiTextWrapperComponent } from './tabcomponents/user-fields/wrappers/multi-text-wrapper.component';
 import { WitnessesComponent } from './tabcomponents/witnesses/witnesses.component';
 import { SelectFromListComponent } from './tabcomponents/user-fields/templates/select-from-list/select-from-list.component';
 import { CMValidators } from './classes/validators';
@@ -119,10 +121,12 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     UserFieldsComponent,
     HorizontalWrapperComponent,
     DateTimeWrapperComponent,
+    MultiTextWrapperComponent,
     RadioGroupTemplateComponent,
     FormlySelectComponent,
     FormlyDateComponent,
     FormlyTextComponent,
+    FormlyMultitextComponent,
     FormlyHtmlComponent,
     FormlyTimePickerComponent,
     FormlyCategoricalComponent,
@@ -223,6 +227,7 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
           },
         },
         { name: 'cm-formly-text', component: FormlyTextComponent },
+        { name: 'cm-formly-multitext', component: FormlyMultitextComponent },
         { name: 'cm-formly-html', component: FormlyHtmlComponent },
         { name: 'cm-formly-date-time', component: FormlyDateTimeComponent },
         { name: 'cm-formly-tab', component: FormlyTabTypeComponent },
@@ -236,6 +241,7 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
       wrappers: [
         { name: 'horizontal-field-wrapper', component: HorizontalWrapperComponent },
         { name: 'date-time-field-wrapper', component: DateTimeWrapperComponent },
+        { name: 'multi-text-wrapper', component: MultiTextWrapperComponent },
       ],
     }),
     FormlySelectModule,

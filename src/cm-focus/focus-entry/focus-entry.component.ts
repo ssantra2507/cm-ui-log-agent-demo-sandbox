@@ -7,6 +7,7 @@ import {
   Component,
   effect,
   EffectRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -516,6 +517,30 @@ export class FocusEntryComponent
       }
     });
     this.coreService.closePill.next(true);
+  }
+
+  /** HostListener to handle blur + save scenario */
+  @HostListener('click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+    const focusedElement = document.activeElement as HTMLElement;
+
+    // Check if the click is NOT on the focusID field or its parent elements (click is apart from focusID)
+    // Use closest() to check if target or any parent has name="focusID" or formcontrolname="focusID"
+    const clickedOnFocusIDField = target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]');
+    const isClickApartFromFocusID = !clickedOnFocusIDField;
+
+    // If focusID has focus AND click is outside focusID field
+    if (isClickApartFromFocusID) {
+      // Uppercase the focusID value immediately
+      const focusIDControl = this.theForm.get('focusID');
+      if (focusIDControl && focusIDControl.value) {
+        focusIDControl.setValue(focusIDControl.value.toUpperCase(), { emitEvent: false });
+      }
+
+      // Trigger blur to ensure any other blur handlers run
+      focusedElement.blur();
+    }
   }
 
   /** Save Focus Entry */

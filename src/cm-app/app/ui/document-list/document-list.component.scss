@@ -13,10 +13,27 @@
 .sidebar-comment-Inquiry {
   height: 19vh !important;
 }
+:host.style-resolution {
+  ::ng-deep .p-datatable-wrapper {
+    height: 420px !important;
+    overflow-y: auto !important;
+  }
+}
 ::ng-deep .sidebar-document-comment-popout {
   height: 15vh;
   .new-comment {
     width: 100% !important;
+  }
+}
+:host.style-resolution-popout {
+  ::ng-deep .sidebar-document-comment-popout {
+    height: 19vh !important;
+    .error-section {
+      min-height: calc(50dvh - 17rem) !important;
+    }
+  }
+  ::ng-deep .side-bar-popout .text-wrap-document {
+    width: 30vw !important;
   }
 }
 :host ::ng-deep .comments textarea {
@@ -43,7 +60,7 @@
     }
   }
 }
- ::ng-deep .side-bar-popout .text-wrap-document {
+::ng-deep .side-bar-popout .text-wrap-document {
   width: 488px;
 }
 ::ng-deep .side-bar-popout {
@@ -119,10 +136,10 @@
 
   ::ng-deep {
     .p-datatable .last-row-expand {
-      max-height: 515px !important;
+      max-height: 525px !important;
 
       &:has(.text-invalid) {
-        max-height: 535px !important;
+        max-height: 545px !important;
       }
 
       &.has-comment-error {
@@ -131,9 +148,9 @@
     }
 
     .sidebar-document-comment .new-comment iframe {
-      height: 64% !important;
+      height: 67% !important;
       width: 100% !important;
-      min-height: 64% !important;
+      min-height: 67% !important;
     }
 
     .document-comment .anchor {
@@ -142,14 +159,39 @@
     }
 
     .text-invalid {
-      bottom: 56px;
+      bottom: 47px;
       position: relative;
     }
 
     .counter-qualifying {
-      bottom: 53px;
+      bottom: 48px;
       position: relative;
     }
+  }
+}
+
+@media (max-height: 795px) {
+  :host.style-grid {
+    ::ng-deep {
+      .text-invalid {
+        bottom: 46px !important;
+        position: relative;
+      }
+
+      .counter-qualifying {
+        bottom: 46px !important;
+        position: relative;
+      }
+    }
+  ::ng-deep {
+    .p-datatable .last-row-expand {
+      max-height: 518px !important;
+
+      &:has(.text-invalid) {
+        max-height: 535px !important;
+      }
+    
+    }}
   }
 }
 
@@ -365,6 +407,13 @@
     width: 130px;
     padding-right: 12px;
   }
+  :host.style-grid {
+    .ipadAir-width {
+      width: 275px;
+      padding-right: 12px;
+    }
+  }
+
   :host ::ng-deep .sidebar-document-comment {
     height: 13vh !important;
     .anchor {

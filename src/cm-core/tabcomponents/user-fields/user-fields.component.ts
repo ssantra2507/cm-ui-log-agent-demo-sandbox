@@ -181,6 +181,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private finishInitTriggered = false;
   private UFloadedReady: boolean = false;
   private timerSubscription: Subscription;
+  isfromOninitCheck: boolean;
+  triggeronLoad: boolean;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -308,7 +310,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   private checkAndTriggerFinishInit(status: boolean = true): void {
     status = this.UFLoadedForModule ? false : true;
-    if (this.tabUFLoadedForModule !== false && this.enteredTab && (this.patchCompleted || !status) && this.UFLoadedForModule) {
+    if (
+      this.tabUFLoadedForModule !== false &&
+      this.enteredTab &&
+      (this.patchCompleted || !status) &&
+      this.UFLoadedForModule
+    ) {
       this.finishInitTriggered = true;
       this.timerSubscription = timer(500).subscribe(() => {
         if (!this.UFloadedReady) {
@@ -441,8 +448,30 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
       }
-      this.rulesService.processRuleByAppVarID(appVarID);
+      if (this.isfromOninitCheck && this.triggerOnce()) {
+        this.processOnLoad();
+        this.isfromOninitCheck = false;
+      } else {
+        this.rulesService.processRuleByAppVarID(appVarID);
+      }
     }
+  }
+
+  processOnLoad() {
+    this.rulesService
+      .processOnLoadRules(this.isfromOninitCheck) // Pass isFromOnInit to indicate if this is from defer modules
+      .then(() => {
+        console.log('user fields rules trigger');
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  }
+
+  triggerOnce(): boolean {
+    if (this.triggeronLoad) return false;
+    this.triggeronLoad = true;
+    return true;
   }
 
   /** Inits model */
@@ -486,6 +515,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       return;
     }
     if (this.shouldonLoad()) {
+      this.isfromOninitCheck = isFromOnInit;
       this.rulesService.getConditionalFields(rawData.Rules);
     }
     this.rulesService.setOnLoad(true);
@@ -787,6 +817,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.fieldRulesService.setUserFieldLoaded(status);
     if (!this.deferRenderUntilSelected) {
       this.cd.detectChanges();
+    }
+    if (this.enteredTab && this.isfromOninitCheck && this.patchCompleted) {
+      this.processOnLoad();
     }
   }
 
@@ -1872,6 +1905,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     switch (conduentType) {
       case BaseFieldTypes.Categorical:
         formType = 'cm-formly-text'; // categorical
+        break;
+
+      case BaseFieldTypes.TextMultiple:
+        formType = 'cm-formly-multitext'; // multi text
         break;
 
       case BaseFieldTypes.CheckBox:
