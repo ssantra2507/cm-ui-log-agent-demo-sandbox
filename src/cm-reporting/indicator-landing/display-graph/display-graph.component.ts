@@ -24,7 +24,6 @@ import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/f
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { PillEntity } from 'src/cm-model/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
 import { CommonModule } from '@angular/common';
@@ -41,13 +40,10 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
-
-export interface IndicatorStorageEntity extends PillEntity {
-  Title: string;
-}
 
 @Component({
   selector: 'cm-app-display-graph',
@@ -68,7 +64,10 @@ export interface IndicatorStorageEntity extends PillEntity {
   styleUrl: './display-graph.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity> implements OnInit {
+export class DisplayGraphComponent
+  extends ModuleComponent<IndicatorEntity, DisplayGraphStorageEntity>
+  implements OnInit
+{
   showGraphDropdown = false;
   private rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
@@ -108,7 +107,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   protected valueAxisTitleAlignment = 'center';
   protected valueAxisLabelFont: Record<string, string | number> = {
     family: 'Tahoma',
-    size: 11,
+    size: 12,
     weight: 400,
     color: '#292e35',
   };
@@ -156,7 +155,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     textColor: '#292e35',
     fontFamily: 'Tahoma',
     fontStyle: 'regular',
-    fontSize: '8.25',
+    fontSize: '12',
     bold: false,
     italic: false,
     underline: false,
@@ -172,7 +171,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     labelStaggered: false,
     labelFontFamily: 'Tahoma',
     labelFontStyle: 'regular',
-    labelFontSize: '8.25',
+    labelFontSize: '12',
     labelBold: false,
     labelItalic: false,
     labelUnderline: false,
@@ -195,7 +194,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     labelStaggered: true,
     labelFontFamily: 'Tahoma',
     labelFontStyle: 'regular',
-    labelFontSize: '8.25',
+    labelFontSize: '12',
     labelBold: false,
     labelItalic: false,
     labelUnderline: false,
@@ -281,6 +280,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.initializePageTracking();
     this.initializeAxisConfiguration();
+    // Restore from storage (this will also initialize legend toggle from payload if not in storage)
+    this.restoreFromStorageIfExists();
     this.getData();
   }
 
@@ -329,8 +330,110 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     } as any);
   }
 
-  protected getDataToStore(): string | IndicatorStorageEntity {
-    return this.title;
+  protected getDataToStore(): DisplayGraphStorageEntity {
+    return {
+      Title: this.title,
+      // Edit Title data (3 tabs)
+      graphHeaderTitle: this.graphHeaderTitle,
+      graphTextColor: this.graphTextColor,
+      graphFontFamily: this.graphFontFamily,
+      graphHeaderTitle2: this.graphHeaderTitle2,
+      graphTextColor2: this.graphTextColor2,
+      graphFontFamily2: this.graphFontFamily2,
+      graphHeaderTitle3: this.graphHeaderTitle3,
+      graphTextColor3: this.graphTextColor3,
+      graphFontFamily3: this.graphFontFamily3,
+      // Edit Axis data
+      valueAxisData: { ...this.valueAxisData },
+      timeLineAxisData: { ...this.timeLineAxisData },
+      // Chart theme
+      chartPalette: this.chartPalette,
+      // X-axis flags
+      xGrid: this.xGrid,
+      verticalLabels: this.verticalLabels,
+      staggeredLabels: this.staggeredLabels,
+      showXLabels: this.showXLabels,
+      yGrid: this.yGrid,
+      yInterlaced: this.yInterlaced,
+      // Legend toggle
+      includeLegendToggle: this.includeLegendToggle,
+      // Chart data cache
+      indData: this.indData,
+      chartData: this.chartData,
+      options: this.options,
+    };
+  }
+
+  private restoreFromStorageIfExists(): void {
+    const stored = this.getStoredData();
+    if (stored) {
+      this.assignDataFromStorage(stored);
+    } else {
+      // No stored data - initialize legend toggle from payload
+      if (this.graphPayload?.includeLegend !== undefined) {
+        this.includeLegendToggle = this.graphPayload.includeLegend;
+      }
+    }
+  }
+
+  protected assignDataFromStorage(storedData: DisplayGraphStorageEntity): void {
+    if (!storedData) return;
+
+    // Restore Edit Title data (3 tabs)
+    if (storedData.graphHeaderTitle !== undefined) this.graphHeaderTitle = storedData.graphHeaderTitle;
+    if (storedData.graphTextColor !== undefined) this.graphTextColor = storedData.graphTextColor;
+    if (storedData.graphFontFamily !== undefined) this.graphFontFamily = storedData.graphFontFamily;
+    if (storedData.graphHeaderTitle2 !== undefined) this.graphHeaderTitle2 = storedData.graphHeaderTitle2;
+    if (storedData.graphTextColor2 !== undefined) this.graphTextColor2 = storedData.graphTextColor2;
+    if (storedData.graphFontFamily2 !== undefined) this.graphFontFamily2 = storedData.graphFontFamily2;
+    if (storedData.graphHeaderTitle3 !== undefined) this.graphHeaderTitle3 = storedData.graphHeaderTitle3;
+    if (storedData.graphTextColor3 !== undefined) this.graphTextColor3 = storedData.graphTextColor3;
+    if (storedData.graphFontFamily3 !== undefined) this.graphFontFamily3 = storedData.graphFontFamily3;
+
+    // Restore Edit Axis data
+    if (storedData.valueAxisData) {
+      this.valueAxisData = { ...storedData.valueAxisData };
+    }
+    if (storedData.timeLineAxisData) {
+      this.timeLineAxisData = { ...storedData.timeLineAxisData };
+    }
+
+    // Restore Chart theme
+    if (storedData.chartPalette !== undefined) {
+      this.chartPalette = storedData.chartPalette;
+    }
+
+    // Restore X-axis flags
+    if (storedData.xGrid !== undefined) this.xGrid = storedData.xGrid;
+    if (storedData.verticalLabels !== undefined) this.verticalLabels = storedData.verticalLabels;
+    if (storedData.staggeredLabels !== undefined) this.staggeredLabels = storedData.staggeredLabels;
+    if (storedData.showXLabels !== undefined) this.showXLabels = storedData.showXLabels;
+    if (storedData.yGrid !== undefined) this.yGrid = storedData.yGrid;
+    if (storedData.yInterlaced !== undefined) this.yInterlaced = storedData.yInterlaced;
+
+    // Restore Legend toggle - if not in storage, use payload default
+    if (storedData.includeLegendToggle !== undefined) {
+      this.includeLegendToggle = storedData.includeLegendToggle;
+    } else if (this.graphPayload?.includeLegend !== undefined) {
+      // Fallback to payload value if not in storage
+      this.includeLegendToggle = this.graphPayload.includeLegend;
+    }
+
+    // Restore cached chart data
+    if (storedData.indData) {
+      this.indData = storedData.indData;
+    }
+    if (storedData.chartData) {
+      this.chartData = storedData.chartData;
+    }
+    if (storedData.options) {
+      this.options = storedData.options;
+    }
+
+    // Note: Axis settings will be applied in getData() after chart is ready with data
+
+    // Mark for check to update the UI
+    this.cd.markForCheck();
   }
 
   initializePageTracking() {
@@ -381,6 +484,9 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
     this.updateXAxisBottomMargin();
     this.applyAxisConfigToInstance();
+
+    // Save state to session storage
+    this.saveDataToSessionStorage();
   }
 
   private updateXAxisBottomMargin() {
@@ -455,6 +561,9 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.graphHeaderTitle3 = tab3Data.titleText;
     this.graphTextColor3 = tab3Data.textColor;
     this.graphFontFamily3 = tab3Data.fontFamily;
+
+    // Save state to session storage
+    this.saveDataToSessionStorage();
   }
 
   /**
@@ -597,6 +706,9 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
 
     // Apply to chart
     this.applyAxisSettings();
+
+    // Save state to session storage
+    this.saveDataToSessionStorage();
   }
 
   private applyAxisSettings(): void {
@@ -857,7 +969,7 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   }
 
   private resolveFontSize(size: string): number {
-    return parseFloat(size) || 8;
+    return parseFloat(size) || 12;
   }
 
   private resolveFontWeight(fontStyle: string): number {
@@ -937,9 +1049,14 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
   public getData(): void {
     this.options = this.graphPayload;
 
-    // Initialize legend toggle from payload options
-    if (this.options?.includeLegend !== undefined) {
-      this.includeLegendToggle = this.options.includeLegend;
+    // Check if we have cached data from storage
+    if (this.indData && this.indData.length > 0) {
+      // Use cached data - no API call needed
+      this.dataSource = new DataSource({
+        store: this.indData,
+        paginate: false,
+      });
+      this.cachedDataSource = this.dataSource;
     }
 
     // Create dataSource only once and cache it
@@ -955,6 +1072,8 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
                 }),
                 tap((results) => {
                   this.indData = results;
+                  // Save to session storage after loading data
+                  this.saveDataToSessionStorage();
                 })
               )
             );
@@ -970,12 +1089,17 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     this.cd.markForCheck();
     this.spinner.hide();
 
-    // Defer to next tick so the chart binds the data first
-    this.updateYAxis();
+    // Defer to next tick so the chart binds the data first, then apply axis settings
+    setTimeout(() => {
+      this.applyAxisSettings(); // Now includes grid & strips
+      this.applyAxisConfigToInstance();
+    }, 150);
   }
 
   toggleLegend(): void {
     this.includeLegendToggle = !this.includeLegendToggle;
+    // Save state to session storage
+    this.saveDataToSessionStorage();
   }
 
   hasFacilityData(facility: DictTerm): boolean {
@@ -1039,7 +1163,10 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
         }
       });
     }
-    return Array.from(data.values());
+    const chartData = Array.from(data.values());
+    // Store chartData for caching
+    this.chartData = chartData;
+    return chartData;
   }
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
@@ -1138,6 +1265,9 @@ export class DisplayGraphComponent extends ModuleComponent<IndicatorEntity, Indi
     }, 100);
 
     this.closePaletteDropdown();
+
+    // Save state to session storage
+    this.saveDataToSessionStorage();
   }
 
   customizeLegendItems = (items) => {
