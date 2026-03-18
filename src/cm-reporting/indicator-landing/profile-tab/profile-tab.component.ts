@@ -12,6 +12,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  computed,
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -109,7 +110,9 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     dateInputFormat: 'MM/YYYY',
     minMode: 'month',
   };
-  crossTabCount$: Observable<unknown>;
+
+  // Use computed signal for crosstab count
+  crossTabCount$ = computed(() => this.sidebarService.crossTabCheckedCount());
 
   get monthYearConfig(): Partial<BsDatepickerConfig> {
     return {
@@ -132,7 +135,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
   private indicatorService = inject(IndicatorProfileService);
   private sidebarService = inject(SidebarCommentsService);
-  private selectedProfileOID: number | null = null;
+  public selectedProfileOID: number | null = null;
   private crossTabsData$: Observable<SmarTrackCompileCrossTabs> | null = null;
   private cdr = inject(ChangeDetectorRef);
 
@@ -144,18 +147,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   public _filter: string = 'FacilitiesForUser';
 
   ngOnInit(): void {
-    // Subscribe to crosstab details changes to update count when checkboxes are changed
-    this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
-      if (data && data.profileOID === this.selectedProfileOID) {
-        // If checkedCount is provided, use it; otherwise use total count
-        const count = data.checkedCount ?? data.crossTabs?.length ?? 0;
-        this.crossTabCount$ = new Observable((observer) => {
-          observer.next(count);
-          observer.complete();
-        });
-        this.cdr.markForCheck();
-      }
-    });
     this.userOID = this.authservice.getUser().OID;
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
@@ -246,10 +237,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (profileTypeValue !== 'Total') {
-      this.crossTabCount$ = new Observable((observer) => {
-        observer.next(0);
-        observer.complete();
-      });
+      this.sidebarService.crossTabCheckedCount.set(0);
       this.sidebarService.setCrossTabSidebarStatus(true);
       this.toggleCrossTabButton();
     } else {
@@ -289,14 +277,14 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     this.sidebarService.setCrossTabDetails(null);
     // Initialize with total count (all checked by default)
     if (this.selectedProfile !== 'Total') {
-      this.crossTabCount$ = new Observable((observer) => {
-        observer.next(0);
-        observer.complete();
-      });
+      this.sidebarService.crossTabCheckedCount.set(0);
       this.sidebarService.setCrossTabSidebarStatus(true);
       this.toggleCrossTabButton();
     } else {
-      this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+      // For 'Total' profile type, get the count from API
+      this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+        this.sidebarService.crossTabCheckedCount.set(count);
+      });
     }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
 
@@ -392,6 +380,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
             tap((data) => {
               const ProfileName = this.theForm.get('profile')?.value?.Name || 'Unknown Profile';
               const totalCount = data?.CrossTabs?.length ?? 0;
+              this.sidebarService.crossTabCheckedCount.set(totalCount);
               this.sidebarService.setCrossTabDetails({
                 crossTabs: data?.CrossTabs || [],
                 profileOID: this.selectedProfileOID,
