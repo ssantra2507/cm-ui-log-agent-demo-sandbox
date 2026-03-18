@@ -24,13 +24,24 @@
                   </sympl-dropdown>
                 </div>
                 <div class="col-lg-6 col-md-6">
-                  <label class="form-label">Type :</label>
-                  <input type="text" [readonly]="true" formControlName="reportType" class="custom-form-control"/>
-                  @if(userReportForm.get('ReportCreteria.reportType')?.value) {
-                    <sympl-secondary-button type="button" icon="si-file-search_v4" text="Details"
-                      class="text-nowrap" (click)="openDocumentDetail()">
-                    </sympl-secondary-button>
-                  }
+                  <div class="row">
+                    <div class="col-lg-8 col-md-8 custom-form-control">
+                      <sympl-text-field
+                        label="Type"
+                        [readonly]="true"
+                        [value]="userReportForm.get('ReportCreteria.reportType')?.value"
+                        formControlName="reportType"
+                        required
+                      ></sympl-text-field>
+                    </div>
+                    @if(userReportForm.get('ReportCreteria.reportType')?.value) {
+                      <div class="col-lg-4 col-md-4 mt-auto">
+                        <sympl-secondary-button type="button" icon="si-file-search_v4" text="Details"
+                          class="text-nowrap" (click)="openDocumentDetail()">
+                        </sympl-secondary-button>
+                      </div>
+                    }
+                  </div>
                 </div>
                 <div class="col-lg-12 col-md-12">
                   <hr class="form-separator">
@@ -87,9 +98,6 @@
                   <hr class="form-separator">
                 </div>
               </div>  
-            </sympl-tab>
-            <sympl-tab name="Scheduled Reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2">
-              <p>Hello...</p>
             </sympl-tab>
           </sympl-tabs>           
         </form>
