@@ -61,7 +61,8 @@
               </div>
 
               <sympl-dropdown
-                label="Font"
+                class="mt-2"
+                label="Font Family"
                 [options]="fontFamilyOptions"
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontFamily')?.value"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontFamily', $event.detail)"
@@ -106,7 +107,7 @@
               </div>
 
               <sympl-text-field
-                label="Size (px)"
+                label="Font Size (px)"
                 placeholder="8"
                 class="mt-2"
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
