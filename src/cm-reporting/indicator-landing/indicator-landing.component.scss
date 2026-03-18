@@ -165,7 +165,7 @@
   }
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .indicator-layout-container {
     display: flex;
     flex-direction: row;
@@ -186,6 +186,10 @@
     width: 40%;
     height: 100%;
     transition: width 0.3s ease, opacity 0.3s ease;
+  }
+
+  .ind-scrollbar {
+    max-height: calc(100dvh - 8.6rem);
   }
 }
 
