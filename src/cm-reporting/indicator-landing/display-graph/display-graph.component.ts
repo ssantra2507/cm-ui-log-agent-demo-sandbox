@@ -516,6 +516,7 @@ export class DisplayGraphComponent
 
   openEditTitleModel(): void {
     // Set initial data for the modal - array for 3 tabs
+    this.closeAllDropdowns();
     this.editTitleModal.initialData = [
       {
         titleText: this.graphHeaderTitle || '',
@@ -622,6 +623,8 @@ export class DisplayGraphComponent
     // Extract colors before opening modal to ensure we have the latest colors
     this.extractColorsFromChart();
 
+    this.closeAllDropdowns();
+    this.showPaletteDropdown = false;
     // Pass the current chart palette to the modal
     this.editLegendsModal.chartPalette = String(this.chartPalette);
 
