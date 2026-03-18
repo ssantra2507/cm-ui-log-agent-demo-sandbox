@@ -785,7 +785,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       'message-dialog'
     );
 
-    this.subSink.sink = this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {
+    this.coreService.requestUserFormInit(initParams).pipe(take(1)).subscribe((initResponse) => {
       const lockMessage = initResponse.LockMessage;
       if (lockMessage) {
         const modalRef = this.modalService.show(MessageComponent, modalOptions);
