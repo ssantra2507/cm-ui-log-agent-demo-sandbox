@@ -620,14 +620,11 @@ export class DisplayGraphComponent
   }
 
   openEditLegendsModal(): void {
-<<<<<<< Updated upstream
     // Extract colors before opening modal to ensure we have the latest colors
     this.extractColorsFromChart();
 
-=======
     this.closeAllDropdowns();
     this.showPaletteDropdown = false;
->>>>>>> Stashed changes
     // Pass the current chart palette to the modal
     this.editLegendsModal.chartPalette = String(this.chartPalette);
 
