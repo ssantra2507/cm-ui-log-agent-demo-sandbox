@@ -33,6 +33,8 @@ export interface DisplayGraphStorageEntity extends PillEntity {
   timeLineAxisData?: EditAxisTabData;
   // Chart theme
   chartPalette?: string | number;
+  // Chart type (from graph gallery)
+  chartType?: string;
   // X-axis flags
   xGrid?: boolean;
   verticalLabels?: boolean;
@@ -45,5 +47,6 @@ export interface DisplayGraphStorageEntity extends PillEntity {
   // Chart data cache
   indData?: unknown[];
   chartData?: unknown[];
+  rawIndicatorData?: unknown[];
   options?: SmarTrackCompile;
 }

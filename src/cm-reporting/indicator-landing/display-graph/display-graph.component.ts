@@ -143,6 +143,9 @@ export class DisplayGraphComponent
 
   showGraphGalleryDropdown = false;
 
+  // Store restored chartType from storage to apply after graphPayload is loaded
+  private restoredChartType?: string;
+
   // Map to store unique colors for each indicator-facility combination (used in chart)
   // Key format: 'indicatorOID-facilityOID'
   private seriesColorMap: Map<string, string> = new Map();
@@ -348,6 +351,8 @@ export class DisplayGraphComponent
       timeLineAxisData: { ...this.timeLineAxisData },
       // Chart theme
       chartPalette: this.chartPalette,
+      // Chart type (from graph gallery)
+      chartType: this.options?.chartType,
       // X-axis flags
       xGrid: this.xGrid,
       verticalLabels: this.verticalLabels,
@@ -360,6 +365,7 @@ export class DisplayGraphComponent
       // Chart data cache
       indData: this.indData,
       chartData: this.chartData,
+      rawIndicatorData: this.rawIndicatorData,
       options: this.options,
     };
   }
@@ -403,6 +409,18 @@ export class DisplayGraphComponent
       this.chartPalette = storedData.chartPalette;
     }
 
+    // Restore Chart type (from graph gallery)
+    // Store it temporarily to apply after graphPayload is loaded in getData()
+    if (storedData.chartType !== undefined) {
+      this.restoredChartType = storedData.chartType;
+      if (this.options) {
+        this.options = {
+          ...this.options,
+          chartType: storedData.chartType,
+        };
+      }
+    }
+
     // Restore X-axis flags
     if (storedData.xGrid !== undefined) this.xGrid = storedData.xGrid;
     if (storedData.verticalLabels !== undefined) this.verticalLabels = storedData.verticalLabels;
@@ -425,6 +443,9 @@ export class DisplayGraphComponent
     }
     if (storedData.chartData) {
       this.chartData = storedData.chartData;
+    }
+    if (storedData.rawIndicatorData) {
+      this.rawIndicatorData = storedData.rawIndicatorData as SmarTrackCompileGINDIndicator[];
     }
     if (storedData.options) {
       this.options = storedData.options;
@@ -995,36 +1016,30 @@ export class DisplayGraphComponent
   }
 
   private buildYStrips(): { startValue: number; endValue: number; color: string }[] {
-    const inst = this.chart?.instance;
-    if (!inst) return [];
+    const vAxis = this.chart?.instance?.getValueAxis();
+    if (!vAxis) return [];
 
-    // Read current visual range
-    const vAxis = inst.getValueAxis();
-    const range = vAxis?.visualRange?.() ?? {};
+    const range = vAxis.visualRange() ?? {};
     const start = typeof range.startValue === 'number' ? range.startValue : 0;
     const end = typeof range.endValue === 'number' ? range.endValue : 0;
+
     if (end <= start) return [];
 
-    // Use configured tickInterval if present; otherwise derive ~10 bands
-    let step = this.valueAxisTickInterval ?? 0;
-    if (step <= 0) step = (end - start) / 10;
-
+    const step = this.valueAxisTickInterval > 0 ? this.valueAxisTickInterval : (end - start) / 10;
     const strips: { startValue: number; endValue: number; color: string }[] = [];
-    let i = Math.floor(start / step) * step;
-    let paint = false; // alternate on/off
+    let currentPos = Math.floor(start / step) * step;
+    let shouldPaint = false;
 
-    while (i < end) {
-      const s = i;
-      const e = Math.min(i + step, end);
-      if (paint) {
+    while (currentPos < end) {
+      if (shouldPaint) {
         strips.push({
-          startValue: s,
-          endValue: e,
+          startValue: currentPos,
+          endValue: Math.min(currentPos + step, end),
           color: 'rgba(198, 198, 198, 1)',
         });
       }
-      paint = !paint;
-      i += step;
+      shouldPaint = !shouldPaint;
+      currentPos += step;
     }
 
     return strips;
@@ -1050,52 +1065,51 @@ export class DisplayGraphComponent
     };
   }
   public getData(): void {
-    this.options = this.graphPayload;
-
-    // Check if we have cached data from storage
-    if (this.indData && this.indData.length > 0) {
-      // Use cached data - no API call needed
-      this.dataSource = new DataSource({
-        store: this.indData,
-        paginate: false,
-      });
-      this.cachedDataSource = this.dataSource;
-    }
+    this.options = this.restoredChartType
+      ? { ...this.graphPayload, chartType: this.restoredChartType }
+      : this.graphPayload;
 
     // Create dataSource only once and cache it
     if (!this.cachedDataSource) {
-      this.cachedDataSource = new DataSource({
-        store: new CustomStore({
-          load: () => {
-            return lastValueFrom(
-              this.dashboardServiceApi.getIndicatorGraphData(this.options, this.options?.predefinedPeriod).pipe(
-                map((results) => {
-                  this.rawIndicatorData = results; // cache raw API response
-                  return this.isPieChart ? this.buildDataForPieChart(results) : this.buildDataForCommonChart(results);
-                }),
-                tap((results) => {
-                  this.indData = results;
-                  // Save to session storage after loading data
-                  this.saveDataToSessionStorage();
-                })
-              )
-            );
-          },
-
-          loadMode: 'raw',
-        }),
-        paginate: false,
-      });
+      // Check if we have cached data from storage
+      if (this.indData?.length) {
+        this.cachedDataSource = new DataSource({
+          store: this.indData,
+          paginate: false,
+        });
+      } else {
+        // Load data from API
+        this.cachedDataSource = new DataSource({
+          store: new CustomStore({
+            load: () =>
+              lastValueFrom(
+                this.dashboardServiceApi.getIndicatorGraphData(this.options, this.options?.predefinedPeriod).pipe(
+                  map((results) => {
+                    this.rawIndicatorData = results;
+                    return this.isPieChart ? this.buildDataForPieChart(results) : this.buildDataForCommonChart(results);
+                  }),
+                  tap((results) => {
+                    this.indData = results;
+                    this.saveDataToSessionStorage();
+                  })
+                )
+              ),
+            loadMode: 'raw',
+          }),
+          paginate: false,
+        });
+      }
     }
 
     this.dataSource = this.cachedDataSource;
     this.cd.markForCheck();
-    this.spinner.hide();
 
-    // Defer to next tick so the chart binds the data first, then apply axis settings
+    // Apply axis settings and then show the chart with all styles applied
     setTimeout(() => {
-      this.applyAxisSettings(); // Now includes grid & strips
+      this.applyAxisSettings();
       this.applyAxisConfigToInstance();
+      this.spinner.hide();
+      this.cd.markForCheck();
     }, 150);
   }
 
@@ -1144,32 +1158,27 @@ export class DisplayGraphComponent
    * @returns - data point object array
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
-    let data = new Map<string, unknown>();
+    const dataMap = new Map<string, unknown>();
 
-    for (let indicatorData of results) {
-      indicatorData.Values.map((v, ind) => {
-        if (indicatorData.Labels[ind].Label !== 'Total') {
-          // Get DataSource record based on compiled indicator label
-          let record = data.get(indicatorData.Labels[ind].Label);
-          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
-          if (!record) {
-            record = { label: indicatorData.Labels[ind].Label };
-            data.set(indicatorData.Labels[ind].Label, record);
+    for (const indicatorData of results) {
+      indicatorData.Values.forEach((v, index) => {
+        const label = indicatorData.Labels[index]?.Label;
+        if (label && label !== 'Total') {
+          // Get or create record for this label
+          if (!dataMap.has(label)) {
+            dataMap.set(label, { label });
           }
-          // Build unique key given indicator and facility OIDs
+          const record = dataMap.get(label);
+
+          // Build unique key and set value for this series
           const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-          // Set key:value pairing used for plotting series data sets
-          if (record[seriesOid]) {
-            record[seriesOid] = record[seriesOid] + +v.Value;
-          }
           record[seriesOid] = +v.Value;
         }
       });
     }
-    const chartData = Array.from(data.values());
-    // Store chartData for caching
-    this.chartData = chartData;
-    return chartData;
+
+    this.chartData = Array.from(dataMap.values());
+    return this.chartData;
   }
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
@@ -1349,6 +1358,8 @@ export class DisplayGraphComponent
   }
 
   changeGraph(key: string): void {
+    const previousChartType = this.options?.chartType;
+
     this.options = {
       ...this.options,
       chartType: this.mapChartType(key),
@@ -1356,40 +1367,72 @@ export class DisplayGraphComponent
 
     this.showGraphDropdown = false;
 
+    // Check if we have raw indicator data to rebuild the chart
+    if (!this.rawIndicatorData?.length) {
+      console.warn('No raw indicator data available to rebuild chart');
+      return;
+    }
+
+    // Clear cached data source to force a fresh rebuild
+    this.cachedDataSource = null;
+
+    // Load appropriate data source based on chart type
     if (this.isPolarChart) {
       this.loadPolarDataSource();
     } else {
       this.loadChartDataSource();
     }
 
+    // Reapply axis settings when switching between chart type categories
+    const wasPieOrPolar = ['pie', 'doughnut', 'Polar_Area', 'Polar_Scatter'].includes(previousChartType);
+    const isNowRegularChart = this.isCommonChart && !this.isPieChart;
+    const needsAxisReapply = (wasPieOrPolar && isNowRegularChart) || this.isPolarChart;
+
+    if (needsAxisReapply) {
+      setTimeout(() => {
+        this.applyAxisSettings();
+        this.applyAxisConfigToInstance();
+      }, 150);
+    }
+
+    this.saveDataToSessionStorage();
     this.cdr.markForCheck();
   }
   private loadChartDataSource(): void {
     const data = this.isPieChart
       ? this.buildDataForPieChart(this.rawIndicatorData)
       : this.buildDataForCommonChart(this.rawIndicatorData);
-    this.dataSource = new DataSource({
+
+    // Update chartData for pie charts (common charts already set by buildDataForCommonChart)
+    if (this.isPieChart) {
+      this.chartData = data;
+    }
+
+    this.createAndLoadDataSource(data);
+  }
+
+  private loadPolarDataSource(): void {
+    const polarData = this.buildDataForPolarChart(this.rawIndicatorData);
+    this.chartData = polarData;
+    this.createAndLoadDataSource(polarData);
+  }
+
+  private createAndLoadDataSource(data: unknown[]): void {
+    const newDataSource = new DataSource({
       store: new CustomStore({
         load: () => Promise.resolve(data),
         loadMode: 'raw',
       }),
       paginate: false,
     });
-    this.indData = data;
-    this.cdr.markForCheck();
-  }
 
-  private loadPolarDataSource(): void {
-    const polarData = this.buildDataForPolarChart(this.rawIndicatorData);
-    this.dataSource = new DataSource({
-      store: new CustomStore({
-        load: () => Promise.resolve(polarData),
-        loadMode: 'raw',
-      }),
-      paginate: false,
-    });
-    this.indData = polarData;
-    this.cdr.markForCheck();
+    this.dataSource = newDataSource;
+    this.indData = data;
+
+    // Force chart to reload the data with a slight delay to ensure proper rendering
+    setTimeout(() => {
+      this.dataSource?.reload().then(() => this.cdr.markForCheck());
+    }, 50);
   }
 
   /**
@@ -1398,26 +1441,27 @@ export class DisplayGraphComponent
    * @returns - data point object array
    */
   private buildDataForPolarChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
-    let rawData = [...this.buildDataForCommonChart(results)];
-    let monthlyDataMap: Map<string, { [key: string]: string | number }> = new Map();
+    const rawData = this.buildDataForCommonChart(results);
+    const monthlyDataMap = new Map<string, { [key: string]: string | number }>();
 
     rawData.forEach((item: { label: string }) => {
-      let month = item?.label.split(' ')[0];
-      if (monthlyDataMap.get(month)) {
-        let monthlyData = monthlyDataMap.get(month);
+      const month = item.label?.split(' ')[0];
+      if (!month) return;
+
+      if (monthlyDataMap.has(month)) {
+        const monthlyData = monthlyDataMap.get(month);
         Object.keys(item).forEach((key) => {
           if (typeof item[key] === 'number') {
-            monthlyData[key] = (monthlyData[key].toString() || '0') + item[key];
+            monthlyData[key] = (Number(monthlyData[key]) || 0) + item[key];
           }
         });
-        monthlyDataMap.set(month, monthlyData);
       } else {
-        let monthlyData = { arg: month, ...item };
-        delete monthlyData?.label;
+        const monthlyData = { arg: month, ...item };
+        delete monthlyData.label;
         monthlyDataMap.set(month, monthlyData);
       }
     });
 
-    return [...monthlyDataMap.values()];
+    return Array.from(monthlyDataMap.values());
   }
 }
