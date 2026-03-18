@@ -108,6 +108,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.expandedItems[index] =
         ['FTX', 'SET'].includes(crossTab.CrossTabType || '') && formData.CrossTabEntries?.length === 0;
     });
+
+    // Initialize the checked count
+    this.updateCheckedCount();
   }
 
   /**
@@ -215,8 +218,22 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         this.expandedItems[index] = false;
       }
 
+      // Update the checked count in the service signal
+      this.updateCheckedCount();
+
       this.cdRef.markForCheck();
     }
+  }
+
+  private updateCheckedCount(): void {
+    let checkedCount = 0;
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      const formData = this.crossTabForm.get(key)?.value as CrossTabFormData;
+      if (formData?.isSelected) {
+        checkedCount++;
+      }
+    });
+    this.sidebarService.crossTabCheckedCount.set(checkedCount);
   }
 
   public refreshDescription(index: number): void {
