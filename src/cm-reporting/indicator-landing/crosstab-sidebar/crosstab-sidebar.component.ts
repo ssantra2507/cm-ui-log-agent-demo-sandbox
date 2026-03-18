@@ -44,6 +44,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public ftxErrorMessage: { [key: number]: string } = {};
   public setInputValue: { [key: number]: string } = {};
   public setErrorMessage: { [key: number]: string } = {};
+
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
@@ -60,12 +61,25 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     });
 
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
-      if (data?.crossTabs) {
+      if (data?.profileOID && data?.crossTabs) {
         this.isDataReady = false;
         this.crossTabData = data;
         this.crossTabs = data.crossTabs;
-        this.populateForm();
-        this.isDataReady = true;
+
+        // Check for componentState from session storage
+        let hasRestoredState = false;
+        if (data.componentState) {
+          this.restoreStateFromStorage(data.componentState);
+          hasRestoredState = true;
+        }
+
+        // Only populate fresh form if we didn't restore any saved state and we have crosstabs
+        if (!hasRestoredState && this.crossTabs.length > 0) {
+          this.populateForm();
+        }
+
+        // Only set isDataReady if we actually have form controls (either restored or populated)
+        this.isDataReady = Object.keys(this.crossTabForm.controls).length > 0;
         this.cdRef.detectChanges();
       }
     });
@@ -76,6 +90,60 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.modalSubscription.unsubscribe();
     }
     this.subSink.unsubscribe();
+  }
+
+
+  /**
+   * Get current state as serializable object for session storage
+   */
+  public getStateForStorage(): Record<string, unknown> {
+    const formData: Record<string, CrossTabFormData> = {};
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      formData[key] = this.crossTabForm.get(key)?.value as CrossTabFormData;
+    });
+
+    return {
+      formData,
+      expandedItems: this.expandedItems,
+      ftxInputValue: this.ftxInputValue,
+      setInputValue: this.setInputValue,
+      crossTabDescriptions: this.crossTabDescriptions,
+      checkedCount: this.sidebarService.crossTabCheckedCount(),
+    };
+  }
+
+  /**
+   * Restore state from session storage
+   */
+  public restoreStateFromStorage(state: Record<string, unknown>): void {
+    if (!state) {
+      return;
+    }
+
+    // Clear existing form
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      this.crossTabForm.removeControl(key);
+    });
+
+    // Restore form data
+    if (state.formData) {
+      const formData = state.formData as Record<string, CrossTabFormData>;
+      Object.keys(formData).forEach((key) => {
+        this.crossTabForm.addControl(key, this.fb.control(formData[key]));
+      });
+    }
+
+    // Restore UI state
+    this.expandedItems = (state.expandedItems as { [key: number]: boolean }) || {};
+    this.ftxInputValue = (state.ftxInputValue as { [key: number]: string }) || {};
+    this.setInputValue = (state.setInputValue as { [key: number]: string }) || {};
+    this.crossTabDescriptions = (state.crossTabDescriptions as string[]) || [];
+
+    if (typeof state.checkedCount === 'number') {
+      this.sidebarService.crossTabCheckedCount.set(state.checkedCount);
+    }
+
+    this.cdRef.detectChanges();
   }
 
   private initializeForm(): void {
