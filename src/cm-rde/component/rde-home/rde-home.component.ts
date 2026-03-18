@@ -620,8 +620,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const formType = this.rdeForm.controls.formType.value;
     this.formSelected(false);
     if (this.rdeListbox) {
-      this.rdeListbox._filterValue = null;
+      //removed _filterValue since it was a plain property earlier in primeNg version 15 and in version 17 it is a signal and since it is set to null, it was destroying the signal and for the nextr resetfilter line it was not able to access that signal/property and hence it was crashing while resetting the filter
+      // so resetfilter does the job
       this.rdeListbox.resetFilter();
+      this.rdeListbox.writeValue(null);
     }
     // only reset form values if user has not launched directly from EMR or if Cancel button clicked
     if (!this.emrLinkingService.originalSource || this.cancelButtonClicked) {
