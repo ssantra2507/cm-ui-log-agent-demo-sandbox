@@ -237,7 +237,12 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (profileTypeValue !== 'Total') {
-      this.sidebarService.crossTabCheckedCount.set(0);
+      // Only reset count if there's no existing restored data
+      const existingData = this.sidebarService.crossTabDetails.value;
+      const hasRestoredData = existingData?.componentState;
+      if (!hasRestoredData) {
+        this.sidebarService.crossTabCheckedCount.set(0);
+      }
       this.sidebarService.setCrossTabSidebarStatus(true);
       this.toggleCrossTabButton();
     } else {
@@ -274,17 +279,27 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     this.selectedProfileOID = options.OID;
     this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
     // Clear existing crosstab details when profile changes
-    this.sidebarService.setCrossTabDetails(null);
+    // But preserve it if it's for the same profile and has componentState (restoration scenario)
+    const existingData = this.sidebarService.crossTabDetails.value;
+    const shouldPreserveData = Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
+    if (!shouldPreserveData) {
+      this.sidebarService.setCrossTabDetails(null);
+    }
     // Initialize with total count (all checked by default)
     if (this.selectedProfile !== 'Total') {
-      this.sidebarService.crossTabCheckedCount.set(0);
+      // Only reset count if there's no existing restored data
+      if (!shouldPreserveData) {
+        this.sidebarService.crossTabCheckedCount.set(0);
+      }
       this.sidebarService.setCrossTabSidebarStatus(true);
       this.toggleCrossTabButton();
     } else {
-      // For 'Total' profile type, get the count from API
-      this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
-        this.sidebarService.crossTabCheckedCount.set(count);
-      });
+      // For 'Total' profile type, get the count from API only if not preserving data
+      if (!shouldPreserveData) {
+        this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+          this.sidebarService.crossTabCheckedCount.set(count);
+        });
+      }
     }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
 
@@ -368,7 +383,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     } else if (this.crossTabsData$ && this.selectedProfileOID) {
       // Check if there's existing data for this profile
       const existingData = this.sidebarService.crossTabDetails.value;
-      const hasExistingData = existingData && existingData.profileOID === this.selectedProfileOID;
+      const hasExistingData = existingData && Number(existingData.profileOID) === Number(this.selectedProfileOID);
 
       if (hasExistingData) {
         // If data exists for this profile, just open the sidebar
@@ -383,7 +398,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
               this.sidebarService.crossTabCheckedCount.set(totalCount);
               this.sidebarService.setCrossTabDetails({
                 crossTabs: data?.CrossTabs || [],
-                profileOID: this.selectedProfileOID,
+                profileOID: Number(this.selectedProfileOID),
                 profileName: ProfileName,
                 checkedCount: totalCount, // Initialize with all checked
               });
