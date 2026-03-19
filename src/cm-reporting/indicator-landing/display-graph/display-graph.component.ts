@@ -662,6 +662,8 @@ export class DisplayGraphComponent
   }
 
   openEditAxisModal(): void {
+    // Close the axes dropdown so it doesn't show behind the modal
+    this.showAxesDropdown = false;
     // Deep copy to prevent modal from modifying original data
     this.editAxisModal.initialData = [
       { ...this.valueAxisData, titles: this.valueAxisData.titles.map((t) => ({ ...t })) },
