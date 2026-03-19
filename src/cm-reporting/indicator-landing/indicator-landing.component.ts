@@ -857,7 +857,8 @@ export class IndicatorLandingComponent
     const enumKey = this.dictionaryKeyMap[dictKey];
 
     return new Promise<number>((resolve, reject) => {
-      const sub = this.dictionaryService
+      let sub;
+      sub = this.dictionaryService
         .getDictionary(DictionaryEnum[enumKey] as Dictionary, { ...this.addlParams }, false)
         .subscribe({
           next: (response) => {
@@ -870,7 +871,7 @@ export class IndicatorLandingComponent
           },
           complete: () => {
             this.isCountingMap[tab][dictKey] = false;
-            sub.unsubscribe();
+            sub?.unsubscribe();
           },
         });
 
