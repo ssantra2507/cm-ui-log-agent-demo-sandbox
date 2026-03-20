@@ -663,7 +663,7 @@ export class DisplayGraphComponent
 
   openEditAxisModal(): void {
     // Close the axes dropdown so it doesn't show behind the modal
-    this.showAxesDropdown = false;
+    this.closeAllDropdowns();
     // Deep copy to prevent modal from modifying original data
     this.editAxisModal.initialData = [
       { ...this.valueAxisData, titles: this.valueAxisData.titles.map((t) => ({ ...t })) },
@@ -1116,6 +1116,7 @@ export class DisplayGraphComponent
   }
 
   toggleLegend(): void {
+    this.closeAllDropdowns();
     this.includeLegendToggle = !this.includeLegendToggle;
     // Save state to session storage
     this.saveDataToSessionStorage();
