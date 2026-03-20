@@ -69,7 +69,7 @@
               </div>
               <!-- AXES MENU WRAPPER -->
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
+                <sympl-icon-button class="side-btn-graph"  [disabled]="isPieChart || isPolarChart" icon="si-axis-3d" text="Axes" (click)="toggleAxesDropdown()">
                 </sympl-icon-button>
 
                 <!-- AXES DROPDOWN -->
@@ -250,7 +250,7 @@
                   #dxChartComponent
                 >
                   <dxi-series argumentField="argument" valueField="value">
-                    <dxo-label [visible]="true">
+                    <dxo-label [visible]="this.indicators?.length === 1">
                       <dxo-connector [visible]="true" [width]="1"></dxo-connector>
                     </dxo-label>
                   </dxi-series>
