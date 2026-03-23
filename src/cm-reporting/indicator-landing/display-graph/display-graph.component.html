@@ -247,7 +247,7 @@
                   #dxChartComponent
                 >
                   <dxi-series argumentField="argument" valueField="value">
-                    <dxo-label [visible]="true">
+                    <dxo-label [visible]="this.indicators?.length === 1">
                       <dxo-connector [visible]="true" [width]="1"></dxo-connector>
                     </dxo-label>
                   </dxi-series>

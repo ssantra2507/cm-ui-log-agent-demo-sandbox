@@ -118,10 +118,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   indexAndDocId: (string | number)[] = [-1, -1];
   expandedDocumentOID: number;
   @HostBinding('class.style-resolution') get isStyleresolution() {
-    return !this.isTabDevice && window.screen.height <= 864 && !this.popOutStatus;
+    return !this.isTabDevice && window.screen.height <= 864 && !this.popOutStatus && !this.styleGrid;
   }
   @HostBinding('class.style-resolution-popout') get isStyleresolutionpopout() {
-    return !this.isTabDevice && window.screen.height <= 864;
+    return !this.isTabDevice && window.screen.height <= 864 && !this.styleGrid;
   }
   constructor(
     protected authenticationService: AuthenticationService,
@@ -657,7 +657,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
       case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
-        return '420px';
+        return  !this.styleGrid ? '420px' : '';
       case this.isTabDevice && this.expandedRow:
         return '515px';
       default:
@@ -771,7 +771,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (this.isPortrait && !this.styleGrid) {
       return 'date-generate';
     }
-    return this.typeOfSelection === 'Document' ? 'col-4' : 'col-6';
+    return ['Document','Document Group'].includes(this.typeOfSelection) ? 'col-4' : 'col-6';
   }
 
   isLastRow(index: number): boolean {

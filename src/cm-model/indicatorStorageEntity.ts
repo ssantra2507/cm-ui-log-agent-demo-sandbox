@@ -1,7 +1,8 @@
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { EditAxisTabData } from 'src/cm-reporting/indicator-landing/display-graph/edit-axis-modal/edit-axis-modal.component';
 import { PillEntity } from './core';
 import { IndicatorEntity } from './indicator';
-
+import { SmarTrackCompile } from './smarTrackCompile';
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   theData: IndicatorEntity;
@@ -14,4 +15,38 @@ export interface IndicatorStorageEntity extends PillEntity {
   spHasValue?: boolean;
   siteParametersLoaded?: boolean;
   facilityRestrictionsLoaded?: boolean;
+}
+export interface DisplayGraphStorageEntity extends PillEntity {
+  Title: string;
+  // Edit Title data (3 tabs)
+  graphHeaderTitle?: string;
+  graphTextColor?: string;
+  graphFontFamily?: string;
+  graphHeaderTitle2?: string;
+  graphTextColor2?: string;
+  graphFontFamily2?: string;
+  graphHeaderTitle3?: string;
+  graphTextColor3?: string;
+  graphFontFamily3?: string;
+  // Edit Axis data
+  valueAxisData?: EditAxisTabData;
+  timeLineAxisData?: EditAxisTabData;
+  // Chart theme
+  chartPalette?: string | number;
+  // Chart type (from graph gallery)
+  chartType?: string;
+  // X-axis flags
+  xGrid?: boolean;
+  verticalLabels?: boolean;
+  staggeredLabels?: boolean;
+  showXLabels?: boolean;
+  yGrid?: boolean;
+  yInterlaced?: boolean;
+  // Legend toggle
+  includeLegendToggle?: boolean;
+  // Chart data cache
+  indData?: unknown[];
+  chartData?: unknown[];
+  rawIndicatorData?: unknown[];
+  options?: SmarTrackCompile;
 }
