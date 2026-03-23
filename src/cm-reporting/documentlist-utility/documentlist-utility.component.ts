@@ -92,8 +92,8 @@ export class DocumentlistUtilityComponent
   PatientDetails: PatientLookupDetails;
   countEffect: EffectRef;
   previousOID:number;
-  savedData: any;
-  targetPage: any;
+  savedData: Record<string, unknown>;
+  targetPage: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -288,7 +288,7 @@ export class DocumentlistUtilityComponent
 
   async submitToSearch() {
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-    this.targetPage = this.savedData.invalidPage || 1;
+    this.targetPage = (this.savedData.invalidPage as number) || 1;
     this.submittedInvalid = this.theForm.invalid ? true : false;
     if (
       this.theForm?.get('generatedFrom')?.value &&
