@@ -41,8 +41,8 @@
               </sympl-dropdown>
 
               <div class="row" (click)="setTitleDesc('textColor')">
-                <label class="sympl-label__text">Text Color</label>
-                <div class="col-3 mt-1">
+                <label class="sympl-label__text mb-1">Text Color</label>
+                <div class="col-3">
                   <input
                     type="color"
                     [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
@@ -61,7 +61,8 @@
               </div>
 
               <sympl-dropdown
-                label="Font"
+                class="mt-2"
+                label="Font Family"
                 [options]="fontFamilyOptions"
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontFamily')?.value"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontFamily', $event.detail)"
@@ -106,7 +107,7 @@
               </div>
 
               <sympl-text-field
-                label="Size (px)"
+                label="Font Size (px)"
                 placeholder="8"
                 class="mt-2"
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
@@ -198,8 +199,8 @@
               </sympl-text-field>
 
               <div class="row" (click)="setLabelDesc('textColor')">
-                <label class="sympl-label__text">Text Color</label>
-                <div class="col-3 mt-1">
+                <label class="sympl-label__text mb-1">Text Color</label>
+                <div class="col-3">
                   <input
                     type="color"
                     [value]="tabForms[i].get('labelTextColor')?.value"
@@ -384,8 +385,8 @@
               </sympl-text-field>
 
               <div class="row" (click)="setLabelDesc('textColor')">
-                <label class="sympl-label__text">Text Color</label>
-                <div class="col-3 mt-1">
+                <label class="sympl-label__text mb-1">Text Color</label>
+                <div class="col-3">
                   <input
                     type="color"
                     [value]="tabForms[i].get('labelTextColor')?.value"

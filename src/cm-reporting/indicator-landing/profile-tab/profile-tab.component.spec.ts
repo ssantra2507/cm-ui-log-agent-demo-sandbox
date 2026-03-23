@@ -8,6 +8,7 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 // Mock Services
 class MockCoreService {
@@ -23,6 +24,7 @@ describe('ProfileTabComponent', () => {
   let fixture: ComponentFixture<ProfileTabComponent>;
   let mockIndicatorService: jasmine.SpyObj<IndicatorProfileService>;
   let mockChangeDetectorRef: jasmine.SpyObj<ChangeDetectorRef>;
+  let mockSidebarService: jasmine.SpyObj<SidebarCommentsService>;
 
   const createMockForm = (): UntypedFormGroup => {
     return new UntypedFormGroup({
@@ -58,10 +60,18 @@ describe('ProfileTabComponent', () => {
       'smarTrackCompileProfileCheck',
     ]);
 
+    mockSidebarService = jasmine.createSpyObj('SidebarCommentsService', [
+      'setCrossTabDetails',
+      'setCrossTabSidebarStatus',
+      'getCrossTabDetails',
+      'getCrossTabSidebarStatus',
+    ]);
+
     await TestBed.configureTestingModule({
       imports: [ProfileTabComponent, ReactiveFormsModule, HttpClientTestingModule],
       providers: [
         { provide: IndicatorProfileService, useValue: mockIndicatorService },
+        { provide: SidebarCommentsService, useValue: mockSidebarService },
         { provide: CoreService, useClass: MockCoreService },
         { provide: DictionaryService, useClass: MockDictionaryService },
       ],
@@ -478,35 +488,39 @@ describe('ProfileTabComponent', () => {
       expect(mockIndicatorService.smarTrackCompileProfileXTabsGet).toHaveBeenCalledWith(123);
     });
 
-    it('should set crossTabCount$ observable with correct count', (done) => {
+    it('should set crossTabCount signal with correct count for Total profile type', (done) => {
+      component.selectedProfile = 'Total';
       component.profileChange(mockProfile);
 
-      component.crossTabCount$.subscribe((count) => {
-        expect(count).toBe(2);
+      // Wait for the observable to emit
+      setTimeout(() => {
+        expect(component.crossTabCount$()).toBe(2);
         done();
-      });
+      }, 100);
     });
 
-    it('should handle empty CrossTabs array', (done) => {
+    it('should handle empty CrossTabs array for Total profile type', (done) => {
       mockIndicatorService.smarTrackCompileProfileXTabsGet.and.returnValue(of({ CrossTabs: [] } as any));
+      component.selectedProfile = 'Total';
 
       component.profileChange(mockProfile);
 
-      component.crossTabCount$.subscribe((count) => {
-        expect(count).toBe(0);
+      setTimeout(() => {
+        expect(component.crossTabCount$()).toBe(0);
         done();
-      });
+      }, 100);
     });
 
-    it('should handle null CrossTabs', (done) => {
+    it('should handle null CrossTabs for Total profile type', (done) => {
       mockIndicatorService.smarTrackCompileProfileXTabsGet.and.returnValue(of({ CrossTabs: null } as any));
+      component.selectedProfile = 'Total';
 
       component.profileChange(mockProfile);
 
-      component.crossTabCount$.subscribe((count) => {
-        expect(count).toBe(0);
+      setTimeout(() => {
+        expect(component.crossTabCount$()).toBe(0);
         done();
-      });
+      }, 100);
     });
 
     it('should check and enable all facilities for employee health or workman comp profile', () => {

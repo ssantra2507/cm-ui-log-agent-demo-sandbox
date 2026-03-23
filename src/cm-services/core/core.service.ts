@@ -417,6 +417,66 @@ export class CoreService {
   }
 
   /**
+   * Builds text multiple data - creates separate rows for each value
+   * @param array of field values to iterate through
+   * @param data data to build
+   * @param fieldTypes fieldtypes
+   * @param fieldID the field ID
+   */
+  private buildTextMultipleData(
+    array: unknown[],
+    data: UserFormFieldData[],
+    fieldTypes: UserFormField[],
+    fieldID: string
+  ): void {
+    // Remove all existing entries for this field
+    _remove(data, (field) => {
+      return field.FieldID === fieldID;
+    });
+
+    // Extract string values from array
+    const values = array
+      .map((item) => {
+        if (typeof item === 'string') {
+          return item;
+        }
+        if (typeof item === 'object' && item !== null) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const obj = item as any;
+          // Try common field names: value, then any other string property
+          if (obj.value !== undefined && typeof obj.value === 'string') {
+            return obj.value as string;
+          }
+          // Find first string property
+          for (const key in obj) {
+            if (obj.hasOwnProperty(key)) {
+              const val = obj[key];
+              if (typeof val === 'string') {
+                return val;
+              }
+            }
+          }
+        }
+        return null;
+      })
+      .filter((val) => val && val.trim().length > 0);
+
+    // Create a separate entry for each value with incrementing RowID
+    values.forEach((value, index) => {
+      const newItem = {
+        DisplayValue: value,
+        LogicalValue: '',
+        FieldID: fieldID,
+        ParentRowID: 0,
+        RowID: index,
+        OID: 0,
+        ApplicationVariableOID: 0,
+      };
+      data.push(newItem);
+    });
+  }
+
+  /**
    * Builds field
    * @param theField theField
    * @param data the Data
@@ -534,21 +594,17 @@ export class CoreService {
           break;
         }
         case BaseFieldTypes.TextMultiple:
-          // Convert array of objects [{value: "..."}, ...] to newline-separated string
+          // Create separate rows for each value (similar to SelectMultipleFromLookup)
           if (Array.isArray(baseForm.value)) {
-            const values = baseForm.value
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-              .map((item) => (typeof item === 'object' && item?.value ? item.value : item))
-              .filter((val) => val && val.toString().trim().length > 0);
-            theField.DisplayValue = values.join('\n');
+            this.buildTextMultipleData(baseForm.value, data, fieldTypes, fieldID);
           } else {
             theField.DisplayValue = baseForm.value || '';
+            theField.LogicalValue = '';
+            theField.ParentRowID = 0;
+            theField.RowID = 0;
+            theField.OID = 0;
+            theField.ApplicationVariableOID = 0;
           }
-          theField.LogicalValue = '';
-          theField.ParentRowID = 0;
-          theField.RowID = 0;
-          theField.OID = 0;
-          theField.ApplicationVariableOID = 0;
           break;
         default:
           theField.DisplayValue = baseForm.value;
@@ -637,13 +693,9 @@ export class CoreService {
             }
             break;
           case BaseFieldTypes.TextMultiple:
-            // Convert array of objects [{value: "..."}, ...] to newline-separated string
+            // Create separate rows for each value
             if (Array.isArray(baseForm?.value)) {
-              const values = baseForm.value
-                // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-                .map((item) => (typeof item === 'object' && item?.value ? item.value : item))
-                .filter((val) => val && val.toString().trim().length > 0);
-              newDisplayValue = values.join('\n');
+              this.buildTextMultipleData(baseForm.value, data, fieldTypes, fieldID);
             } else {
               newDisplayValue = baseForm?.value || '';
             }
