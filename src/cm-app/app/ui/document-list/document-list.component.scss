@@ -159,7 +159,7 @@
     }
 
     .text-invalid {
-      bottom: 45px !important;
+      bottom: 44px !important;
       position: relative;
       display: block;
       text-align: left;
@@ -180,7 +180,7 @@
   :host.style-grid {
     ::ng-deep {
       .text-invalid {
-        bottom: 44px !important;
+        bottom: 40px !important;
         position: relative;
         display: block;
         text-align: left;
