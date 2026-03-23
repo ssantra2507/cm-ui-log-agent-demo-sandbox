@@ -418,17 +418,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: auto !important; max-height: ${
-              this.styleGrid && !this.isPortrait ? '222px' : '545px'
-            }!important`
+            `overflow-y: auto !important; max-height: ${this.styleGrid ? '222px' : '545px'}!important`
           );
         } else {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: visible !important; max-height: ${
-              this.styleGrid && !this.isPortrait ? '222px' : '505px'
-            } !important`
+            `overflow-y: visible !important; max-height: ${this.styleGrid ? '222px' : '505px'} !important`
           );
         }
       }
@@ -446,20 +442,16 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           'style',
           `overflow-y: visible !important; max-height:${this.styleGrid ? '222px' : '278px'} !important`
         );
-      } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+      } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
-      } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
+      } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
       } else {
         this.renderer.setAttribute(
           wrapper,
           'style',
           `overflow-y: visible !important; max-height: ${
-            this.styleGrid && !this.isPortrait
-              ? '222px'
-              : this.styleGrid && this.isPortrait && this.currentIndex
-              ? '505px'
-              : '521px'
+            this.styleGrid ? '222px' : this.styleGrid && this.isPortrait && this.currentIndex ? '505px' : '521px'
           } !important`
         );
       }
@@ -654,7 +646,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '278px';
       case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '440px';
-      case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
+      case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '546px';
       case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
         return  !this.styleGrid ? '420px' : '';
