@@ -412,9 +412,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: auto !important; max-height:  ${
-              this.styleGrid && !this.isPortrait ? '222px' : '440px'
-            } !important`
+            `overflow-y: auto !important; max-height:  ${this.styleGrid ? '222px' : '440px'} !important`
           );
         } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
           this.renderer.setAttribute(
@@ -654,7 +652,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         return '245px';
       case this.isTabDevice && this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '278px';
-      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
+      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '440px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';

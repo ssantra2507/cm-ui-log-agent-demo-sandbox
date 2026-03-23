@@ -114,10 +114,6 @@
     overflow-y: auto;
     overflow-x: hidden;
   }
-  .padded-card {
-    padding-left: 2.49rem !important;
-    padding-right: 2.49rem !important;
-  }
   .alloybody {
     max-height: calc(100dvh - 200px);
     overflow-y: auto;
@@ -125,7 +121,6 @@
   }
 }
 @media (max-height: 795px) {
-
   .forBookmarkAlign {
     top: 5px;
     position: relative;
