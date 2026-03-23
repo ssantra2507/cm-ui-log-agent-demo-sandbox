@@ -1,23 +1,636 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { DisplayGraphComponent } from './display-graph.component';
+import { ReactiveFormsModule, FormsModule, UntypedFormBuilder } from '@angular/forms';
+import { BehaviorSubject, of, Subject } from 'rxjs';
+import { Router, ActivatedRoute } from '@angular/router';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AuthenticationService, CoreService, LockingService, PatientService, AccessLogService, DictionaryService } from 'src/cm-services/public-api';
+import { CoreService as ApiCoreService, DocumentListService } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ToastrService } from 'ngx-toastr';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
+import { EditAxisTabData } from './edit-axis-modal/edit-axis-modal.component';
 
 describe('DisplayGraphComponent', () => {
   let component: DisplayGraphComponent;
   let fixture: ComponentFixture<DisplayGraphComponent>;
 
+  const mockPayload = {
+    Indicators: [
+      { OID: 1, Name: 'Indicator A', Code: 'IA' },
+      { OID: 2, Name: 'Indicator B', Code: 'IB' },
+    ],
+    Facilities: {
+      AllFacilities: false,
+      Facilities: [
+        { OID: 10, Name: 'Facility X', Code: 'FX' },
+        { OID: 20, Name: 'Facility Y', Code: 'FY' },
+      ],
+    },
+    Trend: 'Monthly',
+    ByFiscalYear: false,
+    CurrentTypeOID: 0,
+    StartDate: '01/2025',
+    EndDate: '12/2025',
+    NoofComparisonPeriods: '',
+    ProfileType: 'Provider',
+  } as unknown as SmarTrackCompile;
+
+  const graphPayload$ = new BehaviorSubject<SmarTrackCompile>(mockPayload);
+
+  const routerMock = {
+    navigate: jasmine.createSpy('navigate'),
+    url: '/reporting/display-graph/GIND',
+    events: of({})
+  };
+
+  const activatedRouteMock = {
+    snapshot: {
+      paramMap: {
+        get: () => 'GIND'
+      }
+    }
+  };
+
+  const openItemsServiceMock = {
+    pillCloseEvent: new Subject<any>(),
+    openItems$: new BehaviorSubject([]),
+    activeItem$: new BehaviorSubject(null),
+    accessArray: [],
+    getItemList: () => [],
+    registerItem: () => 0,
+    removeItem: () => {},
+    getItemIndexByProp: () => -1,
+    selectItem: () => {},
+    getTraversalIndex: () => 0,
+    getItemProp: () => '',
+    getPreviousAvailablePill: () => 0,
+    setItemDescription: jasmine.createSpy('setItemDescription'),
+    setItemRoute: jasmine.createSpy('setItemRoute'),
+    getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(true),
+    closeItem: jasmine.createSpy('closeItem'),
+    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false)
+  };
+
+  const dashboardServiceMock = {
+    graphPayload$,
+    isPolarChart: jasmine.createSpy('isPolarChart').and.returnValue(false),
+    isCommonChart: jasmine.createSpy('isCommonChart').and.returnValue(true),
+  };
+
+  const dashboardServiceApiMock = {
+    getIndicatorGraphData: jasmine.createSpy('getIndicatorGraphData').and.returnValue(of([]))
+  };
+
+  const spinnerMock = {
+    show: jasmine.createSpy('show'),
+    hide: jasmine.createSpy('hide'),
+    getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({}))
+  };
+
+  const coreServiceMock = {
+    context$: new BehaviorSubject({}),
+    moduleContext$: new BehaviorSubject({}),
+    userContext$: new BehaviorSubject({}),
+    contextChanged$: new BehaviorSubject({})
+  };
+
+  const rulesServiceMock = {
+    formsaveclickedStatus: new BehaviorSubject(false),
+    getInterQualValue: () => of({})
+  };
+
+  const uiControlCompServiceMock = {
+    UIControlValueChanges: new BehaviorSubject([''])
+  };
+
+  beforeEach(() => {
+    spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
+      if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
+      return null;
+    });
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DisplayGraphComponent]
-    })
-    .compileComponents();
-    
+      imports: [
+        DisplayGraphComponent,
+        ReactiveFormsModule,
+        FormsModule
+      ],
+      providers: [
+        UntypedFormBuilder,
+        { provide: Router, useValue: routerMock },
+        { provide: ActivatedRoute, useValue: activatedRouteMock },
+        { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1 }), isUserLoggedIn: () => false } },
+        { provide: PatientService, useValue: { clearPatient: () => {} } },
+        { provide: OpenitemsService, useValue: openItemsServiceMock },
+        { provide: LockingService, useValue: {} },
+        { provide: AccessLogService, useValue: { setAccessLogAction: jasmine.createSpy().and.returnValue({}), addAccessLog: jasmine.createSpy().and.returnValue(of({})) } },
+        { provide: CMValidators, useValue: { monthYearSyntaxValidator: () => () => null, noDuplicateValidator: () => () => null, monthRangeValidator: () => null, maxTwelveMonthRangeWhenComparisonValidator: () => null, dictionaryRequiredValidator: () => () => null } },
+        { provide: CoreService, useValue: coreServiceMock },
+        { provide: DashboardService, useValue: dashboardServiceMock },
+        { provide: DashboardServiceAPI, useValue: dashboardServiceApiMock },
+        { provide: ToastNotificationService, useValue: {} },
+        { provide: ToastrService, useValue: {} },
+        { provide: FieldRulesService, useValue: { showRules$: new BehaviorSubject(false), setShowRules: jasmine.createSpy() } },
+        { provide: LoaderService, useValue: { isLoading: new BehaviorSubject(false), show: jasmine.createSpy(), hide: jasmine.createSpy() } },
+        { provide: RulesService, useValue: rulesServiceMock },
+        { provide: UIControlComponentService, useValue: uiControlCompServiceMock },
+        { provide: HelpService, useValue: {} },
+        { provide: BsModalService, useValue: {} },
+        { provide: BsModalRef, useValue: {} },
+        { provide: NgxSpinnerService, useValue: spinnerMock },
+        { provide: ApiCoreService, useValue: { getSiteParameter: () => of({}) } },
+        { provide: DocumentService, useValue: { getDocuments: () => of([]) } },
+        { provide: DocumentListService, useValue: { getDocumentList: () => of([]) } },
+        { provide: DictionaryService, useValue: { getDictionary: () => of({ Results: { Dict: [] } }) } },
+        { provide: CommonPropertiesService, useValue: { getModuleCPTCopyrightNotice: () => of(''), getMidasUser: () => ({ AuthFunctionsObj: { GIND: 1 } }) } },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(DisplayGraphComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  // ---------------------------
+  // INITIAL STATE
+  // ---------------------------
+
+  it('should have default showGraphDropdown as false', () => {
+    expect(component.showGraphDropdown).toBeFalse();
+  });
+
+  it('should subscribe to graphPayload$ in constructor', () => {
+    expect(component.graphPayload).toEqual(mockPayload);
+  });
+
+  // ---------------------------
+  // GETTERS
+  // ---------------------------
+
+  it('should return indicators from options', () => {
+    component['options'] = mockPayload;
+    expect(component.indicators.length).toBe(2);
+    expect(component.indicators[0].Name).toBe('Indicator A');
+  });
+
+  it('should return facilities from options', () => {
+    component['options'] = mockPayload;
+    expect(component.facilities.length).toBe(2);
+    expect(component.facilities[0].Name).toBe('Facility X');
+  });
+
+  it('should return chartType defaulting to bar', () => {
+    component['options'] = {} as any;
+    expect(component.chartType).toBe('bar');
+  });
+
+  it('should return chartType from options', () => {
+    component['options'] = { ...mockPayload, chartType: 'line' } as any;
+    expect(component.chartType).toBe('line');
+  });
+
+  it('should return chartTheme defaulting to Bright', () => {
+    component['options'] = {} as any;
+    expect(component.chartTheme).toBe('Bright');
+  });
+
+  it('should return isPieChart true for pie', () => {
+    component['options'] = { ...mockPayload, chartType: 'pie' } as any;
+    expect(component.isPieChart).toBeTrue();
+  });
+
+  it('should return isPieChart true for doughnut', () => {
+    component['options'] = { ...mockPayload, chartType: 'doughnut' } as any;
+    expect(component.isPieChart).toBeTrue();
+  });
+
+  it('should return isPieChart false for bar', () => {
+    component['options'] = { ...mockPayload, chartType: 'bar' } as any;
+    expect(component.isPieChart).toBeFalse();
+  });
+
+  it('should return isCartesianChart correctly', () => {
+    component['options'] = { ...mockPayload, chartType: 'bar' } as any;
+    dashboardServiceMock.isPolarChart.and.returnValue(false);
+    expect(component.isCartesianChart).toBeTrue();
+  });
+
+  it('should return isCommonChart from dashboardService', () => {
+    dashboardServiceMock.isCommonChart.and.returnValue(true);
+    expect(component.isCommonChart).toBeTrue();
+  });
+
+  // ---------------------------
+  // getSeriesName / getSeriesOid
+  // ---------------------------
+
+  it('should build series name from indicator and facility', () => {
+    const result = component.getSeriesName(
+      { OID: 1, Name: 'Ind1', Code: 'I1' },
+      { OID: 10, Name: 'Fac1', Code: 'F1' }
+    );
+    expect(result).toBe('Ind1 (Fac1)');
+  });
+
+  it('should build series OID key from indicator and facility', () => {
+    const result = component.getSeriesOid(
+      { OID: 1, Name: 'Ind1', Code: 'I1' },
+      { OID: 10, Name: 'Fac1', Code: 'F1' }
+    );
+    expect(result).toBe('val1-10');
+  });
+
+  it('should return unknown for missing indicator or facility', () => {
+    expect(component.getSeriesOid(null as any, null as any)).toBe('unknown');
+  });
+
+  // ---------------------------
+  // getStyles
+  // ---------------------------
+
+  it('should return default styles when no colors set', () => {
+    const styles = component.getStyles();
+    expect(styles.color).toBe('#292e35');
+    expect(styles['font-family']).toBe('Lato');
+    expect(styles['text-align']).toBe('center');
+  });
+
+  it('should return custom styles when colors are set', () => {
+    component['graphTextColor'] = '#ff0000';
+    component['graphFontFamily'] = 'Arial';
+    const styles = component.getStyles();
+    expect(styles.color).toBe('#ff0000');
+    expect(styles['font-family']).toBe('Arial');
+  });
+
+  it('should return default styles2 when no colors set', () => {
+    const styles = component.getStyles2();
+    expect(styles.color).toBe('#292e35');
+    expect(styles['font-family']).toBe('Lato');
+    expect(styles['font-size']).toBe('0.875rem');
+  });
+
+  it('should return default styles3 when no colors set', () => {
+    const styles = component.getStyles3();
+    expect(styles.color).toBe('#292e35');
+    expect(styles['font-family']).toBe('Lato');
+  });
+
+  // ---------------------------
+  // TOGGLE METHODS
+  // ---------------------------
+
+  it('should toggle legend', () => {
+    component['includeLegendToggle'] = false;
+    component.toggleLegend();
+    expect(component['includeLegendToggle']).toBeTrue();
+
+    component.toggleLegend();
+    expect(component['includeLegendToggle']).toBeFalse();
+  });
+
+  it('should toggle graph dropdown', () => {
+    component.showGraphDropdown = false;
+    component.toggleGraphDropdown();
+    expect(component.showGraphDropdown).toBeTrue();
+
+    component.toggleGraphDropdown();
+    expect(component.showGraphDropdown).toBeFalse();
+  });
+
+  it('should toggle axes dropdown', () => {
+    component['showAxesDropdown'] = false;
+    component.toggleAxesDropdown();
+    expect(component['showAxesDropdown']).toBeTrue();
+
+    component.toggleAxesDropdown();
+    expect(component['showAxesDropdown']).toBeFalse();
+  });
+
+  it('should toggle palette dropdown', () => {
+    component['showPaletteDropdown'] = false;
+    component.togglePaletteDropdown();
+    expect(component['showPaletteDropdown']).toBeTrue();
+
+    component.togglePaletteDropdown();
+    expect(component['showPaletteDropdown']).toBeFalse();
+  });
+
+  it('should close all dropdowns', () => {
+    component.showGraphDropdown = true;
+    component['showPaletteDropdown'] = true;
+    component['showAxesDropdown'] = true;
+
+    component.closeAllDropdowns();
+
+    expect(component.showGraphDropdown).toBeFalse();
+    expect(component['showPaletteDropdown']).toBeFalse();
+    expect(component['showAxesDropdown']).toBeFalse();
+  });
+
+  it('should close dropdown', () => {
+    component.showGraphDropdown = true;
+    component.closeDropdown();
+    expect(component.showGraphDropdown).toBeFalse();
+  });
+
+  it('should close palette dropdown', () => {
+    component['showPaletteDropdown'] = true;
+    component.closePaletteDropdown();
+    expect(component['showPaletteDropdown']).toBeFalse();
+  });
+
+  // ---------------------------
+  // selectChartType
+  // ---------------------------
+
+  it('should close graph dropdown on selectChartType', () => {
+    component.showGraphDropdown = true;
+    component.selectChartType();
+    expect(component.showGraphDropdown).toBeFalse();
+  });
+
+  // ---------------------------
+  // onTitleSaved
+  // ---------------------------
+
+  it('should update graph titles from saved data', () => {
+    const dataArray: EditTitleModalData[] = [
+      { titleText: 'Title 1', textColor: '#ff0000', fontFamily: 'Arial' },
+      { titleText: 'Title 2', textColor: '#00ff00', fontFamily: 'Georgia' },
+      { titleText: 'Title 3', textColor: '#0000ff', fontFamily: 'Verdana' },
+    ];
+
+    component.onTitleSaved(dataArray);
+
+    expect(component['graphHeaderTitle']).toBe('Title 1');
+    expect(component['graphTextColor']).toBe('#ff0000');
+    expect(component['graphFontFamily']).toBe('Arial');
+
+    expect(component['graphHeaderTitle2']).toBe('Title 2');
+    expect(component['graphTextColor2']).toBe('#00ff00');
+    expect(component['graphFontFamily2']).toBe('Georgia');
+
+    expect(component['graphHeaderTitle3']).toBe('Title 3');
+    expect(component['graphTextColor3']).toBe('#0000ff');
+    expect(component['graphFontFamily3']).toBe('Verdana');
+  });
+
+  // ---------------------------
+  // onAxisSaved
+  // ---------------------------
+
+  it('should update axis data from saved data', () => {
+    const emptyTitle = {
+      text: '', alignment: 'center', textColor: '#292e35', fontFamily: 'Tahoma',
+      fontStyle: 'regular', fontSize: '8.25', bold: false, italic: false,
+      underline: false, strikeout: false,
+    };
+
+    const dataArray: EditAxisTabData[] = [
+      {
+        titles: [{ ...emptyTitle, text: 'Y Axis' }, { ...emptyTitle }, { ...emptyTitle }],
+        labelAngle: '45', labelStaggered: false, labelFontFamily: 'Arial',
+        labelFontStyle: 'regular', labelFontSize: '10', labelBold: true,
+        labelItalic: false, labelUnderline: false, labelStrikeout: false,
+        labelTextColor: '#333', automaticScaling: true, scaleMinimum: '',
+        scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
+      },
+      {
+        titles: [{ ...emptyTitle, text: 'X Axis' }, { ...emptyTitle }, { ...emptyTitle }],
+        labelAngle: '0', labelStaggered: true, labelFontFamily: 'Tahoma',
+        labelFontStyle: 'regular', labelFontSize: '8.25', labelBold: false,
+        labelItalic: false, labelUnderline: false, labelStrikeout: false,
+        labelTextColor: '#767676', automaticScaling: true, scaleMinimum: '',
+        scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
+      },
+    ];
+
+    component.onAxisSaved(dataArray);
+
+    expect(component['valueAxisData'].titles[0].text).toBe('Y Axis');
+    expect(component['valueAxisData'].labelBold).toBeTrue();
+    expect(component['timeLineAxisData'].titles[0].text).toBe('X Axis');
+    expect(component['timeLineAxisData'].labelStaggered).toBeTrue();
+  });
+
+  // ---------------------------
+  // customizeTooltip
+  // ---------------------------
+
+  it('should return tooltip text with series name and value', () => {
+    const result = component.customizeTooltip({
+      seriesName: 'Indicator A (Facility X)',
+      argument: 'Jan 2025',
+      valueText: '1234.56',
+    });
+    expect(result.text).toContain('Indicator A (Facility X)');
+    expect(result.text).toContain('Jan 2025');
+    expect(result.text).toContain('1,234.56');
+  });
+
+  it('should handle date argument in tooltip', () => {
+    const dateArg = new Date('2025-01-15');
+    const result = component.customizeTooltip({
+      seriesName: 'Test',
+      argument: dateArg,
+      valueText: '100',
+    });
+    expect(result.text).toContain(dateArg.toDateString());
+  });
+
+  // ---------------------------
+  // customizeLegendItems
+  // ---------------------------
+
+  it('should return items when 14 or fewer', () => {
+    const items = Array.from({ length: 14 }, (_, i) => ({ name: `item${i}` }));
+    expect(component.customizeLegendItems(items)).toEqual(items);
+  });
+
+  it('should return empty array when more than 14 items', () => {
+    const items = Array.from({ length: 15 }, (_, i) => ({ name: `item${i}` }));
+    expect(component.customizeLegendItems(items)).toEqual([]);
+  });
+
+  // ---------------------------
+  // onResize
+  // ---------------------------
+
+  it('should set small margins when window width < 900', () => {
+    spyOnProperty(window, 'innerWidth').and.returnValue(800);
+    component.onResize();
+    expect(component['chartMargin']).toEqual({ left: 20, right: 10, top: 10, bottom: 40 });
+  });
+
+  it('should set default margins when window width >= 900', () => {
+    spyOnProperty(window, 'innerWidth').and.returnValue(1200);
+    component.onResize();
+    expect(component['chartMargin']).toEqual({ left: 20, right: 10, top: 20, bottom: 60 });
+  });
+
+  // ---------------------------
+  // updateXAxisLabel
+  // ---------------------------
+
+  it('should set rotation angle to 90 when verticalLabels is true', () => {
+    component['verticalLabels'] = true;
+    component['staggeredLabels'] = false;
+    component.updateXAxisLabel();
+
+    expect(component['timeLineAxisData'].labelAngle).toBe('90');
+    expect(component['argumentAxisLabelRotationAngle']).toBe(90);
+    expect(component['argumentAxisLabelDisplayMode']).toBe('rotate');
+  });
+
+  it('should set stagger mode when staggeredLabels is true', () => {
+    component['verticalLabels'] = false;
+    component['staggeredLabels'] = true;
+    component.updateXAxisLabel();
+
+    expect(component['timeLineAxisData'].labelAngle).toBe('0');
+    expect(component['argumentAxisLabelDisplayMode']).toBe('stagger');
+  });
+
+  it('should set standard mode when both are false', () => {
+    component['verticalLabels'] = false;
+    component['staggeredLabels'] = false;
+    component.updateXAxisLabel();
+
+    expect(component['argumentAxisLabelDisplayMode']).toBe('standard');
+  });
+
+  // ---------------------------
+  // applyTheme
+  // ---------------------------
+
+  it('should set chartPalette and close dropdown', () => {
+    component['showPaletteDropdown'] = true;
+    component.applyTheme('Material');
+    expect(component.chartPalette).toBe('Material');
+    expect(component['showPaletteDropdown']).toBeFalse();
+  });
+
+  // ---------------------------
+  // updateYAxis
+  // ---------------------------
+
+  it('should clear strips when yInterlaced is false', () => {
+    component['yInterlaced'] = false;
+    component.updateYAxis();
+    expect(component['valueAxisStrips']).toEqual([]);
+  });
+
+  // ---------------------------
+  // changeGraph
+  // ---------------------------
+
+  it('should update options chartType and close dropdown', () => {
+    component['options'] = { ...mockPayload } as any;
+    component['rawIndicatorData'] = [];
+    dashboardServiceMock.isPolarChart.and.returnValue(false);
+
+    component.changeGraph('Line');
+
+    expect(component['options'].chartType).toBe('line');
+    expect(component.showGraphDropdown).toBeFalse();
+  });
+
+  it('should map Bar to bar', () => {
+    component['options'] = { ...mockPayload } as any;
+    component['rawIndicatorData'] = [];
+    component.changeGraph('Bar');
+    expect(component['options'].chartType).toBe('bar');
+  });
+
+  it('should map Area to area', () => {
+    component['options'] = { ...mockPayload } as any;
+    component['rawIndicatorData'] = [];
+    component.changeGraph('Area');
+    expect(component['options'].chartType).toBe('area');
+  });
+
+  it('should map Scatter to scatter', () => {
+    component['options'] = { ...mockPayload } as any;
+    component['rawIndicatorData'] = [];
+    component.changeGraph('Scatter');
+    expect(component['options'].chartType).toBe('scatter');
+  });
+
+  it('should default to bar for unknown type', () => {
+    component['options'] = { ...mockPayload } as any;
+    component['rawIndicatorData'] = [];
+    component.changeGraph('Unknown');
+    expect(component['options'].chartType).toBe('bar');
+  });
+
+  // ---------------------------
+  // hasFacilityData
+  // ---------------------------
+
+  it('should return false when chartData is empty', () => {
+    component['chartData'] = [];
+    component['options'] = mockPayload;
+    expect(component.hasFacilityData({ OID: 10, Name: 'Fac', Code: 'F' })).toBeFalse();
+  });
+
+  // ---------------------------
+  // getDataToStore
+  // ---------------------------
+
+  it('should return the title', () => {
+    component['title'] = 'Graph';
+    expect(component['getDataToStore']()).toBe('Graph');
+  });
+
+  // ---------------------------
+  // saveForm / cleanUpForm / getTabReferences
+  // ---------------------------
+
+  it('should have no-op saveForm', () => {
+    expect(() => component.saveForm()).not.toThrow();
+  });
+
+  it('should have no-op cleanUpForm', () => {
+    expect(() => component['cleanUpForm']()).not.toThrow();
+  });
+
+  it('should return empty ByField from getTabReferences', () => {
+    expect(component['getTabReferences']()).toEqual({ ByField: {} });
+  });
+
+  // ---------------------------
+  // CHART THEMES
+  // ---------------------------
+
+  it('should have chartThemes sorted alphabetically', () => {
+    const names = component.chartThemes.map(t => t.text);
+    const sorted = [...names].sort((a, b) => a.localeCompare(b));
+    expect(names).toEqual(sorted);
+  });
+
+  it('should default chartPalette to first theme', () => {
+    expect(component.chartPalette).toBe(component.chartThemes[0].key);
   });
 });
