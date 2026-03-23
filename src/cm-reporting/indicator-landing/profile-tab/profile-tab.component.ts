@@ -281,7 +281,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       this.sidebarService.setCrossTabDetails(null);
       this.sidebarService.crossTabCheckedCount.set(0);
       this.hasCrossTabVariables = false;
-      this.cdr.detectChanges();
       return;
     }
 
