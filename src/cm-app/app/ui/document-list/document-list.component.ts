@@ -261,7 +261,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnInit(): void {
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
+    this.storageKey =  this.styleGrid ? `docList_CMDL`: `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
