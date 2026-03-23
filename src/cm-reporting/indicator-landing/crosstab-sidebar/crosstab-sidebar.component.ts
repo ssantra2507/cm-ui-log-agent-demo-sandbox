@@ -8,11 +8,14 @@ import {
   OnInit,
 } from '@angular/core';
 import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { SubSink } from 'subsink';
+import { Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CrossTabObj } from 'src/cm-model/sidebarComments';
 import { CrossTabFormData } from 'src/cm-model/crosstab-form';
-import { DictItem, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import { DictItem, SmarTrackCompileCrossTab, SelectItem } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -29,6 +32,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 })
 export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   private subSink = new SubSink();
+  private modalSubscription: Subscription | null = null;
   public showSidebar: boolean = false;
   public crossTabData: CrossTabObj | null = null;
   public crossTabs: Array<SmarTrackCompileCrossTab> = [];
@@ -36,9 +40,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public isDataReady: boolean = false;
   public crossTabDescriptions: string[] = [];
   public expandedItems: { [key: number]: boolean } = {};
-  public ftxExpandedItems: { [key: number]: boolean } = {};
   public ftxInputValue: { [key: number]: string } = {};
   public ftxErrorMessage: { [key: number]: string } = {};
+  public setInputValue: { [key: number]: string } = {};
+  public setErrorMessage: { [key: number]: string } = {};
+
   constructor(
     private sidebarService: SidebarCommentsService,
     private fb: UntypedFormBuilder,
@@ -55,19 +61,89 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     });
 
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
-      if (data?.crossTabs) {
+      if (data?.profileOID && data?.crossTabs) {
         this.isDataReady = false;
         this.crossTabData = data;
         this.crossTabs = data.crossTabs;
-        this.populateForm();
-        this.isDataReady = true;
+
+        // Check for componentState from session storage
+        let hasRestoredState = false;
+        if (data.componentState) {
+          this.restoreStateFromStorage(data.componentState);
+          hasRestoredState = true;
+        }
+
+        // Only populate fresh form if we didn't restore any saved state and we have crosstabs
+        if (!hasRestoredState && this.crossTabs.length > 0) {
+          this.populateForm();
+        }
+
+        // Only set isDataReady if we actually have form controls (either restored or populated)
+        this.isDataReady = Object.keys(this.crossTabForm.controls).length > 0;
         this.cdRef.detectChanges();
       }
     });
   }
 
   ngOnDestroy(): void {
+    if (this.modalSubscription) {
+      this.modalSubscription.unsubscribe();
+    }
     this.subSink.unsubscribe();
+  }
+
+
+  /**
+   * Get current state as serializable object for session storage
+   */
+  public getStateForStorage(): Record<string, unknown> {
+    const formData: Record<string, CrossTabFormData> = {};
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      formData[key] = this.crossTabForm.get(key)?.value as CrossTabFormData;
+    });
+
+    return {
+      formData,
+      expandedItems: this.expandedItems,
+      ftxInputValue: this.ftxInputValue,
+      setInputValue: this.setInputValue,
+      crossTabDescriptions: this.crossTabDescriptions,
+      checkedCount: this.sidebarService.crossTabCheckedCount(),
+    };
+  }
+
+  /**
+   * Restore state from session storage
+   */
+  public restoreStateFromStorage(state: Record<string, unknown>): void {
+    if (!state) {
+      return;
+    }
+
+    // Clear existing form
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      this.crossTabForm.removeControl(key);
+    });
+
+    // Restore form data
+    if (state.formData) {
+      const formData = state.formData as Record<string, CrossTabFormData>;
+      Object.keys(formData).forEach((key) => {
+        this.crossTabForm.addControl(key, this.fb.control(formData[key]));
+      });
+    }
+
+    // Restore UI state
+    this.expandedItems = (state.expandedItems as { [key: number]: boolean }) || {};
+    this.ftxInputValue = (state.ftxInputValue as { [key: number]: string }) || {};
+    this.setInputValue = (state.setInputValue as { [key: number]: string }) || {};
+    this.crossTabDescriptions = (state.crossTabDescriptions as string[]) || [];
+
+    if (typeof state.checkedCount === 'number') {
+      this.sidebarService.crossTabCheckedCount.set(state.checkedCount);
+    }
+
+    this.cdRef.detectChanges();
   }
 
   private initializeForm(): void {
@@ -78,9 +154,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => this.crossTabForm.removeControl(key));
     this.crossTabDescriptions = [];
     this.expandedItems = {};
-    this.ftxExpandedItems = {};
     this.ftxInputValue = {};
     this.ftxErrorMessage = {};
+    this.setInputValue = {};
+    this.setErrorMessage = {};
 
     this.crossTabs.forEach((crossTab, index) => {
       const formData: CrossTabFormData = {
@@ -95,10 +172,13 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
       this.crossTabForm.addControl(this.getControlName(index), this.fb.control(formData));
       this.crossTabDescriptions[index] = this.computeDescription(formData);
-      this.expandedItems[index] = false;
-      // For FTX type, expand by default if no values, collapse if has values
-      this.ftxExpandedItems[index] = crossTab.CrossTabType === 'FTX' && (formData.CrossTabEntries?.length === 0);
+      // Expand by default if no entries exist for FTX or SET types
+      this.expandedItems[index] =
+        ['FTX', 'SET'].includes(crossTab.CrossTabType || '') && formData.CrossTabEntries?.length === 0;
     });
+
+    // Initialize the checked count
+    this.updateCheckedCount();
   }
 
   /**
@@ -109,22 +189,50 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     if (!formData.CrossTabEntries?.length) return [];
 
     if (formData.CrossTabType === 'DICT') {
-      return formData.CrossTabEntries
-        .map((entry) => entry.CrossTabDictEntry)
-        .filter((item): item is DictItem => item != null);
+      return formData.CrossTabEntries.map((entry) => entry.CrossTabDictEntry).filter(
+        (item): item is DictItem => item != null
+      );
     }
 
     if (formData.CrossTabType === 'FTX' || formData.CrossTabType === 'RNG') {
-      return formData.CrossTabEntries
-        .filter((entry) => entry.CrossTabEntry)
-        .map((entry, idx) => ({
-          OID: idx,
-          Name: entry.CrossTabEntry?.replace(/^=/, '') || '',
-          Code: entry.CrossTabEntry?.replace(/^=/, '') || '',
-        } as DictItem));
+      return formData.CrossTabEntries.filter((entry) => entry.CrossTabEntry).map(
+        (entry, idx) =>
+          ({
+            OID: idx,
+            Name: entry.CrossTabEntry?.replace(/^=/, '') || '',
+            Code: entry.CrossTabEntry?.replace(/^=/, '') || '',
+          } as DictItem)
+      );
+    }
+
+    if (formData.CrossTabType === 'SET') {
+      return formData.CrossTabEntries.filter((entry) => entry.CrossTabEntry).map(
+        (entry, idx) =>
+          ({
+            OID: idx,
+            Name: entry.CrossTabEntry || '',
+            Code: entry.CrossTabEntry || '',
+          } as DictItem)
+      );
     }
 
     return [];
+  }
+
+  /**
+   * Convert CrossTabSetItems to ISymplDropdownOption format
+   * @param setItems - Array of SelectItem from API
+   * @returns Formatted options for sympl-dropdown
+   */
+  public getSetDropdownOptions(setItems?: Array<SelectItem>): ISymplDropdownOption[] {
+    if (!setItems || setItems.length === 0) {
+      return [];
+    }
+
+    return setItems.map((item) => ({
+      key: item.InternalValue || '',
+      text: item.ExternalValue || item.InternalValue || '',
+    }));
   }
 
   private getControlName(index: number): string {
@@ -142,25 +250,16 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   private computeDescription(formData: CrossTabFormData): string {
     if (!formData.isSelected) return 'Not included in the report';
 
-    const selectedCount = formData.CrossTabEntries?.length || 0;
-
-    // For FTX type, show count instead of values to avoid duplication
+    // For FTX type, always show "Add free text entries"
     if (formData.CrossTabType === 'FTX') {
-      if (selectedCount > 0) {
-        return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
-      }
       return 'Add free text entries';
     }
 
-    // For RNG type, show count instead of values to avoid duplication
-    if (formData.CrossTabType === 'RNG') {
-      if (selectedCount > 0) {
-        return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
-      }
-      return 'Summary of all the data';
-    }
+    const selectedCount = formData.CrossTabEntries?.length || 0;
 
-    if (selectedCount > 0) return `Summary and ${selectedCount} selected values`;
+    if (selectedCount > 0) {
+      return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
+    }
 
     return 'Summary of all the data';
   }
@@ -183,12 +282,26 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.updateDescription(index);
 
       // Collapse the item if it's being unchecked and is currently expanded
-      if (!checked && this.isExpanded(index)) {
+      if (!checked && this.expandedItems[index]) {
         this.expandedItems[index] = false;
       }
 
+      // Update the checked count in the service signal
+      this.updateCheckedCount();
+
       this.cdRef.markForCheck();
     }
+  }
+
+  private updateCheckedCount(): void {
+    let checkedCount = 0;
+    Object.keys(this.crossTabForm.controls).forEach((key) => {
+      const formData = this.crossTabForm.get(key)?.value as CrossTabFormData;
+      if (formData?.isSelected) {
+        checkedCount++;
+      }
+    });
+    this.sidebarService.crossTabCheckedCount.set(checkedCount);
   }
 
   public refreshDescription(index: number): void {
@@ -202,6 +315,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     const formData = this.getFormDataByIndex(_index);
     if (!formData) return;
+
+    // Clean up previous subscription if exists
+    if (this.modalSubscription) {
+      this.modalSubscription.unsubscribe();
+    }
 
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
@@ -218,8 +336,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     );
     this.bsModalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
 
-    this.subSink.sink = this.modalService.onHide.subscribe(() => {
+    // Subscribe once and clean up after handling
+    this.modalSubscription = this.modalService.onHide.pipe(take(1)).subscribe(() => {
       this.handleModalClose(_index);
+      this.modalSubscription = null;
     });
   }
 
@@ -232,9 +352,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       const mergedValues = this.mergeSelectedValues(selectedValues, selected);
 
       // Convert merged values back to CrossTabEntries format
-      const updatedEntries = mergedValues.map(item => ({
+      const updatedEntries = mergedValues.map((item) => ({
         CrossTabDictEntry: item,
-        CrossTabEntry: undefined
+        CrossTabEntry: undefined,
       }));
 
       this.crossTabForm.get(this.getControlName(index))?.setValue({
@@ -337,21 +457,25 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.cdRef.markForCheck();
   }
 
-  /**
-   * Toggle FTX expansion state for a specific crosstab item
-   * @param index - crosstab index
-   */
+  // Convenience methods for FTX and SET types that map to the same expandedItems
   public toggleFTXExpansion(index: number): void {
-    this.ftxExpandedItems[index] = !this.ftxExpandedItems[index];
-    this.cdRef.markForCheck();
+    this.toggleExpand(index);
   }
 
-  /**
-   * Check if an FTX item is expanded
-   * @param index - crosstab index
-   */
   public isFTXExpanded(index: number): boolean {
-    return this.ftxExpandedItems[index] ?? false;
+    return this.isExpanded(index);
+  }
+
+  public toggleSETExpansion(index: number): void {
+    this.toggleExpand(index);
+  }
+
+  public isSETExpanded(index: number): boolean {
+    return this.isExpanded(index);
+  }
+
+  public onFTXInputChange(index: number): void {
+    this.ftxErrorMessage[index] = '';
   }
 
   /**
@@ -370,6 +494,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Ensure CrossTabEntries is an array
+    if (!currentFormData.CrossTabEntries || !Array.isArray(currentFormData.CrossTabEntries)) {
+      currentFormData.CrossTabEntries = [];
+    }
+
     const trimmedValue = inputValue.trim();
 
     // Check for duplicates in existing entries
@@ -379,24 +508,15 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     if (isDuplicate) {
       this.ftxErrorMessage[index] = 'Duplicate entries found';
-      setTimeout(() => {
-        this.ftxErrorMessage[index] = '';
-        this.cdRef.markForCheck();
-      }, 3000);
       this.cdRef.markForCheck();
       return;
     }
 
-    // Clear any previous error
-    this.ftxErrorMessage[index] = '';
-
-    // Create new entry in API format (with "=" prefix for FTX type)
     const newEntry = {
       CrossTabDictEntry: undefined,
       CrossTabEntry: `=${trimmedValue}`,
     };
 
-    // Add to CrossTabEntries
     const updatedEntries = [...currentFormData.CrossTabEntries, newEntry];
 
     this.crossTabForm.get(this.getControlName(index))?.setValue({
@@ -404,26 +524,22 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       CrossTabEntries: updatedEntries,
     });
 
-    // Clear input but keep expanded
     this.ftxInputValue[index] = '';
-
-    // Update description
     this.refreshDescription(index);
     this.cdRef.markForCheck();
   }
 
   /**
-   * Remove FTX entry for a specific crosstab item
+   * Remove entry for a specific crosstab item (works for FTX, SET, and RNG types)
    * @param index - crosstab index
    * @param valueIndex - index of the value to remove
    */
-  public removeFTXEntry(index: number, valueIndex: number): void {
+  public removeEntry(index: number, valueIndex: number): void {
     const currentFormData = this.getFormDataByIndex(index);
     if (!currentFormData) {
       return;
     }
 
-    // Remove the entry at the specified index
     const updatedEntries = currentFormData.CrossTabEntries.filter((_, i) => i !== valueIndex);
 
     this.crossTabForm.get(this.getControlName(index))?.setValue({
@@ -431,11 +547,79 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       CrossTabEntries: updatedEntries,
     });
 
-    // Clear any error message
     this.ftxErrorMessage[index] = '';
-
-    // Update description
+    this.setErrorMessage[index] = '';
     this.refreshDescription(index);
     this.cdRef.markForCheck();
+  }
+
+  /**
+   * Handle dropdown value change for SET type
+   * @param index - crosstab index
+   * @param event - Custom event from sympl-dropdown
+   */
+  public onSETDropdownChange(index: number, event: CustomEvent): void {
+    this.setInputValue[index] = event.detail;
+    this.setErrorMessage[index] = '';
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Add SET entry for a specific crosstab item
+   * @param index - crosstab index
+   */
+  public addSETEntry(index: number): void {
+    const selectedValue = this.setInputValue[index];
+
+    if (!selectedValue?.trim()) {
+      this.setErrorMessage[index] = 'Please select a value';
+      this.cdRef.markForCheck();
+      return;
+    }
+
+    const currentFormData = this.getFormDataByIndex(index);
+    if (!currentFormData) return;
+
+    currentFormData.CrossTabEntries = currentFormData.CrossTabEntries || [];
+
+    const isDuplicate = currentFormData.CrossTabEntries.some(
+      (entry) => entry.CrossTabEntry?.toLowerCase() === selectedValue.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      this.setErrorMessage[index] = 'This value has already been selected';
+      this.cdRef.markForCheck();
+      return;
+    }
+
+    const updatedEntries = [
+      ...currentFormData.CrossTabEntries,
+      { CrossTabDictEntry: undefined, CrossTabEntry: selectedValue },
+    ];
+
+    this.crossTabForm.get(this.getControlName(index))?.setValue({
+      ...currentFormData,
+      CrossTabEntries: updatedEntries,
+    });
+
+    this.setInputValue[index] = '';
+    this.refreshDescription(index);
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * Get display text for SET entry by looking up in CrossTabSetItems
+   * @param index - crosstab index
+   * @param internalValue - the InternalValue to look up
+   */
+  public getSETDisplayText(index: number, internalValue: string): string {
+    const crossTab = this.crossTabs[index];
+    if (!crossTab?.CrossTabSetItems) {
+      return internalValue;
+    }
+
+    const setItem = crossTab.CrossTabSetItems.find((item) => item.InternalValue === internalValue);
+
+    return setItem?.ExternalValue || internalValue;
   }
 }

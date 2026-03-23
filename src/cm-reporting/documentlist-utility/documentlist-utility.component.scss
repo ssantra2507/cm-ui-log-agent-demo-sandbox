@@ -15,7 +15,7 @@
 
 :host ::ng-deep .sympl-radio-group .sympl-radio__label {
   top: unset;
-  bottom: 5px;
+  bottom: 7px;
 }
 
 .patAlgn {
@@ -133,5 +133,29 @@
 
   .padded-card {
     bottom: 20px;
+  }
+}
+
+@media (791px <=height <=1000px) {
+  .responsiveness.has-results {
+    overflow-y: unset;
+  }
+}
+
+@media (height < 791px) {
+  .responsiveness.has-results {
+    overflow-y: auto;
+  }
+}
+
+@media (height > 1000px) {
+  .responsiveness.has-results {
+    overflow-y: auto;
+  }
+}
+
+@media (device-width: 1920px) and (device-height: 1200px) {
+  .responsiveness.has-results {
+    overflow-y: unset;
   }
 }

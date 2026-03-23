@@ -39,8 +39,9 @@ export interface DocumentObj {
 
 export interface CrossTabObj {
   crossTabs?: Array<SmarTrackCompileCrossTab>;
-  profileOID?: number;
+  profileOID?: number | string; // Allow string due to session storage serialization
   profileName?: string;
   checkedCount?: number;
   formValues?: Record<string, unknown>; // Stores form state (checkboxes and selected values)
+  componentState?: Record<string, unknown>; // Stores component UI state (expansion, inputs, etc.)
 }

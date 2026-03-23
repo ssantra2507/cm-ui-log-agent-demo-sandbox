@@ -8,6 +8,7 @@ import {
   OnInit,
   DoCheck,
   AfterViewInit,
+  ViewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -89,6 +90,8 @@ export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
   implements OnInit, OnDestroy, DoCheck, AfterViewInit
 {
+  @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
+
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
   public iSmartBtnCount = 0;
@@ -391,6 +394,8 @@ export class IndicatorLandingComponent
       case 'graph':
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
+        // Close crosstab sidebar when switching to Graph tab (crosstab is Profile-only)
+        this.sidebarService.setCrossTabSidebarStatus(false);
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
@@ -894,6 +899,13 @@ export class IndicatorLandingComponent
     this.placeholderSubjectMap.ProfileTab?.service?.complete();
     this.placeholderSubjectMap.ProfileTab?.providerGroup?.complete();
 
+    // Only clear crosstab service data if explicitly closing (not navigating)
+    if (this.pageCleanup) {
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.sidebarService.setCrossTabSidebarStatus(false);
+    }
+
     // Unsubscribe from all subscriptions
     this.subSink.unsubscribe();
     super.ngOnDestroy();
@@ -1123,6 +1135,24 @@ export class IndicatorLandingComponent
     // Get current crosstab data from the service
     const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
 
+    // Get crosstab component state if available
+    let crossTabComponentState: Record<string, unknown> | undefined;
+
+    // First, check if we already have saved componentState in theData (from previous navigation)
+    if (this.theData?.crossTabData?.componentState) {
+      crossTabComponentState = this.theData.crossTabData.componentState;
+    }
+
+    // If component is ready, get fresh state from it (this takes precedence)
+    if (this.crosstabSidebarComponent && this.crosstabSidebarComponent.isDataReady) {
+      crossTabComponentState = this.crosstabSidebarComponent.getStateForStorage();
+    }
+    // Otherwise, try to preserve from service if not already from theData
+    else if (!crossTabComponentState && crossTabDetails?.componentState) {
+      crossTabComponentState = crossTabDetails.componentState;
+    }
+
+
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -1165,15 +1195,20 @@ export class IndicatorLandingComponent
 
         submittedIPForm: this.submittedIPForm,
       },
-      crossTabData: crossTabDetails
-        ? {
-            crossTabs: crossTabDetails.crossTabs,
-            profileOID: crossTabDetails.profileOID,
-            profileName: crossTabDetails.profileName,
-            formValues: crossTabDetails.formValues,
-            checkedCount: crossTabDetails.checkedCount,
-          }
-        : undefined,
+      crossTabData:
+        crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID
+          ? {
+              crossTabs: crossTabDetails?.crossTabs || this.theData?.crossTabData?.crossTabs || [],
+              profileOID: Number(crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID),
+              profileName: crossTabDetails?.profileName || this.theData?.crossTabData?.profileName,
+              checkedCount:
+                (crossTabComponentState?.checkedCount as number) ??
+                crossTabDetails?.checkedCount ??
+                this.theData?.crossTabData?.checkedCount,
+              formValues: crossTabDetails?.formValues || this.theData?.crossTabData?.formValues,
+              componentState: crossTabComponentState, // Add component state to storage
+            }
+          : undefined,
       profileTypeStorage: {
         Service: { ...this.profileTypeStorage.Service },
         Specialty: { ...this.profileTypeStorage.Specialty },
@@ -1335,17 +1370,27 @@ export class IndicatorLandingComponent
       this.submittedIPForm = profileData.submittedIPForm ?? false;
     }
 
-    // Restore crosstab data if available
+    // Restore crosstab data if available (check for profileOID which indicates a profile was selected)
     const crossTabData = this.theData.crossTabData;
-    if (crossTabData) {
+
+    if (crossTabData && crossTabData.profileOID) {
       // Restore the crosstab details to the service
+      // The crosstab component will pick this up via its subscription and restore state
       this.sidebarService.setCrossTabDetails({
         crossTabs: crossTabData.crossTabs || [],
-        profileOID: crossTabData.profileOID,
+        profileOID: Number(crossTabData.profileOID),
         profileName: crossTabData.profileName,
         checkedCount: crossTabData.checkedCount,
         formValues: crossTabData.formValues,
+        componentState: crossTabData.componentState,
       });
+
+      // Set the checked count from stored data (prefer componentState value if available)
+      const checkedCountToRestore =
+        (crossTabData.componentState?.checkedCount as number) ?? crossTabData.checkedCount;
+      if (typeof checkedCountToRestore === 'number') {
+        this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
+      }
     }
 
     // Restore profile type storage if available
