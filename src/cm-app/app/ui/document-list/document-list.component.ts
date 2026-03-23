@@ -395,21 +395,33 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       if (wrapper && this.currentIndex >= 0) {
         this.expandedRow = true;
         if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-          this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 245px !important');
+          this.renderer.setAttribute(
+            wrapper,
+            'style',
+            `overflow-y: visible !important; max-height: ${this.styleGrid ? '222px' : '245px'} !important`
+          );
         } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-          this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
+          this.renderer.setAttribute(
+            wrapper,
+            'style',
+            `overflow-y: visible !important; max-height: ${this.styleGrid ? '222px' : '278px'} !important`
+          );
         } else if (this.isTabDevice && this.popOutStatus) {
           this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 515px !important');
         } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: auto !important; max-height:  ${
-              this.styleGrid && !this.isPortrait ? '222px' : '440px'
-            } !important`
+            `overflow-y: auto !important; max-height:  ${this.styleGrid ? '222px' : '440px'} !important`
           );
         } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
-          this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 546px !important');
+          this.renderer.setAttribute(
+            wrapper,
+            'style',
+            `overflow-y: auto !important; max-height: ${
+              this.styleGrid && !this.isPortrait ? '222px' : '545px'
+            }!important`
+          );
         } else {
           this.renderer.setAttribute(
             wrapper,
@@ -429,7 +441,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       if (this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 245px !important');
       } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
-        this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 278px !important');
+        this.renderer.setAttribute(
+          wrapper,
+          'style',
+          `overflow-y: visible !important; max-height:${this.styleGrid ? '222px' : '278px'} !important`
+        );
       } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
       } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
@@ -630,14 +646,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     switch (true) {
       case height === 1080:
         return '62.4vw';
+      case this.isTabDevice && this.styleGrid:
+        return '222px';
       case this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus:
         return '245px';
-      case this.isTabDevice && this.isPortrait && !this.popOutStatus:
+      case this.isTabDevice && this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '278px';
-      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
+      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '440px';
-      case this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && this.styleGrid:
-        return '222px';
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus:
         return '546px';
       case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
