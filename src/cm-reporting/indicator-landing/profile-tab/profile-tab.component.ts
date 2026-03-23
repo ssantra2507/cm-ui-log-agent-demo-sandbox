@@ -111,8 +111,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     minMode: 'month',
   };
 
-  // Use computed signal for crosstab count
   crossTabCount$ = computed(() => this.sidebarService.crossTabCheckedCount());
+  hasCrossTabVariables: boolean = false;
 
   get monthYearConfig(): Partial<BsDatepickerConfig> {
     return {
@@ -237,14 +237,10 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (profileTypeValue !== 'Total') {
-      // Only reset count if there's no existing restored data
-      const existingData = this.sidebarService.crossTabDetails.value;
-      const hasRestoredData = existingData?.componentState;
-      if (!hasRestoredData) {
-        this.sidebarService.crossTabCheckedCount.set(0);
-      }
-      this.sidebarService.setCrossTabSidebarStatus(true);
-      this.toggleCrossTabButton();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.hasCrossTabVariables = false;
     } else {
       this.profileChange({
         Code: this.theForm?.get('profile')?.value?.Code,
@@ -276,30 +272,39 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   profileChange(options: { Code: string; Name: string; OID: number }) {
+    const isProfileChanging = this.selectedProfileOID !== options.OID;
+
     this.selectedProfileOID = options.OID;
-    this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
-    // Clear existing crosstab details when profile changes
-    // But preserve it if it's for the same profile and has componentState (restoration scenario)
-    const existingData = this.sidebarService.crossTabDetails.value;
-    const shouldPreserveData = Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
-    if (!shouldPreserveData) {
+
+    if (!options.OID || options.OID <= 0) {
+      this.sidebarService.setCrossTabSidebarStatus(false);
       this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.hasCrossTabVariables = false;
+      return;
     }
-    // Initialize with total count (all checked by default)
-    if (this.selectedProfile !== 'Total') {
-      // Only reset count if there's no existing restored data
-      if (!shouldPreserveData) {
-        this.sidebarService.crossTabCheckedCount.set(0);
-      }
-      this.sidebarService.setCrossTabSidebarStatus(true);
-      this.toggleCrossTabButton();
-    } else {
-      // For 'Total' profile type, get the count from API only if not preserving data
-      if (!shouldPreserveData) {
-        this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+
+    this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
+
+    if (isProfileChanging) {
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.hasCrossTabVariables = false;
+    }
+
+    const existingData = this.sidebarService.crossTabDetails.value;
+    const shouldPreserveData =
+      !isProfileChanging && Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
+
+    if (!shouldPreserveData) {
+      this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+        this.hasCrossTabVariables = count > 0;
+        if (this.selectedProfile === 'Total') {
           this.sidebarService.crossTabCheckedCount.set(count);
-        });
-      }
+        }
+        this.cdr.detectChanges();
+      });
     }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
 
@@ -378,31 +383,29 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     const currentStatus = this.sidebarService.showCrossTabSidebar.value;
 
     if (currentStatus) {
-      // If sidebar is open, close it
       this.sidebarService.setCrossTabSidebarStatus(false);
     } else if (this.crossTabsData$ && this.selectedProfileOID) {
-      // Check if there's existing data for this profile
       const existingData = this.sidebarService.crossTabDetails.value;
       const hasExistingData = existingData && Number(existingData.profileOID) === Number(this.selectedProfileOID);
 
       if (hasExistingData) {
-        // If data exists for this profile, just open the sidebar
         this.sidebarService.setCrossTabSidebarStatus(true);
       } else {
-        // If no existing data, set initial details and open sidebar
         this.crossTabsData$
           .pipe(
             tap((data) => {
               const ProfileName = this.theForm.get('profile')?.value?.Name || 'Unknown Profile';
               const totalCount = data?.CrossTabs?.length ?? 0;
+              this.hasCrossTabVariables = totalCount > 0;
               this.sidebarService.crossTabCheckedCount.set(totalCount);
               this.sidebarService.setCrossTabDetails({
                 crossTabs: data?.CrossTabs || [],
                 profileOID: Number(this.selectedProfileOID),
                 profileName: ProfileName,
-                checkedCount: totalCount, // Initialize with all checked
+                checkedCount: totalCount,
               });
               this.sidebarService.setCrossTabSidebarStatus(true);
+              this.cdr.detectChanges();
             })
           )
           .subscribe();
