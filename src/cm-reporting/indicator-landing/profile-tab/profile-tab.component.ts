@@ -295,23 +295,17 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     const existingData = this.sidebarService.crossTabDetails.value;
-    const shouldPreserveData = !isProfileChanging && Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
+    const shouldPreserveData =
+      !isProfileChanging && Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
 
-    if (this.selectedProfile === 'Total') {
-      if (!shouldPreserveData) {
-        this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
-          this.hasCrossTabVariables = count > 0;
+    if (!shouldPreserveData) {
+      this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+        this.hasCrossTabVariables = count > 0;
+        if (this.selectedProfile === 'Total') {
           this.sidebarService.crossTabCheckedCount.set(count);
-          this.cdr.detectChanges();
-        });
-      }
-    } else {
-      if (!shouldPreserveData) {
-        this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
-          this.hasCrossTabVariables = count > 0;
-          this.cdr.detectChanges();
-        });
-      }
+        }
+        this.cdr.detectChanges();
+      });
     }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
 
