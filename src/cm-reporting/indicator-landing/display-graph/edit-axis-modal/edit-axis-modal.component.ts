@@ -176,7 +176,7 @@ export class EditAxisModalComponent implements OnInit {
       labelStaggered: false,
       labelFontFamily: 'Tahoma',
       labelFontStyle: 'regular',
-      labelFontSize: '8.25',
+      labelFontSize: '12',
       labelBold: false,
       labelItalic: false,
       labelUnderline: false,
@@ -206,7 +206,7 @@ export class EditAxisModalComponent implements OnInit {
       labelStaggered: [false],
       labelFontFamily: ['Tahoma'],
       labelFontStyle: ['regular'],
-      labelFontSize: ['8.25', [Validators.min(6), Validators.max(40), Validators.pattern(/^\d*\.?\d*$/)]],
+      labelFontSize: ['12', [Validators.min(6), Validators.max(40), Validators.pattern(/^\d*\.?\d*$/)]],
       labelBold: [false],
       labelItalic: [false],
       labelUnderline: [false],
@@ -326,6 +326,11 @@ export class EditAxisModalComponent implements OnInit {
     if ((controlName === 'scaleMinimum' || controlName === 'scaleMaximum') && !form.get('automaticScaling')?.value) {
       this.recalculateStep(form);
     }
+
+    // For Time Line Axis (tab 1): If angle is set to Vertical (90), uncheck Staggered
+    if (tabIndex === 1 && controlName === 'labelAngle' && value === '90') {
+      form.get('labelStaggered')?.setValue(false);
+    }
   }
 
   updateCheckboxValue(tabIndex: number, controlName: string, checked: boolean): void {
@@ -349,6 +354,11 @@ export class EditAxisModalComponent implements OnInit {
       form.get('scaleMinimum')?.setValue('');
       form.get('scaleMaximum')?.setValue('');
       form.get('scaleTickInterval')?.setValue('');
+    }
+
+    // For Time Line Axis (tab 1): If Staggered is checked, set angle to Horizontal (0)
+    if (tabIndex === 1 && controlName === 'labelStaggered' && checked) {
+      form.get('labelAngle')?.setValue('0');
     }
   }
 
@@ -417,5 +427,14 @@ export class EditAxisModalComponent implements OnInit {
 
   get areAllFormsValid(): boolean {
     return this.tabForms.every((form) => form.valid);
+  }
+
+  isStaggeredDisabled(tabIndex: number): boolean {
+    // For Time Line Axis (tab 1): Disable Staggered when angle is Vertical (90)
+    if (tabIndex === 1) {
+      const angle = this.tabForms[tabIndex].get('labelAngle')?.value;
+      return angle === '90';
+    }
+    return false;
   }
 }
