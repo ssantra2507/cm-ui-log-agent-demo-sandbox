@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Inject, Injectable } from '@angular/core';
+import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
 
@@ -20,6 +20,9 @@ export class SidebarCommentsService {
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
+
+  // Signal for crosstab checked count
+  crossTabCheckedCount = signal<number>(0);
 
   constructor(@Inject(DOCUMENT) private document: Document) {}
 

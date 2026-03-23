@@ -57,6 +57,12 @@ body.sidebar-is-open .lower-button-bar {
   right: 25%;
   left: 0;
 }
+
+body.sidebar-is-open cm-app-indicator-landing .lower-button-bar {
+  width: 100% !important;
+  right: 0;
+}
+
 /* set footer width depends on sidebar comments */
 body .sidebar-section-visible .lower-button-bar {
   left: 0 !important;

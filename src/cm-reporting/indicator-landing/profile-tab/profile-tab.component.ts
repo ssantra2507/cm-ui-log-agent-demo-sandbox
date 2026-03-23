@@ -12,6 +12,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  computed,
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -109,7 +110,9 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     dateInputFormat: 'MM/YYYY',
     minMode: 'month',
   };
-  crossTabCount$: Observable<unknown>;
+
+  // Use computed signal for crosstab count
+  crossTabCount$ = computed(() => this.sidebarService.crossTabCheckedCount());
 
   get monthYearConfig(): Partial<BsDatepickerConfig> {
     return {
@@ -132,7 +135,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
   private indicatorService = inject(IndicatorProfileService);
   private sidebarService = inject(SidebarCommentsService);
-  private selectedProfileOID: number | null = null;
+  public selectedProfileOID: number | null = null;
   private crossTabsData$: Observable<SmarTrackCompileCrossTabs> | null = null;
   private cdr = inject(ChangeDetectorRef);
 
@@ -144,18 +147,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   public _filter: string = 'FacilitiesForUser';
 
   ngOnInit(): void {
-    // Subscribe to crosstab details changes to update count when checkboxes are changed
-    this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
-      if (data && data.profileOID === this.selectedProfileOID) {
-        // If checkedCount is provided, use it; otherwise use total count
-        const count = data.checkedCount ?? data.crossTabs?.length ?? 0;
-        this.crossTabCount$ = new Observable((observer) => {
-          observer.next(count);
-          observer.complete();
-        });
-        this.cdr.markForCheck();
-      }
-    });
     this.userOID = this.authservice.getUser().OID;
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
@@ -246,10 +237,12 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (profileTypeValue !== 'Total') {
-      this.crossTabCount$ = new Observable((observer) => {
-        observer.next(0);
-        observer.complete();
-      });
+      // Only reset count if there's no existing restored data
+      const existingData = this.sidebarService.crossTabDetails.value;
+      const hasRestoredData = existingData?.componentState;
+      if (!hasRestoredData) {
+        this.sidebarService.crossTabCheckedCount.set(0);
+      }
       this.sidebarService.setCrossTabSidebarStatus(true);
       this.toggleCrossTabButton();
     } else {
@@ -286,24 +279,29 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     this.selectedProfileOID = options.OID;
     this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
     // Clear existing crosstab details when profile changes
-    this.sidebarService.setCrossTabDetails(null);
+    // But preserve it if it's for the same profile and has componentState (restoration scenario)
+    const existingData = this.sidebarService.crossTabDetails.value;
+    const shouldPreserveData = Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
+    if (!shouldPreserveData) {
+      this.sidebarService.setCrossTabDetails(null);
+    }
     // Initialize with total count (all checked by default)
     if (this.selectedProfile !== 'Total') {
-      this.crossTabCount$ = new Observable((observer) => {
-        observer.next(0);
-        observer.complete();
-      });
+      // Only reset count if there's no existing restored data
+      if (!shouldPreserveData) {
+        this.sidebarService.crossTabCheckedCount.set(0);
+      }
       this.sidebarService.setCrossTabSidebarStatus(true);
       this.toggleCrossTabButton();
     } else {
-      this.crossTabCount$ = this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0));
+      // For 'Total' profile type, get the count from API only if not preserving data
+      if (!shouldPreserveData) {
+        this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+          this.sidebarService.crossTabCheckedCount.set(count);
+        });
+      }
     }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
-    const updateFacilityControl = (value: boolean, disabled: boolean) => {
-      facilityControl.setValue(value, { emitEvent: false });
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      disabled ? facilityControl.disable({ emitEvent: false }) : facilityControl.enable({ emitEvent: false });
-    };
 
     if (options?.OID > 0) {
       this.subSink.sink = this.indicatorService.smarTrackCompileProfileCheck(options.OID)?.subscribe({
@@ -313,38 +311,36 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
              * 'If employee health or workman's comp profile, all facilities
                 'checkbox is checked and disabled.
              */
-            this.selectAllToggle.emit({
-              checked: true,
-              tab: 'ProfileTab',
-              type: 'facility',
-            });
+            this.updateFacilityCOntrol(true);
 
-            updateFacilityControl(true, true);
-            return;
-          }
-          facilityControl.enable({ emitEvent: false });
-          if (this.restrictionData?.mbSingleFacility) {
-            /**
-             * If single facility site, all facilities checkbox is checked and disabled.
-             */
-            updateFacilityControl(true, true);
-            return;
-          }
-
-          if (!this.restrictionData?.mbHasSecurityForAllFacilities) {
-            /**
-             *  If user doesn't have inquiry security for all facilities,facilities checkbox is
-             *  unchecked and disabled and the facilities grid is not readonly.
-             */
-
-            updateFacilityControl(false, true);
-            return;
-          }
-          /**
-           *  If chkAllFacilities.Checked = False Then FormReadOnly.MakeControlReadOnly(Me.grdFacility, False)
-           */
-          if (!facilityControl?.value) {
-            updateFacilityControl(false, false);
+            facilityControl.enable({ emitEvent: false });
+            facilityControl.setValue(true, { emitEvent: false });
+            facilityControl.disable({ emitEvent: false });
+          } else {
+            facilityControl.enable({ emitEvent: false });
+            if (this.restrictionData?.mbSingleFacility) {
+              /**
+               * If single facility site, all facilities checkbox is checked and disabled.
+               */
+              facilityControl.setValue(true, { emitEvent: false });
+              facilityControl.disable({ emitEvent: false });
+              this.updateFacilityCOntrol(true);
+            } else if (!this.restrictionData?.mbHasSecurityForAllFacilities) {
+              /**
+               *  If user doesn't have inquiry security for all facilities,facilities checkbox is
+               *  unchecked and disabled and the facilities grid is not readonly.
+               */
+              facilityControl.setValue(false, { emitEvent: false });
+              facilityControl.disable({ emitEvent: false });
+              this.updateFacilityCOntrol(false);
+            } else {
+              /**
+               *  If chkAllFacilities.Checked = False Then FormReadOnly.MakeControlReadOnly(Me.grdFacility, False)
+               */
+              if (!facilityControl?.value) {
+                this.updateFacilityCOntrol(false);
+              }
+            }
           }
         },
         error: (err) => {
@@ -387,7 +383,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     } else if (this.crossTabsData$ && this.selectedProfileOID) {
       // Check if there's existing data for this profile
       const existingData = this.sidebarService.crossTabDetails.value;
-      const hasExistingData = existingData && existingData.profileOID === this.selectedProfileOID;
+      const hasExistingData = existingData && Number(existingData.profileOID) === Number(this.selectedProfileOID);
 
       if (hasExistingData) {
         // If data exists for this profile, just open the sidebar
@@ -399,9 +395,10 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
             tap((data) => {
               const ProfileName = this.theForm.get('profile')?.value?.Name || 'Unknown Profile';
               const totalCount = data?.CrossTabs?.length ?? 0;
+              this.sidebarService.crossTabCheckedCount.set(totalCount);
               this.sidebarService.setCrossTabDetails({
                 crossTabs: data?.CrossTabs || [],
-                profileOID: this.selectedProfileOID,
+                profileOID: Number(this.selectedProfileOID),
                 profileName: ProfileName,
                 checkedCount: totalCount, // Initialize with all checked
               });
@@ -434,5 +431,13 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
+  }
+
+  updateFacilityCOntrol(status: boolean): void {
+    this.selectAllToggle.emit({
+      checked: status,
+      tab: 'ProfileTab',
+      type: 'facility',
+    });
   }
 }

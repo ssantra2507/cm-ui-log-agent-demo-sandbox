@@ -116,7 +116,7 @@ export class UserReportProcessComponent
     }
     this.userReportForm = this.getDefaultForm();
     this.userReportForm.get('ReportCreteria.report')?.valueChanges.subscribe(()=>{
-      this.userReportForm.get('ReportCreteria.reportType')?.setValue('ReportTRack Document');
+      this.userReportForm.get('ReportCreteria.reportType')?.setValue('ReportTrack Document');
     });
 
     // Subscribe to output changes to show/hide delimiter options

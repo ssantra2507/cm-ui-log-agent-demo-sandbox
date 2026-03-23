@@ -1160,10 +1160,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           accessLog.Action = null;
         }
         break;
+      case MidasFunctions.RIND:
+        accessLog.Action = action;
+        accessLog.FunctionCode = functionCode;
+        break;
     }
 
     // When user logged out automatically, its happening before page leave, so we cannot add a log
-    if (this.authenticationService.isUserLoggedIn) {
+    if (this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn) {
       //To check adding logs without Action and details
       if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(

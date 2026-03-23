@@ -13,11 +13,7 @@
           formControlName="startMonth"
           [dpConfig]="monthYearConfig"
           [cmclass]="
-            (graphForm.get('startMonth')?.invalid && submittedIGForm) ||
-            ((graphForm?.hasError('invalidMonthRange') || graphForm?.hasError('maxRangeExceededWithComparison')) &&
-              (submittedIGForm || (graphForm.get('startMonth')?.value && graphForm.get('endMonth')?.value)))
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
+            graphForm.get('startMonth')?.invalid && submittedIGForm ? 'form-icon-field-invalid' : 'form-icon-field'
           "
         ></cm-date>
         <div>
@@ -86,6 +82,7 @@
         <label class="pb-1">Number of comparison years</label>
         <cm-text
           formControlName="numberOfComparisonYears"
+          placeholder="1-9"
           [maxlength]="1"
           [minlength]="0"
           [cmclass]="
@@ -128,6 +125,7 @@
               (graphForm?.get('indicators')?.invalid && submittedIGForm)
             "
             [resetRowsTrigger]="rowResetTrigger"
+            (changed)="onIndicatorChange($event)"
           ></cm-dictionarymultr>
         </div>
         @if(graphForm?.get('indicators')?.hasError('duplicates') || (graphForm?.get('indicators')?.invalid &&
@@ -164,17 +162,24 @@
               [disabled]="disableFacilityLookup"
               fieldLabelText="Facility"
               [applyInvalidClass]="
-                graphForm?.get('facilities')?.hasError('duplicates') ||
-                (graphForm?.get('facilities')?.invalid && submittedIGForm)
+                !graphForm?.get('selectAllFacilitiesCheckBox')?.value &&
+                (graphForm?.get('facilities')?.hasError('duplicates') ||
+                  (graphForm?.get('facilities')?.invalid && submittedIGForm))
               "
               [resetRowsTrigger]="rowResetTrigger"
               [placeholder$]="placeholder$"
+              [dictUserOID]="userOID"
+              [dictLookupID]="lookupID"
+              [filterParameter]="filterParameter"
+              [filter]="_filter"
+              [functionCode]="_functionCode"
             >
             </cm-dictionarymultr>
           </div>
         </div>
-        @if(graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid &&
-        submittedIGForm)){
+        @if(!graphForm?.get('selectAllFacilitiesCheckBox')?.value &&
+        (graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid &&
+        submittedIGForm))){
         <div class="text-invalid pt-2 ps-0 prompt-required-error">
           {{ validationError(graphForm.get('facilities')) }}
         </div>

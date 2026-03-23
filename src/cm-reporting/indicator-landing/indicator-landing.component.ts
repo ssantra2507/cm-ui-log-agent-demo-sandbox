@@ -8,6 +8,7 @@ import {
   OnInit,
   DoCheck,
   AfterViewInit,
+  ViewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -22,7 +23,9 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
+  AccessLogAction,
   CoreService as ApiCoreService,
+  DictFilter,
   Dictionary,
   DictItem,
   DictLookupParameters,
@@ -59,6 +62,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
@@ -86,6 +90,8 @@ export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
   implements OnInit, OnDestroy, DoCheck, AfterViewInit
 {
+  @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
+
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
   public iSmartBtnCount = 0;
@@ -107,6 +113,7 @@ export class IndicatorLandingComponent
     Services: [],
     providerGroups: [],
   };
+  userOID: number;
 
   /**
    * Returns initial empty state for profile type storage
@@ -166,7 +173,11 @@ export class IndicatorLandingComponent
       providerGroup: false,
     },
   };
-
+  public lookupID: string | number;
+  public filterParameter: string = 'R';
+  public _functionCode: string = 'RIND';
+  public _filter = 'FacilitiesForUser';
+  public authservice = inject(AuthenticationService);
   // Separate placeholders for each type
   placeholderSubjectMap: PlaceholderSubjectMap = {
     GraphTab: {
@@ -346,6 +357,17 @@ export class IndicatorLandingComponent
     this.restoreFromStorageIfExists();
     this.indicatorsMaintSingleFac();
     this.getSiteParameters();
+    this.userOID = this.authservice.getUser().OID;
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
+
+    this.addlParams = {
+      UserOID: this.userOID,
+      LookupID: this.lookupID.toString(),
+      Filter: this._filter as DictFilter,
+      FunctionCode: this._functionCode as MidasFunctions,
+      FilterParameter: this.filterParameter,
+    };
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
@@ -372,11 +394,16 @@ export class IndicatorLandingComponent
       case 'graph':
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
+        // Close crosstab sidebar when switching to Graph tab (crosstab is Profile-only)
+        this.sidebarService.setCrossTabSidebarStatus(false);
         break;
       case 'profile':
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdated) {
+          this.accessLog.Action = AccessLogAction.None;
+          this.accessLog.FunctionCode = 'RIND';
+          this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
           this.SmartMenuUpdateCount('RIND');
         }
         break;
@@ -578,12 +605,9 @@ export class IndicatorLandingComponent
       // The FormArray is a direct child of the tab group, so use control.parent
       const parentForm = control.parent;
 
-      // Only apply checkbox-aware validation for ProfileTab
-      // ProfileTab has 'profileType' control, GraphTab doesn't
       const isProfileTab = parentForm?.get('profileType') !== null;
 
       if (isProfileTab && parentForm) {
-        // Map dictionary keys to their corresponding "select all" checkbox control names
         const checkboxMap: Record<string, string> = {
           facility: 'selectAllFacilitiesCheckBox',
           provider: 'includeAllProvidersCheckBox',
@@ -600,13 +624,10 @@ export class IndicatorLandingComponent
           if (checkboxControl?.value === true) {
             return null;
           }
+        }
 
-          if (
-            (dictKey === 'specialty' || dictKey === 'service') &&
-            parentForm.get('profileType')?.value === 'Provider'
-          ) {
-            return null;
-          }
+        if ((dictKey === 'specialty' || dictKey === 'service') && parentForm.get('profileType')?.value === 'Provider') {
+          return null;
         }
       }
 
@@ -711,9 +732,12 @@ export class IndicatorLandingComponent
 
     // Clear all fields
     Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [], providerGroups: [] });
-    ['selectAllServicesCheckBox', 'selectAllSpecialitiesCheckBox', 'includeAllProvidersCheckBox', 'selectAllProviderGroupsCheckBox'].forEach((ctrl) =>
-      profileTab.get(ctrl)?.setValue(false, { emitEvent: false })
-    );
+    [
+      'selectAllServicesCheckBox',
+      'selectAllSpecialitiesCheckBox',
+      'includeAllProvidersCheckBox',
+      'selectAllProviderGroupsCheckBox',
+    ].forEach((ctrl) => profileTab.get(ctrl)?.setValue(false, { emitEvent: false }));
     ['service', 'specialty', 'provider', 'providerGroup'].forEach((field) => {
       this.placeholderSubjectMap.ProfileTab?.[field]?.next('');
       this.disableLookupMap.ProfileTab[field] = false;
@@ -836,7 +860,8 @@ export class IndicatorLandingComponent
     const enumKey = this.dictionaryKeyMap[dictKey];
 
     return new Promise<number>((resolve, reject) => {
-      const sub = this.dictionaryService
+      let sub;
+      sub = this.dictionaryService
         .getDictionary(DictionaryEnum[enumKey] as Dictionary, { ...this.addlParams }, false)
         .subscribe({
           next: (response) => {
@@ -849,7 +874,7 @@ export class IndicatorLandingComponent
           },
           complete: () => {
             this.isCountingMap[tab][dictKey] = false;
-            sub.unsubscribe();
+            sub?.unsubscribe();
           },
         });
 
@@ -875,6 +900,13 @@ export class IndicatorLandingComponent
     this.placeholderSubjectMap.ProfileTab?.service?.complete();
     this.placeholderSubjectMap.ProfileTab?.providerGroup?.complete();
 
+    // Only clear crosstab service data if explicitly closing (not navigating)
+    if (this.pageCleanup) {
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.sidebarService.setCrossTabSidebarStatus(false);
+    }
+
     // Unsubscribe from all subscriptions
     this.subSink.unsubscribe();
     super.ngOnDestroy();
@@ -892,10 +924,25 @@ export class IndicatorLandingComponent
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
+
+    // When selectAll is checked, temporarily disable facilities so validation skips it
+    const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
+    const facilitiesCtrl = graphTab?.get('facilities');
+    if (selectAllChecked) {
+      facilitiesCtrl?.disable({ emitEvent: false });
+    }
+
     graphTab?.updateValueAndValidity({ emitEvent: false });
 
     if (graphTab?.invalid) {
+      if (selectAllChecked) {
+        facilitiesCtrl?.enable({ emitEvent: false });
+      }
       return;
+    }
+
+    if (selectAllChecked) {
+      facilitiesCtrl?.enable({ emitEvent: false });
     }
 
     const graph = this.theForm.get('GraphTab')?.getRawValue();
@@ -909,18 +956,31 @@ export class IndicatorLandingComponent
       .map((r) => this.mapToDictItem(r.facility));
     /* eslint-disable @typescript-eslint/no-unsafe-return */
     const facilities$ = graph.selectAllFacilitiesCheckBox
-      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, {}, false).pipe(
-          map((response) =>
-            response.Results.Dict.map((item) => ({
+      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, { ...this.addlParams }, false).pipe(
+          map((response) => {
+            if (response.Results?.Dict.length === 0) {
+              this.openMessage(
+                '',
+                'No facilities are assigned to you. Please contact your system administrator',
+                MessageIcon.warning,
+                [{ text: 'Ok', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+              );
+              return [];
+            }
+            return response.Results.Dict.map((item) => ({
               OID: item.OID,
               Code: item.Code,
               Name: item.Description,
-            }))
-          )
+            }));
+          })
         )
       : of(facilitiesSelected);
 
     facilities$.subscribe((facilities) => {
+      if (!facilities || facilities.length === 0) {
+        return;
+      }
+
       const buildPayload = {
         Indicators: indicators,
         Facilities: {
@@ -1025,6 +1085,9 @@ export class IndicatorLandingComponent
     const config = tabConfig[this.activeTab];
     if (!config) return;
 
+    if (this.activeTab === 'ProfileTab' && !this.disableAllFacilityCheck) {
+      this.theForm.get(this.activeTab).get('selectAllFacilitiesCheckBox').enable();
+    }
     this.theForm.get(this.activeTab)?.reset(config.resetValues, { emitEvent: false });
 
     config.formArrays.forEach(({ path, type }) => {
@@ -1073,6 +1136,24 @@ export class IndicatorLandingComponent
     // Get current crosstab data from the service
     const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
 
+    // Get crosstab component state if available
+    let crossTabComponentState: Record<string, unknown> | undefined;
+
+    // First, check if we already have saved componentState in theData (from previous navigation)
+    if (this.theData?.crossTabData?.componentState) {
+      crossTabComponentState = this.theData.crossTabData.componentState;
+    }
+
+    // If component is ready, get fresh state from it (this takes precedence)
+    if (this.crosstabSidebarComponent && this.crosstabSidebarComponent.isDataReady) {
+      crossTabComponentState = this.crosstabSidebarComponent.getStateForStorage();
+    }
+    // Otherwise, try to preserve from service if not already from theData
+    else if (!crossTabComponentState && crossTabDetails?.componentState) {
+      crossTabComponentState = crossTabDetails.componentState;
+    }
+
+
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -1115,15 +1196,20 @@ export class IndicatorLandingComponent
 
         submittedIPForm: this.submittedIPForm,
       },
-      crossTabData: crossTabDetails
-        ? {
-            crossTabs: crossTabDetails.crossTabs,
-            profileOID: crossTabDetails.profileOID,
-            profileName: crossTabDetails.profileName,
-            formValues: crossTabDetails.formValues,
-            checkedCount: crossTabDetails.checkedCount,
-          }
-        : undefined,
+      crossTabData:
+        crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID
+          ? {
+              crossTabs: crossTabDetails?.crossTabs || this.theData?.crossTabData?.crossTabs || [],
+              profileOID: Number(crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID),
+              profileName: crossTabDetails?.profileName || this.theData?.crossTabData?.profileName,
+              checkedCount:
+                (crossTabComponentState?.checkedCount as number) ??
+                crossTabDetails?.checkedCount ??
+                this.theData?.crossTabData?.checkedCount,
+              formValues: crossTabDetails?.formValues || this.theData?.crossTabData?.formValues,
+              componentState: crossTabComponentState, // Add component state to storage
+            }
+          : undefined,
       profileTypeStorage: {
         Service: { ...this.profileTypeStorage.Service },
         Specialty: { ...this.profileTypeStorage.Specialty },
@@ -1285,17 +1371,27 @@ export class IndicatorLandingComponent
       this.submittedIPForm = profileData.submittedIPForm ?? false;
     }
 
-    // Restore crosstab data if available
+    // Restore crosstab data if available (check for profileOID which indicates a profile was selected)
     const crossTabData = this.theData.crossTabData;
-    if (crossTabData) {
+
+    if (crossTabData && crossTabData.profileOID) {
       // Restore the crosstab details to the service
+      // The crosstab component will pick this up via its subscription and restore state
       this.sidebarService.setCrossTabDetails({
         crossTabs: crossTabData.crossTabs || [],
-        profileOID: crossTabData.profileOID,
+        profileOID: Number(crossTabData.profileOID),
         profileName: crossTabData.profileName,
         checkedCount: crossTabData.checkedCount,
         formValues: crossTabData.formValues,
+        componentState: crossTabData.componentState,
       });
+
+      // Set the checked count from stored data (prefer componentState value if available)
+      const checkedCountToRestore =
+        (crossTabData.componentState?.checkedCount as number) ?? crossTabData.checkedCount;
+      if (typeof checkedCountToRestore === 'number') {
+        this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
+      }
     }
 
     // Restore profile type storage if available
