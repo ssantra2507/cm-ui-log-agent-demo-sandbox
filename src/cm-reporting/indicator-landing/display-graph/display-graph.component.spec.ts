@@ -601,7 +601,7 @@ describe('DisplayGraphComponent', () => {
 
   it('should return the title', () => {
     component['title'] = 'Graph';
-    expect(component['getDataToStore']()).toBe('Graph');
+    expect(component['getDataToStore']().Title).toBe('Graph');
   });
 
   // ---------------------------
