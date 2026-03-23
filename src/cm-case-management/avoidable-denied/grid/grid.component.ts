@@ -15,6 +15,7 @@ import {
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
+  HostBinding,
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import {
@@ -80,6 +81,9 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
   @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
   @Output() sortChange = new EventEmitter<SortEvent>();
+  @HostBinding('class.isFromDocUtility') get isStyleGrid() {
+    return this.fromUtility;
+  }
   public isIpadAir: boolean = false;
   public isQualityManagementRoute: boolean = false;
   public isQualityReviewRoute: boolean = false;
