@@ -193,14 +193,14 @@
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="isInquiryMode"
-          (click)="cancelForm(theForm, theData, accessLog)"
+          (click)="cancelForm(theForm, theData, accessLog); onClosePillFromCancel(this.storageKey)"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
           class="text-nowrap button-pad float-end"
           [hidden]="!isInquiryMode"
-          (click)="cancelForm(theForm, theData, accessLog)"
+          (click)="cancelForm(theForm, theData, accessLog);onClosePillFromCancel(this.storageKey)"
         ></sympl-secondary-button>
       </div>
     </div>
