@@ -6,6 +6,7 @@ import {
   ReporTrackDocumentList,
   DocumentListService,
   DocumentCMDocListUIUXDto,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { map, Observable , of } from 'rxjs';
 
@@ -19,6 +20,11 @@ public uiAllCMDocsLUSet(WordDocsOnly): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.allCMDocsLUSet(WordDocsOnly);
   }
+
+ public getFunctionCode(functionString: string): Observable<string> {
+    return this.documentListService.reporTrackFunctionCodeGet(JSON.stringify(functionString));
+  }
+
 public uIReporTrackLetterModuleLUBuild(): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.reporTrackLetterModuleLUBuild();
@@ -28,15 +34,17 @@ public uIDocumentGroupLUSet(): Observable<boolean> {
     return this.documentListService.documentGroupLUSet();
   }
 
-  public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
+  public documentCount(Item: ReporTrackDocumentListQuery,moduleFunctionCode?:MidasFunctions): Observable<number> {
     const { FunctionCode, EncounterOID = 0, PatientOID = 0 } = Item ?? {};
 
-    const shouldReturnZero =
-      (FunctionCode === 'EE' && (EncounterOID === 0 || Number(PatientOID) === 0)) ||
-      (FunctionCode === 'REG' && Number(PatientOID) === 0);
+    if (moduleFunctionCode !== 'CMDL') {
+      const shouldReturnZero =
+        (FunctionCode === 'EE' && (EncounterOID === 0 || Number(PatientOID) === 0)) ||
+        (FunctionCode === 'REG' && Number(PatientOID) === 0);
 
-    if (shouldReturnZero) {
-      return of(0);
+      if (shouldReturnZero) {
+        return of(0);
+      }
     }
     return this.apiCoreService.documentCMDocListGetCount(Item);
   }

@@ -327,8 +327,8 @@ export class EditAxisModalComponent implements OnInit {
       this.recalculateStep(form);
     }
 
-    // For Time Line Axis (tab 1): If angle is set to Vertical (90), uncheck Staggered
-    if (tabIndex === 1 && controlName === 'labelAngle' && value === '90') {
+    // For Time Line Axis (tab 1): If angle is set to 45 or Vertical (90), uncheck Staggered
+    if (tabIndex === 1 && controlName === 'labelAngle' && (value === '45' || value === '90')) {
       form.get('labelStaggered')?.setValue(false);
     }
   }
@@ -430,10 +430,10 @@ export class EditAxisModalComponent implements OnInit {
   }
 
   isStaggeredDisabled(tabIndex: number): boolean {
-    // For Time Line Axis (tab 1): Disable Staggered when angle is Vertical (90)
+    // For Time Line Axis (tab 1): Disable Staggered when angle is 45 or Vertical (90)
     if (tabIndex === 1) {
       const angle = this.tabForms[tabIndex].get('labelAngle')?.value;
-      return angle === '90';
+      return angle === '45' || angle === '90';
     }
     return false;
   }

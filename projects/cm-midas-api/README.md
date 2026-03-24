@@ -1,4 +1,4 @@
-## ng-midasapi@1.0.0-SNAPSHOT.202602251419
+## ng-midasapi@1.0.0-SNAPSHOT.202603241102
 
 ### Building
 
@@ -19,7 +19,7 @@ Navigate to the folder of your consuming project and run one of next commands.
 _published:_
 
 ```
-npm install ng-midasapi@1.0.0-SNAPSHOT.202602251419 --save
+npm install ng-midasapi@1.0.0-SNAPSHOT.202603241102 --save
 ```
 
 _without publishing (not recommended):_
@@ -177,4 +177,4 @@ import { environment } from '../environments/environment';
   bootstrap: [ AppComponent ]
 })
 export class AppModule { }
-```
+```  
