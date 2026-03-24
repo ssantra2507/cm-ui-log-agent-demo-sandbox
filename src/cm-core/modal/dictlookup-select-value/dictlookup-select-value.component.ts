@@ -522,7 +522,14 @@ export class DictlookupSelectValueComponent
   }
 
   /** onCheckboxChange - Fires when a checkbox is changed */
-  public onCheckboxChange(event?: Event): void {
+  public onCheckboxChange(event?: Event, dict?: any): void {
+    const isChecked = (event.target as HTMLInputElement).checked;
+    if (this.ignoreList.length > 0 && dict && dict.OID && !isChecked) {
+      let index = this.ignoreList.findIndex((obj) => obj == dict.OID || obj?.OID == dict.OID);
+      if (index >= 0) {
+        this.ignoreList.splice(index, 1);
+      }
+    }
     this.updateSelectedRows();
     this.saveCurrentPageSelections();
 
