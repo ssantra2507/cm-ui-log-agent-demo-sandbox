@@ -301,6 +301,7 @@ export class DocumentlistUtilityComponent
     let invalidCheck = this.savedData.invalidPage;
     if (!this.submittedInvalid && this.theForm.value.patientName?.Name && !invalidCheck) {
       try {
+        this.onClosePillRemoveDocDetails(this.storageKey);
         this.previousOID = this.theForm.value.patientName?.OID;
         await this.sendGridPayloadToDocumentList();
         await this.countOfListDocumentGroup();
