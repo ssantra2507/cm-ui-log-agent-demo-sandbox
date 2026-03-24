@@ -286,16 +286,18 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
     this.crossTabsData$ = this.indicatorService.smarTrackCompileProfileXTabsGet(options.OID);
 
-    if (isProfileChanging) {
+    // Check if we have existing data with componentState (restoration scenario)
+    const existingData = this.sidebarService.crossTabDetails.value;
+    const shouldPreserveData =
+      Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
+
+    // Only clear if profile is actually changing and we're not restoring saved state
+    if (isProfileChanging && !shouldPreserveData) {
       this.sidebarService.setCrossTabSidebarStatus(false);
       this.sidebarService.setCrossTabDetails(null);
       this.sidebarService.crossTabCheckedCount.set(0);
       this.hasCrossTabVariables = false;
     }
-
-    const existingData = this.sidebarService.crossTabDetails.value;
-    const shouldPreserveData =
-      !isProfileChanging && Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
 
     if (!shouldPreserveData) {
       this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
@@ -305,6 +307,9 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
         }
         this.cdr.detectChanges();
       });
+    } else {
+      // If preserving data, set hasCrossTabVariables based on existing data
+      this.hasCrossTabVariables = (existingData?.crossTabs?.length ?? 0) > 0;
     }
     const facilityControl = this.theForm?.get('selectAllFacilitiesCheckBox');
 
