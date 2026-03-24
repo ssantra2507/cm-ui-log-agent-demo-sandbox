@@ -244,7 +244,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const countObservable =
       this.isDocListUtility && this.typeOfSelection === 'Document Group'
         ? this.documentService?.documentgroupCount(this.valueData)
-        : this.documentService?.documentCount(this.valueData);
+        : this.documentService?.documentCount(this.valueData,'CMDL');
 
     this.subSink.sink = countObservable.subscribe((res) => {
       if (res !== null) {
