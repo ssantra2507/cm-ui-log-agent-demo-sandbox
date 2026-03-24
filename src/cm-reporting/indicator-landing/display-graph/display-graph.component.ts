@@ -1161,27 +1161,29 @@ export class DisplayGraphComponent
    * @returns - data point object array
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
-    const dataMap = new Map<string, unknown>();
+    let data = new Map<string, unknown>();
 
-    for (const indicatorData of results) {
-      indicatorData.Values.forEach((v, index) => {
-        const label = indicatorData.Labels[index]?.Label;
-        if (label && label !== 'Total') {
-          // Get or create record for this label
-          if (!dataMap.has(label)) {
-            dataMap.set(label, { label });
+    for (let indicatorData of results) {
+      indicatorData.Values.map((v, ind) => {
+        if (indicatorData.Labels[ind].Label !== 'Total') {
+          // Get DataSource record based on compiled indicator label
+          let record = data.get(indicatorData.Labels[ind].Label);
+          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
+          if (!record) {
+            record = { label: indicatorData.Labels[ind].Label };
+            data.set(indicatorData.Labels[ind].Label, record);
           }
-          const record = dataMap.get(label);
-
-          // Build unique key and set value for this series
+          // Build unique key given indicator and facility OIDs
           const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+          // Set key:value pairing used for plotting series data sets
+          if (record[seriesOid]) {
+            record[seriesOid] = record[seriesOid] + +v.Value;
+          }
           record[seriesOid] = +v.Value;
         }
       });
     }
-
-    this.chartData = Array.from(dataMap.values());
-    return this.chartData;
+    return Array.from(data.values());
   }
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
@@ -1402,14 +1404,10 @@ export class DisplayGraphComponent
     this.cdr.markForCheck();
   }
   private loadChartDataSource(): void {
-    const data = this.isPieChart
-      ? this.buildDataForPieChart(this.rawIndicatorData)
-      : this.buildDataForCommonChart(this.rawIndicatorData);
-
-    // Update chartData for pie charts (common charts already set by buildDataForCommonChart)
-    if (this.isPieChart) {
+  const data =  this.buildDataForCommonChart(this.rawIndicatorData)
+  if (this.isPieChart) {
       this.chartData = data;
-    }
+  }
 
     this.createAndLoadDataSource(data);
   }
@@ -1438,33 +1436,37 @@ export class DisplayGraphComponent
     }, 50);
   }
 
+
   /**
    * buildDataForPolarChart - build the data object from API response
    * @param results - API response
    * @returns - data point object array
    */
   private buildDataForPolarChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
-    const rawData = this.buildDataForCommonChart(results);
-    const monthlyDataMap = new Map<string, { [key: string]: string | number }>();
-
+    //get the processed data same as common chart
+    let rawData = [...this.buildDataForCommonChart(results)];
+    //monthlyDataMap will contains the unique month name for which data points are available
+    let monthlyDataMap: Map<string, { [key: string]: string | number }> = new Map();
+    //loop through the data points
     rawData.forEach((item: { label: string }) => {
-      const month = item.label?.split(' ')[0];
-      if (!month) return;
-
-      if (monthlyDataMap.has(month)) {
-        const monthlyData = monthlyDataMap.get(month);
+      let month = item?.label.split(' ')[0];
+      // check if key exist then add the property which are of number type to property of map entry
+      //set the modified object again in the Map
+      if (monthlyDataMap.get(month)) {
+        let monthlyData = monthlyDataMap.get(month);
         Object.keys(item).forEach((key) => {
           if (typeof item[key] === 'number') {
-            monthlyData[key] = (Number(monthlyData[key]) || 0) + item[key];
+            monthlyData[key] = (monthlyData[key].toString() || '0') + item[key];
           }
         });
+        monthlyDataMap.set(month, monthlyData);
       } else {
-        const monthlyData = { arg: month, ...item };
-        delete monthlyData.label;
+        //else make a new entry for the Map
+        let monthlyData = { arg: month, ...item };
+        delete monthlyData?.label;
         monthlyDataMap.set(month, monthlyData);
       }
     });
-
-    return Array.from(monthlyDataMap.values());
+    return [...monthlyDataMap.values()];
   }
 }
