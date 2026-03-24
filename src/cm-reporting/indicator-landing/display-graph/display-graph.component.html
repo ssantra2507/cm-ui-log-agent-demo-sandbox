@@ -35,6 +35,7 @@
                       *ngFor="let chart of dashboardService.chartTypes"
                       class="palette-row"
                       (click)="changeGraph(chart.key)"
+                  
                     >
                       {{ chart.text }}
                     </div>
@@ -238,45 +239,53 @@
                 }
                 <!--Pie Charts (pie and doughnut)-->
                 @if (isPieChart) {
-                <dx-pie-chart
-                  [dataSource]="this.dataSource"
-                  [type]="chartType"
-                  [palette]="chartPalette"
-                  class="px-2"
-                  resolveLabelOverlapping="hide"
-                  #dxChartComponent
-                >
-                  <dxi-series argumentField="argument" valueField="value">
-                    <dxo-label [visible]="this.indicators?.length === 1">
-                      <dxo-connector [visible]="true" [width]="1"></dxo-connector>
-                    </dxo-label>
-                  </dxi-series>
-                  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
-                  <dxo-export [enabled]="false"></dxo-export>
-                  <dxo-legend [visible]="false"></dxo-legend>
-                  <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
-                </dx-pie-chart>
-                }
+                  <dx-pie-chart
+                    [dataSource]="dataSource"
+                    [type]="chartType"
+                    [palette]="chartPalette"
+                    class="px-2"
+                    resolveLabelOverlapping="hide"
+                    #dxChartComponent
+                  
+                  >
+                    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+                    <dxi-series argumentField="label" [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)">
+                      <dxo-label [visible]="this.indicators?.length === 1">
+                        <dxo-connector [visible]="true" [width]="1"></dxo-connector>
+                      </dxo-label>
+                    </dxi-series>
+                    } }
+                    <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+                    <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
+                    <dxo-export [enabled]="false"></dxo-export>
+                    <dxo-legend [visible]="false"></dxo-legend>
+                    <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
+                  </dx-pie-chart>
+                  }
                 <!--Polar Charts-->
-                @if(isPolarChart) {
-                <dx-polar-chart [palette]="chartPalette" [dataSource]="dataSource" class="px-2" #dxChartComponent>
-                  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
-                  @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
-                  <dxi-series
-                    [valueField]="getSeriesOid(item, facility)"
-                    [name]="getSeriesName(item, facility)"
-                  ></dxi-series>
-                  } }
-                  <dxo-common-series-settings
-                    #seriesSettings
-                    [type]="chartType?.split('_')[1]"
-                    [ignoreEmptyPoints]="true"
-                  ></dxo-common-series-settings>
-                  <dxo-export [enabled]="false"></dxo-export>
-                  <dxo-legend [visible]="false"></dxo-legend>
-                  <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
-                </dx-polar-chart>
-                }
+         <!--Polar Charts-->
+@if(isPolarChart) {
+  <dx-polar-chart
+    [dataSource]="dataSource"
+    [palette]="chartPalette"
+    class="px-2"
+    #dxChartComponent
+  >
+    <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+    <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
+    } }
+    <dxo-common-series-settings
+      #seriesSettings
+      [type]="chartType?.split('_')[1]"
+      [ignoreEmptyPoints]="true"
+    ></dxo-common-series-settings>
+    <dxo-export [enabled]="false"></dxo-export>
+    <dxo-legend [visible]="false"></dxo-legend>
+    <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
+  </dx-polar-chart>
+  }
+  
               </div>
             </div>
           </div>
