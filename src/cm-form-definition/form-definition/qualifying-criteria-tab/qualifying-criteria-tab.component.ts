@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
+  standalone: false,
   selector: 'cm-app-qualifying-criteria-tab',
   templateUrl: './qualifying-criteria-tab.component.html',
   styleUrls: ['./qualifying-criteria-tab.component.scss'],

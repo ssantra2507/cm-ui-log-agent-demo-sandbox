@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .accordion-header,
 .accordion-header > .w-100 {

@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FormEntryComponent } from './form-entry.component';
 import { FocusUnauthTimeoutComponent } from '../focus-unauth-timeout/focus-unauth-timeout.component';
@@ -127,7 +127,7 @@ describe('FocusEntryComponent', () => {
   let customValidators: CMValidators;
   let fixture: ComponentFixture<FormEntryComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FormEntryComponent],
       imports: [
@@ -183,13 +183,13 @@ describe('FocusEntryComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FormEntryComponent);
     component = fixture.componentInstance;
-    fb = TestBed.get(UntypedFormBuilder);
-    modalService = TestBed.get(BsModalService);
-    helpService = TestBed.get(HelpService);
-    coreService = TestBed.get(CoreService);
-    patientService = TestBed.get(PatientService);
-    lockingService = TestBed.get(LockingService);
-    customValidators = TestBed.get(CMValidators);
+    fb = TestBed.inject(UntypedFormBuilder);
+    modalService = TestBed.inject(BsModalService);
+    helpService = TestBed.inject(HelpService);
+    coreService = TestBed.inject(CoreService);
+    patientService = TestBed.inject(PatientService);
+    lockingService = TestBed.inject(LockingService);
+    customValidators = TestBed.inject(CMValidators);
     fixture.detectChanges();
     component.theForm = fb.group({
       focusDate: new UntypedFormControl(),

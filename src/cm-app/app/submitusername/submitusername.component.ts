@@ -5,13 +5,13 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommonModule } from '@angular/common';
+
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 
 @Component({
   selector: 'cm-app-submitusername',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, ReactiveFormsModule, SelectFirstInvalidDirective],
+  imports: [CmCoreModule, ReactiveFormsModule, SelectFirstInvalidDirective],
   templateUrl: './submitusername.component.html',
   styleUrl: './submitusername.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

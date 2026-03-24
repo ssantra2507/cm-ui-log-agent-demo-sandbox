@@ -15,9 +15,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ps-sm-4 ps-lg-2 mb-lg-2 ipad-pl-12">
-            <span *ngIf="hasError(theForm.get('NonPTName'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTName'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTName'), 'Non-Patient Name') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -35,9 +37,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ps-sm-4 ps-lg-2 mb-lg-2 ipad-pl-12">
-            <span *ngIf="hasError(theForm.get('NonPTID'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTID'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTID'), 'Non-Patient ID') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -56,9 +60,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ps-sm-4 ps-lg-2 ipad-pl-12">
-            <span *ngIf="hasError(theForm.get('NonPTDOB'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTDOB'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTDOB'), 'Birth Date') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -96,9 +102,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            <span *ngIf="hasError(theForm.get('NonPTOccupation'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTOccupation'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTOccupation'), 'Occupation') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -127,9 +135,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            <span *ngIf="hasError(theForm.get('NonPTAddress1'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTAddress1'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTAddress1'), 'Address 1') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -142,9 +152,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            <span *ngIf="hasError(theForm.get('NonPTAddress2'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTAddress2'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTAddress2'), 'Address 2') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -159,9 +171,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            <span *ngIf="hasError(theForm.get('NonPTCity'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTCity'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTCity'), 'City') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -195,9 +209,11 @@
                     invalidZip && hasError(theForm.get('NonPTZIP')) ? 'form-icon-field-invalid' : 'form-icon-field'
                   "
                 ></cm-text>
-                <div *ngIf="invalidZip && hasError(theForm.get('NonPTZIP'))" class="text-invalid mt-1 ps-1">
+                @if (invalidZip && hasError(theForm.get('NonPTZIP'))) {
+                <div class="text-invalid mt-1 ps-1">
                   {{ validationError(theForm.get('NonPTZIP'), 'Zip') }}
                 </div>
+                }
               </div>
             </div>
           </div>
@@ -214,9 +230,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ps-lg-2 ipad-pl-12 mb-lg-1">
-            <span *ngIf="hasError(theForm.get('NonPTHomePhone'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTHomePhone'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTHomePhone'), 'Home Phone') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -229,9 +247,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            <span *ngIf="hasError(theForm.get('NonPTWorkPhone'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTWorkPhone'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTWorkPhone'), 'Work Phone') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -246,9 +266,11 @@
         </div>
         <div class="form-row row validation-row">
           <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            <span *ngIf="hasError(theForm.get('NonPTCellPhone'))" class="text-invalid">
+            @if (hasError(theForm.get('NonPTCellPhone'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('NonPTCellPhone'), 'Cell Phone') }}
             </span>
+            }
           </div>
         </div>
       </div>

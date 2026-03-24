@@ -24,6 +24,7 @@ export enum MessageAction {
 
 /** component declaration for the message component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-message',
   templateUrl: './message.component.html',

@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -22,7 +21,7 @@ import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.compone
 @Component({
   selector: 'cm-sociodemographic-info',
   standalone: true,
-  imports: [CmCoreModule, CommonModule, GridComponent, RaceEthnicityComponent],
+  imports: [CmCoreModule, GridComponent, RaceEthnicityComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './sociodemographic-info.component.html',

@@ -58,9 +58,11 @@
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
-            <span *ngIf="RadioGridData?.get('RadioButtonLabel')?.invalid" class="d-block hasTexError text-invalid">
+            @if (RadioGridData?.get('RadioButtonLabel')?.invalid) {
+            <span class="d-block hasTexError text-invalid">
               {{ validationError(RadioGridData?.get('RadioButtonLabel'), '') }}
             </span>
+            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -76,9 +78,11 @@
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
-            <span *ngIf="RadioGridData?.get('RadioButtonValue')?.invalid" class="d-block hasTexError text-invalid">
+            @if (RadioGridData?.get('RadioButtonValue')?.invalid) {
+            <span class="d-block hasTexError text-invalid">
               {{ validationError(RadioGridData?.get('RadioButtonValue'), '') }}
             </span>
+            }
           </td>
           <td class="col-input-check-width">
             <input type="checkbox" formControlName="RadioButtonActive" class="form-check-input checkbox ml-2" />

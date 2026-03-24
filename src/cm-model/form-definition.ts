@@ -524,6 +524,6 @@ export const validationMessage = {
   RDE_Mandatory_Start: 'The below database',
   RDE_Mandatory_Middle:
     ' missing. Click the Database Fields button to add all required fields to the form before saving the definition:',
-  // eslint-disable-next-line @typescript-eslint/quotes
+  // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
 };

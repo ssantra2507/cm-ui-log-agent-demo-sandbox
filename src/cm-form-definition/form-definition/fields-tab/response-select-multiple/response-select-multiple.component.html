@@ -15,13 +15,15 @@
           [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
         ></cm-dictionary>
         <div>
-          <span *ngIf="definitionGridData?.get('MidicDictionary')?.invalid" class="d-block hasTexError text-invalid">
+          @if (definitionGridData?.get('MidicDictionary')?.invalid) {
+          <span class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('MidicDictionary'), '') }}
           </span>
+          }
         </div>
-        <div *ngIf="previousValue === 'Selected'">
+        @if (previousValue === 'Selected') {
+        <div>
           <label class="mb-0">Display Order:</label>
-
           <p-dropdown
             class="form-control p-0"
             [options]="displayOrderOption"
@@ -31,6 +33,7 @@
             formControlName="DisplayOrder"
           ></p-dropdown>
         </div>
+        }
       </div>
       <div class="col-sm-6 col-lg-6">
         <label class="mb-0">Terms:</label>
@@ -75,7 +78,8 @@
         </div>
       </div>
     </div>
-    <div *ngIf="previousValue === 'Selected'" class="col-md-12 border-rounded multiline-frame mt-2">
+    @if (previousValue === 'Selected') {
+    <div class="col-md-12 border-rounded multiline-frame mt-2">
       <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} </label>
       <cm-dictionarymultr
         [dictionary]="dictionaryToSearch"
@@ -86,12 +90,15 @@
         (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
       ></cm-dictionarymultr>
       <div>
-        <span *ngIf="definitionGridData?.get('SubCriteria')?.invalid" class="d-block hasTexError text-invalid">
+        @if (definitionGridData?.get('SubCriteria')?.invalid) {
+        <span class="d-block hasTexError text-invalid">
           {{ validationError(definitionGridData?.get('SubCriteria'), '') }}
         </span>
+        }
       </div>
     </div>
-    <div *ngIf="previousValue === 'BeginEnd'" class="col-md-12 mt-2 multiline-beginend">
+    } @if (previousValue === 'BeginEnd') {
+    <div class="col-md-12 mt-2 multiline-beginend">
       <div class="p-2">
         <div class="row">
           <div class="col-md-6 pl-0">
@@ -106,16 +113,14 @@
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
               ></cm-dictionarymultr>
               <div>
-                <span
-                  *ngIf="definitionGridData?.get('SubCriteriaBeginWith')?.invalid"
-                  class="d-block hasTexError text-invalid"
-                >
+                @if (definitionGridData?.get('SubCriteriaBeginWith')?.invalid) {
+                <span class="d-block hasTexError text-invalid">
                   {{ validationError(definitionGridData?.get('SubCriteriaBeginWith'), '') }}
                 </span>
+                }
               </div>
             </div>
           </div>
-
           <div class="col-md-6 pl-0">
             <div class="border-rounded multiline-frame">
               <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} End With</label>
@@ -129,17 +134,17 @@
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
               ></cm-dictionarymultr>
               <div>
-                <span
-                  *ngIf="definitionGridData?.get('SubCriteriaEndWith')?.invalid"
-                  class="d-block hasTexError text-invalid"
-                >
+                @if (definitionGridData?.get('SubCriteriaEndWith')?.invalid) {
+                <span class="d-block hasTexError text-invalid">
                   {{ validationError(definitionGridData?.get('SubCriteriaEndWith'), '') }}
                 </span>
+                }
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+    }
   </form>
 </div>

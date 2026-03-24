@@ -7,7 +7,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store';
 import {
@@ -36,7 +36,7 @@ import { BaseWidgetComponent } from './basewidget.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, DxChartModule, DxPieChartModule, DxPolarChartModule],
+  imports: [DxChartModule, DxPieChartModule, DxPolarChartModule],
 })
 export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompile> implements OnInit {
   public dataSource: DataSource;

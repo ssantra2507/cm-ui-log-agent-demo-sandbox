@@ -11,7 +11,7 @@ import {
   Validators,
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
 import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
@@ -340,7 +340,7 @@ export class Utilities {
     }
 
     if (field.hasError('invalid')) {
-      return field.errors?.invalid + '' ?? 'invalid field';
+      return (field.errors?.invalid != null ? field.errors.invalid + '' : 'invalid field');
     }
     if (field.hasError('required')) {
       return 'Required';
@@ -572,7 +572,7 @@ export class Utilities {
 
         elapsedTime = this.elapsedDateTime(sdt, edt, hoursMinutesOnly);
       }
-    } catch (e) {
+    } catch (_e) {
       // do nothing
     }
     return elapsedTime;
@@ -1284,7 +1284,7 @@ export function getElapsedDayTimeValue(dayTime: string): Date {
       resultDate.setMinutes(resultDate.getMinutes() + Number(timeArr[1]));
     }
     return resultDate;
-  } catch (error) {
+  } catch (_error) {
     return undefined;
   }
 }

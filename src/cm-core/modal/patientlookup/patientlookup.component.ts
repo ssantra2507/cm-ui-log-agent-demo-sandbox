@@ -62,6 +62,7 @@ export interface PatientSecurityResult {
  * a patient, non-patient, and their encounters.  This will allow bringing up module forms.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-patientlookup',
   templateUrl: './patientlookup.component.html',
   styleUrls: ['./patientlookup.component.scss'],
@@ -2407,7 +2408,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
                     : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
                         .map((word) => word[0].toLowerCase() + word.slice(1))
-                        // eslint-disable-next-line @typescript-eslint/quotes
                         .join(' ');
                   setTimeout(
                     () =>

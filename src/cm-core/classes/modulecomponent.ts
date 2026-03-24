@@ -65,6 +65,7 @@ import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
+  standalone: false,
   selector: 'module-component',
   template: '',
 })

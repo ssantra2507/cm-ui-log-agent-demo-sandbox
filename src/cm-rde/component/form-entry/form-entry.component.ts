@@ -47,6 +47,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 
 /** Feature component for user-defined forms */
 @Component({
+  standalone: false,
   selector: 'lib-cm-app-rde-form-entry',
   templateUrl: './form-entry.component.html',
   styleUrls: ['./form-entry.component.css'],
@@ -151,17 +152,17 @@ export class FormEntryComponent
     this.unsubscribeFormStateParams$.complete();
   }
 
-  @HostListener('wheel', ['$event'])
+  @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend', ['$event'])
+  @HostListener('touchend')
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('window:orientationchange', ['$event'])
+  @HostListener('window:orientationchange')
   onOrientationChange() {
     this.typeAh.updateTypeAheadPosition(0);
   }

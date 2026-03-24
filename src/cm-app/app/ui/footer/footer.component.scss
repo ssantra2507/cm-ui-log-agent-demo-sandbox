@@ -1,6 +1,6 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 // Import Color Variables
-@import '../../../variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .page-pill {
   cursor: pointer;

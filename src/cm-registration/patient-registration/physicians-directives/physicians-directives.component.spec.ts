@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   UntypedFormArray,
   UntypedFormBuilder,
@@ -31,7 +31,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [RGPhysiciansDirectivesComponent, DictionaryComponent, DateComponent, TimeComponent, TextComponent],
       imports: [
@@ -59,7 +59,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RGPhysiciansDirectivesComponent);
     component = fixture.componentInstance;
-    fb = TestBed.get(UntypedFormBuilder);
+    fb = TestBed.inject(UntypedFormBuilder);
     component.theModel = {};
     component.theForm = formBuilder.group({
       /** Demographic Tab */

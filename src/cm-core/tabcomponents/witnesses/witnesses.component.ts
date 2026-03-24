@@ -8,6 +8,7 @@ import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-componen
 
 /** component declaration for the Witnesses Component */
 @Component({
+  standalone: false,
   selector: 'cm-tab-witnesses',
   templateUrl: './witnesses.component.html',
   styleUrls: ['./witnesses.component.scss'],

@@ -49,6 +49,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { IndexDbService } from '../formdefinition/service/index-db.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-fields-tab',
   templateUrl: './fields-tab.component.html',
   styleUrls: ['./fields-tab.component.scss'],

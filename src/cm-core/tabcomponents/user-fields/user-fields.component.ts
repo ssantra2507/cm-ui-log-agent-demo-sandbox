@@ -92,6 +92,7 @@ class GroupFieldData {
 
 /** Component declaration. */
 @Component({
+  standalone: false,
   selector: 'cm-tab-user-fields',
   templateUrl: './user-fields.component.html',
   styleUrls: ['./user-fields.component.scss'],

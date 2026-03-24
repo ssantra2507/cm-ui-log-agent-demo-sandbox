@@ -29,6 +29,7 @@ type Rule = {
 };
 /** component declaration for worklist options */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'worklist-options',
   templateUrl: './worklist-options.component.html',
@@ -460,10 +461,8 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
   saveToast(successful: boolean) {
     // Generic Config
     if (successful) {
-      // eslint-disable-next-line @typescript-eslint/quotes
       this.toastService.genericToast('Worklist saved for ' + this.saveParams.selectedReviewer.Name, '', 'success');
     } else {
-      // eslint-disable-next-line @typescript-eslint/quotes
       this.toastService.genericToast(
         'Worklist could not be saved for ' + this.saveParams.selectedReviewer.Name,
         '',
@@ -487,7 +486,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
       if (this.worklistService.isHCM(rule.label)) {
         return true;
       }
-    } catch (err) {
+    } catch (_err) {
       return false;
     }
     return false;

@@ -16,6 +16,7 @@ import { LoginComponent } from '../../../login/login.component';
 
 /** Focus (Unauthenticated) Login Component */
 @Component({
+  standalone: false,
   selector: 'app-cm-app-focus-unauth-login',
   templateUrl: './focus-unauth-login.component.html',
   styleUrls: ['./focus-unauth-login.component.scss', '../../../login/login.component.scss'],

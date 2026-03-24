@@ -21,6 +21,7 @@ config({
 
 /** application component, this is the main component for the Care Management Angular application */
 @Component({
+  standalone: false,
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],

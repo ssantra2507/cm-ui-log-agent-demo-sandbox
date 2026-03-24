@@ -7,6 +7,7 @@ import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-componen
 
 /** attribution component declarator */
 @Component({
+  standalone: false,
   selector: 'cm-tab-attribution',
   templateUrl: './attribution.component.html',
   styleUrls: ['./attribution.component.scss'],

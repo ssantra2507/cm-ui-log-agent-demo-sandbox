@@ -1,4 +1,4 @@
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/commonmixins' as *;
 
 .risk-header {
   @include typography-content(bodyxlbold, --alloy-alias-color-text-strong);

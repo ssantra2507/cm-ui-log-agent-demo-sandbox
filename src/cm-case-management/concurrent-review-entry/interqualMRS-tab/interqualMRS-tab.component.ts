@@ -17,7 +17,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { CommonModule } from '@angular/common';
+
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { Patient } from 'src/cm-model/patient';
@@ -33,7 +33,7 @@ import { ReviewComponent } from '../interqual/review.component';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './interqualMRS-tab.component.html',
   styleUrls: ['./interqualMRS-tab.component.scss'],
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InterqualMRSTabComponent

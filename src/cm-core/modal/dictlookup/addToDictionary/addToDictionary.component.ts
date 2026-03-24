@@ -10,6 +10,7 @@ import { DictionaryService } from 'src/cm-services/public-api';
 import { DictLookupParameters, DictLookupResults, Dictionary } from 'projects/cm-midas-api';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-focus-restriction-inner-modal',
   templateUrl: './addToDictionary.component.html',
   styleUrls: ['./addToDictionary.component.scss'],

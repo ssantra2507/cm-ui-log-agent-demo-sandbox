@@ -5,6 +5,7 @@ import { Utilities } from '../../classes/utilities';
 
 /** component declarator for the Comments Component */
 @Component({
+  standalone: false,
   selector: 'cm-tab-comments',
   templateUrl: './comments.component.html',
   styleUrls: ['./comments.component.scss'],

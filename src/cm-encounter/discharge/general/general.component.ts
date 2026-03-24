@@ -11,7 +11,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupResults } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -23,6 +23,7 @@ import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { EncounterModel } from '../../classes/encounter-model';
 /** component declaration for discharge general */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-discharge-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
@@ -33,17 +34,17 @@ export class DischargeGeneralComponent
   extends MidasTabComponent<EncounterModel>
   implements OnDestroy, OnInit, OnChanges, AfterViewInit
 {
-  @HostListener('wheel', ['$event'])
+  @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend', ['$event'])
+  @HostListener('touchend')
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('window:orientationchange', ['$event'])
+  @HostListener('window:orientationchange')
   onOrientationChange() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -215,7 +216,7 @@ export class DischargeGeneralComponent
   }
 
   /** Detect window width of browser */
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   onResize() {
     const deviceWidth = window.innerWidth;
     if (deviceWidth >= 768 && deviceWidth < 1024) {
