@@ -1,24 +1,22 @@
 <div class="bottom-bar">
-  <div
-    *ngFor="let openitem of this.getItemList(); let i = index; trackBy: openItemsTracking"
-    class="page-pill"
-    [ngClass]="openitem.selected ? 'selected' : ''"
-  >
+  @for (openitem of this.getItemList(); track openItemsTracking(i, openitem); let i = $index) {
+  <div class="page-pill" [ngClass]="openitem.selected ? 'selected' : ''" (click)="pillClick(openitem.id)">
     <ng-container>
-      <div [class]="openitem.selected ? 'page-pill-quit-selected' : 'page-pill-quit'" (click)="pillClose(openitem.id)">
+      <div
+        [class]="openitem.selected ? 'page-pill-quit-selected' : 'page-pill-quit'"
+        (click)="pillClose(openitem.id); $event.stopPropagation()"
+      >
         <i [class]="openitem.blockClose ? 'si-ban si-sm' : 'si-x si-sm'"></i>
       </div>
-      <div
-        *ngIf="openitem.isDirty && !openitem.name.endsWith('- Read-Only') && openitem.name !== 'Graph'"
-        class="unsaved-changes"
-        tooltip="Contains unsaved changes."
-      >
+      @if (openitem.isDirty && !openitem.name.endsWith('- Read-Only')) {
+      <div class="unsaved-changes" tooltip="Contains unsaved changes.">
         <sympl-icon name="si-save" size="sm" [color]="openitem.selected ? 'light' : 'default'"></sympl-icon>
       </div>
-      <div class="fs-sm pill-row" (click)="pillClick(openitem.id)">
+      }
+      <div class="fs-sm pill-row">
         {{ openitem?.name }}
       </div>
-      <div class="fs-sm pill-row" (click)="pillClick(openitem.id)">
+      <div class="fs-sm pill-row">
         <span
           class="description"
           [ngStyle]="{ 'font-style': openitem.description === 'New Patient' ? 'italic' : 'inherit' }"
@@ -29,6 +27,7 @@
       </div>
     </ng-container>
   </div>
+  }
   <div class="progress-spinner-container"></div>
   <a href="" id="h_link" target="_blank" class="d-none"></a>
 </div>

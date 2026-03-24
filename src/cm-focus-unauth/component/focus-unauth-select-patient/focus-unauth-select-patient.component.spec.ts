@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FocusUnauthSelectPatientComponent } from './focus-unauth-select-patient.component';
 

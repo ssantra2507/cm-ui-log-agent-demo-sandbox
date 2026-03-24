@@ -6,6 +6,7 @@ import { SubSink } from 'subsink';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 @Component({
+  standalone: false,
   selector: 'cm-app-pdropdown-general',
   templateUrl: './pdropdown-general.component.html',
   styleUrls: ['./pdropdown-general.component.scss'],

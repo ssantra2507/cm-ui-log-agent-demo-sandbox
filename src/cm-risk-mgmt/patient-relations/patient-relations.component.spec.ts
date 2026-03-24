@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, fakeAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { fakeAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
@@ -116,17 +116,17 @@ xdescribe('PatientRelationsComponent', () => {
     const mUser: MidasUser = th.getDefaultUser();
     fixture = TestBed.createComponent(PatientRelationsComponent);
     component = fixture.componentInstance;
-    patientService = TestBed.get(PatientService);
-    riskEventService = TestBed.get(RiskEventService);
-    patientRelationsService = TestBed.get(PatientRelationsService);
-    fb = TestBed.get(UntypedFormBuilder);
-    router = TestBed.get(Router);
-    dictionaryService = TestBed.get(DictionaryService);
-    toastr = TestBed.get(ToastrService);
-    coreService = TestBed.get(CoreService);
-    rulesService = TestBed.get(RulesService);
-    authenticationService = TestBed.get(AuthenticationService);
-    customValidators = TestBed.get(CMValidators);
+    patientService = TestBed.inject(PatientService);
+    riskEventService = TestBed.inject(RiskEventService);
+    patientRelationsService = TestBed.inject(PatientRelationsService);
+    fb = TestBed.inject(UntypedFormBuilder);
+    router = TestBed.inject(Router);
+    dictionaryService = TestBed.inject(DictionaryService);
+    toastr = TestBed.inject(ToastrService);
+    coreService = TestBed.inject(CoreService);
+    rulesService = TestBed.inject(RulesService);
+    authenticationService = TestBed.inject(AuthenticationService);
+    customValidators = TestBed.inject(CMValidators);
     fixture.detectChanges();
   });
 

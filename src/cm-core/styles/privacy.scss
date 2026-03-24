@@ -1,5 +1,5 @@
 /* used to style the privacy profile which is shared across the application */
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .private:after {
   color: $light-grey-border;

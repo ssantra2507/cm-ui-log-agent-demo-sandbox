@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FocusUnauthTimeoutComponent } from './focus-unauth-timeout.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -24,7 +24,7 @@ describe('FocusUnauthTimeoutComponent', () => {
   let component: FocusUnauthTimeoutComponent;
   let fixture: ComponentFixture<FocusUnauthTimeoutComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,

@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FormlyCategoricalComponent } from './formly-categorical.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
@@ -7,7 +7,7 @@ xdescribe('FormlyCategoricalComponent', () => {
   let component: FormlyCategoricalComponent;
   let fixture: ComponentFixture<FormlyCategoricalComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FormlyCategoricalComponent],
       schemas: [NO_ERRORS_SCHEMA],

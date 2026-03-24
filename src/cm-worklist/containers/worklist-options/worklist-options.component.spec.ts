@@ -5,7 +5,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { WorklistOptionsComponent } from './worklist-options.component';
 import { DatePipe } from '@angular/common';
 import { ToastrModule } from 'ngx-toastr';
@@ -27,7 +27,7 @@ describe('WorklistOptionsComponent', () => {
   let component: WorklistOptionsComponent;
   let fixture: ComponentFixture<WorklistOptionsComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [WorklistOptionsComponent],
       imports: [

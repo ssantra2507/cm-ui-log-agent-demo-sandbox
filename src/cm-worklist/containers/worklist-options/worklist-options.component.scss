@@ -1,5 +1,5 @@
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .message-circle {
   height: 17px;
@@ -8,6 +8,14 @@
 
 :host ::ng-deep .p-listbox .p-listbox-list {
   min-width: 275px;
+}
+
+:host ::ng-deep .p-listbox .p-listbox-list-wrapper {
+  max-height: none !important;
+}
+
+:host ::ng-deep .p-listbox .p-listbox-list{
+  padding-left: 0 !important;
 }
 
 .openReviewers div {

@@ -9,6 +9,7 @@
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section d-flex">
               <cm-field-rules-icon></cm-field-rules-icon>
+              @if (displayLoadLastValues) {
               <sympl-tertiary-button
                 icon="si-refresh-cw"
                 (click)="loadLastValues()"
@@ -16,18 +17,18 @@
                 type="button"
                 class="mirror-sympl-tools-menu"
                 [disabled]="!lastEntryEpisodeOID || isInquiryMode"
-                *ngIf="displayLoadLastValues"
               >
               </sympl-tertiary-button>
+              } @if (this.qualifyingCriteria?.length > 0) {
               <sympl-tertiary-button
                 icon="si-map"
                 (click)="OpenQualifyingCriteria()"
                 text="Qualifying Criteria"
                 type="button"
                 class="mirror-sympl-tools-menu"
-                *ngIf="this.qualifyingCriteria?.length > 0"
               >
               </sympl-tertiary-button>
+              }
               <sympl-tertiary-button
                 icon="si-paperclip"
                 [text]="'Attachments (' + CountFiles() + ')'"
@@ -41,15 +42,16 @@
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
               ></cm-app-generate-documents>
+              @if (hasFocusDeletePermission()) {
               <sympl-tertiary-button
                 icon="si-trash-2"
                 text="Delete"
                 class="mirror-sympl-tools-menu"
-                *ngIf="hasFocusDeletePermission()"
                 (click)="deleteFocusEntry()"
                 [hidden]="isInquiryMode"
               >
               </sympl-tertiary-button>
+              }
               <sympl-tertiary-button
                 icon="si-folder-open"
                 class="mirror-sympl-tools-menu"
@@ -93,10 +95,11 @@
                       (changed)="theData.DateOfFocusAppVarOID ? onChangeDateOfFocus() : null"
                       ngDefaultControl
                     ></cm-date>
-                    <span *ngIf="hasError(theForm.get('focusDate'))" class="text-invalid">{{
-                      validationError(theForm.get('focusDate'), 'Date')
-                    }}</span>
-                    <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
+                    @if (hasError(theForm.get('focusDate'))) {
+                    <span class="text-invalid">{{ validationError(theForm.get('focusDate'), 'Date') }}</span>
+                    } @if (!hasError(theForm.get('focusDate'))) {
+                    <span>&nbsp;</span>
+                    }
                   </div>
                   <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
@@ -108,10 +111,11 @@
                       ngDefaultControl
                       maxlength="30"
                     ></cm-text>
-                    <span *ngIf="hasError(theForm.get('focusID'))" class="text-invalid">{{
-                      validationError(theForm.get('focusID'), 'Focus ID')
-                    }}</span>
-                    <span *ngIf="!hasError(theForm.get('focusID'))">&nbsp;</span>
+                    @if (hasError(theForm.get('focusID'))) {
+                    <span class="text-invalid">{{ validationError(theForm.get('focusID'), 'Focus ID') }}</span>
+                    } @if (!hasError(theForm.get('focusID'))) {
+                    <span>&nbsp;</span>
+                    }
                   </div>
                 </div>
               </div>
@@ -129,11 +133,12 @@
                     : 'form-section-nonmodal-collapsed'
                 "
               >
+                @if (theData?.RootField) {
                 <cm-tab-user-fields
-                  *ngIf="theData?.RootField"
                   [formRawData]="theData"
                   [isInquiry]="isInquiryMode || this.functionCode === 'FCI' || this.functionCode === 'FPRI'"
                 ></cm-tab-user-fields>
+                }
               </div>
             </div>
           </div>

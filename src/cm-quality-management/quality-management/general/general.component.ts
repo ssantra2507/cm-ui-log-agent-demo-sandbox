@@ -38,6 +38,7 @@ import { Observable, of, Subscription } from 'rxjs';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 @Component({
+  standalone: false,
   selector: 'cm-quality-management-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
@@ -46,17 +47,17 @@ export class GeneralComponent
   extends MidasTabComponent<QMEvent>
   implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
-  @HostListener('wheel', ['$event'])
+  @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend', ['$event'])
+  @HostListener('touchend')
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('window:orientationchange', ['$event'])
+  @HostListener('window:orientationchange')
   onOrientationChange() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -990,7 +991,7 @@ export class GeneralComponent
           item.setValue(clonedControl.value);
           this.setCurrentRow(index, gridName);
         }
-      } catch (err) {
+      } catch (_err) {
         // eslint-disable-next-line no-empty
       }
       this.fillLastItem(item, itemTemplate);
@@ -998,7 +999,7 @@ export class GeneralComponent
   }
 
   /** Detect window width of browser */
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   onResize() {
     const deviceWidth = window.innerWidth;
     if (deviceWidth >= 768 && deviceWidth < 1024) {

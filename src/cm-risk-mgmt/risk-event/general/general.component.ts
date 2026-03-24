@@ -10,6 +10,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 
 /** component declarator for the General tab on the Risk Events form */
 @Component({
+  standalone: false,
   selector: 'cm-risk-event-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],

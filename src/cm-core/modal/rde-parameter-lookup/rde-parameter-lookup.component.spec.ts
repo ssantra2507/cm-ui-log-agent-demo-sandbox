@@ -118,7 +118,7 @@ xdescribe('OpenremotedataentryparameterComponent', () => {
 
     formdefinitionService = TestBed.inject(FormDefinitionService);
     bsmodalService = TestBed.inject(BsModalService);
-    helpService = TestBed.get(HelpService);
+    helpService = TestBed.inject(HelpService);
     accessLogService = TestBed.inject(AccessLogService);
     //TabsetComponent = TestBed.inject(TabsetComponent);
   });

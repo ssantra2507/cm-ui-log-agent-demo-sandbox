@@ -1,7 +1,7 @@
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
-@import 'src/cm-app/app/home/home.component.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+@use 'src/cm-app/app/home/home.component' as home;
 
 :host ::ng-deep {
   .sympl-list-item__content {

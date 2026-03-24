@@ -1,6 +1,6 @@
 // Import Color Variables
-@import '../../../variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .patient-header-label {
   white-space: nowrap;

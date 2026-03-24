@@ -3,6 +3,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 
 /** component declarator for the field rules icon control */
 @Component({
+  standalone: false,
   selector: 'cm-field-rules-icon',
   templateUrl: './field-rules-icon.component.html',
   styleUrls: ['./field-rules-icon.component.scss'],

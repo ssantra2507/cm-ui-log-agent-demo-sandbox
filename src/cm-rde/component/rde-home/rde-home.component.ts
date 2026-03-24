@@ -38,6 +38,7 @@ import { RdeEncounterComponentComponent } from '../rde-encounter-component/rde-e
 
 /** RDE Home Component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-app-rde-home',
   templateUrl: './rde-home.component.html',
@@ -389,7 +390,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         : 'Use Risk forms to log events such as patient falls, medication errors, violence, or risks to the hospital or personnel.';
       this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription
         ? this.rdeService?.siteParameters?.RDEPatrelDescription
-        : // eslint-disable-next-line @typescript-eslint/quotes
+        : // eslint-disable-next-line quotes
           "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
 
       this.isRiskCardSelected =
@@ -619,8 +620,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const formType = this.rdeForm.controls.formType.value;
     this.formSelected(false);
     if (this.rdeListbox) {
-      this.rdeListbox._filterValue = null;
+      //removed _filterValue since it was a plain property earlier in primeNg version 15 and in version 17 it is a signal and since it is set to null, it was destroying the signal and for the nextr resetfilter line it was not able to access that signal/property and hence it was crashing while resetting the filter
+      // so resetfilter does the job
       this.rdeListbox.resetFilter();
+      this.rdeListbox.writeValue(null);
     }
     // only reset form values if user has not launched directly from EMR or if Cancel button clicked
     if (!this.emrLinkingService.originalSource || this.cancelButtonClicked) {
@@ -782,7 +785,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       'message-dialog'
     );
 
-    this.subSink.sink = this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {
+    this.coreService.requestUserFormInit(initParams).pipe(take(1)).subscribe((initResponse) => {
       const lockMessage = initResponse.LockMessage;
       if (lockMessage) {
         const modalRef = this.modalService.show(MessageComponent, modalOptions);

@@ -7,6 +7,7 @@ import { pageNotFound } from 'src/cm-core/classes/constant';
  * OWASP recommends "Issue a 404- Not found status code for a 403-Forbidden resource
  */
 @Component({
+  standalone: false,
   selector: 'page-not-found',
   templateUrl: './page-not-found.component.html',
   styleUrls: ['./page-not-found.component.scss'],

@@ -4,6 +4,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 /** Token Authentication Component for .Net Integration */
 @Component({
+  standalone: false,
   selector: 'cm-app-token-authentication', // eslint-disable-line
   templateUrl: './token-authentication.component.html',
   styleUrls: ['./token-authentication.component.css'],

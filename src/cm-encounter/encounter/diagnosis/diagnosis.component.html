@@ -21,9 +21,9 @@
 
     <div class="form-row row validation-row">
       <div class="col-md-12 col-lg-10 ms-auto pe-lg-4 mb-lg-2">
-        <span *ngIf="getComplaintError('invalidCacheCharacters')" class="text-invalid">{{
-          'Cannot contain ' + this.complaintError
-        }}</span>
+        @if (getComplaintError('invalidCacheCharacters')) {
+        <span class="text-invalid">{{ 'Cannot contain ' + this.complaintError }}</span>
+        }
       </div>
     </div>
 
@@ -45,8 +45,8 @@
           [ngClass]="setClasses(isDiagnosisTabBtnClicked, diagnosisGridLength, intialNumofRows, false, 'DiagnosisGrid')"
           formArrayName="Diagnoses"
         >
+          @for (item of this.getControls(theForm, 'Diagnoses'); track item; let i = $index) {
           <div
-            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
             class="form-row row p-0 pe-2 m-0"
             [ngClass]="
               i === currentRow && !isInquiry
@@ -119,7 +119,6 @@
                     ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
                   ></sympl-icon>
                 </li>
-
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
@@ -129,7 +128,6 @@
                     ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
                   ></sympl-icon>
                 </li>
-
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="isClipboardEmpty('diagnosis') ? 'dropdown-item-disabled' : ''"
@@ -151,8 +149,10 @@
               </ul>
             </div>
           </div>
+          }
         </div>
-        <div *ngIf="diagnosisGridLength > intialNumofRows" class="cm-view-more-background">
+        @if (diagnosisGridLength > intialNumofRows) {
+        <div class="cm-view-more-background">
           <div class="btn-view-more-less-container">
             <sympl-tertiary-button
               type="button"
@@ -162,6 +162,7 @@
             ></sympl-tertiary-button>
           </div>
         </div>
+        }
         <div class="row validation-row mx-0">
           <div class="col text-invalid"></div>
         </div>
@@ -187,7 +188,9 @@
     </div>
     <div class="form-row row validation-row">
       <div class="col-md-12 col-lg-4 text-lg-right pe-lg-4 mb-lg-2">
-        <span *ngIf="isInvalid('DiagnosticOrders')" class="text-invalid">Duplicate entries found.</span>
+        @if (isInvalid('DiagnosticOrders')) {
+        <span class="text-invalid">Duplicate entries found.</span>
+        }
       </div>
     </div>
   </div>

@@ -1,6 +1,6 @@
 import { Utilities, getStyledText } from './utilities';
 import { UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
-import * as moment from 'moment';
+import moment from 'moment';
 
 xdescribe('Utilities', () => {
   it('should create an instance', () => {

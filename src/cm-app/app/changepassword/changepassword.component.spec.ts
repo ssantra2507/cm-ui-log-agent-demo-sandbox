@@ -1,6 +1,6 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA, Directive } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -37,7 +37,7 @@ describe('ChangepasswordComponent', () => {
   let fixture: ComponentFixture<ChangepasswordComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ChangepasswordComponent],
       imports: [
@@ -78,7 +78,7 @@ describe('ChangepasswordComponent', () => {
       newPassword: ['munchkin1', [Validators.minLength(3), Validators.required]],
       reEnterNewpassword: ['munchkin1', [Validators.minLength(3), Validators.required]],
     });
-    authService = TestBed.get(AuthenticationService);
+    authService = TestBed.inject(AuthenticationService);
 
     fixture.detectChanges();
   });

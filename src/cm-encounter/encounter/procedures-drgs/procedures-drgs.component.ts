@@ -10,7 +10,7 @@ import {
   Output,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -21,6 +21,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-procedures-drgs',
   templateUrl: './procedures-drgs.component.html',
   styleUrls: ['./procedures-drgs.component.scss'],

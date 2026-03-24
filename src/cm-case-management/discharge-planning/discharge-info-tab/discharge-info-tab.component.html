@@ -80,9 +80,11 @@
         [cmclass]="hasError(theForm.get('DateOfHCMDisch')) ? 'form-icon-field-invalid' : 'form-icon-field'"
         [readonly]="isInquiry"
       ></cm-date>
-      <span *ngIf="hasError(theForm.get('DateOfHCMDisch'))" class="text-invalid">
+      @if (hasError(theForm.get('DateOfHCMDisch'))) {
+      <span class="text-invalid">
         {{ validationError(theForm.get('DateOfHCMDisch'), 'HCM discharge date') }}
       </span>
+      }
     </div>
     <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'DischargePlacement' : 'col-4'">
       <label class="pb-1">Placement</label>

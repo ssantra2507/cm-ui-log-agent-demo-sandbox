@@ -1,6 +1,6 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .layout-textarea {
   height: 35.6rem;

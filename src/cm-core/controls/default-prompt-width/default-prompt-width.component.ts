@@ -4,6 +4,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-default-prompt-width',
   templateUrl: './default-prompt-width.component.html',
   styleUrls: ['./default-prompt-width.component.scss'],

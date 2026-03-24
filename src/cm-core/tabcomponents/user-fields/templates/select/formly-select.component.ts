@@ -13,6 +13,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
 @Component({
+  standalone: false,
   selector: 'app-user-fields-select',
   templateUrl: './formly-select.component.html',
   styleUrls: ['./formly-select.component.scss'],

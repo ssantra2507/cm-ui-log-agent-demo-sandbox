@@ -4,6 +4,7 @@ import { DictionaryMultRComponent } from '../controls/dictionarymultr/dictionary
 import { MultitextComponent } from '../controls/multitext/multitext.component';
 
 @Component({
+  standalone: false,
   template: '',
 })
 export abstract class UiFaControlComponent implements AfterViewInit {

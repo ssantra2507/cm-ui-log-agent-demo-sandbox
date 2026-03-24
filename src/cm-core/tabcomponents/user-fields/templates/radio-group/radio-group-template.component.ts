@@ -14,20 +14,17 @@ interface fieldObject {
  * component declarator for the Formly radio group input
  */
 @Component({
+  standalone: false,
   selector: 'formly-field-radio',
   template: `
-    <div class="col" *ngIf="to.options | formlySelectOptions : field | async; let list">
+    @if (to.options | formlySelectOptions : field | async; as list) {
+    <div class="col">
       <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col pe-0 d-flex flex-wrap">
           <div class="dynamicRadioControl">
-            <div
-              class="mirror-sympl-radio-group"
-              *ngFor="
-                let option of to.options | formlySelectOptions : field | async;
-                trackBy: uniqueIdentifer;
-                let i = index
-              "
-            >
+            @for ( option of to.options | formlySelectOptions : field | async; track uniqueIdentifer(i, option); let i =
+            $index) {
+            <div class="mirror-sympl-radio-group">
               <input
                 class="p-2"
                 type="radio"
@@ -41,13 +38,17 @@ interface fieldObject {
               />
               <label class="pt-0">{{ option?.label }}</label>
             </div>
+            }
           </div>
-          <div *ngIf="!fieldData.inGrid" style="display: inline-block;">
+          @if (!fieldData.inGrid) {
+          <div style="display: inline-block;">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
+          }
         </div>
       </div>
     </div>
+    }
   `,
   styles: [
     `

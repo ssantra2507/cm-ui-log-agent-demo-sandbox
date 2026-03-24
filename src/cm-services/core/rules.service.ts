@@ -13,7 +13,7 @@ import _each from 'lodash/each';
 import _find from 'lodash/find';
 import _includes from 'lodash/includes';
 import _cloneDeep from 'lodash/cloneDeep';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import {

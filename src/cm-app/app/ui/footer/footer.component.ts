@@ -10,6 +10,7 @@ import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service
 
 /** component declaration for the footer (open items) */
 @Component({
+  standalone: false,
   selector: 'app-footer',
   templateUrl: './footer.component.html',
   styleUrls: ['./footer.component.scss'],

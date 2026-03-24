@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FormlyCommentsComponent } from './formly-comments.component';
 import { NO_ERRORS_SCHEMA, Directive } from '@angular/core';
@@ -31,7 +31,7 @@ xdescribe('FormlyCommentsComponent', () => {
   let fixture: ComponentFixture<FormlyCommentsComponent>;
   const defaultCSS = 'form-control form-icon-field';
   const invalidCSS = 'form-control form-icon-field-invalid';
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FormlyCommentsComponent],
       imports: [

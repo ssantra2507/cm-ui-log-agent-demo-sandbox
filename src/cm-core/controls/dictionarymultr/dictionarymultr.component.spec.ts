@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import {
   ControlContainer,
@@ -23,7 +23,7 @@ xdescribe('DictionaryMultRComponent', () => {
   // eslint-disable-next-line prefer-const
   let formGroupDirective: FormControlDirective;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [DictionaryMultRComponent, CustomTypeaheadDirective],
       imports: [ReactiveFormsModule, HttpClientTestingModule, TypeaheadModule.forRoot()],

@@ -1,46 +1,45 @@
 <div class="row flex-nowrap" [ngClass]="field?.data?.fieldType === 'CheckBox' ? 'pr-3' : 'pl-3'">
-  <ng-container *ngIf="!this.field?.data?.inGrid && to && !to.label && to?.helpText">
-    <div [ngClass]="isRadioButton() ? 'col-auto px-1' : 'col-auto px-1'">
-      <sympl-icon
-        name="si-info-square"
-        size="sm"
-        class="clickable"
-        [tooltip]="to?.helpText"
-        triggers="click hover"
-        placement="auto"
-        container="body"
-      >
-      </sympl-icon>
-    </div>
-  </ng-container>
-  <ng-container *ngIf="!this.field?.data && this.field?.HelpText">
-    <div class="col-auto px-1">
-      <sympl-icon
-        name="si-info-square"
-        size="sm"
-        class="clickable"
-        [tooltip]="this.field?.HelpText"
-        triggers="click hover"
-        placement="auto"
-        container="body"
-      >
-      </sympl-icon>
-    </div>
-  </ng-container>
-  <ng-container *ngIf="(fieldRulesService.showRules$ | async) && field">
-    <div class="col-auto px-1" [ngClass]="{ 'pl-1': field.data || (this.inHeader && this.field?.HelpText) }">
-      <sympl-icon
-        *ngIf="fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)"
-        name="si-list-checks"
-        size="sm"
-        class="clickable"
-        tooltip="Show Field Rule"
-        triggers="click hover"
-        placement="auto"
-        container="body"
-        (click)="fieldRulesService.displayRuleData(field.data ? field.data : this.field); hidetootip()"
-      >
-      </sympl-icon>
-    </div>
-  </ng-container>
+  @if (!this.field?.data?.inGrid && to && !to.label && to?.helpText) {
+  <div [ngClass]="isRadioButton() ? 'col-auto px-1' : 'col-auto px-1'">
+    <sympl-icon
+      name="si-info-square"
+      size="sm"
+      class="clickable"
+      [tooltip]="to?.helpText"
+      triggers="click hover"
+      placement="auto"
+      container="body"
+    >
+    </sympl-icon>
+  </div>
+  } @if (!this.field?.data && this.field?.HelpText) {
+  <div class="col-auto px-1">
+    <sympl-icon
+      name="si-info-square"
+      size="sm"
+      class="clickable"
+      [tooltip]="this.field?.HelpText"
+      triggers="click hover"
+      placement="auto"
+      container="body"
+    >
+    </sympl-icon>
+  </div>
+  } @if ((fieldRulesService.showRules$ | async) && field) {
+  <div class="col-auto px-1" [ngClass]="{ 'pl-1': field.data || (this.inHeader && this.field?.HelpText) }">
+    @if (fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)) {
+    <sympl-icon
+      name="si-list-checks"
+      size="sm"
+      class="clickable"
+      tooltip="Show Field Rule"
+      triggers="click hover"
+      placement="auto"
+      container="body"
+      (click)="fieldRulesService.displayRuleData(field.data ? field.data : this.field); hidetootip()"
+    >
+    </sympl-icon>
+    }
+  </div>
+  }
 </div>
