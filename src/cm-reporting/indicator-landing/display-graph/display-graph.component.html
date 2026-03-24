@@ -35,6 +35,7 @@
                       *ngFor="let chart of dashboardService.chartTypes"
                       class="palette-row"
                       (click)="changeGraph(chart.key)"
+                  
                     >
                       {{ chart.text }}
                     </div>
