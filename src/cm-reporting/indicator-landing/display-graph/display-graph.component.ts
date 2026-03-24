@@ -1362,6 +1362,10 @@ export class DisplayGraphComponent
     return this.dashboardService.isCommonChart(this.options?.chartType);
   }
 
+  isSelectedChartType(key: string): boolean {
+    return this.chartType === this.mapChartType(key);
+  }
+
   changeGraph(key: string): void {
     const previousChartType = this.options?.chartType;
 
