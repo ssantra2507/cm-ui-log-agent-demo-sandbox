@@ -28,7 +28,10 @@
                 </div>
                 <div class="crosstab-content">
                   <div class="crosstab-label">
-                    {{ formData?.CrossTabVar?.Name }}
+                    <span
+                      >{{ formData?.CrossTabVar?.Name
+                      }}<sympl-tooltip [text]="formData?.CrossTabVar?.Name || ''"></sympl-tooltip
+                    ></span>
                   </div>
 
                   @if(formData.CrossTabType === 'DICT'){
