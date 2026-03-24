@@ -30,6 +30,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
 
 /** component declaration for the dictionary multr control */
 @Component({
+  standalone: false,
   selector: 'cm-dictionarymultr',
   viewProviders: [
     {
@@ -118,7 +119,7 @@ export class DictionaryMultRComponent
   }
 
   /** Load From Form is used if the intention is to NOT use the ParentArray, this is in the case of dependent grids. */
-  @HostBinding('attr.loadfromform') private _loadFromForm = false;
+  @HostBinding('attr.loadfromform') protected _loadFromForm = false;
 
   /** loadfromform setter */
   @Input()

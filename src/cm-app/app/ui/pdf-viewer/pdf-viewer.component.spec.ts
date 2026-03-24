@@ -35,6 +35,7 @@ describe('PdfViewerComponent', () => {
 
     mockSanitizer = {
       bypassSecurityTrustResourceUrl: jasmine.createSpy('bypassSecurityTrustResourceUrl').and.callFake((url) => url),
+      bypassSecurityTrustHtml: jasmine.createSpy('bypassSecurityTrustHtml').and.callFake((html) => html),
     };
 
     mockDocumentService = {

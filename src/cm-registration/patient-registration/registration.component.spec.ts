@@ -1,6 +1,6 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Directive, NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -97,13 +97,13 @@ xdescribe('RegistrationComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RegistrationComponent);
     component = fixture.componentInstance;
-    homeService = TestBed.get(HomeService);
+    homeService = TestBed.inject(HomeService);
 
-    patientService = TestBed.get(PatientService);
-    registrationService = TestBed.get(RegistrationService);
-    openItemsService = TestBed.get(OpenitemsService);
-    fb = TestBed.get(UntypedFormBuilder);
-    ruleService = TestBed.get(RulesService);
+    patientService = TestBed.inject(PatientService);
+    registrationService = TestBed.inject(RegistrationService);
+    openItemsService = TestBed.inject(OpenitemsService);
+    fb = TestBed.inject(UntypedFormBuilder);
+    ruleService = TestBed.inject(RulesService);
 
     openItemsService.initializeItemList();
 

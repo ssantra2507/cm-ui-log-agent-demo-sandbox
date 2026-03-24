@@ -1,4 +1,4 @@
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/commonmixins' as *;
 
 .special-content-text {
   @include typography-content('bodymd', --alloy-alias-color-text-default);

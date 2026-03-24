@@ -6,6 +6,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { tDynamicColumn } from 'src/cm-model/form-definition';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-dynamic-sub-tab',
   templateUrl: './dynamic-sub-tab.component.html',
   styleUrls: ['./dynamic-sub-tab.component.scss'],

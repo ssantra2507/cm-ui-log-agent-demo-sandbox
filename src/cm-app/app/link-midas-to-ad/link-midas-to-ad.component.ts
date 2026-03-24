@@ -8,6 +8,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
  *  This component is used to accept the Midas account user name and password for the linking process.
  */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-link-midas-to-ad',
   templateUrl: './link-midas-to-ad.component.html',

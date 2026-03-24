@@ -66,8 +66,8 @@ xdescribe('UserFieldsDefinitionComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(UserFieldsDefinitionComponent);
     component = fixture.componentInstance;
-    helpService = TestBed.get(HelpService);
-    accessLogService = TestBed.get(AccessLogService);
+    helpService = TestBed.inject(HelpService);
+    accessLogService = TestBed.inject(AccessLogService);
     fixture.detectChanges();
   });
 

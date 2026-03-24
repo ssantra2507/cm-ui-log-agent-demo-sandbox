@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { async, ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { RdeHomeComponent } from './rde-home.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';

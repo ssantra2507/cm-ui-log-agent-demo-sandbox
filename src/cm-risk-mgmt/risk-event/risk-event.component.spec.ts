@@ -1,6 +1,6 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Directive, NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
@@ -49,7 +49,7 @@ xdescribe('RiskEventComponent', () => {
   let lockingService: LockingService;
   let fixture: ComponentFixture<RiskEventComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [RiskEventComponent],
       imports: [
@@ -88,15 +88,15 @@ xdescribe('RiskEventComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RiskEventComponent);
     component = fixture.componentInstance;
-    patientService = TestBed.get(PatientService);
-    router = TestBed.get(Router);
-    toastr = TestBed.get(ToastrService);
-    modalService = TestBed.get(BsModalService);
-    dictionaryService = TestBed.get(DictionaryService);
-    fb = TestBed.get(UntypedFormBuilder);
-    riskEventService = TestBed.get(RiskEventService);
-    customValidators = TestBed.get(CMValidators);
-    lockingService = TestBed.get(LockingService);
+    patientService = TestBed.inject(PatientService);
+    router = TestBed.inject(Router);
+    toastr = TestBed.inject(ToastrService);
+    modalService = TestBed.inject(BsModalService);
+    dictionaryService = TestBed.inject(DictionaryService);
+    fb = TestBed.inject(UntypedFormBuilder);
+    riskEventService = TestBed.inject(RiskEventService);
+    customValidators = TestBed.inject(CMValidators);
+    lockingService = TestBed.inject(LockingService);
     fixture.detectChanges();
   });
 

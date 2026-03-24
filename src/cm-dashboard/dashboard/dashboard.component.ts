@@ -9,7 +9,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService, OpenitemsService, PatientService, DictionaryService } from 'src/cm-services/public-api';
@@ -20,7 +20,7 @@ import { MidasUser } from 'src/cm-model/user';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { DashboardService, MidasGridsterItem } from 'src/cm-services/app/dashboard.service';
 import { map, Subscription } from 'rxjs';
-import { GridsterConfig, GridsterComponent, GridsterItemComponent, GridsterItem } from 'angular-gridster2';
+import { GridsterConfig, Gridster, GridsterItem, GridsterItemConfig } from 'angular-gridster2';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -52,9 +52,8 @@ export interface DashboardStorageEntity extends PillEntity {
     HeaderComponent,
     FooterComponent,
     ReactiveFormsModule,
-    CommonModule,
-    GridsterComponent,
-    GridsterItemComponent,
+    Gridster,
+    GridsterItem,
     DynamicWidgetComponent,
   ],
 })
@@ -80,7 +79,7 @@ export class DashboardComponent
   /** Gridster Properties */
   public dashboardOptions: GridsterConfig;
 
-  public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
+  public resizeEvent: EventEmitter<GridsterItemConfig> = new EventEmitter<GridsterItemConfig>();
 
   // eslint-disable-next-line no-undef
   @ViewChild('overlayPanelViewers') overlayPanelViewers!: ElementRef<HTMLSymplOverlayPanelElement>;

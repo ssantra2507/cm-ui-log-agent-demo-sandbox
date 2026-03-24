@@ -1,4 +1,4 @@
-// import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+// import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 // import { FormPreviewComponent } from './form-preview.component';
 
@@ -126,7 +126,7 @@
 //   let customValidators: CMValidators;
 //   let fixture: ComponentFixture<FormPreviewComponent>;
 
-//   beforeEach(async(() => {
+//   beforeEach(waitForAsync(() => {
 //     TestBed.configureTestingModule({
 //       declarations: [FormPreviewComponent],
 //       imports: [
@@ -182,13 +182,13 @@
 //   beforeEach(() => {
 //     fixture = TestBed.createComponent(FormPreviewComponent);
 //     component = fixture.componentInstance;
-//     fb = TestBed.get(UntypedFormBuilder);
-//     modalService = TestBed.get(BsModalService);
-//     helpService = TestBed.get(HelpService);
-//     coreService = TestBed.get(CoreService);
-//     patientService = TestBed.get(PatientService);
-//     lockingService = TestBed.get(LockingService);
-//     customValidators = TestBed.get(CMValidators);
+//     fb = TestBed.inject(UntypedFormBuilder);
+//     modalService = TestBed.inject(BsModalService);
+//     helpService = TestBed.inject(HelpService);
+//     coreService = TestBed.inject(CoreService);
+//     patientService = TestBed.inject(PatientService);
+//     lockingService = TestBed.inject(LockingService);
+//     customValidators = TestBed.inject(CMValidators);
 //     fixture.detectChanges();
 //     component.theForm = fb.group({
 //       focusDate: new UntypedFormControl(),

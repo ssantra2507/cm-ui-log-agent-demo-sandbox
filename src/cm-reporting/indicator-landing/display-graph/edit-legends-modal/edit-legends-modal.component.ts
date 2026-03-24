@@ -57,7 +57,7 @@ export class EditLegendsModalComponent implements OnInit, OnChanges {
       // Get colors from DevExtreme palette
       const palette = getPalette(this.chartPalette);
       this.currentPaletteColors = palette.simpleSet || [];
-    } catch (error) {
+    } catch (_error) {
       // Fallback to Bright palette colors if palette not found
       console.warn(`Palette "${this.chartPalette}" not found, using Bright as fallback`);
       const brightPalette = getPalette('Bright');

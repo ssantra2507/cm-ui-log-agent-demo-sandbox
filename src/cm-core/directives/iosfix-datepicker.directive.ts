@@ -3,7 +3,8 @@ import { BsDatepickerDirective } from 'ngx-bootstrap/datepicker';
 import { Subscription } from 'rxjs';
 
 // eslint-disable-next-line @angular-eslint/directive-selector
-@Directive({ selector: '[iosFixes]' })
+@Directive({
+  standalone: false, selector: '[iosFixes]' })
 export class IosFixesDirective implements OnDestroy {
   private subscription: Subscription;
 

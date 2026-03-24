@@ -79,6 +79,7 @@
             let-index="rowIndex"
             formArrayName="fieldsTab"
           >
+            @if (showInactiveItems(definitionGridData)) {
             <tr
               [pEditableRow]="definitionGridData"
               [pSelectableRowIndex]="rowIndex"
@@ -89,17 +90,18 @@
               [id]="'cm_rowId' + index"
               [class.p-highlight]="index === selectedIndex || definitionGridData?.get('isCustomize')?.value"
               (click)="getSelectedRows(index)"
-              *ngIf="showInactiveItems(definitionGridData)"
             >
               <td class="p-1 re-order-icon-column">
-                <span *ngIf="!isInquiryMode" pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+                @if (!isInquiryMode) {
+                <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
                   ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
                 </span>
-                <span *ngIf="isInquiryMode" class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+                } @if (isInquiryMode) {
+                <span class="reorderHandler pt-2 pb-2 pl-0 pr-0"
                   ><i class="icon-example si-grip-vertical si-sm"></i>
                 </span>
+                }
               </td>
-
               <td
                 class="p-criteria editable p-0"
                 [tooltip]="definitionGridData?.get('Criteria')?.value"
@@ -120,9 +122,9 @@
                 #Criteria="bs-tooltip"
               >
                 <span>
+                  @if (!isFieldNameDisabled(definitionGridData)) {
                   <p-cellEditor
                     class="d-block w-100 celleditor-padding"
-                    *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate"
                     [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'pt-0' : ''"
                   >
                     <ng-template pTemplate="input">
@@ -139,12 +141,11 @@
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focusin)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
-                      <span
-                        *ngIf="definitionGridData?.get('Criteria')?.invalid"
-                        class="d-block hasTexError text-invalid"
-                      >
+                      @if (definitionGridData?.get('Criteria')?.invalid) {
+                      <span class="d-block hasTexError text-invalid">
                         {{ validationError(definitionGridData?.get('Criteria'), '') }}
                       </span>
+                      }
                     </ng-template>
                     <ng-template pTemplate="output">
                       <span [ngClass]="definitionGridData?.IsValid ? 'hasTexError text-invalid' : 'alloylink'">{{
@@ -152,16 +153,15 @@
                       }}</span>
                     </ng-template>
                   </p-cellEditor>
-                  <ng-template #staticFieldNameTemplate class="rt_disable_container">
-                    <div class="rt_disabled_field_name_type mt-adjust border-rounded d-flex align-items-center">
-                      <div class="rt_disabled_criteria rt_disabled_type d-block w-100">
-                        {{ definitionGridData?.get('Criteria')?.value }}
-                      </div>
+                  } @else {
+                  <div class="rt_disabled_field_name_type mt-adjust border-rounded d-flex align-items-center">
+                    <div class="rt_disabled_criteria rt_disabled_type d-block w-100">
+                      {{ definitionGridData?.get('Criteria')?.value }}
                     </div>
-                  </ng-template>
+                  </div>
+                  }
                 </span>
               </td>
-
               <td
                 class="responseTypeColor editable non-text-padding"
                 [ngClass]="{
@@ -185,10 +185,11 @@
                 #ResponseType
               >
                 <span>
-                  <p-cellEditor *ngIf="!isResponseTypeDisabled(definitionGridData); else staticResponseTemplate">
+                  @if (!isResponseTypeDisabled(definitionGridData)) {
+                  <p-cellEditor>
                     <ng-template pTemplate="input">
+                      @if (isRDE) {
                       <p-dropdown
-                        *ngIf="isRDE"
                         appendTo="body"
                         class="ResponseValidation p-0 form-control"
                         optionValue="DisplayValue"
@@ -216,8 +217,8 @@
                         "
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
+                      } @if (!isRDE) {
                       <p-dropdown
-                        *ngIf="!isRDE"
                         appendTo="body"
                         class="ResponseValidation p-0 form-control"
                         #responseTypeDrop
@@ -245,38 +246,36 @@
                         "
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
-                      <span
-                        *ngIf="definitionGridData?.get('ResponseValidation')?.get('Name')?.invalid"
-                        class="d-block hasTexError text-invalid"
-                      >
+                      } @if (definitionGridData?.get('ResponseValidation')?.get('Name')?.invalid) {
+                      <span class="d-block hasTexError text-invalid">
                         {{ validationError(definitionGridData?.get('ResponseValidation')?.get('Name'), '') }}
                       </span>
+                      }
                     </ng-template>
                     <ng-template pTemplate="output">
                       {{ definitionGridData?.get('ResponseValidation')?.get('Name')?.value }}
                     </ng-template>
                   </p-cellEditor>
-                  <ng-template #staticResponseTemplate class="rt_disable_container">
-                    <p-dropdown
-                      class="rt_disabled_type form-control p-0"
-                      appendTo="body"
-                      [options]="[
-                        definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                          ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                          : 'Response type'
-                      ]"
-                      [placeholder]="
-                        definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                          ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                          : 'Response type'
-                      "
-                      [disabled]="true"
-                      panelStyleClass="tabFieldsDropDown"
-                    ></p-dropdown>
-                  </ng-template>
+                  } @else {
+                  <p-dropdown
+                    class="rt_disabled_type form-control p-0"
+                    appendTo="body"
+                    [options]="[
+                      definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                        ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                        : 'Response type'
+                    ]"
+                    [placeholder]="
+                      definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                        ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                        : 'Response type'
+                    "
+                    [disabled]="true"
+                    panelStyleClass="tabFieldsDropDown"
+                  ></p-dropdown>
+                  }
                 </span>
               </td>
-
               <td
                 class="fieldTab-custom-checkbox-style text-center"
                 [ngClass]="{
@@ -297,7 +296,6 @@
                     "
                 /></label>
               </td>
-
               <td
                 formGroupName="MemberOf"
                 class="editable non-text-padding"
@@ -321,7 +319,8 @@
                 #MemberOf
               >
                 <span>
-                  <p-cellEditor *ngIf="!definitionGridData?.get('MemberOfDisabled')?.value; else staticTemplate">
+                  @if (!definitionGridData?.get('MemberOfDisabled')?.value) {
+                  <p-cellEditor>
                     <ng-template pTemplate="input">
                       <p-dropdown
                         class="ResponseValidation form-control p-0"
@@ -344,30 +343,29 @@
                       {{ definitionGridData?.get('MemberOf')?.get('Name')?.value }}
                     </ng-template>
                   </p-cellEditor>
-                  <ng-template #staticTemplate class="rt_disable_container">
-                    <p-dropdown
-                      class="form-control p-0 rt_disabled_type"
-                      [options]="[
-                        definitionGridData?.get('MemberOf')?.get('Name')?.value
-                          ? definitionGridData?.get('MemberOf')?.get('Name')?.value
-                          : 'Member of'
-                      ]"
-                      appendTo="body"
-                      [placeholder]="
-                        definitionGridData?.get('MemberOf')?.get('Name')?.value
-                          ? definitionGridData?.get('MemberOf')?.get('Name')?.value
-                          : 'Member of'
-                      "
-                      panelStyleClass="tabFieldsDropDown"
-                      [disabled]="true"
-                    ></p-dropdown>
-                  </ng-template>
+                  } @else {
+                  <p-dropdown
+                    class="form-control p-0 rt_disabled_type"
+                    [options]="[
+                      definitionGridData?.get('MemberOf')?.get('Name')?.value
+                        ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                        : 'Member of'
+                    ]"
+                    appendTo="body"
+                    [placeholder]="
+                      definitionGridData?.get('MemberOf')?.get('Name')?.value
+                        ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                        : 'Member of'
+                    "
+                    panelStyleClass="tabFieldsDropDown"
+                    [disabled]="true"
+                  ></p-dropdown>
+                  }
                 </span>
               </td>
-
+              @if (definitionGridData?.get('isCustomize')?.value) {
               <td
                 (click)="onClickCustomize(index); handleRowEdit($event, index, '', definitionGridData)"
-                *ngIf="definitionGridData?.get('isCustomize')?.value"
                 class="icon-column d-flex justify-content-center"
                 [ngClass]="{
                   'icon-column-95': screenModeValue === 'expandFeild',
@@ -379,9 +377,8 @@
                   [ngClass]="definitionGridData?.get('isCustomize')?.value ? 'si-x d-block' : 'si-x d-block i-disable'"
                 ></i>
               </td>
-
+              } @if (!definitionGridData?.get('isCustomize')?.value) {
               <td
-                *ngIf="!definitionGridData?.get('isCustomize')?.value"
                 class="quick-menu-align"
                 [ngClass]="{
                   'icon-column-95': screenModeValue === 'expandFeild',
@@ -409,7 +406,7 @@
                   (menuOpen)="setDefaultMenuItems(definitionGridData)"
                 ></sympl-contextual-menu>
               </td>
-
+              }
               <td class="d-none">
                 <button
                   [id]="'btnName' + index"
@@ -420,15 +417,14 @@
                   (click)="ellipseClick = true"
                 ></button>
               </td>
-
               <td class="d-none">
                 <button [id]="'btnEdit' + index" pButton type="button" pInitEditableRow></button>
               </td>
-
               <td class="d-none">
                 <button [id]="'btnEditSave' + index" pButton type="button" pSaveEditableRow></button>
               </td>
             </tr>
+            }
           </ng-template>
           <ng-template pTemplate="rowexpansion" let-definitionGridData let-index="rowIndex" formArrayName="fieldsTab">
             <div class="tab-row-wrapper tab-height" #rowExpansionContent>

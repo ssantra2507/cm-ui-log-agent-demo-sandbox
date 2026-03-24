@@ -329,10 +329,8 @@
         <div class="col-md-6 d-flex float-right">
           <div class="col-md-12 form-icon-wrapper">
             <label class="pt-0 pb-1">Selected Agency</label>
-            <div
-              *ngIf="theForm?.get('Agency')?.value?.OID !== 0"
-              class="p-2 select-agency-container border border-secondary"
-            >
+            @if (theForm?.get('Agency')?.value?.OID !== 0) {
+            <div class="p-2 select-agency-container border border-secondary">
               <div class="pl-1 pr-1 col selected-agency-label-layout">
                 <label class="pt-1 pb-1 selected-agency-label-content">{{ theForm?.get('Agency')?.value?.Name }}</label>
               </div>
@@ -419,8 +417,8 @@
                 </div>
               </div>
             </div>
+            } @if (theForm?.get('Agency')?.value?.OID === 0) {
             <div
-              *ngIf="theForm?.get('Agency')?.value?.OID === 0"
               class="select-agency-container border border-secondary d-flex align-items-center justify-content-center"
             >
               <div class="col-md-12 form-icon-wrapper">
@@ -430,6 +428,7 @@
                 </p>
               </div>
             </div>
+            }
           </div>
         </div>
       </div>

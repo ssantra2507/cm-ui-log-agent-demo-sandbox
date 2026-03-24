@@ -1,4 +1,5 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 textarea:disabled,
 textarea[readonly] {
@@ -331,12 +332,14 @@ div > .required-grid-control::before {
   max-height: 21.875rem;
   margin-top: 0.313rem;
   margin-bottom: -1.25rem;
+  padding-left: 0;
 }
 
 .cm-listbox .p-listbox-list {
   max-height: 21.875rem;
   margin-top: 0.313rem;
   margin-bottom: -1.25rem;
+  padding-left: 0;
 }
 
 /* Other Control Styles */

@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FooterComponent } from './footer.component';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
@@ -42,7 +42,7 @@ xdescribe('FooterComponent', () => {
   let fixture: ComponentFixture<FooterComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FooterComponent, MessageComponent],
       imports: [
@@ -72,13 +72,13 @@ xdescribe('FooterComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FooterComponent);
     component = fixture.componentInstance;
-    router = TestBed.get(Router);
-    openitemsService = TestBed.get(OpenitemsService);
-    modalService = TestBed.get(BsModalService);
-    reminderNoteService = TestBed.get(RemindernoteService);
-    lockingService = TestBed.get(LockingService);
-    authenticationService = TestBed.get(AuthenticationService);
-    registrationService = TestBed.get(RegistrationService);
+    router = TestBed.inject(Router);
+    openitemsService = TestBed.inject(OpenitemsService);
+    modalService = TestBed.inject(BsModalService);
+    reminderNoteService = TestBed.inject(RemindernoteService);
+    lockingService = TestBed.inject(LockingService);
+    authenticationService = TestBed.inject(AuthenticationService);
+    registrationService = TestBed.inject(RegistrationService);
     fixture.detectChanges();
   });
 

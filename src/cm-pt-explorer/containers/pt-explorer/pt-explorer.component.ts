@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { TreeNode } from 'primeng/api';
@@ -52,6 +52,7 @@ interface PtExplorerCol {
 
 /** component declarator for the patient explorer component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'pt-explorer',
   templateUrl: './pt-explorer.component.html',

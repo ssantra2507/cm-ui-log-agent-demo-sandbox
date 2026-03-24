@@ -4,6 +4,7 @@ import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 import { RateTabData, RateTab } from 'src/cm-model/indicator';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-indicatordetails',
   templateUrl: './indicatordetails.component.html',
   styleUrls: ['./indicatordetails.component.scss'],

@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -70,11 +70,11 @@ describe('FavoriteLookupComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FavoritelookupComponent);
     component = fixture.componentInstance;
-    favoriteLookupRef = TestBed.get(BsModalRef);
-    favoriteService = TestBed.get(FavoritesService);
-    authenticationService = TestBed.get(AuthenticationService);
-    reportService = TestBed.get(ReportService);
-    toastr = TestBed.get(ToastrService);
+    favoriteLookupRef = TestBed.inject(BsModalRef);
+    favoriteService = TestBed.inject(FavoritesService);
+    authenticationService = TestBed.inject(AuthenticationService);
+    reportService = TestBed.inject(ReportService);
+    toastr = TestBed.inject(ToastrService);
     fixture.detectChanges();
   });
 

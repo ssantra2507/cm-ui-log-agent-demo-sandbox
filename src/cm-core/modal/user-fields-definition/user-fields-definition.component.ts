@@ -15,6 +15,7 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-user-fields-definition',
   templateUrl: './user-fields-definition.component.html',
   styleUrls: ['./user-fields-definition.component.scss'],

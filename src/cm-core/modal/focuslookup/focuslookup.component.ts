@@ -46,6 +46,7 @@ type InitParams = {
  * a focus study.  This will allow bringing up module forms.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-focuslookup',
   templateUrl: './focuslookup.component.html',
   styleUrls: ['./focuslookup.component.scss'],

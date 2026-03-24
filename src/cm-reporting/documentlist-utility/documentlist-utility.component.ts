@@ -286,7 +286,7 @@ export class DocumentlistUtilityComponent
         await this.sendGridPayloadToDocumentList();
         await this.countOfListDocumentGroup();
         this.hasResults = true;
-      } catch (error) {
+      } catch (_error) {
         this.toastService.genericToast('Error', 'Failed to load documents', 'error');
         this.hasResults = false;
       }
@@ -350,7 +350,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
             BWordDocumentsOnly: false,
           };
           await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
-        } catch (error) {
+        } catch (_error) {
           // Error silently handled
         }
         break;

@@ -9,6 +9,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** diagnosis tab component declarator */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-diagnosis',
   templateUrl: './diagnosis.component.html',
   styleUrls: ['./diagnosis.component.scss'],

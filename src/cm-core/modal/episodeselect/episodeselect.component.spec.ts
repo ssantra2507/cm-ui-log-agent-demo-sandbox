@@ -48,7 +48,7 @@ describe('EpisodeselectComponent', () => {
 
     fixture = TestBed.createComponent(EpisodeselectComponent);
     component = fixture.componentInstance;
-    modalRef = TestBed.get(BsModalRef);
+    modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
   });
 

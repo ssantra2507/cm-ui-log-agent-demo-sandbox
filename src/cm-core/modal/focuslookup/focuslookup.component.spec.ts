@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
 import { FocuslookupComponent } from './focuslookup.component';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';

@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PatHeaderComponent } from './patheader.component';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 import { of } from 'rxjs';

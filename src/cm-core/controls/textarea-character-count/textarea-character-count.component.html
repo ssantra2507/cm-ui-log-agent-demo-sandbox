@@ -24,9 +24,11 @@
             ></textarea>
           </div>
         </div>
-        <span *ngIf="commentForm?.get('NewComment')?.invalid" class="text-invalid pt-0 ps-0">
+        @if (commentForm?.get('NewComment')?.invalid) {
+        <span class="text-invalid pt-0 ps-0">
           {{ validationError(commentForm?.get('NewComment'), '') }}
         </span>
+        }
       </div>
     </div>
   </div>

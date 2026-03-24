@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ToastrModule } from 'ngx-toastr';
 import { TimeComponent } from './time.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'; // needed for toast to work in unit tests.

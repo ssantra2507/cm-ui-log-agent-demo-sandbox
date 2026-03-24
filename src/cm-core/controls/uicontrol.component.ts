@@ -4,6 +4,7 @@ import { ControlValueAccessor } from '@angular/forms';
 import { CleanUpComponent } from '../classes/clean-up-component';
 
 @Component({
+  standalone: false,
   selector: 'common-ui-component',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +35,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   @ViewChild('inp') public inp: ElementRef;
 
   /** Autofocus allows for the control to automatically have focus when the page is drawn */
-  @HostBinding('attr.autofocus') private _autoFocus: string = null;
+  @HostBinding('attr.autofocus') protected _autoFocus: string = null;
 
   /** Autofocus allows for the control to automatically have focus when the page is drawn */
   @Input()
@@ -50,7 +51,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   }
 
   /** Placeholder allows text to be displayed before any value is added to the textbox. */
-  @HostBinding('attr.placeholder') private _placeHolder: string = '';
+  @HostBinding('attr.placeholder') protected _placeHolder: string = '';
 
   /** Placeholder allows text to be displayed before any value is added to the textbox. */
   @Input()
@@ -66,7 +67,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   }
 
   /** cmclass allows for a custom care management class. */
-  @HostBinding('attr.cmclass') private _cmClass: string = null;
+  @HostBinding('attr.cmclass') protected _cmClass: string = null;
 
   /** cmclass allows for a custom care management class. */
   @Input()
@@ -82,7 +83,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   }
 
   /** Readonly controls the control's read only state. */
-  @HostBinding('attr.readonly') private _readOnly: boolean = null;
+  @HostBinding('attr.readonly') protected _readOnly: boolean = null;
   private readOnlySet = true;
 
   /** Readonly controls the control's read only state. */
@@ -113,7 +114,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   }
 
   /** Disabled controls the control's disabled state. */
-  @HostBinding('attr.disabled') private _disabled: boolean = false;
+  @HostBinding('attr.disabled') protected _disabled: boolean = false;
   private disabledOnlySet = true;
 
   /** Disabled controls the control's disabled state. */
@@ -144,7 +145,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   }
 
   /** tab index attribute */
-  @HostBinding('attr.tabIDX') private _tabIndex: number = null;
+  @HostBinding('attr.tabIDX') protected _tabIndex: number = null;
 
   /** tab index setter */
   @Input()
@@ -160,7 +161,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   }
 
   /** id for the control */
-  @HostBinding('attr.id') private _id: string = null;
+  @HostBinding('attr.id') protected _id: string = null;
 
   /** id for the control */
   @Input()

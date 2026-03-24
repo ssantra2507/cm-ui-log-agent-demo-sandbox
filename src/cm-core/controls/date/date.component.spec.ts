@@ -1,4 +1,4 @@
-import { async, ComponentFixture, fakeAsync, flush, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flush, TestBed } from '@angular/core/testing';
 import { ToastrModule } from 'ngx-toastr';
 import { DateComponent } from './date.component';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
