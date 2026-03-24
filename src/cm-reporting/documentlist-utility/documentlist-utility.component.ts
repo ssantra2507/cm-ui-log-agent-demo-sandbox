@@ -301,6 +301,7 @@ export class DocumentlistUtilityComponent
     let invalidCheck = this.savedData.invalidPage;
     if (!this.submittedInvalid && this.theForm.value.patientName?.Name && !invalidCheck) {
       try {
+        this.onClosePillRemoveDocDetails(this.storageKey);
         this.previousOID = this.theForm.value.patientName?.OID;
         await this.sendGridPayloadToDocumentList();
         await this.countOfListDocumentGroup();
@@ -377,7 +378,9 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         break;
       case 'Function': {
         const result = await this.getReporTrackFunctionCode();
+        const functionCode = await this.functionCodeGetter() ;
         payload.DocumentName = result?.Report?.Name;
+        payload.FunctionCode = functionCode as MidasFunctions;
         break;
       }
       default:
@@ -410,6 +413,11 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       ReportDisplayed: true,
     };
     return await firstValueFrom(this.documentReport.getDocument(requestPayload));
+  }
+
+    async functionCodeGetter() {
+    let docName = this.theForm.value.patientName?.Name;
+    return await firstValueFrom(this.documentService.getFunctionCode(docName));
   }
 
   async getDocumentName(): Promise<ReporTrackDocument> {
