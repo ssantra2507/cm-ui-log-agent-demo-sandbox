@@ -50,6 +50,7 @@ export interface secureOldComment {
 
 /** component declaration for the dictionary common control */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-comment',
   providers: [
@@ -146,7 +147,7 @@ export class CommentComponent
   });
 
   /** fullheight allows for a custom care management class. */
-  @HostBinding('attr.fullheight') private _fullHeight = false;
+  @HostBinding('attr.fullheight') protected _fullHeight = false;
 
   /** fullheight allows for a custom care management class. */
   @Input()
@@ -182,7 +183,7 @@ export class CommentComponent
   templateFunction: CommentTemplateFunction;
 
   /**  Override indicates whether the end-user may modify older comments  */
-  @HostBinding('attr.override') private _override: boolean = null;
+  @HostBinding('attr.override') protected _override: boolean = null;
 
   /** Override indicates whether the end-user may modify older comments */
   @Input()
@@ -202,7 +203,7 @@ export class CommentComponent
   }
 
   /**  ViewOnly indicates whether the end-user may enter any data  */
-  @HostBinding('attr.viewonly') private _viewOnly: boolean = null;
+  @HostBinding('attr.viewonly') protected _viewOnly: boolean = null;
 
   /** ViewOnly indicates whether the end-user may enter any data */
   @Input()
@@ -225,7 +226,7 @@ export class CommentComponent
   }
 
   /**  Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled  */
-  @HostBinding('attr.inquire') private _inquire: boolean = null;
+  @HostBinding('attr.inquire') protected _inquire: boolean = null;
 
   /** Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled */
   @Input()
@@ -241,7 +242,7 @@ export class CommentComponent
   }
 
   /** Secure indicates whether the comments are secure */
-  @HostBinding('attr.secure') private _secure: boolean = null;
+  @HostBinding('attr.secure') protected _secure: boolean = null;
 
   /** Secure indicates whether the comments are secure */
   @Input()

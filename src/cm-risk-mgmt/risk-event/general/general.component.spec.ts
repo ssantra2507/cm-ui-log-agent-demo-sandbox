@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ChangeDetectorRef, Directive, NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -92,7 +92,7 @@ xdescribe('GeneralComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(GeneralComponent);
     component = fixture.componentInstance;
-    cd = TestBed.get(ChangeDetectorRef);
+    cd = TestBed.inject(ChangeDetectorRef);
     component.theModel = {};
     component.theForm = formBuilder.group({
       OID: ['', Validators.required],

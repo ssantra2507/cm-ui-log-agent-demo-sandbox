@@ -5,6 +5,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { FileService } from 'src/cm-services/core/file.service';
 
 @Component({
+  standalone: false,
   selector: 'file-viewer',
   templateUrl: './fileviewer.component.html',
   styleUrls: ['./fileviewer.component.scss'],

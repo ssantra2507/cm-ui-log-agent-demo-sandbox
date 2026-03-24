@@ -24,9 +24,11 @@
         </div>
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-9 col-sm-12 ps-4 ps-lg-3">
-            <span *ngIf="hasError(theForm.get('Facility'))" class="text-invalid mb-2">
+            @if (hasError(theForm.get('Facility'))) {
+            <span class="text-invalid mb-2">
               {{ validationError(theForm.get('Facility'), 'Facility') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -44,9 +46,11 @@
         </div>
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-8 col-sm-12 ps-4 ps-lg-3">
-            <span *ngIf="hasError(theForm.get('EnteredBy'))" class="text-invalid mb-2">
+            @if (hasError(theForm.get('EnteredBy'))) {
+            <span class="text-invalid mb-2">
               {{ validationError(theForm.get('EnteredBy'), 'Entered By') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -70,9 +74,11 @@
             </div>
             <div class="form-row row validation-row pt-1">
               <div class="ml-auto col-lg-9 ps-sm-3 ps-lg-2">
-                <span *ngIf="hasError(theForm.get('DateReceived'))" class="text-invalid mb-2">
+                @if (hasError(theForm.get('DateReceived'))) {
+                <span class="text-invalid mb-2">
                   {{ validationError(theForm.get('DateReceived'), 'Date Received') }}
                 </span>
+                }
               </div>
             </div>
           </div>
@@ -112,9 +118,11 @@
             </div>
             <div class="form-row row validation-row pt-1">
               <div class="ml-auto col-lg-9 ps-sm-3 ps-lg-2">
-                <span *ngIf="hasError(theForm.get('DateOfEvent'))" class="text-invalid mb-2">
+                @if (hasError(theForm.get('DateOfEvent'))) {
+                <span class="text-invalid mb-2">
                   {{ validationError(theForm.get('DateOfEvent'), 'Event Date') }}
                 </span>
+                }
               </div>
             </div>
           </div>
@@ -142,9 +150,11 @@
         </div>
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-9 col-sm-12 ps-4 ps-lg-3">
-            <span *ngIf="hasError(theForm.get('EventNo'))" class="text-invalid mb-2">
+            @if (hasError(theForm.get('EventNo'))) {
+            <span class="text-invalid mb-2">
               {{ validationError(theForm.get('EventNo'), 'Event number') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -164,6 +174,7 @@
             </div>
             <div class="form-row row validation-row pt-1">
               <div class="ml-auto col-lg-5 col-md-12 ps-3 ps-lg-2">
+                @if (hasError(theForm.get('Time'))) {
                 <span
                   appLongPress
                   triggers=""
@@ -173,11 +184,11 @@
                   (hideTooltip)="timeValidation.hide()"
                   [tooltipAppendToBody]="true"
                   [isDisabled]="utils.isBsTooltipHidden"
-                  *ngIf="hasError(theForm.get('Time'))"
                   class="text-invalid mb-2 validation-msg-truncate"
                 >
                   {{ validationError(theForm.get('Time'), 'Time') }}
                 </span>
+                }
               </div>
             </div>
           </div>
@@ -197,6 +208,7 @@
             </div>
             <div class="form-row row validation-row pt-1">
               <div class="ml-auto col-lg-6 col-md-12 ps-3 ps-lg-2">
+                @if (hasError(theForm.get('Shift'))) {
                 <span
                   appLongPress
                   triggers=""
@@ -206,11 +218,11 @@
                   (hideTooltip)="shiftValidation.hide()"
                   [tooltipAppendToBody]="true"
                   [isDisabled]="utils.isBsTooltipHidden"
-                  *ngIf="hasError(theForm.get('Shift'))"
                   class="text-invalid mb-2 shift-error-truncate"
                 >
                   {{ validationError(theForm.get('Shift'), 'Shift') }}
                 </span>
+                }
               </div>
             </div>
           </div>
@@ -232,9 +244,11 @@
         </div>
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-9 col-sm-12 ps-4 ps-lg-3">
-            <span *ngIf="hasError(theForm.get('Loc'))" class="text-invalid mb-2">
+            @if (hasError(theForm.get('Loc'))) {
+            <span class="text-invalid mb-2">
               {{ validationError(theForm.get('Loc'), 'Location') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -252,9 +266,11 @@
         </div>
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-8 col-sm-12 ps-4 ps-lg-3">
-            <span *ngIf="hasError(theForm.get('Room'))" class="text-invalid mb-2">
+            @if (hasError(theForm.get('Room'))) {
+            <span class="text-invalid mb-2">
               {{ validationError(theForm.get('Room'), 'Room') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -279,8 +295,8 @@
               "
               formArrayName="Types"
             >
+              @for (item of this.getControls(theForm, 'Types'); track item; let i = $index) {
               <div
-                *ngFor="let item of this.getControls(theForm, 'Types'); let i = index"
                 class="form-row row m-0 p-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
                 [ngClass]="
                   !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''
@@ -406,8 +422,10 @@
                   </ul>
                 </div>
               </div>
+              }
             </div>
-            <div *ngIf="eventTypeGridLength > intialNumofRows" class="cm-view-more-background">
+            @if (eventTypeGridLength > intialNumofRows) {
+            <div class="cm-view-more-background">
               <div class="btn-view-more-less-container">
                 <sympl-tertiary-button
                   type="button"
@@ -417,6 +435,7 @@
                 ></sympl-tertiary-button>
               </div>
             </div>
+            }
             <div class="form-row row validation-row pt-1">
               <div class="col text-invalid mb-2">
                 {{ typeErrorMessage }}
@@ -496,9 +515,9 @@
         </div>
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-9 col-sm-12 ps-4 ps-lg-3">
-            <span *ngIf="theForm.get('PatientRelationsParameters').hasError('duplicates')" class="text-invalid mb-2"
-              >Duplicate entries found.</span
-            >
+            @if (theForm.get('PatientRelationsParameters').hasError('duplicates')) {
+            <span class="text-invalid mb-2">Duplicate entries found.</span>
+            }
           </div>
         </div>
       </div>
@@ -548,9 +567,11 @@
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-8 col-sm-12 ps-4 ps-lg-3">
             <!-- <span *ngIf="this.followUpDateValidationError()" class="text-invalid">{{ followUpDateError }}</span> -->
-            <span *ngIf="hasError(theForm.get('FollowUpDate'))" class="text-invalid mb-2">
+            @if (hasError(theForm.get('FollowUpDate'))) {
+            <span class="text-invalid mb-2">
               {{ validationError(theForm.get('FollowUpDate'), 'Follow-Up Date') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -584,9 +605,11 @@
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-8 col-sm-12 ps-4 ps-lg-3">
             <!-- <span *ngIf="this.closedDateValidationError()" class="text-invalid">{{ closedDateError }}</span> -->
-            <span *ngIf="hasError(theForm.get('DateClosed'))" class="text-invalid mb-2">
+            @if (hasError(theForm.get('DateClosed'))) {
+            <span class="text-invalid mb-2">
               {{ validationError(theForm.get('DateClosed'), 'Date Closed') }}
             </span>
+            }
           </div>
         </div>
       </div>

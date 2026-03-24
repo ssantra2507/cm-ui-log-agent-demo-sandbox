@@ -3,14 +3,16 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { ConcurrentReviewEntryComponent } from './concurrent-review-entry/concurrent-review-entry.component';
+import { CertificationComponent } from './certification/certification.component';
+import { AvoidableDeniedComponent } from './avoidable-denied/avoidable-denied.component';
+import { DischargePlanningComponent } from './discharge-planning/discharge-planning.component';
+import { SupportServicesEntryComponent } from './support-services-entry/support-services-entry.component';
 /** Hospital Case Management module routes */
 const routes: Routes = [
   {
     path: 'concurrentreview/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    loadComponent: () =>
-      import('./concurrent-review-entry/concurrent-review-entry.component').then(
-        (c) => c.ConcurrentReviewEntryComponent
-      ),
+    component: ConcurrentReviewEntryComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -20,7 +22,7 @@ const routes: Routes = [
   },
   {
     path: 'certification/:FunctionCode/:PatientOID/:EncounterOID',
-    loadComponent: () => import('./certification/certification.component').then((c) => c.CertificationComponent),
+    component: CertificationComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -30,8 +32,7 @@ const routes: Routes = [
   },
   {
     path: 'avoidable-denied/:FunctionCode/:PatientOID/:EncounterOID',
-    loadComponent: () =>
-      import('./avoidable-denied/avoidable-denied.component').then((c) => c.AvoidableDeniedComponent),
+    component: AvoidableDeniedComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -41,8 +42,7 @@ const routes: Routes = [
   },
   {
     path: 'discharge-planning/:FunctionCode/:PatientOID/:EncounterOID',
-    loadComponent: () =>
-      import('./discharge-planning/discharge-planning.component').then((c) => c.DischargePlanningComponent),
+    component: DischargePlanningComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -52,8 +52,7 @@ const routes: Routes = [
   },
   {
     path: 'support-services/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    loadComponent: () =>
-      import('./support-services-entry/support-services-entry.component').then((c) => c.SupportServicesEntryComponent),
+    component: SupportServicesEntryComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

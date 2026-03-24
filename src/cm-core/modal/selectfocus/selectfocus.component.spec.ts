@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SelectfocusComponent } from './selectfocus.component';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -71,7 +71,7 @@ xdescribe('SelectfocusComponent', () => {
   let coreService: CoreService;
   let fixture: ComponentFixture<SelectfocusComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [SelectfocusComponent],
       imports: [
@@ -121,13 +121,13 @@ xdescribe('SelectfocusComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(SelectfocusComponent);
     component = fixture.componentInstance;
-    modalRef = TestBed.get(BsModalRef);
-    focusService = TestBed.get(FocusService);
-    worklistService = TestBed.get(WorklistService);
-    authService = TestBed.get(AuthenticationService);
+    modalRef = TestBed.inject(BsModalRef);
+    focusService = TestBed.inject(FocusService);
+    worklistService = TestBed.inject(WorklistService);
+    authService = TestBed.inject(AuthenticationService);
     authService.setUser(testData.midasUser);
-    coreService = TestBed.get(CoreService);
-    helpService = TestBed.get(HelpService);
+    coreService = TestBed.inject(CoreService);
+    helpService = TestBed.inject(HelpService);
     component.selectedPatient = {
       BirthDate: '03/20/1922',
       Encounters: [{ StartDate: '01/02/1970' }],

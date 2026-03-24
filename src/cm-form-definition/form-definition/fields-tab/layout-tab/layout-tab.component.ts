@@ -16,6 +16,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-layout-tab',
   templateUrl: './layout-tab.component.html',
   styleUrls: ['./layout-tab.component.scss'],

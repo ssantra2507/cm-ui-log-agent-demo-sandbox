@@ -5,6 +5,7 @@ import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/S
 
 /** component declaration for the footer */
 @Component({
+  standalone: false,
   selector: 'app-footer-rde',
   templateUrl: './footer-rde.component.html',
   styleUrls: [

@@ -1,9 +1,13 @@
-import { enableProdMode } from '@angular/core';
+import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import { defineCustomElements } from '@symplr-ux/alloy-components/dist/loader';
+// Configure moment.js to use only en-us locale (reduces bundle size by ~500KB)
+import moment from 'moment';
 
 import { AppModule } from './app/app.module';
 import { environment } from './environments/environment';
+
+moment.locale('en');
 
 if (environment.production) {
   enableProdMode();
@@ -12,7 +16,7 @@ if (environment.production) {
 defineCustomElements();
 
 platformBrowserDynamic()
-  .bootstrapModule(AppModule)
+  .bootstrapModule(AppModule, { applicationProviders: [provideZoneChangeDetection()] })
   .then((ref) => {
     // Ensure Angular destroys itself on hot reloads
     // eslint-disable-next-line @typescript-eslint/dot-notation

@@ -22,6 +22,7 @@ interface fieldObject {
   name?: string;
 }
 @Component({
+  standalone: false,
   selector: 'cm-app-openremotedataentryparameter',
   templateUrl: './rde-parameter-lookup.component.html',
   styleUrls: ['./rde-parameter-lookup.component.scss'],

@@ -68,6 +68,6 @@
   (click)="!IsDocUtilityScreen && openDictionarySearch()"
   [tabindex]="tabIDX"
 ></button>
-<div class="dropdown open bottom dropdown-menu text-center font-italic dictionary-no-results" *ngIf="noResult">
-  No results found.
-</div>
+@if (noResult) {
+<div class="dropdown open bottom dropdown-menu text-center font-italic dictionary-no-results">No results found.</div>
+}

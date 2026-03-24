@@ -6,6 +6,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-response-radiogroup',
   templateUrl: './response-radiogroup.component.html',
   styleUrls: ['./response-radiogroup.component.scss'],

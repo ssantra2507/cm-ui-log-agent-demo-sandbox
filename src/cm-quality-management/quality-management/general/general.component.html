@@ -50,20 +50,21 @@
             <label for="Location">Surg. Procedure</label>
           </div>
           <div class="col-lg-8 col-md-10 form-icon-wrapper surg-field">
+            @if (surgeFlagStatus === procedureDictionary) {
             <cm-dictionary
-              *ngIf="surgeFlagStatus === procedureDictionary"
               formControlName="SurgicalProcedure"
               dictionary="ProceduresICD9AndCPT4"
               [readonly]="isInquiry"
               (changed)="procedureChanged(theForm)"
             ></cm-dictionary>
+            } @if (surgeFlagStatus !== procedureDictionary) {
             <cm-dictionary
-              *ngIf="surgeFlagStatus !== procedureDictionary"
               formControlName="SurgicalProcedure"
               dictionary="SurgSurgicalProcedures"
               [readonly]="isInquiry"
               (changed)="surgicalProcedureChanged(theForm)"
             ></cm-dictionary>
+            }
           </div>
           <div class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon align-self-center">
             <sympl-icon-button
@@ -113,9 +114,9 @@
       </div>
       <div class="border-alloy-subtle border-top-0 pb-2" formArrayName="Events">
         <div class="table-overflow qm-event-table-body">
+          @for (item of this.getControls(this.theForm, 'Events'); track item; let i = $index) {
           <div
             class="form-row row ps-2 py-0 pe-0 m-0"
-            *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index"
             formGroupName="{{ i }}"
             [ngClass]="
               i === currentRow && !isInquiry
@@ -280,6 +281,7 @@
               </ul>
             </div>
           </div>
+          }
         </div>
         <div class="row validation-row mb-3">
           <div class="col text-invalid">&nbsp;{{ eventGridErrorMessage }}</div>
@@ -360,15 +362,16 @@
                   </div>
                 </div>
                 <div class="table-overflow qm-provider-table-body border-alloy-subtle">
-                  <div
-                    *ngFor="let eventItem of this.getControls(this.theForm, 'Events'); let eventIndex = index"
-                    formGroupName="{{ eventIndex }}"
-                  >
-                    <div *ngIf="currentRow === eventIndex" [formGroup]="eventItem">
+                  @for (eventItem of this.getControls(this.theForm, 'Events'); track eventItem; let eventIndex = $index)
+                  {
+                  <div formGroupName="{{ eventIndex }}">
+                    @if (currentRow === eventIndex) {
+                    <div [formGroup]="eventItem">
                       <div formArrayName="Physicians">
+                        @for (physiciansGroup of this.getControls(eventItem, 'Physicians'); track physiciansGroup; let
+                        childi = $index) {
                         <div
                           class="form-row row p-0 m-0"
-                          *ngFor="let physiciansGroup of this.getControls(eventItem, 'Physicians'); let childi = index"
                           [ngClass]="
                             childi === getCurrentRow('Physicians') && !isInquiry
                               ? 'grid-selected-row-border grid-selected-row-background'
@@ -522,14 +525,20 @@
                             </div>
                           </div>
                         </div>
+                        }
                       </div>
                     </div>
+                    }
                   </div>
+                  }
                 </div>
-                <div class="row validation-row mb-3" *ngIf="attributeErrorMsg">
+                @if (attributeErrorMsg) {
+                <div class="row validation-row mb-3">
                   <div class="col text-invalid">{{ attributeErrorMsg }}</div>
                 </div>
-                <div *ngIf="!attributeErrorMsg" class="spacer">&nbsp;</div>
+                } @if (!attributeErrorMsg) {
+                <div class="spacer">&nbsp;</div>
+                }
               </div>
             </div>
           </div>

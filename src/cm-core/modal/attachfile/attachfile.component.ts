@@ -29,6 +29,7 @@ import {
 
 /** Attach file component. */
 @Component({
+  standalone: false,
   selector: 'core-attachfile-modal',
   templateUrl: './attachfile.component.html',
   styleUrls: ['./attachfile.component.scss'],

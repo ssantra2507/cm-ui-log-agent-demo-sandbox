@@ -36,12 +36,11 @@
         </div>
       </div>
 
-      <span
-        *ngIf="definitionGridData?.get('PatientExplorerColHeader')?.invalid"
-        class="d-block hasTexError text-invalid"
-      >
+      @if (definitionGridData?.get('PatientExplorerColHeader')?.invalid) {
+      <span class="d-block hasTexError text-invalid">
         {{ validationError(definitionGridData?.get('PatientExplorerColHeader'), '') }}
       </span>
+      }
     </div>
   </div>
 </div>

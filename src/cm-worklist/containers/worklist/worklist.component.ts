@@ -98,6 +98,7 @@ interface statusOptions {
 
 /** component declarator for the worklist component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-worklist',
   templateUrl: './worklist.component.html',
@@ -2370,13 +2371,11 @@ export class WorklistComponent
   saveToast(successful: boolean) {
     // Generic Config
     if (successful) {
-      // eslint-disable-next-line @typescript-eslint/quotes
       this.toastService.genericToast('Worklist saved for ' + this.selectedReviewer.Name, '', 'success');
       // Set dirty state of footer pill
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     } else {
       this.toastService.genericToast('Worklist could not be saved for ' + this.selectedReviewer.Name, '', 'error');
-      // eslint-disable-next-line @typescript-eslint/quotes
     }
   }
 
@@ -2419,7 +2418,7 @@ export class WorklistComponent
           ? true
           : this.worklistService.checkRule(this.activeRulesObject[oid]);
       }
-    } catch (err) {
+    } catch (_err) {
       return false;
     }
     return false;

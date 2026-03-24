@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MedicalComponent } from './medical.component';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { ReactiveFormsModule, FormsModule, UntypedFormBuilder } from '@angular/forms';

@@ -1,5 +1,6 @@
-<div class="container-fluid" [ngSwitch]="subTab">
-  <div class="row" *ngSwitchCase="'Single/Multi-Select'">
+<div class="container-fluid">
+  @switch (subTab) { @case ('Single/Multi-Select') {
+  <div class="row">
     <div class="row col-sm-12 col-lg-12 mt-3">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex">
         <form [formGroup]="theForm" class="d-flex width-100">
@@ -14,7 +15,6 @@
         <div class="radio-wrapper width-80">
           <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" />
           <label class="label-style" for="all">All</label>
-
           <input
             type="radio"
             [(ngModel)]="termsModel"
@@ -24,13 +24,13 @@
             value="Selected"
           />
           <label class="label-style" for="selected">Selected</label>
-
           <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="begin" name="terms" value="begin" />
           <label class="label-style" for="begin">Begin/End</label>
         </div>
       </div>
     </div>
-    <div class="row col-sm-11 col-lg-11 mt-3" *ngIf="termsModel !== 'All'">
+    @if (termsModel !== 'All') {
+    <div class="row col-sm-11 col-lg-11 mt-3">
       <label class="label-style label-width"> Display Order:</label>
       <div class="ps-3 width-80">
         <p-dropdown
@@ -52,9 +52,11 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': true }">
+                @for (col of columns; track col) {
+                <th [ngClass]="{ 'required-table-header': true }">
                   {{ col.name }}
                 </th>
+                }
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-definitionGridData>
@@ -66,14 +68,18 @@
         </div>
       </div>
     </div>
+    }
   </div>
-  <div class="row mt-3" *ngSwitchCase="'Radio Group'">
+  } @case ('Radio Group') {
+  <div class="row mt-3">
     <p-table [id]="'tblRadioGroup'" [value]="selectSubCriteria" [columns]="tRadioButtonColumns">
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+          @for (col of columns; track col) {
+          <th [ngClass]="{ 'required-table-header': col.required }">
             {{ col.name }}
           </th>
+          }
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-definitionGridData>
@@ -108,7 +114,8 @@
       </ng-template>
     </p-table>
   </div>
-  <div class="row" *ngSwitchCase="'Text'">
+  } @case ('Text') {
+  <div class="row">
     <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="row">
@@ -117,16 +124,19 @@
             <cm-text formControlName="dictionary"></cm-text>
           </div>
         </div>
-        <div class="row" *ngIf="showDefaultArea">
+        @if (showDefaultArea) {
+        <div class="row">
           <label class="width-20 label-style"> Default Area Code:</label>
           <div class="ps-3 width-80">
             <cm-text formControlName="areaCode"></cm-text>
           </div>
         </div>
+        }
       </form>
     </div>
   </div>
-  <div class="row" *ngSwitchCase="'Numeric'">
+  } @case ('Numeric') {
+  <div class="row">
     <div class="col-sm-6 col-lg-8 py-0 ps-0 pe-0 d-flex mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="row d-flex">
@@ -139,7 +149,8 @@
       </form>
     </div>
   </div>
-  <div class="row" *ngSwitchCase="'Comments'">
+  } @case ('Comments') {
+  <div class="row">
     <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex mt-3">
       <label class="width-20 label-style"> Secure: </label>
       <div class="ps-3 width-80">
@@ -153,15 +164,17 @@
       </div>
     </div>
   </div>
-
-  <div class="row" *ngSwitchCase="'Computed'">
+  } @case ('Computed') {
+  <div class="row">
     <div class="col-sm-11 col-lg-11 py-0 ps-0 pe-0 d-flex mt-3">
       <p-table [id]="'tblComputed'" [value]="tComputedDataModel" [columns]="tcomputedColumns">
         <ng-template pTemplate="header" let-columns>
           <tr>
-            <th *ngFor="let col of columns">
+            @for (col of columns; track col) {
+            <th>
               {{ col.name }}
             </th>
+            }
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-definitionGridData>
@@ -173,8 +186,8 @@
       </p-table>
     </div>
   </div>
-
-  <div class="row" *ngSwitchCase="'Line'">
+  } @case ('Line') {
+  <div class="row">
     <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="d-flex">
@@ -198,7 +211,8 @@
       </form>
     </div>
   </div>
-  <div class="row" *ngSwitchCase="'Label'">
+  } @case ('Label') {
+  <div class="row">
     <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="d-flex">
@@ -228,8 +242,8 @@
       </form>
     </div>
   </div>
-
-  <div class="row" *ngSwitchCase="'HTML'">
+  } @case ('HTML') {
+  <div class="row">
     <form [formGroup]="theForm" class="width-100">
       <div class="col-sm-11 col-lg-11 py-0 ps-0 pe-0 d-flex mt-3">
         <label class="width-20 label-style"> HTML Code: </label>
@@ -239,8 +253,8 @@
       </div>
     </form>
   </div>
-
-  <div class="row" *ngSwitchCase="'Elapsed Days'">
+  } @case ('Elapsed Days') {
+  <div class="row">
     <form [formGroup]="theForm" class="width-100">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
         <div class="d-flex">
@@ -258,7 +272,8 @@
       </div>
     </form>
   </div>
-  <div class="row my-3" *ngSwitchCase="'Elapsed Combo'">
+  } @case ('Elapsed Combo') {
+  <div class="row my-3">
     <form [formGroup]="theForm" class="width-100 combo-form">
       <div class="d-flex">
         <div class="col-md-4 col-lg-2 ps-0">
@@ -278,8 +293,8 @@
       </div>
     </form>
   </div>
-
-  <div class="row" *ngSwitchCase="'Elapsed Time'">
+  } @case ('Elapsed Time') {
+  <div class="row">
     <form [formGroup]="theForm" class="width-100">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
         <div class="d-flex">
@@ -297,8 +312,8 @@
       </div>
     </form>
   </div>
-
-  <div class="row" *ngSwitchCase="'Categorical'">
+  } @case ('Categorical') {
+  <div class="row">
     <form [formGroup]="theForm" class="width-100">
       <div class="col-sm-11 col-lg-11 py-0 ps-0 pe-0 mt-3 d-flex">
         <label class="width-10 label-style"> Field: </label>
@@ -310,9 +325,11 @@
             <p-table [id]="'tblRadioGroup'" [value]="tcategoricalData" [columns]="tcategoricalColumns">
               <ng-template pTemplate="header" let-columns>
                 <tr>
-                  <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                  @for (col of columns; track col) {
+                  <th [ngClass]="{ 'required-table-header': col.required }">
                     {{ col.name }}
                   </th>
+                  }
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-definitionGridData>
@@ -329,8 +346,8 @@
       </div>
     </form>
   </div>
-
-  <div class="row" *ngSwitchCase="'Image'">
+  } @case ('Image') {
+  <div class="row">
     <form [formGroup]="theForm" class="width-100">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3 d-flex">
         <label class="width-20 label-style"> File Name: </label>
@@ -340,8 +357,8 @@
       </div>
     </form>
   </div>
-
-  <div class="row" *ngSwitchCase="'Explorer'">
+  } @case ('Explorer') {
+  <div class="row">
     <form [formGroup]="theForm" class="width-100">
       <div class="row mt-2">
         <div class="col-sm-2"><label>Display Field</label></div>
@@ -367,8 +384,8 @@
       </div>
     </form>
   </div>
-
-  <div class="row" *ngSwitchCase="'Lookup'">
+  } @case ('Lookup') {
+  <div class="row">
     <form [formGroup]="theForm" class="width-100">
       <div class="row mt-2">
         <div class="col-sm-2"><label>Lookup Field</label></div>
@@ -394,4 +411,5 @@
       </div>
     </form>
   </div>
+  } }
 </div>

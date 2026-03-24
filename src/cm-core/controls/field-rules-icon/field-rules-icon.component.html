@@ -1,18 +1,17 @@
-<ng-container *ngIf="fieldRulesService?.hasRules$ | async" [ngSwitch]="fieldRulesService?.showRules$ | async">
-  <sympl-tertiary-button
-    *ngSwitchCase="false"
-    type="button"
-    icon="si-list-checks"
-    text="Show Field Rules"
-    class="mirror-sympl-tools-menu"
-    (click)="toggleRulesDisplay(true)"
-  ></sympl-tertiary-button>
-  <sympl-tertiary-button
-    *ngSwitchCase="true"
-    type="button"
-    icon="si-list-checks"
-    text="Hide Field Rules"
-    class="mirror-sympl-tools-menu"
-    (click)="toggleRulesDisplay(false)"
-  ></sympl-tertiary-button>
-</ng-container>
+@if (fieldRulesService?.hasRules$ | async) { @switch (fieldRulesService?.showRules$ | async) { @case (false) {
+<sympl-tertiary-button
+  type="button"
+  icon="si-list-checks"
+  text="Show Field Rules"
+  class="mirror-sympl-tools-menu"
+  (click)="toggleRulesDisplay(true)"
+></sympl-tertiary-button>
+} @case (true) {
+<sympl-tertiary-button
+  type="button"
+  icon="si-list-checks"
+  text="Hide Field Rules"
+  class="mirror-sympl-tools-menu"
+  (click)="toggleRulesDisplay(false)"
+></sympl-tertiary-button>
+} } }

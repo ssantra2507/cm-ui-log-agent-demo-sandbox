@@ -13,6 +13,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
  * Wrapper for multi-text control with validation support
  */
 @Component({
+  standalone: false,
   selector: 'formly-multi-text-wrapper',
   template: `
     <ng-template #labelTooltip>

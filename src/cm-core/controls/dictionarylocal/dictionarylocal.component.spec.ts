@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -9,7 +9,7 @@ xdescribe('DictionaryLocalComponent', () => {
   let component: DictionaryLocalComponent;
   let fixture: ComponentFixture<DictionaryLocalComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [FormsModule, HttpClientTestingModule, TypeaheadModule.forRoot()],
       declarations: [DictionaryLocalComponent],

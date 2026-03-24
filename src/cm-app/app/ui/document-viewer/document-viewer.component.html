@@ -1,11 +1,13 @@
-<ngx-spinner *ngIf="documentList" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+@if (documentList) {
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+} @if (loading) {
 <app-loader
-  *ngIf="loading"
   title="Compiling document"
   subtitle="This may take some time. Please wait a while."
   [progress]="progress"
 ></app-loader>
-<div *ngIf="!loading && !error" id="documentViewerScreen">
+} @if (!loading && !error) {
+<div id="documentViewerScreen">
   <div class="row">
     <div class="col-md-12">
       <div
@@ -35,7 +37,6 @@
               ></sympl-paginator>
               }
             </div>
-
             <!-- Buttons -->
             <div class="d-flex align-items-center flex-wrap">
               <cm-field-rules-icon></cm-field-rules-icon>
@@ -45,7 +46,6 @@
                 class="mirror-sympl-tools-menu"
                 (click)="getDocumentDetails()"
               ></sympl-tertiary-button>
-
               <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
                 <sympl-tertiary-button
                   icon="si-file-down"
@@ -54,16 +54,16 @@
                   (click)="toggleDownloadDropdown($event)"
                 ></sympl-tertiary-button>
                 <div class="dropdown-menu dropdown-placement" [class.show]="showDownloadOptions">
+                  @if (showDownloadOptions) {
                   <sympl-list-field
-                    *ngIf="showDownloadOptions"
                     [options]="downloadOptions"
                     searchable="false"
                     has-separator="true"
                     (symplvalue)="onDownloadOptionSelected($event)"
                   ></sympl-list-field>
+                  }
                 </div>
               </div>
-
               <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
                 @if (isDocTypeWordDocument ) {<sympl-tertiary-button
                   icon="si-folder-open"
@@ -74,13 +74,14 @@
                 >}
 
                 <div class="dropdown-menu dropdown-width" [class.show]="showDocumentListOptions">
+                  @if (showDocumentListOptions) {
                   <sympl-list-field
-                    *ngIf="showDocumentListOptions"
                     [options]="documentListOptions"
                     searchable="false"
                     has-separator="true"
                     (symplvalue)="onDocumentOptionSelected($event)"
                   ></sympl-list-field>
+                  }
                 </div>
               </div>
             </div>
@@ -99,3 +100,4 @@
     </div>
   </div>
 </div>
+}

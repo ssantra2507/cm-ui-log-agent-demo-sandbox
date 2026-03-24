@@ -159,7 +159,7 @@
     }
 
     .text-invalid {
-      bottom: 45px !important;
+      bottom: 44px !important;
       position: relative;
       display: block;
       text-align: left;
@@ -180,7 +180,7 @@
   :host.style-grid {
     ::ng-deep {
       .text-invalid {
-        bottom: 44px !important;
+        bottom: 40px !important;
         position: relative;
         display: block;
         text-align: left;
@@ -301,7 +301,7 @@
       }
 
       .text-invalid {
-        bottom: 16px !important;
+        bottom: 11px !important;
         position: relative;
         display: block;
         text-align: left;
@@ -396,7 +396,7 @@
     }
 
     .text-invalid {
-      bottom: 50px !important;
+      bottom: 46px !important;
       position: relative;
     }
 
@@ -512,7 +512,7 @@
         }
       }
       .text-invalid {
-        bottom: 2px !important;
+        bottom: 0px !important;
         position: relative;
         display: block;
         text-align: left;
@@ -589,45 +589,45 @@
     }
   }
 
-  :host ::ng-deep.style-grid {
+  :host.style-grid ::ng-deep {
     .sidebar-document-comment {
       height: 18vh !important;
     }
-    ::ng-deep .sidebar-document-comment .anchor {
+
+    .sidebar-document-comment .anchor {
       position: static;
-      height: 49% !important;
+      height: 38% !important;
     }
-    ::ng-deep {
-      .sidebar-document-comment .anchor + .error-section {
-        padding-top: 0 !important;
-        bottom: 55px !important;
-        min-height: calc(50dvh - 16rem) !important;
-      }
 
-      .p-datatable .last-row-expand.has-comment-error {
-        max-height: 600px !important;
-      }
+    .sidebar-document-comment .anchor + .error-section {
+      padding-top: 0 !important;
+      bottom: 55px !important;
+      min-height: calc(50dvh - 16rem) !important;
+    }
 
-      .counter-qualifying {
-        bottom: 48px !important;
-        position: relative;
-      }
+    .p-datatable .last-row-expand.has-comment-error {
+      max-height: 600px !important;
+    }
 
-      .text-invalid {
-        bottom: 46px !important;
-        position: relative;
-        display: block;
-        text-align: left;
+    .counter-qualifying {
+      bottom: 38px !important;
+      position: relative;
+    }
 
-        &.error--char-limit {
-          bottom: 55px !important;
-        }
+    .text-invalid {
+      bottom: 34px !important;
+      position: relative;
+      display: block;
+      text-align: left;
+
+      &.error--char-limit {
+        bottom: 42px !important;
       }
-      .sidebar-document-comment .new-comment iframe {
-        height: 68% !important;
-        width: 100% !important;
-        min-height: 68% !important;
-      }
+    }
+    .sidebar-document-comment .new-comment iframe {
+      height: 68% !important;
+      width: 100% !important;
+      min-height: 68% !important;
     }
   }
 }

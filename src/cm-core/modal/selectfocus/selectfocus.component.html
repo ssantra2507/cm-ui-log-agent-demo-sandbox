@@ -2,7 +2,9 @@
   <div class="row mx-0">
     <div class="col p-0 modal-header flex-grow-1" appDraggable>
       <div class="modal-title">{{ modalTitle }}</div>
-      <div *ngIf="this.focusDefn" class="modal-subtitle">{{ focusDefn.Name }}</div>
+      @if (this.focusDefn) {
+      <div class="modal-subtitle">{{ focusDefn.Name }}</div>
+      }
     </div>
     <div class="col-2 p-0 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
@@ -17,7 +19,8 @@
     <label class="pt-0">{{ selectTitle }}</label>
     <div class="time-stamp text-break">{{ selectedPatient?.Name }} {{ encounterStartDate }}</div>
   </div>
-  <div class="col-auto p-0" *ngIf="!isInquiryMode">
+  @if (!isInquiryMode) {
+  <div class="col-auto p-0">
     <sympl-secondary-button
       size="sm"
       type="button"
@@ -26,9 +29,11 @@
       (click)="addFocus()"
     ></sympl-secondary-button>
   </div>
+  }
 </div>
 
-<div class="row mx-3 mt-1 h-100" *ngIf="focusResults?.Episodes && focusResults?.ColumnHeaders">
+@if (focusResults?.Episodes && focusResults?.ColumnHeaders) {
+<div class="row mx-3 mt-1 h-100">
   <p-table
     #focuses
     [hidden]="!hasCurrentFocuses"
@@ -47,20 +52,17 @@
   >
     <ng-template pTemplate="header" let-columns>
       <tr>
-        <th
-          *ngFor="let col of focusResults.ColumnHeaders"
-          class="p-1"
-          pResizableColumn
-          [ngClass]="'encounter-table-header'"
-        >
+        @for (col of focusResults.ColumnHeaders; track col) {
+        <th class="p-1" pResizableColumn [ngClass]="'encounter-table-header'">
           {{ col }}
         </th>
+        }
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-episode let-rowIndex="rowIndex">
       <tr [pSelectableRow]="episode" [pSelectableRowDisabled]="episode.IsSecured && !allowLookup">
+        @for (col of focusResults.ColumnHeaders; track col; let i = $index) {
         <td
-          *ngFor="let col of focusResults.ColumnHeaders; index as i"
           [ngClass]="returnEpisodeStyle(episode.IsSecured, focusResults.Episodes.length)"
           [tooltip]="episode.IsSecured && !allowLookup ? 'No security to open this Event' : ''"
           [placement]="returnPlacement(rowIndex)"
@@ -72,15 +74,17 @@
             {{ episode.Fields[i] }}
           </span>
         </td>
+        }
       </tr>
     </ng-template>
   </p-table>
 </div>
-
-<div class="row mx-3 min-h-250-px" *ngIf="!focusResults?.Episodes">
-  <div class="m-auto text-center unhappy-text" *ngIf="!loading">
-    No existing focuses.
-    <div class="mt-5" *ngIf="!isInquiryMode">
+} @if (!focusResults?.Episodes) {
+<div class="row mx-3 min-h-250-px">
+  @if (!loading) {
+  <div class="m-auto text-center unhappy-text">
+    No existing focuses. @if (!isInquiryMode) {
+    <div class="mt-5">
       <sympl-secondary-button
         size="sm"
         type="button"
@@ -90,8 +94,11 @@
         [disabled]="openingFocus"
       ></sympl-secondary-button>
     </div>
+    }
   </div>
+  }
 </div>
+}
 
 <div class="row mb-2 btn-footer">
   <div class="col lower-btn-section d-flex justify-content-end">

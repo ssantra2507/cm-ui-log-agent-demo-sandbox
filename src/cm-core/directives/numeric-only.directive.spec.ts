@@ -1,5 +1,5 @@
-import { TestBed, async } from '@angular/core/testing';
-import { CommonModule } from '@angular/common';
+import { TestBed, waitForAsync } from '@angular/core/testing';
+
 import { NumericOnlyDirective } from './numeric-only.directive';
 import { Component, ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
 
@@ -12,7 +12,7 @@ const mockElementRef: any = {
 })
 class TestComponent {}
 describe('NumbersOnlyDirective', () => {
-  beforeEach(async(() =>
+  beforeEach(waitForAsync(() =>
     TestBed.configureTestingModule({
       imports: [],
       declarations: [TestComponent, NumericOnlyDirective],

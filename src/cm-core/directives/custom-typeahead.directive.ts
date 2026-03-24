@@ -2,6 +2,7 @@ import { Directive, Input, OnChanges, OnInit, SimpleChange, SimpleChanges } from
 import { getValueFromObject, latinize, TypeaheadDirective } from 'ngx-bootstrap/typeahead';
 /** Directive to allow typeahead to use more than one field as dictionary */
 @Directive({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/directive-selector
   selector: '[customTypeahead]',
 })
