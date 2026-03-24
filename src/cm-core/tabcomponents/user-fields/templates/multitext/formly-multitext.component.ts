@@ -11,6 +11,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
  * Handles multi-line text input with array management
  */
 @Component({
+  standalone: false,
   selector: 'cm-formly-field-custom-multitext',
   template: `
     <div class="col">

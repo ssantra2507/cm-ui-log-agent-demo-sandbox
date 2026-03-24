@@ -18,6 +18,7 @@ import { UIControlComponent } from '../uicontrol.component';
 
 /** Component declarator for the date component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-date',
   providers: [
@@ -89,7 +90,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   @ViewChild(BsDatepickerDirective, { static: false }) private datepicker: BsDatepickerDirective;
 
   /** Host Binding */
-  @HostBinding('attr.currentDateError') private currentDateErrorMessage = '';
+  @HostBinding('attr.currentDateError') protected currentDateErrorMessage = '';
 
   /** Input */
   @Input()

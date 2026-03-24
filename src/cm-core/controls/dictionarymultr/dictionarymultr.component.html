@@ -12,7 +12,8 @@
 </ng-template>
 
 <div [formArrayName]="fgName">
-  <div *ngFor="let item of this.getControls(); let i = index" class="multi-dict-item">
+  @for (item of this.getControls(); track item; let i = $index) {
+  <div class="multi-dict-item">
     <div class="multiline-row" formGroupName="{{ i }}">
       <div class="input-group input-group-multiple form-icon-wrapper">
         <div
@@ -137,12 +138,12 @@
           </a>
         </div>
       </div>
-      <div
-        class="dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
-        *ngIf="noResult && noResultItem === item"
-      >
+      @if (noResult && noResultItem === item) {
+      <div class="dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results">
         No results found.
       </div>
+      }
     </div>
   </div>
+  }
 </div>

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FocusUnauthHomeComponent } from './focus-unauth-home.component';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
@@ -116,8 +116,8 @@ describe('FocusUnauthHomeComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthHomeComponent);
-    coreService = TestBed.get(CoreService);
-    helpService = TestBed.get(HelpService);
+    coreService = TestBed.inject(CoreService);
+    helpService = TestBed.inject(HelpService);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

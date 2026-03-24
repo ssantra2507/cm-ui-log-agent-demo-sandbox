@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'cm-staticdropdown',
   templateUrl: './staticdropdown.component.html',
   styleUrls: ['./staticdropdown.component.scss'],

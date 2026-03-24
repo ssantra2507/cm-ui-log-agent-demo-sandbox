@@ -10,6 +10,7 @@ import { environment } from '../../environments/environment';
 
 /** About component represents the Information about the CM Angular Application */
 @Component({
+  standalone: false,
   selector: 'app-cm-about',
   templateUrl: './about.component.html',
   styleUrls: ['./about.component.scss'],

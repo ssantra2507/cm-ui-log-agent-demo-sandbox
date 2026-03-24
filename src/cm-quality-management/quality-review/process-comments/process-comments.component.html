@@ -18,39 +18,37 @@
           </div>
         </div>
         <div class="border-alloy-subtle border-top-0 border-bottom-0 qr-row-height-main px-0">
-          <ng-container *ngFor="let review of reviewSeries; let i = index">
-            <div *ngIf="review?.ReviewType?.OID" class="form-row row mx-0">
-              <div
-                class="col grid-row"
-                [class.disabled]="isInquiry"
-                [ngClass]="
-                  !isInquiry && i === currentRow
-                    ? 'grid-selected-row-border grid-selected-row-background'
-                    : 'grid-row-border'
-                "
-                (click)="setCurrentRow(i)"
-              >
-                <div class="row">
-                  <div class="col py-1 pb-2">
-                    {{ review?.ReviewType?.Name }}
-                  </div>
-                  <div class="col py-1 pb-2">
-                    {{ review?.ServiceCommitteeReviewing?.Name }}
-                  </div>
+          @for (review of reviewSeries; track review; let i = $index) { @if (review?.ReviewType?.OID) {
+          <div class="form-row row mx-0">
+            <div
+              class="col grid-row"
+              [class.disabled]="isInquiry"
+              [ngClass]="
+                !isInquiry && i === currentRow
+                  ? 'grid-selected-row-border grid-selected-row-background'
+                  : 'grid-row-border'
+              "
+              (click)="setCurrentRow(i)"
+            >
+              <div class="row">
+                <div class="col py-1 pb-2">
+                  {{ review?.ReviewType?.Name }}
+                </div>
+                <div class="col py-1 pb-2">
+                  {{ review?.ServiceCommitteeReviewing?.Name }}
                 </div>
               </div>
             </div>
-          </ng-container>
+          </div>
+          } }
         </div>
       </div>
 
       <div formArrayName="ReviewSeries" class="border-alloy-subtle border-top-0">
-        <div
-          class="py-0 pe-0 m-0"
-          *ngFor="let review of this.getControls(this.theForm, 'ReviewSeries'); let i = index"
-          formGroupName="{{ i }}"
-        >
-          <div *ngIf="i === currentRow">
+        @for (review of this.getControls(this.theForm, 'ReviewSeries'); track review; let i = $index) {
+        <div class="py-0 pe-0 m-0" formGroupName="{{ i }}">
+          @if (i === currentRow) {
+          <div>
             <div class="border-rounded border-alloy-subtle mt-0 mx-2 mb-2 px-2">
               <div class="text-container">
                 <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
@@ -76,9 +74,11 @@
                                 hasError(review?.get('DateOfReview')) ? 'form-icon-field-invalid' : 'form-icon-field'
                               "
                             ></cm-date>
-                            <div *ngIf="errorMessage" class="row validation-row">
+                            @if (errorMessage) {
+                            <div class="row validation-row">
                               <div class="col text-invalid">&nbsp;{{ errorMessage }}​​​​​​​​​​​</div>
                             </div>
+                            }
                           </div>
                         </div>
                       </div>
@@ -157,9 +157,9 @@
                 </div>
                 <div formArrayName="RoutingDispositions">
                   <div class="table-overflow qr-event-table-body border-alloy-subtle">
+                    @for (item of this.getControls(review, 'RoutingDispositions'); track item; let childi = $index) {
                     <div
                       class="form-row row ps-2 pe-2 py-0 pe-0 m-0"
-                      *ngFor="let item of this.getControls(review, 'RoutingDispositions'); let childi = index"
                       formGroupName="{{ childi }}"
                       [ngClass]="{
                         'ipad-grid-mb ': routingDisLength === childi,
@@ -233,6 +233,7 @@
                         ></cm-dictionarylocal>
                       </div>
                     </div>
+                    }
                   </div>
                   <div class="row validation-row mb-1">
                     <div class="col text-invalid">&nbsp;{{ eventGridErrorMessage }}</div>
@@ -241,7 +242,9 @@
               </div>
             </div>
           </div>
+          }
         </div>
+        }
       </div>
     </div>
   </div>

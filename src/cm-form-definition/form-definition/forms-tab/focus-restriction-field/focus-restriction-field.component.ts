@@ -22,6 +22,7 @@ import { switchMap } from 'rxjs';
 import { FormDefinitionComponent } from '../../formdefinition/form-definition.component';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-focus-restriction-field',
   templateUrl: './focus-restriction-field.component.html',
   styleUrls: ['./focus-restriction-field.component.scss'],

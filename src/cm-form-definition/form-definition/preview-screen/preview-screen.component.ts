@@ -4,6 +4,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { Subscription } from 'rxjs';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-preview-screen',
   templateUrl: './preview-screen.component.html',
   styleUrls: ['./preview-screen.component.scss'],

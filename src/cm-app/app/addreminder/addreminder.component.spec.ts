@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { AddReminderComponent } from './addreminder.component';
 import { FormsModule } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -81,7 +81,7 @@ class MockHomeService extends HomeService {
   let component: AddReminderComponent;
   let fixture: ComponentFixture<AddReminderComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [AddReminderComponent],
       imports: [
@@ -130,10 +130,10 @@ class MockHomeService extends HomeService {
   beforeEach(() => {
     fixture = TestBed.createComponent(AddReminderComponent);
     component = fixture.componentInstance;
-    modalService = TestBed.get(BsModalService);
-    homeService = TestBed.get(HomeService);
-    reminderNoteService = TestBed.get(RemindernoteService);
-    openItemsService = TestBed.get(OpenitemsService);
+    modalService = TestBed.inject(BsModalService);
+    homeService = TestBed.inject(HomeService);
+    reminderNoteService = TestBed.inject(RemindernoteService);
+    openItemsService = TestBed.inject(OpenitemsService);
 
     openItemsService.initializeItemList();
 

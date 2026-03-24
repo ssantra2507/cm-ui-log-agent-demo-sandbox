@@ -12,6 +12,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 
 /** component declarion for Episode Select Component */
 @Component({
+  standalone: false,
   selector: 'cm-core-support-site-episodeselect',
   templateUrl: './supportSiteEpisode.component.html',
   styleUrls: ['./supportSiteEpisode.component.scss'],

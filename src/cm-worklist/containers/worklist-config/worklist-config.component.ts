@@ -21,6 +21,7 @@ interface colOptions {
 }
 /** component declaration for the Worklist Configuration Screen */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'worklist-config',
   templateUrl: './worklist-config.component.html',

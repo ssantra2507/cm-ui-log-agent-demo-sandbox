@@ -148,7 +148,8 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required</span>}
           </div>
 
-          <div *ngIf="selectedProfileOID" class="float-end">
+          @if (selectedProfileOID && hasCrossTabVariables) {
+          <div class="float-end">
             <sympl-tertiary-button
               [text]="'Crosstab variables'"
               size="sm"
@@ -158,6 +159,7 @@
               [count]="crossTabCount$()"
             ></sympl-tertiary-button>
           </div>
+          }
         </div>
       </div>
     </div>

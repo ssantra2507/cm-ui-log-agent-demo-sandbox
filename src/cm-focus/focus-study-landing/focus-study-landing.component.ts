@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormsModule, NgModel } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,7 +52,7 @@ type InitParams = {
 @Component({
   selector: 'cm-app-focus-study-landing',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './focus-study-landing.component.html',
   styleUrl: './focus-study-landing.component.scss',

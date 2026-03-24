@@ -1,5 +1,5 @@
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 // CSS specific to general component
 .cm-view-less {

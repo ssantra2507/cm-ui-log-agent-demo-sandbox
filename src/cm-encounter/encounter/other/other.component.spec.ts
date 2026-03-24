@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { CMEncounterOtherComponent } from './other.component';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
@@ -28,7 +28,7 @@ describe('OtherComponent', () => {
   let fixture: ComponentFixture<CMEncounterOtherComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [CMEncounterOtherComponent, DictionaryComponent, MultitextComponent, TextComponent],
       imports: [

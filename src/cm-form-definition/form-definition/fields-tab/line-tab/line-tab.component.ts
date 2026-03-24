@@ -3,6 +3,7 @@ import { FormGroup } from '@angular/forms';
 import { Dictionary } from 'projects/cm-midas-api';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-line-tab',
   templateUrl: './line-tab.component.html',
   styleUrls: ['./line-tab.component.scss'],

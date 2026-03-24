@@ -36,6 +36,7 @@ import { CleanUpComponent } from './clean-up-component';
 
 /** Procedures / DRGs component will control the tab on the Encounter Entry form for the Outpatient Procedures and DRGs */
 @Component({
+  standalone: false,
   template: '',
 })
 export abstract class MidasTabComponent<T> extends CleanUpComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -354,7 +355,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
           }
           try {
             newItemTemplate[tempKeys[index]] = fb.array(newItemTemplate[tempKeys[index]][0]);
-          } catch (e) {
+          } catch (_e) {
             console.log('Failed to fill last item due to array object definition.');
           }
         }

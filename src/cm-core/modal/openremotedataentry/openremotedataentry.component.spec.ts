@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed, fakeAsync, tick, flush, flushMicrotasks } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick, flush, flushMicrotasks } from '@angular/core/testing';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 import { ToastrService, ToastrModule } from 'ngx-toastr';
@@ -58,7 +58,7 @@ xdescribe('RemotedataentrylookupComponent', () => {
   const customValidators = new CMValidators();
   let helpService: HelpService;
   let accessLogService: AccessLogService;
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [DictionaryComponent, RemoteDataentryLookupComponent],
       imports: [
@@ -111,7 +111,7 @@ xdescribe('RemotedataentrylookupComponent', () => {
     modalService = TestBed.inject(BsModalService);
     rdeDefinitionService = TestBed.inject(FormDefinitionService);
     coreService = TestBed.inject(CoreService);
-    helpService = TestBed.get(HelpService);
+    helpService = TestBed.inject(HelpService);
     accessLogService = TestBed.inject(AccessLogService);
     (component.theForm = formBuilder.group({
       rdeName: '',

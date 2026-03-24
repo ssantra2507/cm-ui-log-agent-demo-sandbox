@@ -23,6 +23,7 @@ export interface DictTermItem extends DictTerm {
 }
 
 @Component({
+  standalone: false,
   selector: 'common-dictionary-component',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,7 +79,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   @Input() public lookuptitle: string;
 
   /** contextdate attribute declaration used for DRG filtering */
-  @HostBinding('attr.contextdate') private _contextDate: string = null;
+  @HostBinding('attr.contextdate') protected _contextDate: string = null;
 
   /** contextdate setter */
   @Input()
@@ -92,7 +93,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** payer attribute declaration used for DRG filtering */
-  @HostBinding('attr.payer') private _payer: number = null;
+  @HostBinding('attr.payer') protected _payer: number = null;
 
   /** payer setter */
   @Input()
@@ -106,7 +107,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** dictionary attribute declaration */
-  @HostBinding('attr.dictionary') private _dictionary: string = null;
+  @HostBinding('attr.dictionary') protected _dictionary: string = null;
 
   /** dictionary setter */
   @Input()
@@ -120,7 +121,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** dictLookupID attribute declaration */
-  @HostBinding('attr.dictLookupID') private _dictLookupID: string = '';
+  @HostBinding('attr.dictLookupID') protected _dictLookupID: string = '';
 
   /** dictLookupID setter */
   @Input()
@@ -134,7 +135,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** dictEncounterOID attribute declaration */
-  @HostBinding('attr.dictEncounterOID') private _dictEncounterOID: number = 0;
+  @HostBinding('attr.dictEncounterOID') protected _dictEncounterOID: number = 0;
 
   /** dictEncounterOID setter */
   @Input()
@@ -148,7 +149,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** dictEncounterOID attribute declaration */
-  @HostBinding('attr.UserOID') private _dictUserOID: number = 0;
+  @HostBinding('attr.UserOID') protected _dictUserOID: number = 0;
 
   /** dictEncounterOID setter */
   @Input()
@@ -162,7 +163,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** dictSortID attribute declaration */
-  @HostBinding('attr.dictSortID') private _dictSortID: string = '';
+  @HostBinding('attr.dictSortID') protected _dictSortID: string = '';
 
   /** dictSortID  setter */
   @Input()
@@ -176,7 +177,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** dictionaryFilter attribute declaration */
-  @HostBinding('attr.dictionaryFilter') private _dictionaryFilter: [] = [];
+  @HostBinding('attr.dictionaryFilter') protected _dictionaryFilter: [] = [];
 
   /** dictionaryFilter setter */
   @Input()
@@ -190,7 +191,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** tab index attribute */
-  @HostBinding('attr.tabIDX') private _tabindex: number = null;
+  @HostBinding('attr.tabIDX') protected _tabindex: number = null;
 
   /** tab index setter */
   @Input()
@@ -216,7 +217,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** OidIgnoreList contains all the open items worklist oids we need to filter out */
-  @HostBinding('attr.oidIgnoreList') private _oidIgnoreList: number[] = null;
+  @HostBinding('attr.oidIgnoreList') protected _oidIgnoreList: number[] = null;
   /** OidIgnoreList setter */
   @Input()
   public set oidIgnoreList(value) {
@@ -229,7 +230,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** filter attribute declaration */
-  @HostBinding('attr.filter') private _filter: DictFilter = null;
+  @HostBinding('attr.filter') protected _filter: DictFilter = null;
   /** filter setter */
   @Input()
   public set filter(value: DictFilter) {
@@ -240,7 +241,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   public get filter(): DictFilter {
     return this._filter;
   }
-  @HostBinding('attr.dictInput') private _dictInput: string = '';
+  @HostBinding('attr.dictInput') protected _dictInput: string = '';
   @Input()
   public set dictInput(value: string) {
     this._dictInput = value;
@@ -251,9 +252,9 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this._dictInput;
   }
   /** filterParameter attribute declaration */
-  @HostBinding('attr.filterParameter') private _filterParameter: string = null;
+  @HostBinding('attr.filterParameter') protected _filterParameter: string = null;
   /** Show deactivate attribute declaration */
-  @HostBinding('attr.showDeactivate') private _showDeactivate: boolean = false;
+  @HostBinding('attr.showDeactivate') protected _showDeactivate: boolean = false;
 
   /** filterParameter setter */
   @Input()
@@ -277,7 +278,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this._showDeactivate;
   }
   /** functionCode attribute declaration */
-  @HostBinding('attr.functionCode') private _functionCode: MidasFunctions = null;
+  @HostBinding('attr.functionCode') protected _functionCode: MidasFunctions = null;
 
   /** functionCode setter */
   @Input()
@@ -291,7 +292,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   }
 
   /** cmClass attribute declaration */
-  @HostBinding('attr.cmclass') private _cmclass: string = null;
+  @HostBinding('attr.cmclass') protected _cmclass: string = null;
 
   /** cmClass setter */
   @Input()

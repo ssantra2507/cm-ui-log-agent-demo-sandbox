@@ -1,6 +1,6 @@
 import { EventEmitter, Injectable } from '@angular/core';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
-import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
+import { GridsterConfig, GridsterItemConfig, GridsterItem } from 'angular-gridster2';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ISymplListOption } from '@symplr-ux/alloy-components';
 import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';
@@ -28,7 +28,7 @@ export type WidgetOption = {
   type: WidgetType;
 };
 
-export class MidasGridsterItem implements DashboardWidget, GridsterItem {
+export class MidasGridsterItem implements DashboardWidget, GridsterItemConfig {
   ID?: string;
   type: string;
   options?: string;
@@ -36,10 +36,11 @@ export class MidasGridsterItem implements DashboardWidget, GridsterItem {
   y: number;
   rows: number;
   cols: number;
-  initCallback?: (item: GridsterItem, itemComponent: GridsterItemComponentInterface) => void;
+  initCallback?: (item: GridsterItemConfig, itemComponent: GridsterItem) => void;
   resizeEnabled?: boolean;
   minItemRows?: number;
   minItemCols?: number;
+  [propName: string]: unknown;
 }
 
 /** Injectable declarator for the service */

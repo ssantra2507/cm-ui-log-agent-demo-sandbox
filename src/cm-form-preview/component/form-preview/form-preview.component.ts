@@ -51,6 +51,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 
 /** Feature component for form entry screen */
 @Component({
+  standalone: false,
   selector: 'lib-cm-form-preview',
   templateUrl: './form-preview.component.html',
   styleUrls: ['../../../cm-focus/focus-entry/focus-entry.component.scss', './form-preview.component.scss'],

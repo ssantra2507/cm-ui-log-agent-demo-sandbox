@@ -13,7 +13,7 @@ import { HttpClient } from '@angular/common/http';
 import { Subscription, finalize } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommonModule } from '@angular/common';
+
 import { HCMService, IntegrationInfo, InterQualIntegrationService } from 'projects/cm-midas-api';
 import { InterqualSaveReview } from 'src/cm-model/interqual-save-review.model';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
@@ -25,7 +25,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
   templateUrl: './review.component.html',
   styleUrls: ['./review.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
 })

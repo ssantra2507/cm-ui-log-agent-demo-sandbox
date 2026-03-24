@@ -5,6 +5,7 @@ import { PatientLUResults } from 'src/cm-model/patient';
 
 /** Component for handling the encounter search view */
 @Component({
+  standalone: false,
   selector: 'lib-rde-encounter-component',
   templateUrl: './rde-encounter-component.component.html',
   styleUrls: ['./rde-encounter-component.component.scss'],

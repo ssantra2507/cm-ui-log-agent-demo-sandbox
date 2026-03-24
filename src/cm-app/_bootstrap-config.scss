@@ -1,0 +1,45 @@
+@use 'src/cm-app/variables' as *;
+
+$popover-arrow-outer-color: #000000;
+
+$theme-colors: (
+  'conduentblue': $conduentblue,
+  'muteblue': #526982,
+  'white': #ffffff,
+  'grey': $grey,
+  'mediumgrey': $mediumgrey,
+  'black': #000000,
+  'lightgrey': $lightgrey,
+  'lightgreen': #00b4a0,
+  'darkgreen': #00837b,
+  'blue': $blue,
+  'lavender': #663ab6,
+  'purple': #3c006e,
+  'lightblue': $conduentblue,
+  'yellow': #ffcc00,
+  'offwhite': $offwhite,
+  'greyback': $greyback,
+  'required': #ff8700,
+  'invalid': #c92500,
+  'primary': $conduentblue,
+  'activelink': $activeLink,
+  'whiteback': $whiteback,
+  'success': $success,
+  'warning': $warning,
+  'error': $error,
+  'info': $info,
+  'selected': $selected,
+  'orange': $orange,
+);
+
+$input-border-color: $mediumgrey;
+
+@forward 'node_modules/bootstrap/scss/bootstrap' with (
+  $popover-arrow-outer-color: $popover-arrow-outer-color,
+  $font-size-base: $font-size-base,
+  $line-height-base: $line-height-base,
+  $enable-negative-margins: $enable-negative-margins,
+  $modal-backdrop-opacity: $modal-backdrop-opacity,
+  $input-border-color: $input-border-color,
+  $theme-colors: $theme-colors,
+);

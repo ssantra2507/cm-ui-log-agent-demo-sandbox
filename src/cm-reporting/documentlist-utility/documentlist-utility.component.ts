@@ -91,6 +91,9 @@ export class DocumentlistUtilityComponent
   docListUtilityPayload: ReporTrackDocumentListQuery;
   PatientDetails: PatientLookupDetails;
   countEffect: EffectRef;
+  previousOID:number;
+  savedData: Record<string, unknown>;
+  targetPage: number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -154,11 +157,15 @@ export class DocumentlistUtilityComponent
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
     this.theForm.controls.patientName.setValue(null);
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     // Clear the BehaviorSubject to prevent stale data on component reopen
     this.patientService.patientLookupDetails.next(null);
     this.countEffect.destroy();
   }
   ngOnInit() {
+    this.storageKey = `docList_CMDL`;
     if (!this.theForm.get('documentList')) {
       this.theForm.addControl('documentList', this.fb.array([]));
     }
@@ -280,13 +287,25 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch() {
+    this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    this.targetPage = (this.savedData.invalidPage as number) || 1;
     this.submittedInvalid = this.theForm.invalid ? true : false;
-    if (!this.submittedInvalid && this.theForm.value.patientName?.Name) {
+    if (
+      this.theForm?.get('generatedFrom')?.value &&
+      this.theForm?.get('generatedTo')?.value &&
+      this.submittedInvalid &&
+      this.theForm.value.patientName?.OID !== this.previousOID
+    ) {
+      this.submittedInvalid = false;
+    }
+    let invalidCheck = this.savedData.invalidPage;
+    if (!this.submittedInvalid && this.theForm.value.patientName?.Name && !invalidCheck) {
       try {
+        this.previousOID = this.theForm.value.patientName?.OID;
         await this.sendGridPayloadToDocumentList();
         await this.countOfListDocumentGroup();
         this.hasResults = true;
-      } catch (error) {
+      } catch (_error) {
         this.toastService.genericToast('Error', 'Failed to load documents', 'error');
         this.hasResults = false;
       }
@@ -296,8 +315,10 @@ export class DocumentlistUtilityComponent
           patientName: '',
         });
       }
+      if(!invalidCheck){
       this.hasResults = false;
     }
+  }
   }
 
    get checkCondition(){
@@ -350,7 +371,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
             BWordDocumentsOnly: false,
           };
           await firstValueFrom(this.documentReport.documentGroupGet(groupDocumentRequest));
-        } catch (error) {
+        } catch (_error) {
           // Error silently handled
         }
         break;

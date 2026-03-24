@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DischargeGeneralComponent } from './general.component';
 import { UntypedFormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';

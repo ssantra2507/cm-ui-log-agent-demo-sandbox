@@ -82,6 +82,7 @@ import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 /** Component declarator for the risk event component. */
 @Component({
+  standalone: false,
   selector: 'app-risk-event',
   templateUrl: './risk-event.component.html',
   styleUrls: ['./risk-event.component.scss'],
@@ -1786,7 +1787,7 @@ export class RiskEventComponent
 
     /* eslint-disable object-shorthand */
     const payloader: BEERequestData = {
-      // eslint-disable-next-line quote-props, @typescript-eslint/quotes
+      // eslint-disable-next-line quote-props
       Payload: payloadee,
       EpisodeOID: this.respRequiredAfterSent ?? this.episodeOID,
       UserOID: midasUser.OID, //need for backend audit logs purpose

@@ -21,7 +21,6 @@ export class SidebarCommentsService {
 
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
 
-  // Signal for crosstab checked count
   crossTabCheckedCount = signal<number>(0);
 
   constructor(@Inject(DOCUMENT) private document: Document) {}
