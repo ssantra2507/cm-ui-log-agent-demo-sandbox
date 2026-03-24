@@ -23,7 +23,7 @@ public uiAllCMDocsLUSet(WordDocsOnly): Observable<boolean> {
  public getFunctionCode(functionString: string): Observable<string> {
     return this.documentListService.reporTrackFunctionCodeGet(JSON.stringify(functionString));
   }
-  
+
 public uIReporTrackLetterModuleLUBuild(): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.reporTrackLetterModuleLUBuild();
