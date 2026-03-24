@@ -672,3 +672,19 @@
 :host ::ng-deep textarea[readonly] {
   resize: none;
 }
+
+@media (height < 791px) {
+  :host.style-grid {
+    ::ng-deep {
+      .counter-qualifying {
+        bottom: 36px !important;
+        position: relative;
+      }
+
+      .text-invalid {
+        bottom: 36px !important;
+        position: relative;
+      }
+    }
+  }
+}
