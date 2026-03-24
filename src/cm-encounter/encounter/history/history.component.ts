@@ -4,6 +4,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declarator for cm-encounter-history */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-history',
   templateUrl: './history.component.html',
   styleUrls: ['./history.component.scss'],

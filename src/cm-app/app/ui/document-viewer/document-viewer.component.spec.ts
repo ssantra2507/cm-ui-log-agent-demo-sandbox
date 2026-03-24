@@ -74,7 +74,10 @@ describe('DocumentViewerComponent', () => {
       'getDocument',
       'addDocumentToDocList',
       'addSelectedDocToDocListTableData',
+      'workerStatus',
     ]);
+    mockService.getDocument.and.returnValue(of(null));
+    mockService.workerStatus.and.returnValue(of({ isWorkerRunning: true }) as any);
 
     modalRef = new BsModalRef() as any;
     modalRef.content = { value: '' };

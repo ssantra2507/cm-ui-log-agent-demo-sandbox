@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormlySelectComponent } from './formly-select.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
@@ -6,7 +6,7 @@ xdescribe('FormlySelectComponent', () => {
   let component: FormlySelectComponent;
   let fixture: ComponentFixture<FormlySelectComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FormlySelectComponent],
       schemas: [NO_ERRORS_SCHEMA],

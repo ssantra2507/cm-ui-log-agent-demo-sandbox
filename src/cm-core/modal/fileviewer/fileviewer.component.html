@@ -6,29 +6,25 @@
     </div>
 
     <div class="p-0 w-100 h-100">
-      <img
-        *ngIf="this.imgExtnType"
-        oncontextmenu="return false;"
-        [src]="this.previewURL | sanitizeUrl"
-        class="w-100 h-100 obj-fit-contain"
-      />
+      @if (this.imgExtnType) {
+      <img oncontextmenu="return false;" [src]="this.previewURL | sanitizeUrl" class="w-100 h-100 obj-fit-contain" />
+      } @if (this.videoExtnType) {
       <video
-        *ngIf="this.videoExtnType"
         oncontextmenu="return false;"
         [src]="this.previewURL | sanitizeUrl"
         controls
         controlsList="nodownload"
         class="w-100 h-100 obj-fit-contain"
       ></video>
+      } @if (this.audioExtnType) {
       <audio
-        *ngIf="this.audioExtnType"
         oncontextmenu="return false;"
         [src]="this.previewURL | sanitizeUrl"
         controls
         controlsList="nodownload"
       ></audio>
+      } @if (this.docExtnType) {
       <ngx-extended-pdf-viewer
-        *ngIf="this.docExtnType"
         [src]="this.previewURL"
         [showToolbar]="true"
         [showSidebarButton]="false"
@@ -51,6 +47,7 @@
         [contextMenuAllowed]="false"
       >
       </ngx-extended-pdf-viewer>
+      }
     </div>
   </div>
 </div>

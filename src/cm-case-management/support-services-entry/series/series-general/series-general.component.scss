@@ -1,4 +1,4 @@
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/commonmixins' as *;
 
 .multi-margin .multi-dict-item {
   margin-top: 0.063rem;

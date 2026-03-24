@@ -34,6 +34,7 @@ import { disableControl, hasValue, Utilities } from '../../classes/utilities';
  * Ideally we'd change it to OnPush and expect this to have IE issues.
  */
 @Component({
+  standalone: false,
   selector: 'cm-tab-referrals',
   templateUrl: './referrals.component.html',
   styleUrls: ['./referrals.component.scss'],

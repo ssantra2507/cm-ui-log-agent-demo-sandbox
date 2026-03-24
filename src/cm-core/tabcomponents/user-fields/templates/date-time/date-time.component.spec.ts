@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormlyDateTimeComponent } from './date-time.component';
 
 xdescribe('DateTimeComponent', () => {

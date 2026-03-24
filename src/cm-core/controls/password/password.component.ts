@@ -4,6 +4,7 @@ import { UIControlComponent } from '../uicontrol.component';
 
 /** component declaration for the password custom control */
 @Component({
+  standalone: false,
   selector: 'cm-password',
   providers: [
     {

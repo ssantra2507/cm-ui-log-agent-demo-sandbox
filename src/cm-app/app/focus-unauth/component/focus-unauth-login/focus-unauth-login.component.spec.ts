@@ -1,7 +1,7 @@
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import * as testData from 'src/cm-app/app/test-data/variables';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { UntypedFormBuilder } from '@angular/forms';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -68,7 +68,7 @@ describe('FocusUnauthLoginComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthLoginComponent);
-    helpService = TestBed.get(HelpService);
+    helpService = TestBed.inject(HelpService);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

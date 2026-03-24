@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormlyHtmlComponent } from './formly-html.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
@@ -6,7 +6,7 @@ xdescribe('HtmlComponent', () => {
   let component: FormlyHtmlComponent;
   let fixture: ComponentFixture<FormlyHtmlComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FormlyHtmlComponent],
       schemas: [NO_ERRORS_SCHEMA],

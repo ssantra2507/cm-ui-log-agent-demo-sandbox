@@ -1,16 +1,15 @@
 /* You can add global styles to this file, and also import other style files */
-$popover-arrow-outer-color: #000000;
+@use 'sass:meta';
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
 // Fonts
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
-// Import Color Variables
-@import 'src/cm-app/variables.scss';
-
 @import '@symplr-ux/alloy-theme/dist/fonts/lato.css';
 @import '@symplr-ux/alloy-icons/dist/icons.css';
-@import 'src/cm-app/commonmixins.scss';
 
 /* DevExpress */
 @import 'devextreme/dist/css/dx.light.css';
@@ -19,41 +18,8 @@ $popover-arrow-outer-color: #000000;
 @import '@devexpress/analytics-core/dist/css/dx-querybuilder.css';
 @import 'devexpress-dashboard/dist/css/dx-dashboard.light.css';
 
-// Theme
-$theme-colors: (
-  'conduentblue': $conduentblue,
-  'muteblue': #526982,
-  'white': #ffffff,
-  'grey': $grey,
-  'mediumgrey': $mediumgrey,
-  'black': #000000,
-  'lightgrey': $lightgrey,
-  'lightgreen': #00b4a0,
-  'darkgreen': #00837b,
-  'blue': $blue,
-  'lavender': #663ab6,
-  'purple': #3c006e,
-  'lightblue': $conduentblue,
-  'yellow': #ffcc00,
-  'offwhite': $offwhite,
-  'greyback': $greyback,
-  'required': #ff8700,
-  'invalid': #c92500,
-  'primary': $conduentblue,
-  'activelink': $activeLink,
-  'whiteback': $whiteback,
-  'success': $success,
-  'warning': $warning,
-  'error': $error,
-  'info': $info,
-  'selected': $selected,
-  'orange': $orange,
-);
-
-$input-border-color: $mediumgrey;
-
-// Bootstrap Styles
-@import 'node_modules/bootstrap/scss/bootstrap';
+// Bootstrap Styles (configured via _bootstrap-config.scss)
+@include meta.load-css('src/cm-app/bootstrap-config');
 
 // toastr styles
 @import 'node_modules/ngx-toastr/toastr.css';
@@ -940,34 +906,34 @@ input::-ms-clear {
 }
 
 // Pagination styling
-@import 'src/cm-core/styles/paging.scss';
+@include meta.load-css('src/cm-core/styles/paging');
 
 // Modals Styling
-@import 'src/cm-core/styles/modal.scss';
+@include meta.load-css('src/cm-core/styles/modal');
 
 // Controls styling
 @import 'src/cm-core/styles/controls.scss';
 
 // primeNg styling
-@import 'src/cm-core/styles/primeng.scss';
+@include meta.load-css('src/cm-core/styles/primeng');
 
 // Toast styling
-@import 'src/cm-core/styles/toast.scss';
+@include meta.load-css('src/cm-core/styles/toast');
 
 // Privacy Profile Styling
-@import 'src/cm-core/styles/privacy.scss';
+@include meta.load-css('src/cm-core/styles/privacy');
 
 // NGX-Bootstrap styling
-@import 'src/cm-core/styles/ngx-bootstrap-overrides.scss';
+@include meta.load-css('src/cm-core/styles/ngx-bootstrap-overrides');
 
 // Module Form Styles
-@import 'src/cm-core/styles/module-form.scss';
+@include meta.load-css('src/cm-core/styles/module-form');
 
 // ng-select Styles
-@import '~@ng-select/ng-select/themes/default.theme.css';
+@import 'node_modules/@ng-select/ng-select/themes/default.theme.css';
 
 //Alloy Styles
-@import 'src/cm-core/styles/alloy.scss';
+@include meta.load-css('src/cm-core/styles/alloy');
 
 @media (max-width: 1200px) {
   body.sidebar-is-open .pt-header-wrapper {

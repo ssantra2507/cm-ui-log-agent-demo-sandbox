@@ -42,6 +42,7 @@ interface HyperlinkObject {
 
 /** component declaration for the home component. */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-home',
   encapsulation: ViewEncapsulation.None,

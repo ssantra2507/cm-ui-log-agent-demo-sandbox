@@ -12,6 +12,7 @@ import { LoginComponent } from '../../../login/login.component';
 
 /** RDE component for RDE login flow. */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-rde-login',
   templateUrl: '../../../login/login.component.html',

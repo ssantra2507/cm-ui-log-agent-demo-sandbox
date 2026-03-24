@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RdeTimeoutComponent } from './rde-timeout.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -23,7 +23,7 @@ describe('RdeTimeoutComponent', () => {
   let component: RdeTimeoutComponent;
   let fixture: ComponentFixture<RdeTimeoutComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,

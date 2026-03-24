@@ -27,11 +27,11 @@
             />
             <div class="row ps-0">
               <div class="col-lg-13 col-md-13 ms-auto">
-                <span
-                  *ngIf="validationError(theForm?.get('PromptColumnWidth'))"
-                  class="text-invalid pt-0 ps-0 prompt-required-error"
-                  >{{ validationError(theForm?.get('PromptColumnWidth')) }}</span
-                >
+                @if (validationError(theForm?.get('PromptColumnWidth'))) {
+                <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                  validationError(theForm?.get('PromptColumnWidth'))
+                }}</span>
+                }
               </div>
             </div>
           </div>
@@ -39,7 +39,8 @@
       </div>
     </div>
 
-    <div class="row row-align" layout-align="center center" *ngIf="formDesignerType">
+    @if (formDesignerType) {
+    <div class="row row-align" layout-align="center center">
       <div class="col-8">
         <div class="ControlLabel pb-1 pl-1 pb-md-1">Focus restriction</div>
         <cm-app-focus-restriction-field
@@ -50,8 +51,8 @@
         ></cm-app-focus-restriction-field>
       </div>
     </div>
-
-    <div class="row pt-3 row-align" *ngIf="formDesignerType">
+    } @if (formDesignerType) {
+    <div class="row pt-3 row-align">
       <div class="col-8">
         <div class="col-12 pl-1">
           <div class="check-layout col">
@@ -69,5 +70,6 @@
         </div>
       </div>
     </div>
+    }
   </div>
 </form>

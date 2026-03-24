@@ -1,5 +1,6 @@
 <div [formArrayName]="fgName">
-  <div *ngFor="let item of this.getControls(); let i = index" class="multi-dict-item">
+  @for (item of this.getControls(); track item; let i = $index) {
+  <div class="multi-dict-item">
     <div class="multiline-row" formGroupName="{{ i }}">
       <div class="input-group input-group-multiple form-icon-wrapper">
         <div
@@ -30,7 +31,6 @@
             [adaptivePosition]="false"
           />
         </div>
-
         <button
           [disabled]="disabled || inputDisabled"
           class="fa fa-times form-icon mt-0 text-conduentblue me-2"
@@ -40,8 +40,8 @@
           [hidden]="!hasValue(item) || inputDisabled"
           tabindex="-1"
         ></button>
+        @if (!showDeleteButton) {
         <sympl-icon
-          *ngIf="!showDeleteButton"
           [id]="fgName + 'menu' + i"
           name="si-more-horizontal"
           class="multi-select-menu ms-1 action-button-dropdown"
@@ -52,23 +52,21 @@
           (click)="expandForItem = i"
           [tabIndex]="tabIDX"
         ></sympl-icon>
+        }
         <div
           class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
           aria-labelledby="fgName + 'menu' + i"
         >
           <p class="dropdown-header text-body">Row Actions</p>
           <br />
-          <a
-            class="dropdown-item horizontal-dropdown-item"
-            (click)="this.insertItem(i); expandForItem = -1"
-            *ngIf="!hideInsertRow"
-          >
+          @if (!hideInsertRow) {
+          <a class="dropdown-item horizontal-dropdown-item" (click)="this.insertItem(i); expandForItem = -1">
             <sympl-icon name="si-plus" size="sm" tooltip="Insert Row" container="body"></sympl-icon>
           </a>
+          } @if (!hideCutRow) {
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-            *ngIf="!hideCutRow"
             (click)="cutItem(i, item); expandForItem = -1"
           >
             <sympl-icon
@@ -78,10 +76,10 @@
               container="body"
             ></sympl-icon>
           </a>
+          } @if (!hideCopyRow) {
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-            *ngIf="!hideCopyRow"
             (click)="copyItem(i, item); expandForItem = -1"
           >
             <sympl-icon
@@ -91,10 +89,10 @@
               container="body"
             ></sympl-icon>
           </a>
+          } @if (!hidePasteRow) {
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
-            *ngIf="!hidePasteRow"
             (click)="pasteItem(i, item); expandForItem = -1"
           >
             <sympl-icon
@@ -104,10 +102,10 @@
               container="body"
             ></sympl-icon>
           </a>
+          } @if (!hideDeleteRow) {
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-            *ngIf="!hideDeleteRow"
             (click)="removeItem(i, item); expandForItem = -1"
           >
             <sympl-icon
@@ -117,10 +115,11 @@
               container="body"
             ></sympl-icon>
           </a>
+          }
         </div>
         <div class="pt-2">
+          @if (showDeleteButton) {
           <button
-            *ngIf="showDeleteButton"
             [disabled]="!canDeleteItem(i, item) || disabled"
             class="trash-icon-styling"
             [ngClass]="!canDeleteItem(i, item) || disabled ? 'dropdown-item-disabled' : ''"
@@ -133,11 +132,14 @@
               container="body"
             ></sympl-icon>
           </button>
+          }
         </div>
       </div>
     </div>
   </div>
-  <div *ngIf="showNoEntriesMessage && this.getControls().length === 0">
+  } @if (showNoEntriesMessage && this.getControls().length === 0) {
+  <div>
     <div class="unhappy-text text-center mt-20-per">No entries</div>
   </div>
+  }
 </div>

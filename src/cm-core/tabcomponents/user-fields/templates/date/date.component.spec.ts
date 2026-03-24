@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FormlyDateComponent } from './date.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
@@ -7,7 +7,7 @@ xdescribe('FormlyDateComponent', () => {
   let component: FormlyDateComponent;
   let fixture: ComponentFixture<FormlyDateComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [FormlyDateComponent],
       schemas: [NO_ERRORS_SCHEMA],

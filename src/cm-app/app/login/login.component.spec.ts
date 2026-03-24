@@ -1,6 +1,6 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormBuilder } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -24,7 +24,7 @@ describe('LoginComponent', () => {
   // create new instance of FormBuilder
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [LoginComponent, HomeComponent],
       imports: [
@@ -57,10 +57,10 @@ describe('LoginComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
-    authenticationService = TestBed.get(AuthenticationService);
-    modalService = TestBed.get(BsModalService);
-    deviceService = TestBed.get(DeviceDetectorService);
-    // router = TestBed.get(Router);
+    authenticationService = TestBed.inject(AuthenticationService);
+    modalService = TestBed.inject(BsModalService);
+    deviceService = TestBed.inject(DeviceDetectorService);
+    // router = TestBed.inject(Router);
     fixture.detectChanges();
   });
 

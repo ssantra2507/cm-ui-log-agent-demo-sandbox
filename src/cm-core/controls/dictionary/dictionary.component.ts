@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import * as $ from 'jquery';
+import $ from 'jquery';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -21,6 +21,7 @@ import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.com
 
 /** component declaration for the cm-dictionary control */
 @Component({
+  standalone: false,
   selector: 'cm-dictionary',
   providers: [
     {
@@ -57,7 +58,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() IsDocUtilityScreen: boolean = false;
   private elementTODisaplay;
   /** autofocus attribute declaration */
-  @HostBinding('attr.autofocus') private autoFocus: string = null;
+  @HostBinding('attr.autofocus') protected autoFocus: string = null;
   /** autofocus setter */
   @Input()
   public set autofocus(value: string) {

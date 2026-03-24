@@ -9,9 +9,9 @@
       </div>
     </div>
     <div class="border-view px-0">
+      @for (event of theModel?.Events; track trackByFn(event); let i = $index) {
       <div
         class="row m-0 grid-row"
-        *ngFor="let event of theModel?.Events; let i = index; trackBy: trackByFn"
         [ngClass]="
           !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
         "
@@ -20,6 +20,7 @@
         <div class="col-4 py-1">{{ event?.Event?.Name }}</div>
         <div class="col-8 py-1">{{ event?.Outcome?.Name }}</div>
       </div>
+      }
     </div>
   </div>
   <div class="row mt-5">
@@ -40,15 +41,14 @@
           </div>
         </div>
       </div>
-      <div *ngFor="let event of this.getControls(this.theForm, 'Events'); let i = index" formGroupName="{{ i }}">
-        <div *ngIf="currentRow === i" [formGroup]="event">
+      @for (event of this.getControls(this.theForm, 'Events'); track event; let i = $index) {
+      <div formGroupName="{{ i }}">
+        @if (currentRow === i) {
+        <div [formGroup]="event">
           <div formArrayName="Actions">
             <div class="table-overflow qm-event-table-body">
-              <div
-                class="form-row row ps-2 py-0 pe-0 m-0 border-alloy-subtle"
-                *ngFor="let item of this.getControls(event, 'Actions'); let childi = index"
-                formGroupName="{{ childi }}"
-              >
+              @for (item of this.getControls(event, 'Actions'); track item; let childi = $index) {
+              <div class="form-row row ps-2 py-0 pe-0 m-0 border-alloy-subtle" formGroupName="{{ childi }}">
                 <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                   <cm-dictionary
                     formControlName="Physician"
@@ -60,7 +60,6 @@
                     [readonly]="isInquiry || true"
                   ></cm-dictionary>
                 </div>
-
                 <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                   <cm-date
                     formControlName="ActionDate"
@@ -105,10 +104,13 @@
                   ></cm-dictionarylocal>
                 </div>
               </div>
+              }
             </div>
           </div>
         </div>
+        }
       </div>
+      }
     </div>
   </div>
 </form>

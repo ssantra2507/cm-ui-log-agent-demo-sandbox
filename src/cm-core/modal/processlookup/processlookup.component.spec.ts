@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { ProcesslookupComponent } from './processlookup.component';
 import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -51,7 +51,7 @@ xdescribe('ProcesslookupComponent', () => {
   let modalRef: BsModalRef;
   let spy: any;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ProcesslookupComponent, DateComponent, DictionaryComponent],
       imports: [
@@ -99,11 +99,11 @@ xdescribe('ProcesslookupComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(ProcesslookupComponent);
-    fb = TestBed.get(UntypedFormBuilder);
+    fb = TestBed.inject(UntypedFormBuilder);
     component = fixture.componentInstance;
     component.lookupForm = component.getLookupForm();
-    focusService = TestBed.get(FocusService);
-    modalRef = TestBed.get(BsModalRef);
+    focusService = TestBed.inject(FocusService);
+    modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
   });
 

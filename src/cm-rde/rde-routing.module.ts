@@ -4,6 +4,7 @@ import { RdeLoginComponent } from 'src/cm-app/app/rde/component/rde-login/rde-lo
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { RdeHomeComponent } from './component/rde-home/rde-home.component';
 import { RdeAuthenticationGuard } from './guard/rde-authentication-guard';
+import { FormEntryComponent } from './component/form-entry/form-entry.component';
 /**
  * Routes for RDE Module
  */
@@ -23,7 +24,7 @@ const routes: Routes = [
   },
   {
     path: 'forms/:FormOID',
-    loadComponent: () => import('./component/form-entry/form-entry.component').then(m => m.FormEntryComponent),
+    component: FormEntryComponent,
     canActivate: [RdeAuthenticationGuard],
     canDeactivate: [CanDeactivateGuard],
   },

@@ -10,6 +10,7 @@ import { hasValue } from '../../classes/utilities';
 
 /** component declarator for the multi text field */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-multitext',
   viewProviders: [
@@ -120,7 +121,7 @@ export class MultitextComponent implements OnChanges {
         this.buildControl();
       }
     }
-    // Handle dynamic changes to disabled state
+    // Handle dynamic changes to disabled state (also re-check on parentArray change in case something external re-enabled the form)
     if (changes.disabled || changes.inputDisabled || changes.parentArray) {
       const fa = this.controlForm?.form?.get(this.fgName) as UntypedFormArray;
       if (fa) {

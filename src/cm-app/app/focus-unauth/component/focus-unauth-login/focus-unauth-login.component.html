@@ -12,7 +12,8 @@
       <div class="col-6" align="left">
         <img src="" class="" />
       </div>
-      <div class="col-6" *ngIf="this.authenticationService.showSwitchSitesMenu">
+      @if (this.authenticationService.showSwitchSitesMenu) {
+      <div class="col-6">
         <div class="align-right drop-down-menu">
           <button
             id="menuPortal"
@@ -38,22 +39,19 @@
           </ul>
         </div>
       </div>
+      }
     </div>
     <div #focusform class="row align-items-center login-screen">
       <div class="col"></div>
       <div class="col-xl-3 col-lg-4 col-md-5 col-sm-11">
-        <img
-          *ngIf="this.authenticationService?.Config?.BrandingImagePath"
-          src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
-          alt="Your Brand Here"
-        />
+        @if (this.authenticationService?.Config?.BrandingImagePath) {
+        <img src="{{ this.authenticationService?.Config?.BrandingImagePath }}" alt="Your Brand Here" />
+        }
         <div class="text-center modal-header">Midas</div>
         <div class="text-center p-1 modal-header">Focus Study</div>
-        <div
-          *ngIf="this.authenticationService?.Config?.BrandingMarkup"
-          class="text-center p-1"
-          [innerHtml]="getBrandingMarkup()"
-        ></div>
+        @if (this.authenticationService?.Config?.BrandingMarkup) {
+        <div class="text-center p-1" [innerHtml]="getBrandingMarkup()"></div>
+        }
         <p></p>
         <div class="text-center or-text">Focus Study entries do not require a login.</div>
         <div class="text-center or-text">Select a Focus below to complete an entry.</div>
@@ -104,12 +102,15 @@
             Version {{ version }} | Server {{ server }} | Database {{ namespace }} | {{ copyright() }}
           </div>
         </div>
-        <div class="row m-1 p-1" *ngIf="this.cptCopyright$ | async"></div>
-        <div class="row text-justify" *ngIf="this.cptCopyright$ | async">
+        @if (this.cptCopyright$ | async) {
+        <div class="row m-1 p-1"></div>
+        } @if (this.cptCopyright$ | async) {
+        <div class="row text-justify">
           <div class="col-1"></div>
           <div class="col-10" [innerHTML]="cptCopyright$ | async | sanitizeHtml"></div>
           <div class="col-1"></div>
         </div>
+        }
       </storybook-slot-placeholder>
     </sympl-footer>
   </div>

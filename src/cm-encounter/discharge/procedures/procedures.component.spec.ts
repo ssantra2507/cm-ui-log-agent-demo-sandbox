@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { DischargeProceduresComponent } from './procedures.component';
 import { UntypedFormBuilder, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -24,7 +24,7 @@ describe('DischargeProceduresComponent', () => {
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [
         DischargeProceduresComponent,

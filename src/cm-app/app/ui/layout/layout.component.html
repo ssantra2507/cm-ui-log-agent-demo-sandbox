@@ -1,47 +1,68 @@
 <div class="layout-container-div" (click)="layoutTextFocusOut()">
-  <app-header *ngIf="isAuthenticated() && (!isDocumentViewerActive() || !isPDFViewerActive())"
-    (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-header>
+  @if (isAuthenticated() && (!isDocumentViewerActive() || !isPDFViewerActive())) {
+  <app-header (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-header>
+  }
 
   <div [ngClass]="{ 'fixed-header-padding': isAuthenticated() }" class="layout-container content-outer">
     <div class="content-outer-inner">
       <div class="main-content-row mx-0">
-        <div class="h-100 p-0" [ngClass]="{
-    'rde-layout-width': authenticationService?.isAppModeRDE(),
-    'left-container-document': documentEnabled,
-    'left-container': !documentEnabled
-  }">
+        <div
+          class="h-100 p-0"
+          [ngClass]="{
+            'rde-layout-width': authenticationService?.isAppModeRDE(),
+            'left-container-document': documentEnabled,
+            'left-container': !documentEnabled
+          }"
+        >
           <!-- content area-->
-          <div class="w-100" [ngClass]="{
+          <div
+            class="w-100"
+            [ngClass]="{
               'content-wrapper': this.authenticationService.isAppModeCM(),
               'content-wrapper-sidebar-open': isAuthenticated() && authenticationService.getSideBarState(),
               'content-wrapper-sidebar-closed': !isAuthenticated() || !authenticationService.getSideBarState(),
               'rde-scroll': !this.authenticationService.isAppModeCM() && this.authenticationService.isUserLoggedIn(),
               'rde-content-wrapper': this.authenticationService.isAppModeRDE()
-            }">
-            <app-patheader *ngIf="isPatientSelected() && !hidePatientHeader"></app-patheader>
-            <div *ngIf="showRdeFormHeader" class="main-nav pt-3">
-              <span class="mt-4 ps-4 Focus-Rde-Heading">{{ this.rdeService?.rdeFormHeaderPrefix }}
-                <span class="pt-name">{{ this.rdeService?.rdeFormName }}</span></span>
+            }"
+          >
+            @if (isPatientSelected() && !hidePatientHeader) {
+            <app-patheader></app-patheader>
+            } @if (showRdeFormHeader) {
+            <div class="main-nav pt-3">
+              <span class="mt-4 ps-4 Focus-Rde-Heading"
+                >{{ this.rdeService?.rdeFormHeaderPrefix }}
+                <span class="pt-name">{{ this.rdeService?.rdeFormName }}</span></span
+              >
             </div>
+            }
             <ng-content></ng-content>
           </div>
           <!-- content area end-->
         </div>
         <!-- side bar start-->
-        <div class="h-100 px-0" [hidden]="!authenticationService.getSideBarState()" [ngClass]="[
+        @if (isAuthenticated()) {
+        <div
+          class="h-100 px-0"
+          [hidden]="!authenticationService.getSideBarState()"
+          [ngClass]="[
             documentEnabled ? 'side-bar-document' : 'side-bar',
-            documentEnabled &&isQualityManagementRoute ? 'cm-h-91' : '',
+            documentEnabled && isQualityManagementRoute ? 'cm-h-91' : '',
             documentEnabled && isQualityReviewRoute ? 'cm-h-91 quality-review-active' : '',
             documentEnabled && isHCMRoute ? 'isHCM-active' : ''
-          ]" *ngIf="isAuthenticated()">
+          ]"
+        >
           <app-sidebar (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-sidebar>
         </div>
+        }
         <!-- side bar end-->
       </div>
     </div>
   </div>
 
-  <app-footer *ngIf="isAuthenticated() && this.authenticationService.isAppModeCM()"></app-footer>
-  <app-footer-rde *ngIf="isAuthenticated() && !this.authenticationService.isAppModeCM()"></app-footer-rde>
+  @if (isAuthenticated() && this.authenticationService.isAppModeCM()) {
+  <app-footer></app-footer>
+  } @if (isAuthenticated() && !this.authenticationService.isAppModeCM()) {
+  <app-footer-rde></app-footer-rde>
+  }
   <a href="" id="h_link" target="_blank" class="d-none"></a>
 </div>

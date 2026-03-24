@@ -29,6 +29,7 @@ enum defaultminWidth {
 
 /** Component declaration */
 @Component({
+  standalone: false,
   selector: 'cm-formly-base-control',
   template: '',
 })

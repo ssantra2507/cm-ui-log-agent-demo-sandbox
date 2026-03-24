@@ -8,14 +8,27 @@
           <div class="button-section float-end ipad-button-section d-flex">
             <cm-field-rules-icon></cm-field-rules-icon>
 
-            <cm-app-generate-documents [Inquiry]="isInquiryMode" (isFormValid)="validateForm($event)"
-              [moduleInfo]="moduleInfo" [GenerateDocument]="true">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="true"
+            >
             </cm-app-generate-documents>
-            <sympl-tertiary-button icon="si-folder-open" [text]="'Document list (' + documentLength + ')'"
-              class="mirror-sympl-tools-menu" (click)="documentListToast()" [GenerateDocument]="!isInquiryMode">
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [GenerateDocument]="!isInquiryMode"
+            >
             </sympl-tertiary-button>
-            <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()">
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
             </sympl-tertiary-button>
           </div>
         </div>
@@ -28,94 +41,184 @@
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
           <div class="page-title form-header">Patient Registration</div>
           <tabset type="pills" justified="true" #formTabs>
-            <tab heading="Demographics" (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Demographics') ? 'midastab' : 'midastab-invalid'">
-              <div class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-rg-demographics [theForm]="patRegForm" [theModel]="patientData" [isInquiry]="isInquiryMode"
-                  [facilities]="facilities" [idType]="idType" [hasUNVID]="hasUNVID"
-                  [isAlreadyExistingUNVID]="isAlreadyExistingUNVID.bind(this)" [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode" [hasFacility]="hasFacility" [patientIdValidation]="patientIdValidation"
+            <tab
+              heading="Demographics"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Demographics') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                <cm-rg-demographics
+                  [theForm]="patRegForm"
+                  [theModel]="patientData"
+                  [isInquiry]="isInquiryMode"
+                  [facilities]="facilities"
+                  [idType]="idType"
+                  [hasUNVID]="hasUNVID"
+                  [isAlreadyExistingUNVID]="isAlreadyExistingUNVID.bind(this)"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [hasFacility]="hasFacility"
+                  [patientIdValidation]="patientIdValidation"
                   [isDemographicsTabBtnClicked]="demographicsTabBtnClicked"
-                  (viewMoreLessDemographicsBtnClicked)="viewMoreLessDemographicsBtnClicked($event)"></cm-rg-demographics>
+                  (viewMoreLessDemographicsBtnClicked)="viewMoreLessDemographicsBtnClicked($event)"
+                ></cm-rg-demographics>
               </div>
             </tab>
-            <tab heading="Physicians/Directives" (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('PhysiciansDirectives') ? 'midastab' : 'midastab-invalid'">
-              <div class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-rg-physicians-directives [theForm]="patRegForm" [theModel]="patientData" [isInquiry]="isInquiryMode"
-                  [submittedInvalid]="submittedInvalid" [functionCode]="functionCode"
-                  [advanceDirective]="advanceDirective" [isDirectivesTabBtnClicked]="directivesTabBtnClicked"
+            <tab
+              heading="Physicians/Directives"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('PhysiciansDirectives') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                <cm-rg-physicians-directives
+                  [theForm]="patRegForm"
+                  [theModel]="patientData"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [advanceDirective]="advanceDirective"
+                  [isDirectivesTabBtnClicked]="directivesTabBtnClicked"
                   (viewMoreLessDirectivesBtnClicked)="viewMoreLessDirectivesBtnClicked($event)"
                   [isPhysiciansTabBtnClicked]="physiciansTabBtnClicked"
-                  (viewMoreLessPhysiciansBtnClicked)="viewMoreLessPhysiciansBtnClicked($event)">
+                  (viewMoreLessPhysiciansBtnClicked)="viewMoreLessPhysiciansBtnClicked($event)"
+                >
                 </cm-rg-physicians-directives>
               </div>
             </tab>
-            <tab heading="Home" (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Home') ? 'midastab' : 'midastab-invalid'">
-              <div class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-rg-home [theForm]="patRegForm" [theModel]="patientData" [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode">
+            <tab
+              heading="Home"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Home') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                <cm-rg-home
+                  [theForm]="patRegForm"
+                  [theModel]="patientData"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                >
                 </cm-rg-home>
               </div>
             </tab>
-            <tab heading="Work" (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Work') ? 'midastab' : 'midastab-invalid'">
-              <div class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-rg-work [theForm]="patRegForm" [theModel]="patientData" [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode">
+            <tab
+              heading="Work"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Work') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                <cm-rg-work
+                  [theForm]="patRegForm"
+                  [theModel]="patientData"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                >
                 </cm-rg-work>
               </div>
             </tab>
-            <tab heading="Contacts" (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Contacts') ? 'midastab' : 'midastab-invalid'">
-              <div class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-rg-contacts [theForm]="patRegForm" [theModel]="patientData" [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode" [isInquiry]="isInquiryMode" [state]="states"
-                  [relationship]="relationship" [contactType]="contactType"
+            <tab
+              heading="Contacts"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Contacts') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                <cm-rg-contacts
+                  [theForm]="patRegForm"
+                  [theModel]="patientData"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [isInquiry]="isInquiryMode"
+                  [state]="states"
+                  [relationship]="relationship"
+                  [contactType]="contactType"
                   [isContactsTabBtnClicked]="contactsTabBtnClicked"
                   (viewMoreLessContactsBtnClicked)="viewMoreLessContactsBtnClicked($event)"
                   [isContactDependentGridExpanded]="isContactDependentGridExpanded"
-                  (contactsDependentGridClicked)="contactsDependentGridClicked($event)">
+                  (contactsDependentGridClicked)="contactsDependentGridClicked($event)"
+                >
                 </cm-rg-contacts>
               </div>
             </tab>
-            <tab heading="Insurance" (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Insurance') ? 'midastab' : 'midastab-invalid'">
-              <div class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-rg-insurance [theForm]="patRegForm" [theModel]="patientData" [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode" [isInquiry]="isInquiryMode" [relationship]="relationship"
-                  [insPayer]="insPayer" [insStatus]="insStatus" [insGroupId]="insGroupId" [insReimbType]="insReimbType"
-                  [insCoverageOpt]="insCoverageOpt" [isLoading]="isLoading"
+            <tab
+              heading="Insurance"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Insurance') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                <cm-rg-insurance
+                  [theForm]="patRegForm"
+                  [theModel]="patientData"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [isInquiry]="isInquiryMode"
+                  [relationship]="relationship"
+                  [insPayer]="insPayer"
+                  [insStatus]="insStatus"
+                  [insGroupId]="insGroupId"
+                  [insReimbType]="insReimbType"
+                  [insCoverageOpt]="insCoverageOpt"
+                  [isLoading]="isLoading"
                   [isInsuranceTabBtnClicked]="insuranceTabBtnClicked"
                   (toggleViewMoreLessBtn)="toggleViewMoreLessBtn($event)"
                   [isInsuranceDependentGridExpanded]="isInsuranceDependentGridExpanded"
-                  (insuranceDependentGridClicked)="insuranceDependentGridClicked($event)">
+                  (insuranceDependentGridClicked)="insuranceDependentGridClicked($event)"
+                >
                 </cm-rg-insurance>
               </div>
             </tab>
-            <tab heading="Other Names" (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('OtherNames') ? 'midastab' : 'midastab-invalid'">
-              <div class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-rg-other-names [theForm]="patRegForm" [theModel]="patientData" [isInquiry]="isInquiryMode"
-                  [submittedInvalid]="submittedInvalid" [functionCode]="functionCode">
+            <tab
+              heading="Other Names"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('OtherNames') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                <cm-rg-other-names
+                  [theForm]="patRegForm"
+                  [theModel]="patientData"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                >
                 </cm-rg-other-names>
               </div>
             </tab>
-            <tab heading="User Fields" (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
-              [customClass]="!isTabValid('UserFields') || this.isInvalidUF ? 'midastab-invalid' : 'midastab'">
-              <div class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'">
-                <cm-tab-user-fields *ngIf="extScreenData?.RootField" [formRawData]="extScreenData"
-                  [isInquiry]="isInquiryMode" [deferRenderUntilSelected]="true"
-                  [tabIsSelected]="activeTabHeading === 'User Fields'"></cm-tab-user-fields>
+            <tab
+              heading="User Fields"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || this.isInvalidUF ? 'midastab-invalid' : 'midastab'"
+            >
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
+              >
+                @if (extScreenData?.RootField) {
+                <cm-tab-user-fields
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                ></cm-tab-user-fields>
+                }
               </div>
             </tab>
           </tabset>
@@ -130,16 +233,36 @@
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
       <div class="button-section float-end lower-btn-section padding-right">
-        <sympl-primary-button type="button" text="Save & close" class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'REGI'" (click)="saveForm(true)" [disabled]="isLoading"></sympl-primary-button>
-        <sympl-secondary-button type="button" text="Save" class="text-nowrap button-pad float-end"
-          [hidden]="functionCode === 'REGI'" [disabled]="isLoading" (click)="saveForm(false)"></sympl-secondary-button>
-        <sympl-tertiary-button type="button" text="Cancel" class="text-nowrap button-pad float-end"
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
-          (click)="cancelForm(patRegForm, patientData, accessLog)"></sympl-tertiary-button>
-        <sympl-secondary-button type="button" text="Close" class="text-nowrap button-pad float-end"
+          (click)="saveForm(true)"
+          [disabled]="isLoading"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'REGI'"
+          [disabled]="isLoading"
+          (click)="saveForm(false)"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'REGI'"
+          (click)="cancelForm(patRegForm, patientData, accessLog)"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== 'REGI' || !isInquiryMode"
-          (click)="cancelForm(patRegForm, patientData, accessLog)"></sympl-secondary-button>
+          (click)="cancelForm(patRegForm, patientData, accessLog)"
+        ></sympl-secondary-button>
       </div>
     </div>
   </div>
