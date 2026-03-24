@@ -1404,13 +1404,10 @@ export class DisplayGraphComponent
     this.cdr.markForCheck();
   }
   private loadChartDataSource(): void {
-    const data =  this.buildDataForCommonChart(this.rawIndicatorData)
-    
-
-    // Update chartData for pie charts (common charts already set by buildDataForCommonChart)
-    if (this.isPieChart) {
+  const data =  this.buildDataForCommonChart(this.rawIndicatorData)
+  if (this.isPieChart) {
       this.chartData = data;
-    }
+  }
 
     this.createAndLoadDataSource(data);
   }
