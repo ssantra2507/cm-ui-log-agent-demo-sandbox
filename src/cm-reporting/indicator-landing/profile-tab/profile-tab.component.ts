@@ -271,6 +271,11 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     return Utilities.validationError(field);
   }
 
+  public resetCrosstabState(): void {
+    this.selectedProfileOID = null;
+    this.hasCrossTabVariables = false;
+  }
+
   profileChange(options: { Code: string; Name: string; OID: number }) {
     const isProfileChanging = this.selectedProfileOID !== options.OID;
 
@@ -288,8 +293,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
     // Check if we have existing data with componentState (restoration scenario)
     const existingData = this.sidebarService.crossTabDetails.value;
-    const shouldPreserveData =
-      Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
+    const shouldPreserveData = Number(existingData?.profileOID) === Number(options.OID) && existingData?.componentState;
 
     // Only clear if profile is actually changing and we're not restoring saved state
     if (isProfileChanging && !shouldPreserveData) {
