@@ -525,7 +525,8 @@ export class DictlookupSelectValueComponent
   public onCheckboxChange(event?: Event, dict?: DictTermWithSelection): void {
     const isChecked = (event.target as HTMLInputElement).checked;
     if (this.ignoreList.length > 0 && dict && dict.OID && !isChecked) {
-      let index = this.ignoreList.findIndex((obj) => obj === dict.OID || obj?.OID === dict.OID);
+      //eslint-disable-next-line eqeqeq
+      let index = this.ignoreList.findIndex((obj) => obj == dict.OID || obj?.OID == dict.OID);
       if (index >= 0) {
         this.ignoreList.splice(index, 1);
       }

@@ -133,6 +133,7 @@ export class FocusEntryComponent
 
   isPatientType: boolean = true;
   saveOnly: number = 0;
+  isFocusIDFocused: boolean = false;
 
   public focusFiles: FileDictTerm[];
   private documentSidebarEnable: boolean;
@@ -520,27 +521,39 @@ export class FocusEntryComponent
     this.coreService.closePill.next(true);
   }
 
+  /** Track focus state of focusID field using focusin/focusout (these bubble unlike focus/blur) */
+  @HostListener('focusin', ['$event'])
+  onFocusIn(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = false;
+    }
+  }
+
+  @HostListener('focusout', ['$event'])
+  onFocusOut(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = true;
+    }
+  }
+
   /** HostListener to handle blur + save scenario */
   @HostListener('click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     const target = event.target as HTMLElement;
-    const focusedElement = document.activeElement as HTMLElement;
 
-    // Check if the click is NOT on the focusID field or its parent elements (click is apart from focusID)
-    // Use closest() to check if target or any parent has name="focusID" or formcontrolname="focusID"
+    // Check if the click is NOT on the focusID field or its parent elements
     const clickedOnFocusIDField = target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]');
     const isClickApartFromFocusID = !clickedOnFocusIDField;
 
-    // If focusID has focus AND click is outside focusID field
-    if (isClickApartFromFocusID) {
+    // If focusID was focused AND click is outside focusID field
+    if (this.isFocusIDFocused && isClickApartFromFocusID) {
       // Uppercase the focusID value immediately
       const focusIDControl = this.theForm.get('focusID');
       if (focusIDControl && focusIDControl.value) {
         focusIDControl.setValue(focusIDControl.value.toUpperCase(), { emitEvent: false });
       }
-
-      // Trigger blur to ensure any other blur handlers run
-      focusedElement.blur();
     }
   }
 

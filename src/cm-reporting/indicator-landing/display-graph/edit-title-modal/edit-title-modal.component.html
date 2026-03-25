@@ -34,7 +34,11 @@
                 placeholder="#292e35"
                 [value]="tabForms[i].get('textColor')?.value"
                 (symplvalue)="updateFormValue(i, 'textColor', $event.detail)"
-                [errorMessage]="validationError(tabForms[i].get('textColor'))"
+                [errorMessage]="
+                  tabForms[i].get('textColor')?.invalid && tabForms[i].get('textColor')?.touched
+                    ? 'Must be a valid hex color (e.g. #FF0000).'
+                    : ''
+                "
                 [disabled]="tabForms[i].get('textColor')?.disabled"
               ></sympl-text-field>
             </div>

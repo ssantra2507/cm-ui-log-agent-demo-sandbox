@@ -96,6 +96,7 @@ export class EditTitleModalComponent implements OnInit {
       const currentValue = control.value;
       if (currentValue !== value) {
         control.setValue(value, { emitEvent: true });
+        control.markAsTouched();
         control.updateValueAndValidity();
         form.markAsDirty();
       }
