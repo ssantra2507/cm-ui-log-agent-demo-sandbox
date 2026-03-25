@@ -211,7 +211,7 @@ export class EditAxisModalComponent implements OnInit {
       labelItalic: [false],
       labelUnderline: [false],
       labelStrikeout: [false],
-      labelTextColor: ['#767676'],
+      labelTextColor: ['#767676', [Validators.pattern(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/)]],
       automaticScaling: [true],
       scaleMinimum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
       scaleMaximum: ['', [Validators.pattern(/^-?\d*\.?\d*$/)]],
@@ -226,7 +226,7 @@ export class EditAxisModalComponent implements OnInit {
     return this.fb.group({
       text: [d.text, [Validators.maxLength(100)]],
       alignment: [d.alignment],
-      textColor: [d.textColor],
+      textColor: [d.textColor, [Validators.pattern(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/)]],
       fontFamily: [d.fontFamily],
       fontStyle: [d.fontStyle],
       fontSize: [d.fontSize, [Validators.min(6), Validators.max(40), Validators.pattern(/^\d*\.?\d*$/)]],

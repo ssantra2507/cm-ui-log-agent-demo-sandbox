@@ -91,6 +91,7 @@ export class IndicatorLandingComponent
   implements OnInit, OnDestroy, DoCheck, AfterViewInit
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
+  @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
 
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
@@ -397,9 +398,14 @@ export class IndicatorLandingComponent
         // Close crosstab sidebar when switching to Graph tab (crosstab is Profile-only)
         this.sidebarService.setCrossTabSidebarStatus(false);
         break;
-      case 'profile':
+      case 'profile': {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
+        // Restore crosstab sidebar if we have valid crosstab data in the service
+        const crossTabDetails = this.sidebarService.crossTabDetails.value;
+        if (crossTabDetails?.profileOID) {
+          this.sidebarService.setCrossTabSidebarStatus(true);
+        }
         if (!this.isSmartMenuCountUpdated) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'RIND';
@@ -407,6 +413,7 @@ export class IndicatorLandingComponent
           this.SmartMenuUpdateCount('RIND');
         }
         break;
+      }
       default:
         this.activeTab = null;
     }
@@ -1078,6 +1085,11 @@ export class IndicatorLandingComponent
           this.submittedIPForm = false;
           // Clear profile type storage
           this.profileTypeStorage = this.getInitialProfileTypeStorage();
+          // Clear crosstab sidebar state
+          this.sidebarService.setCrossTabSidebarStatus(false);
+          this.sidebarService.setCrossTabDetails(null);
+          this.sidebarService.crossTabCheckedCount.set(0);
+          this.profileTabComponent?.resetCrosstabState();
         },
       },
     };
@@ -1152,7 +1164,6 @@ export class IndicatorLandingComponent
     else if (!crossTabComponentState && crossTabDetails?.componentState) {
       crossTabComponentState = crossTabDetails.componentState;
     }
-
 
     this.theData = {
       graphData: {
@@ -1387,8 +1398,7 @@ export class IndicatorLandingComponent
       });
 
       // Set the checked count from stored data (prefer componentState value if available)
-      const checkedCountToRestore =
-        (crossTabData.componentState?.checkedCount as number) ?? crossTabData.checkedCount;
+      const checkedCountToRestore = (crossTabData.componentState?.checkedCount as number) ?? crossTabData.checkedCount;
       if (typeof checkedCountToRestore === 'number') {
         this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
       }
@@ -1410,7 +1420,8 @@ export class IndicatorLandingComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Indicators');
+    const helperText = this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Profile' : '';
+    this.helpService.loadHelpDocument(helperText);
   }
 
   /**
