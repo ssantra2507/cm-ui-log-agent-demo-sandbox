@@ -108,7 +108,7 @@ sympl-text-field {
   display: block;
   margin-bottom: 8px;
 }
-::ng-deep .sympl-modal {
+:host ::ng-deep .sympl-modal {
   width: 60vw;
 }
 

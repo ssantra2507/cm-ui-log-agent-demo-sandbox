@@ -2,7 +2,7 @@
 
 <div class="indicator-layout-container">
   <!-- Main Content Area -->
-  <div class="indicator-content-area" [class.with-sidebar]="showCrossTabSidebar">
+  <div class="indicator-content-area" [class.with-sidebar]="showCrossTabSidebar && activeTab === 'ProfileTab'">
     <form
       *ngIf="theForm"
       [formGroup]="theForm"
@@ -131,7 +131,7 @@
   </div>
 
   <!-- Crosstab Sidebar Area -->
-  <div class="indicator-sidebar-area" [class.visible]="showCrossTabSidebar">
+  <div class="indicator-sidebar-area" [class.visible]="showCrossTabSidebar && activeTab === 'ProfileTab'">
     <cm-app-crosstab-sidebar></cm-app-crosstab-sidebar>
   </div>
 </div>
