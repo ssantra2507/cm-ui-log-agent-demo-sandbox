@@ -394,17 +394,10 @@ export class IndicatorLandingComponent
       case 'graph':
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
-        // Close crosstab sidebar when switching to Graph tab (crosstab is Profile-only)
-        this.sidebarService.setCrossTabSidebarStatus(false);
         break;
       case 'profile': {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
-        // Restore crosstab sidebar if we have valid crosstab data in the service
-        const crossTabDetails = this.sidebarService.crossTabDetails.value;
-        if (crossTabDetails?.profileOID) {
-          this.sidebarService.setCrossTabSidebarStatus(true);
-        }
         if (!this.isSmartMenuCountUpdated) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'RIND';
