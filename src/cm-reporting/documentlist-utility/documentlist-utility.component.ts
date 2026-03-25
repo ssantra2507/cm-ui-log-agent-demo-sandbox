@@ -308,7 +308,7 @@ export class DocumentlistUtilityComponent
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Unsaved Changes',
-        message: message,
+        message,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
