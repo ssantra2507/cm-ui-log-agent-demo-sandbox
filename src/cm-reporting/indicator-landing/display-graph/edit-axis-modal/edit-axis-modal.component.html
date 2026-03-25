@@ -48,6 +48,7 @@
                     [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
                     (input)="updateAllTitlesFormat(i, 'textColor', $any($event.target).value)"
                     class="color-selector"
+                    [class.color-invalid]="tabForms[i].get('titles')['controls'][0].get('textColor')?.invalid"
                   />
                 </div>
                 <div class="col-9">
@@ -55,6 +56,11 @@
                     placeholder="#767676"
                     [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
                     (symplvalue)="updateAllTitlesFormat(i, 'textColor', $event.detail)"
+                    [errorMessage]="
+                      tabForms[i].get('titles')['controls'][0].get('textColor')?.invalid
+                        ? 'Must be a valid hex color (e.g. #FF0000).'
+                        : ''
+                    "
                   >
                   </sympl-text-field>
                 </div>
@@ -206,6 +212,7 @@
                     [value]="tabForms[i].get('labelTextColor')?.value"
                     (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
                     class="color-selector"
+                    [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
                   />
                 </div>
                 <div class="col-9">
@@ -213,6 +220,11 @@
                     placeholder="#767676"
                     [value]="tabForms[i].get('labelTextColor')?.value"
                     (symplvalue)="updateFormValue(i, 'labelTextColor', $event.detail)"
+                    [errorMessage]="
+                      tabForms[i].get('labelTextColor')?.invalid
+                        ? 'Must be a valid hex color (e.g. #FF0000).'
+                        : ''
+                    "
                   >
                   </sympl-text-field>
                 </div>
@@ -392,6 +404,7 @@
                     [value]="tabForms[i].get('labelTextColor')?.value"
                     (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
                     class="color-selector"
+                    [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
                   />
                 </div>
                 <div class="col-9">
@@ -399,6 +412,11 @@
                     placeholder="#767676"
                     [value]="tabForms[i].get('labelTextColor')?.value"
                     (symplvalue)="updateFormValue(i, 'labelTextColor', $event.detail)"
+                    [errorMessage]="
+                      tabForms[i].get('labelTextColor')?.invalid
+                        ? 'Must be a valid hex color (e.g. #FF0000).'
+                        : ''
+                    "
                   >
                   </sympl-text-field>
                 </div>
