@@ -6,6 +6,7 @@ import {
   ReporTrackDocumentList,
   DocumentListService,
   DocumentCMDocListUIUXDto,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { map, Observable , of } from 'rxjs';
 
@@ -33,15 +34,17 @@ public uIDocumentGroupLUSet(): Observable<boolean> {
     return this.documentListService.documentGroupLUSet();
   }
 
-  public documentCount(Item: ReporTrackDocumentListQuery): Observable<number> {
+  public documentCount(Item: ReporTrackDocumentListQuery,moduleFunctionCode?:MidasFunctions): Observable<number> {
     const { FunctionCode, EncounterOID = 0, PatientOID = 0 } = Item ?? {};
 
-    const shouldReturnZero =
-      (FunctionCode === 'EE' && (EncounterOID === 0 || Number(PatientOID) === 0)) ||
-      (FunctionCode === 'REG' && Number(PatientOID) === 0);
+    if (moduleFunctionCode !== 'CMDL') {
+      const shouldReturnZero =
+        (FunctionCode === 'EE' && (EncounterOID === 0 || Number(PatientOID) === 0)) ||
+        (FunctionCode === 'REG' && Number(PatientOID) === 0);
 
-    if (shouldReturnZero) {
-      return of(0);
+      if (shouldReturnZero) {
+        return of(0);
+      }
     }
     return this.apiCoreService.documentCMDocListGetCount(Item);
   }
