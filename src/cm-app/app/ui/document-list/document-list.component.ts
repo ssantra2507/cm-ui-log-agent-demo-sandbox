@@ -828,6 +828,67 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
   }
 
+  public saveDocumentList() {
+    this.saveCurrentPageData();
+    if (!this.storageKey) {
+      return of(null);
+    }
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (!savedData) {
+      return of(null);
+    }
+    const documentData = JSON.parse(savedData);
+    const documentListItems = [];
+    Object.keys(documentData).forEach((key) => {
+      if (key === 'invalidPage' || key === 'invalidDocumentOID' || key === 'expandedDocumentOID') {
+        return;
+      }
+      const docOID = Number(key);
+      if (!docOID || isNaN(docOID)) return;
+      const data = documentData[key];
+      const comment = data?.DocumentComment?.trim() || null;
+      const files = this.extractFiles(data?.Files || []);
+      documentListItems.push({
+        DocumentOID: docOID,
+        Comment: comment,
+        Files: files,
+        OID: docOID,
+        ChosenSubOID: 0,
+        ReturnType: false,
+      });
+    });
+    if (documentListItems.length > 0) {
+      const payload = { objItem: documentListItems };
+      return this.documentService.documentCMDocListUIUX(payload).pipe(
+        switchMap((response) => {
+          return of(response);
+        })
+      );
+    }
+    return of(null);
+  }
+
+  private extractFiles(filesArray: unknown[]): Array<{ OID: number; Code: string; Name: string }> {
+    if (!filesArray || !Array.isArray(filesArray)) {
+      return [];
+    }
+    return filesArray
+      .filter((fileItem) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const file = (fileItem as any)?.File || fileItem;
+        return file && file.OID && file.OID !== 0;
+      })
+      .map((fileItem) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const file = (fileItem as any)?.File || fileItem;
+        return {
+          OID: file.OID,
+          Code: file.Code || '',
+          Name: file.Name || '',
+        };
+      });
+  }
+
   saveAndDeleteIterate(formArray, existingData, deleteOrSave?: boolean) {
     formArray?.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
