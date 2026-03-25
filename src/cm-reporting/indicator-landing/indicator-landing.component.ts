@@ -1165,7 +1165,6 @@ export class IndicatorLandingComponent
       crossTabComponentState = crossTabDetails.componentState;
     }
 
-
     this.theData = {
       graphData: {
         startMonth: graph?.startMonth,
@@ -1399,8 +1398,7 @@ export class IndicatorLandingComponent
       });
 
       // Set the checked count from stored data (prefer componentState value if available)
-      const checkedCountToRestore =
-        (crossTabData.componentState?.checkedCount as number) ?? crossTabData.checkedCount;
+      const checkedCountToRestore = (crossTabData.componentState?.checkedCount as number) ?? crossTabData.checkedCount;
       if (typeof checkedCountToRestore === 'number') {
         this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
       }
@@ -1422,7 +1420,8 @@ export class IndicatorLandingComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Indicators');
+    const helperText = this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Profile' : '';
+    this.helpService.loadHelpDocument(helperText);
   }
 
   /**
