@@ -398,13 +398,13 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: visible !important; max-height: ${this.styleGrid ? '228px' : '245px'} !important`
+            `overflow-y: visible !important; max-height: ${this.styleGrid ? '224px' : '245px'} !important`
           );
         } else if (this.isTabDevice && this.isPortrait && !this.popOutStatus) {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: visible !important; max-height: ${this.styleGrid ? '228px' : '278px'} !important`
+            `overflow-y: visible !important; max-height: ${this.styleGrid ? '224px' : '278px'} !important`
           );
         } else if (this.isTabDevice && this.popOutStatus) {
           this.renderer.setAttribute(wrapper, 'style', 'overflow-y: visible !important; max-height: 515px !important');
@@ -412,19 +412,19 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: auto !important; max-height:  ${this.styleGrid ? '228px' : '440px'} !important`
+            `overflow-y: auto !important; max-height:  ${this.styleGrid ? '224px' : '440px'} !important`
           );
         } else if (!this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus) {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: auto !important; max-height: ${this.styleGrid ? '228px' : '545px'}!important`
+            `overflow-y: auto !important; max-height: ${this.styleGrid ? '224px' : '545px'}!important`
           );
         } else {
           this.renderer.setAttribute(
             wrapper,
             'style',
-            `overflow-y: visible !important; max-height: ${this.styleGrid ? '228px' : '505px'} !important`
+            `overflow-y: visible !important; max-height: ${this.styleGrid ? '224px' : '505px'} !important`
           );
         }
       }
@@ -440,7 +440,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.renderer.setAttribute(
           wrapper,
           'style',
-          `overflow-y: visible !important; max-height:${this.styleGrid ? '228px' : '278px'} !important`
+          `overflow-y: visible !important; max-height:${this.styleGrid ? '224px' : '278px'} !important`
         );
       } else if (this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid) {
         this.renderer.setAttribute(wrapper, 'style', 'overflow-y: auto !important; max-height: 440px !important');
@@ -451,7 +451,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           wrapper,
           'style',
           `overflow-y: visible !important; max-height: ${
-            this.styleGrid ? '228px' : this.styleGrid && this.isPortrait && this.currentIndex ? '505px' : '521px'
+            this.styleGrid ? '224px' : this.styleGrid && this.isPortrait && this.currentIndex ? '505px' : '521px'
           } !important`
         );
       }
@@ -639,7 +639,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       case height === 1080:
         return '62.4vw';
       case this.isTabDevice && this.styleGrid:
-        return '228px';
+        return '224px';
       case this.isIpadAir && this.isTabDevice && this.isPortrait && !this.popOutStatus:
         return '245px';
       case this.isTabDevice && this.isPortrait && !this.popOutStatus && !this.styleGrid:
