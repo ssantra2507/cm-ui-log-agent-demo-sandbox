@@ -91,6 +91,7 @@ export class IndicatorLandingComponent
   implements OnInit, OnDestroy, DoCheck, AfterViewInit
 {
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
+  @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
 
   private indicatorService = inject(IndicatorProfileService);
   public isSmartMenuCountUpdated = false;
@@ -1078,6 +1079,11 @@ export class IndicatorLandingComponent
           this.submittedIPForm = false;
           // Clear profile type storage
           this.profileTypeStorage = this.getInitialProfileTypeStorage();
+          // Clear crosstab sidebar state
+          this.sidebarService.setCrossTabSidebarStatus(false);
+          this.sidebarService.setCrossTabDetails(null);
+          this.sidebarService.crossTabCheckedCount.set(0);
+          this.profileTabComponent?.resetCrosstabState();
         },
       },
     };
