@@ -34,8 +34,8 @@
                     <div
                       *ngFor="let chart of dashboardService.chartTypes"
                       class="palette-row"
+                      [class.palette-row--selected]="isSelectedChartType(chart.key)"
                       (click)="changeGraph(chart.key)"
-                  
                     >
                       {{ chart.text }}
                     </div>
