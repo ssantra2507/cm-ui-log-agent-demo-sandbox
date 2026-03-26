@@ -96,11 +96,13 @@
                         ></sympl-secondary-button>
                       </div>
                     </div>
-                    <div class="row mx-0 mt-2" *ngIf="ftxErrorMessage[$index]">
+                    @if (ftxErrorMessage[$index]) {
+                    <div class="row mx-0 mt-2">
                       <div class="col-12 px-0">
-                        <small class="text-danger">{{ ftxErrorMessage[$index] }}</small>
+                        <span class="text-invalid pt-1 error--spl-char">{{ ftxErrorMessage[$index] }}</span>
                       </div>
                     </div>
+                    }
 
                     <div class="selected-values mt-3" *ngIf="formData?.CrossTabEntries?.length > 0">
                       <ul class="small mb-0 selected-list">

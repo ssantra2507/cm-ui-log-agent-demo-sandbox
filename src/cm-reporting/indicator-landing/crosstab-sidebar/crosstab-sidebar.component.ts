@@ -475,7 +475,33 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   public onFTXInputChange(index: number): void {
-    this.ftxErrorMessage[index] = '';
+    const inputValue = this.ftxInputValue[index];
+
+    if (!inputValue) {
+      this.ftxErrorMessage[index] = '';
+      return;
+    }
+
+    const chars = [];
+    if (inputValue.indexOf('^') >= 0) {
+      chars.push('^');
+    }
+    if (inputValue.indexOf('~') >= 0) {
+      chars.push('~');
+    }
+    if (inputValue.indexOf('\\') >= 0) {
+      chars.push('\\');
+    }
+
+    if (chars.length === 1) {
+      this.ftxErrorMessage[index] = ' Cannot contain ' + chars[0];
+    } else if (chars.length === 2) {
+      this.ftxErrorMessage[index] = ' Cannot contain ' + chars[0] + ' or ' + chars[1];
+    } else if (chars.length === 3) {
+      this.ftxErrorMessage[index] = ' Cannot contain ' + chars[0] + ', ' + chars[1] + ', or ' + chars[2];
+    } else {
+      this.ftxErrorMessage[index] = '';
+    }
   }
 
   /**
@@ -486,6 +512,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     const inputValue = this.ftxInputValue[index];
 
     if (!inputValue || inputValue.trim() === '') {
+      return;
+    }
+
+    // Don't add if there are invalid characters
+    if (this.ftxErrorMessage[index]) {
       return;
     }
 
