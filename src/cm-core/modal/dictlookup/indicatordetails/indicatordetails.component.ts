@@ -55,6 +55,28 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   /** Denominator restrictions */
   public denominatorRestrictionsArr: [] = [];
 
+  /** Available numerator options from NumeratorOtherVars */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public numeratorOptions: any[] = [];
+
+  /** Selected numerator OID */
+  public selectedNumeratorOID: number | null = null;
+
+  /** Available denominator options from DenominatorOtherVars */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public denominatorOptions: any[] = [];
+
+  /** Selected denominator OID */
+  public selectedDenominatorOID: number | null = null;
+
+  /** Selected numerator option for p-table binding */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public selectedNumeratorOption: any = null;
+
+  /** Selected denominator option for p-table binding */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public selectedDenominatorOption: any = null;
+
   /** Computed properties for TypeOfRule field - calculated once instead of on every change detection */
   public showTypeOfRuleField: boolean = false;
   public typeOfRuleLabel: string = '';
@@ -129,27 +151,129 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
 
   /** Load numerator and denominator details for Rate indicators */
   private loadNumeratorDenominatorDetails(): void {
-    // Load numerator details
-    const numeratorOID = this.indicatorDetails?.Numerator?.OID;
-    if (numeratorOID) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      this.dashboardServiceApi.getIndicatorGraph(numeratorOID, 'body', true).subscribe((res: any) => {
-        this.numeratorDetails = res;
-        this.numeratorQualifyingDetails = res?.QualifyingConditions ?? [];
-        this.numeratorRestrictionsArr = res?.IndicatorRestrictions ?? [];
+    // Build numerator options
+    this.numeratorOptions = [];
+    const addedNumeratorOIDs = new Set<number>();
+
+    const defaultNumerator = this.indicatorDetails?.Numerator;
+    if (defaultNumerator?.OID) {
+      this.numeratorOptions.push({
+        key: String(defaultNumerator.OID),
+        name: defaultNumerator?.Name || `Numerator ${defaultNumerator.OID}`,
       });
+      addedNumeratorOIDs.add(defaultNumerator.OID);
+      this.selectedNumeratorOID = defaultNumerator.OID;
     }
 
-    // Load denominator details
-    const denominatorOID = this.indicatorDetails?.Denominator?.OID;
-    if (denominatorOID) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      this.dashboardServiceApi.getIndicatorGraph(denominatorOID, 'body', true).subscribe((res: any) => {
-        this.denominatorDetails = res;
-        this.denominatorQualifyingDetails = res?.QualifyingConditions ?? [];
-        this.denominatorRestrictionsArr = res?.IndicatorRestrictions ?? [];
+    // Add additional numerators from NumeratorOtherVars
+    const numeratorOtherVars = this.indicatorDetails?.NumeratorOtherVars || [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    numeratorOtherVars.forEach((item: any) => {
+      const oid = item?.NumeratorOtherVars?.OID || item?.OID;
+      const name = item?.NumeratorOtherVars?.Name || item?.Name;
+      if (oid && !addedNumeratorOIDs.has(oid)) {
+        this.numeratorOptions.push({
+          key: String(oid),
+          name: name || `Numerator ${oid}`,
+        });
+        addedNumeratorOIDs.add(oid);
+      }
+    });
+
+    // Build denominator options
+    this.denominatorOptions = [];
+    const addedDenominatorOIDs = new Set<number>();
+
+    const defaultDenominator = this.indicatorDetails?.Denominator;
+    if (defaultDenominator?.OID) {
+      this.denominatorOptions.push({
+        key: String(defaultDenominator.OID),
+        name: defaultDenominator?.Name || `Denominator ${defaultDenominator.OID}`,
       });
+      addedDenominatorOIDs.add(defaultDenominator.OID);
+      this.selectedDenominatorOID = defaultDenominator.OID;
     }
+
+    // Add additional denominators from DenominatorOtherVars
+    const denominatorOtherVars = this.indicatorDetails?.DenominatorOtherVars || [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    denominatorOtherVars.forEach((item: any) => {
+      const oid = item?.DenominatorOtherVars?.OID || item?.OID;
+      const name = item?.DenominatorOtherVars?.Name || item?.Name;
+      if (oid && !addedDenominatorOIDs.has(oid)) {
+        this.denominatorOptions.push({
+          key: String(oid),
+          name: name || `Denominator ${oid}`,
+        });
+        addedDenominatorOIDs.add(oid);
+      }
+    });
+
+    // Set selected options for table binding
+    this.selectedNumeratorOption = this.numeratorOptions.find((opt) => opt.key === String(this.selectedNumeratorOID));
+    this.selectedDenominatorOption = this.denominatorOptions.find(
+      (opt) => opt.key === String(this.selectedDenominatorOID)
+    );
+
+    // Load initial numerator details
+    if (this.selectedNumeratorOID) {
+      this.loadNumeratorDetails(this.selectedNumeratorOID);
+    }
+
+    // Load initial denominator details
+    if (this.selectedDenominatorOID) {
+      this.loadDenominatorDetails(this.selectedDenominatorOID);
+    }
+  }
+
+  /** Load numerator details by OID */
+  private loadNumeratorDetails(oid: number): void {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.dashboardServiceApi.getIndicatorGraph(oid, 'body', true).subscribe((res: any) => {
+      this.numeratorDetails = res;
+      this.numeratorQualifyingDetails = res?.QualifyingConditions ?? [];
+      this.numeratorRestrictionsArr = res?.IndicatorRestrictions ?? [];
+    });
+  }
+
+  /** Load denominator details by OID */
+  private loadDenominatorDetails(oid: number): void {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.dashboardServiceApi.getIndicatorGraph(oid, 'body', true).subscribe((res: any) => {
+      this.denominatorDetails = res;
+      this.denominatorQualifyingDetails = res?.QualifyingConditions ?? [];
+      this.denominatorRestrictionsArr = res?.IndicatorRestrictions ?? [];
+    });
+  }
+
+  /** Handle numerator table row selection */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public onNumeratorRowSelect(event: any): void {
+    const option = event.data;
+    const oid = parseInt(option.key, 10);
+    if (!isNaN(oid) && oid !== this.selectedNumeratorOID) {
+      this.selectedNumeratorOID = oid;
+      this.loadNumeratorDetails(oid);
+    }
+  }
+
+  /** Handle denominator table row selection */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public onDenominatorRowSelect(event: any): void {
+    const option = event.data;
+    const oid = parseInt(option.key, 10);
+    if (!isNaN(oid) && oid !== this.selectedDenominatorOID) {
+      this.selectedDenominatorOID = oid;
+      this.loadDenominatorDetails(oid);
+    }
+  }
+
+  /** Calculate scroll height for table - max 2 rows visible */
+  public getTableScrollHeight(optionsLength: number): string {
+    const rowHeight = 48; // Height of each row in pixels
+    const maxRows = 2;
+    const visibleRows = Math.min(optionsLength, maxRows);
+    return `${visibleRows * rowHeight}px`;
   }
 
   /** Handle tab selection event from sympl-tabs */
@@ -164,14 +288,13 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   public getRateTabData(tabKey: string): RateTabData {
     const isNumerator = tabKey === 'numerator';
     const details = isNumerator ? this.numeratorDetails : this.denominatorDetails;
-    const sourceData = isNumerator ? this.indicatorDetails?.Numerator : this.indicatorDetails?.Denominator;
     const typeOfRuleFields = this.calculateTypeOfRuleFields(details);
 
     return {
       title: details?.IndicatorIdentifier || '--',
-      code: sourceData?.Code || '--',
+      code: details?.Code || '--',
       ruleType: details?.TypeOfRule || '--',
-      description: sourceData?.Name || '--',
+      description: details?.Name || '--',
       referenceDate: details?.ReferenceDateVar?.Name || '--',
       provider: details?.ReferenceProviderVar?.Name || '--',
       crosstab: details?.CrosstabulateVariable?.Name || '--',
