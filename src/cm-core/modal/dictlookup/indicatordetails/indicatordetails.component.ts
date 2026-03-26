@@ -3,6 +3,12 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
 import { RateTabData, RateTab } from 'src/cm-model/indicator';
 
+/** Interface for indicator dropdown options */
+interface IndicatorOption {
+  key: string;
+  name: string;
+}
+
 @Component({
   standalone: false,
   selector: 'cm-app-indicatordetails',
@@ -56,26 +62,22 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   public denominatorRestrictionsArr: [] = [];
 
   /** Available numerator options from NumeratorOtherVars */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public numeratorOptions: any[] = [];
+  public numeratorOptions: IndicatorOption[] = [];
 
   /** Selected numerator OID */
   public selectedNumeratorOID: number | null = null;
 
   /** Available denominator options from DenominatorOtherVars */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public denominatorOptions: any[] = [];
+  public denominatorOptions: IndicatorOption[] = [];
 
   /** Selected denominator OID */
   public selectedDenominatorOID: number | null = null;
 
   /** Selected numerator option for p-table binding */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public selectedNumeratorOption: any = null;
+  public selectedNumeratorOption: IndicatorOption | null = null;
 
   /** Selected denominator option for p-table binding */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public selectedDenominatorOption: any = null;
+  public selectedDenominatorOption: IndicatorOption | null = null;
 
   /** Computed properties for TypeOfRule field - calculated once instead of on every change detection */
   public showTypeOfRuleField: boolean = false;
@@ -247,8 +249,7 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   }
 
   /** Handle numerator table row selection */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public onNumeratorRowSelect(event: any): void {
+  public onNumeratorRowSelect(event: { data: IndicatorOption }): void {
     const option = event.data;
     const oid = parseInt(option.key, 10);
     if (!isNaN(oid) && oid !== this.selectedNumeratorOID) {
@@ -258,8 +259,7 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   }
 
   /** Handle denominator table row selection */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public onDenominatorRowSelect(event: any): void {
+  public onDenominatorRowSelect(event: { data: IndicatorOption }): void {
     const option = event.data;
     const oid = parseInt(option.key, 10);
     if (!isNaN(oid) && oid !== this.selectedDenominatorOID) {
