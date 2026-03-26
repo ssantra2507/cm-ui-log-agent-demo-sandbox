@@ -17,6 +17,7 @@ import {
   DictTerm,
   AccessLogAction,
   DocumentGroupGetRequest,
+  DocumentCMDocListUIUXResponse,
   FunctionListItem,
   GetDocumentRequest,
   MidasFunctions,
@@ -51,7 +52,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 type UICMFunction = FunctionListItem & CMFunction;
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { ViewChild } from '@angular/core';
 import {
   MessageAction,
@@ -227,17 +228,11 @@ export class DocumentlistUtilityComponent
     this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe(() => {});
 
     this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe(() => {});
-    this.subSink.sink = this.theForm.get('patientName')?.valueChanges.subscribe((value) => {
-      if (value && value.Name) {
-        this.markSearchCriteriaPristine();
-      }
-    });
-
-    this.subSink.sink = this.theForm.get('generatedFrom')?.valueChanges.subscribe(() => {
-      this.markSearchCriteriaPristine();
-    });
-
-    this.subSink.sink = this.theForm.get('generatedTo')?.valueChanges.subscribe(() => {
+    this.subSink.sink = merge(
+      this.theForm.get('patientName')?.valueChanges,
+      this.theForm.get('generatedFrom')?.valueChanges,
+      this.theForm.get('generatedTo')?.valueChanges
+    ).subscribe(() => {
       this.markSearchCriteriaPristine();
     });
     setTimeout(() => {
@@ -300,6 +295,72 @@ export class DocumentlistUtilityComponent
     this.theForm.markAsUntouched();
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
   }
+  /** Save form and optionally execute callback or close
+   * @param saveAndClose - Whether to close after save
+   * @param onSuccessCallback - Optional callback to execute after successful save
+   */
+  private performSave(saveAndClose: boolean = false, onSuccessCallback?: () => void): void {
+    if (!this.documentListComponent) {
+      this.toastService.ErrorToast();
+      return;
+    }
+
+    this.subSink.sink = this.documentListComponent.saveDocumentList().subscribe({
+      next: (response: DocumentCMDocListUIUXResponse) => {
+        if (response?.Results) {
+          const results = response.Results;
+          const failedDocs = results.filter((item) => item.ReturnType !== true);
+
+          if (failedDocs.length > 0) {
+            const documentTitles = failedDocs
+              .map((item) => {
+                const docName = item.DocumentName || `Document ${item.DocumentOID || 'Unknown'}`;
+                return docName;
+              })
+              .join('\n');
+
+            const title = `${failedDocs.length} comment${
+              failedDocs.length > 1 ? 's' : ''
+            } failed to save for the following document${failedDocs.length > 1 ? 's' : ''}`;
+
+            this.toastService.genericToast(title, documentTitles, 'error');
+            return;
+          }
+        }
+        const documentList = this.theForm.get('documentList') as FormArray;
+        const currentIndex = this.documentListComponent?.currentIndex ?? -1;
+        const selectedDocumentName =
+          currentIndex >= 0 ? documentList?.at(currentIndex)?.get('DocumentName')?.value : '';
+        const accessLogWithDocName = {
+          ...this.accessLog,
+          ReportName: selectedDocumentName || this.docListUtilityPayload?.DocumentName || '',
+        };
+        this.accessLogAdd(AccessLogAction.Modify, accessLogWithDocName, this.functionCode, this.theData);
+        this.AccessLogSaved = true;
+        this.cd.detectChanges();
+        this.theForm?.markAsPristine();
+        this.child?.theForm.markAsPristine();
+        this.toastService.successToast();
+        if (saveAndClose) {
+          this.cleanupPage();
+          this.router.navigate([this.getReturnRoute()]);
+        } else if (onSuccessCallback) {
+          this.resetForm();
+          this.cleanUpFormState();
+          this.markSearchCriteriaPristine();
+          onSuccessCallback();
+        } else {
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.loadTheData();
+          this.theForm?.markAsPristine();
+          this.child?.theForm.markAsPristine();
+        }
+      },
+      error: () => {
+        this.toastService.ErrorToast();
+      },
+    });
+  }
   /** Show unsaved changes popup using ModuleComponent pattern
    * @param message - Custom message to display in the popup
    * @param onProceed - Callback function to execute when user chooses Save or Discard
@@ -336,11 +397,7 @@ export class DocumentlistUtilityComponent
       const formsaved = this.saveWarningRef.content?.formsaved;
       if (formsaved) {
         if (userAction === 'Save') {
-          this.saveForm(false);
-          this.resetForm();
-          this.cleanUpFormState();
-          this.markSearchCriteriaPristine();
-          onProceed();
+          this.performSave(false, onProceed);
         } else if (userAction === 'Discard') {
           // Clear documentList FormArray completely
           const documentList = this.theForm.get('documentList') as FormArray;
@@ -402,14 +459,14 @@ export class DocumentlistUtilityComponent
     this.helpService.loadHelpDocument('Document_list');
   }
 
-  async submitToSearch() {
+  submitToSearch() {
     if (this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
         this.proceedWithSearch()
       );
       return;
     }
-    await this.proceedWithSearch();
+    this.proceedWithSearch();
   }
 
   /** Proceed with search - separated for use after popup confirmation */
@@ -663,40 +720,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     this.saveOnly = !saveAndClose ? 1 : 0;
     this.closeEvent = 'Save';
     if (this.theForm.valid) {
-      if (this.documentListComponent) {
-        this.subSink.sink = this.documentListComponent.saveDocumentList().subscribe({
-          next: () => {
-            // Get currently selected document name from the grid
-            const documentList = this.theForm.get('documentList') as FormArray;
-            const currentIndex = this.documentListComponent?.currentIndex ?? -1;
-            const selectedDocumentName =
-              currentIndex >= 0 ? documentList?.at(currentIndex)?.get('DocumentName')?.value : '';
-
-            const accessLogWithDocName = {
-              ...this.accessLog,
-              ReportName: selectedDocumentName || this.docListUtilityPayload?.DocumentName || '',
-            };
-            this.accessLogAdd(AccessLogAction.Modify, accessLogWithDocName, this.functionCode, this.theData);
-            this.AccessLogSaved = true;
-            this.cd.detectChanges();
-            this.theForm?.markAsPristine();
-            this.child?.theForm.markAsPristine();
-            this.toastService.successToast();
-            if (saveAndClose) {
-              this.cleanupPage();
-              this.router.navigate([this.getReturnRoute()]);
-            } else {
-              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-              this.loadTheData();
-              this.theForm?.markAsPristine();
-              this.child?.theForm.markAsPristine();
-            }
-          },
-          error: () => {
-            this.toastService.ErrorToast();
-          },
-        });
-      }
+      this.performSave(saveAndClose);
     } else {
       // Invalid
       // Form Message

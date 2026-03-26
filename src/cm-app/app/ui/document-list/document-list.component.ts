@@ -829,10 +829,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   public saveDocumentList() {
-    this.saveCurrentPageData();
     if (!this.storageKey) {
       return of(null);
     }
+    this.saveCurrentPageData();
     const savedData = sessionStorage.getItem(this.storageKey);
     if (!savedData) {
       return of(null);
@@ -847,14 +847,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       if (!docOID || isNaN(docOID)) return;
       const data = documentData[key];
       const comment = data?.DocumentComment?.trim() || null;
+      const documentName = data?.DocumentName || '';
       const files = this.extractFiles(data?.Files || []);
       documentListItems.push({
         DocumentOID: docOID,
+        DocumentName: documentName,
         Comment: comment,
         Files: files,
         OID: docOID,
         ChosenSubOID: 0,
-        ReturnType: false,
       });
     });
     if (documentListItems.length > 0) {
@@ -894,6 +895,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const docOID = control.get('DocumentOID')?.value;
       const comment = control.get('DocumentComment')?.value;
       const files = control.get('Files')?.value;
+      const documentName = control.get('DocumentName')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID && !deleteOrSave) {
         if (valuechange || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
@@ -903,6 +905,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           }
           existingData[docOID] = {
             DocumentComment: comment,
+            DocumentName: documentName,
             Files: files,
           };
         }
