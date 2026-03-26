@@ -326,16 +326,20 @@ export class DocumentlistUtilityComponent
             this.toastService.genericToast(title, documentTitles, 'error');
             return;
           }
+
+          // Log access for each successfully saved document
+          const successfulDocs = results.filter((item) => item.ReturnType === true);
+          successfulDocs.forEach((doc) => {
+            const accessLogWithDocName = {
+              ...this.accessLog,
+              ReportName: doc.DocumentName || `Document ${doc.DocumentOID}`,
+              PatientOID: this.docListUtilityPayload?.PatientOID || 0,
+              EncounterOID: this.docListUtilityPayload?.EncounterOID || 0,
+              DataSaved: true,
+            };
+            this.accessLogAdd(AccessLogAction.None, accessLogWithDocName, this.functionCode, this.theData);
+          });
         }
-        const documentList = this.theForm.get('documentList') as FormArray;
-        const currentIndex = this.documentListComponent?.currentIndex ?? -1;
-        const selectedDocumentName =
-          currentIndex >= 0 ? documentList?.at(currentIndex)?.get('DocumentName')?.value : '';
-        const accessLogWithDocName = {
-          ...this.accessLog,
-          ReportName: selectedDocumentName || this.docListUtilityPayload?.DocumentName || '',
-        };
-        this.accessLogAdd(AccessLogAction.Modify, accessLogWithDocName, this.functionCode, this.theData);
         this.AccessLogSaved = true;
         this.cd.detectChanges();
         this.theForm?.markAsPristine();
