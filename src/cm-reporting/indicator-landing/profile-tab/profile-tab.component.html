@@ -148,7 +148,7 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required</span>}
           </div>
 
-          @if (selectedProfileOID && hasCrossTabVariables) {
+          @if (selectedProfileOID && hasCrossTabVariables && selectedProfile ==='Total') {
           <div class="float-end">
             <sympl-tertiary-button
               [text]="'Crosstab variables'"
