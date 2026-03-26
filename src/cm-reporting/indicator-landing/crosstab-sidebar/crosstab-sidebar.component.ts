@@ -135,10 +135,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         // Recreate FTX input controls for FTX type crosstabs
         const index = Number(key.replace('crossTab_', ''));
         if (formData[key].CrossTabType === 'FTX') {
-          this.ftxInputControls[index] = new FormControl('', this.customValidators.noInvalidCacheCharacters());
-          this.subSink.sink = this.ftxInputControls[index].valueChanges.subscribe(() => {
-            this.ftxErrorMessage[index] = '';
-          });
+          this.createFTXInputControl(index);
         }
       });
     }
@@ -187,11 +184,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
       // Create FTX input FormControl for FTX type crosstabs
       if (crossTab.CrossTabType === 'FTX') {
-        this.ftxInputControls[index] = new FormControl('', this.customValidators.noInvalidCacheCharacters());
-        // Clear duplicate error when user changes input
-        this.subSink.sink = this.ftxInputControls[index].valueChanges.subscribe(() => {
-          this.ftxErrorMessage[index] = '';
-        });
+        this.createFTXInputControl(index);
       }
     });
 
@@ -490,6 +483,18 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
   public isSETExpanded(index: number): boolean {
     return this.isExpanded(index);
+  }
+
+  /**
+   * Create FTX input FormControl with validator
+   * @param index - crosstab index
+   */
+  private createFTXInputControl(index: number): void {
+    this.ftxInputControls[index] = new FormControl('', this.customValidators.noInvalidCacheCharacters());
+    // Clear duplicate error when user changes input
+    this.subSink.sink = this.ftxInputControls[index].valueChanges.subscribe(() => {
+      this.ftxErrorMessage[index] = '';
+    });
   }
 
   /**
