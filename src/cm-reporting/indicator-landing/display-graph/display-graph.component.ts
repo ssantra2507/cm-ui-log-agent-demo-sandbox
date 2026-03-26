@@ -147,6 +147,7 @@ export class DisplayGraphComponent
 
   // Store restored chartType from storage to apply after graphPayload is loaded
   private restoredChartType?: string;
+  private pendingSpinnerHide = false;
 
   // Map to store unique colors for each indicator-facility combination (used in chart)
   // Key format: 'indicatorOID-facilityOID'
@@ -281,7 +282,7 @@ export class DisplayGraphComponent
 
   ngOnInit(): void {
     this.patientService.clearPatient();
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.initializePageTracking();
     this.initializeAxisConfiguration();
@@ -664,6 +665,10 @@ export class DisplayGraphComponent
    * Extract colors from the rendered chart.
    */
   onChartDrawn(): void {
+    if (this.pendingSpinnerHide) {
+      this.pendingSpinnerHide = false;
+      this.spinner.hide();
+    }
     this.extractColorsFromChart();
     this.applyAxisTextDecoration();
   }
@@ -1086,7 +1091,8 @@ export class DisplayGraphComponent
           store: this.indData,
           paginate: false,
         });
-        this.spinner.hide();
+        // Defer spinner hide until chart is actually painted (onChartDrawn)
+        this.pendingSpinnerHide = true;
       } else {
         // Load data from API
         this.cachedDataSource = new DataSource({

@@ -246,7 +246,7 @@
                     class="px-2"
                     resolveLabelOverlapping="hide"
                     #dxChartComponent
-                  
+                    (onDrawn)="onChartDrawn()"
                   >
                     @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
                     <dxi-series argumentField="label" [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)">
@@ -270,6 +270,7 @@
     [palette]="chartPalette"
     class="px-2"
     #dxChartComponent
+    (onDrawn)="onChartDrawn()"
   >
     <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
     @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
