@@ -29,7 +29,8 @@ import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
 import { CommonModule } from '@angular/common';
 import { lastValueFrom } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
-import { NgxSpinnerService } from 'ngx-spinner';
+
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { IndicatorEntity } from 'src/cm-model/indicator';
@@ -58,6 +59,7 @@ import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-mod
     EditLegendsModalComponent,
     DxPieChartModule,
     DxPolarChartModule,
+    NgxSpinnerModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
@@ -279,7 +281,7 @@ export class DisplayGraphComponent
 
   ngOnInit(): void {
     this.patientService.clearPatient();
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.spinner.show();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.initializePageTracking();
     this.initializeAxisConfiguration();
@@ -480,8 +482,6 @@ export class DisplayGraphComponent
     }
 
     // Note: Axis settings will be applied in getData() after chart is ready with data
-
-    // Mark for check to update the UI
     this.cd.markForCheck();
   }
 
@@ -1072,6 +1072,7 @@ export class DisplayGraphComponent
       'text-align': 'center',
     };
   }
+
   public getData(): void {
     this.options = this.restoredChartType
       ? { ...this.graphPayload, chartType: this.restoredChartType }
@@ -1085,6 +1086,7 @@ export class DisplayGraphComponent
           store: this.indData,
           paginate: false,
         });
+        this.spinner.hide();
       } else {
         // Load data from API
         this.cachedDataSource = new DataSource({
@@ -1099,6 +1101,8 @@ export class DisplayGraphComponent
                   tap((results) => {
                     this.indData = results;
                     this.saveDataToSessionStorage();
+                    this.spinner.hide();
+                    this.cd.markForCheck();
                   })
                 )
               ),
@@ -1112,19 +1116,18 @@ export class DisplayGraphComponent
     this.dataSource = this.cachedDataSource;
     this.cd.markForCheck();
 
-    // Apply axis settings and then show the chart with all styles applied
-    setTimeout(() => {
-      this.applyAxisSettings();
-      this.applyAxisConfigToInstance();
-      this.spinner.hide();
-      this.cd.markForCheck();
-    }, 150);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        this.applyAxisSettings();
+        this.applyAxisConfigToInstance();
+        this.cd.markForCheck();
+      }, 0);
+    });
   }
 
   toggleLegend(): void {
     this.closeAllDropdowns();
     this.includeLegendToggle = !this.includeLegendToggle;
-    // Save state to session storage
     this.saveDataToSessionStorage();
   }
 
@@ -1285,17 +1288,16 @@ export class DisplayGraphComponent
           this.seriesColorMap
         );
       }
-    }, 100);
+    }, 10);
 
     this.closePaletteDropdown();
-
-    // Save state to session storage
     this.saveDataToSessionStorage();
   }
 
   customizeLegendItems = (items) => {
     return items.length > 14 ? [] : items;
   };
+
   @HostListener('window:resize')
   onResize() {
     if (window.innerWidth < 900) {
@@ -1403,12 +1405,13 @@ export class DisplayGraphComponent
       setTimeout(() => {
         this.applyAxisSettings();
         this.applyAxisConfigToInstance();
-      }, 150);
+      }, 10);
     }
 
     this.saveDataToSessionStorage();
     this.cdr.markForCheck();
   }
+
   private loadChartDataSource(): void {
     const data = this.buildDataForCommonChart(this.rawIndicatorData);
     if (this.isPieChart) {
@@ -1439,7 +1442,7 @@ export class DisplayGraphComponent
     // Force chart to reload the data with a slight delay to ensure proper rendering
     setTimeout(() => {
       this.dataSource?.reload().then(() => this.cdr.markForCheck());
-    }, 50);
+    }, 0);
   }
 
   /**
@@ -1452,7 +1455,6 @@ export class DisplayGraphComponent
     let rawData = [...this.buildDataForCommonChart(results)];
     //monthlyDataMap will contains the unique month name for which data points are available
     let monthlyDataMap: Map<string, { [key: string]: string | number }> = new Map();
-    //loop through the data points
     rawData.forEach((item: { label: string }) => {
       let month = item?.label.split(' ')[0];
       // check if key exist then add the property which are of number type to property of map entry
@@ -1466,7 +1468,6 @@ export class DisplayGraphComponent
         });
         monthlyDataMap.set(month, monthlyData);
       } else {
-        //else make a new entry for the Map
         let monthlyData = { arg: month, ...item };
         delete monthlyData?.label;
         monthlyDataMap.set(month, monthlyData);
