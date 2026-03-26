@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
-import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup, FormControl } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { SubSink } from 'subsink';
 import { Subscription } from 'rxjs';
@@ -20,6 +20,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Component({
   selector: 'cm-app-crosstab-sidebar',
@@ -40,10 +41,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public isDataReady: boolean = false;
   public crossTabDescriptions: string[] = [];
   public expandedItems: { [key: number]: boolean } = {};
-  public ftxInputValue: { [key: number]: string } = {};
+  public ftxInputControls: { [key: number]: FormControl } = {};
   public ftxErrorMessage: { [key: number]: string } = {};
   public setInputValue: { [key: number]: string } = {};
   public setErrorMessage: { [key: number]: string } = {};
+  private customValidators = new CMValidators();
 
   constructor(
     private sidebarService: SidebarCommentsService,
@@ -105,7 +107,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     return {
       formData,
       expandedItems: this.expandedItems,
-      ftxInputValue: this.ftxInputValue,
       setInputValue: this.setInputValue,
       crossTabDescriptions: this.crossTabDescriptions,
       checkedCount: this.sidebarService.crossTabCheckedCount(),
@@ -125,17 +126,22 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.crossTabForm.removeControl(key);
     });
 
-    // Restore form data
+    // Restore form data and recreate FTX input controls
     if (state.formData) {
       const formData = state.formData as Record<string, CrossTabFormData>;
       Object.keys(formData).forEach((key) => {
         this.crossTabForm.addControl(key, this.fb.control(formData[key]));
+
+        // Recreate FTX input controls for FTX type crosstabs
+        const index = Number(key.replace('crossTab_', ''));
+        if (formData[key].CrossTabType === 'FTX') {
+          this.createFTXInputControl(index);
+        }
       });
     }
 
     // Restore UI state
     this.expandedItems = (state.expandedItems as { [key: number]: boolean }) || {};
-    this.ftxInputValue = (state.ftxInputValue as { [key: number]: string }) || {};
     this.setInputValue = (state.setInputValue as { [key: number]: string }) || {};
     this.crossTabDescriptions = (state.crossTabDescriptions as string[]) || [];
 
@@ -154,7 +160,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => this.crossTabForm.removeControl(key));
     this.crossTabDescriptions = [];
     this.expandedItems = {};
-    this.ftxInputValue = {};
+    this.ftxInputControls = {};
     this.ftxErrorMessage = {};
     this.setInputValue = {};
     this.setErrorMessage = {};
@@ -175,6 +181,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       // Expand by default if no entries exist for FTX or SET types
       this.expandedItems[index] =
         ['FTX', 'SET'].includes(crossTab.CrossTabType || '') && formData.CrossTabEntries?.length === 0;
+
+      // Create FTX input FormControl for FTX type crosstabs
+      if (crossTab.CrossTabType === 'FTX') {
+        this.createFTXInputControl(index);
+      }
     });
 
     // Initialize the checked count
@@ -474,8 +485,24 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     return this.isExpanded(index);
   }
 
-  public onFTXInputChange(index: number): void {
-    this.ftxErrorMessage[index] = '';
+  /**
+   * Create FTX input FormControl with validator
+   * @param index - crosstab index
+   */
+  private createFTXInputControl(index: number): void {
+    this.ftxInputControls[index] = new FormControl('', this.customValidators.noInvalidCacheCharacters());
+    // Clear duplicate error when user changes input
+    this.subSink.sink = this.ftxInputControls[index].valueChanges.subscribe(() => {
+      this.ftxErrorMessage[index] = '';
+    });
+  }
+
+  /**
+   * Get FormControl for FTX input
+   * @param index - crosstab index
+   */
+  public getFTXInputControl(index: number): FormControl {
+    return this.ftxInputControls[index];
   }
 
   /**
@@ -483,9 +510,15 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
    * @param index - crosstab index
    */
   public addFTXEntry(index: number): void {
-    const inputValue = this.ftxInputValue[index];
+    const inputControl = this.getFTXInputControl(index);
+    const inputValue = inputControl.value;
 
     if (!inputValue || inputValue.trim() === '') {
+      return;
+    }
+
+    // Don't add if there are invalid characters
+    if (inputControl.hasError('invalidCacheCharacters')) {
       return;
     }
 
@@ -524,7 +557,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       CrossTabEntries: updatedEntries,
     });
 
-    this.ftxInputValue[index] = '';
+    inputControl.setValue('');
     this.refreshDescription(index);
     this.cdRef.markForCheck();
   }
