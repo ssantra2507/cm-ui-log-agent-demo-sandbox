@@ -75,9 +75,7 @@
                     <div class="row mx-0 align-items-center">
                       <div class="col-8 px-0 pe-2">
                         <cm-text
-                          [(ngModel)]="ftxInputValue[$index]"
-                          (ngModelChange)="onFTXInputChange($index)"
-                          [ngModelOptions]="{ standalone: true }"
+                          [formControl]="getFTXInputControl($index)"
                           placeholder="Enter text"
                           autocomplete="off"
                           autocorrect="off"
@@ -96,8 +94,16 @@
                         ></sympl-secondary-button>
                       </div>
                     </div>
-                    @if (ftxErrorMessage[$index]) {
-                    <div class="row mx-0 mt-2">
+                    @if (getFTXInputControl($index)?.hasError('invalidCacheCharacters')) {
+                    <div class="row mx-0">
+                      <div class="col-12 px-0">
+                        <span class="text-invalid pt-1 error--spl-char">{{
+                          ' Cannot contain ' + getFTXInputControl($index)?.errors?.['invalidCacheCharacters']
+                        }}</span>
+                      </div>
+                    </div>
+                    } @else if (ftxErrorMessage[$index]) {
+                    <div class="row mx-0 mt-1">
                       <div class="col-12 px-0">
                         <span class="text-invalid pt-1 error--spl-char">{{ ftxErrorMessage[$index] }}</span>
                       </div>
