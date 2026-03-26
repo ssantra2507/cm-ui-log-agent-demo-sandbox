@@ -124,6 +124,72 @@
       >
         @for (tab of rateTabs; track tab.key; let i = $index) {
         <sympl-tab [name]="tab.name" [selected]="i === 0">
+          <!-- Numerator table - show only if options available -->
+          <div *ngIf="tab.key === 'numerator' && numeratorOptions.length > 1" class="row mb-3">
+            <div class="col-12">
+              <p-table
+                [value]="numeratorOptions"
+                [scrollable]="true"
+                [scrollHeight]="getTableScrollHeight(numeratorOptions.length)"
+                selectionMode="single"
+                [(selection)]="selectedNumeratorOption"
+                dataKey="key"
+                (onRowSelect)="onNumeratorRowSelect($event)"
+                styleClass="indicator-options-table"
+              >
+                <ng-template pTemplate="header">
+                  <tr>
+                    <th class="indicator-options-header">Select Numerator</th>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-option let-rowIndex="rowIndex">
+                  <tr
+                    [pSelectableRow]="option"
+                    [pSelectableRowIndex]="rowIndex"
+                    [class.selected-row]="option.key === selectedNumeratorOID?.toString()"
+                  >
+                    <td class="option-cell">
+                      {{ option.name }}
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </div>
+          </div>
+
+          <!-- Denominator table - show only if options available -->
+          <div *ngIf="tab.key === 'denominator' && denominatorOptions.length > 1" class="row mb-3">
+            <div class="col-12">
+              <p-table
+                [value]="denominatorOptions"
+                [scrollable]="true"
+                [scrollHeight]="getTableScrollHeight(denominatorOptions.length)"
+                selectionMode="single"
+                [(selection)]="selectedDenominatorOption"
+                dataKey="key"
+                (onRowSelect)="onDenominatorRowSelect($event)"
+                styleClass="indicator-options-table"
+              >
+                <ng-template pTemplate="header">
+                  <tr>
+                    <th class="indicator-options-header">Select Denominator</th>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-option let-rowIndex="rowIndex">
+                  <tr
+                    [pSelectableRow]="option"
+                    [pSelectableRowIndex]="rowIndex"
+                    [class.selected-row]="option.key === selectedDenominatorOID?.toString()"
+                  >
+                    <td class="option-cell">
+                      {{ option.name }}
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </div>
+          </div>
+
           <!-- Use local template variable to avoid calling getRateTabData multiple times -->
           <ng-container *ngIf="getRateTabData(tab.key) as tabData">
             <div class="rate-tab-content">

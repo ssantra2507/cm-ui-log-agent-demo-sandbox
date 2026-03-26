@@ -92,7 +92,7 @@ export class DisplayGraphComponent
   protected title: string = 'Graph';
   protected showPalettePopover: boolean = false;
   protected graphTitle: string = 'Graph';
-  protected chartMargin = { left: 20, right: 10, top: 20, bottom: 60 };
+  protected chartMargin = { left: 10, right: 10, top: 10, bottom: 10 };
 
   // X Axis flags
   protected xGrid = false;
@@ -1306,11 +1306,7 @@ export class DisplayGraphComponent
 
   @HostListener('window:resize')
   onResize() {
-    if (window.innerWidth < 900) {
-      this.chartMargin = { left: 20, right: 10, top: 10, bottom: 40 };
-    } else {
-      this.chartMargin = { left: 20, right: 10, top: 20, bottom: 60 };
-    }
+    this.chartMargin = { left: 10, right: 10, top: 10, bottom: 10 };
   }
 
   public saveForm(): void {}
