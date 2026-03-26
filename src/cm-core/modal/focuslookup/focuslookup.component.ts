@@ -655,7 +655,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       InquiryMode: this.cmFunction?.LookupOptions?.ReadOnly,
     };
     initParams = { ...initParams, ...fixedParams };
-    this.subSink.sink = this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {
+    this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {
       if (initResponse) {
         this.navParams = { initParams, initResponse };
         this.nv.navigate(

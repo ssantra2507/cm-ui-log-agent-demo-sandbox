@@ -115,30 +115,30 @@
         >
           <ng-template pTemplate="header">
             <tr>
+              <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text text-center">Select</th>
               <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text" [pSortableColumn]="'Code'">
                 Code
               </th>
               <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text" [pSortableColumn]="'Name'">
                 Description
               </th>
-              <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text text-center">Select value</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-dict let-rowIndex="rowIndex">
             <tr [ngClass]="{ 'row-selected': dict.selected }">
+              <td [style.width.px]="120" class="dictionary-lookup-data text-center">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="dict.selected"
+                  (change)="onCheckboxChange($event, dict)"
+                  class="form-check-input"
+                />
+              </td>
               <td [style.width.px]="150" [ngClass]="dictionary - lookup - data">
                 {{ dict.Code }}
               </td>
               <td [ngClass]="dictionary - lookup - data">
                 {{ dict.Name }}
-              </td>
-              <td [style.width.px]="120" class="dictionary-lookup-data text-center">
-                <input
-                  type="checkbox"
-                  [(ngModel)]="dict.selected"
-                  (change)="onCheckboxChange($event)"
-                  class="form-check-input"
-                />
               </td>
             </tr>
           </ng-template>

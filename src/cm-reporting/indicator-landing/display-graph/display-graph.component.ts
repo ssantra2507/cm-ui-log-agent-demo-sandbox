@@ -303,34 +303,56 @@ export class DisplayGraphComponent
     this.staggeredLabels = this.timeLineAxisData.labelStaggered;
   }
 
+  // Helper: Build argument axis configuration
+  private buildArgumentAxisConfig(axisData: EditAxisTabData, showLabels: boolean): Record<string, unknown> {
+    const labelAngle = parseFloat(axisData.labelAngle) || 0;
+    const overlappingBehavior = axisData.labelStaggered ? 'stagger' : labelAngle !== 0 ? 'rotate' : 'hide';
+
+    const titleText = axisData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
+    const firstTitle = axisData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
+
+    return {
+      title: titleText
+        ? {
+            text: titleText,
+            alignment: firstTitle.alignment,
+            font: {
+              family: firstTitle.fontFamily || 'Tahoma',
+              size: this.resolveFontSize(firstTitle.fontSize),
+              weight: firstTitle.bold ? 700 : this.resolveFontWeight(firstTitle.fontStyle),
+              color: firstTitle.textColor || '#292e35',
+            },
+          }
+        : { text: '' },
+      label: {
+        visible: showLabels,
+        rotationAngle: labelAngle,
+        overlappingBehavior,
+        wordWrap: 'none',
+        font: {
+          family: axisData.labelFontFamily || 'Tahoma',
+          size: this.resolveFontSize(axisData.labelFontSize),
+          weight: axisData.labelBold ? 700 : this.resolveFontWeight(axisData.labelFontStyle),
+          color: axisData.labelTextColor || '#767676',
+          style: axisData.labelItalic ? 'italic' : 'normal',
+        },
+      },
+      margin: this.xAxisMargin,
+      grid: { visible: this.xGrid },
+    };
+  }
+
   // Separate method to apply config to instance without triggering re-render loop
   private applyAxisConfigToInstance(): void {
     const chartInstance = this.chart?.instance;
     if (!chartInstance) return;
 
-    // Use timeLineAxisData properties for argument axis configuration
-    const tData = this.timeLineAxisData;
-    const labelAngle = parseFloat(tData.labelAngle) || 0;
-    const overlappingBehavior = tData.labelStaggered ? 'stagger' : labelAngle !== 0 ? 'rotate' : 'hide';
-
-    const labelConfig = {
-      visible: this.showXLabels,
-      rotationAngle: labelAngle,
-      overlappingBehavior,
-      font: {
-        family: tData.labelFontFamily || 'Tahoma',
-        size: this.resolveFontSize(tData.labelFontSize),
-        weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
-        color: tData.labelTextColor || '#767676',
-        style: tData.labelItalic ? 'italic' : 'normal',
-      },
-    };
     /* eslint-disable @typescript-eslint/no-explicit-any */
-    chartInstance.option('argumentAxis', {
-      label: labelConfig,
-      margin: this.xAxisMargin,
-      grid: { visible: this.xGrid },
-    } as any);
+    chartInstance.option('argumentAxis', this.buildArgumentAxisConfig(this.timeLineAxisData, this.showXLabels) as any);
+    chartInstance.render();
   }
 
   protected getDataToStore(): DisplayGraphStorageEntity {
@@ -346,9 +368,9 @@ export class DisplayGraphComponent
       graphHeaderTitle3: this.graphHeaderTitle3,
       graphTextColor3: this.graphTextColor3,
       graphFontFamily3: this.graphFontFamily3,
-      // Edit Axis data
-      valueAxisData: { ...this.valueAxisData },
-      timeLineAxisData: { ...this.timeLineAxisData },
+      // Edit Axis data (deep copy titles arrays)
+      valueAxisData: { ...this.valueAxisData, titles: this.valueAxisData.titles.map((t) => ({ ...t })) },
+      timeLineAxisData: { ...this.timeLineAxisData, titles: this.timeLineAxisData.titles.map((t) => ({ ...t })) },
       // Chart theme
       chartPalette: this.chartPalette,
       // Chart type (from graph gallery)
@@ -396,12 +418,18 @@ export class DisplayGraphComponent
     if (storedData.graphTextColor3 !== undefined) this.graphTextColor3 = storedData.graphTextColor3;
     if (storedData.graphFontFamily3 !== undefined) this.graphFontFamily3 = storedData.graphFontFamily3;
 
-    // Restore Edit Axis data
+    // Restore Edit Axis data (deep copy titles arrays)
     if (storedData.valueAxisData) {
-      this.valueAxisData = { ...storedData.valueAxisData };
+      this.valueAxisData = {
+        ...storedData.valueAxisData,
+        titles: storedData.valueAxisData.titles.map((t) => ({ ...t })),
+      };
     }
     if (storedData.timeLineAxisData) {
-      this.timeLineAxisData = { ...storedData.timeLineAxisData };
+      this.timeLineAxisData = {
+        ...storedData.timeLineAxisData,
+        titles: storedData.timeLineAxisData.titles.map((t) => ({ ...t })),
+      };
     }
 
     // Restore Chart theme
@@ -839,13 +867,7 @@ export class DisplayGraphComponent
     // --- Time Line Axis → X axis (argument axis title and labels via chart instance) ---
     if (chartInstance) {
       const tData = this.timeLineAxisData;
-      const tTitleText = tData.titles
-        .map((t) => t.text)
-        .filter(Boolean)
-        .join('\n');
-      const tFirstTitle = tData.titles[0] || DisplayGraphComponent.EMPTY_TITLE;
       const tAxisLabelAngle = parseFloat(tData.labelAngle) || 0;
-      const tAxisOverlapping = tData.labelStaggered ? 'stagger' : tAxisLabelAngle !== 0 ? 'rotate' : 'hide';
 
       // Update template-bound properties for argument axis
       this.argumentAxisLabelRotationAngle = tAxisLabelAngle;
@@ -858,32 +880,8 @@ export class DisplayGraphComponent
       // Recalculate margin based on the current label angle
       this.updateXAxisBottomMargin();
 
-      chartInstance.option('argumentAxis', {
-        title: {
-          text: tTitleText || undefined,
-          alignment: tFirstTitle.alignment,
-          font: {
-            family: tFirstTitle.fontFamily || 'Tahoma',
-            size: this.resolveFontSize(tFirstTitle.fontSize),
-            weight: tFirstTitle.bold ? 700 : this.resolveFontWeight(tFirstTitle.fontStyle),
-            color: tFirstTitle.textColor || '#292e35',
-          },
-        },
-        label: {
-          visible: this.showXLabels,
-          rotationAngle: tAxisLabelAngle,
-          overlappingBehavior: tAxisOverlapping,
-          font: {
-            family: tData.labelFontFamily || 'Tahoma',
-            size: this.resolveFontSize(tData.labelFontSize),
-            weight: tData.labelBold ? 700 : this.resolveFontWeight(tData.labelFontStyle),
-            color: tData.labelTextColor || '#767676',
-            style: tData.labelItalic ? 'italic' : 'normal',
-          },
-        },
-        margin: this.xAxisMargin,
-        grid: { visible: this.xGrid },
-      } as any);
+      // Apply argument axis configuration
+      chartInstance.option('argumentAxis', this.buildArgumentAxisConfig(tData, this.showXLabels) as any);
 
       // Force chart to re-render with new axis configuration
       chartInstance.render();
@@ -898,7 +896,11 @@ export class DisplayGraphComponent
 
     // Value axis title (Y axis) — font styling via SVG attributes
     const vTitle = this.valueAxisData.titles[0];
-    if (vTitle) {
+    const vTitleText = this.valueAxisData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
+    if (vTitle && vTitleText) {
       const vDecoration = this.resolveTextDecoration(vTitle);
       chartEl.querySelectorAll('.dxc-val-title text, .dxc-val-title tspan').forEach((el: SVGElement) => {
         el.setAttribute('text-decoration', vDecoration);
@@ -912,7 +914,11 @@ export class DisplayGraphComponent
 
     // Argument axis title (X axis) — font styling via SVG attributes
     const tTitle = this.timeLineAxisData.titles[0];
-    if (tTitle) {
+    const tTitleText = this.timeLineAxisData.titles
+      .map((t) => t.text)
+      .filter(Boolean)
+      .join('\n');
+    if (tTitle && tTitleText) {
       const tDecoration = this.resolveTextDecoration(tTitle);
       chartEl.querySelectorAll('.dxc-arg-title text, .dxc-arg-title tspan').forEach((el: SVGElement) => {
         el.setAttribute('text-decoration', tDecoration);
@@ -1362,6 +1368,10 @@ export class DisplayGraphComponent
     return this.dashboardService.isCommonChart(this.options?.chartType);
   }
 
+  isSelectedChartType(key: string): boolean {
+    return this.chartType === this.mapChartType(key);
+  }
+
   changeGraph(key: string): void {
     const previousChartType = this.options?.chartType;
 
@@ -1404,10 +1414,10 @@ export class DisplayGraphComponent
     this.cdr.markForCheck();
   }
   private loadChartDataSource(): void {
-  const data =  this.buildDataForCommonChart(this.rawIndicatorData)
-  if (this.isPieChart) {
+    const data = this.buildDataForCommonChart(this.rawIndicatorData);
+    if (this.isPieChart) {
       this.chartData = data;
-  }
+    }
 
     this.createAndLoadDataSource(data);
   }
@@ -1435,7 +1445,6 @@ export class DisplayGraphComponent
       this.dataSource?.reload().then(() => this.cdr.markForCheck());
     }, 50);
   }
-
 
   /**
    * buildDataForPolarChart - build the data object from API response

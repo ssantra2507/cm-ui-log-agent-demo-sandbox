@@ -421,13 +421,14 @@ export class DocumentlistUtilityComponent
       this.theForm?.get('generatedFrom')?.value &&
       this.theForm?.get('generatedTo')?.value &&
       this.submittedInvalid &&
-      this.theForm.value.patientName?.OID !== this.previousOID
+      this.theForm.value.patientName?.OID !== this.previousOID && this.previousOID !== undefined
     ) {
       this.submittedInvalid = false;
     }
     let invalidCheck = this.savedData.invalidPage;
     if (!this.submittedInvalid && this.theForm.value.patientName?.Name && !invalidCheck) {
       try {
+        this.onClosePillRemoveDocDetails(this.storageKey);
         this.previousOID = this.theForm.value.patientName?.OID;
         await this.sendGridPayloadToDocumentList();
         await this.countOfListDocumentGroup();
@@ -521,7 +522,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     const countObservable =
       this.docOptionSelection === 'Document Group'
         ? this.documentService?.documentgroupCount(this.docListUtilityPayload)
-        : this.documentService?.documentCount(this.docListUtilityPayload);
+        : this.documentService?.documentCount(this.docListUtilityPayload,'CMDL');
 
     const res = await firstValueFrom(countObservable);
     if (res !== null && res !== undefined) {
