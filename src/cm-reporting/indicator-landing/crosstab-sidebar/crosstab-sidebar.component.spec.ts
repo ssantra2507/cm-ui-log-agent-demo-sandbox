@@ -2,12 +2,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CrosstabSidebarComponent } from './crosstab-sidebar.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { CrossTabObj } from 'src/cm-model/sidebarComments';
 import { CrossTabFormData } from 'src/cm-model/crosstab-form';
 import { signal } from '@angular/core';
-import { SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import { CoreService as ApiCoreService, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('CrosstabSidebarComponent', () => {
   let component: CrosstabSidebarComponent;
@@ -59,8 +62,17 @@ describe('CrosstabSidebarComponent', () => {
       providers: [
         { provide: SidebarCommentsService, useValue: mockSidebarService },
         { provide: BsModalService, useValue: mockModalService },
+        { provide: ApiCoreService, useValue: {} },
+        { provide: DictionaryService, useValue: {} },
+        { provide: HelpService, useValue: {} },
+        { provide: BsModalRef, useValue: {} },
+        Utilities,
       ],
-    }).compileComponents();
+    })
+    .overrideComponent(CrosstabSidebarComponent, {
+      add: { providers: [{ provide: BsModalService, useValue: mockModalService }] },
+    })
+    .compileComponents();
 
     fixture = TestBed.createComponent(CrosstabSidebarComponent);
     component = fixture.componentInstance;
@@ -598,7 +610,9 @@ describe('CrosstabSidebarComponent', () => {
 
   describe('openDictionarySearch', () => {
     beforeEach(() => {
-      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('DICT')]));
+      crossTabDetailsSubject.next(buildCrossTabData([
+        createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'Existing', Code: 'E' } }]),
+      ]));
     });
 
     it('should not open modal when index is null', () => {
@@ -615,6 +629,243 @@ describe('CrosstabSidebarComponent', () => {
       component.openDictionarySearch(999);
       expect(mockModalService.show).not.toHaveBeenCalled();
     });
+
+    it('should open modal and subscribe to onHide when valid index provided', () => {
+      const mockRef = { content: { selectedData: [], isClosedByXButton: true } };
+      mockModalService.show.and.returnValue(mockRef as any);
+
+      component.openDictionarySearch(0);
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(component['bsModalRef']).toBe(mockRef as any);
+    });
+
+    it('should clean up previous modal subscription before opening new one', () => {
+      const oldSub = jasmine.createSpyObj('Subscription', ['unsubscribe']);
+      component['modalSubscription'] = oldSub;
+
+      mockModalService.show.and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0);
+
+      expect(oldSub.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should call handleModalClose when modal hides', () => {
+      const mockRef = { content: { selectedData: [{ OID: 5, Name: 'New', Code: 'N' }], isClosedByXButton: false } };
+      mockModalService.show.and.returnValue(mockRef as any);
+
+      component.openDictionarySearch(0);
+
+      const formDataBefore = component.getCrossTabFormData(0);
+      expect(formDataBefore!.CrossTabEntries.length).toBe(1);
+
+      // Trigger onHide
+      (mockModalService.onHide as Subject<any>).next(null);
+
+      const formDataAfter = component.getCrossTabFormData(0);
+      expect(formDataAfter!.CrossTabEntries.length).toBe(1);
+      expect(formDataAfter!.CrossTabEntries[0].CrossTabDictEntry?.OID).toBe(5);
+      expect(component['modalSubscription']).toBeNull();
+    });
+  });
+
+  describe('handleModalClose', () => {
+    beforeEach(() => {
+      crossTabDetailsSubject.next(buildCrossTabData([
+        createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'Existing', Code: 'E' } }]),
+      ]));
+    });
+
+    it('should update entries when values are selected', () => {
+      const selectedItems = [
+        { OID: 1, Name: 'Existing', Code: 'E' },
+        { OID: 2, Name: 'New Item', Code: 'N' },
+      ];
+      component['bsModalRef'] = { content: { selectedData: selectedItems, isClosedByXButton: false } } as any;
+      component['handleModalClose'](0);
+
+      const formData = component.getCrossTabFormData(0);
+      expect(formData!.CrossTabEntries.length).toBe(2);
+    });
+
+    it('should not update entries when modal is closed via X button', () => {
+      component['bsModalRef'] = {
+        content: { selectedData: [{ OID: 5, Name: 'X', Code: 'X' }], isClosedByXButton: true },
+      } as any;
+      component['handleModalClose'](0);
+
+      const formData = component.getCrossTabFormData(0);
+      expect(formData!.CrossTabEntries.length).toBe(1);
+      expect(formData!.CrossTabEntries[0].CrossTabDictEntry?.Name).toBe('Existing');
+    });
+
+    it('should clear entries when empty selection is confirmed', () => {
+      component['bsModalRef'] = { content: { selectedData: [], isClosedByXButton: false } } as any;
+      component['handleModalClose'](0);
+
+      const formData = component.getCrossTabFormData(0);
+      expect(formData!.CrossTabEntries.length).toBe(0);
+    });
+
+    it('should merge selected values retaining existing and adding new', () => {
+      const selectedItems = [
+        { OID: 1, Name: 'Existing', Code: 'E' },
+        { OID: 3, Name: 'Brand New', Code: 'BN' },
+      ];
+      component['bsModalRef'] = { content: { selectedData: selectedItems, isClosedByXButton: false } } as any;
+      component['handleModalClose'](0);
+
+      const formData = component.getCrossTabFormData(0);
+      expect(formData!.CrossTabEntries.length).toBe(2);
+      expect(formData!.CrossTabEntries.some((e) => e.CrossTabDictEntry?.OID === 1)).toBeTrue();
+      expect(formData!.CrossTabEntries.some((e) => e.CrossTabDictEntry?.OID === 3)).toBeTrue();
+    });
+
+    it('should remove existing items not in new selection', () => {
+      // Existing has OID 1, new selection only has OID 2
+      component['bsModalRef'] = {
+        content: { selectedData: [{ OID: 2, Name: 'Only New', Code: 'ON' }], isClosedByXButton: false },
+      } as any;
+      component['handleModalClose'](0);
+
+      const formData = component.getCrossTabFormData(0);
+      expect(formData!.CrossTabEntries.length).toBe(1);
+      expect(formData!.CrossTabEntries[0].CrossTabDictEntry?.OID).toBe(2);
+    });
+
+    it('should handle no content on modal ref gracefully', () => {
+      component['bsModalRef'] = { content: null } as any;
+      component['handleModalClose'](0);
+
+      // Should not throw, entries unchanged
+      const formData = component.getCrossTabFormData(0);
+      expect(formData!.CrossTabEntries.length).toBe(1);
+    });
+  });
+
+  describe('getSelectedValuesFromEntries (via generateIgnoreList)', () => {
+    it('should return empty array for unknown CrossTabType', () => {
+      crossTabDetailsSubject.next(buildCrossTabData([
+        createCrossTab('UNKNOWN', [{ CrossTabEntry: 'val' }]),
+      ]));
+
+      const ignoreList = component['generateIgnoreList'](0);
+      expect(ignoreList.length).toBe(0);
+    });
+
+    it('should return DICT entries as DictItem array', () => {
+      const dictEntries = [
+        { CrossTabDictEntry: { OID: 1, Name: 'A', Code: 'A' } },
+        { CrossTabDictEntry: { OID: 2, Name: 'B', Code: 'B' } },
+      ];
+      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('DICT', dictEntries)]));
+
+      const ignoreList = component['generateIgnoreList'](0);
+      expect(ignoreList.length).toBe(2);
+      expect(ignoreList[0].OID).toBe(1);
+      expect(ignoreList[1].OID).toBe(2);
+    });
+
+    it('should return FTX entries as DictItem array with = prefix stripped', () => {
+      crossTabDetailsSubject.next(buildCrossTabData([
+        createCrossTab('FTX', [{ CrossTabEntry: '=hello' }, { CrossTabEntry: '=world' }]),
+      ]));
+
+      const ignoreList = component['generateIgnoreList'](0);
+      expect(ignoreList.length).toBe(2);
+      expect(ignoreList[0].Name).toBe('hello');
+      expect(ignoreList[1].Name).toBe('world');
+    });
+
+    it('should return SET entries as DictItem array', () => {
+      crossTabDetailsSubject.next(buildCrossTabData([
+        createCrossTab('SET', [{ CrossTabEntry: 'val1' }, { CrossTabEntry: 'val2' }]),
+      ]));
+
+      const ignoreList = component['generateIgnoreList'](0);
+      expect(ignoreList.length).toBe(2);
+      expect(ignoreList[0].Name).toBe('val1');
+    });
+
+    it('should return RNG entries as DictItem array', () => {
+      crossTabDetailsSubject.next(buildCrossTabData([
+        createCrossTab('RNG', [{ CrossTabEntry: '=1-10' }]),
+      ]));
+
+      const ignoreList = component['generateIgnoreList'](0);
+      expect(ignoreList.length).toBe(1);
+      expect(ignoreList[0].Name).toBe('1-10');
+    });
+
+    it('should return empty array for entries with no values', () => {
+      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('DICT')]));
+
+      const ignoreList = component['generateIgnoreList'](0);
+      expect(ignoreList.length).toBe(0);
+    });
+
+    it('should return empty array for invalid index', () => {
+      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('DICT')]));
+
+      const ignoreList = component['generateIgnoreList'](999);
+      expect(ignoreList.length).toBe(0);
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should clean up modal subscription on destroy', () => {
+      // Simulate an active modal subscription
+      const mockSubscription = jasmine.createSpyObj('Subscription', ['unsubscribe']);
+      component['modalSubscription'] = mockSubscription;
+
+      component.ngOnDestroy();
+
+      expect(mockSubscription.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should handle destroy when no modal subscription exists', () => {
+      component['modalSubscription'] = null;
+      component.ngOnDestroy();
+      expect(component).toBeTruthy();
+    });
+  });
+
+  describe('addFTXEntry additional cases', () => {
+    beforeEach(() => {
+      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+    });
+
+    it('should not add entry when input has invalidCacheCharacters error', () => {
+      const control = component.getFTXInputControl(0);
+      control.setValue('test');
+      control.setErrors({ invalidCacheCharacters: true });
+      component.addFTXEntry(0);
+
+      expect(component.getCrossTabFormData(0)!.CrossTabEntries.length).toBe(0);
+    });
+
+    it('should return early when form data is missing for index', () => {
+      // Create an FTX input control at index 0 but then remove the form control
+      component.getFTXInputControl(0).setValue('test');
+      component['crossTabForm'].removeControl('crossTab_0');
+
+      component.addFTXEntry(0);
+      // Should not throw - just returns early
+      expect(component).toBeTruthy();
+    });
+
+    it('should initialize CrossTabEntries array if undefined', () => {
+      // Manually set CrossTabEntries to undefined to test the guard
+      const formData = component.getCrossTabFormData(0)!;
+      component['crossTabForm'].get('crossTab_0')?.setValue({ ...formData, CrossTabEntries: undefined });
+
+      component.getFTXInputControl(0).setValue('test');
+      component.addFTXEntry(0);
+
+      const updated = component.getCrossTabFormData(0);
+      expect(updated!.CrossTabEntries.length).toBe(1);
+    });
   });
 
   describe('edge cases', () => {
@@ -630,9 +881,8 @@ describe('CrosstabSidebarComponent', () => {
       expect(component.isExpanded(999)).toBeFalse();
     });
 
-    it('should not add entry when FTX input control does not exist for index', () => {
+    it('should not add entry when FTX input is empty', () => {
       crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
-      // Index 0 is the only FTX control, adding to index 0 with empty input should do nothing
       component.getFTXInputControl(0).setValue('');
       component.addFTXEntry(0);
       expect(component.getCrossTabFormData(0)!.CrossTabEntries.length).toBe(0);
@@ -641,7 +891,6 @@ describe('CrosstabSidebarComponent', () => {
     it('should handle addSETEntry for non-existent index gracefully', () => {
       crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('SET')]));
       component['setInputValue'][999] = 'val1';
-      // Should not throw, just return early since no form data
       expect(() => component.addSETEntry(999)).not.toThrow();
     });
 
