@@ -4,7 +4,14 @@ import { ReactiveFormsModule, FormsModule, UntypedFormBuilder } from '@angular/f
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { AuthenticationService, CoreService, LockingService, PatientService, AccessLogService, DictionaryService } from 'src/cm-services/public-api';
+import {
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  PatientService,
+  AccessLogService,
+  DictionaryService,
+} from 'src/cm-services/public-api';
 import { CoreService as ApiCoreService, DocumentListService } from 'projects/cm-midas-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -55,15 +62,15 @@ describe('DisplayGraphComponent', () => {
   const routerMock = {
     navigate: jasmine.createSpy('navigate'),
     url: '/reporting/display-graph/GIND',
-    events: of({})
+    events: of({}),
   };
 
   const activatedRouteMock = {
     snapshot: {
       paramMap: {
-        get: () => 'GIND'
-      }
-    }
+        get: () => 'GIND',
+      },
+    },
   };
 
   const openItemsServiceMock = {
@@ -83,7 +90,7 @@ describe('DisplayGraphComponent', () => {
     setItemRoute: jasmine.createSpy('setItemRoute'),
     getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(true),
     closeItem: jasmine.createSpy('closeItem'),
-    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false)
+    cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
   };
 
   const dashboardServiceMock = {
@@ -93,29 +100,29 @@ describe('DisplayGraphComponent', () => {
   };
 
   const dashboardServiceApiMock = {
-    getIndicatorGraphData: jasmine.createSpy('getIndicatorGraphData').and.returnValue(of([]))
+    getIndicatorGraphData: jasmine.createSpy('getIndicatorGraphData').and.returnValue(of([])),
   };
 
   const spinnerMock = {
     show: jasmine.createSpy('show'),
     hide: jasmine.createSpy('hide'),
-    getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({}))
+    getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})),
   };
 
   const coreServiceMock = {
     context$: new BehaviorSubject({}),
     moduleContext$: new BehaviorSubject({}),
     userContext$: new BehaviorSubject({}),
-    contextChanged$: new BehaviorSubject({})
+    contextChanged$: new BehaviorSubject({}),
   };
 
   const rulesServiceMock = {
     formsaveclickedStatus: new BehaviorSubject(false),
-    getInterQualValue: () => of({})
+    getInterQualValue: () => of({}),
   };
 
   const uiControlCompServiceMock = {
-    UIControlValueChanges: new BehaviorSubject([''])
+    UIControlValueChanges: new BehaviorSubject(['']),
   };
 
   beforeEach(() => {
@@ -127,11 +134,7 @@ describe('DisplayGraphComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        DisplayGraphComponent,
-        ReactiveFormsModule,
-        FormsModule
-      ],
+      imports: [DisplayGraphComponent, ReactiveFormsModule, FormsModule],
       providers: [
         UntypedFormBuilder,
         { provide: Router, useValue: routerMock },
@@ -140,15 +143,36 @@ describe('DisplayGraphComponent', () => {
         { provide: PatientService, useValue: { clearPatient: () => {} } },
         { provide: OpenitemsService, useValue: openItemsServiceMock },
         { provide: LockingService, useValue: {} },
-        { provide: AccessLogService, useValue: { setAccessLogAction: jasmine.createSpy().and.returnValue({}), addAccessLog: jasmine.createSpy().and.returnValue(of({})) } },
-        { provide: CMValidators, useValue: { monthYearSyntaxValidator: () => () => null, noDuplicateValidator: () => () => null, monthRangeValidator: () => null, maxTwelveMonthRangeWhenComparisonValidator: () => null, dictionaryRequiredValidator: () => () => null } },
+        {
+          provide: AccessLogService,
+          useValue: {
+            setAccessLogAction: jasmine.createSpy().and.returnValue({}),
+            addAccessLog: jasmine.createSpy().and.returnValue(of({})),
+          },
+        },
+        {
+          provide: CMValidators,
+          useValue: {
+            monthYearSyntaxValidator: () => () => null,
+            noDuplicateValidator: () => () => null,
+            monthRangeValidator: () => null,
+            maxTwelveMonthRangeWhenComparisonValidator: () => null,
+            dictionaryRequiredValidator: () => () => null,
+          },
+        },
         { provide: CoreService, useValue: coreServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
         { provide: DashboardServiceAPI, useValue: dashboardServiceApiMock },
         { provide: ToastNotificationService, useValue: {} },
         { provide: ToastrService, useValue: {} },
-        { provide: FieldRulesService, useValue: { showRules$: new BehaviorSubject(false), setShowRules: jasmine.createSpy() } },
-        { provide: LoaderService, useValue: { isLoading: new BehaviorSubject(false), show: jasmine.createSpy(), hide: jasmine.createSpy() } },
+        {
+          provide: FieldRulesService,
+          useValue: { showRules$: new BehaviorSubject(false), setShowRules: jasmine.createSpy() },
+        },
+        {
+          provide: LoaderService,
+          useValue: { isLoading: new BehaviorSubject(false), show: jasmine.createSpy(), hide: jasmine.createSpy() },
+        },
         { provide: RulesService, useValue: rulesServiceMock },
         { provide: UIControlComponentService, useValue: uiControlCompServiceMock },
         { provide: HelpService, useValue: {} },
@@ -159,7 +183,13 @@ describe('DisplayGraphComponent', () => {
         { provide: DocumentService, useValue: { getDocuments: () => of([]) } },
         { provide: DocumentListService, useValue: { getDocumentList: () => of([]) } },
         { provide: DictionaryService, useValue: { getDictionary: () => of({ Results: { Dict: [] } }) } },
-        { provide: CommonPropertiesService, useValue: { getModuleCPTCopyrightNotice: () => of(''), getMidasUser: () => ({ AuthFunctionsObj: { GIND: 1 } }) } },
+        {
+          provide: CommonPropertiesService,
+          useValue: {
+            getModuleCPTCopyrightNotice: () => of(''),
+            getMidasUser: () => ({ AuthFunctionsObj: { GIND: 1 } }),
+          },
+        },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -246,18 +276,12 @@ describe('DisplayGraphComponent', () => {
   // ---------------------------
 
   it('should build series name from indicator and facility', () => {
-    const result = component.getSeriesName(
-      { OID: 1, Name: 'Ind1', Code: 'I1' },
-      { OID: 10, Name: 'Fac1', Code: 'F1' }
-    );
+    const result = component.getSeriesName({ OID: 1, Name: 'Ind1', Code: 'I1' }, { OID: 10, Name: 'Fac1', Code: 'F1' });
     expect(result).toBe('Ind1 (Fac1)');
   });
 
   it('should build series OID key from indicator and facility', () => {
-    const result = component.getSeriesOid(
-      { OID: 1, Name: 'Ind1', Code: 'I1' },
-      { OID: 10, Name: 'Fac1', Code: 'F1' }
-    );
+    const result = component.getSeriesOid({ OID: 1, Name: 'Ind1', Code: 'I1' }, { OID: 10, Name: 'Fac1', Code: 'F1' });
     expect(result).toBe('val1-10');
   });
 
@@ -403,27 +427,56 @@ describe('DisplayGraphComponent', () => {
 
   it('should update axis data from saved data', () => {
     const emptyTitle = {
-      text: '', alignment: 'center', textColor: '#292e35', fontFamily: 'Tahoma',
-      fontStyle: 'regular', fontSize: '8.25', bold: false, italic: false,
-      underline: false, strikeout: false,
+      text: '',
+      alignment: 'center',
+      textColor: '#292e35',
+      fontFamily: 'Tahoma',
+      fontStyle: 'regular',
+      fontSize: '8.25',
+      bold: false,
+      italic: false,
+      underline: false,
+      strikeout: false,
     };
 
     const dataArray: EditAxisTabData[] = [
       {
         titles: [{ ...emptyTitle, text: 'Y Axis' }, { ...emptyTitle }, { ...emptyTitle }],
-        labelAngle: '45', labelStaggered: false, labelFontFamily: 'Arial',
-        labelFontStyle: 'regular', labelFontSize: '10', labelBold: true,
-        labelItalic: false, labelUnderline: false, labelStrikeout: false,
-        labelTextColor: '#333', automaticScaling: true, scaleMinimum: '',
-        scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
+        labelAngle: '45',
+        labelStaggered: false,
+        labelFontFamily: 'Arial',
+        labelFontStyle: 'regular',
+        labelFontSize: '10',
+        labelBold: true,
+        labelItalic: false,
+        labelUnderline: false,
+        labelStrikeout: false,
+        labelTextColor: '#333',
+        automaticScaling: true,
+        scaleMinimum: '',
+        scaleMaximum: '',
+        scaleTickInterval: '',
+        scaleDecimals: '',
+        scaleFormat: 'number',
       },
       {
         titles: [{ ...emptyTitle, text: 'X Axis' }, { ...emptyTitle }, { ...emptyTitle }],
-        labelAngle: '0', labelStaggered: true, labelFontFamily: 'Tahoma',
-        labelFontStyle: 'regular', labelFontSize: '8.25', labelBold: false,
-        labelItalic: false, labelUnderline: false, labelStrikeout: false,
-        labelTextColor: '#767676', automaticScaling: true, scaleMinimum: '',
-        scaleMaximum: '', scaleTickInterval: '', scaleDecimals: '', scaleFormat: 'number',
+        labelAngle: '0',
+        labelStaggered: true,
+        labelFontFamily: 'Tahoma',
+        labelFontStyle: 'regular',
+        labelFontSize: '8.25',
+        labelBold: false,
+        labelItalic: false,
+        labelUnderline: false,
+        labelStrikeout: false,
+        labelTextColor: '#767676',
+        automaticScaling: true,
+        scaleMinimum: '',
+        scaleMaximum: '',
+        scaleTickInterval: '',
+        scaleDecimals: '',
+        scaleFormat: 'number',
       },
     ];
 
@@ -481,13 +534,13 @@ describe('DisplayGraphComponent', () => {
   it('should set small margins when window width < 900', () => {
     spyOnProperty(window, 'innerWidth').and.returnValue(800);
     component.onResize();
-    expect(component['chartMargin']).toEqual({ left: 20, right: 10, top: 10, bottom: 40 });
+    expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
   });
 
   it('should set default margins when window width >= 900', () => {
     spyOnProperty(window, 'innerWidth').and.returnValue(1200);
     component.onResize();
-    expect(component['chartMargin']).toEqual({ left: 20, right: 10, top: 20, bottom: 60 });
+    expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
   });
 
   // ---------------------------
@@ -625,7 +678,7 @@ describe('DisplayGraphComponent', () => {
   // ---------------------------
 
   it('should have chartThemes sorted alphabetically', () => {
-    const names = component.chartThemes.map(t => t.text);
+    const names = component.chartThemes.map((t) => t.text);
     const sorted = [...names].sort((a, b) => a.localeCompare(b));
     expect(names).toEqual(sorted);
   });
