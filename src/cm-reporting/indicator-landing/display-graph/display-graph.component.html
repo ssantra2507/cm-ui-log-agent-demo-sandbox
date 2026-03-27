@@ -175,7 +175,7 @@
                   (onDrawn)="onChartDrawn()"
                   class="responsive-chart px-2"
                 >
-                  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+                  <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                   <dxo-common-series-settings
                     argumentField="label"
                     name="Indicators"
@@ -246,7 +246,7 @@
                     class="px-2"
                     resolveLabelOverlapping="hide"
                     #dxChartComponent
-                  
+                    (onDrawn)="onChartDrawn()"
                   >
                     @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
                     <dxi-series argumentField="label" [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)">
@@ -255,7 +255,7 @@
                       </dxo-label>
                     </dxi-series>
                     } }
-                    <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+                    <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                     <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
                     <dxo-export [enabled]="false"></dxo-export>
                     <dxo-legend [visible]="false"></dxo-legend>
@@ -270,8 +270,9 @@
     [palette]="chartPalette"
     class="px-2"
     #dxChartComponent
+    (onDrawn)="onChartDrawn()"
   >
-    <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+    <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
     @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
     <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
     } }

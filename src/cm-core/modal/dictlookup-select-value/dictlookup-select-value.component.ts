@@ -131,7 +131,7 @@ export class DictlookupSelectValueComponent
   /** dictionary name of the table */
   public dictName: string;
 
-  public isClosedByXButton = false;
+  public isClosedByXButton = true;
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -186,7 +186,7 @@ export class DictlookupSelectValueComponent
 
   /** ngOnInit - Configures data table and sets the dictionary Contains search */
   ngOnInit() {
-    this.isClosedByXButton = false;
+    this.isClosedByXButton = true;
     this.dictContains = this.seedValue;
     this.dictName = DictionaryEnum.SmarTrackRules;
     if (this.selectionMode === 'multiple') {
@@ -675,6 +675,16 @@ export class DictlookupSelectValueComponent
   public save(): void {
     // Save current page selections before closing
     this.saveCurrentPageSelections();
+
+    // Preserve ignoreList items from unvisited pages (still in ignoreList = never unchecked)
+    if (this.ignoreList?.length > 0 && this.ignoreList[0] != null) {
+      this.ignoreList.forEach((item) => {
+        const oid = typeof item === 'number' ? item : item?.OID;
+        if (oid != null && !this.allPageSelections.has(Number(oid))) {
+          this.allPageSelections.set(Number(oid), { OID: Number(oid), Name: item?.Name, Code: item?.Code, selected: true } as DictTermWithSelection);
+        }
+      });
+    }
 
     // Get all selected items from cross-page Map
     this.selectedRows = Array.from(this.allPageSelections.values());
