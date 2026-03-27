@@ -216,7 +216,7 @@ export class UserReportProcessComponent
       Name: 'Reports',
       Description: '',
       Route: route,
-      componentKey: parameters.FunctionCode + '|',
+      componentKey: 'UserReportProcessing|' + parameters.FunctionCode + '|',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 
