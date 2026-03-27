@@ -471,14 +471,14 @@ export class DocumentlistUtilityComponent
     this.helpService.loadHelpDocument('Document_list');
   }
 
-  submitToSearch() {
+  async submitToSearch() {
     if (this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
         this.proceedWithSearch()
       );
       return;
     }
-    this.proceedWithSearch();
+    await this.proceedWithSearch();
   }
 
   /** Proceed with search - separated for use after popup confirmation */
