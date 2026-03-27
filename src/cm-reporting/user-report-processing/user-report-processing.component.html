@@ -1,6 +1,16 @@
 <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
   <div class="d-flex flex-column pb-1">
-    <div class="form-header page-title">Reports</div>
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="form-header page-title">Reports</div>
+      <sympl-tertiary-button
+        icon="si-help-circle"
+        text="Help"
+        class="mirror-sympl-tools-menu -mx-1 help-action"
+        aria-label="Open Help Document"
+        (click)="loadHelpDocument()"
+      >
+      </sympl-tertiary-button>
+    </div>
   </div>
   <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
     <!-- Tabs -->
@@ -18,85 +28,87 @@
           <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
             <sympl-tab name="User Reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2" [selected]="true">
               <div class="row g-3">
-                <div class="col-lg-6 col-md-6">
+                <div class="col-lg-8 col-md-8">
                   <sympl-dropdown lang="en" [label]="'Choose a report'" required [value]="userReportForm?.get('ReportCreteria.report')?.value"
                       [options]="reportList" (symplvalue)="onOutputChange($event.detail,'report')">
                   </sympl-dropdown>
                 </div>
-                <div class="col-lg-6 col-md-6">
-                  <div class="row">
-                    <div class="col-lg-8 col-md-8 custom-form-control">
-                      <sympl-text-field
-                        label="Type"
-                        [readonly]="true"
-                        [value]="userReportForm.get('ReportCreteria.reportType')?.value"
-                        formControlName="reportType"
-                        required
-                      ></sympl-text-field>
-                    </div>
-                    @if(userReportForm.get('ReportCreteria.reportType')?.value) {
-                      <div class="col-lg-4 col-md-4 mt-auto">
-                        <sympl-secondary-button type="button" icon="si-file-search_v4" text="Details"
-                          class="text-nowrap" (click)="openDocumentDetail()">
-                        </sympl-secondary-button>
+                <ng-container *ngIf="userReportForm.get('ReportCreteria.report')?.value">
+                  <div class="col-lg-4 col-md-4">
+                    <div class="row">
+                      <div class="col-lg-6 col-md-6 custom-form-control">
+                        <label class="form-label">Type</label>
+                        <sympl-text-field
+                          [readonly]="true"
+                          [value]="userReportForm.get('ReportCreteria.reportType')?.value"
+                          formControlName="reportType"
+                          required
+                        ></sympl-text-field>
                       </div>
-                    }
-                  </div>
-                </div>
-                <div class="col-lg-12 col-md-12">
-                  <hr class="form-separator">
-                </div>
-                <div class="sub-tittle">Selection Creteria</div>
-                <div class="col-lg-12 col-md-12">
-                  <label class="form-label">Choose CCM Episode Entry Episodes <span class="text-danger">*</span></label>
-                  <cm-dictionary dictionary="Employees" container="body" fieldLabelText="Choose a report"
-                      formControlName="report"></cm-dictionary>
-                </div>
-                <div class="col-lg-12 col-md-12">
-                  <input id="recordSelection" type="checkbox" class="form-check-input"
-                      formControlName="recordSelection"/>
-                  <label class="form-check-label facility-label" for="recordSelection">
-                      Use Record Selection Parameters
-                  </label>
-                </div>
-                <div class="col-lg-12 col-md-12">
-                  <hr class="form-separator">
-                </div>
-                <div class="sub-tittle">Output</div>
-                <div class="col-lg-12 col-md-12">
-                  <sympl-dropdown lang="en" [label]="'Select the output'" required [value]="userReportForm?.get('ReportCreteria.output')?.value"
-                      [options]="outputList" (symplvalue)="onOutputChange($event.detail,'output')">
-                  </sympl-dropdown>
-                </div>
-                @if(showDelimiterOptions) {
-                  <div class="col-lg-12 col-md-12 delimiter-section">
-                    <label class="form-label">Delimiter <span class="text-danger">*</span></label>
-                    <sympl-radio-group
-                      [options]="delimiterOptions"
-                      inline="false"
-                      [value]="userReportForm?.get('ReportCreteria.delimiter')?.value"
-                      (symplvalue)="onDelimiterChange($event)"
-                      class="vertical-radio-group">
-                    </sympl-radio-group>
-                  </div>
-                  @if(showCustomDelimiter) {
-                    <div class="col-lg-12 col-md-12 custom-delimiter-section">
-                      <input
-                        type="text"
-                        formControlName="customDelimiter"
-                        class="form-control"
-                        maxlength="5"
-                        placeholder="Enter custom delimiter"/>
-                      @if(userReportForm.get('ReportCreteria.customDelimiter')?.invalid &&
-                          userReportForm.get('ReportCreteria.customDelimiter')?.touched) {
-                        <span class="text-danger small">Custom delimiter is required</span>
+                      @if(userReportForm.get('ReportCreteria.reportType')?.value) {
+                        <div class="col-lg-4 col-md-4 mt-auto">
+                          <sympl-secondary-button type="button" icon="si-file-search_v4" text="Details"
+                            class="text-nowrap" (click)="openDocumentDetail()">
+                          </sympl-secondary-button>
+                        </div>
                       }
                     </div>
+                  </div>
+                  <!-- Dynamic Selection Criteria Section -->
+                  @if(showSelectionCriteria) {
+                    <div class="col-lg-12 col-md-12">
+                      <hr class="form-separator">
+                    </div>
+                    <div class="sub-tittle">Selection Criteria</div>
+
+                    <!-- Dynamic Formly Form -->
+                    <div class="col-lg-12 col-md-12">
+                      <formly-form
+                        [form]="userReportForm.get('ReportCreteria')"
+                        [fields]="selectionCriteriaFields"
+                        [model]="selectionCriteriaModel">
+                      </formly-form>
+                    </div>
                   }
-                }
-                <div class="col-lg-12 col-md-12">
-                  <hr class="form-separator">
-                </div>
+                  <div class="col-lg-12 col-md-12">
+                    <hr class="form-separator">
+                  </div>
+                  <div class="sub-tittle">Output</div>
+                  <div class="col-lg-12 col-md-12">
+                    <sympl-dropdown lang="en" [label]="'Select the output'" required [value]="userReportForm?.get('ReportCreteria.output')?.value"
+                        [options]="outputList" (symplvalue)="onOutputChange($event.detail,'output')">
+                    </sympl-dropdown>
+                  </div>
+                  @if(showDelimiterOptions) {
+                    <div class="col-lg-12 col-md-12 delimiter-section">
+                      <label class="form-label">Delimiter <span class="text-danger">*</span></label>
+                      <sympl-radio-group
+                        [options]="delimiterOptions"
+                        inline="false"
+                        [value]="userReportForm?.get('ReportCreteria.delimiter')?.value"
+                        (symplvalue)="onDelimiterChange($event)"
+                        class="vertical-radio-group">
+                      </sympl-radio-group>
+                    </div>
+                    @if(showCustomDelimiter) {
+                      <div class="col-lg-12 col-md-12 custom-delimiter-section">
+                        <input
+                          type="text"
+                          formControlName="customDelimiter"
+                          class="form-control"
+                          maxlength="5"
+                          placeholder="Enter custom delimiter"/>
+                        @if(userReportForm.get('ReportCreteria.customDelimiter')?.invalid &&
+                            userReportForm.get('ReportCreteria.customDelimiter')?.touched) {
+                          <span class="text-danger small">Custom delimiter is required</span>
+                        }
+                      </div>
+                    }
+                  }
+                  <div class="col-lg-12 col-md-12">
+                    <hr class="form-separator">
+                  </div>
+                </ng-container>
               </div>  
             </sympl-tab>
           </sympl-tabs>           
