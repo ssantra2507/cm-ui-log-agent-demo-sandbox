@@ -50,6 +50,7 @@ import { debounceTime, filter, of, switchMap } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 interface DocumentListResponse {
   Items: unknown[];
@@ -99,6 +100,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
+  public allowDelete: boolean = false;
   public valueData: ReporTrackDocumentListQuery;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   attachModalRef: BsModalRef;
@@ -135,7 +137,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     protected fb: UntypedFormBuilder,
     private customValidators: CMValidators,
     public breakpointObserver: BreakpointObserver,
-    private sidebarCommentService: SidebarCommentsService
+    private sidebarCommentService: SidebarCommentsService,
+    protected commonPropertiesService: CommonPropertiesService
   ) {
     this.listOfDocumentEffect = effect(() => {
       const triggerListOfDocuments = this.coreService.listOfDocument();
@@ -244,7 +247,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const countObservable =
       this.isDocListUtility && this.typeOfSelection === 'Document Group'
         ? this.documentService?.documentgroupCount(this.valueData)
-        : this.documentService?.documentCount(this.valueData,'CMDL');
+        : this.documentService?.documentCount(this.valueData, 'CMDL');
 
     this.subSink.sink = countObservable.subscribe((res) => {
       if (res !== null) {
@@ -261,7 +264,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnInit(): void {
-    this.storageKey =  this.styleGrid ? `docList_CMDL`: `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
+    this.storageKey = this.styleGrid
+      ? `docList_CMDL`
+      : `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
@@ -311,6 +316,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.saveCurrentPageData();
       }
     });
+
+    this.allowDelete = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'DLDEL' as any,
+      true,
+      false,
+      false,
+      false
+    );
   }
 
   generateListOfDocuments(forAddDocumentToList?: boolean) {
@@ -649,7 +662,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '546px';
       case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
-        return  !this.styleGrid ? '420px' : '';
+        return !this.styleGrid ? '420px' : '';
       case this.isTabDevice && this.expandedRow:
         return '515px';
       default:
@@ -763,7 +776,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (this.isPortrait && !this.styleGrid) {
       return 'date-generate';
     }
-    return ['Document','Document Group'].includes(this.typeOfSelection) ? 'col-4' : 'col-6';
+    return ['Document', 'Document Group'].includes(this.typeOfSelection) ? 'col-4' : 'col-6';
   }
 
   isLastRow(index: number): boolean {
