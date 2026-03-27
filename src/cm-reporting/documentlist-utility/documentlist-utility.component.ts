@@ -75,7 +75,6 @@ export class DocumentlistUtilityComponent
   @ViewChild(DocumentListComponent) documentListComponent: DocumentListComponent;
   private midasUser: MidasUser;
   public bsModalRef: BsModalRef;
-  saveOnly: number = 0;
   public docOptions: ISymplRadioGroupOption[] = [
     {
       key: '1',
@@ -102,6 +101,7 @@ export class DocumentlistUtilityComponent
   public radioSelected: string;
   public docOptionSelection: string;
   public submittedInvalid: boolean = false;
+  private previousRadioSelected: string; // Track previous selection for cancel revert
   selectedvalue: string;
   lookupID: string | number;
   selectedDictionary: string;
@@ -290,80 +290,77 @@ export class DocumentlistUtilityComponent
       documentList: this.fb.array([]),
     });
   }
-  private cleanUpFormState(): void {
-    this.theForm.markAsPristine();
-    this.theForm.markAsUntouched();
-    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-  }
   /** Save form and optionally execute callback or close
    * @param saveAndClose - Whether to close after save
    * @param onSuccessCallback - Optional callback to execute after successful save
    */
   private performSave(saveAndClose: boolean = false, onSuccessCallback?: () => void): void {
-    if (!this.documentListComponent) {
-      this.toastService.ErrorToast();
-      return;
-    }
-
     this.subSink.sink = this.documentListComponent.saveDocumentList().subscribe({
       next: (response: DocumentCMDocListUIUXResponse) => {
-        if (response?.Results) {
-          const results = response.Results;
-          const failedDocs = results.filter((item) => item.ReturnType !== true);
-
-          if (failedDocs.length > 0) {
-            const documentTitles = failedDocs
-              .map((item) => {
-                const docName = item.DocumentName || `Document ${item.DocumentOID || 'Unknown'}`;
-                return docName;
-              })
-              .join('\n');
-
-            const title = `${failedDocs.length} comment${
-              failedDocs.length > 1 ? 's' : ''
-            } failed to save for the following document${failedDocs.length > 1 ? 's' : ''}`;
-
-            this.toastService.genericToast(title, documentTitles, 'error');
-            return;
-          }
-
-          // Log access for each successfully saved document
-          const successfulDocs = results.filter((item) => item.ReturnType === true);
-          successfulDocs.forEach((doc) => {
-            const accessLogWithDocName = {
-              ...this.accessLog,
-              ReportName: doc.DocumentName || `Document ${doc.DocumentOID}`,
-              PatientOID: this.docListUtilityPayload?.PatientOID || 0,
-              EncounterOID: this.docListUtilityPayload?.EncounterOID || 0,
-              DataSaved: true,
-            };
-            this.accessLogAdd(AccessLogAction.None, accessLogWithDocName, this.functionCode, this.theData);
-          });
+        if (!response?.Results?.length) return;
+        const [failedDocs, successfulDocs] = response.Results.reduce(
+          ([failed, success], item) =>
+            item.ReturnType === true ? [failed, [...success, item]] : [[...failed, item], success],
+          [[], []] as [typeof response.Results, typeof response.Results]
+        );
+        if (failedDocs.length > 0) {
+          this.showSaveErrors(failedDocs);
+          return;
         }
-        this.AccessLogSaved = true;
-        this.cd.detectChanges();
-        this.theForm?.markAsPristine();
-        this.child?.theForm.markAsPristine();
-        this.toastService.successToast();
-        if (saveAndClose) {
-          this.cleanupPage();
-          this.router.navigate([this.getReturnRoute()]);
-        } else if (onSuccessCallback) {
-          this.resetForm();
-          this.cleanUpFormState();
-          this.markSearchCriteriaPristine();
-          onSuccessCallback();
-        } else {
-          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          this.loadTheData();
-          this.theForm?.markAsPristine();
-          this.child?.theForm.markAsPristine();
-        }
+        this.logSuccessfulSaves(successfulDocs);
+        this.handleSaveSuccess(saveAndClose, onSuccessCallback);
       },
       error: () => {
         this.toastService.ErrorToast();
       },
     });
+  }
+  private showSaveErrors(failedDocs: Array<{ DocumentName?: string; DocumentOID?: number }>): void {
+    const documentTitles = failedDocs
+      .map((item) => item.DocumentName || `Document ${item.DocumentOID || 'Unknown'}`)
+      .join('\n');
+
+    const title = `${failedDocs.length} comment${
+      failedDocs.length > 1 ? 's' : ''
+    } failed to save for the following document${failedDocs.length > 1 ? 's' : ''}`;
+    this.toastService.genericToast(title, documentTitles, 'error');
+  }
+  private logSuccessfulSaves(successfulDocs: Array<{ DocumentName?: string; DocumentOID?: number }>): void {
+    successfulDocs.forEach((doc) => {
+      const accessLogWithDocName = {
+        ...this.accessLog,
+        ReportName: doc.DocumentName || `Document ${doc.DocumentOID}`,
+        PatientOID: this.docListUtilityPayload?.PatientOID || 0,
+        EncounterOID: this.docListUtilityPayload?.EncounterOID || 0,
+        DataSaved: true,
+      };
+      this.accessLogAdd(AccessLogAction.Modify, accessLogWithDocName, this.functionCode, this.theData);
+    });
+  }
+  private handleSaveSuccess(saveAndClose: boolean, onSuccessCallback?: () => void): void {
+    this.AccessLogSaved = true;
+    this.cd.detectChanges();
+    this.theForm?.markAsPristine();
+    this.toastService.successToast();
+    if (saveAndClose) {
+      this.cleanupPage();
+      this.router.navigate([this.getReturnRoute()]);
+    } else {
+      this.markSearchCriteriaPristine();
+      if (onSuccessCallback) {
+        const documentList = this.theForm.get('documentList') as FormArray;
+        if (documentList) {
+          documentList.clear();
+        }
+        this.hasResults = false;
+        this.theForm.markAsPristine();
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+        this.markSearchCriteriaPristine();
+        onSuccessCallback();
+      } else {
+        this.loadTheData();
+      }
+    }
   }
   /** Show unsaved changes popup using ModuleComponent pattern
    * @param message - Custom message to display in the popup
@@ -403,27 +400,38 @@ export class DocumentlistUtilityComponent
         if (userAction === 'Save') {
           this.performSave(false, onProceed);
         } else if (userAction === 'Discard') {
-          // Clear documentList FormArray completely
           const documentList = this.theForm.get('documentList') as FormArray;
           if (documentList) {
             documentList.clear();
           }
-
-          this.resetForm();
+          this.hasResults = false;
           this.theForm.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.markSearchCriteriaPristine();
           onProceed();
+        }
+      } else {
+        if (this.previousRadioSelected) {
+          this.radioSelected = this.previousRadioSelected;
+          this.docOptionSelection = this.docUtilSelected(this.radioSelected);
+          this.cdRef.detectChanges();
         }
       }
     });
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+    if (radio && this.theForm.touched && this.theForm.dirty && this.theForm.invalid) {
+      return;
+    }
     if (radio && this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
-      this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () =>
-        this.proceedWithRadioChange(radio)
-      );
+      this.previousRadioSelected = this.radioSelected;
+      const newValue = radio.detail ?? this.docOptions[0].key;
+      this.radioSelected = newValue;
+      this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
+        this.resetForm();
+        this.proceedWithRadioChange(radio);
+      });
       return;
     }
     if (radio && this.theForm.touched) {
@@ -696,7 +704,6 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        this.closeForm();
       }
     });
   }
@@ -721,7 +728,6 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     // Clear empty fields
   }
   public saveForm(saveAndClose: boolean = false) {
-    this.saveOnly = !saveAndClose ? 1 : 0;
     this.closeEvent = 'Save';
     if (this.theForm.valid) {
       this.performSave(saveAndClose);
