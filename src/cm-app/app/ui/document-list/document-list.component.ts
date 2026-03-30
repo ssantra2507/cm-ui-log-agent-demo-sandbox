@@ -843,13 +843,18 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.storageKey) {
       return of(null);
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allDocumentItems = new Map<number, any>();
     const savedData = sessionStorage.getItem(this.storageKey);
     if (savedData) {
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
         Object.entries(documentData)
-          .filter(([docOID]) => docOID !== 'expandedDocumentOID' && docOID !== 'invalidPage' && docOID !== 'invalidDocumentOID')
+          .filter(
+            ([docOID]) =>
+              docOID !== 'expandedDocumentOID' && docOID !== 'invalidPage' && docOID !== 'invalidDocumentOID'
+          )
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           .forEach(([docOID, data]: [string, any]) => {
             const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
             allDocumentItems.set(Number(docOID), {
@@ -900,7 +905,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.saveCurrentPageData();
     const documentListItems = Array.from(allDocumentItems.values()).filter((item) => {
       const hasComment = item.Comment && item.Comment.trim().length > 0;
-      const hasFiles = item.Files && item.Files.length > 0 && item.Files.some((f: any) => f.File?.OID && f.File.OID > 0);
+      const hasFiles =
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        item.Files && item.Files.length > 0 && item.Files.some((f: any) => f.File?.OID && f.File.OID > 0);
       return hasComment || hasFiles;
     });
     if (documentListItems.length > 0) {
