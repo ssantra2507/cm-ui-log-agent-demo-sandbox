@@ -50,12 +50,7 @@ export class UserReportProcessComponent
       { key: 'pdf', text: 'Save as PDF' },
       { key: 'text', text: 'Save as text file' },
     ];
-  public reportList:ISymplDropdownOption[] = [
-      { key: 'p', text: 'Patient Report' },
-      { key: 'r', text: 'Register Report' },
-      { key: 'd', text: 'Discharge Report' },
-      { key: 'q', text: 'Quality Report' },
-    ];
+  public reportList: ISymplDropdownOption[] = [];
   public delimiterOptions: ISymplRadioGroupOption[] = [
     { key: 'comma', text: 'Comma' },
     { key: 'tab', text: 'Tab' },
@@ -130,6 +125,22 @@ export class UserReportProcessComponent
       this.initializePageTracking({ functionCode: this.functionCode });
     }
     this.userReportForm = this.getDefaultForm();
+
+    // Fetch available reports
+    this.subSink.sink = this.reportService.getReportList().subscribe({
+      next: (reportListData) => {
+        if (reportListData?.Reports) {
+          this.reportList = reportListData.Reports.map(report => ({
+            key: report.Code?.toString() || report.OID?.toString() || '',
+            text: report.Name || 'Unknown Report'
+          }));
+        }
+      },
+      error: (error) => {
+        console.error('Failed to load report list:', error);
+        this.toastService.ErrorToast('Failed to load available reports');
+      }
+    });
 
     // Subscribe to report changes to load selection criteria
     this.subSink.sink = this.userReportForm.get('ReportCreteria.report')?.valueChanges

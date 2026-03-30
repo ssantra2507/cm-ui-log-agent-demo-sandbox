@@ -1,7 +1,17 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { delay, Observable, of } from 'rxjs';
-import { ReporTrackReport } from 'projects/cm-midas-api';
+import { ReporTrackReport, ReportList, ReportListItem } from 'projects/cm-midas-api';
+import mockReportList from './mock-report-list.json';
+
+// Extended interface for mock data that includes Code property
+interface ReportListItemWithCode extends ReportListItem {
+  Code?: string;
+}
+
+interface ReportListWithCode extends Omit<ReportList, 'Reports'> {
+  Reports?: Array<ReportListItemWithCode>;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -16,10 +26,17 @@ export class ReportService {
     return this.http.get<ReporTrackReport>(`/api/reports/${reportOID}/definition`);
   }
 
+  getReportList(): Observable<ReportListWithCode> {
+    if (this.useMockData) {
+      return of(mockReportList as ReportListWithCode).pipe(delay(500));
+    }
+    return this.http.get<ReportList>('/api/reports/list');
+  }
+
   private getMockReportDefinition(reportOID: string): ReporTrackReport {
     // Different mock data based on report type
     const mockDefinitions: Record<string, ReporTrackReport> = {
-      p: { // Patient Report
+      552: {
         OID: 1,
         Name: 'Patient Demographics Report',
         FriendlyName: 'Patient Report',
@@ -34,7 +51,7 @@ export class ReportService {
           }
         ]
       },
-      r: { // Register Report
+      553: {
         OID: 2,
         Name: 'Register Summary Report',
         FriendlyName: 'Register Report',
@@ -49,7 +66,7 @@ export class ReportService {
           }
         ]
       },
-      d: { // Discharge Report
+      681: {
         OID: 3,
         Name: 'Discharge Summary Report',
         FriendlyName: 'Discharge Report',
@@ -65,7 +82,7 @@ export class ReportService {
           }
         ]
       },
-      q: { // Quality Report (no parameters)
+      423: {
         OID: 4,
         Name: 'Quality Metrics Report',
         FriendlyName: 'Quality Report',
