@@ -1409,8 +1409,8 @@ export class DisplayGraphComponent
   }
 
   isChartTypeDisabled(key: string): boolean {
-    if (!this.hasComparisonYear) return false;
-    return key === 'pie' || key === 'doughnut';
+    if (key !== 'pie' && key !== 'doughnut') return false;
+    return this.hasComparisonYear || this.indicators?.length > 1;
   }
 
   get isCartesianChart(): boolean {
