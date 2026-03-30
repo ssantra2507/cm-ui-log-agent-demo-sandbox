@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { DocumentCMDocListUIUXDto } from '../model/documentCMDocListUIUXDto';
+import { DocumentCMDocListUIUXResponse } from '../model/documentCMDocListUIUXResponse';
 import { ReporTrackDocumentList } from '../model/reporTrackDocumentList';
 import { ReporTrackDocumentListQuery } from '../model/reporTrackDocumentListQuery';
 
@@ -118,9 +119,9 @@ export class DocumentListService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public documentCMDocListUIUX(body?: DocumentCMDocListUIUXDto, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public documentCMDocListUIUX(body?: DocumentCMDocListUIUXDto, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public documentCMDocListUIUX(body?: DocumentCMDocListUIUXDto, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentCMDocListUIUX(body?: DocumentCMDocListUIUXDto, observe?: 'body', reportProgress?: boolean): Observable<DocumentCMDocListUIUXResponse>;
+    public documentCMDocListUIUX(body?: DocumentCMDocListUIUXDto, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DocumentCMDocListUIUXResponse>>;
+    public documentCMDocListUIUX(body?: DocumentCMDocListUIUXDto, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DocumentCMDocListUIUXResponse>>;
     public documentCMDocListUIUX(body?: DocumentCMDocListUIUXDto, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
@@ -154,7 +155,7 @@ export class DocumentListService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentList/DocumentCMDocListUIUX`,
+        return this.httpClient.request<DocumentCMDocListUIUXResponse>('post',`${this.basePath}/api/DocumentList/DocumentCMDocListUIUX`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
