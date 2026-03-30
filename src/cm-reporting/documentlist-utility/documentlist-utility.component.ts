@@ -691,7 +691,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       Name: 'Document List',
       Description: '',
       Route: route,
-      componentKey: parameters.FunctionCode + '|',
+      componentKey: 'DocumentList|' + parameters.FunctionCode + '|',
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 

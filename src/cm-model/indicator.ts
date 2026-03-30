@@ -197,3 +197,45 @@ export interface RateTabData {
   restrictions: unknown[];
   qualifyingDetails: unknown[];
 }
+
+export interface IndicatorOption {
+  key: string;
+  name: string;
+}
+
+export interface IndicatorDetails {
+  TypeOfRule?: string;
+  DaysAtRiskVariable?: { Name?: string };
+  SumVariable?: { Name?: string };
+  TargetTable?: { Name?: string };
+}
+
+export interface VariableItem {
+  OID?: number;
+  Name?: string;
+  NumeratorOtherVars?: { OID?: number; Name?: string };
+  DenominatorOtherVars?: { OID?: number; Name?: string };
+}
+
+export interface IndicatorGraphResponse {
+  IndicatorIdentifier?: string;
+  Code?: string;
+  TypeOfRule?: string;
+  Name?: string;
+  ReferenceDateVar?: { Name?: string };
+  ReferenceProviderVar?: { Name?: string };
+  CrosstabulateVariable?: { Name?: string };
+  Active?: boolean;
+  DisplaySymbol?: string;
+  DisplaySymbolWhere?: string;
+  DefaultFunction?: { Name?: string };
+  Numerator?: { OID?: number; Name?: string };
+  Denominator?: { OID?: number; Name?: string };
+  NumeratorOtherVars?: VariableItem[];
+  DenominatorOtherVars?: VariableItem[];
+  QualifyingConditions?: unknown[];
+  IndicatorRestrictions?: unknown[];
+  DaysAtRiskVariable?: { Name?: string };
+  SumVariable?: { Name?: string };
+  TargetTable?: { Name?: string };
+}
