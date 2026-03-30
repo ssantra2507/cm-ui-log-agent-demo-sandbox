@@ -440,9 +440,16 @@ export class DocumentlistUtilityComponent
     });
     return;
   }
-    if (radio.detail !== this.radioSelected && ((this.theForm.touched && this.theForm.dirty|| (this.theformStateDirty && this.hasValueForFields)) || (this.theformStateDirty && !this.hasResults && !this.hasValueInAnyControl))) {
-      this.resetForm();
-    }else if(radio.detail === this.radioSelected && this.theformStateDirty){
+    const isRadioChanged = radio.detail !== this.radioSelected;
+
+    if (isRadioChanged) {
+      const shouldReset = this.theForm.touched
+        || (this.theformStateDirty && this.hasValueForFields)
+        || (this.theformStateDirty && !this.hasResults && !this.hasValueInAnyControl);
+      if (shouldReset) {
+        this.resetForm();
+      }
+    } else if (this.theformStateDirty) {
       let controlValidation = true;
       Object.keys(this.theForm.controls).forEach((key) => {
         const control = this.theForm.get(key);
@@ -452,13 +459,10 @@ export class DocumentlistUtilityComponent
           controlValidation = false;
         }
       });
-      if(this.clickedReset && controlValidation){
+      if (this.clickedReset && controlValidation) {
         this.theForm.markAllAsTouched();
         this.theForm.updateValueAndValidity();
       }
-    }
-    if (radio.detail !== this.radioSelected && ((this.theForm.touched))){
-       this.resetForm();
     }
     this.proceedWithRadioChange(radio);
   }
@@ -773,6 +777,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+    this.theForm.controls.patientName.setValue(null);
   }
   protected getDataToStore(): DocumentListStorageEntity {
     return {
