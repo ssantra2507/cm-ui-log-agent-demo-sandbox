@@ -99,6 +99,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
+  public allowDelete: boolean = false;
   public valueData: ReporTrackDocumentListQuery;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   attachModalRef: BsModalRef;
@@ -261,7 +262,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnInit(): void {
-    this.storageKey =  this.styleGrid ? `docList_CMDL`: `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
+    this.storageKey = this.styleGrid
+      ? `docList_CMDL`
+      : `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
@@ -311,6 +314,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         this.saveCurrentPageData();
       }
     });
+
+    this.allowDelete = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'DLDEL',
+      true,
+      false,
+      false,
+      false
+    );
   }
 
   generateListOfDocuments(forAddDocumentToList?: boolean) {
@@ -649,7 +660,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '546px';
       case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
-        return  !this.styleGrid ? '420px' : '';
+        return !this.styleGrid ? '420px' : '';
       case this.isTabDevice && this.expandedRow:
         return '515px';
       default:
@@ -763,7 +774,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (this.isPortrait && !this.styleGrid) {
       return 'date-generate';
     }
-    return ['Document','Document Group'].includes(this.typeOfSelection) ? 'col-4' : 'col-6';
+    return ['Document', 'Document Group'].includes(this.typeOfSelection) ? 'col-4' : 'col-6';
   }
 
   isLastRow(index: number): boolean {
@@ -832,31 +843,65 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.storageKey) {
       return of(null);
     }
-    this.saveCurrentPageData();
+    const allDocumentItems = new Map<number, any>();
     const savedData = sessionStorage.getItem(this.storageKey);
-    if (!savedData) {
-      return of(null);
-    }
-    const documentData = JSON.parse(savedData);
-    const documentListItems = [];
-    Object.keys(documentData).forEach((key) => {
-      if (key === 'invalidPage' || key === 'invalidDocumentOID' || key === 'expandedDocumentOID') {
-        return;
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        Object.entries(documentData)
+          .filter(([docOID]) => docOID !== 'expandedDocumentOID' && docOID !== 'invalidPage' && docOID !== 'invalidDocumentOID')
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+            allDocumentItems.set(Number(docOID), {
+              DocumentOID: Number(docOID),
+              DocumentName: data.DocumentName ?? '',
+              Comment: data.DocumentComment ?? '',
+              Files: currentFiles,
+              OID: Number(docOID),
+              ChosenSubOID: 0,
+            });
+          });
       }
-      const docOID = Number(key);
-      if (!docOID || isNaN(docOID)) return;
-      const data = documentData[key];
-      const comment = data?.DocumentComment?.trim() || null;
-      const documentName = data?.DocumentName || '';
-      const files = this.extractFiles(data?.Files || []);
-      documentListItems.push({
-        DocumentOID: docOID,
-        DocumentName: documentName,
-        Comment: comment,
-        Files: files,
-        OID: docOID,
-        ChosenSubOID: 0,
+    }
+    const documentListArray = this.theForm as unknown as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const currentPageData = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const documentName = control.get('DocumentName')?.value || '';
+            const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            control,
+            item: {
+              DocumentOID: documentOID,
+              DocumentName: documentName,
+              Comment: comment,
+              Files: currentFiles,
+              OID: documentOID,
+              ChosenSubOID: 0,
+            },
+          };
+        })
+        .filter(({ control }) => {
+          if (!control) return false;
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+      currentPageData.forEach(({ item }) => {
+        allDocumentItems.set(item.DocumentOID, item);
       });
+    }
+    this.saveCurrentPageData();
+    const documentListItems = Array.from(allDocumentItems.values()).filter((item) => {
+      const hasComment = item.Comment && item.Comment.trim().length > 0;
+      const hasFiles = item.Files && item.Files.length > 0 && item.Files.some((f: any) => f.File?.OID && f.File.OID > 0);
+      return hasComment || hasFiles;
     });
     if (documentListItems.length > 0) {
       const payload = { objItem: documentListItems };
@@ -869,25 +914,22 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     return of(null);
   }
 
-  private extractFiles(filesArray: unknown[]): Array<{ OID: number; Code: string; Name: string }> {
-    if (!filesArray || !Array.isArray(filesArray)) {
-      return [];
-    }
-    return filesArray
-      .filter((fileItem) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const file = (fileItem as any)?.File || fileItem;
-        return file && file.OID && file.OID !== 0;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
       })
-      .map((fileItem) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const file = (fileItem as any)?.File || fileItem;
-        return {
-          OID: file.OID,
-          Code: file.Code || '',
-          Name: file.Name || '',
-        };
-      });
+      .filter(Boolean); // Removes null values
   }
 
   saveAndDeleteIterate(formArray, existingData, deleteOrSave?: boolean) {
