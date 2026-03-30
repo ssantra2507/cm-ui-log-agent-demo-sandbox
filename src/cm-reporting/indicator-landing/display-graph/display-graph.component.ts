@@ -1181,7 +1181,7 @@ export class DisplayGraphComponent
    * @returns - data point object array
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
-    const hasComparisonYear = this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0;
+    const hasComparisonYear = this.hasComparisonYear;
     let data = new Map<string, unknown>();
     const yearsSet = new Set<string>();
 
@@ -1238,7 +1238,7 @@ export class DisplayGraphComponent
     const baseName = indicator.Name + ' (' + facility.Name + ')';
     return year ? baseName + ' - ' + year : baseName;
   }
-  
+
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
       console.warn('Missing indicator or facility:', { indicator, facility });
@@ -1402,6 +1402,15 @@ export class DisplayGraphComponent
 
   get isPieChart(): boolean {
     return this.chartType === 'pie' || this.chartType === 'doughnut';
+  }
+
+  get hasComparisonYear(): boolean {
+    return this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0;
+  }
+
+  isChartTypeDisabled(key: string): boolean {
+    if (!this.hasComparisonYear) return false;
+    return key === 'pie' || key === 'doughnut';
   }
 
   get isCartesianChart(): boolean {

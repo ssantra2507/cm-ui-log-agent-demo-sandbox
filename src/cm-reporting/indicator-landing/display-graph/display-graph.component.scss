@@ -157,6 +157,12 @@
   background: var(--alloy-alias-color-background-secondary-subtle);
 }
 
+.palette-row--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .palette-row:hover,
 .palette-row:focus-visible {
   background: var(--alloy-alias-color-background-secondary-subtle);
