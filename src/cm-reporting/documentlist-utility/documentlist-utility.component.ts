@@ -235,9 +235,6 @@ export class DocumentlistUtilityComponent
     ).subscribe(() => {
       this.markSearchCriteriaPristine();
     });
-    setTimeout(() => {
-      this.theForm.markAsPristine();
-    }, 0);
   }
   private markSearchCriteriaPristine(): void {
     this.theForm.get('patientName')?.markAsPristine();
