@@ -22,6 +22,12 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
+/** Extended form data with UI state for session storage only */
+interface CrossTabStorageData extends CrossTabFormData {
+  draftInputValue?: string;
+  isExpanded?: boolean;
+}
+
 @Component({
   selector: 'cm-app-crosstab-sidebar',
   standalone: true,
@@ -96,25 +102,36 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
 
   /**
-   * Get current state as serializable object for session storage
+   * Get current state as serializable object for session storage.
+   * Draft input values and expansion state are folded into each CrossTabFormData
+   * so that formData is the single source of truth.
    */
   public getStateForStorage(): Record<string, unknown> {
-    const formData: Record<string, CrossTabFormData> = {};
+    const formData: Record<string, CrossTabStorageData> = {};
     Object.keys(this.crossTabForm.controls).forEach((key) => {
-      formData[key] = this.crossTabForm.get(key)?.value as CrossTabFormData;
+      const data: CrossTabStorageData = { ...(this.crossTabForm.get(key)?.value as CrossTabFormData) };
+      const index = Number(key.replace('crossTab_', ''));
+
+      // Fold draft input value (FTX text or SET dropdown selection)
+      if (data.CrossTabType === 'FTX' && this.ftxInputControls[index]) {
+        data.draftInputValue = this.ftxInputControls[index].value || '';
+      } else if (data.CrossTabType === 'SET') {
+        data.draftInputValue = this.setInputValue[index] || '';
+      }
+
+      // Fold expansion state
+      data.isExpanded = this.expandedItems[index] ?? false;
+
+      formData[key] = data;
     });
 
-    return {
-      formData,
-      expandedItems: this.expandedItems,
-      setInputValue: this.setInputValue,
-      crossTabDescriptions: this.crossTabDescriptions,
-      checkedCount: this.sidebarService.crossTabCheckedCount(),
-    };
+    return { formData };
   }
 
   /**
-   * Restore state from session storage
+   * Restore state from session storage.
+   * Extracts draft input values and expansion state from each CrossTabFormData,
+   * then recomputes descriptions and checked count.
    */
   public restoreStateFromStorage(state: Record<string, unknown>): void {
     if (!state) {
@@ -125,30 +142,35 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => {
       this.crossTabForm.removeControl(key);
     });
+    this.expandedItems = {};
+    this.setInputValue = {};
+    this.crossTabDescriptions = [];
 
-    // Restore form data and recreate FTX input controls
     if (state.formData) {
-      const formData = state.formData as Record<string, CrossTabFormData>;
+      const formData = state.formData as Record<string, CrossTabStorageData>;
       Object.keys(formData).forEach((key) => {
-        this.crossTabForm.addControl(key, this.fb.control(formData[key]));
-
-        // Recreate FTX input controls for FTX type crosstabs
+        const data = formData[key];
         const index = Number(key.replace('crossTab_', ''));
-        if (formData[key].CrossTabType === 'FTX') {
+
+        // Extract UI state before storing in form control
+        this.expandedItems[index] = data.isExpanded ?? false;
+
+        // Recreate FTX input controls and restore draft value
+        if (data.CrossTabType === 'FTX') {
           this.createFTXInputControl(index);
+          if (data.draftInputValue) {
+            this.ftxInputControls[index].setValue(data.draftInputValue, { emitEvent: false });
+          }
+        } else if (data.CrossTabType === 'SET' && data.draftInputValue) {
+          this.setInputValue[index] = data.draftInputValue;
         }
+
+        this.crossTabForm.addControl(key, this.fb.control(data));
+        this.crossTabDescriptions[index] = this.computeDescription(data);
       });
     }
 
-    // Restore UI state
-    this.expandedItems = (state.expandedItems as { [key: number]: boolean }) || {};
-    this.setInputValue = (state.setInputValue as { [key: number]: string }) || {};
-    this.crossTabDescriptions = (state.crossTabDescriptions as string[]) || [];
-
-    if (typeof state.checkedCount === 'number') {
-      this.sidebarService.crossTabCheckedCount.set(state.checkedCount);
-    }
-
+    this.updateCheckedCount();
     this.cdRef.detectChanges();
   }
 
@@ -261,18 +283,13 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   private computeDescription(formData: CrossTabFormData): string {
     if (!formData.isSelected) return 'Not included in the report';
 
-    // For FTX type, always show "Add free text entries"
-    if (formData.CrossTabType === 'FTX') {
-      return 'Add free text entries';
-    }
-
     const selectedCount = formData.CrossTabEntries?.length || 0;
 
     if (selectedCount > 0) {
-      return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
+      return `${selectedCount} Crosstab variable${selectedCount > 1 ? 's' : ''} selected`;
     }
 
-    return 'Summary of all the data';
+    return 'No Crosstab variable selected';
   }
 
   private updateDescription(index: number): void {
@@ -421,7 +438,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => {
       const formData = this.crossTabForm.get(key)?.value as CrossTabFormData;
       if (formData && formData.isSelected) {
-        // Remove UI-only field and return API-ready data
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { isSelected, ...apiData } = formData;
         selectedCrossTabs.push(apiData);
@@ -441,7 +457,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => {
       const formData = this.crossTabForm.get(key)?.value as CrossTabFormData;
       if (formData) {
-        // Remove UI-only field and return API-ready data
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { isSelected, ...apiData } = formData;
         allCrossTabs.push(apiData);
