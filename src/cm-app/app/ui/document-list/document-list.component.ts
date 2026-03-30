@@ -318,7 +318,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
 
     this.allowDelete = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-      'DLDEL' as any,
+      'DLDEL',
       true,
       false,
       false,
