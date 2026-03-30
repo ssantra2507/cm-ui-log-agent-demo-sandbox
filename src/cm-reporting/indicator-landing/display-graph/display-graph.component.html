@@ -214,14 +214,14 @@
                     </dxo-label>
                   </dxo-argument-axis>
 
-                  @for (item of indicators; track item) { @for (facility of facilities; track facility) {
+                  @for (item of indicators; track item) { @for (facility of facilities; track facility) { @for (year of graphYears; track year) {
                   <dxi-series
-                    [valueField]="getSeriesOid(item, facility)"
-                    [name]="getSeriesName(item, facility)"
+                    [valueField]="getSeriesOidWithYear(item, facility, year)"
+                    [name]="getSeriesNameWithYear(item, facility, year)"
                     [type]="chartType"
                   >
                   </dxi-series>
-                  } }
+                  } } }
                   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
                   <dxo-legend
                     verticalAlignment="bottom"
@@ -273,9 +273,9 @@
     (onDrawn)="onChartDrawn()"
   >
     <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
-    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
-    <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
-    } }
+    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) { @for (year of graphYears; track year) {
+    <dxi-series [valueField]="getSeriesOidWithYear(item, facility, year)" [name]="getSeriesNameWithYear(item, facility, year)"></dxi-series>
+    } } }
     <dxo-common-series-settings
       #seriesSettings
       [type]="chartType?.split('_')[1]"

@@ -83,6 +83,7 @@ export class DisplayGraphComponent
   protected graphHeaderTitle: string = '';
   public dataSource: DataSource;
   protected indData: unknown[];
+  protected graphYears: string[] = [];
   protected chartData = [];
   protected series = [];
   protected options: SmarTrackCompile;
@@ -392,6 +393,7 @@ export class DisplayGraphComponent
       chartData: this.chartData,
       rawIndicatorData: this.rawIndicatorData,
       options: this.options,
+      graphYears: this.graphYears,
     };
   }
 
@@ -480,6 +482,9 @@ export class DisplayGraphComponent
     }
     if (storedData.options) {
       this.options = storedData.options;
+    }
+    if (storedData.graphYears) {
+      this.graphYears = storedData.graphYears;
     }
 
     // Note: Axis settings will be applied in getData() after chart is ready with data
@@ -1176,30 +1181,64 @@ export class DisplayGraphComponent
    * @returns - data point object array
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
+    const hasComparisonYear = this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0;
     let data = new Map<string, unknown>();
+    const yearsSet = new Set<string>();
 
     for (let indicatorData of results) {
       indicatorData.Values.map((v, ind) => {
         if (indicatorData.Labels[ind].Label !== 'Total') {
-          // Get DataSource record based on compiled indicator label
-          let record = data.get(indicatorData.Labels[ind].Label);
-          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
-          if (!record) {
-            record = { label: indicatorData.Labels[ind].Label };
-            data.set(indicatorData.Labels[ind].Label, record);
+          const fullLabel = indicatorData.Labels[ind].Label;
+
+          if (hasComparisonYear) {
+            // Group by month, separate series per year
+            const parts = fullLabel.split(' ');
+            const monthOnly = parts[0];
+            const year = parts[1] || '';
+            if (year) {
+              yearsSet.add(year);
+            }
+            let record = data.get(monthOnly);
+            if (!record) {
+              record = { label: monthOnly };
+              data.set(monthOnly, record);
+            }
+            const seriesOid = this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, year);
+            record[seriesOid] = +v.Value;
+          } else {
+            // No comparison year — use label as-is (original behavior)
+            let record = data.get(fullLabel);
+            if (!record) {
+              record = { label: fullLabel };
+              data.set(fullLabel, record);
+            }
+            const seriesOid = this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, '');
+            record[seriesOid] = +v.Value;
           }
-          // Build unique key given indicator and facility OIDs
-          const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-          // Set key:value pairing used for plotting series data sets
-          if (record[seriesOid]) {
-            record[seriesOid] = record[seriesOid] + +v.Value;
-          }
-          record[seriesOid] = +v.Value;
         }
       });
     }
+    this.graphYears = Array.from(yearsSet).sort();
+    // If no comparison year, use a single empty-string year so template still renders series
+    if (this.graphYears.length === 0) {
+      this.graphYears = [''];
+    }
     return Array.from(data.values());
   }
+
+  public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+    if (!indicator || !facility) {
+      console.warn('Missing indicator or facility:', { indicator, facility });
+      return 'unknown';
+    }
+    return 'val' + indicator.OID + '-' + facility.OID + '-' + year;
+  }
+
+  public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+    const baseName = indicator.Name + ' (' + facility.Name + ')';
+    return year ? baseName + ' - ' + year : baseName;
+  }
+  
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
       console.warn('Missing indicator or facility:', { indicator, facility });
