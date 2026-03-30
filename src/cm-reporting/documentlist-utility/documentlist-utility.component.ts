@@ -235,17 +235,19 @@ export class DocumentlistUtilityComponent
       this.theForm.get('generatedFrom')?.valueChanges,
       this.theForm.get('generatedTo')?.valueChanges
     ).subscribe(() => {
-      this.markSearchCriteriaPristine();
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     });
   }
-  private markSearchCriteriaPristine(): void {
-    this.theForm.get('patientName')?.markAsPristine();
-    this.theForm.get('generatedFrom')?.markAsPristine();
-    this.theForm.get('generatedTo')?.markAsPristine();
-    const documentList = this.theForm.get('documentList');
-    if (documentList && documentList.pristine) {
-      this.theForm.markAsPristine();
+
+  isFormDirty() {
+    const hasDirtyForm = this.theForm?.dirty;
+    const documentList = this.theForm.get('documentList') as FormArray;
+
+    if (hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    }
+     if (documentList?.touched && documentList?.dirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     }
   }
 
@@ -291,7 +293,6 @@ export class DocumentlistUtilityComponent
   }
 
   get hasValueInAnyControl(): boolean {
-    console.log('this.theForm?.get',this.theForm?.get('patientName')?.value);
     let hasValue: boolean =
       this.theForm?.get('generatedFrom')?.value ||
       this.theForm?.get('generatedTo')?.value ||
@@ -355,7 +356,6 @@ export class DocumentlistUtilityComponent
       this.cleanupPage();
       this.router.navigate([this.getReturnRoute()]);
     } else {
-      this.markSearchCriteriaPristine();
       if (onSuccessCallback) {
         const documentList = this.theForm.get('documentList') as FormArray;
         if (documentList) {
@@ -364,7 +364,6 @@ export class DocumentlistUtilityComponent
         this.hasResults = false;
         this.theForm.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-        this.markSearchCriteriaPristine();
         onSuccessCallback();
       } else {
         this.loadTheData();
@@ -416,7 +415,6 @@ export class DocumentlistUtilityComponent
           this.hasResults = false;
           this.theForm.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          this.markSearchCriteriaPristine();
           onProceed();
         }
       } else {
@@ -430,16 +428,17 @@ export class DocumentlistUtilityComponent
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
-  if (radio && this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
-    this.previousRadioSelected = this.radioSelected;
-    const newValue = radio.detail ?? this.docOptions[0].key;
-    this.radioSelected = newValue;
-    this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
-      this.resetForm();
-      this.proceedWithRadioChange(radio);
-    });
-    return;
-  }
+    const documentList = this.theForm.get('documentList') as FormArray;
+    if (radio && documentList?.touched && documentList?.dirty && this.theForm.valid) {
+      this.previousRadioSelected = this.radioSelected;
+      const newValue = radio.detail ?? this.docOptions[0].key;
+      this.radioSelected = newValue;
+      this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
+        this.resetForm();
+        this.proceedWithRadioChange(radio);
+      });
+      return;
+    }
     const isRadioChanged = radio.detail !== this.radioSelected;
 
     if (isRadioChanged) {
@@ -499,7 +498,8 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch(fromStorage: boolean = false) {
-    if (this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
+    const documentList = this.theForm.get('documentList') as FormArray;
+    if (documentList?.touched && documentList?.dirty && this.theForm.valid) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
         this.proceedWithSearch(fromStorage)
       );
@@ -562,11 +562,11 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
-      PatientOID: fromStorage && ['1','2'].includes(this.radioSelected)? this?.PatientDetails?.OID : 0,
+      PatientOID: fromStorage && ['1', '2'].includes(this.radioSelected) ? this?.PatientDetails?.OID : 0,
       EncounterOID: fromStorage && this.radioSelected === '2' ? this.encounterOID : 0,
       StartDate: this.theForm.get('generatedFrom')?.value,
       EndDate: this.theForm.get('generatedTo')?.value,
-      DocumentName: fromStorage && ['3','4'].includes(this.radioSelected) ? this.docNameFromStore : '',
+      DocumentName: fromStorage && ['3', '4'].includes(this.radioSelected) ? this.docNameFromStore : '',
       CurPage: fromStorage ? (this.targetPage || 1) : 1,
       PageSize: 4,
       FunctionCode: (fromStorage && ['5'].includes(this.radioSelected) ? this.docNameFromStore : '') as MidasFunctions,
@@ -719,14 +719,14 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     this.clickedReset = true;
     if (this.submittedInvalid) {
       this.submittedInvalid = false;
-       this.theForm.markAsPristine();
+      this.theForm.markAsPristine();
       this.theForm.markAsUntouched();
-    }else{
+    } else {
       this.theForm.markAllAsTouched();
       this.theForm.updateValueAndValidity();
     }
 
-      if(!event){
+    if (!event) {
       this.theForm.markAsPristine();
       this.theForm.markAsUntouched();
       this.clickedReset = false;
@@ -760,9 +760,9 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         this.theformStateDirty = storedData.isDirty || storedData.clickedReset;
         this.clickedReset = storedData.clickedReset;
         this.radioSelected = storedData.selectedRadio;
-        this.hasValueForFields =  storedData.hasValueForFields;
+        this.hasValueForFields = storedData.hasValueForFields;
         this.docNameFromStore = storedData.docName;
-        if(this.hasResults){
+        if (this.hasResults) {
           this.submitToSearch(true);
         }
       }
@@ -790,8 +790,8 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       hasResults: this.hasResults,
       selectedRadio: this.radioSelected,
       clickedReset: this.clickedReset,
-      hasValueForFields : this.hasValueInAnyControl,
-      docName: this.docNameFromStore ?? this.theForm.value.patientName?.Name
+      hasValueForFields: this.hasValueInAnyControl,
+      docName: this.docNameFromStore ?? this.theForm.value.patientName?.Name,
     };
   }
   protected getTabReferences(): { ByField; ByTab? } {
