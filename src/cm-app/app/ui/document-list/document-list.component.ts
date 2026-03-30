@@ -50,7 +50,6 @@ import { debounceTime, filter, of, switchMap } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 interface DocumentListResponse {
   Items: unknown[];
@@ -137,8 +136,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     protected fb: UntypedFormBuilder,
     private customValidators: CMValidators,
     public breakpointObserver: BreakpointObserver,
-    private sidebarCommentService: SidebarCommentsService,
-    protected commonPropertiesService: CommonPropertiesService
+    private sidebarCommentService: SidebarCommentsService
   ) {
     this.listOfDocumentEffect = effect(() => {
       const triggerListOfDocuments = this.coreService.listOfDocument();
@@ -247,7 +245,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     const countObservable =
       this.isDocListUtility && this.typeOfSelection === 'Document Group'
         ? this.documentService?.documentgroupCount(this.valueData)
-        : this.documentService?.documentCount(this.valueData, 'CMDL');
+        : this.documentService?.documentCount(this.valueData,'CMDL');
 
     this.subSink.sink = countObservable.subscribe((res) => {
       if (res !== null) {
