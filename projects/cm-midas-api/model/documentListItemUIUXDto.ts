@@ -13,9 +13,9 @@ import { FileDictTermDto } from './fileDictTermDto';
 
 export interface DocumentListItemUIUXDto { 
     DocumentOID?: number;
+    DocumentName?: string;
     Comment?: string;
     Files?: Array<FileDictTermDto>;
     OID?: number;
     ChosenSubOID?: number;
-    ReturnType?: boolean;
 }

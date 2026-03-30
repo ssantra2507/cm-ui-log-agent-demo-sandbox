@@ -7,7 +7,7 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
-import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup, FormControl } from '@angular/forms';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { SubSink } from 'subsink';
 import { Subscription } from 'rxjs';
@@ -20,6 +20,13 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
+
+/** Extended form data with UI state for session storage only */
+interface CrossTabStorageData extends CrossTabFormData {
+  draftInputValue?: string;
+  isExpanded?: boolean;
+}
 
 @Component({
   selector: 'cm-app-crosstab-sidebar',
@@ -40,10 +47,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   public isDataReady: boolean = false;
   public crossTabDescriptions: string[] = [];
   public expandedItems: { [key: number]: boolean } = {};
-  public ftxInputValue: { [key: number]: string } = {};
+  public ftxInputControls: { [key: number]: FormControl } = {};
   public ftxErrorMessage: { [key: number]: string } = {};
   public setInputValue: { [key: number]: string } = {};
   public setErrorMessage: { [key: number]: string } = {};
+  private customValidators = new CMValidators();
 
   constructor(
     private sidebarService: SidebarCommentsService,
@@ -94,26 +102,36 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
 
   /**
-   * Get current state as serializable object for session storage
+   * Get current state as serializable object for session storage.
+   * Draft input values and expansion state are folded into each CrossTabFormData
+   * so that formData is the single source of truth.
    */
   public getStateForStorage(): Record<string, unknown> {
-    const formData: Record<string, CrossTabFormData> = {};
+    const formData: Record<string, CrossTabStorageData> = {};
     Object.keys(this.crossTabForm.controls).forEach((key) => {
-      formData[key] = this.crossTabForm.get(key)?.value as CrossTabFormData;
+      const data: CrossTabStorageData = { ...(this.crossTabForm.get(key)?.value as CrossTabFormData) };
+      const index = Number(key.replace('crossTab_', ''));
+
+      // Fold draft input value (FTX text or SET dropdown selection)
+      if (data.CrossTabType === 'FTX' && this.ftxInputControls[index]) {
+        data.draftInputValue = this.ftxInputControls[index].value || '';
+      } else if (data.CrossTabType === 'SET') {
+        data.draftInputValue = this.setInputValue[index] || '';
+      }
+
+      // Fold expansion state
+      data.isExpanded = this.expandedItems[index] ?? false;
+
+      formData[key] = data;
     });
 
-    return {
-      formData,
-      expandedItems: this.expandedItems,
-      ftxInputValue: this.ftxInputValue,
-      setInputValue: this.setInputValue,
-      crossTabDescriptions: this.crossTabDescriptions,
-      checkedCount: this.sidebarService.crossTabCheckedCount(),
-    };
+    return { formData };
   }
 
   /**
-   * Restore state from session storage
+   * Restore state from session storage.
+   * Extracts draft input values and expansion state from each CrossTabFormData,
+   * then recomputes descriptions and checked count.
    */
   public restoreStateFromStorage(state: Record<string, unknown>): void {
     if (!state) {
@@ -124,25 +142,35 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => {
       this.crossTabForm.removeControl(key);
     });
+    this.expandedItems = {};
+    this.setInputValue = {};
+    this.crossTabDescriptions = [];
 
-    // Restore form data
     if (state.formData) {
-      const formData = state.formData as Record<string, CrossTabFormData>;
+      const formData = state.formData as Record<string, CrossTabStorageData>;
       Object.keys(formData).forEach((key) => {
-        this.crossTabForm.addControl(key, this.fb.control(formData[key]));
+        const data = formData[key];
+        const index = Number(key.replace('crossTab_', ''));
+
+        // Extract UI state before storing in form control
+        this.expandedItems[index] = data.isExpanded ?? false;
+
+        // Recreate FTX input controls and restore draft value
+        if (data.CrossTabType === 'FTX') {
+          this.createFTXInputControl(index);
+          if (data.draftInputValue) {
+            this.ftxInputControls[index].setValue(data.draftInputValue, { emitEvent: false });
+          }
+        } else if (data.CrossTabType === 'SET' && data.draftInputValue) {
+          this.setInputValue[index] = data.draftInputValue;
+        }
+
+        this.crossTabForm.addControl(key, this.fb.control(data));
+        this.crossTabDescriptions[index] = this.computeDescription(data);
       });
     }
 
-    // Restore UI state
-    this.expandedItems = (state.expandedItems as { [key: number]: boolean }) || {};
-    this.ftxInputValue = (state.ftxInputValue as { [key: number]: string }) || {};
-    this.setInputValue = (state.setInputValue as { [key: number]: string }) || {};
-    this.crossTabDescriptions = (state.crossTabDescriptions as string[]) || [];
-
-    if (typeof state.checkedCount === 'number') {
-      this.sidebarService.crossTabCheckedCount.set(state.checkedCount);
-    }
-
+    this.updateCheckedCount();
     this.cdRef.detectChanges();
   }
 
@@ -154,7 +182,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => this.crossTabForm.removeControl(key));
     this.crossTabDescriptions = [];
     this.expandedItems = {};
-    this.ftxInputValue = {};
+    this.ftxInputControls = {};
     this.ftxErrorMessage = {};
     this.setInputValue = {};
     this.setErrorMessage = {};
@@ -175,6 +203,11 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       // Expand by default if no entries exist for FTX or SET types
       this.expandedItems[index] =
         ['FTX', 'SET'].includes(crossTab.CrossTabType || '') && formData.CrossTabEntries?.length === 0;
+
+      // Create FTX input FormControl for FTX type crosstabs
+      if (crossTab.CrossTabType === 'FTX') {
+        this.createFTXInputControl(index);
+      }
     });
 
     // Initialize the checked count
@@ -250,18 +283,13 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   private computeDescription(formData: CrossTabFormData): string {
     if (!formData.isSelected) return 'Not included in the report';
 
-    // For FTX type, always show "Add free text entries"
-    if (formData.CrossTabType === 'FTX') {
-      return 'Add free text entries';
-    }
-
     const selectedCount = formData.CrossTabEntries?.length || 0;
 
     if (selectedCount > 0) {
-      return `Summary and ${selectedCount} selected value${selectedCount > 1 ? 's' : ''}`;
+      return `${selectedCount} Crosstab variable${selectedCount > 1 ? 's' : ''} selected`;
     }
 
-    return 'Summary of all the data';
+    return 'No Crosstab variable selected';
   }
 
   private updateDescription(index: number): void {
@@ -410,7 +438,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => {
       const formData = this.crossTabForm.get(key)?.value as CrossTabFormData;
       if (formData && formData.isSelected) {
-        // Remove UI-only field and return API-ready data
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { isSelected, ...apiData } = formData;
         selectedCrossTabs.push(apiData);
@@ -430,7 +457,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     Object.keys(this.crossTabForm.controls).forEach((key) => {
       const formData = this.crossTabForm.get(key)?.value as CrossTabFormData;
       if (formData) {
-        // Remove UI-only field and return API-ready data
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { isSelected, ...apiData } = formData;
         allCrossTabs.push(apiData);
@@ -474,8 +500,24 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     return this.isExpanded(index);
   }
 
-  public onFTXInputChange(index: number): void {
-    this.ftxErrorMessage[index] = '';
+  /**
+   * Create FTX input FormControl with validator
+   * @param index - crosstab index
+   */
+  private createFTXInputControl(index: number): void {
+    this.ftxInputControls[index] = new FormControl('', this.customValidators.noInvalidCacheCharacters());
+    // Clear duplicate error when user changes input
+    this.subSink.sink = this.ftxInputControls[index].valueChanges.subscribe(() => {
+      this.ftxErrorMessage[index] = '';
+    });
+  }
+
+  /**
+   * Get FormControl for FTX input
+   * @param index - crosstab index
+   */
+  public getFTXInputControl(index: number): FormControl {
+    return this.ftxInputControls[index];
   }
 
   /**
@@ -483,9 +525,15 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
    * @param index - crosstab index
    */
   public addFTXEntry(index: number): void {
-    const inputValue = this.ftxInputValue[index];
+    const inputControl = this.getFTXInputControl(index);
+    const inputValue = inputControl.value;
 
     if (!inputValue || inputValue.trim() === '') {
+      return;
+    }
+
+    // Don't add if there are invalid characters
+    if (inputControl.hasError('invalidCacheCharacters')) {
       return;
     }
 
@@ -524,7 +572,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       CrossTabEntries: updatedEntries,
     });
 
-    this.ftxInputValue[index] = '';
+    inputControl.setValue('');
     this.refreshDescription(index);
     this.cdRef.markForCheck();
   }

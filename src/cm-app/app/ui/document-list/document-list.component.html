@@ -145,6 +145,7 @@
   }
 </ng-template>
 <ng-template let-grid="grid" #actionButtons>
+  @if(allowDelete) {
   <sympl-tertiary-button
     icon="si-trash-2"
     text="Delete"
@@ -152,6 +153,7 @@
     size="sm"
     [disabled]="isInquiryMode"
   ></sympl-tertiary-button>
+  }
   <sympl-tertiary-button
     icon="si-paperclip"
     text="Attachments ({{ CountFiles() }})"

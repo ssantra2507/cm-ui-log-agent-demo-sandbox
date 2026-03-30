@@ -9,12 +9,22 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { AbstractControl, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { DictTerm, DocumentGroupGetRequest, FunctionListItem, GetDocumentRequest, MidasFunctions, ReporTrackDocument, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import {
+  DictTerm,
+  AccessLogAction,
+  DocumentGroupGetRequest,
+  DocumentCMDocListUIUXResponse,
+  FunctionListItem,
+  GetDocumentRequest,
+  MidasFunctions,
+  ReporTrackDocument,
+  ReporTrackDocumentListQuery,
+} from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -42,8 +52,14 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 type UICMFunction = FunctionListItem & CMFunction;
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { MidasUser } from 'src/cm-model/user';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -58,7 +74,6 @@ export class DocumentlistUtilityComponent
 {
   private midasUser: MidasUser;
   public bsModalRef: BsModalRef;
-
   public docOptions: ISymplRadioGroupOption[] = [
     {
       key: '1',
@@ -85,6 +100,7 @@ export class DocumentlistUtilityComponent
   public radioSelected: string;
   public docOptionSelection: string;
   public submittedInvalid: boolean = false;
+  private previousRadioSelected: string; // Track previous selection for cancel revert
   public selectedvalue: string;
   public lookupID: string | number;
   public selectedDictionary: string;
@@ -214,6 +230,23 @@ export class DocumentlistUtilityComponent
     this.subSink.sink = this.documentService.uIReporTrackLetterModuleLUBuild().subscribe(() => {});
 
     this.subSink.sink = this.documentService.uIDocumentGroupLUSet().subscribe(() => {});
+    this.subSink.sink = merge(
+      this.theForm.get('patientName')?.valueChanges,
+      this.theForm.get('generatedFrom')?.valueChanges,
+      this.theForm.get('generatedTo')?.valueChanges
+    ).subscribe(() => {
+      this.markSearchCriteriaPristine();
+    });
+  }
+  private markSearchCriteriaPristine(): void {
+    this.theForm.get('patientName')?.markAsPristine();
+    this.theForm.get('generatedFrom')?.markAsPristine();
+    this.theForm.get('generatedTo')?.markAsPristine();
+    const documentList = this.theForm.get('documentList');
+    if (documentList && documentList.pristine) {
+      this.theForm.markAsPristine();
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    }
   }
 
   /**
@@ -265,8 +298,148 @@ export class DocumentlistUtilityComponent
       this.theForm?.get('patientName')?.value;
     return hasValue;
   }
+  /** Save form and optionally execute callback or close
+   * @param saveAndClose - Whether to close after save
+   * @param onSuccessCallback - Optional callback to execute after successful save
+   */
+  private performSave(saveAndClose: boolean = false, onSuccessCallback?: () => void): void {
+    this.subSink.sink = this.documentListComponent.saveDocumentList().subscribe({
+      next: (response: DocumentCMDocListUIUXResponse) => {
+        if (!response?.Results?.length) return;
+        const [failedDocs, successfulDocs] = response.Results.reduce(
+          ([failed, success], item) =>
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+            item.ReturnType === true ? [failed, [...success, item]] : [[...failed, item], success],
+          [[], []] as [typeof response.Results, typeof response.Results]
+        );
+        if (failedDocs.length > 0) {
+          this.showSaveErrors(failedDocs);
+          return;
+        }
+        this.logSuccessfulSaves(successfulDocs);
+        this.handleSaveSuccess(saveAndClose, onSuccessCallback);
+      },
+      error: () => {
+        this.toastService.ErrorToast();
+      },
+    });
+  }
+  private showSaveErrors(failedDocs: Array<{ DocumentName?: string; DocumentOID?: number }>): void {
+    const documentTitles = failedDocs
+      .map((item) => item.DocumentName || `Document ${item.DocumentOID || 'Unknown'}`)
+      .join('\n');
+
+    const title = `${failedDocs.length} comment${
+      failedDocs.length > 1 ? 's' : ''
+    } failed to save for the following document${failedDocs.length > 1 ? 's' : ''}`;
+    this.toastService.genericToast(title, documentTitles, 'error');
+  }
+  private logSuccessfulSaves(successfulDocs: Array<{ DocumentName?: string; DocumentOID?: number }>): void {
+    successfulDocs.forEach((doc) => {
+      const accessLogWithDocName = {
+        ...this.accessLog,
+        ReportName: doc.DocumentName || `Document ${doc.DocumentOID}`,
+        PatientOID: this.docListUtilityPayload?.PatientOID || 0,
+        EncounterOID: this.docListUtilityPayload?.EncounterOID || 0,
+        DataSaved: true,
+      };
+      this.accessLogAdd(AccessLogAction.Modify, accessLogWithDocName, this.functionCode, this.theData);
+    });
+  }
+  private handleSaveSuccess(saveAndClose: boolean, onSuccessCallback?: () => void): void {
+    this.AccessLogSaved = true;
+    this.cd.detectChanges();
+    this.theForm?.markAsPristine();
+    this.toastService.successToast();
+    if (saveAndClose) {
+      this.cleanupPage();
+      this.router.navigate([this.getReturnRoute()]);
+    } else {
+      this.markSearchCriteriaPristine();
+      if (onSuccessCallback) {
+        const documentList = this.theForm.get('documentList') as FormArray;
+        if (documentList) {
+          documentList.clear();
+        }
+        this.hasResults = false;
+        this.theForm.markAsPristine();
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+        this.markSearchCriteriaPristine();
+        onSuccessCallback();
+      } else {
+        this.loadTheData();
+      }
+    }
+  }
+  /** Show unsaved changes popup using ModuleComponent pattern
+   * @param message - Custom message to display in the popup
+   * @param onProceed - Callback function to execute when user chooses Save or Discard
+   */
+  private showUnsavedChangesPopup(message: string, onProceed: () => void): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+
+    if (this.modalService.getModalsCount() === 0) {
+      this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    }
+
+    this.cancelSubscription = this.modalService.onHide.subscribe(() => {
+      if (!this.saveWarningRef) return;
+      this.cancelSubscription?.unsubscribe();
+      const userAction = this.saveWarningRef.content?.value;
+      const formsaved = this.saveWarningRef.content?.formsaved;
+      if (formsaved) {
+        if (userAction === 'Save') {
+          this.performSave(false, onProceed);
+        } else if (userAction === 'Discard') {
+          const documentList = this.theForm.get('documentList') as FormArray;
+          if (documentList) {
+            documentList.clear();
+          }
+          this.hasResults = false;
+          this.theForm.markAsPristine();
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.markSearchCriteriaPristine();
+          onProceed();
+        }
+      } else {
+        if (this.previousRadioSelected) {
+          this.radioSelected = this.previousRadioSelected;
+          this.docOptionSelection = this.docUtilSelected(this.radioSelected);
+          this.cdRef.detectChanges();
+        }
+      }
+    });
+  }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+  if (radio && this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
+    this.previousRadioSelected = this.radioSelected;
+    const newValue = radio.detail ?? this.docOptions[0].key;
+    this.radioSelected = newValue;
+    this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
+      this.resetForm();
+      this.proceedWithRadioChange(radio);
+    });
+    return;
+  }
     if (radio.detail !== this.radioSelected && ((this.theForm.touched && this.theForm.dirty|| (this.theformStateDirty && this.hasValueForFields)) || (this.theformStateDirty && !this.hasResults && !this.hasValueInAnyControl))) {
       this.resetForm();
     }else if(radio.detail === this.radioSelected && this.theformStateDirty){
@@ -287,6 +460,11 @@ export class DocumentlistUtilityComponent
     if (radio.detail !== this.radioSelected && ((this.theForm.touched))){
        this.resetForm();
     }
+    this.proceedWithRadioChange(radio);
+  }
+
+  /** Proceed with radio button selection change - separated for use after popup confirmation */
+  private proceedWithRadioChange(radio: SymplRadioGroupCustomEvent<string>) {
     this.radioSelected = radio.detail ?? this.docOptions[0].key;
     this.docOptionSelection = this.docUtilSelected(this.radioSelected);
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
@@ -317,6 +495,17 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch(fromStorage: boolean = false) {
+    if (this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
+      this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
+        this.proceedWithSearch(fromStorage)
+      );
+      return;
+    }
+    await this.proceedWithSearch(fromStorage);
+  }
+
+  /** Proceed with search - separated for use after popup confirmation */
+  private async proceedWithSearch(fromStorage) {
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = (this.savedData.invalidPage as number) || 1;
     this.submittedInvalid = this.theForm.invalid ? true : false;
@@ -511,6 +700,12 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
 
   resetForm(event?) {
     this.hasResults = false;
+    // Clear documentList FormArray
+    const documentList = this.theForm.get('documentList') as FormArray;
+    if (documentList) {
+      documentList.clear();
+    }
+
     this.theForm.reset({
       patientName: '',
       generatedFrom: '',
@@ -572,7 +767,6 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        this.closeForm();
       }
     });
   }
@@ -602,9 +796,10 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   protected cleanUpForm(): void {
     // Clear empty fields
   }
-  public saveForm() {
+  public saveForm(saveAndClose: boolean = false) {
+    this.closeEvent = 'Save';
     if (this.theForm.valid) {
-      //
+      this.performSave(saveAndClose);
     } else {
       // Invalid
       // Form Message

@@ -79,6 +79,11 @@
     line-height: 16px;
     display: inline-block;
     vertical-align: middle;
+
+    &.disabled {
+      opacity: 0.5;
+      color: var(--alloy-alias-color-text-disabled, #9ca3af);
+    }
   }
 }
 

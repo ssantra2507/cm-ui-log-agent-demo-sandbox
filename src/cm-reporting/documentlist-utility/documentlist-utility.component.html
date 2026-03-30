@@ -30,6 +30,7 @@
                   [options]="docOptions"
                   inline="true"
                   [value]="radioSelected"
+                  [style.pointer-events]="theForm.touched && theForm.dirty && theForm.invalid ? 'none' : 'auto'"
                   (symplvalue)="getRadioValue($event)"
                 ></sympl-radio-group>
                 <div>
@@ -177,7 +178,7 @@
           text="Save & close"
           class="text-nowrap button-pad float-end"
           [hidden]="isInquiryMode"
-          (click)="saveForm()"
+          (click)="saveForm(true)"
           [disabled]="isLoading || !hasResults"
         ></sympl-primary-button>
         <sympl-secondary-button
@@ -185,7 +186,7 @@
           text="Save"
           class="text-nowrap button-pad float-end"
           [hidden]="isInquiryMode"
-          (click)="saveForm()"
+          (click)="saveForm(false)"
           [disabled]="isLoading || !hasResults"
         ></sympl-secondary-button>
         <sympl-tertiary-button
