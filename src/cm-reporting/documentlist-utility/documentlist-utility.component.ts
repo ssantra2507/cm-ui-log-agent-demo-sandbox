@@ -117,6 +117,11 @@ export class DocumentlistUtilityComponent
   public hasValueForFields: boolean;
   public docNameFromStore: string;
 
+  get hasInvalidCharacter(): boolean {
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    return !!savedData.invalidPage;
+  }
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -442,7 +447,7 @@ export class DocumentlistUtilityComponent
       return;
     }
     const isRadioChanged = radio.detail !== this.radioSelected;
-    if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
+    if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !this.hasInvalidCharacter) {
       this.previousRadioSelected = this.radioSelected;
       this.radioSelected = radio.detail ?? this.docOptions[0].key;
       this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
@@ -490,11 +495,7 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch(fromStorage: boolean = false) {
-    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-    if (savedData.invalidPage && !fromStorage) {
-      return;
-    }
-    if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
+    if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !fromStorage && !this.hasInvalidCharacter) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
         this.proceedWithSearch(fromStorage)
       );
@@ -705,14 +706,16 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       return;
     }
     // When triggered from Clear search button and pill is dirty, show unsaved changes popup
-    if (event && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
+    if (event && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !this.hasInvalidCharacter) {
       this.showUnsavedChangesPopup('Would you like to save your changes before clearing the search?', () => {
         this.performReset(event);
       });
       return;
     }
+    if(!this.hasInvalidCharacter){
     this.performReset(event);
   }
+}
 
   private performReset(event?) {
     this.hasResults = false;
