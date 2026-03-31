@@ -433,40 +433,19 @@ export class DocumentlistUtilityComponent
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
-    const documentList = this.theForm.get('documentList') as FormArray;
-    if (radio && documentList?.touched && documentList?.dirty && this.theForm.valid) {
+    const isRadioChanged = radio.detail !== this.radioSelected;
+    if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
       this.previousRadioSelected = this.radioSelected;
-      const newValue = radio.detail ?? this.docOptions[0].key;
-      this.radioSelected = newValue;
+      this.radioSelected = radio.detail ?? this.docOptions[0].key;
       this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
         this.resetForm();
         this.proceedWithRadioChange(radio);
       });
       return;
     }
-    const isRadioChanged = radio.detail !== this.radioSelected;
 
     if (isRadioChanged) {
-      const shouldReset = this.theForm.touched
-        || (this.theformStateDirty && this.hasValueForFields)
-        || (this.theformStateDirty && !this.hasResults && !this.hasValueInAnyControl);
-      if (shouldReset) {
-        this.resetForm();
-      }
-    } else if (this.theformStateDirty) {
-      let controlValidation = true;
-      Object.keys(this.theForm.controls).forEach((key) => {
-        const control = this.theForm.get(key);
-        if (control.dirty) {
-          control.markAsTouched();
-          control.updateValueAndValidity();
-          controlValidation = false;
-        }
-      });
-      if (this.clickedReset && controlValidation) {
-        this.theForm.markAllAsTouched();
-        this.theForm.updateValueAndValidity();
-      }
+      this.resetForm();
     }
     this.proceedWithRadioChange(radio);
   }
@@ -503,8 +482,7 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch(fromStorage: boolean = false) {
-    const documentList = this.theForm.get('documentList') as FormArray;
-    if (documentList?.touched && documentList?.dirty && this.theForm.valid) {
+    if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
         this.proceedWithSearch(fromStorage)
       );
@@ -710,6 +688,17 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   }
 
   resetForm(event?) {
+    // When triggered from Clear search button and pill is dirty, show unsaved changes popup
+    if (event && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
+      this.showUnsavedChangesPopup('Would you like to save your changes before clearing the search?', () => {
+        this.performReset(event);
+      });
+      return;
+    }
+    this.performReset(event);
+  }
+
+  private performReset(event?) {
     this.hasResults = false;
     // Clear documentList FormArray
     const documentList = this.theForm.get('documentList') as FormArray;
@@ -723,21 +712,11 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       generatedTo: '',
     });
     this.theForm.controls.patientName.setValue(null);
-    this.clickedReset = true;
-    if (this.submittedInvalid) {
-      this.submittedInvalid = false;
-      this.theForm.markAsPristine();
-      this.theForm.markAsUntouched();
-    } else {
-      this.theForm.markAllAsTouched();
-      this.theForm.updateValueAndValidity();
-    }
-
-    if (!event) {
-      this.theForm.markAsPristine();
-      this.theForm.markAsUntouched();
-      this.clickedReset = false;
-    }
+    this.submittedInvalid = false;
+    this.theForm.markAsPristine();
+    this.theForm.markAsUntouched();
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.clickedReset = !event;
   }
 
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables

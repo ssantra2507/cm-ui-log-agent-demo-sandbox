@@ -30,7 +30,6 @@
                   [options]="docOptions"
                   inline="true"
                   [value]="radioSelected"
-                  [style.pointer-events]="theForm.touched && theForm.dirty && theForm.invalid ? 'none' : 'auto'"
                   (symplvalue)="getRadioValue($event)"
                 ></sympl-radio-group>
                 <div>
