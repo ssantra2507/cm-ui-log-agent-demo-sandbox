@@ -7,6 +7,7 @@ import {
   DocumentListService,
   DocumentCMDocListUIUXDto,
   MidasFunctions,
+  DocumentCMDocListUIUXResponse,
 } from 'projects/cm-midas-api';
 import { map, Observable , of } from 'rxjs';
 
@@ -65,7 +66,7 @@ public uIDocumentGroupLUSet(): Observable<boolean> {
     return this.documentListService.documentSeekerListFromGroup(Item);
   }
 
-  public documentCMDocListUIUX(item: DocumentCMDocListUIUXDto): Observable<boolean> {
+  public documentCMDocListUIUX(item: DocumentCMDocListUIUXDto): Observable<DocumentCMDocListUIUXResponse> {
     return this.documentListService.documentCMDocListUIUX(item);
   }
 
