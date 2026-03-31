@@ -287,26 +287,26 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.sidebarService.setCrossTabSidebarStatus(false);
   }
 
+  private hasFTXError = (index: string): boolean =>
+    !!(this.ftxInputControls[index]?.hasError('invalidCacheCharacters') || this.ftxErrorMessage[index]);
+
+  private hasSETError = (index: string): boolean => !!this.setErrorMessage[index];
+
   public hasValidationErrors(): boolean {
-    const hasFTXErrors = Object.keys(this.ftxInputControls).some(
-      (index) => this.ftxInputControls[index]?.hasError('invalidCacheCharacters') || this.ftxErrorMessage[index]
+    return (
+      Object.keys(this.ftxInputControls).some(this.hasFTXError) ||
+      Object.keys(this.setErrorMessage).some(this.hasSETError)
     );
-    const hasSETErrors = Object.keys(this.setErrorMessage).some((index) => this.setErrorMessage[index]);
-    return hasFTXErrors || hasSETErrors;
   }
 
   public focusOnFirstError(): void {
-    const ftxErrorIndex = Object.keys(this.ftxInputControls).find(
-      (index) => this.ftxInputControls[index]?.hasError('invalidCacheCharacters') || this.ftxErrorMessage[index]
-    );
-
+    const ftxErrorIndex = Object.keys(this.ftxInputControls).find(this.hasFTXError);
     if (ftxErrorIndex !== undefined) {
       this.expandAndFocusError(Number(ftxErrorIndex), 'FTX');
       return;
     }
 
-    const setErrorIndex = Object.keys(this.setErrorMessage).find((index) => this.setErrorMessage[index]);
-
+    const setErrorIndex = Object.keys(this.setErrorMessage).find(this.hasSETError);
     if (setErrorIndex !== undefined) {
       this.expandAndFocusError(Number(setErrorIndex), 'SET');
     }
