@@ -697,21 +697,18 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   }
 
   resetForm(event?) {
-    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-    if (savedData.invalidPage) {
+    if (this.hasInvalidCharacter) {
       return;
     }
     // When triggered from Clear search button and pill is dirty, show unsaved changes popup
-    if (event && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !this.hasInvalidCharacter) {
+    if (event && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
       this.showUnsavedChangesPopup('Would you like to save your changes before clearing the search?', () => {
         this.performReset(event);
       });
       return;
     }
-    if(!this.hasInvalidCharacter){
     this.performReset(event);
   }
-}
 
   private performReset(event?) {
     this.hasResults = false;
