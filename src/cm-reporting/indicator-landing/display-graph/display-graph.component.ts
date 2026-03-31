@@ -1239,7 +1239,7 @@ export class DisplayGraphComponent
     const baseName = indicator.Name + ' (' + facility.Name + ')';
     return year ? baseName + ' - ' + year : baseName;
   }
-  
+
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
       console.warn('Missing indicator or facility:', { indicator, facility });
@@ -1408,6 +1408,15 @@ export class DisplayGraphComponent
 
   get isPieChart(): boolean {
     return this.chartType === 'pie' || this.chartType === 'doughnut';
+  }
+
+  get hasComparisonYear(): boolean {
+    return this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0;
+  }
+
+  isChartTypeDisabled(key: string): boolean {
+    if (key !== 'pie' && key !== 'doughnut') return false;
+    return this.hasComparisonYear || this.indicators?.length > 1;
   }
 
   get isCartesianChart(): boolean {
