@@ -30,6 +30,7 @@
                   [options]="docOptions"
                   inline="true"
                   [value]="radioSelected"
+                  [style.pointer-events]="invalidCharcter ? 'none' : 'auto'"
                   (symplvalue)="getRadioValue($event)"
                 ></sympl-radio-group>
                 <div>

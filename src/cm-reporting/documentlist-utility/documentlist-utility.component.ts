@@ -431,8 +431,16 @@ export class DocumentlistUtilityComponent
       }
     });
   }
-
+  get invalidCharcter(): boolean {
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}') as Record<string, unknown>;
+    return !!savedData.invalidPage;
+  }
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    if (savedData.invalidPage) {
+      this.cdRef.detectChanges();
+      return;
+    }
     const isRadioChanged = radio.detail !== this.radioSelected;
     if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
       this.previousRadioSelected = this.radioSelected;
@@ -482,6 +490,10 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch(fromStorage: boolean = false) {
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    if (savedData.invalidPage && !fromStorage) {
+      return;
+    }
     if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
         this.proceedWithSearch(fromStorage)
@@ -688,6 +700,10 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   }
 
   resetForm(event?) {
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    if (savedData.invalidPage) {
+      return;
+    }
     // When triggered from Clear search button and pill is dirty, show unsaved changes popup
     if (event && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
       this.showUnsavedChangesPopup('Would you like to save your changes before clearing the search?', () => {

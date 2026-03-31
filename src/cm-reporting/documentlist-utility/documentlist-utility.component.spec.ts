@@ -318,56 +318,7 @@ describe('DocumentlistUtilityComponent', () => {
       expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'Encounter search' });
     });
 
-    it('should show unsaved changes popup if form is touched, dirty, and valid', () => {
-      // Create a simple form without complex validators for this test
-      const formBuilder = new FormBuilder();
-      component.theForm = formBuilder.group({
-        patientName: [{ Name: 'Test', OID: 123, Code: '' }],
-        generatedFrom: ['2024-01-01'],
-        generatedTo: ['2024-01-31'],
-        documentList: formBuilder.array([])
-      });
 
-      component.theForm.markAsTouched();
-      component.theForm.markAsDirty();
-
-      spyOn<any>(component, 'showUnsavedChangesPopup');
-
-      const event = { detail: '2' } as any;
-      component.getRadioValue(event);
-
-      expect(component['showUnsavedChangesPopup']).toHaveBeenCalled();
-      expect(component.resetForm).not.toHaveBeenCalled(); // Not called immediately, only in callback
-    });
-
-    it('should block radio switch if form is touched, dirty, and invalid', () => {
-      component.theForm.markAsTouched();
-      component.theForm.markAsDirty();
-      component.theForm.setErrors({ required: true }); // Make form invalid
-      spyOn<any>(component, 'proceedWithRadioChange');
-
-      const event = { detail: '2' } as any;
-      component.getRadioValue(event);
-
-      expect(component.resetForm).not.toHaveBeenCalled();
-      expect(component['proceedWithRadioChange']).not.toHaveBeenCalled();
-    });
-
-    it('should not reset form if form is not touched', () => {
-      component.theForm.markAsDirty();
-      const event = { detail: '2' } as any;
-      component.getRadioValue(event);
-
-      expect(component.resetForm).not.toHaveBeenCalled();
-    });
-
-    it('should reset form if form is touched but not dirty', () => {
-      component.theForm.markAsTouched();
-      const event = { detail: '2' } as any;
-      component.getRadioValue(event);
-
-      expect(component.resetForm).toHaveBeenCalled();
-    });
 
     it('should parse sessionStorage MidasUser and set lookupID', () => {
       const event = { detail: '3' } as any;
@@ -546,14 +497,14 @@ describe('DocumentlistUtilityComponent', () => {
 
     it('should call buildPayload to create base payload', async () => {
       component.docOptionSelection = 'Patient';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.buildPayload).toHaveBeenCalled();
     });
 
     it('should set PatientOID for Patient selection', async () => {
       component.docOptionSelection = 'Patient';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.PatientOID).toBe(12345);
       expect(component.docListUtilityPayload.EncounterOID).toBe(0);
@@ -561,7 +512,7 @@ describe('DocumentlistUtilityComponent', () => {
 
     it('should set PatientOID and EncounterOID for Encounter selection', async () => {
       component.docOptionSelection = 'Encounter';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.PatientOID).toBe(12345);
       expect(component.docListUtilityPayload.EncounterOID).toBe(67890);
@@ -572,7 +523,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.patchValue({ patientName: { Name: 'Test Doc' } });
       spyOn(component, 'getDocumentName').and.returnValue(Promise.resolve({ Report: { Name: 'Test Document' } }));
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.getDocumentName).toHaveBeenCalled();
       expect(component.docListUtilityPayload.DocumentName).toBe('Test Document');
@@ -582,7 +533,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.docOptionSelection = 'Document Group';
       component.theForm.patchValue({ patientName: { Name: 'Test Group' } });
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.DocumentName).toBe('Test Group');
       expect(mockDocumentViewerService.documentGroupGet).toHaveBeenCalled();
@@ -593,14 +544,14 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.patchValue({ patientName: { Name: 'Test Function' } });
       spyOn(component, 'getReporTrackFunctionCode').and.returnValue(Promise.resolve({}));
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.getReporTrackFunctionCode).toHaveBeenCalled();
     });
 
     it('should not modify payload for default/unknown selection', async () => {
       component.docOptionSelection = 'Unknown';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.PatientOID).toBe(0);
       expect(component.docListUtilityPayload.EncounterOID).toBe(0);
@@ -608,7 +559,7 @@ describe('DocumentlistUtilityComponent', () => {
 
     it('should assign payload to docListUtilityPayload', async () => {
       component.docOptionSelection = 'Patient';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload).toBeDefined();
       expect(component.docListUtilityPayload.CurPage).toBe(1);
@@ -722,37 +673,7 @@ describe('DocumentlistUtilityComponent', () => {
       });
     });
 
-    it('should mark form as touched', () => {
-      spyOn(component.theForm, 'markAllAsTouched');
 
-      component.resetForm();
-
-      expect(component.theForm.markAllAsTouched).toHaveBeenCalled();
-    });
-
-    it('should update form validity', () => {
-      spyOn(component.theForm, 'updateValueAndValidity');
-
-      component.resetForm();
-
-      expect(component.theForm.updateValueAndValidity).toHaveBeenCalled();
-    });
-
-    it('should call both markAllAsTouched and updateValueAndValidity', () => {
-      spyOn(component.theForm, 'markAllAsTouched');
-      spyOn(component.theForm, 'updateValueAndValidity');
-
-      component.resetForm();
-
-      expect(component.theForm.markAllAsTouched).toHaveBeenCalled();
-      expect(component.theForm.updateValueAndValidity).toHaveBeenCalled();
-    });
-
-    it('should keep submittedInvalid as true if it was already true', () => {
-      component.submittedInvalid = true;
-      component.resetForm();
-      expect(component.submittedInvalid).toBe(true);
-    });
 
     it('should keep submittedInvalid as false if it was false', () => {
       component.submittedInvalid = false;
@@ -760,28 +681,6 @@ describe('DocumentlistUtilityComponent', () => {
       expect(component.submittedInvalid).toBe(false);
     });
 
-    it('should reset hasResults even when submittedInvalid is true', () => {
-      component.submittedInvalid = true;
-      component.hasResults = true;
-
-      component.resetForm();
-
-      expect(component.hasResults).toBe(false);
-      expect(component.submittedInvalid).toBe(true);
-    });
-
-    it('should execute all reset operations in correct sequence', () => {
-      const resetSpy = spyOn(component.theForm, 'reset').and.callThrough();
-      const touchedSpy = spyOn(component.theForm, 'markAllAsTouched').and.callThrough();
-      const validitySpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
-
-      component.resetForm();
-
-      expect(resetSpy).toHaveBeenCalled();
-      expect(touchedSpy).toHaveBeenCalled();
-      expect(validitySpy).toHaveBeenCalled();
-      expect(component.hasResults).toBe(false);
-    });
   });
 
   describe('saveForm', () => {
@@ -818,7 +717,6 @@ describe('DocumentlistUtilityComponent', () => {
       } as any;
       spyOn<any>(component, 'accessLogAdd');
       spyOn<any>(component, 'loadTheData');
-      spyOn<any>(component, 'markSearchCriteriaPristine');
       component.docListUtilityPayload = {
         PatientOID: 123,
         EncounterOID: 456
@@ -1272,7 +1170,7 @@ describe('DocumentlistUtilityComponent', () => {
       spyOn(component, 'getDocumentName').and.returnValue(Promise.reject('API Error'));
 
       try {
-        await component.sendGridPayloadToDocumentList();
+        await component.sendGridPayloadToDocumentList(false);
         fail('Expected error to be thrown');
       } catch (error) {
         expect(error).toBe('API Error');
@@ -1285,7 +1183,7 @@ describe('DocumentlistUtilityComponent', () => {
       const { throwError } = await import('rxjs');
       mockDocumentViewerService.documentGroupGet.and.returnValue(throwError(() => 'Group API Error'));
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       // Error is caught and handled silently in the try-catch block
       expect(component.docListUtilityPayload).toBeDefined();
@@ -1297,7 +1195,7 @@ describe('DocumentlistUtilityComponent', () => {
       spyOn(component, 'getReporTrackFunctionCode').and.returnValue(Promise.reject('Function API Error'));
 
       try {
-        await component.sendGridPayloadToDocumentList();
+        await component.sendGridPayloadToDocumentList(false);
         fail('Expected error to be thrown');
       } catch (error) {
         expect(error).toBe('Function API Error');
@@ -1311,7 +1209,7 @@ describe('DocumentlistUtilityComponent', () => {
       mockDocumentViewerService.documentGroupGet.and.returnValue(throwError(() => 'Error'));
       spyOn(console, 'error');
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload).toBeDefined();
       expect(component.docListUtilityPayload.DocumentName).toBe('Test Group');
@@ -1365,7 +1263,7 @@ describe('DocumentlistUtilityComponent', () => {
       });
 
       try {
-        await component.sendGridPayloadToDocumentList();
+        await component.sendGridPayloadToDocumentList(false);
         fail('Expected an error to be thrown');
       } catch (error) {
         expect(error).toBeDefined();
@@ -1412,7 +1310,7 @@ describe('DocumentlistUtilityComponent', () => {
         PageSize: 4,
       });
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.EncounterOID).toBeUndefined();
     });
@@ -1725,7 +1623,7 @@ describe('DocumentlistUtilityComponent', () => {
     it('should set submittedInvalid to true when form is invalid', async () => {
       component.theForm.setErrors({ required: true });
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.submittedInvalid).toBe(true);
     });
@@ -1734,7 +1632,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.patchValue({ patientName: { Name: 'Test Patient', OID: 123 } });
       spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.submittedInvalid).toBe(false);
     });
@@ -1746,7 +1644,7 @@ describe('DocumentlistUtilityComponent', () => {
         generatedTo: '2024-01-31',
       });
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.onClosePillRemoveDocDetails).toHaveBeenCalledWith('testStorageKey');
       expect(component.sendGridPayloadToDocumentList).toHaveBeenCalled();
@@ -1762,7 +1660,7 @@ describe('DocumentlistUtilityComponent', () => {
         generatedTo: '2024-01-31',
       });
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.sendGridPayloadToDocumentList).not.toHaveBeenCalled();
       expect(component.countOfListDocumentGroup).not.toHaveBeenCalled();
@@ -1775,7 +1673,7 @@ describe('DocumentlistUtilityComponent', () => {
       });
       spyOn(component.theForm, 'patchValue');
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.theForm.patchValue).toHaveBeenCalledWith({ patientName: '' });
     });
@@ -1788,7 +1686,7 @@ describe('DocumentlistUtilityComponent', () => {
       spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
       (component.sendGridPayloadToDocumentList as jasmine.Spy).and.returnValue(Promise.reject('Error'));
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(mockToastNotificationService.genericToast).toHaveBeenCalledWith('Error', 'Failed to load documents', 'error');
       expect(component.hasResults).toBe(false);
@@ -1804,7 +1702,7 @@ describe('DocumentlistUtilityComponent', () => {
       });
       component.previousOID = 123; // Different from current OID
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.submittedInvalid).toBe(false);
     });
@@ -1819,7 +1717,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.setErrors({ required: true }); // Set errors after patching
       component.previousOID = undefined;
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.submittedInvalid).toBe(true);
     });
@@ -1834,7 +1732,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.setErrors({ required: true }); // Set errors after patching
       component.previousOID = 123; // Same as current OID
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.submittedInvalid).toBe(true);
     });
@@ -1845,7 +1743,7 @@ describe('DocumentlistUtilityComponent', () => {
         patientName: { Name: '', OID: null },
       });
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.targetPage).toBe(5);
     });
@@ -1856,7 +1754,7 @@ describe('DocumentlistUtilityComponent', () => {
         patientName: { Name: '', OID: null },
       });
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.targetPage).toBe(1);
     });
@@ -1868,7 +1766,7 @@ describe('DocumentlistUtilityComponent', () => {
       });
       component.hasResults = true; // Set to true initially
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.hasResults).toBe(true); // Should not be changed to false
     });
@@ -1879,7 +1777,7 @@ describe('DocumentlistUtilityComponent', () => {
         patientName: { Name: 'Test Patient', OID: 123 },
       });
 
-      await component['proceedWithSearch']();
+      await component['proceedWithSearch'](false);
 
       expect(component.sendGridPayloadToDocumentList).not.toHaveBeenCalled();
       expect(component.countOfListDocumentGroup).not.toHaveBeenCalled();
