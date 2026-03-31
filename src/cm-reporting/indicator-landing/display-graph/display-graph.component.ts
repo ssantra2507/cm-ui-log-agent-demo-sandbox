@@ -1182,6 +1182,7 @@ export class DisplayGraphComponent
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
     const hasComparisonYear = this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0;
+    const isTrendPeriod = this?.options?.Trend === 'Period'
     let data = new Map<string, unknown>();
     const yearsSet = new Set<string>();
 
@@ -1190,7 +1191,7 @@ export class DisplayGraphComponent
         if (indicatorData.Labels[ind].Label !== 'Total') {
           const fullLabel = indicatorData.Labels[ind].Label;
 
-          if (hasComparisonYear) {
+          if (hasComparisonYear && !isTrendPeriod ) {
             // Group by month, separate series per year
             const parts = fullLabel.split(' ');
             const monthOnly = parts[0];
@@ -1339,8 +1340,13 @@ export class DisplayGraphComponent
     this.saveDataToSessionStorage();
   }
 
-  customizeLegendItems = (items) => {
-    return items.length > 14 ? [] : items;
+  customizeLegendItems = (items: any[]) => {
+    // If legend is explicitly toggled off, hide all items
+    if (!this.includeLegendToggle) {
+      return [];
+    }
+    // If legend is toggled on, show all items
+    return items;
   };
 
   @HostListener('window:resize')
