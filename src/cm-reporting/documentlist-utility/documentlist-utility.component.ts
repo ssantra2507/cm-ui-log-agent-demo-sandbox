@@ -7,6 +7,7 @@ import {
   EffectRef,
   OnDestroy,
   OnInit,
+  ViewChild,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -29,7 +30,6 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
-import { MidasUser } from 'src/cm-model/user';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -53,7 +53,7 @@ import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.
 type UICMFunction = FunctionListItem & CMFunction;
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { firstValueFrom, merge } from 'rxjs';
-import { ViewChild } from '@angular/core';
+import { MidasUser } from 'src/cm-model/user';
 import {
   MessageAction,
   MessageButtonType,
@@ -72,7 +72,6 @@ export class DocumentlistUtilityComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
   implements OnInit, OnDestroy
 {
-  @ViewChild(DocumentListComponent) documentListComponent: DocumentListComponent;
   private midasUser: MidasUser;
   public bsModalRef: BsModalRef;
   public docOptions: ISymplRadioGroupOption[] = [
@@ -102,16 +101,21 @@ export class DocumentlistUtilityComponent
   public docOptionSelection: string;
   public submittedInvalid: boolean = false;
   private previousRadioSelected: string; // Track previous selection for cancel revert
-  selectedvalue: string;
-  lookupID: string | number;
-  selectedDictionary: string;
-  gridCount: number = 0;
-  docListUtilityPayload: ReporTrackDocumentListQuery;
-  PatientDetails: PatientLookupDetails;
-  countEffect: EffectRef;
-  previousOID:number;
-  savedData: Record<string, unknown>;
-  targetPage: number;
+  public selectedvalue: string;
+  public lookupID: string | number;
+  public selectedDictionary: string;
+  public gridCount: number = 0;
+  public docListUtilityPayload: ReporTrackDocumentListQuery;
+  public PatientDetails: PatientLookupDetails;
+  public countEffect: EffectRef;
+  public previousOID: number;
+  public savedData: Record<string, unknown>;
+  public targetPage: number;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
+  public theformStateDirty: boolean;
+  public clickedReset: boolean;
+  public hasValueForFields: boolean;
+  public docNameFromStore: string;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -173,14 +177,13 @@ export class DocumentlistUtilityComponent
   }
 
   ngOnDestroy(): void {
-    this.subSink.unsubscribe();
-    this.theForm.controls.patientName.setValue(null);
-    if (this.finalCleanUpForDocList) {
-      this.onClosePillRemoveDocDetails(this.storageKey);
+    if (this.savedData) {
+      this.documentListComponent?.saveCurrentPageData();
     }
-    // Clear the BehaviorSubject to prevent stale data on component reopen
-    this.patientService.patientLookupDetails.next(null);
     this.countEffect.destroy();
+    super.ngOnDestroy();
+    this.theForm.controls.patientName.setValue(null);
+    this.patientService.patientLookupDetails.next(null);
   }
   ngOnInit() {
     this.storageKey = `docList_CMDL`;
@@ -191,17 +194,17 @@ export class DocumentlistUtilityComponent
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     // clear patient
     this.patientService.clearPatient();
-    // Set up to properly call initializePageTracking
-    if (this.midasUser?.SessionID) {
-      this.initializePageTracking({ functionCode: this.functionCode });
-    }
 
     // Set initial footer description with default selection
     this.updateMyFooter({ description: `${this.docOptionSelection} search` });
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
     this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+      if (!patientLookupDetails?.OID && !patientLookupDetails?.Name) {
+        return;
+      }
       this.PatientDetails = patientLookupDetails;
+
       this.getPatientFromDetails();
       this.selectedvalue =
         this.docOptionSelection === 'Encounter'
@@ -219,6 +222,10 @@ export class DocumentlistUtilityComponent
       });
       this.theForm.get('patientName').updateValueAndValidity();
     });
+    // Set up to properly call initializePageTracking
+    if (this.midasUser?.SessionID) {
+      this.initializePageTracking({ functionCode: this.functionCode });
+    }
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
     // below 3 api calls are also calling in legacy . its taking a sessionID and mapping the docuemnts for that user .
@@ -233,17 +240,19 @@ export class DocumentlistUtilityComponent
       this.theForm.get('generatedFrom')?.valueChanges,
       this.theForm.get('generatedTo')?.valueChanges
     ).subscribe(() => {
-      this.markSearchCriteriaPristine();
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     });
   }
-  private markSearchCriteriaPristine(): void {
-    this.theForm.get('patientName')?.markAsPristine();
-    this.theForm.get('generatedFrom')?.markAsPristine();
-    this.theForm.get('generatedTo')?.markAsPristine();
-    const documentList = this.theForm.get('documentList');
-    if (documentList && documentList.pristine) {
-      this.theForm.markAsPristine();
+
+  isFormDirty() {
+    const hasDirtyForm = this.theForm?.dirty;
+    const documentList = this.theForm.get('documentList') as FormArray;
+
+    if (hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    }
+     if (documentList?.touched && documentList?.dirty) {
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     }
   }
 
@@ -256,12 +265,12 @@ export class DocumentlistUtilityComponent
       return;
     }
 
-    this.subSink.sink = this.patientService.getPatDemo(this.PatientDetails.OID, this.PatientDetails.SelectedEncounter?.OID ?? 0).subscribe(
-      (PatientDetails) => {
+    this.subSink.sink = this.patientService
+      .getPatDemo(this.PatientDetails.OID, this.PatientDetails.SelectedEncounter?.OID ?? 0)
+      .subscribe((PatientDetails) => {
         this.patient = PatientDetails;
         this.patientService.setPatient(this.patient);
-      }
-    );
+      });
   }
 
   protected getReactiveForm(): FormGroup {
@@ -287,6 +296,14 @@ export class DocumentlistUtilityComponent
       documentList: this.fb.array([]),
     });
   }
+
+  get hasValueInAnyControl(): boolean {
+    let hasValue: boolean =
+      this.theForm?.get('generatedFrom')?.value ||
+      this.theForm?.get('generatedTo')?.value ||
+      this.theForm?.get('patientName')?.value;
+    return hasValue;
+  }
   /** Save form and optionally execute callback or close
    * @param saveAndClose - Whether to close after save
    * @param onSuccessCallback - Optional callback to execute after successful save
@@ -297,6 +314,7 @@ export class DocumentlistUtilityComponent
         if (!response?.Results?.length) return;
         const [failedDocs, successfulDocs] = response.Results.reduce(
           ([failed, success], item) =>
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             item.ReturnType === true ? [failed, [...success, item]] : [[...failed, item], success],
           [[], []] as [typeof response.Results, typeof response.Results]
         );
@@ -343,7 +361,6 @@ export class DocumentlistUtilityComponent
       this.cleanupPage();
       this.router.navigate([this.getReturnRoute()]);
     } else {
-      this.markSearchCriteriaPristine();
       if (onSuccessCallback) {
         const documentList = this.theForm.get('documentList') as FormArray;
         if (documentList) {
@@ -352,7 +369,6 @@ export class DocumentlistUtilityComponent
         this.hasResults = false;
         this.theForm.markAsPristine();
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-        this.markSearchCriteriaPristine();
         onSuccessCallback();
       } else {
         this.loadTheData();
@@ -404,7 +420,6 @@ export class DocumentlistUtilityComponent
           this.hasResults = false;
           this.theForm.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          this.markSearchCriteriaPristine();
           onProceed();
         }
       } else {
@@ -418,10 +433,8 @@ export class DocumentlistUtilityComponent
   }
 
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
-    if (radio && this.theForm.touched && this.theForm.dirty && this.theForm.invalid) {
-      return;
-    }
-    if (radio && this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
+    const documentList = this.theForm.get('documentList') as FormArray;
+    if (radio && documentList?.touched && documentList?.dirty && this.theForm.valid) {
       this.previousRadioSelected = this.radioSelected;
       const newValue = radio.detail ?? this.docOptions[0].key;
       this.radioSelected = newValue;
@@ -431,8 +444,29 @@ export class DocumentlistUtilityComponent
       });
       return;
     }
-    if (radio && this.theForm.touched) {
-      this.resetForm();
+    const isRadioChanged = radio.detail !== this.radioSelected;
+
+    if (isRadioChanged) {
+      const shouldReset = this.theForm.touched
+        || (this.theformStateDirty && this.hasValueForFields)
+        || (this.theformStateDirty && !this.hasResults && !this.hasValueInAnyControl);
+      if (shouldReset) {
+        this.resetForm();
+      }
+    } else if (this.theformStateDirty) {
+      let controlValidation = true;
+      Object.keys(this.theForm.controls).forEach((key) => {
+        const control = this.theForm.get(key);
+        if (control.dirty) {
+          control.markAsTouched();
+          control.updateValueAndValidity();
+          controlValidation = false;
+        }
+      });
+      if (this.clickedReset && controlValidation) {
+        this.theForm.markAllAsTouched();
+        this.theForm.updateValueAndValidity();
+      }
     }
     this.proceedWithRadioChange(radio);
   }
@@ -468,18 +502,19 @@ export class DocumentlistUtilityComponent
     this.helpService.loadHelpDocument('Document_list');
   }
 
-  async submitToSearch() {
-    if (this.theForm.touched && this.theForm.dirty && this.theForm.valid) {
+  async submitToSearch(fromStorage: boolean = false) {
+    const documentList = this.theForm.get('documentList') as FormArray;
+    if (documentList?.touched && documentList?.dirty && this.theForm.valid) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
-        this.proceedWithSearch()
+        this.proceedWithSearch(fromStorage)
       );
       return;
     }
-    await this.proceedWithSearch();
+    await this.proceedWithSearch(fromStorage);
   }
 
   /** Proceed with search - separated for use after popup confirmation */
-  private async proceedWithSearch() {
+  private async proceedWithSearch(fromStorage) {
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = (this.savedData.invalidPage as number) || 1;
     this.submittedInvalid = this.theForm.invalid ? true : false;
@@ -487,18 +522,22 @@ export class DocumentlistUtilityComponent
       this.theForm?.get('generatedFrom')?.value &&
       this.theForm?.get('generatedTo')?.value &&
       this.submittedInvalid &&
-      this.theForm.value.patientName?.OID !== this.previousOID && this.previousOID !== undefined
+      this.theForm.value.patientName?.OID !== this.previousOID &&
+      this.previousOID !== undefined
     ) {
       this.submittedInvalid = false;
     }
-    let invalidCheck = this.savedData.invalidPage;
+    let invalidCheck = fromStorage ? false : this.savedData.invalidPage;
     if (!this.submittedInvalid && this.theForm.value.patientName?.Name && !invalidCheck) {
       try {
-        this.onClosePillRemoveDocDetails(this.storageKey);
+        if (!fromStorage) {
+          this.onClosePillRemoveDocDetails(this.storageKey);
+        }
         this.previousOID = this.theForm.value.patientName?.OID;
-        await this.sendGridPayloadToDocumentList();
+        await this.sendGridPayloadToDocumentList(fromStorage);
         await this.countOfListDocumentGroup();
         this.hasResults = true;
+        this.clickedReset = false;
       } catch (_error) {
         this.toastService.genericToast('Error', 'Failed to load documents', 'error');
         this.hasResults = false;
@@ -509,38 +548,42 @@ export class DocumentlistUtilityComponent
           patientName: '',
         });
       }
-      if(!invalidCheck){
-      this.hasResults = false;
+      if (!invalidCheck) {
+        this.hasResults = false;
+      }
     }
   }
-  }
 
-   get checkCondition(){
-    return (this.docOptionSelection === 'Patient' || this.docOptionSelection === 'Encounter')
+  get checkCondition() {
+    return this.docOptionSelection === 'Patient' || this.docOptionSelection === 'Encounter';
   }
 
   /** payload for the grid api call, will be updated as per the actual requirement,
 currently simulating the behavior with dummy data
 for future use : startDate: this.theForm.get('generatedFrom')?.value,
       endDate: this.theForm.get('generatedTo')?.value,*/
-  buildPayload(): ReporTrackDocumentListQuery {
+  buildPayload(fromStorage: boolean = false): ReporTrackDocumentListQuery {
+    const patientOrEncounter = ['1', '2'];
+    const documentOptions = ['3', '4'];
     return {
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
-      PatientOID: 0,
-      EncounterOID: 0,
+      PatientOID: fromStorage && patientOrEncounter.includes(this.radioSelected) ? this?.PatientDetails?.OID : 0,
+      EncounterOID: fromStorage && this.radioSelected === '2' ? this.encounterOID : 0,
       StartDate: this.theForm.get('generatedFrom')?.value,
       EndDate: this.theForm.get('generatedTo')?.value,
-      CurPage: 1,
+      DocumentName: fromStorage && documentOptions.includes(this.radioSelected) ? this.docNameFromStore : '',
+      CurPage: fromStorage ? (this.targetPage || 1) : 1,
       PageSize: 4,
+      FunctionCode: (fromStorage &&  (this.radioSelected === '5') ? this.docNameFromStore : '') as MidasFunctions,
       Product: 'Angular',
     };
   }
 
   /** Builds and sets the complete payload based on selection type */
-  async sendGridPayloadToDocumentList() {
-    let payload = this.buildPayload();
+  async sendGridPayloadToDocumentList(fromStorage) {
+    let payload = this.buildPayload(fromStorage);
     switch (this.docOptionSelection) {
       case 'Patient':
         payload.PatientOID = this.PatientDetails.OID;
@@ -553,11 +596,13 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         const response = await this.getDocumentName();
         if (response) {
           payload.DocumentName = response.Report?.Name;
+          this.docNameFromStore = payload.DocumentName;
         }
         break;
       }
       case 'Document Group':
         payload.DocumentName = this.theForm.value.patientName?.Name;
+        this.docNameFromStore = payload.DocumentName;
         try {
           const groupDocumentRequest: DocumentGroupGetRequest = {
             GroupName: this.theForm.value.patientName?.Name,
@@ -571,9 +616,10 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         break;
       case 'Function': {
         const result = await this.getReporTrackFunctionCode();
-        const functionCode = await this.functionCodeGetter() ;
+        const functionCode = await this.functionCodeGetter();
         payload.DocumentName = result?.Report?.Name;
         payload.FunctionCode = functionCode as MidasFunctions;
+        this.docNameFromStore = functionCode as MidasFunctions;
         break;
       }
       default:
@@ -588,7 +634,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     const countObservable =
       this.docOptionSelection === 'Document Group'
         ? this.documentService?.documentgroupCount(this.docListUtilityPayload)
-        : this.documentService?.documentCount(this.docListUtilityPayload,'CMDL');
+        : this.documentService?.documentCount(this.docListUtilityPayload, 'CMDL');
 
     const res = await firstValueFrom(countObservable);
     if (res !== null && res !== undefined) {
@@ -608,7 +654,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     return await firstValueFrom(this.documentReport.getDocument(requestPayload));
   }
 
-    async functionCodeGetter() {
+  async functionCodeGetter() {
     let docName = this.theForm.value.patientName?.Name;
     return await firstValueFrom(this.documentService.getFunctionCode(docName));
   }
@@ -663,7 +709,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     this.theForm.get('generatedTo').updateValueAndValidity();
   }
 
-  resetForm() {
+  resetForm(event?) {
     this.hasResults = false;
     // Clear documentList FormArray
     const documentList = this.theForm.get('documentList') as FormArray;
@@ -677,25 +723,56 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       generatedTo: '',
     });
     this.theForm.controls.patientName.setValue(null);
-    this.theForm.markAllAsTouched();
-    this.theForm.updateValueAndValidity();
-    if (this.submittedInvalid) this.submittedInvalid = true;
+    this.clickedReset = true;
+    if (this.submittedInvalid) {
+      this.submittedInvalid = false;
+      this.theForm.markAsPristine();
+      this.theForm.markAsUntouched();
+    } else {
+      this.theForm.markAllAsTouched();
+      this.theForm.updateValueAndValidity();
+    }
+
+    if (!event) {
+      this.theForm.markAsPristine();
+      this.theForm.markAsUntouched();
+      this.clickedReset = false;
+    }
   }
 
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    * @params parameters - JSON object of parameters from URL.
    */
   initializePageTracking(parameters) {
-    const route = this.router.url;
+    const componentKey = parameters.functionCode;
+    const route = '/reporting/documentlist/CMDL';
+
     const pillParams = {
       Name: 'Document List',
       Description: '',
       Route: route,
-      componentKey: 'DocumentList|' + parameters.FunctionCode + '|',
+      componentKey,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 
     if (fromStorage) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.theForm.patchValue(storedData.theData);
+        this.submittedInvalid = storedData.Invalid;
+        this.PatientDetails = this.PatientDetails || ({} as PatientLookupDetails);
+        this.PatientDetails.OID = storedData.patientOID;
+        this.hasResults = storedData.hasResults;
+        this.encounterOID = storedData.encounterOID;
+        this.theformStateDirty = storedData.isDirty || storedData.clickedReset;
+        this.clickedReset = storedData.clickedReset;
+        this.radioSelected = storedData.selectedRadio;
+        this.hasValueForFields = storedData.hasValueForFields;
+        this.docNameFromStore = storedData.docName;
+        if (this.hasResults) {
+          this.submitToSearch(true);
+        }
+      }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
@@ -707,14 +784,21 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   closeForm() {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+    this.theForm.controls.patientName.setValue(null);
   }
   protected getDataToStore(): DocumentListStorageEntity {
     return {
       functionCode: this.functionCode,
-      theData: this.theData,
-      encounterOID: this.encounterOID,
-      patientOID: this.patientOID,
-      patient: this.patient,
+      patientOID: this.PatientDetails?.OID ?? this.patientOID ?? 0,
+      theData: this.theForm.value,
+      encounterOID: this?.PatientDetails?.SelectedEncounter?.OID,
+      Invalid: this.submittedInvalid,
+      isDirty: this.theForm.dirty,
+      hasResults: this.hasResults,
+      selectedRadio: this.radioSelected,
+      clickedReset: this.clickedReset,
+      hasValueForFields: this.hasValueInAnyControl,
+      docName: this.docNameFromStore ?? this.theForm.value.patientName?.Name,
     };
   }
   protected getTabReferences(): { ByField; ByTab? } {
