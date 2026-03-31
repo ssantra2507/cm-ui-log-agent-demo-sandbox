@@ -274,9 +274,9 @@
     (onDrawn)="onChartDrawn()"
   >
     <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
-    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) { @for (year of graphYears; track year) {
+    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) { 
     <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
-    } } }
+    } } 
     <dxo-common-series-settings
       #seriesSettings
       [type]="chartType?.split('_')[1]"

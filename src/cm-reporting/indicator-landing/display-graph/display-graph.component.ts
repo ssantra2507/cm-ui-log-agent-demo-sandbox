@@ -1195,7 +1195,7 @@ export class DisplayGraphComponent
         if (indicatorData.Labels[ind].Label !== 'Total') {
           const fullLabel = indicatorData.Labels[ind].Label;
 
-          if (this.hasComaprisonYearandNotPeriod) {
+          if (this.hasComaprisonYearandNotPeriod && !this.isPolarChart) {
             // Group by month, separate series per year
             const parts = fullLabel.split(' ');
             const monthOnly = parts[0];
@@ -1230,7 +1230,38 @@ export class DisplayGraphComponent
     }
     return Array.from(data.values());
   }
+    
 
+  /**
+   * buildDataForCommonChart - build the data object from API response
+   * @param results - API response
+   * @returns - data point object array
+   */
+  private buildDataForCommonChartForPolar(results: SmarTrackCompileGINDIndicator[]): unknown[] {
+    let data = new Map<string, unknown>();
+
+    for (let indicatorData of results) {
+      indicatorData.Values.map((v, ind) => {
+        if (indicatorData.Labels[ind].Label !== 'Total') {
+          // Get DataSource record based on compiled indicator label
+          let record = data.get(indicatorData.Labels[ind].Label);
+          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
+          if (!record) {
+            record = { label: indicatorData.Labels[ind].Label };
+            data.set(indicatorData.Labels[ind].Label, record);
+          }
+          // Build unique key given indicator and facility OIDs
+          const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+          // Set key:value pairing used for plotting series data sets
+          if (record[seriesOid]) {
+            record[seriesOid] = record[seriesOid] + +v.Value;
+          }
+          record[seriesOid] = +v.Value;
+        }
+      });
+    }
+    return Array.from(data.values());
+  }
   public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
     if (!indicator || !facility) {
       console.warn('Missing indicator or facility:', { indicator, facility });
