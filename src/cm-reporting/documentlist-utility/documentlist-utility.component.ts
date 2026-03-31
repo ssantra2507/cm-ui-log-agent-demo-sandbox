@@ -256,7 +256,7 @@ export class DocumentlistUtilityComponent
     if (hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     }
-     if (documentList?.touched && documentList?.dirty) {
+     if (documentList?.dirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     }
   }
@@ -361,6 +361,7 @@ export class DocumentlistUtilityComponent
     this.AccessLogSaved = true;
     this.cd.detectChanges();
     this.theForm?.markAsPristine();
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     this.toastService.successToast();
     if (saveAndClose) {
       this.cleanupPage();
@@ -373,7 +374,6 @@ export class DocumentlistUtilityComponent
         }
         this.hasResults = false;
         this.theForm.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         onSuccessCallback();
       } else {
         this.loadTheData();
