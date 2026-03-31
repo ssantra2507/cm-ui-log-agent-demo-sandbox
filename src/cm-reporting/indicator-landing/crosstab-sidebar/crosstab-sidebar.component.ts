@@ -549,9 +549,9 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     const trimmedValue = inputValue.trim();
 
-    // Check for duplicates in existing entries
+    // Check for duplicates in existing entries (case-sensitive)
     const isDuplicate = currentFormData.CrossTabEntries.some(
-      (entry) => entry.CrossTabEntry?.replace(/^=/, '').toLowerCase() === trimmedValue.toLowerCase()
+      (entry) => entry.CrossTabEntry?.replace(/^=/, '') === trimmedValue
     );
 
     if (isDuplicate) {
