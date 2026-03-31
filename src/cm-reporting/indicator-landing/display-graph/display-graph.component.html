@@ -217,8 +217,8 @@
 
                   @for (item of indicators; track item) { @for (facility of facilities; track facility) { @for (year of graphYears; track year) {
                   <dxi-series
-                    [valueField]="getSeriesOidWithYear(item, facility, year)"
-                    [name]="getSeriesNameWithYear(item, facility, year)"
+                    [valueField]="hasComaprisonYearandNotPeriod?getSeriesOidWithYear(item, facility, year):getSeriesOid(item,facility)"
+                    [name]="hasComaprisonYearandNotPeriod?getSeriesNameWithYear(item, facility, year):getSeriesName(item,facility)"
                     [type]="chartType"
                   >
                   </dxi-series>
@@ -275,7 +275,7 @@
   >
     <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
     @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) { @for (year of graphYears; track year) {
-    <dxi-series [valueField]="getSeriesOidWithYear(item, facility, year)" [name]="getSeriesNameWithYear(item, facility, year)"></dxi-series>
+    <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
     } } }
     <dxo-common-series-settings
       #seriesSettings

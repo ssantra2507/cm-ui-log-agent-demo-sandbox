@@ -1175,14 +1175,18 @@ export class DisplayGraphComponent
     return indicator.Name + ' (' + facility.Name + ')';
   }
 
+  public get hasComaprisonYearandNotPeriod(){
+        const isTrendPeriod = this?.options?.Trend === 'Period'
+
+  return  this.hasComparisonYear && !isTrendPeriod
+  }
+
   /**
    * buildDataForCommonChart - build the data object from API response
    * @param results - API response
    * @returns - data point object array
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
-    const hasComparisonYear = this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0;
-    const isTrendPeriod = this?.options?.Trend === 'Period'
     let data = new Map<string, unknown>();
     const yearsSet = new Set<string>();
 
@@ -1191,7 +1195,7 @@ export class DisplayGraphComponent
         if (indicatorData.Labels[ind].Label !== 'Total') {
           const fullLabel = indicatorData.Labels[ind].Label;
 
-          if (hasComparisonYear && !isTrendPeriod ) {
+          if (this.hasComaprisonYearandNotPeriod) {
             // Group by month, separate series per year
             const parts = fullLabel.split(' ');
             const monthOnly = parts[0];
@@ -1213,7 +1217,7 @@ export class DisplayGraphComponent
               record = { label: fullLabel };
               data.set(fullLabel, record);
             }
-            const seriesOid = this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, '');
+            const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
             record[seriesOid] = +v.Value;
           }
         }
