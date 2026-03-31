@@ -436,10 +436,6 @@ export class DocumentlistUtilityComponent
       }
     });
   }
-  get invalidCharcter(): boolean {
-    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}') as Record<string, unknown>;
-    return !!savedData.invalidPage;
-  }
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
     const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     if (savedData.invalidPage) {
