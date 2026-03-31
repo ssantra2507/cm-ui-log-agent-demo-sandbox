@@ -183,6 +183,7 @@ export class DocumentlistUtilityComponent
     this.countEffect.destroy();
     super.ngOnDestroy();
     this.theForm.controls.patientName.setValue(null);
+    this.patientService.patientLookupDetails.next(null);
   }
   ngOnInit() {
     this.storageKey = `docList_CMDL`;
@@ -199,7 +200,11 @@ export class DocumentlistUtilityComponent
     this.theData = this.theForm.value; // to pass the simulated behavior will change accordingly
 
     this.subSink.sink = this.patientService.patientLookupDetails.subscribe((patientLookupDetails) => {
+      if (!patientLookupDetails?.OID && !patientLookupDetails?.Name) {
+        return;
+      }
       this.PatientDetails = patientLookupDetails;
+
       this.getPatientFromDetails();
       this.selectedvalue =
         this.docOptionSelection === 'Encounter'
