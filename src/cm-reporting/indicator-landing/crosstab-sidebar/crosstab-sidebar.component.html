@@ -76,6 +76,11 @@
                       <div class="col-8 px-0 pe-2">
                         <cm-text
                           [formControl]="getFTXInputControl($index)"
+                          [cmclass]="
+                            getFTXInputControl($index)?.invalid || ftxErrorMessage[$index]
+                              ? 'form-icon-field-invalid'
+                              : ''
+                          "
                           placeholder="Enter text"
                           autocomplete="off"
                           autocorrect="off"
@@ -148,7 +153,7 @@
                   <div class="ftx-input-section mt-2">
                     <div class="row mx-0 mb-2">
                       <div class="col-8 px-0 pe-2">
-                        <label class="col-form-label-span">SELECT VALUE</label>
+                        <label class="col-form-label-span">Select value</label>
                       </div>
                     </div>
                     <div class="row mx-0 align-items-center">
