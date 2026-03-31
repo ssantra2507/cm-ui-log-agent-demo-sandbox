@@ -98,7 +98,6 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     previousType: string;
     newType: string;
   }>();
-  @Output() crossTabToggleRequest = new EventEmitter<boolean>();
 
   baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',
@@ -393,7 +392,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     const currentStatus = this.sidebarService.showCrossTabSidebar.value;
 
     if (currentStatus) {
-      this.crossTabToggleRequest.emit(false);
+      this.sidebarService.requestCloseCrossTabSidebar();
     } else if (this.crossTabsData$ && this.selectedProfileOID) {
       const existingData = this.sidebarService.crossTabDetails.value;
       const hasExistingData = existingData && Number(existingData.profileOID) === Number(this.selectedProfileOID);

@@ -68,6 +68,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.cdRef.detectChanges();
     });
 
+    this.subSink.sink = this.sidebarService.crossTabCloseRequest$.subscribe(() => {
+      this.closeSidebar();
+    });
+
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
       if (data?.profileOID && data?.crossTabs) {
         this.isDataReady = false;
@@ -291,7 +295,7 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     return hasFTXErrors || hasSETErrors;
   }
 
-  private focusOnFirstError(): void {
+  public focusOnFirstError(): void {
     const ftxErrorIndex = Object.keys(this.ftxInputControls).find(
       (index) => this.ftxInputControls[index]?.hasError('invalidCacheCharacters') || this.ftxErrorMessage[index]
     );

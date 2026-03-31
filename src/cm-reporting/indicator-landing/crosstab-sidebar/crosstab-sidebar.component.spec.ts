@@ -18,6 +18,7 @@ describe('CrosstabSidebarComponent', () => {
   let mockSidebarService: jasmine.SpyObj<SidebarCommentsService>;
   let crossTabDetailsSubject: BehaviorSubject<CrossTabObj | null>;
   let sidebarStatusSubject: BehaviorSubject<boolean>;
+  let crossTabCloseRequestSubject: Subject<void>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
 
   const createCrossTab = (
@@ -49,6 +50,7 @@ describe('CrosstabSidebarComponent', () => {
   beforeEach(async () => {
     crossTabDetailsSubject = new BehaviorSubject<CrossTabObj | null>(null);
     sidebarStatusSubject = new BehaviorSubject<boolean>(false);
+    crossTabCloseRequestSubject = new Subject<void>();
 
     mockSidebarService = jasmine.createSpyObj('SidebarCommentsService', [
       'getCrossTabSidebarStatus',
@@ -59,6 +61,7 @@ describe('CrosstabSidebarComponent', () => {
     mockSidebarService.getCrossTabSidebarStatus.and.returnValue(sidebarStatusSubject.asObservable());
     mockSidebarService.getCrossTabDetails.and.returnValue(crossTabDetailsSubject.asObservable());
     (mockSidebarService as any).crossTabCheckedCount = signal(0);
+    (mockSidebarService as any).crossTabCloseRequest$ = crossTabCloseRequestSubject.asObservable();
 
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     (mockModalService as any).onHide = new Subject();
@@ -119,6 +122,123 @@ describe('CrosstabSidebarComponent', () => {
     delete component.ftxErrorMessage[0];
     component.setErrorMessage[1] = 'Error message';
     expect(component.hasValidationErrors()).toBeTrue();
+  });
+
+  it('should detect FTX invalidCacheCharacters validation errors', () => {
+    crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+    const control = component.getFTXInputControl(0);
+    control.setErrors({ invalidCacheCharacters: true });
+
+    expect(component.hasValidationErrors()).toBeTrue();
+  });
+
+  it('should close sidebar when close request is received and no errors', () => {
+    crossTabCloseRequestSubject.next();
+    expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+  });
+
+  it('should not close sidebar when close request is received with errors', () => {
+    component.ftxErrorMessage[0] = 'Error';
+    crossTabCloseRequestSubject.next();
+    expect(mockSidebarService.setCrossTabSidebarStatus).not.toHaveBeenCalled();
+  });
+
+  describe('focusOnFirstError', () => {
+    beforeEach(() => {
+      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX'), createCrossTab('SET')]));
+    });
+
+    it('should focus on first FTX error when FTX has error', (done) => {
+      component.ftxErrorMessage[0] = 'Duplicate entries found';
+      spyOn(document, 'querySelector').and.returnValue({
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({
+          focus: jasmine.createSpy('focus'),
+        }),
+      } as any);
+
+      component.focusOnFirstError();
+
+      setTimeout(() => {
+        expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
+        done();
+      }, 200);
+    });
+
+    it('should focus on first SET error when only SET has error', (done) => {
+      component.setErrorMessage[1] = 'This value has already been selected';
+      spyOn(document, 'querySelector').and.returnValue({
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+        focus: jasmine.createSpy('focus'),
+      } as any);
+
+      component.focusOnFirstError();
+
+      setTimeout(() => {
+        expect(document.querySelector).toHaveBeenCalledWith('#set-dropdown-1');
+        done();
+      }, 200);
+    });
+
+    it('should expand collapsed FTX item before focusing', () => {
+      component.toggleFTXExpansion(0); // Collapse it
+      component.ftxErrorMessage[0] = 'Error';
+
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      component.focusOnFirstError();
+
+      expect(component.isFTXExpanded(0)).toBeTrue();
+    });
+
+    it('should expand collapsed SET item before focusing', () => {
+      component.toggleSETExpansion(1); // Collapse it
+      component.setErrorMessage[1] = 'Error';
+
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      component.focusOnFirstError();
+
+      expect(component.isSETExpanded(1)).toBeTrue();
+    });
+
+    it('should prioritize FTX errors over SET errors', (done) => {
+      component.ftxErrorMessage[0] = 'FTX Error';
+      component.setErrorMessage[1] = 'SET Error';
+
+      spyOn(document, 'querySelector').and.returnValue({
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({
+          focus: jasmine.createSpy('focus'),
+        }),
+      } as any);
+
+      component.focusOnFirstError();
+
+      setTimeout(() => {
+        expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
+        done();
+      }, 200);
+    });
+
+    it('should handle FTX control error (invalidCacheCharacters)', (done) => {
+      const control = component.getFTXInputControl(0);
+      control.setErrors({ invalidCacheCharacters: true });
+
+      spyOn(document, 'querySelector').and.returnValue({
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+        querySelector: jasmine.createSpy('querySelector').and.returnValue({
+          focus: jasmine.createSpy('focus'),
+        }),
+      } as any);
+
+      component.focusOnFirstError();
+
+      setTimeout(() => {
+        expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
+        done();
+      }, 200);
+    });
   });
 
   describe('sidebar status subscription', () => {

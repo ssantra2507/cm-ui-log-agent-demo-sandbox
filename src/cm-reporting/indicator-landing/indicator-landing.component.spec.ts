@@ -550,6 +550,44 @@ describe('IndicatorLandingComponent', () => {
     expect(component.theForm.get('ProfileTab')?.invalid).toBeTrue();
   });
 
+  it('should check crosstab validation when sidebar is visible', () => {
+    component.showCrossTabSidebar = true;
+    component.crosstabSidebarComponent = {
+      hasValidationErrors: jasmine.createSpy('hasValidationErrors').and.returnValue(true),
+      focusOnFirstError: jasmine.createSpy('focusOnFirstError')
+    } as any;
+
+    component.viewProfile();
+
+    expect(component.crosstabSidebarComponent.hasValidationErrors).toHaveBeenCalled();
+    expect(component.crosstabSidebarComponent.focusOnFirstError).toHaveBeenCalled();
+  });
+
+  it('should proceed when crosstab sidebar has no validation errors', () => {
+    component.showCrossTabSidebar = true;
+    component.crosstabSidebarComponent = {
+      hasValidationErrors: jasmine.createSpy('hasValidationErrors').and.returnValue(false),
+      focusOnFirstError: jasmine.createSpy('focusOnFirstError')
+    } as any;
+
+    component.viewProfile();
+
+    expect(component.crosstabSidebarComponent.hasValidationErrors).toHaveBeenCalled();
+    expect(component.crosstabSidebarComponent.focusOnFirstError).not.toHaveBeenCalled();
+  });
+
+  it('should skip crosstab validation when sidebar is not visible', () => {
+    component.showCrossTabSidebar = false;
+    component.crosstabSidebarComponent = {
+      hasValidationErrors: jasmine.createSpy('hasValidationErrors'),
+      focusOnFirstError: jasmine.createSpy('focusOnFirstError')
+    } as any;
+
+    component.viewProfile();
+
+    expect(component.crosstabSidebarComponent.hasValidationErrors).not.toHaveBeenCalled();
+  });
+
   // ---------------------------
   // resetFormArray
   // ---------------------------
