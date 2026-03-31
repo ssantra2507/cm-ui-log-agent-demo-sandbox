@@ -20,7 +20,10 @@ describe('CrosstabSidebarComponent', () => {
   let sidebarStatusSubject: BehaviorSubject<boolean>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
 
-  const createCrossTab = (type: string, entries: Array<{ CrossTabDictEntry?: any; CrossTabEntry?: string }> = []): SmarTrackCompileCrossTab => ({
+  const createCrossTab = (
+    type: string,
+    entries: Array<{ CrossTabDictEntry?: any; CrossTabEntry?: string }> = []
+  ): SmarTrackCompileCrossTab => ({
     CrossTabCount: '1',
     CrossTabType: type,
     CrossTabVar: { OID: 1, Name: 'Test Var', Code: 'TV' },
@@ -33,7 +36,10 @@ describe('CrosstabSidebarComponent', () => {
     ],
   });
 
-  const buildCrossTabData = (crossTabs: SmarTrackCompileCrossTab[], componentState?: Record<string, unknown>): CrossTabObj => ({
+  const buildCrossTabData = (
+    crossTabs: SmarTrackCompileCrossTab[],
+    componentState?: Record<string, unknown>
+  ): CrossTabObj => ({
     profileOID: 100,
     profileName: 'Test Profile',
     crossTabs,
@@ -69,10 +75,10 @@ describe('CrosstabSidebarComponent', () => {
         Utilities,
       ],
     })
-    .overrideComponent(CrosstabSidebarComponent, {
-      add: { providers: [{ provide: BsModalService, useValue: mockModalService }] },
-    })
-    .compileComponents();
+      .overrideComponent(CrosstabSidebarComponent, {
+        add: { providers: [{ provide: BsModalService, useValue: mockModalService }] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(CrosstabSidebarComponent);
     component = fixture.componentInstance;
@@ -87,9 +93,32 @@ describe('CrosstabSidebarComponent', () => {
     expect(component.showSidebar).toBeFalse();
   });
 
-  it('should close sidebar when closeSidebar is called', () => {
+  it('should close sidebar when closeSidebar is called with no validation errors', () => {
     component.closeSidebar();
     expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+  });
+
+  it('should not close sidebar when there are FTX validation errors', () => {
+    component.ftxErrorMessage[0] = 'Duplicate entries found';
+    component.closeSidebar();
+    expect(mockSidebarService.setCrossTabSidebarStatus).not.toHaveBeenCalled();
+  });
+
+  it('should not close sidebar when there are SET validation errors', () => {
+    component.setErrorMessage[0] = 'This value has already been selected';
+    component.closeSidebar();
+    expect(mockSidebarService.setCrossTabSidebarStatus).not.toHaveBeenCalled();
+  });
+
+  it('should detect validation errors correctly', () => {
+    expect(component.hasValidationErrors()).toBeFalse();
+
+    component.ftxErrorMessage[0] = 'Duplicate entries found';
+    expect(component.hasValidationErrors()).toBeTrue();
+
+    delete component.ftxErrorMessage[0];
+    component.setErrorMessage[1] = 'Error message';
+    expect(component.hasValidationErrors()).toBeTrue();
   });
 
   describe('sidebar status subscription', () => {
@@ -143,7 +172,9 @@ describe('CrosstabSidebarComponent', () => {
 
   describe('populateForm via data subscription', () => {
     it('should create form controls for each crosstab', () => {
-      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX'), createCrossTab('DICT'), createCrossTab('SET')]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([createCrossTab('FTX'), createCrossTab('DICT'), createCrossTab('SET')])
+      );
 
       expect(component.getCrossTabFormData(0)).toBeTruthy();
       expect(component.getCrossTabFormData(1)).toBeTruthy();
@@ -191,11 +222,9 @@ describe('CrosstabSidebarComponent', () => {
 
   describe('computeDescription (via refreshDescription)', () => {
     beforeEach(() => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('DICT'),
-        createCrossTab('FTX'),
-        createCrossTab('SET'),
-      ]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([createCrossTab('DICT'), createCrossTab('FTX'), createCrossTab('SET')])
+      );
     });
 
     it('should show "No Crosstab variable selected" when no entries', () => {
@@ -212,20 +241,22 @@ describe('CrosstabSidebarComponent', () => {
     });
 
     it('should show "1 Crosstab variable selected" for 1 entry', () => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'A', Code: 'A' } }]),
-      ]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'A', Code: 'A' } }])])
+      );
       expect(component['crossTabDescriptions'][0]).toBe('1 Crosstab variable selected');
     });
 
     it('should show "3 Crosstab variables selected" for 3 entries', () => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('DICT', [
-          { CrossTabDictEntry: { OID: 1, Name: 'A', Code: 'A' } },
-          { CrossTabDictEntry: { OID: 2, Name: 'B', Code: 'B' } },
-          { CrossTabDictEntry: { OID: 3, Name: 'C', Code: 'C' } },
-        ]),
-      ]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([
+          createCrossTab('DICT', [
+            { CrossTabDictEntry: { OID: 1, Name: 'A', Code: 'A' } },
+            { CrossTabDictEntry: { OID: 2, Name: 'B', Code: 'B' } },
+            { CrossTabDictEntry: { OID: 3, Name: 'C', Code: 'C' } },
+          ]),
+        ])
+      );
       expect(component['crossTabDescriptions'][0]).toBe('3 Crosstab variables selected');
     });
 
@@ -610,9 +641,9 @@ describe('CrosstabSidebarComponent', () => {
 
   describe('openDictionarySearch', () => {
     beforeEach(() => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'Existing', Code: 'E' } }]),
-      ]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'Existing', Code: 'E' } }])])
+      );
     });
 
     it('should not open modal when index is null', () => {
@@ -672,9 +703,9 @@ describe('CrosstabSidebarComponent', () => {
 
   describe('handleModalClose', () => {
     beforeEach(() => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'Existing', Code: 'E' } }]),
-      ]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'Existing', Code: 'E' } }])])
+      );
     });
 
     it('should update entries when values are selected', () => {
@@ -746,9 +777,7 @@ describe('CrosstabSidebarComponent', () => {
 
   describe('getSelectedValuesFromEntries (via generateIgnoreList)', () => {
     it('should return empty array for unknown CrossTabType', () => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('UNKNOWN', [{ CrossTabEntry: 'val' }]),
-      ]));
+      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('UNKNOWN', [{ CrossTabEntry: 'val' }])]));
 
       const ignoreList = component['generateIgnoreList'](0);
       expect(ignoreList.length).toBe(0);
@@ -768,9 +797,9 @@ describe('CrosstabSidebarComponent', () => {
     });
 
     it('should return FTX entries as DictItem array with = prefix stripped', () => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('FTX', [{ CrossTabEntry: '=hello' }, { CrossTabEntry: '=world' }]),
-      ]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([createCrossTab('FTX', [{ CrossTabEntry: '=hello' }, { CrossTabEntry: '=world' }])])
+      );
 
       const ignoreList = component['generateIgnoreList'](0);
       expect(ignoreList.length).toBe(2);
@@ -779,9 +808,9 @@ describe('CrosstabSidebarComponent', () => {
     });
 
     it('should return SET entries as DictItem array', () => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('SET', [{ CrossTabEntry: 'val1' }, { CrossTabEntry: 'val2' }]),
-      ]));
+      crossTabDetailsSubject.next(
+        buildCrossTabData([createCrossTab('SET', [{ CrossTabEntry: 'val1' }, { CrossTabEntry: 'val2' }])])
+      );
 
       const ignoreList = component['generateIgnoreList'](0);
       expect(ignoreList.length).toBe(2);
@@ -789,9 +818,7 @@ describe('CrosstabSidebarComponent', () => {
     });
 
     it('should return RNG entries as DictItem array', () => {
-      crossTabDetailsSubject.next(buildCrossTabData([
-        createCrossTab('RNG', [{ CrossTabEntry: '=1-10' }]),
-      ]));
+      crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('RNG', [{ CrossTabEntry: '=1-10' }])]));
 
       const ignoreList = component['generateIgnoreList'](0);
       expect(ignoreList.length).toBe(1);

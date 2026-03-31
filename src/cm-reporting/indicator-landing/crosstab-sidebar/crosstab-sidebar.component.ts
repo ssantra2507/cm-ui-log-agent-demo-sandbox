@@ -100,7 +100,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     this.subSink.unsubscribe();
   }
 
-
   /**
    * Get current state as serializable object for session storage.
    * Draft input values and expansion state are folded into each CrossTabFormData
@@ -277,7 +276,64 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   public closeSidebar(): void {
+    if (this.hasValidationErrors()) {
+      this.focusOnFirstError();
+      return;
+    }
     this.sidebarService.setCrossTabSidebarStatus(false);
+  }
+
+  public hasValidationErrors(): boolean {
+    const hasFTXErrors = Object.keys(this.ftxInputControls).some(
+      (index) => this.ftxInputControls[index]?.hasError('invalidCacheCharacters') || this.ftxErrorMessage[index]
+    );
+    const hasSETErrors = Object.keys(this.setErrorMessage).some((index) => this.setErrorMessage[index]);
+    return hasFTXErrors || hasSETErrors;
+  }
+
+  private focusOnFirstError(): void {
+    const ftxErrorIndex = Object.keys(this.ftxInputControls).find(
+      (index) => this.ftxInputControls[index]?.hasError('invalidCacheCharacters') || this.ftxErrorMessage[index]
+    );
+
+    if (ftxErrorIndex !== undefined) {
+      this.expandAndFocusError(Number(ftxErrorIndex), 'FTX');
+      return;
+    }
+
+    const setErrorIndex = Object.keys(this.setErrorMessage).find((index) => this.setErrorMessage[index]);
+
+    if (setErrorIndex !== undefined) {
+      this.expandAndFocusError(Number(setErrorIndex), 'SET');
+    }
+  }
+
+  private expandAndFocusError(index: number, type: 'FTX' | 'SET'): void {
+    const isExpanded = type === 'FTX' ? this.isFTXExpanded(index) : this.isSETExpanded(index);
+    if (!isExpanded) {
+      if (type === 'FTX') {
+        this.toggleFTXExpansion(index);
+      } else {
+        this.toggleSETExpansion(index);
+      }
+      this.cdRef.detectChanges();
+    }
+
+    setTimeout(() => {
+      const elementId = type === 'FTX' ? `#ftx-input-${index}` : `#set-dropdown-${index}`;
+      const element = document.querySelector(elementId);
+
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        if (type === 'FTX') {
+          const input = element.querySelector('input');
+          input?.focus();
+        } else {
+          (element as HTMLElement).focus();
+        }
+      }
+    }, 150);
   }
 
   private computeDescription(formData: CrossTabFormData): string {

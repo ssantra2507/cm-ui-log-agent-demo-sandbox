@@ -594,8 +594,23 @@ export class IndicatorLandingComponent
 
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
+    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
+      this.crosstabSidebarComponent.closeSidebar();
+      return;
+    }
+
     if (profileTab?.invalid) {
       return;
+    }
+  }
+
+  handleCrossTabToggle(shouldClose: boolean): void {
+    if (shouldClose === false) {
+      if (this.crosstabSidebarComponent?.hasValidationErrors()) {
+        this.crosstabSidebarComponent.closeSidebar();
+        return;
+      }
+      this.sidebarService.setCrossTabSidebarStatus(false);
     }
   }
 
