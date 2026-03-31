@@ -563,18 +563,20 @@ currently simulating the behavior with dummy data
 for future use : startDate: this.theForm.get('generatedFrom')?.value,
       endDate: this.theForm.get('generatedTo')?.value,*/
   buildPayload(fromStorage: boolean = false): ReporTrackDocumentListQuery {
+    const patientOrEncounter = ['1', '2'];
+    const documentOptions = ['3', '4'];
     return {
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
-      PatientOID: fromStorage && ['1', '2'].includes(this.radioSelected) ? this?.PatientDetails?.OID : 0,
+      PatientOID: fromStorage && patientOrEncounter.includes(this.radioSelected) ? this?.PatientDetails?.OID : 0,
       EncounterOID: fromStorage && this.radioSelected === '2' ? this.encounterOID : 0,
       StartDate: this.theForm.get('generatedFrom')?.value,
       EndDate: this.theForm.get('generatedTo')?.value,
-      DocumentName: fromStorage && ['3', '4'].includes(this.radioSelected) ? this.docNameFromStore : '',
+      DocumentName: fromStorage && documentOptions.includes(this.radioSelected) ? this.docNameFromStore : '',
       CurPage: fromStorage ? (this.targetPage || 1) : 1,
       PageSize: 4,
-      FunctionCode: (fromStorage && ['5'].includes(this.radioSelected) ? this.docNameFromStore : '') as MidasFunctions,
+      FunctionCode: (fromStorage &&  (this.radioSelected === '5') ? this.docNameFromStore : '') as MidasFunctions,
       Product: 'Angular',
     };
   }
