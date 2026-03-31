@@ -30,7 +30,6 @@
                   [options]="docOptions"
                   inline="true"
                   [value]="radioSelected"
-                  [style.pointer-events]="theForm.touched && theForm.dirty && theForm.invalid ? 'none' : 'auto'"
                   (symplvalue)="getRadioValue($event)"
                 ></sympl-radio-group>
                 <div>
@@ -144,7 +143,7 @@
                         size="sm"
                         class="pr-3"
                         text="Clear search"
-                        (click)="resetForm()"
+                        (click)="resetForm($event)"
                       ></sympl-tertiary-button>
                       <sympl-primary-button size="sm" text="Search" type="submit"></sympl-primary-button>
                     </div>
