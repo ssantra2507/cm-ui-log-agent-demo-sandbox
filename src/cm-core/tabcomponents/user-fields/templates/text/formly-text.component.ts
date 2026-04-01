@@ -110,7 +110,6 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
     const hasLegacyHelpText = !this.field?.data && !!(this.field as any)?.HelpText;
     let showRuleIcon = false;
     this.fieldRulesService.showRules$.subscribe((show) => showRuleIcon = show);
-    console.log('hasHelpText', hasHelpText, 'hasLegacyHelpText', hasLegacyHelpText, 'showRuleIcon', showRuleIcon);
-    return hasHelpText || hasLegacyHelpText;
+    return hasHelpText || hasLegacyHelpText ||showRuleIcon;
   }
 }
