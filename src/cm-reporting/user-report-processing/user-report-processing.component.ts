@@ -268,7 +268,7 @@ export class UserReportProcessComponent
   public openDocumentDetail(){}
   public loadHelpDocument(): void {
     // Open help documentation for User Reports
-    this.helpService.loadHelpDocument('Indicators');
+    this.helpService.loadHelpDocument('User_Reports');
   }
   public async saveForm(){}
   public compileReport(){
