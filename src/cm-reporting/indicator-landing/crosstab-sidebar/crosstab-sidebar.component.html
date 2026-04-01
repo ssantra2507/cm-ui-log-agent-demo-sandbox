@@ -81,6 +81,7 @@
                               ? 'form-icon-field-invalid'
                               : ''
                           "
+                          [id]="'ftx-input-' + $index"
                           placeholder="Enter text"
                           autocomplete="off"
                           autocorrect="off"
@@ -162,6 +163,7 @@
                           [options]="getSetDropdownOptions(crossTabs[$index]?.CrossTabSetItems)"
                           [value]="setInputValue[$index]"
                           (symplvalue)="onSETDropdownChange($index, $event)"
+                          [id]="'set-dropdown-' + $index"
                           placeholder="Select a value"
                           calloutClass="dropdown-open-upward"
                         ></sympl-dropdown>

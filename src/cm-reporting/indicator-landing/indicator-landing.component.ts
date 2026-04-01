@@ -594,6 +594,11 @@ export class IndicatorLandingComponent
 
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
+    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
+      this.crosstabSidebarComponent.focusOnFirstError();
+      return;
+    }
+
     if (profileTab?.invalid) {
       return;
     }
