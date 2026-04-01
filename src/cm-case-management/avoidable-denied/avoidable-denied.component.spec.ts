@@ -34,6 +34,9 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, Subject, throwError } from 'rxjs';
 import { CoreService, HomeService } from 'src/cm-services/public-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { FormArray, FormControl, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import { EntriesComponent } from './entries/entries.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
@@ -41,7 +44,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { CMComponent } from 'src/cm-model/public-api';
 
-xdescribe('AvoidableDeniedComponent', () => {
+describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
   let fixture: ComponentFixture<AvoidableDeniedComponent>;
   let HCMServiceMock: HCMService;
@@ -631,6 +634,405 @@ xdescribe('AvoidableDeniedComponent', () => {
       component.attemptCollapse();
 
       expect(openMsgSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('documentListToast', () => {
+    it('should show toast when documentLength is 0', () => {
+      const toastService = fixture.debugElement.injector.get(ToastNotificationService);
+      const genericToastSpy = spyOn(toastService, 'genericToast');
+      component.documentLength = 0;
+
+      component.documentListToast();
+
+      expect(genericToastSpy).toHaveBeenCalledWith(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    });
+
+    it('should call toggleDocumentSidebar when documentLength is greater than 0', () => {
+      const toggleSpy = spyOn(component, 'toggleDocumentSidebar');
+      component.documentLength = 5;
+
+      component.documentListToast();
+
+      expect(toggleSpy).toHaveBeenCalled();
+    });
+
+    it('should call toggleDocumentSidebar when documentLength is 1', () => {
+      const toggleSpy = spyOn(component, 'toggleDocumentSidebar');
+      component.documentLength = 1;
+
+      component.documentListToast();
+
+      expect(toggleSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('toggleDocumentSidebar', () => {
+    it('should toggle document sidebar when no invalid controls', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setCommentStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus');
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus');
+
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(setCommentStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+      expect(setDocStatusSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should close document sidebar when it is already open', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus');
+      spyOn(sideBarService, 'setCommentSidebarStatus');
+
+      component.documentSidebarEnabled = true;
+      component.sidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(setDocStatusSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should return early if sidebar is enabled and avoidable comments control is invalid', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus');
+
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+      component.theForm.get('AvoidableDaysComments')?.setErrors({ invalid: true });
+      component.theForm.get('AvoidableDaysComments')?.enable();
+
+      component.toggleDocumentSidebar();
+
+      expect(setDocStatusSpy).not.toHaveBeenCalled();
+    });
+
+    it('should return early if document sidebar is enabled and documentList control is invalid', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus');
+
+      component.theForm.addControl('documentList', new FormArray([]));
+      component.theForm.get('documentList')?.setErrors({ invalid: true });
+      component.theForm.get('documentList')?.enable();
+      component.documentSidebarEnabled = true;
+      component.sidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(setDocStatusSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('registerForSidebarDocument', () => {
+    it('should subscribe to document sidebar status and update documentSidebarEnabled', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const getDocStatusSpy = spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(true));
+      const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails');
+
+      component.registerForSidebarDocument();
+      tick();
+
+      expect(getDocStatusSpy).toHaveBeenCalled();
+      expect(component.documentSidebarEnabled).toBeTrue();
+      expect(setDocDetailsSpy).toHaveBeenCalled();
+    }));
+
+    it('should not set document details when status is false', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(false));
+      const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails');
+
+      component.registerForSidebarDocument();
+      tick();
+
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(setDocDetailsSpy).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('storageListener', () => {
+    it('should call countOfList and set listOfDocument when key is doc-updated', () => {
+      const countOfListSpy = spyOn(component, 'countOfList');
+      const coreServ = fixture.debugElement.injector.get(CoreService);
+
+      const event = new StorageEvent('storage', { key: 'doc-updated' });
+      component.storageListener(event);
+
+      expect(countOfListSpy).toHaveBeenCalled();
+      expect(coreServ.listOfDocument()).toBeTrue();
+    });
+
+    it('should not call countOfList when key is not doc-updated', () => {
+      const countOfListSpy = spyOn(component, 'countOfList');
+
+      const event = new StorageEvent('storage', { key: 'other-key' });
+      component.storageListener(event);
+
+      expect(countOfListSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call countOfList when key is null', () => {
+      const countOfListSpy = spyOn(component, 'countOfList');
+
+      const event = new StorageEvent('storage', { key: null });
+      component.storageListener(event);
+
+      expect(countOfListSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('countOfList', () => {
+    it('should call documentService.documentCount and update documentLength', () => {
+      const docService = fixture.debugElement.injector.get(DocumentService);
+      const docCountSpy = spyOn(docService, 'documentCount').and.returnValue(of(5));
+
+      component.countOfList({ PatientOID: 1, EncounterOID: 1 } as any);
+
+      expect(docCountSpy).toHaveBeenCalledWith({ PatientOID: 1, EncounterOID: 1 } as any);
+      expect(component.documentLength).toBe(5);
+    });
+
+    it('should use valueData when no argument is provided', () => {
+      const docService = fixture.debugElement.injector.get(DocumentService);
+      const docCountSpy = spyOn(docService, 'documentCount').and.returnValue(of(3));
+      component['valueData'] = { PatientOID: 2, EncounterOID: 2 } as any;
+
+      component.countOfList();
+
+      expect(docCountSpy).toHaveBeenCalledWith({ PatientOID: 2, EncounterOID: 2 } as any);
+      expect(component.documentLength).toBe(3);
+    });
+
+    it('should set documentLength to 0 when service returns 0', () => {
+      const docService = fixture.debugElement.injector.get(DocumentService);
+      spyOn(docService, 'documentCount').and.returnValue(of(0));
+
+      component.countOfList({ PatientOID: 1, EncounterOID: 1 } as any);
+
+      expect(component.documentLength).toBe(0);
+    });
+  });
+
+  describe('checkTotalCausesDayValidation', () => {
+    it('should return empty array when AvoidableDeniedDays matches TotalPhysicianDays', () => {
+      component['theData'] = {
+        AvoidableDeniedDays: [
+          {
+            AvoidableDeniedDays: '5',
+            TotalPhysicianDays: '5',
+            TypeOfDaysAD: { Name: 'Denial', OID: 1, Code: '1' },
+            DateOfADDaysBegin: '1/1/2025',
+          },
+        ],
+      } as any;
+
+      const result = component.checkTotalCausesDayValidation();
+
+      expect(result).toEqual([]);
+    });
+
+    it('should return warning entries when days do not match', () => {
+      component['theData'] = {
+        AvoidableDeniedDays: [
+          {
+            AvoidableDeniedDays: '5',
+            TotalPhysicianDays: '3',
+            TypeOfDaysAD: { Name: 'Denial', OID: 1, Code: '1' },
+            DateOfADDaysBegin: '1/1/2025',
+          },
+        ],
+      } as any;
+
+      const result = component.checkTotalCausesDayValidation();
+
+      expect(result.length).toBe(1);
+      expect(result[0]).toBe('Denial-1/1/2025');
+    });
+
+    it('should return multiple warnings for multiple mismatched entries', () => {
+      component['theData'] = {
+        AvoidableDeniedDays: [
+          {
+            AvoidableDeniedDays: '5',
+            TotalPhysicianDays: '3',
+            TypeOfDaysAD: { Name: 'Denial', OID: 1, Code: '1' },
+            DateOfADDaysBegin: '1/1/2025',
+          },
+          {
+            AvoidableDeniedDays: '10',
+            TotalPhysicianDays: '7',
+            TypeOfDaysAD: { Name: 'Avoidable', OID: 2, Code: '2' },
+            DateOfADDaysBegin: '2/1/2025',
+          },
+        ],
+      } as any;
+
+      const result = component.checkTotalCausesDayValidation();
+
+      expect(result.length).toBe(2);
+    });
+
+    it('should return empty array when theData has no AvoidableDeniedDays', () => {
+      component['theData'] = {} as any;
+
+      const result = component.checkTotalCausesDayValidation();
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('isEntryInValid', () => {
+    it('should return false when all tabs are valid', () => {
+      const tabValidSpy = spyOn(component, 'isTabValid').and.returnValue(true);
+
+      const result = component.isEntryInValid();
+
+      expect(result).toBeFalse();
+    });
+
+    it('should return true when EntryGrid tab is invalid', () => {
+      const tabValidSpy = spyOn(component, 'isTabValid').and.callFake((tab: string) => {
+        return tab !== 'EntryGrid';
+      });
+
+      const result = component.isEntryInValid();
+
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when PayerAttributions tab is invalid', () => {
+      spyOn(component, 'isTabValid').and.callFake((tab: string) => {
+        return tab !== 'PayerAttributions';
+      });
+
+      const result = component.isEntryInValid();
+
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when Shipping tab is invalid', () => {
+      spyOn(component, 'isTabValid').and.callFake((tab: string) => {
+        return tab !== 'Shipping';
+      });
+
+      const result = component.isEntryInValid();
+
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when Appeal tab is invalid', () => {
+      spyOn(component, 'isTabValid').and.callFake((tab: string) => {
+        return tab !== 'Appeal';
+      });
+
+      const result = component.isEntryInValid();
+
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when Notes tab is invalid', () => {
+      spyOn(component, 'isTabValid').and.callFake((tab: string) => {
+        return tab !== 'Notes';
+      });
+
+      const result = component.isEntryInValid();
+
+      expect(result).toBeTrue();
+    });
+  });
+
+  describe('getCurrentAvoidableForm', () => {
+    it('should return the form at selectedRowIndex', () => {
+      component.selectedRowIndex = 0;
+
+      const result = component.getCurrentAvoidableForm;
+
+      expect(result).toBeTruthy();
+      expect(result).toBe((component.theForm.get('AvoidableDeniedDays') as FormArray).at(0) as any);
+    });
+
+    it('should return the correct form when selectedRowIndex changes', () => {
+      const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
+      formArray.push(
+        new FormGroup({
+          TypeOfDaysAD: new FormControl('test'),
+        })
+      );
+      component.selectedRowIndex = 1;
+
+      const result = component.getCurrentAvoidableForm;
+
+      expect(result).toBe(formArray.at(1) as any);
+    });
+
+    it('should return undefined when selectedRowIndex is out of bounds', () => {
+      component.selectedRowIndex = 99;
+
+      const result = component.getCurrentAvoidableForm;
+
+      expect(result).toBeUndefined();
+    });
+  });
+
+  describe('getAvoidableDeniedDaysByIndex', () => {
+    it('should return the form group at the given index', () => {
+      const result = component['getAvoidableDeniedDaysByIndex'](0);
+
+      expect(result).toBeTruthy();
+      expect(result).toBe((component.theForm.get('AvoidableDeniedDays') as FormArray).at(0) as any);
+    });
+
+    it('should return undefined for out of bounds index', () => {
+      const result = component['getAvoidableDeniedDaysByIndex'](99);
+
+      expect(result).toBeUndefined();
+    });
+
+    it('should return correct form when multiple entries exist', () => {
+      const formArray = component.theForm.get('AvoidableDeniedDays') as FormArray;
+      formArray.push(
+        new FormGroup({
+          TypeOfDaysAD: new FormControl('second'),
+        })
+      );
+
+      const result = component['getAvoidableDeniedDaysByIndex'](1);
+
+      expect(result).toBe(formArray.at(1) as any);
+    });
+  });
+
+  describe('AttachFiles', () => {
+    it('should create Filefunctions instance and call AttachFile', () => {
+      const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile');
+      component['isInquiryMode'] = false;
+
+      component.AttachFiles();
+
+      expect(attachFileSpy).toHaveBeenCalled();
+    });
+
+    it('should call AttachFile with correct parameters', () => {
+      const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile');
+      component['isInquiryMode'] = true;
+
+      component.AttachFiles();
+
+      expect(attachFileSpy).toHaveBeenCalledWith(
+        component.theForm,
+        component['attachModalRef'],
+        true,
+        'Avoidable/Denied Days',
+        jasmine.any(Object),
+        []
+      );
     });
   });
 });

@@ -15,10 +15,12 @@ import {
   PatientService,
   SecureCommentInfo,
 } from 'projects/cm-midas-api';
-import { CoreService } from 'src/cm-services/public-api';
+import { CoreService, HomeService } from 'src/cm-services/public-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { HomeService as ApiHomeService } from 'projects/cm-midas-api';
 import { CommonModule } from '@angular/common';
 import { of, throwError } from 'rxjs';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import {
   MessageAction,
   MessageButtonType,
@@ -26,7 +28,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Action } from 'rxjs/internal/scheduler/Action';
-import { SimpleChange, SimpleChanges } from '@angular/core';
+import { NO_ERRORS_SCHEMA, SimpleChange, SimpleChanges } from '@angular/core';
 
 describe('PayerDetailsTabComponent', () => {
   let component: PayerDetailsTabComponent;
@@ -72,8 +74,17 @@ describe('PayerDetailsTabComponent', () => {
         FormBuilder,
         HCMService,
         PatientService,
+        HomeService,
+        ApiHomeService,
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(PayerDetailsTabComponent, {
+        set: {
+          imports: [],
+          schemas: [NO_ERRORS_SCHEMA],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(PayerDetailsTabComponent);
     component = fixture.componentInstance;
@@ -259,5 +270,155 @@ describe('PayerDetailsTabComponent', () => {
       expect(component.ngOnInit).toBeDefined();
       component['setCommentsTemplate']();
     }));
+  });
+
+  describe('setPayerCommentTemplate', () => {
+    it('should call uiControlService.setTemplateParams with correct params', () => {
+      const uiControlService = fixture.debugElement.injector.get(UIControlComponentService);
+      const setTemplateSpy = spyOn(uiControlService, 'setTemplateParams');
+
+      component.setPayerCommentTemplate();
+
+      expect(setTemplateSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          showTemplateSelection: true,
+          templateFunction: 'CertificationPayer',
+          inSidebar: false,
+          showNewCommentLabel: true,
+          id: 'CertPayerStatus',
+        })
+      );
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should unsubscribe payerStatusSubscription when it exists', () => {
+      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer').and.returnValue(false);
+      component.payerStatusValidation();
+      const subscription = (component as any).payerStatusSubscription;
+      const unsubSpy = spyOn(subscription, 'unsubscribe').and.callThrough();
+
+      component.ngOnDestroy();
+
+      expect(unsubSpy).toHaveBeenCalled();
+    });
+
+    it('should not throw when payerStatusSubscription is undefined', () => {
+      (component as any).payerStatusSubscription = undefined;
+
+      expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+  });
+
+  describe('commentValueChange - subsequent calls', () => {
+    it('should NOT call refreshKeyotiControls on second call when spellCheckerInit is already true', () => {
+      const spellCheckSpy = spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => null);
+
+      component.spellCheckerInit = false;
+      component.commentValueChange();
+      expect(spellCheckSpy).toHaveBeenCalledTimes(1);
+      expect(component.spellCheckerInit).toBeTrue();
+
+      spellCheckSpy.calls.reset();
+      component.commentValueChange();
+      expect(spellCheckSpy).not.toHaveBeenCalled();
+      expect(component.spellCheckerInit).toBeTrue();
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('should set isTabDevice, call getSecureComments, set asterisksMessage, and call payerStatusValidation', () => {
+      const getSecureCommentsSpy = spyOn(component, 'getSecureComments');
+      const payerStatusValidationSpy = spyOn(component, 'payerStatusValidation');
+      const uiControlService = fixture.debugElement.injector.get(UIControlComponentService);
+      spyOn(uiControlService, 'setTemplateParams');
+      spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of(''));
+
+      component.ngOnInit();
+
+      expect(component.isTabDevice).toBeDefined();
+      expect(getSecureCommentsSpy).toHaveBeenCalled();
+      expect(component.asterisksMessage).toBe('Asterisks indicate required fields.');
+      expect(payerStatusValidationSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('getTabInfo via ngOnInit', () => {
+    it('should set visiblePayer to false then true and call setPayerCommentTemplate when tab is Payer details', fakeAsync(() => {
+      spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Payer details'));
+      const setTemplateSpy = spyOn(component, 'setPayerCommentTemplate');
+      spyOn(component, 'getSecureComments');
+      spyOn(component, 'payerStatusValidation');
+      const uiControlService = fixture.debugElement.injector.get(UIControlComponentService);
+      spyOn(uiControlService, 'setTemplateParams');
+
+      component.ngOnInit();
+      tick(0);
+
+      expect(component.visiblePayer).toBeTrue();
+      expect(setTemplateSpy).toHaveBeenCalled();
+    }));
+
+    it('should not trigger when tab value is not Payer details', fakeAsync(() => {
+      spyOn((component as any).cmCaseManagementService, 'getIsTabSwitched').and.returnValue(of('Some other tab'));
+      const setTemplateSpy = spyOn(component, 'setPayerCommentTemplate');
+      spyOn(component, 'getSecureComments');
+      spyOn(component, 'payerStatusValidation');
+      const uiControlService = fixture.debugElement.injector.get(UIControlComponentService);
+      spyOn(uiControlService, 'setTemplateParams');
+
+      component.ngOnInit();
+      tick(0);
+
+      expect(setTemplateSpy).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('deletePayerFromList', () => {
+    it('should call modalService.show when deletePayerFromList is called', () => {
+      const showSpy = spyOn(modalService, 'show').and.returnValue({
+        content: { formclosed: false, value: '' },
+      } as any);
+
+      component.deletePayerFromList();
+
+      expect(showSpy).toHaveBeenCalledWith(MessageComponent, jasmine.any(Object));
+    });
+  });
+
+  describe('payerStatusValidation', () => {
+    it('should emit duplicatePayerDetected when PayerStatus value changes', () => {
+      const duplicateSpy = spyOn(component.duplicatePayerDetected, 'emit');
+      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer').and.returnValue(true);
+
+      component.payerStatusValidation();
+      component.theForm.get('PayerStatus').setValue({ Name: 'PRINCIPAL' });
+
+      expect(component.isDuplicatePayer).toHaveBeenCalled();
+      expect(component.hasDuplicatePayer).toBeTrue();
+      expect(duplicateSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should emit false when no duplicate payer detected', () => {
+      const duplicateSpy = spyOn(component.duplicatePayerDetected, 'emit');
+      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer').and.returnValue(false);
+
+      component.payerStatusValidation();
+      component.theForm.get('PayerStatus').setValue({ Name: 'TERTIARY' });
+
+      expect(component.hasDuplicatePayer).toBeFalse();
+      expect(duplicateSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should unsubscribe previous subscription before creating new one', () => {
+      component.isDuplicatePayer = jasmine.createSpy('isDuplicatePayer').and.returnValue(false);
+      component.payerStatusValidation();
+      const firstSub = (component as any).payerStatusSubscription;
+      const unsubSpy = spyOn(firstSub, 'unsubscribe').and.callThrough();
+
+      component.payerStatusValidation();
+
+      expect(unsubSpy).toHaveBeenCalled();
+    });
   });
 });

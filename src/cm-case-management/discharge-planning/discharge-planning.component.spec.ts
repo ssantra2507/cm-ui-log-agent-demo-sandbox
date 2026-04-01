@@ -20,7 +20,7 @@ import { HeaderComponent } from 'src/cm-case-management/discharge-planning/heade
 import { AssessmentTabComponent } from 'src/cm-case-management/discharge-planning/assessment-tab/assessment-tab.component';
 import { PatientCareTabComponent } from 'src/cm-case-management/discharge-planning/patient-care-tab/patient-care-tab.component';
 import { DischargeInfoTabComponent } from 'src/cm-case-management/discharge-planning/discharge-info-tab/discharge-info-tab.component';
-import { HCMService } from 'projects/cm-midas-api';
+import { HCMService, HomeService, DocumentListService } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -30,6 +30,8 @@ import { CoreService, DictionaryService } from 'src/cm-services/public-api';
 import { DischargePlanningComponent } from './discharge-planning.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { UntypedFormArray } from '@angular/forms';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 describe('DischargePlanningComponent', () => {
   let component: DischargePlanningComponent;
@@ -80,6 +82,8 @@ describe('DischargePlanningComponent', () => {
         CMValidators,
         DictionaryService,
         CoreService,
+        HomeService,
+        DocumentListService,
       ],
     }).compileComponents();
 
@@ -311,5 +315,508 @@ describe('DischargePlanningComponent', () => {
     component.symplrAccordionState = [1, 2, 3];
     component.collapseAccordion({ detail: 1 } as CustomEvent);
     expect(component.symplrAccordionState).toEqual([2, 3]);
+  });
+
+  describe('getReactiveForm', () => {
+    it('should have DischargePlanningComments control', () => {
+      expect(component.theForm.get('DischargePlanningComments')).toBeTruthy();
+    });
+
+    it('should have DateOfHCMDisch control', () => {
+      expect(component.theForm.get('DateOfHCMDisch')).toBeTruthy();
+    });
+
+    it('should have DischargeStatus control', () => {
+      expect(component.theForm.get('DischargeStatus')).toBeTruthy();
+    });
+
+    it('should have LivingSetting control', () => {
+      expect(component.theForm.get('LivingSetting')).toBeTruthy();
+    });
+
+    it('should have LivingStatus control', () => {
+      expect(component.theForm.get('LivingStatus')).toBeTruthy();
+    });
+
+    it('should have PhysicianDischarge control', () => {
+      expect(component.theForm.get('PhysicianDischarge')).toBeTruthy();
+    });
+
+    it('should have Placement control', () => {
+      expect(component.theForm.get('Placement')).toBeTruthy();
+    });
+
+    it('should have NonAcuteDays control', () => {
+      expect(component.theForm.get('NonAcuteDays')).toBeTruthy();
+    });
+
+    it('should have PatientCare as a FormArray', () => {
+      const ctrl = component.theForm.get('PatientCare');
+      expect(ctrl).toBeTruthy();
+      expect(ctrl instanceof UntypedFormArray).toBeTrue();
+    });
+
+    it('should have DependentCare as a FormArray', () => {
+      const ctrl = component.theForm.get('DependentCare');
+      expect(ctrl).toBeTruthy();
+      expect(ctrl instanceof UntypedFormArray).toBeTrue();
+    });
+
+    it('should have CurrentAgency as a FormArray', () => {
+      const ctrl = component.theForm.get('CurrentAgency');
+      expect(ctrl).toBeTruthy();
+      expect(ctrl instanceof UntypedFormArray).toBeTrue();
+    });
+
+    it('should have PatientOID and EncounterOID controls', () => {
+      expect(component.theForm.get('PatientOID')).toBeTruthy();
+      expect(component.theForm.get('EncounterOID')).toBeTruthy();
+    });
+
+    it('should have ADLLimits as a FormArray with initial entry', () => {
+      const ctrl = component.theForm.get('ADLLimits') as UntypedFormArray;
+      expect(ctrl).toBeTruthy();
+      expect(ctrl.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should have DME as a FormArray with initial entry', () => {
+      const ctrl = component.theForm.get('DME') as UntypedFormArray;
+      expect(ctrl).toBeTruthy();
+      expect(ctrl.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should have DischargeRisks as a FormArray with initial entry', () => {
+      const ctrl = component.theForm.get('DischargeRisks') as UntypedFormArray;
+      expect(ctrl).toBeTruthy();
+      expect(ctrl.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should have DischargeScreens as a FormArray with initial entry', () => {
+      const ctrl = component.theForm.get('DischargeScreens') as UntypedFormArray;
+      expect(ctrl).toBeTruthy();
+      expect(ctrl.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should have CaseWorkers as a FormArray with initial entry', () => {
+      const ctrl = component.theForm.get('CaseWorkers') as UntypedFormArray;
+      expect(ctrl).toBeTruthy();
+      expect(ctrl.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should have AttributionDelays as a FormArray with initial entry', () => {
+      const ctrl = component.theForm.get('AttributionDelays') as UntypedFormArray;
+      expect(ctrl).toBeTruthy();
+      expect(ctrl.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should have documentList as a FormArray', () => {
+      const ctrl = component.theForm.get('documentList');
+      expect(ctrl).toBeTruthy();
+      expect(ctrl instanceof UntypedFormArray).toBeTrue();
+    });
+
+    it('should have SDOHDisabilities as a FormArray', () => {
+      const ctrl = component.theForm.get('SDOHDisabilities') as UntypedFormArray;
+      expect(ctrl).toBeTruthy();
+      expect(ctrl.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should have SDOH dropdown controls', () => {
+      expect(component.theForm.get('SDOHEnglishProficiency')).toBeTruthy();
+      expect(component.theForm.get('SDOHGenderIdentity')).toBeTruthy();
+      expect(component.theForm.get('SDOHGeography')).toBeTruthy();
+      expect(component.theForm.get('SDOHPrimaryLanguage')).toBeTruthy();
+      expect(component.theForm.get('SDOHSexualOrientation')).toBeTruthy();
+    });
+
+    it('should have SDOH text controls', () => {
+      expect(component.theForm.get('SDOHGenderIdentityOther')).toBeTruthy();
+      expect(component.theForm.get('SDOHPrimaryLanguageOther')).toBeTruthy();
+      expect(component.theForm.get('SDOHSex')).toBeTruthy();
+      expect(component.theForm.get('SDOHSexOther')).toBeTruthy();
+      expect(component.theForm.get('SDOHSexualOrientationOther')).toBeTruthy();
+    });
+
+    it('should have SDOHRaceEthnicityGroups and SDOHTerms as FormArrays', () => {
+      expect(component.theForm.get('SDOHRaceEthnicityGroups') instanceof UntypedFormArray).toBeTrue();
+      expect(component.theForm.get('SDOHTerms') instanceof UntypedFormArray).toBeTrue();
+    });
+
+    it('should have HCM control', () => {
+      expect(component.theForm.get('HCM')).toBeTruthy();
+    });
+  });
+
+  describe('selectedTabWithInfo', () => {
+    it('should set selectedTabIndex from event detail index plus one', () => {
+      const event = { detail: { index: 0 } };
+      component.selectedTabWithInfo(event);
+      expect(component.selectedTabIndex).toBe(1);
+    });
+
+    it('should set selectedTabIndex to 3 when event detail index is 2', () => {
+      const event = { detail: { index: 2 } };
+      component.selectedTabWithInfo(event);
+      expect(component.selectedTabIndex).toBe(3);
+    });
+
+    it('should handle undefined event detail gracefully', () => {
+      const event = { detail: undefined };
+      component.selectedTabWithInfo(event);
+      expect(component.selectedTabIndex).toBeNaN();
+    });
+  });
+
+  describe('expandAccordion - additional', () => {
+    it('should not add duplicate values to symplrAccordionState', () => {
+      component.symplrAccordionState = [1];
+      component.expandAccordion({ detail: 1 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([1]);
+    });
+
+    it('should add multiple distinct values', () => {
+      component.symplrAccordionState = [1];
+      component.expandAccordion({ detail: 2 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([1, 2]);
+    });
+
+    it('should handle expanding when state is already populated', () => {
+      component.symplrAccordionState = [0, 1, 2];
+      component.expandAccordion({ detail: 3 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([0, 1, 2, 3]);
+    });
+
+    it('should handle event detail of 0', () => {
+      component.symplrAccordionState = [];
+      component.expandAccordion({ detail: 0 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([0]);
+    });
+  });
+
+  describe('collapseAccordion - additional', () => {
+    it('should do nothing when collapsing a non-existent item', () => {
+      component.symplrAccordionState = [1, 2, 3];
+      component.collapseAccordion({ detail: 99 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([1, 2, 3]);
+    });
+
+    it('should handle collapsing the only item in the state', () => {
+      component.symplrAccordionState = [5];
+      component.collapseAccordion({ detail: 5 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([]);
+    });
+
+    it('should handle collapsing from an empty array', () => {
+      component.symplrAccordionState = [];
+      component.collapseAccordion({ detail: 1 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([]);
+    });
+
+    it('should remove item from the middle of the array', () => {
+      component.symplrAccordionState = [1, 2, 3, 4, 5];
+      component.collapseAccordion({ detail: 3 } as CustomEvent);
+      expect(component.symplrAccordionState).toEqual([1, 2, 4, 5]);
+    });
+  });
+
+  describe('toggleCommentSidebar - additional', () => {
+    it('should not toggle when document sidebar is enabled with invalid documentList', () => {
+      component.sidebarDocEnabled = true;
+      component.sidebarEnabled = false;
+      const docCtrl = component.theForm.get('documentList');
+      docCtrl.enable();
+      docCtrl.setErrors({ invalid: true });
+
+      component.toggleCommentSidebar();
+
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+
+    it('should not toggle when comment sidebar is enabled with invalid DischargePlanningComments', () => {
+      component.sidebarEnabled = true;
+      component.sidebarDocEnabled = false;
+      const discCtrl = component.theForm.get('DischargePlanningComments');
+      discCtrl.enable();
+      discCtrl.setErrors({ invalid: true });
+
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).not.toHaveBeenCalled();
+    });
+
+    it('should close document sidebar before opening comment sidebar', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus').and.callThrough();
+      const setCommentStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = false;
+      component.sidebarDocEnabled = true;
+      component.isInquiryMode = false;
+
+      component.toggleCommentSidebar();
+
+      expect(setDocStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarDocEnabled).toBeFalse();
+      expect(setCommentStatusSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should allow toggle in inquiry mode even when sidebar is enabled', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = true;
+      component.sidebarDocEnabled = false;
+      component.isInquiryMode = true;
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe('documentListToasts', () => {
+    it('should show toast when document length is 0', () => {
+      const toastService = fixture.debugElement.injector.get(ToastNotificationService);
+      const toastSpy = spyOn(toastService, 'genericToast').and.callThrough();
+
+      component.documentListToasts(0);
+
+      expect(component.documentLength).toBe(0);
+      expect(toastSpy).toHaveBeenCalledWith(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    });
+
+    it('should toggle document sidebar when documents exist', () => {
+      const toggleSpy = spyOn(component, 'toggleDocumentSidebar').and.callThrough();
+
+      component.documentListToasts(3);
+
+      expect(component.documentLength).toBe(3);
+      expect(toggleSpy).toHaveBeenCalled();
+    });
+
+    it('should set documentLength correctly for any positive value', () => {
+      const toastService = fixture.debugElement.injector.get(ToastNotificationService);
+      spyOn(toastService, 'genericToast');
+      spyOn(component, 'toggleDocumentSidebar').and.callFake(() => {});
+
+      component.documentListToasts(10);
+
+      expect(component.documentLength).toBe(10);
+    });
+  });
+
+  describe('toggleDocumentSidebar', () => {
+    it('should open document sidebar and close comment sidebar', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setCommentStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = true;
+      component.sidebarDocEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(setCommentStatusSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+      expect(setDocStatusSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should close document sidebar when already open', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = false;
+      component.sidebarDocEnabled = true;
+
+      component.toggleDocumentSidebar();
+
+      expect(setDocStatusSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should not toggle when comment sidebar has invalid DischargePlanningComments', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = true;
+      component.sidebarDocEnabled = false;
+      const discCtrl = component.theForm.get('DischargePlanningComments');
+      discCtrl.enable();
+      discCtrl.setErrors({ invalid: true });
+
+      component.toggleDocumentSidebar();
+
+      expect(setDocStatusSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not toggle when document sidebar has invalid documentList', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus').and.callThrough();
+
+      component.sidebarDocEnabled = true;
+      component.sidebarEnabled = false;
+      const docCtrl = component.theForm.get('documentList');
+      docCtrl.enable();
+      docCtrl.setErrors({ invalid: true });
+
+      component.toggleDocumentSidebar();
+
+      expect(setDocStatusSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('registerForSidebarDocument', () => {
+    it('should subscribe to document sidebar status', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const getDocStatusSpy = spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(true));
+      const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails').and.callThrough();
+
+      component.registerForSidebarDocument();
+      tick();
+
+      expect(getDocStatusSpy).toHaveBeenCalled();
+      expect(component.sidebarDocEnabled).toBeTrue();
+      expect(setDocDetailsSpy).toHaveBeenCalled();
+    }));
+
+    it('should set sidebarDocEnabled to false when status is false', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(false));
+      const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails').and.callThrough();
+
+      component.registerForSidebarDocument();
+      tick();
+
+      expect(component.sidebarDocEnabled).toBeFalse();
+      expect(setDocDetailsSpy).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('validateForm', () => {
+    it('should set documentGenerateSelected and call saveForm', () => {
+      const saveFormSpy = spyOn(component, 'saveForm').and.callFake(() => Promise.resolve());
+
+      component.validateForm('singleDocument');
+
+      expect(component.documentGenerateSelected).toBe('singleDocument');
+      expect(saveFormSpy).toHaveBeenCalled();
+    });
+
+    it('should set documentGenerateSelected to groupDocument', () => {
+      const saveFormSpy = spyOn(component, 'saveForm').and.callFake(() => Promise.resolve());
+
+      component.validateForm('groupDocument');
+
+      expect(component.documentGenerateSelected).toBe('groupDocument');
+      expect(saveFormSpy).toHaveBeenCalled();
+    });
+
+    it('should set documentGenerateSelected to null when event is null', () => {
+      const saveFormSpy = spyOn(component, 'saveForm').and.callFake(() => Promise.resolve());
+
+      component.validateForm(null);
+
+      expect(component.documentGenerateSelected).toBeNull();
+      expect(saveFormSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('generateModuleInfo', () => {
+    it('should create moduleInfo from route params', () => {
+      component.generateModuleInfo();
+
+      expect(component.moduleInfo).toBeTruthy();
+      expect(component.moduleInfo.functionCode).toBe('URDP');
+      expect(component.moduleInfo.PatientOID).toBe('1');
+      expect(component.moduleInfo.PageSize).toBe(5);
+    });
+
+    it('should set EncounterOID as a string', () => {
+      component.generateModuleInfo();
+
+      expect(typeof component.moduleInfo.EncounterOID).toBe('string');
+    });
+
+    it('should set UserOID as a number', () => {
+      component.generateModuleInfo();
+
+      expect(typeof component.moduleInfo.UserOID).toBe('number');
+    });
+  });
+
+  describe('updateTabfromAssesment', () => {
+    it('should update customTableSelection with valid data', () => {
+      const data = {
+        selectedIndex: { ID: 5, Status: true },
+        gridname: 'currentAgency',
+      };
+
+      component.updateTabfromAssesment(data);
+
+      expect(component.customTableSelection['currentAgency']).toEqual({ ID: 5, Status: true });
+    });
+
+    it('should update patientdependents grid', () => {
+      const data = {
+        selectedIndex: { ID: 10, Status: false },
+        gridname: 'patientdependents',
+      };
+
+      component.updateTabfromAssesment(data);
+
+      expect(component.customTableSelection['patientdependents']).toEqual({ ID: 10, Status: false });
+    });
+
+    it('should not update when gridname is empty string', () => {
+      const originalSelection = { ...component.customTableSelection };
+      const data = {
+        selectedIndex: { ID: 1, Status: true },
+        gridname: '',
+      };
+
+      component.updateTabfromAssesment(data);
+
+      expect(component.customTableSelection['currentAgency']).toEqual(originalSelection['currentAgency']);
+    });
+
+    it('should not update when selectedIndex is undefined', () => {
+      const originalSelection = { ...component.customTableSelection };
+      const data = {
+        selectedIndex: undefined,
+        gridname: 'currentAgency',
+      };
+
+      component.updateTabfromAssesment(data);
+
+      expect(component.customTableSelection['currentAgency']).toEqual(originalSelection['currentAgency']);
+    });
+
+    it('should handle updating SDOHTerms grid', () => {
+      const data = {
+        selectedIndex: { ID: 3, Status: true },
+        gridname: 'SDOHTerms',
+      };
+
+      component.updateTabfromAssesment(data);
+
+      expect(component.customTableSelection['SDOHTerms']).toEqual({ ID: 3, Status: true });
+    });
+
+    it('should handle updating Raceethnicity grid', () => {
+      const data = {
+        selectedIndex: { ID: 7, Status: false },
+        gridname: 'Raceethnicity',
+      };
+
+      component.updateTabfromAssesment(data);
+
+      expect(component.customTableSelection['Raceethnicity']).toEqual({ ID: 7, Status: false });
+    });
   });
 });

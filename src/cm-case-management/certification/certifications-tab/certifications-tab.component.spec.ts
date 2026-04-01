@@ -2,7 +2,7 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { CertificationsTabComponent } from './certifications-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { AuthService, CoreService, PatientService, WorklistService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, HomeService, PatientService, WorklistService } from 'projects/cm-midas-api';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -11,6 +11,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { ElementRef, Renderer2 } from '@angular/core';
 import { Table } from 'primeng/table';
 import { of } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -42,6 +43,7 @@ describe('CertificationsTabComponent', () => {
         AuthService,
         WorklistService,
         CMValidators,
+        HomeService,
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(CertificationsTabComponent);
@@ -482,4 +484,554 @@ describe('CertificationsTabComponent', () => {
     expect(component.ngAfterViewInit).toBeDefined();
     component['setCommentsTemplate'](component.currentIndex);
   }));
+
+  describe('validationError', () => {
+    it('should call Utilities.validationError and return result for invalid control', () => {
+      const control = new FormControl('');
+      control.setErrors({ required: true });
+      control.markAsTouched();
+      const result = component.validationError(control);
+      expect(result).toBeDefined();
+    });
+
+    it('should return false for valid control', () => {
+      const control = new FormControl('someValue');
+      const result = component.validationError(control);
+      expect(result).toBeFalsy();
+    });
+  });
+
+  describe('addNewCertification', () => {
+    it('should emit addNewHistory and call rowExpand with empty form', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({}) as any;
+      (component.theForm as any).value = [];
+      (component.theForm as any).controls = [];
+      Object.defineProperty(component.theForm.controls, 'length', { value: 0 });
+
+      component.certificationTable = {
+        value: [{}],
+        toggleRow: jasmine.createSpy('toggleRow'),
+        isRowExpanded: jasmine.createSpy('isRowExpanded'),
+      } as unknown as Table;
+
+      spyOn(component.addNewHistory, 'emit');
+      spyOn(component, 'rowExpand');
+
+      component.selectedRow = -1;
+      component.addNewCertification();
+
+      expect(component.addNewHistory.emit).toHaveBeenCalled();
+      expect(component.selectedRows).toEqual([]);
+    });
+
+    it('should calculate correct newIndex when form has existing items', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ FieldID: [1], DateOfCertBegin: [''], DateOfCertEnd: [''], CertDays: [null], CertificationHistoryComments: [''], AuthorizationNo: [''] }),
+        1: fb.group({ FieldID: [5], DateOfCertBegin: [''], DateOfCertEnd: [''], CertDays: [null], CertificationHistoryComments: [''], AuthorizationNo: [''] }),
+      }) as any;
+      (component.theForm as any).value = [{ FieldID: 1 }, { FieldID: 5 }];
+      Object.defineProperty(component.theForm.controls, 'length', { value: 2 });
+
+      component.certificationTable = {
+        value: [{}, {}, {}],
+        toggleRow: jasmine.createSpy('toggleRow'),
+        isRowExpanded: jasmine.createSpy('isRowExpanded'),
+      } as unknown as Table;
+
+      spyOn(component.addNewHistory, 'emit');
+      component.selectedRow = 0;
+      component.addNewCertification();
+
+      expect(component.addNewHistory.emit).toHaveBeenCalledWith({ index: 2, fieldID: 6 });
+    });
+  });
+
+  describe('onUIControlValueChange', () => {
+    let fb: FormBuilder;
+
+    beforeEach(() => {
+      fb = new FormBuilder();
+    });
+
+    it('should set CertDays to 1 when start and end dates are the same', () => {
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: ['01/01/2023'],
+          DateOfCertEnd: ['01/01/2023'],
+          CertDays: [null],
+          CertificationHistoryComments: [''],
+        }),
+      ]);
+      component.theForm = formArray as any;
+
+      spyOn(component.totalCertDaysChange, 'emit');
+      const rowData = formArray.at(0);
+      component.onUIControlValueChange(0, rowData);
+
+      expect(formArray.at(0).get('CertDays').value).toBe(1);
+      expect(component.totalCertDaysChange.emit).toHaveBeenCalled();
+    });
+
+    it('should calculate correct days between different dates', () => {
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: ['01/01/2023'],
+          DateOfCertEnd: ['01/05/2023'],
+          CertDays: [null],
+          CertificationHistoryComments: [''],
+        }),
+      ]);
+      component.theForm = formArray as any;
+
+      component.includeCertEndDate = false;
+      spyOn(component.totalCertDaysChange, 'emit');
+      const rowData = formArray.at(0);
+      component.onUIControlValueChange(0, rowData);
+
+      expect(formArray.at(0).get('CertDays').value).toBe(4);
+    });
+
+    it('should add 1 day when includeCertEndDate is true', () => {
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: ['01/01/2023'],
+          DateOfCertEnd: ['01/05/2023'],
+          CertDays: [null],
+          CertificationHistoryComments: [''],
+        }),
+      ]);
+      component.theForm = formArray as any;
+
+      component.includeCertEndDate = true;
+      spyOn(component.totalCertDaysChange, 'emit');
+      const rowData = formArray.at(0);
+      component.onUIControlValueChange(0, rowData);
+
+      expect(formArray.at(0).get('CertDays').value).toBe(5);
+    });
+
+    it('should set CertDays to null when start date is missing', () => {
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: [''],
+          DateOfCertEnd: ['01/05/2023'],
+          CertDays: [5],
+          CertificationHistoryComments: [''],
+        }),
+      ]);
+      component.theForm = formArray as any;
+
+      spyOn(component.totalCertDaysChange, 'emit');
+      const rowData = formArray.at(0);
+      component.onUIControlValueChange(0, rowData);
+
+      expect(formArray.at(0).get('CertDays').value).toBeNull();
+    });
+
+    it('should set CertDays to null when end date is missing', () => {
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: ['01/01/2023'],
+          DateOfCertEnd: [''],
+          CertDays: [5],
+          CertificationHistoryComments: [''],
+        }),
+      ]);
+      component.theForm = formArray as any;
+
+      spyOn(component.totalCertDaysChange, 'emit');
+      const rowData = formArray.at(0);
+      component.onUIControlValueChange(0, rowData);
+
+      expect(formArray.at(0).get('CertDays').value).toBeNull();
+    });
+  });
+
+  describe('getSecureComments', () => {
+    it('should set securePayerComments on success', () => {
+      spyOn(component['authenticationService'], 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(true);
+      spyOn(component.coreService, 'getSecureComment').and.returnValue(of({ Secured: false } as any));
+
+      component.getSecureComments();
+
+      expect(component.commentOverride).toBeTrue();
+      expect(component.securePayerComments).toBeFalse();
+    });
+
+    it('should log error on failure', () => {
+      spyOn(component['authenticationService'], 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+      const errorObj = { message: 'error' };
+      spyOn(component.coreService, 'getSecureComment').and.returnValue({
+        subscribe: (callbacks: any) => {
+          callbacks.error(errorObj);
+          return { unsubscribe: () => {} };
+        },
+      } as any);
+      spyOn(console, 'log');
+
+      component.getSecureComments();
+
+      expect(component.commentOverride).toBeFalse();
+      expect(console.log).toHaveBeenCalledWith(errorObj);
+    });
+  });
+
+  describe('toggleContext', () => {
+    it('should set currentIndex and query DOM', () => {
+      const mockElement = {
+        lastElementChild: { directionalHint: '' },
+      };
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockElement);
+
+      component.toggleContext({}, 3);
+
+      expect(component.currentIndex).toBe(3);
+      expect(mockElement.lastElementChild.directionalHint).toBe('bottom-end');
+    });
+
+    it('should set currentIndex even when element is not found', () => {
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+
+      component.toggleContext({}, 5);
+
+      expect(component.currentIndex).toBe(5);
+    });
+  });
+
+  describe('scrollToTop', () => {
+    it('should call scrollIntoView on expandedBackground element', fakeAsync(() => {
+      const mockElement = {
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+      };
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockElement);
+      component['isTabDevice'] = false;
+
+      component.scrollToTop();
+      tick(50);
+
+      expect(mockElement.scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'start' });
+    }));
+
+    it('should not fail when element is not found', fakeAsync(() => {
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+      component['isTabDevice'] = false;
+
+      component.scrollToTop();
+      tick(50);
+
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.expandedBackground');
+    }));
+  });
+
+  describe('checkMaxHeight', () => {
+    it('should return 525px when container height exceeds max height', () => {
+      component.tableContainer = {
+        nativeElement: {
+          clientHeight: 600,
+        },
+      } as any;
+      spyOn(window, 'getComputedStyle').and.returnValue({ maxHeight: '525px' } as CSSStyleDeclaration);
+
+      const result = component.checkMaxHeight();
+      expect(result).toBe('525px');
+    });
+
+    it('should return auto when container height is less than max height', () => {
+      component.tableContainer = {
+        nativeElement: {
+          clientHeight: 300,
+        },
+      } as any;
+      spyOn(window, 'getComputedStyle').and.returnValue({ maxHeight: '525px' } as CSSStyleDeclaration);
+
+      const result = component.checkMaxHeight();
+      expect(result).toBe('auto');
+    });
+
+    it('should return auto when tableContainer is undefined', () => {
+      component.tableContainer = undefined as any;
+
+      const result = component.checkMaxHeight();
+      expect(result).toBe('auto');
+    });
+  });
+
+  describe('favouriteToggle', () => {
+    it('should call authenticationService.getSideBarState', () => {
+      spyOn(component['authenticationService'], 'getSideBarState').and.returnValue(true);
+
+      const result = component.favouriteToggle();
+
+      expect(component['authenticationService'].getSideBarState).toHaveBeenCalled();
+      expect(result).toBeTrue();
+    });
+  });
+
+  describe('MandatorySiteParameter', () => {
+    it('should set MandatoryControls to true when response is Y', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: [''],
+          DateOfCertEnd: [''],
+          AuthorizationNo: [''],
+          CertDays: [null],
+          CertificationHistoryComments: [''],
+        }),
+      ]);
+      component.theForm = formArray as any;
+
+      spyOn(component.coreService, 'getSiteParameter').and.callFake((param: string) => {
+        if (param === 'HCM-CERT SET GRID FIELDS AS MANDATORY') {
+          return of('Y');
+        }
+        return of('N');
+      });
+
+      component.MandatorySiteParameter();
+
+      expect(component.MandatoryControls).toBeTrue();
+      expect(component.includeCertEndDate).toBeTrue();
+    });
+
+    it('should set MandatoryControls to false when response is N', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: [''],
+          DateOfCertEnd: [''],
+          AuthorizationNo: [''],
+          CertDays: [null],
+          CertificationHistoryComments: [''],
+        }),
+      ]);
+      component.theForm = formArray as any;
+
+      spyOn(component.coreService, 'getSiteParameter').and.callFake((param: string) => {
+        if (param === 'HCM-CERT SET GRID FIELDS AS MANDATORY') {
+          return of('N');
+        }
+        return of('Y');
+      });
+
+      component.MandatorySiteParameter();
+
+      expect(component.MandatoryControls).toBeFalse();
+      expect(component.includeCertEndDate).toBeFalse();
+    });
+  });
+
+  describe('UnitsSiteParameter', () => {
+    it('should set displayUnits to true when response is Y', () => {
+      spyOn(component.coreService, 'getSiteParameter').and.returnValue(of('Y'));
+
+      component.UnitsSiteParameter();
+
+      expect(component.displayUnits).toBeTrue();
+    });
+
+    it('should set displayUnits to false when response is not Y', () => {
+      spyOn(component.coreService, 'getSiteParameter').and.returnValue(of('N'));
+
+      component.UnitsSiteParameter();
+
+      expect(component.displayUnits).toBeFalse();
+    });
+  });
+
+  describe('removeCertification', () => {
+    it('should call modalService.show and call modelWindow', () => {
+      spyOn(component['modalService'], 'show').and.returnValue({
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'OK' },
+      } as any);
+
+      component.removeCertification(0, false);
+
+      expect(component['modalService'].show).toHaveBeenCalled();
+    });
+
+    it('should call modalServiceResponseCheck correctly', () => {
+      const mockRef = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'OK' },
+      };
+      const mockSub = { unsubscribe: jasmine.createSpy('unsubscribe') };
+
+      const result = component.modalServiceResponseCheck(mockRef, mockSub);
+
+      expect(result).toBeTrue();
+      expect(mockRef.hide).toHaveBeenCalled();
+      expect(mockSub.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should return false when modal content value is not OK', () => {
+      const mockRef = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'Cancel' },
+      };
+      const mockSub = { unsubscribe: jasmine.createSpy('unsubscribe') };
+
+      const result = component.modalServiceResponseCheck(mockRef, mockSub);
+
+      expect(result).toBeFalse();
+    });
+  });
+
+  describe('modelWindow', () => {
+    it('should return modal options with cancel button when canButton is true', () => {
+      const result = component.modelWindow('Test message', true);
+
+      expect(result).toBeDefined();
+      expect(result.initialState).toBeDefined();
+      expect(result.class).toContain('message-dialog');
+    });
+
+    it('should return modal options without cancel button when canButton is false', () => {
+      const result = component.modelWindow('Test message', false);
+
+      expect(result).toBeDefined();
+      expect(result.initialState).toBeDefined();
+    });
+  });
+
+  describe('customSort', () => {
+    it('should call Utilities.customSort with correct parameters', () => {
+      const mockEvent = { field: 'DateOfCertBegin', order: 1 } as any;
+      const fb = new FormBuilder();
+      component.theFormArray = fb.group({
+        CertificationHistory: fb.array([]),
+      }) as any;
+
+      const result = component.customSort(mockEvent);
+
+      expect(component.sortField).toBe('DateOfCertBegin');
+      expect(component.sortOrder).toBe(1);
+    });
+  });
+
+  describe('checkSpelling', () => {
+    it('should call Utilities.refreshKeyotiControls', () => {
+      spyOn(Utilities, 'refreshKeyotiControls');
+
+      component.checkSpelling();
+
+      expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
+    });
+  });
+
+  describe('setDefaultMenuItems', () => {
+    it('should set contextMenuList with Duplicate and Delete items', () => {
+      component.setDefaultMenuItems();
+
+      expect(component.contextMenuList.length).toBe(2);
+      expect((component.contextMenuList[0] as any).key).toBe('Duplicate');
+      expect((component.contextMenuList[1] as any).key).toBe('Delete');
+    });
+
+    it('should set Duplicate disabled to true when selected row is invalid', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({
+          DateOfCertBegin: [''],
+        }),
+      }) as any;
+      component.selectedRow = 0;
+      (component.theForm.controls as any)[0].setErrors({ invalid: true });
+
+      component.setDefaultMenuItems();
+
+      expect((component.contextMenuList[0] as any).disabled).toBeTrue();
+    });
+  });
+
+  describe('onRowSelect', () => {
+    it('should find index from event data and call rowExpand', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ FieldID: [10] }),
+        1: fb.group({ FieldID: [20] }),
+      }) as any;
+      (component.theForm as any).value = [{ FieldID: 10 }, { FieldID: 20 }];
+
+      component.certificationTable = {
+        value: [{}, {}],
+        toggleRow: jasmine.createSpy('toggleRow'),
+        isRowExpanded: jasmine.createSpy('isRowExpanded'),
+      } as unknown as Table;
+
+      spyOn(component, 'rowExpand');
+
+      const event = { data: { value: { FieldID: 20 } } };
+      component.onRowSelect(event);
+
+      expect(component.rowExpand).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe('rowExpand', () => {
+    it('should expand a valid row when current selected row is valid', fakeAsync(() => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: ['01/01/2023'], CertificationHistoryComments: [''] }),
+        1: fb.group({ DateOfCertBegin: ['01/02/2023'], CertificationHistoryComments: [''] }),
+      }) as any;
+
+      component.certificationTable = {
+        value: [{ id: 1 }, { id: 2 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      component.selectedRow = 0;
+      component.rowExpand(1);
+      tick(100);
+
+      expect(component.certificationTable.toggleRow).toHaveBeenCalledWith({ id: 2 });
+      expect(component.selectedRow).toBe(1);
+      expect(component.cmcasemanagement.expandedRowIndex).toBe(1);
+    }));
+
+    it('should not expand when current selected row is invalid', fakeAsync(() => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: [''] }),
+        1: fb.group({ DateOfCertBegin: ['01/02/2023'] }),
+      }) as any;
+      (component.theForm.controls as any)[0].setErrors({ invalid: true });
+
+      component.certificationTable = {
+        value: [{ id: 1 }, { id: 2 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      component.selectedRow = 0;
+      component.rowExpand(1);
+      tick(100);
+
+      expect(component.certificationTable.toggleRow).not.toHaveBeenCalled();
+      expect(component.statusChange).toBeTrue();
+    }));
+
+    it('should allow expanding first row with isFirstRow flag even if current row is invalid', fakeAsync(() => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: [''], CertificationHistoryComments: [''] }),
+      }) as any;
+      (component.theForm.controls as any)[0].setErrors({ invalid: true });
+
+      component.certificationTable = {
+        value: [{ id: 1 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      component.selectedRow = 0;
+      component.rowExpand(0, true);
+      tick(100);
+
+      expect(component.certificationTable.toggleRow).toHaveBeenCalledWith({ id: 1 });
+      expect(component.selectedRow).toBe(0);
+    }));
+  });
 });

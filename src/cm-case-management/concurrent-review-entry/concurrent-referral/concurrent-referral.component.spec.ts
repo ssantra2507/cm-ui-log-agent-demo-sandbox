@@ -3,7 +3,7 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { ConcurrentReferralComponent } from './concurrent-referral.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { AuthService, CoreService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, DocumentListService, DocumentViewerService, HomeService, PatientService } from 'projects/cm-midas-api';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
@@ -17,6 +17,8 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
 import { of } from 'rxjs';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 describe('ConcurrentReferralComponent', () => {
   let component: ConcurrentReferralComponent;
@@ -33,7 +35,7 @@ describe('ConcurrentReferralComponent', () => {
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
       ],
-      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder],
+      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder, HomeService, PatientService, UIControlComponentService, CmCaseManagementService, DocumentListService, DocumentViewerService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConcurrentReferralComponent);
