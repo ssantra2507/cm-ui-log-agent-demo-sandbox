@@ -28,6 +28,7 @@
                 >
                 </sympl-icon-button>
 
+
                 <!-- GRAPH GALLERY DROPDOWN -->
                 <div [hidden]="!showGraphDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
@@ -35,7 +36,8 @@
                       *ngFor="let chart of dashboardService.chartTypes"
                       class="palette-row"
                       [class.palette-row--selected]="isSelectedChartType(chart.key)"
-                      (click)="changeGraph(chart.key)"
+                      [class.palette-row--disabled]="isChartTypeDisabled(chart.key)"
+                      (click)="!isChartTypeDisabled(chart.key) && changeGraph(chart.key)"
                     >
                       {{ chart.text }}
                     </div>
@@ -214,14 +216,14 @@
                     </dxo-label>
                   </dxo-argument-axis>
 
-                  @for (item of indicators; track item) { @for (facility of facilities; track facility) {
+                  @for (item of indicators; track item) { @for (facility of facilities; track facility) { @for (year of graphYears; track year) {
                   <dxi-series
-                    [valueField]="getSeriesOid(item, facility)"
-                    [name]="getSeriesName(item, facility)"
+                    [valueField]="hasComaprisonYearandNotPeriod?getSeriesOidWithYear(item, facility, year):getSeriesOid(item,facility)"
+                    [name]="hasComaprisonYearandNotPeriod?getSeriesNameWithYear(item, facility, year):getSeriesName(item,facility)"
                     [type]="chartType"
                   >
                   </dxi-series>
-                  } }
+                  } } }
                   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
                   <dxo-legend
                     verticalAlignment="bottom"
@@ -264,6 +266,7 @@
                   }
                 <!--Polar Charts-->
          <!--Polar Charts-->
+      
 @if(isPolarChart) {
   <dx-polar-chart
     [dataSource]="dataSource"
@@ -273,9 +276,9 @@
     (onDrawn)="onChartDrawn()"
   >
     <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
-    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
+    @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) { 
     <dxi-series [valueField]="getSeriesOid(item, facility)" [name]="getSeriesName(item, facility)"></dxi-series>
-    } }
+    } } 
     <dxo-common-series-settings
       #seriesSettings
       [type]="chartType?.split('_')[1]"
