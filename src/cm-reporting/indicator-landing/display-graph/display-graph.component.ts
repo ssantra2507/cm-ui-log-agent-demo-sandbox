@@ -1175,10 +1175,10 @@ export class DisplayGraphComponent
     return indicator.Name + ' (' + facility.Name + ')';
   }
 
-  public get hasComaprisonYearandNotPeriod(){
-        const isTrendPeriod = this?.options?.Trend === 'Period'
+  public get hasComaprisonYearandNotPeriod() {
+    const isTrendPeriod = this?.options?.Trend === 'Period';
 
-  return  this.hasComparisonYear && !isTrendPeriod
+    return this.hasComparisonYear && !isTrendPeriod;
   }
 
   /**
@@ -1230,7 +1230,6 @@ export class DisplayGraphComponent
     }
     return Array.from(data.values());
   }
-    
 
   /**
    * buildDataForCommonChart - build the data object from API response
@@ -1262,20 +1261,20 @@ export class DisplayGraphComponent
     }
     return Array.from(data.values());
   }
-public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
-  if (!indicator || !facility) {
-    console.warn('Missing indicator or facility:', { indicator, facility });
-    return 'unknown';
+  public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+    if (!indicator || !facility) {
+      console.warn('Missing indicator or facility:', { indicator, facility });
+      return 'unknown';
+    }
+    const safeyear = year ?? ''; // ← never let undefined through
+    return 'val' + indicator.OID + '-' + facility.OID + (safeyear ? '-' + safeyear : '');
   }
-  const safeyear = year ?? '';  // ← never let undefined through
-  return 'val' + indicator.OID + '-' + facility.OID + (safeyear ? '-' + safeyear : '');
-}
 
-public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
-  const baseName = indicator.Name + ' (' + facility.Name + ')';
-  const safeYear = year ?? '';
-  return safeYear ? baseName + ' - ' + safeYear : baseName;
-}
+  public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+    const baseName = indicator.Name + ' (' + facility.Name + ')';
+    const safeYear = year ?? '';
+    return safeYear ? baseName + ' - ' + safeYear : baseName;
+  }
 
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
@@ -1323,9 +1322,7 @@ public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: stri
     this.showGraphDropdown = !wasOpen;
   }
 
-
-
-/**
+  /**
    * Calculate fiscal year display string
    * @param monthName - Month name or month range (e.g., "Jan", "Jan-May")
    * @param calendarYear - Calendar year from the series data
@@ -1345,10 +1342,29 @@ public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: stri
 
     // Map month names to numbers
     const monthMap: Record<string, number> = {
-      'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
-      'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12,
-      'January': 1, 'February': 2, 'March': 3, 'April': 4, 'June': 6,
-      'July': 7, 'August': 8, 'September': 9, 'October': 10, 'November': 11, 'December': 12
+      Jan: 1,
+      Feb: 2,
+      Mar: 3,
+      Apr: 4,
+      May: 5,
+      Jun: 6,
+      Jul: 7,
+      Aug: 8,
+      Sep: 9,
+      Oct: 10,
+      Nov: 11,
+      Dec: 12,
+      January: 1,
+      February: 2,
+      March: 3,
+      April: 4,
+      June: 6,
+      July: 7,
+      August: 8,
+      September: 9,
+      October: 10,
+      November: 11,
+      December: 12,
     };
 
     // Handle month ranges like "Jan-May" - extract first month
@@ -1378,46 +1394,46 @@ public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: stri
   }
 
   public customizeTooltip = (arg: any) => {
-  const argument = arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument;
-  const value = parseFloat(arg.valueText).toLocaleString();
+    const argument = arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument;
+    const value = parseFloat(arg.valueText).toLocaleString();
 
-  // Extract year from series name if present (format: "Name (Facility) - Year")
-  let displayYear = '';
-  const seriesNameParts = arg.seriesName?.split(' - ');
-  if (seriesNameParts && seriesNameParts.length > 1) {
-    let yearPart = seriesNameParts[seriesNameParts.length - 1].trim();
+    // Extract year from series name if present (format: "Name (Facility) - Year")
+    let displayYear = '';
+    const seriesNameParts = arg.seriesName?.split(' - ');
+    if (seriesNameParts && seriesNameParts.length > 1) {
+      let yearPart = seriesNameParts[seriesNameParts.length - 1].trim();
 
-    // Check if fiscal year mode OR comparison years are enabled
-    const showAsFiscalYear = this.options?.ByFiscalYear || this.hasComparisonYear;
+      // Check if fiscal year mode OR comparison years are enabled
+      const showAsFiscalYear = this.options?.ByFiscalYear || this.hasComparisonYear;
 
-    if (showAsFiscalYear && yearPart && !yearPart.includes('-')) {
-      // Year from series represents calendar year, need to calculate fiscal year based on month
-      const calendarYear = parseInt(yearPart, 10);
-      const monthName = typeof argument === 'string' ? argument.split(' ')[0] : argument;
-      displayYear = this.calculateFiscalYearFromCalendar(monthName, calendarYear);
-    } else if (yearPart.includes('-')) {
-      // Already a year range, use as-is
-      displayYear = yearPart;
-    } else if (yearPart) {
-      // Single year, not fiscal
-      displayYear = yearPart;
+      if (showAsFiscalYear && yearPart && !yearPart.includes('-')) {
+        // Year from series represents calendar year, need to calculate fiscal year based on month
+        const calendarYear = parseInt(yearPart, 10);
+        const monthName = typeof argument === 'string' ? argument.split(' ')[0] : argument;
+        displayYear = this.calculateFiscalYearFromCalendar(monthName, calendarYear);
+      } else if (yearPart.includes('-')) {
+        // Already a year range, use as-is
+        displayYear = yearPart;
+      } else if (yearPart) {
+        // Single year, not fiscal
+        displayYear = yearPart;
+      }
     }
-  }
 
-  // Build tooltip text with HTML formatting
-  let tooltipText = `<div style="padding: 8px;">`;
-  tooltipText += `<div style="font-weight: bold; margin-bottom: 4px;">${arg.seriesName}</div>`;
-  if (displayYear) {
-    tooltipText += `<div style="color: #666; margin-bottom: 4px;">${displayYear}</div>`;
-  }
-  tooltipText += `<div style="color: #666; margin-bottom: 4px;">${argument}</div>`;
-  tooltipText += `<div style="font-weight: bold; font-size: 14px;">${value}</div>`;
-  tooltipText += `</div>`;
+    // Build tooltip text with HTML formatting
+    let tooltipText = `<div style="padding: 8px;">`;
+    tooltipText += `<div style="font-weight: bold; margin-bottom: 4px;">${arg.seriesName}</div>`;
+    if (displayYear) {
+      tooltipText += `<div style="color: #666; margin-bottom: 4px;">${displayYear}</div>`;
+    }
+    tooltipText += `<div style="color: #666; margin-bottom: 4px;">${argument}</div>`;
+    tooltipText += `<div style="font-weight: bold; font-size: 14px;">${value}</div>`;
+    tooltipText += `</div>`;
 
-  return {
-    html: tooltipText,
+    return {
+      html: tooltipText,
+    };
   };
-}
 
   selectChartType() {
     this.showGraphDropdown = false;
@@ -1540,7 +1556,7 @@ public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: stri
   }
 
   isChartTypeDisabled(key: string): boolean {
-    if (key !== 'pie' && key !== 'doughnut' && key !== 'Polar_Area' && key!== 'Polar_Scatter') return false;
+    if (key !== 'pie' && key !== 'doughnut' && key !== 'Polar_Area' && key !== 'Polar_Scatter') return false;
     return this.hasComparisonYear || this.indicators?.length > 1;
   }
 
