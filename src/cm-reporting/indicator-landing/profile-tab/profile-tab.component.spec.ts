@@ -65,7 +65,9 @@ describe('ProfileTabComponent', () => {
       'setCrossTabSidebarStatus',
       'getCrossTabDetails',
       'getCrossTabSidebarStatus',
+      'requestCloseCrossTabSidebar',
     ]);
+    (mockSidebarService as any).showCrossTabSidebar = { value: false };
 
     await TestBed.configureTestingModule({
       imports: [ProfileTabComponent, ReactiveFormsModule, HttpClientTestingModule],
@@ -851,6 +853,60 @@ describe('ProfileTabComponent', () => {
       component.profileChange({ OID: 123, Code: 'TEST', Name: 'Test' });
 
       expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
+    });
+  });
+
+  describe('toggleCrossTabButton', () => {
+    it('should call requestCloseCrossTabSidebar when sidebar is open', () => {
+      (mockSidebarService as any).showCrossTabSidebar.value = true;
+
+      component.toggleCrossTabButton();
+
+      expect(mockSidebarService.requestCloseCrossTabSidebar).toHaveBeenCalled();
+    });
+
+    it('should not open sidebar when crossTabsData$ is null', () => {
+      (mockSidebarService as any).showCrossTabSidebar.value = false;
+      component['crossTabsData$'] = null;
+
+      component.toggleCrossTabButton();
+
+      expect(mockSidebarService.setCrossTabSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should not open sidebar when selectedProfileOID is null', () => {
+      (mockSidebarService as any).showCrossTabSidebar.value = false;
+      component['crossTabsData$'] = of({ CrossTabs: [] } as any);
+      component['selectedProfileOID'] = null;
+
+      component.toggleCrossTabButton();
+
+      expect(mockSidebarService.setCrossTabSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should open sidebar when data exists and sidebar is closed', () => {
+      (mockSidebarService as any).showCrossTabSidebar.value = false;
+      (mockSidebarService as any).crossTabDetails = { value: null };
+      component['crossTabsData$'] = of({ CrossTabs: [{ CrossTabVar: { OID: 1 } }] } as any);
+      component['selectedProfileOID'] = 123;
+      component.theForm.get('profile')?.setValue({ Name: 'Test Profile' });
+
+      component.toggleCrossTabButton();
+
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should restore existing data when reopening sidebar', () => {
+      (mockSidebarService as any).showCrossTabSidebar.value = false;
+      (mockSidebarService as any).crossTabDetails = {
+        value: { profileOID: 123, crossTabs: [{ CrossTabVar: { OID: 1 } }] }
+      };
+      component['crossTabsData$'] = of({ CrossTabs: [] } as any);
+      component['selectedProfileOID'] = 123;
+
+      component.toggleCrossTabButton();
+
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(true);
     });
   });
 });
