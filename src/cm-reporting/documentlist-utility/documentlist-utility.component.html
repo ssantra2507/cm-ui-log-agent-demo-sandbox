@@ -29,6 +29,7 @@
                 <sympl-radio-group
                   [options]="docOptions"
                   inline="true"
+                  [style.pointer-events]="hasInvalidCharacter ? 'none' : 'auto'"
                   [value]="radioSelected"
                   (symplvalue)="getRadioValue($event)"
                 ></sympl-radio-group>

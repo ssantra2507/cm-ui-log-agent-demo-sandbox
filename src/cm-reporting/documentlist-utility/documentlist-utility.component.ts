@@ -117,6 +117,11 @@ export class DocumentlistUtilityComponent
   public hasValueForFields: boolean;
   public docNameFromStore: string;
 
+  get hasInvalidCharacter(): boolean {
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    return !!savedData.invalidPage;
+  }
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -251,7 +256,7 @@ export class DocumentlistUtilityComponent
     if (hasDirtyForm) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     }
-     if (documentList?.touched && documentList?.dirty) {
+     if (documentList?.dirty) {
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     }
   }
@@ -356,6 +361,7 @@ export class DocumentlistUtilityComponent
     this.AccessLogSaved = true;
     this.cd.detectChanges();
     this.theForm?.markAsPristine();
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     this.toastService.successToast();
     if (saveAndClose) {
       this.cleanupPage();
@@ -368,7 +374,6 @@ export class DocumentlistUtilityComponent
         }
         this.hasResults = false;
         this.theForm.markAsPristine();
-        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         onSuccessCallback();
       } else {
         this.loadTheData();
@@ -431,10 +436,14 @@ export class DocumentlistUtilityComponent
       }
     });
   }
-
   getRadioValue(radio: SymplRadioGroupCustomEvent<string>) {
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    if (savedData.invalidPage) {
+      this.cdRef.detectChanges();
+      return;
+    }
     const isRadioChanged = radio.detail !== this.radioSelected;
-    if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
+    if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !this.hasInvalidCharacter) {
       this.previousRadioSelected = this.radioSelected;
       this.radioSelected = radio.detail ?? this.docOptions[0].key;
       this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
@@ -482,7 +491,7 @@ export class DocumentlistUtilityComponent
   }
 
   async submitToSearch(fromStorage: boolean = false) {
-    if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
+    if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !fromStorage && !this.hasInvalidCharacter) {
       this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
         this.proceedWithSearch(fromStorage)
       );
@@ -688,6 +697,9 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
   }
 
   resetForm(event?) {
+    if (this.hasInvalidCharacter) {
+      return;
+    }
     // When triggered from Clear search button and pill is dirty, show unsaved changes popup
     if (event && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty')) {
       this.showUnsavedChangesPopup('Would you like to save your changes before clearing the search?', () => {
