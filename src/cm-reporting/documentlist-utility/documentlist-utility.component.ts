@@ -763,6 +763,7 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         if (this.hasResults) {
           this.submitToSearch(true);
         }
+        this.docOptionSelection = this.docUtilSelected(this.radioSelected);
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
