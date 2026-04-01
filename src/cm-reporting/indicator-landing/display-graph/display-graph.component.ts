@@ -1195,7 +1195,7 @@ export class DisplayGraphComponent
         if (indicatorData.Labels[ind].Label !== 'Total') {
           const fullLabel = indicatorData.Labels[ind].Label;
 
-          if (this.hasComaprisonYearandNotPeriod && !this.isPolarChart) {
+          if (this.hasComaprisonYearandNotPeriod) {
             // Group by month, separate series per year
             const parts = fullLabel.split(' ');
             const monthOnly = parts[0];
@@ -1262,18 +1262,20 @@ export class DisplayGraphComponent
     }
     return Array.from(data.values());
   }
-  public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
-    if (!indicator || !facility) {
-      console.warn('Missing indicator or facility:', { indicator, facility });
-      return 'unknown';
-    }
-    return 'val' + indicator.OID + '-' + facility.OID + '-' + year;
+public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+  if (!indicator || !facility) {
+    console.warn('Missing indicator or facility:', { indicator, facility });
+    return 'unknown';
   }
+  const safeyear = year ?? '';  // ← never let undefined through
+  return 'val' + indicator.OID + '-' + facility.OID + (safeyear ? '-' + safeyear : '');
+}
 
-  public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
-    const baseName = indicator.Name + ' (' + facility.Name + ')';
-    return year ? baseName + ' - ' + year : baseName;
-  }
+public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+  const baseName = indicator.Name + ' (' + facility.Name + ')';
+  const safeYear = year ?? '';
+  return safeYear ? baseName + ' - ' + safeYear : baseName;
+}
 
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
@@ -1321,13 +1323,101 @@ export class DisplayGraphComponent
     this.showGraphDropdown = !wasOpen;
   }
 
-  public customizeTooltip(arg) {
-    return {
-      text: `${arg.seriesName}<br/>${
-        arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument
-      }<br/>${parseFloat(arg.valueText).toLocaleString()}`,
+
+
+/**
+   * Calculate fiscal year display string
+   * @param monthName - Month name or month range (e.g., "Jan", "Jan-May")
+   * @param calendarYear - Calendar year from the series data
+   * @returns Fiscal year string (e.g., "2023-2024")
+   */
+  private calculateFiscalYearFromCalendar(monthName: string, calendarYear: number): string {
+    // Get fiscal year start month from StartDate (format: "6/2025-5/2026")
+    let fiscalStartMonth = 6; // Default to June
+
+    if (this.options?.StartDate) {
+      const startDateStr = this.options.StartDate;
+      const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
+      if (monthMatch) {
+        fiscalStartMonth = parseInt(monthMatch[1], 10);
+      }
+    }
+
+    // Map month names to numbers
+    const monthMap: Record<string, number> = {
+      'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
+      'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12,
+      'January': 1, 'February': 2, 'March': 3, 'April': 4, 'June': 6,
+      'July': 7, 'August': 8, 'September': 9, 'October': 10, 'November': 11, 'December': 12
     };
+
+    // Handle month ranges like "Jan-May" - extract first month
+    let firstMonth = monthName;
+    if (monthName && monthName.includes('-')) {
+      firstMonth = monthName.split('-')[0].trim();
+    }
+
+    const currentMonth = monthMap[firstMonth] || fiscalStartMonth;
+
+    // Calculate fiscal year based on calendar year and month
+    // For fiscal year starting June: Jan-May 2021 → FY 2020-2021, Jun-Dec 2021 → FY 2021-2022
+    let fiscalYearStart: number;
+    let fiscalYearEnd: number;
+
+    if (currentMonth >= fiscalStartMonth) {
+      // Month is >= fiscal start month → fiscal year starts this calendar year
+      fiscalYearStart = calendarYear;
+      fiscalYearEnd = calendarYear + 1;
+    } else {
+      // Month is < fiscal start month → fiscal year started previous calendar year
+      fiscalYearStart = calendarYear - 1;
+      fiscalYearEnd = calendarYear;
+    }
+
+    return `${fiscalYearStart}-${fiscalYearEnd}`;
   }
+
+  public customizeTooltip = (arg: any) => {
+  const argument = arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument;
+  const value = parseFloat(arg.valueText).toLocaleString();
+
+  // Extract year from series name if present (format: "Name (Facility) - Year")
+  let displayYear = '';
+  const seriesNameParts = arg.seriesName?.split(' - ');
+  if (seriesNameParts && seriesNameParts.length > 1) {
+    let yearPart = seriesNameParts[seriesNameParts.length - 1].trim();
+
+    // Check if fiscal year mode OR comparison years are enabled
+    const showAsFiscalYear = this.options?.ByFiscalYear || this.hasComparisonYear;
+
+    if (showAsFiscalYear && yearPart && !yearPart.includes('-')) {
+      // Year from series represents calendar year, need to calculate fiscal year based on month
+      const calendarYear = parseInt(yearPart, 10);
+      const monthName = typeof argument === 'string' ? argument.split(' ')[0] : argument;
+      displayYear = this.calculateFiscalYearFromCalendar(monthName, calendarYear);
+    } else if (yearPart.includes('-')) {
+      // Already a year range, use as-is
+      displayYear = yearPart;
+    } else if (yearPart) {
+      // Single year, not fiscal
+      displayYear = yearPart;
+    }
+  }
+
+  // Build tooltip text with HTML formatting
+  let tooltipText = `<div style="padding: 8px;">`;
+  tooltipText += `<div style="font-weight: bold; margin-bottom: 4px;">${arg.seriesName}</div>`;
+  if (displayYear) {
+    tooltipText += `<div style="color: #666; margin-bottom: 4px;">${displayYear}</div>`;
+  }
+  tooltipText += `<div style="color: #666; margin-bottom: 4px;">${argument}</div>`;
+  tooltipText += `<div style="font-weight: bold; font-size: 14px;">${value}</div>`;
+  tooltipText += `</div>`;
+
+  return {
+    html: tooltipText,
+  };
+}
 
   selectChartType() {
     this.showGraphDropdown = false;
@@ -1450,7 +1540,7 @@ export class DisplayGraphComponent
   }
 
   isChartTypeDisabled(key: string): boolean {
-    if (key !== 'pie' && key !== 'doughnut') return false;
+    if (key !== 'pie' && key !== 'doughnut' && key !== 'Polar_Area' && key!== 'Polar_Scatter') return false;
     return this.hasComparisonYear || this.indicators?.length > 1;
   }
 
