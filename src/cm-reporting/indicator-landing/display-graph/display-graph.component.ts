@@ -1556,8 +1556,17 @@ export class DisplayGraphComponent
   }
 
   isChartTypeDisabled(key: string): boolean {
+    // Only check special chart types
     if (key !== 'pie' && key !== 'doughnut' && key !== 'Polar_Area' && key !== 'Polar_Scatter') return false;
-    return this.hasComparisonYear || this.indicators?.length > 1;
+
+    // Pie and doughnut charts: disabled if comparison years OR multiple indicators
+    if (key === 'pie' || key === 'doughnut') {
+      return this.hasComparisonYear || this.indicators?.length > 1;
+    }
+
+    // Polar charts (Polar_Area, Polar_Scatter): only disabled if comparison years
+    // Multiple indicators are now allowed for polar charts
+    return this.hasComparisonYear;
   }
 
   get isCartesianChart(): boolean {
