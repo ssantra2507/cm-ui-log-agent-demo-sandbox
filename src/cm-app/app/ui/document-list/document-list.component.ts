@@ -250,7 +250,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.subSink.sink = countObservable.subscribe((res) => {
       if (res !== null) {
         if (this.isDocListUtility) {
-          this.currentPage = 1;
+          this.currentPage = this.valueData?.CurPage || 1;
         }
         this.tableParam = {
           ...this.tableParam,
@@ -814,9 +814,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     return { hasError, firstErrorIndex, documentOID: this.expandedDocumentOID };
   }
 
-  private saveCurrentPageData(): void {
+  public saveCurrentPageData(): void {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
+    if (this.styleGrid && (!formArray || !formArray.length)) return;
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     const validation = this.validateDocumentComments();
 
