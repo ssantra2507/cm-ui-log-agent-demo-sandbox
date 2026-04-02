@@ -326,7 +326,10 @@ export class DocumentlistUtilityComponent
   private performSave(saveAndClose: boolean = false, onSuccessCallback?: () => void): void {
     this.subSink.sink = this.documentListComponent.saveDocumentList().subscribe({
       next: (response: DocumentCMDocListUIUXResponse) => {
-        if (!response?.Results?.length) return;
+        if (!response?.Results?.length) {
+          this.handleSaveSuccess(saveAndClose, onSuccessCallback);
+          return;
+        }
         const [failedDocs, successfulDocs] = response.Results.reduce(
           ([failed, success], item) =>
             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
@@ -535,6 +538,8 @@ export class DocumentlistUtilityComponent
         await this.countOfListDocumentGroup();
         this.hasResults = true;
         this.clickedReset = false;
+        this.theForm.markAsPristine();
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       } catch (_error) {
         this.toastService.genericToast('Error', 'Failed to load documents', 'error');
         this.hasResults = false;
