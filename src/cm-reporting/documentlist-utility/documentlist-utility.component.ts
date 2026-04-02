@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+  AfterViewInit,
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -70,9 +71,10 @@ import {
 })
 export class DocumentlistUtilityComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, AfterViewInit
 {
   private midasUser: MidasUser;
+  private restoredTouchedControls: string[] = [];
   public bsModalRef: BsModalRef;
   public docOptions: ISymplRadioGroupOption[] = [
     {
@@ -179,6 +181,14 @@ export class DocumentlistUtilityComponent
     if (triggerCount) {
       this.countOfListDocumentGroup();
     }
+  }
+
+  ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    this.restoredTouchedControls.forEach((key) => {
+      this.theForm.get(key)?.markAsTouched();
+    });
+    this.cdRef.detectChanges();
   }
 
   ngOnDestroy(): void {
@@ -504,7 +514,7 @@ export class DocumentlistUtilityComponent
   private async proceedWithSearch(fromStorage) {
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     this.targetPage = (this.savedData.invalidPage as number) || 1;
-    this.submittedInvalid = this.theForm.invalid ? true : false;
+    this.submittedInvalid = this.theForm.invalid ? fromStorage ? false : true : false;
     if (
       this.theForm?.get('generatedFrom')?.value &&
       this.theForm?.get('generatedTo')?.value &&
@@ -760,9 +770,23 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
         this.radioSelected = storedData.selectedRadio;
         this.hasValueForFields = storedData.hasValueForFields;
         this.docNameFromStore = storedData.docName;
-        if (this.hasResults) {
+        if (this.hasResults && storedData.docListUtilityPayload) {
+          const hasInvalidTouchedControls = storedData.touchedControls?.some(
+            (key) => this.theForm.get(key)?.invalid
+          );
+          if (hasInvalidTouchedControls) {
+            const gridData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+            delete gridData.invalidPage;
+            delete gridData.invalidDocumentOID;
+            gridData.expandedDocumentOID = [-1, -1];
+            sessionStorage.setItem(this.storageKey, JSON.stringify(gridData));
+          }
+          this.docListUtilityPayload = storedData.docListUtilityPayload;
+          this.countOfListDocumentGroup();
+        } else if (this.hasResults) {
           this.submitToSearch(true);
         }
+        this.restoredTouchedControls = storedData.touchedControls || [];
         this.docOptionSelection = this.docUtilSelected(this.radioSelected);
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
@@ -791,6 +815,10 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
       clickedReset: this.clickedReset,
       hasValueForFields: this.hasValueInAnyControl,
       docName: this.docNameFromStore ?? this.theForm.value.patientName?.Name,
+      docListUtilityPayload: this.docListUtilityPayload,
+      touchedControls: ['patientName', 'generatedFrom', 'generatedTo'].filter(
+        (key) => this.theForm.get(key)?.touched
+      ),
     };
   }
   protected getTabReferences(): { ByField; ByTab? } {
