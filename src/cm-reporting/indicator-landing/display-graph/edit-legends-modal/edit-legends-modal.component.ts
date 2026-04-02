@@ -16,7 +16,7 @@ import { getPalette } from 'devextreme/viz/palette';
 export interface LegendItem {
   name: string;
   color: string;
-  seriesKey: string; // Format: "indicatorOID-facilityOID"
+  seriesKey: string; // Format: "indicatorOID-facilityOID" or "indicatorOID-facilityOID-year"
 }
 
 @Component({
@@ -36,6 +36,7 @@ export class EditLegendsModalComponent implements OnInit, OnChanges {
 
   legendItems: LegendItem[] = [];
   private currentPaletteColors: string[] = [];
+  private years: string[] = [];
 
   constructor() {}
 
@@ -71,34 +72,83 @@ export class EditLegendsModalComponent implements OnInit, OnChanges {
       this.legendItems = [];
       let colorIndex = 0;
 
-      this.indicators.forEach((indicator) => {
-        this.facilities.forEach((facility) => {
-          const seriesKey = `${indicator.OID}-${facility.OID}`;
-          // Use color from map if provided, otherwise use palette color by index
-          const color =
-            colorMap?.get(seriesKey) || this.currentPaletteColors[colorIndex % this.currentPaletteColors.length];
+      // Check if we have comparison years
+      const hasYears = this.years && this.years.length > 0;
 
-          // Format: "Indicator Name (Facility Name)"
-          const name = `${indicator?.Name || ''} (${facility?.Name || ''})`;
+      if (hasYears) {
+        // Group by year first (matching the chart template loop order)
+        this.years.forEach((year) => {
+          this.indicators.forEach((indicator) => {
+            this.facilities.forEach((facility) => {
+              const seriesKey = `${indicator.OID}-${facility.OID}-${year}`;
+              // Use color from map if provided, otherwise use palette color by index
+              const color =
+                colorMap?.get(seriesKey) || this.currentPaletteColors[colorIndex % this.currentPaletteColors.length];
 
-          this.legendItems.push({
-            name,
-            color,
-            seriesKey,
+              // Format with year: "Indicator Name (Facility Name) -- 2024"
+              const yearDisplay = this.calculateFiscalYearRange(year);
+              const name = `${indicator?.Name || ''} (${facility?.Name || ''}) -- ${yearDisplay}`;
+
+              this.legendItems.push({
+                name,
+                color,
+                seriesKey,
+              });
+
+              colorIndex++;
+            });
           });
-
-          colorIndex++;
         });
-      });
+      } else {
+        // No years - original behavior
+        this.indicators.forEach((indicator) => {
+          this.facilities.forEach((facility) => {
+            const seriesKey = `${indicator.OID}-${facility.OID}`;
+            // Use color from map if provided, otherwise use palette color by index
+            const color =
+              colorMap?.get(seriesKey) || this.currentPaletteColors[colorIndex % this.currentPaletteColors.length];
+
+            // Format: "Indicator Name (Facility Name)"
+            const name = `${indicator?.Name || ''} (${facility?.Name || ''})`;
+
+            this.legendItems.push({
+              name,
+              color,
+              seriesKey,
+            });
+
+            colorIndex++;
+          });
+        });
+      }
     } else {
       // Fallback to default items if no indicators or facilities provided
       this.legendItems = [];
     }
   }
 
-  setIndicators(indicators: DictTerm[], facilities: DictTerm[], colorMap?: Map<string, string>): void {
+  /**
+   * Calculate fiscal year range based on calendar year
+   * @param year - Calendar year as string
+   * @returns Fiscal year range (e.g., "2024-2025")
+   */
+  private calculateFiscalYearRange(year: string): string {
+    const calendarYear = parseInt(year, 10);
+    if (isNaN(calendarYear)) {
+      return year; // Return as-is if not a valid number
+    }
+    return `${calendarYear}-${calendarYear + 1}`;
+  }
+
+  setIndicators(
+    indicators: DictTerm[],
+    facilities: DictTerm[],
+    colorMap?: Map<string, string>,
+    years?: string[]
+  ): void {
     this.indicators = indicators;
     this.facilities = facilities;
+    this.years = years || [];
     this.updateLegendItems(colorMap);
   }
 
