@@ -24,6 +24,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [attr.grid-field-name]="fieldID"
             [attr.grid-name]="gridName"
             [type]="to.type"
+            [placeholder]="to.placeholder"
             (onblur)="onChange()"
             (cleared)="onChange()"
             (changed)="onChange()"
