@@ -1084,6 +1084,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.saveCurrentPageData();
     this.subSink.unsubscribe();
     this.listOfDocumentEffect.destroy();
   }

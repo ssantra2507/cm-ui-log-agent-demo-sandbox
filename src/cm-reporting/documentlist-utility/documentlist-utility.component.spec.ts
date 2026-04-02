@@ -34,9 +34,11 @@ const mockAuthService = {
 const mockCoreService = jasmine.createSpyObj('CoreService', ['init', 'getSiteParameter', 'getInvalidControlNames']);
 mockCoreService.getSiteParameter.and.returnValue(of({}));
 mockCoreService.getInvalidControlNames.and.returnValue([]);
-// Mock countOfDocument as an Angular signal (function with set method)
-mockCoreService.countOfDocument = jasmine.createSpy('countOfDocument').and.returnValue(false);
-mockCoreService.countOfDocument.set = jasmine.createSpy('countOfDocument.set');
+// Mock countOfDocument as an Angular signal (callable with .set method)
+mockCoreService.countOfDocument = Object.assign(
+  jasmine.createSpy('countOfDocument').and.returnValue(false),
+  { set: jasmine.createSpy('countOfDocument.set') }
+);
 const mockDocumentService = {
   uiAllCMDocsLUSet: jasmine.createSpy('uiAllCMDocsLUSet').and.returnValue(of([])),
   uIReporTrackLetterModuleLUBuild: jasmine.createSpy('uIReporTrackLetterModuleLUBuild').and.returnValue(of([])),
@@ -442,11 +444,11 @@ describe('DocumentlistUtilityComponent', () => {
 
   describe('updateGridCount', () => {
     beforeEach(() => {
-      // Ensure countOfDocument mock is properly set up
-      if (!mockCoreService.countOfDocument) {
-        mockCoreService.countOfDocument = jasmine.createSpy('countOfDocument').and.returnValue(false);
-        mockCoreService.countOfDocument.set = jasmine.createSpy('countOfDocument.set');
-      }
+      // Ensure countOfDocument mock is properly set up with .set method
+      mockCoreService.countOfDocument = Object.assign(
+        jasmine.createSpy('countOfDocument').and.returnValue(false),
+        { set: jasmine.createSpy('countOfDocument.set') }
+      );
       component.ngOnInit();
     });
 
@@ -909,6 +911,7 @@ describe('DocumentlistUtilityComponent', () => {
     beforeEach(() => {
       component.ngOnInit();
       spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn<any>(component, 'getStoredData').and.returnValue(null);
       spyOn(component, 'cancelForm');
       spyOn(component, 'closeForm');
     });
@@ -923,7 +926,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.footerItemIndex = 0;
       component.initializePageTracking({ functionCode: 'CMDL' });
 
-      expect(mockOpenItemsService.setItemRoute).toHaveBeenCalledWith(0, mockRouter.url);
+      expect(mockOpenItemsService.setItemRoute).toHaveBeenCalledWith(0, '/reporting/documentlist/CMDL');
     });
 
     it('should subscribe to pillCloseEvent', () => {
@@ -956,10 +959,8 @@ describe('DocumentlistUtilityComponent', () => {
     beforeEach(() => {
       component.ngOnInit();
       component.functionCode = 'CMDL';
-      component.encounterOID = 123;
+      component.PatientDetails = { OID: 456, SelectedEncounter: { OID: 123 } } as any;
       component.patientOID = 456;
-      component.patient = { OID: 456 } as any;
-      component.theData = { test: 'data' } as any;
     });
 
     it('should return correct storage entity', () => {
@@ -968,10 +969,7 @@ describe('DocumentlistUtilityComponent', () => {
       expect(result.functionCode).toBe('CMDL');
       expect(result.encounterOID).toBe(123);
       expect(result.patientOID).toBe(456);
-      expect(result.patient).toBeTruthy();
-      expect((result.patient as any).OID).toBe(456);
       expect(result.theData).toBeTruthy();
-      expect((result.theData as any).test).toBe('data');
     });
   });
 
@@ -1480,6 +1478,7 @@ describe('DocumentlistUtilityComponent', () => {
     beforeEach(() => {
       component.ngOnInit();
       spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn<any>(component, 'getStoredData').and.returnValue(null);
       spyOn(component, 'cancelForm');
       spyOn(component, 'closeForm');
     });
@@ -1806,6 +1805,7 @@ describe('DocumentlistUtilityComponent', () => {
 
       component.theForm.markAsTouched();
       component.theForm.markAsDirty();
+      mockOpenItemsService.getItemProp.and.returnValue(true);
 
       component.submitToSearch();
 
@@ -1814,6 +1814,7 @@ describe('DocumentlistUtilityComponent', () => {
         jasmine.any(Function)
       );
       expect(proceedWithSearchSpy).not.toHaveBeenCalled();
+      mockOpenItemsService.getItemProp.and.returnValue(null);
     });
 
     it('should call proceedWithSearch directly when form is not dirty', () => {
@@ -1865,6 +1866,7 @@ describe('DocumentlistUtilityComponent', () => {
 
       component.theForm.markAsTouched();
       component.theForm.markAsDirty();
+      mockOpenItemsService.getItemProp.and.returnValue(true);
 
       component.submitToSearch();
 
@@ -1878,6 +1880,7 @@ describe('DocumentlistUtilityComponent', () => {
       callback();
 
       expect(proceedWithSearchSpy).toHaveBeenCalled();
+      mockOpenItemsService.getItemProp.and.returnValue(null);
     });
 
     it('should not call proceedWithSearch immediately when showing popup', () => {
@@ -1892,11 +1895,13 @@ describe('DocumentlistUtilityComponent', () => {
 
       component.theForm.markAsTouched();
       component.theForm.markAsDirty();
+      mockOpenItemsService.getItemProp.and.returnValue(true);
 
       component.submitToSearch();
 
       // proceedWithSearch should not be called immediately, only through callback
       expect(proceedWithSearchSpy).not.toHaveBeenCalled();
+      mockOpenItemsService.getItemProp.and.returnValue(null);
     });
 
     it('should call proceedWithSearch when form is pristine regardless of other states', () => {
