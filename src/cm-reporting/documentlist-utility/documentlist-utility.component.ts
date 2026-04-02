@@ -459,7 +459,7 @@ export class DocumentlistUtilityComponent
     if (isRadioChanged && this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !this.hasInvalidCharacter) {
       this.previousRadioSelected = this.radioSelected;
       this.radioSelected = radio.detail ?? this.docOptions[0].key;
-      this.showUnsavedChangesPopup('Would you like to save your changes before changing the search type?', () => {
+      this.showUnsavedChangesPopup('Data has been changed in the current document list.<br>Do you wish to save the changes?', () => {
         this.resetForm();
         this.proceedWithRadioChange(radio);
       });
@@ -505,7 +505,7 @@ export class DocumentlistUtilityComponent
 
   async submitToSearch(fromStorage: boolean = false) {
     if (this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') && !fromStorage && !this.hasInvalidCharacter) {
-      this.showUnsavedChangesPopup('Would you like to save your changes before performing a new search?', () =>
+      this.showUnsavedChangesPopup('Data has been changed in the current document list.<br>Do you wish to save the changes?', () =>
         this.proceedWithSearch(fromStorage)
       );
       return;
