@@ -90,14 +90,14 @@ export class ParameterProcessorService {
       props: {
         label: 'Start',
         type: 'text',
-        placeholder: 'Enter Start Value',
+        placeholder: `Enter start value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'Start',
         type: 'text',
-        placeholder: 'Enter Start Value',
+        placeholder: `Enter start value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
@@ -118,14 +118,14 @@ export class ParameterProcessorService {
       props: {
         label: 'End',
         type: 'text',
-        placeholder: 'Enter End Value',
+        placeholder: `Enter end value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'End',
         type: 'text',
-        placeholder: 'Enter End Value',
+        placeholder: `Enter end value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
