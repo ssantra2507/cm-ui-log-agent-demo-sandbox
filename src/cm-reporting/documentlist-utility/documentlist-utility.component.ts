@@ -193,7 +193,7 @@ export class DocumentlistUtilityComponent
 
   ngOnDestroy(): void {
     if (this.savedData) {
-      this.documentListComponent?.saveCurrentPageData();
+      this.documentListComponent?.storeCurrentPageData();
     }
     this.countEffect.destroy();
     super.ngOnDestroy();
