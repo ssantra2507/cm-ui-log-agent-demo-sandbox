@@ -216,7 +216,7 @@
                     </dxo-label>
                   </dxo-argument-axis>
 
-                  @for (item of indicators; track item) { @for (facility of facilities; track facility) { @for (year of graphYears; track year) {
+                  @for (year of graphYears; track year) { @for (item of indicators; track item) { @for (facility of facilities; track facility) {
                   <dxi-series
                     [valueField]="hasComaprisonYearandNotPeriod?getSeriesOidWithYear(item, facility, year):getSeriesOid(item,facility)"
                     [name]="hasComaprisonYearandNotPeriod?getSeriesNameWithYear(item, facility, year):getSeriesName(item,facility)"
