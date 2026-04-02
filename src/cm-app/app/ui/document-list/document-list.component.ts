@@ -311,7 +311,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.currentPage = this.targetPage;
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {
-        this.saveCurrentPageData();
+        this.storeCurrentPageData();
       }
     });
 
@@ -542,7 +542,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       this.gridComponent.closeRowExpansion(collpaseIndex);
     }
     this.currentIndex = -1;
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
     this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 1;
@@ -552,7 +552,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle sort change event */
   public onSortChange(event): void {
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     const invalidComment = this.validateDocumentComments();
     let currentDocumentOID = null;
 
@@ -814,7 +814,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     return { hasError, firstErrorIndex, documentOID: this.expandedDocumentOID };
   }
 
-  public saveCurrentPageData(): void {
+  public storeCurrentPageData(): void {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
     if (this.styleGrid && (!formArray || !formArray.length)) return;
@@ -903,7 +903,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         allDocumentItems.set(item.DocumentOID, item);
       });
     }
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     const documentListItems = Array.from(allDocumentItems.values()).filter((item) => {
       const hasComment = item.Comment && item.Comment.trim().length > 0;
       const hasFiles =
@@ -1084,6 +1084,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.storeCurrentPageData();
     this.subSink.unsubscribe();
     this.listOfDocumentEffect.destroy();
   }
