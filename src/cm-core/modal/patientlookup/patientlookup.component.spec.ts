@@ -41,6 +41,22 @@ import { Utilities } from '../../classes/utilities';
 import { Navigation } from '../../classes/navigation';
 import { TableModule } from 'primeng/table';
 
+// Patch BsModalService.copyEvent at prototype level to prevent 'to.emit is not a function'
+// errors during test teardown. BsModalService is providedIn:'platform' (singleton across all
+// test suites), so stale copyEvent subscriptions accumulate and fire against destroyed
+// EventEmitters when any later suite tears down.
+const origCopyEvent = (BsModalService.prototype as any).copyEvent;
+if (origCopyEvent && !(BsModalService.prototype as any)._copyEventPatched) {
+  (BsModalService.prototype as any).copyEvent = function(from: any, to: any) {
+    from.subscribe((data: any) => {
+      if (to && typeof to.emit === 'function') {
+        to.emit(this.lastDismissReason || data);
+      }
+    });
+  };
+  (BsModalService.prototype as any)._copyEventPatched = true;
+}
+
 // TODO: Fix these tests. Currently there is an issue.
 // ExpressionChangedAfterItHasBeenCheckedError: Expression has changed after it was checked. Previous value: 'undefined'.
 describe('PatientlookupComponent', () => {
@@ -403,6 +419,10 @@ describe('PatientlookupComponent', () => {
   });
 
   it('isIdSearch', () => {
+    const th = new TestHarness();
+    const mUser = th.getDefaultUser();
+    mUser.PrivacyProfile.BlockContainsLookup = false;
+    component.authservice.setUser(mUser);
     component.idnumber = '123';
     expect(component.isIdSearch()).toBeTruthy();
     component.idnumber = '';
