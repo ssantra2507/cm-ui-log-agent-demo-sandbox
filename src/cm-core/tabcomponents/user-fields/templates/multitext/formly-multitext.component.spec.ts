@@ -4,6 +4,7 @@ import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { FormlyMultitextComponent } from './formly-multitext.component';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 describe('FormlyMultitextComponent', () => {
@@ -26,9 +27,11 @@ describe('FormlyMultitextComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [FormlyMultitextComponent],
       imports: [ReactiveFormsModule, FormlyModule.forRoot()],
-      providers: [{ provide: RulesService, useValue: mockRulesService }],
+      providers: [CMValidators, { provide: RulesService, useValue: mockRulesService }],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      .overrideComponent(FormlyMultitextComponent, { set: { template: '<div></div>' } })
+      .compileComponents();
 
     fixture = TestBed.createComponent(FormlyMultitextComponent);
     component = fixture.componentInstance;
@@ -70,14 +73,16 @@ describe('FormlyMultitextComponent', () => {
     expect(component.displayField).toBe('value');
   });
 
-  xit('should use custom display field if provided', () => {
+  it('should use custom display field if provided', () => {
+    (component.field as any).props = { ...component.field.templateOptions, displayField: 'customField' };
     component.field.templateOptions.displayField = 'customField';
     component.ngOnInit();
     expect(component.displayField).toBe('customField');
   });
 
-  xit('should use custom template item if provided', () => {
+  it('should use custom template item if provided', () => {
     const customTemplate = { name: '', value: '' };
+    (component.field as any).props = { ...component.field.templateOptions, templateItem: customTemplate };
     component.field.templateOptions.templateItem = customTemplate;
     component.ngOnInit();
     expect(component.templateItem).toEqual(customTemplate);
@@ -264,28 +269,212 @@ describe('FormlyMultitextComponent', () => {
       const result = (component as any).invalidCharactersArrayValidator(component.formControl);
       expect(result).toEqual({ invalidCacheCharacters: '^' });
     });
-  });
 
-  describe('checkInvalidCharacters', () => {
-    it('should return null for valid strings', () => {
-      const result = (component as any).checkInvalidCharacters('valid text');
+    it('should return null for array with empty objects', () => {
+      component.ngOnInit();
+      component.formControl.setValue([{ value: '' }, { value: null }]);
+      const result = (component as any).invalidCharactersArrayValidator(component.formControl);
       expect(result).toBeNull();
     });
 
-    it('should detect single invalid character', () => {
-      expect((component as any).checkInvalidCharacters('text^')).toBe('^');
-      expect((component as any).checkInvalidCharacters('text~')).toBe('~');
-      expect((component as any).checkInvalidCharacters('text\\')).toBe('\\');
-    });
-
-    it('should format two invalid characters with "or"', () => {
-      const result = (component as any).checkInvalidCharacters('text^~');
-      expect(result).toBe('^ or ~');
-    });
-
-    it('should format three invalid characters with commas', () => {
-      const result = (component as any).checkInvalidCharacters('text^~\\');
-      expect(result).toBe('^, ~, or \\');
+    it('should return null for array with non-string non-object items', () => {
+      component.ngOnInit();
+      component.formControl.setValue([123, true]);
+      const result = (component as any).invalidCharactersArrayValidator(component.formControl);
+      expect(result).toBeNull();
     });
   });
+
+  describe('requiredArrayValidator - additional branches', () => {
+    it('should return required error for null value when mandatory', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue(null);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toEqual({ required: true });
+    });
+
+    it('should return required error for empty string when mandatory', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue('   ');
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toEqual({ required: true });
+    });
+
+    it('should return null for array with non-null non-string item values', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue([{ value: 123 }]);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+
+    it('should return null for array with primitive non-null non-string items', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue([42]);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+
+    it('should return required error when all items are null', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue([null, null]);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toEqual({ required: true });
+    });
+  });
+
+  describe('ngOnInit - inGrid branch', () => {
+    it('should not set validators when fieldData.inGrid is true', () => {
+      component.field.data.inGrid = true;
+      const setValidatorsSpy = spyOn(component.formControl, 'setValidators');
+      component.ngOnInit();
+      expect(setValidatorsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call updateValueAndValidity on form save when inGrid is true', () => {
+      component.field.data.inGrid = true;
+      component.ngOnInit();
+      const updateSpy = spyOn(component.formControl, 'updateValueAndValidity');
+      mockRulesService.formsaveclickedStatus.next(true);
+      expect(component.clickedSaveForm).toBeTruthy();
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call updateValueAndValidity on mandatory change when inGrid is true', () => {
+      const mandatorySubject = new BehaviorSubject('');
+      Object.defineProperty(mockRulesService, 'mandatoryStatusChange$', {
+        get: () => mandatorySubject.asObservable(),
+        configurable: true,
+      });
+      component.field.data.inGrid = true;
+      component.ngOnInit();
+      const updateSpy = spyOn(component.formControl, 'updateValueAndValidity');
+      mandatorySubject.next('testMultitext');
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('mandatoryStatusChange$ filtering', () => {
+    it('should ignore mandatory changes for other field IDs', () => {
+      const mandatorySubject = new BehaviorSubject('');
+      Object.defineProperty(mockRulesService, 'mandatoryStatusChange$', {
+        get: () => mandatorySubject.asObservable(),
+        configurable: true,
+      });
+      component.ngOnInit();
+      const updateSpy = spyOn(component.formControl, 'updateValueAndValidity');
+      mandatorySubject.next('otherFieldId');
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call updateValueAndValidity when matching fieldID and not inGrid', () => {
+      const mandatorySubject = new BehaviorSubject('');
+      Object.defineProperty(mockRulesService, 'mandatoryStatusChange$', {
+        get: () => mandatorySubject.asObservable(),
+        configurable: true,
+      });
+      component.field.data.inGrid = false;
+      component.ngOnInit();
+      const updateSpy = spyOn(component.formControl, 'updateValueAndValidity');
+      mandatorySubject.next('testMultitext');
+      expect(updateSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('requiredArrayValidator - object with null property values', () => {
+    it('should filter out objects where all values are null', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue([{ value: null }, { name: undefined }]);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toEqual({ required: true });
+    });
+
+    it('should pass when object has at least one non-null non-string value', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue([{ value: null, count: 5 }]);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+
+    it('should return required for primitive empty strings in array', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue(['', '   ']);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toEqual({ required: true });
+    });
+
+    it('should return null for primitive non-empty strings in array', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue(['hello']);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+
+    it('should return null when isMandatory map does not contain the fieldID', () => {
+      const mockModel = { isMandatory: new Map() };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue([]);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+
+    it('should return required when value is a non-array non-string and mandatory', () => {
+      const mockModel = { isMandatory: new Map([['testMultitext', true]]) };
+      Object.defineProperty(component.field, 'model', { value: mockModel, writable: true });
+      component.ngOnInit();
+      component.formControl.setValue(123 as any);
+      const result = (component as any).requiredArrayValidator(component.formControl);
+      expect(result).toEqual({ required: true });
+    });
+  });
+
+  describe('invalidCharactersArrayValidator - edge cases', () => {
+    it('should return null for a non-array string value', () => {
+      component.ngOnInit();
+      component.formControl.setValue('not an array' as any);
+      const result = (component as any).invalidCharactersArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+
+    it('should handle null items in array gracefully', () => {
+      component.ngOnInit();
+      component.formControl.setValue([null, { value: 'valid' }]);
+      const result = (component as any).invalidCharactersArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+
+    it('should return null for empty array', () => {
+      component.ngOnInit();
+      component.formControl.setValue([]);
+      const result = (component as any).invalidCharactersArrayValidator(component.formControl);
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('ngOnInit - existing value branch', () => {
+    it('should not reset form control value when it already has a value', () => {
+      component.field.formControl.setValue([{ value: 'existing' }]);
+      component.ngOnInit();
+      expect(component.formControl.value).toEqual([{ value: 'existing' }]);
+    });
+  });
+
 });

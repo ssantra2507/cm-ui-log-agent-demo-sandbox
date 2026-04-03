@@ -12,6 +12,7 @@ import {
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
   HCMService,
+  HomeService,
   PatientService,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -41,6 +42,7 @@ describe('AssessmentTabComponent', () => {
         CMValidators,
         FormBuilder,
         HCMService,
+        HomeService,
         PatientService
       ],
     }).compileComponents();
