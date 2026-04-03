@@ -12,6 +12,7 @@ import {
   DictFilter,
   Dictionary,
   DictItem,
+  DocumentListService,
   DocumentViewerService,
   EncounterPayerCertification,
   EncounterPayerExtendedScreenTuple,
@@ -117,6 +118,7 @@ describe('CertificationComponent', () => {
         ApiHomeService,
         HomeService,
         DocumentViewerService,
+        DocumentListService,
       ],
     }).compileComponents();
 

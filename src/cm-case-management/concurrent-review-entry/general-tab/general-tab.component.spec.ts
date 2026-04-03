@@ -2,15 +2,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GeneralTabComponent } from './general-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { AuthService, CoreService, PatientService, WorklistService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, HomeService, PatientService, WorklistService } from 'projects/cm-midas-api';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { ToastrModule, ToastrService } from 'ngx-toastr';
+import { ToastrModule } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormControl, FormGroup } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('GeneralTabComponent', () => {
   let component: GeneralTabComponent;
   let fixture: ComponentFixture<GeneralTabComponent>;
+  let worklistService: WorklistService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -21,10 +23,11 @@ describe('GeneralTabComponent', () => {
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
-      providers: [PatientService, CoreService, AuthenticationService, AuthService, WorklistService],
+      providers: [PatientService, CoreService, AuthenticationService, AuthService, WorklistService, HomeService],
     }).compileComponents();
     fixture = TestBed.createComponent(GeneralTabComponent);
     component = fixture.componentInstance;
+    worklistService = TestBed.inject(WorklistService);
     component.theForm = new FormGroup({
       DateOfReview: new FormControl(''),
       TimeOfReview: new FormControl(''),
@@ -43,36 +46,108 @@ describe('GeneralTabComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call ngAfterViewInit', () => {
-    component.ngAfterViewInit();
-    expect(component.ngAfterViewInit).toBeDefined();
+  describe('ngOnChanges', () => {
+    it('should disable form when disableFields is true', () => {
+      component.disableFields = true;
+      component.isInquiry = false;
+      const disableSpy = spyOn(component.theForm, 'disable');
+      component.ngOnChanges();
+      expect(disableSpy).toHaveBeenCalled();
+    });
+
+    it('should disable form when isInquiry is true', () => {
+      component.disableFields = false;
+      component.isInquiry = true;
+      const disableSpy = spyOn(component.theForm, 'disable');
+      component.ngOnChanges();
+      expect(disableSpy).toHaveBeenCalled();
+    });
+
+    it('should enable form when both disableFields and isInquiry are false', () => {
+      component.disableFields = false;
+      component.isInquiry = false;
+      const enableSpy = spyOn(component.theForm, 'enable');
+      component.ngOnChanges();
+      expect(enableSpy).toHaveBeenCalled();
+    });
   });
 
-  it('should call updateCareDateForWorklist', () => {
-    component['updateCareDateForWorklist']();
-    expect(component['updateCareDateForWorklist']).toBeDefined();
+  describe('updateReviewDateForNewForm', () => {
+    it('should set DateOfReview and TimeOfReview when formStatus is New and fields are empty', () => {
+      component.formStatus = 'New';
+      component.theForm.get('DateOfReview').setValue('');
+      component.theForm.get('TimeOfReview').setValue('');
+      component['updateReviewDateForNewForm']();
+      expect(component.theForm.get('DateOfReview').value).toBeTruthy();
+      expect(component.theForm.get('TimeOfReview').value).toBeTruthy();
+    });
+
+    it('should set disableDateOfReview to true when formStatus is Pending', () => {
+      component.formStatus = 'Pending';
+      component['updateReviewDateForNewForm']();
+      expect(component['disableDateOfReview']).toBeTrue();
+    });
+
+    it('should set disableDateOfReview to true when formStatus is Complete', () => {
+      component.formStatus = 'Complete';
+      component['updateReviewDateForNewForm']();
+      expect(component['disableDateOfReview']).toBeTrue();
+    });
   });
 
-  it('should call updateReviewDateForNewForm for no value', () => {
-    component.theForm.get('Completed').setValue('');
-    component['updateReviewDateForNewForm']();
-    expect(component['updateReviewDateForNewForm']).toBeDefined();
+  describe('updateCareDateForWorklist', () => {
+    it('should not set CareDate when loadHCMFromWorklist is false', () => {
+      (worklistService as any).loadHCMFromWorklist = false;
+      component.theForm.get('CareDate').setValue('');
+      component['updateCareDateForWorklist']();
+      expect(component.theForm.get('CareDate').value).toBe('');
+    });
   });
 
-  it('should call updateReviewDateForNewForm for value', () => {
-    component.theForm.get('Completed').setValue('completed');
-    component['updateReviewDateForNewForm']();
-    expect(component['updateReviewDateForNewForm']).toBeDefined();
-  });
-   
-  it('should call checkReviewDate', () => {
-    component.theForm.get('CareDate').setValue('02/01/2024');
-    component['checkCareDate']();
-    expect(component['checkCareDate']).toBeDefined();
+  describe('validationError', () => {
+    it('should call Utilities.validationError with the field', () => {
+      const spy = spyOn(Utilities, 'validationError').and.returnValue('');
+      const result = component.validationError(component.theForm.get('CareDate'));
+      expect(spy).toHaveBeenCalled();
+      expect(result).toBe('');
+    });
   });
 
-  it('should call validationError', () => {
-    component.validationError(component.theForm.get('CareDate'));
-    expect(component.validationError).toBeDefined();
+  describe('onUichange', () => {
+    it('should emit validateDate', () => {
+      const emitSpy = spyOn(component.validateDate, 'emit');
+      component.onUichange();
+      expect(emitSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('ngAfterViewInit', () => {
+    it('should call update methods', () => {
+      const updateReviewSpy = spyOn<any>(component, 'updateReviewDateForNewForm');
+      const updateCareSpy = spyOn<any>(component, 'updateCareDateForWorklist');
+      const checkReviewSpy = spyOn<any>(component, 'checkReviewDate');
+      const checkCareSpy = spyOn<any>(component, 'checkCareDate');
+      component.ngAfterViewInit();
+      expect(updateReviewSpy).toHaveBeenCalled();
+      expect(updateCareSpy).toHaveBeenCalled();
+      expect(checkReviewSpy).toHaveBeenCalled();
+      expect(checkCareSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('checkCareDate', () => {
+    it('should update reviewDateBeforeCareDate when CareDate value changes', () => {
+      component.theForm.get('DateOfReview').setValue('01/01/2024');
+      component['checkCareDate']();
+      component.theForm.get('CareDate').setValue('01/15/2024');
+      expect(component['reviewDateBeforeCareDate']).toBeTrue();
+    });
+
+    it('should set reviewDateBeforeCareDate to false when CareDate is before DateOfReview', () => {
+      component.theForm.get('DateOfReview').setValue('01/15/2024');
+      component['checkCareDate']();
+      component.theForm.get('CareDate').setValue('01/01/2024');
+      expect(component['reviewDateBeforeCareDate']).toBeFalse();
+    });
   });
 });

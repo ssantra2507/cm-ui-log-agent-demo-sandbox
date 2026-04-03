@@ -1,16 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DischargeInfoTabComponent } from './discharge-info-tab.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
-import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
+  HomeService,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
@@ -18,6 +17,7 @@ import { CommonModule } from '@angular/common';
 describe('DischargeInfoTabComponent', () => {
   let component: DischargeInfoTabComponent;
   let fixture: ComponentFixture<DischargeInfoTabComponent>;
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -28,7 +28,7 @@ describe('DischargeInfoTabComponent', () => {
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
       ],
-      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder],
+      providers: [ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, FormBuilder, HomeService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DischargeInfoTabComponent);
@@ -46,5 +46,31 @@ describe('DischargeInfoTabComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('INITIAL STATE', () => {
+    it('should have isTabDevice defined', () => {
+      expect(component.isTabDevice).toBeDefined();
+    });
+
+    it('should have currentFormGroup as null', () => {
+      expect(component.currentFormGroup).toBeNull();
+    });
+
+    it('should have isInquiry undefined by default', () => {
+      expect(component.isInquiry).toBeUndefined();
+    });
+  });
+
+  describe('INPUTS', () => {
+    it('should accept isInquiry input', () => {
+      component.isInquiry = true;
+      expect(component.isInquiry).toBeTrue();
+    });
+
+    it('should accept theForm input', () => {
+      expect(component.theForm).toBeDefined();
+      expect(component.theForm.get('PhysicianDischarge')).toBeTruthy();
+    });
   });
 });
