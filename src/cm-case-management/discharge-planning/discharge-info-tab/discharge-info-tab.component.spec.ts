@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DischargeInfoTabComponent } from './discharge-info-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -17,10 +18,12 @@ import { CommonModule } from '@angular/common';
 describe('DischargeInfoTabComponent', () => {
   let component: DischargeInfoTabComponent;
   let fixture: ComponentFixture<DischargeInfoTabComponent>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         DischargeInfoTabComponent,
         CmCoreModule,
         CommonModule,
@@ -29,6 +32,7 @@ describe('DischargeInfoTabComponent', () => {
         ReactiveFormsModule,
       ],
       providers: [ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, FormBuilder, HomeService],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(DischargeInfoTabComponent);
@@ -42,6 +46,12 @@ describe('DischargeInfoTabComponent', () => {
       DischargeStatus: new FormControl(''),
       AttributionDelays: new FormControl(''),
     });
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

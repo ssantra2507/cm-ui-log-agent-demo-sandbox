@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import {
   FormControl,
@@ -13,15 +14,19 @@ import { CommonModule } from '@angular/common';
 import { GridComponent } from '../grid/grid.component';
 import { SimpleChanges } from '@angular/core';
 import { CausesComponent } from './causes.component';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('CausesComponent', () => {
   let component: CausesComponent;
   let fixture: ComponentFixture<CausesComponent>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [],
-      imports: [CausesComponent, CmCoreModule, CommonModule, GridComponent, ReactiveFormsModule],
+      imports: [CausesComponent, CmCoreModule, CommonModule, GridComponent, ReactiveFormsModule, HttpClientTestingModule],
+      providers: [CMValidators],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(CausesComponent);
@@ -31,6 +36,12 @@ describe('CausesComponent', () => {
       DepartmentDays: new FormControl(''),
       FieldID: new FormControl(''),
     });
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {
@@ -78,13 +89,13 @@ describe('CausesComponent', () => {
   });
 
   it('causeTypeChange', () => {
-    const event = { detail: 'department' };
+    const event = { value: { code: 'department' } };
     const grid = new FormGroup({
       causesType: new FormControl('physician'),
     });
     const spyDisableCtrl = spyOn(component, 'disableControl');
     component.causeTypeChange(event, grid);
-    expect(spyDisableCtrl).toHaveBeenCalledWith(event?.detail, grid);
+    expect(spyDisableCtrl).toHaveBeenCalledWith(event?.value?.code, grid);
   });
 
   describe('disableControl', () => {

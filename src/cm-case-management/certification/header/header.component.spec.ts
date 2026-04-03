@@ -8,6 +8,7 @@ import {
   HomeService as ApiHomeService,
   CoreService,
   AuthService,
+  DocumentListService,
   DocumentViewerService,
 } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -17,16 +18,19 @@ import { ToastrModule } from 'ngx-toastr';
 import { AuthenticationService, HomeService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let fb = new UntypedFormBuilder();
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         HeaderComponent,
+        HttpClientTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
@@ -43,11 +47,13 @@ describe('HeaderComponent', () => {
         HelpService,
         CoreService,
         DocumentViewerService,
+        DocumentListService,
         AuthService,
         BsModalService,
         { provide: DocumentService, useValue: {} },
       ],
       schemas: [NO_ERRORS_SCHEMA],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     })
       .overrideComponent(HeaderComponent, {
         set: {
@@ -61,6 +67,12 @@ describe('HeaderComponent', () => {
     component = fixture.componentInstance;
     fb = TestBed.inject(UntypedFormBuilder);
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

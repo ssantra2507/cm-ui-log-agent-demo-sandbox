@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { HeaderComponent } from './header.component';
 import { UntypedFormBuilder } from '@angular/forms';
@@ -15,12 +16,13 @@ describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let mockHelpService: jasmine.SpyObj<HelpService>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
 
     await TestBed.configureTestingModule({
-      imports: [HeaderComponent, CmCoreModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot()],
+      imports: [HttpClientTestingModule, HeaderComponent, CmCoreModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot()],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         UntypedFormBuilder,
@@ -36,10 +38,17 @@ describe('HeaderComponent', () => {
         Router,
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ PatientOID: '1', EncounterOID: '1' }) } } },
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

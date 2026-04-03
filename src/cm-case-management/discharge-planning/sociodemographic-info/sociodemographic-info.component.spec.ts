@@ -6,7 +6,16 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormArray, FormControl, FormGroup, UntypedFormArray } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Subject, of } from 'rxjs';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
+import { Idle } from '@ng-idle/core';
+import { Keepalive } from '@ng-idle/keepalive';
+import { ToastrService } from 'ngx-toastr';
+import { AuthService, Configuration, BASE_PATH } from 'projects/cm-midas-api';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HomeService } from 'src/cm-services/public-api';
+import { FavoritesService } from 'src/cm-services/public-api';
 
 describe('SociodemographicInfoComponent', () => {
   let component: SociodemographicInfoComponent;
@@ -23,11 +32,30 @@ describe('SociodemographicInfoComponent', () => {
     inlineErrorSubject = new BehaviorSubject<boolean>(false);
 
     await TestBed.configureTestingModule({
-      imports: [SociodemographicInfoComponent],
+      imports: [SociodemographicInfoComponent, HttpClientTestingModule],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: HCMService, useValue: mockHCMService },
         { provide: CommonPropertiesService, useValue: { inlineError: inlineErrorSubject } },
+        { provide: CoreService, useValue: {} },
+        { provide: ApiCoreService, useValue: {} },
+        {
+          provide: Idle,
+          useValue: {
+            setTimeout: jasmine.createSpy('setTimeout'),
+            setInterrupts: jasmine.createSpy('setInterrupts'),
+            onIdleStart: new Subject<void>(),
+            onIdleEnd: new Subject<void>(),
+            onTimeout: new Subject<void>(),
+          },
+        },
+        { provide: Keepalive, useValue: {} },
+        { provide: ToastrService, useValue: {} },
+        { provide: BASE_PATH, useValue: '' },
+        { provide: Configuration, useValue: new Configuration() },
+        { provide: HomeService, useValue: {} },
+        { provide: FavoritesService, useValue: {} },
+        AuthService,
         CMValidators,
       ],
     }).compileComponents();

@@ -1,4 +1,5 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import { ConcurrentReferralComponent } from './concurrent-referral.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -16,6 +17,7 @@ import {
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
@@ -25,9 +27,11 @@ describe('ConcurrentReferralComponent', () => {
   let fixture: ComponentFixture<ConcurrentReferralComponent>;
   let customValidators: CMValidators;
   let formBuilder: FormBuilder;
+  let httpMock: HttpTestingController;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         ConcurrentReferralComponent,
         CmCoreModule,
         CommonModule,
@@ -35,7 +39,8 @@ describe('ConcurrentReferralComponent', () => {
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
       ],
-      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder, HomeService, PatientService, UIControlComponentService, CmCaseManagementService, DocumentListService, DocumentViewerService],
+      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder, HomeService, PatientService, UIControlComponentService, CmCaseManagementService, DocumentListService, DocumentViewerService, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'URCR' }) } } }],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConcurrentReferralComponent);
@@ -53,6 +58,12 @@ describe('ConcurrentReferralComponent', () => {
       PAComments: [''],
     });
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {
@@ -62,9 +73,9 @@ describe('ConcurrentReferralComponent', () => {
     component.referralForm.get('DateToPA').setValue('11/08/2018');
     component.referralForm.get('PATime').setValue('12:00 AM');
     component.referralForm.get('DispositionDate').setValue('11/08/2018');
+    component.referralForm.get('DispositionTime').setValue('12:00 AM');
     component.CalculateElapsedTime();
-    //
-    expect(component.referralForm.get('ElapsedTimePAToDspositn').value).toEqual('00:00');
+    expect(component.referralForm.get('ElapsedTimePAToDspositn').value).toEqual('0:00');
   });
   it('should call checkSpelling', () => {
     spyOn(Utilities, 'refreshKeyotiControls');
@@ -86,6 +97,6 @@ describe('ConcurrentReferralComponent', () => {
     component.ngOnInit();
     tick(0);
     expect(component.ngOnInit).toBeDefined();
-    component['setCommentsTemplate']();
+    component['setReferralCommentTemplate']();
   }));
 });

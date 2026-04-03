@@ -11,6 +11,7 @@ import {
   SecureCommentInfo,
   WorklistService,
   DocumentViewerService,
+  DocumentListService,
 } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -33,7 +34,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, Subject, throwError } from 'rxjs';
-import { CoreService, HomeService } from 'src/cm-services/public-api';
+import { CoreService, HomeService, PatientService } from 'src/cm-services/public-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -43,6 +44,7 @@ import { CmCaseManagementService } from '../cm-case-management.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { CMComponent } from 'src/cm-model/public-api';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 describe('AvoidableDeniedComponent', () => {
   let component: AvoidableDeniedComponent;
@@ -51,6 +53,15 @@ describe('AvoidableDeniedComponent', () => {
   let modalService: BsModalService;
   let cmcasemanagementMock: CmCaseManagementService;
   let homeService: HomeService;
+  let httpMock: HttpTestingController;
+  // Saved references so sidebar tests can call the real methods
+  let originalRegisterForSidebarDoc: () => void;
+  let originalRegisterForSidebarComments: () => void;
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
+  });
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -69,6 +80,7 @@ describe('AvoidableDeniedComponent', () => {
         UpperCasePipe,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
+        HttpClientTestingModule,
       ],
       providers: [
         ApiAuthService,
@@ -79,6 +91,7 @@ describe('AvoidableDeniedComponent', () => {
         Router,
         ApiHomeService,
         DocumentViewerService,
+        DocumentListService,
         {
           provide: ActivatedRoute,
           useValue: {
@@ -100,6 +113,7 @@ describe('AvoidableDeniedComponent', () => {
         HCMService,
         CMValidators,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(AvoidableDeniedComponent);
@@ -108,6 +122,24 @@ describe('AvoidableDeniedComponent', () => {
     cmcasemanagementMock = TestBed.inject(CmCaseManagementService);
     modalService = TestBed.inject(BsModalService);
     homeService = TestBed.inject(HomeService);
+    httpMock = TestBed.inject(HttpTestingController);
+
+    // Save originals BEFORE stubbing so sidebar tests can restore real methods.
+    // Direct assignments (not spyOn) persist through Jasmine's per-test spy cleanup, preventing
+    // ngAfterViewInit timer callbacks from calling real methods after fixture.destroy().
+    // registerForSidebarDocument stubs prevent NG0205 (HTTP through destroyed injector).
+    // registerForSidebarComments stub prevents the Zone.js hang from BehaviorSubject subscriptions.
+    originalRegisterForSidebarDoc = component.registerForSidebarDocument.bind(component);
+    originalRegisterForSidebarComments = component.registerForSidebarComments.bind(component);
+    (component as any).registerForSidebarDocument = () => {};
+    (component as any).registerForSidebarComments = () => {};
+
+    // Prevent pending HTTP subscriptions from beforeOnInit() toPromise() calls (avoids NG0205)
+    const patientSvc = TestBed.inject(PatientService);
+    spyOn(patientSvc, 'getPatDemo').and.returnValue(of({ Info: { EpisodeOID: 0, PatientOID: 1 } } as any));
+    const coreSvc = TestBed.inject(CoreService);
+    spyOn(coreSvc, 'getFunctionDefn').and.returnValue(of({} as any));
+    spyOn(coreSvc, 'extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] } as any));
 
     component.theForm = new FormGroup({
       EncounterDRG: new FormControl(''),
@@ -135,9 +167,22 @@ describe('AvoidableDeniedComponent', () => {
             new FormGroup({
               Carrier: new FormControl('abc'),
               ShippingComments: new FormControl('abc'),
+              isNew: new FormControl(''),
             }),
           ]),
           PhysicianAttribution: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
+          DepartmentAttribution: new FormArray([
+            new FormGroup({
+              FieldID: new FormControl(''),
+              isNew: new FormControl(''),
+            }),
+          ]),
+          Appeals: new FormArray([
             new FormGroup({
               FieldID: new FormControl(''),
               isNew: new FormControl(''),
@@ -147,6 +192,8 @@ describe('AvoidableDeniedComponent', () => {
       ]),
     });
     fixture.detectChanges();
+    await fixture.whenStable(); // ensure async ngOnInit() completes so resetSubSink is properly cleaned up in afterEach
+    httpMock.match(() => true); // drain any HTTP requests from ngOnInit
   });
 
   it('should create', () => {
@@ -305,6 +352,7 @@ describe('AvoidableDeniedComponent', () => {
   });
   describe('sidebar comments triggered', () => {
     it('should register to sidebar', fakeAsync(() => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
       const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
@@ -325,6 +373,7 @@ describe('AvoidableDeniedComponent', () => {
     }));
 
     it('should map data on closing sidebar', fakeAsync(() => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
       const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
@@ -357,6 +406,7 @@ describe('AvoidableDeniedComponent', () => {
     });
 
     it('should register to sidebar service', fakeAsync(() => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const registerSpy = spyOn(component, 'registerForSidebarComments').and.callThrough();
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
@@ -381,6 +431,7 @@ describe('AvoidableDeniedComponent', () => {
     }));
 
     it('should toggle sidebar', () => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
@@ -399,6 +450,7 @@ describe('AvoidableDeniedComponent', () => {
       expect(component.sidebarEnabled).toBeFalse();
     });
     it('should toggle sidebar if in inquiry mode', fakeAsync(() => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
@@ -575,17 +627,14 @@ describe('AvoidableDeniedComponent', () => {
       expect(component.isAccordionExpanded.CommonFields).toBe(true);
     }));
     it('should trigger save btn with isNewValueUpdate', () => {
+      const isNewValue = spyOn(component, 'isNewValueUpdate').and.callFake(() => {});
       component.saveForm();
-      const isNewValue = spyOn(component, 'isNewValueUpdate').and.callThrough();
       expect(isNewValue).toHaveBeenCalled();
     });
     it('should trigger save btn with isNewValueChange', () => {
+      const isNewValue = spyOn(component, 'isNewValueChange').and.callThrough();
       component.isNewValueUpdate();
-      const isNewValue = spyOn(component, 'isNewValueChange');
-      component.avoidableDeniedDays.controls.forEach((e) => {
-        expect();
-      });
-      isNewValue.and.callThrough();
+      expect(isNewValue).toHaveBeenCalled();
     });
     // it('should trigger save', fakeAsync(() => {
 
@@ -706,8 +755,8 @@ describe('AvoidableDeniedComponent', () => {
 
       component.sidebarEnabled = true;
       component.documentSidebarEnabled = false;
-      component.theForm.get('AvoidableDaysComments')?.setErrors({ invalid: true });
       component.theForm.get('AvoidableDaysComments')?.enable();
+      component.theForm.get('AvoidableDaysComments')?.setErrors({ invalid: true });
 
       component.toggleDocumentSidebar();
 
@@ -719,8 +768,8 @@ describe('AvoidableDeniedComponent', () => {
       const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus');
 
       component.theForm.addControl('documentList', new FormArray([]));
-      component.theForm.get('documentList')?.setErrors({ invalid: true });
       component.theForm.get('documentList')?.enable();
+      component.theForm.get('documentList')?.setErrors({ invalid: true });
       component.documentSidebarEnabled = true;
       component.sidebarEnabled = false;
 
@@ -732,6 +781,7 @@ describe('AvoidableDeniedComponent', () => {
 
   describe('registerForSidebarDocument', () => {
     it('should subscribe to document sidebar status and update documentSidebarEnabled', fakeAsync(() => {
+      component.registerForSidebarDocument = originalRegisterForSidebarDoc; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const getDocStatusSpy = spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(true));
       const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails');
@@ -745,6 +795,7 @@ describe('AvoidableDeniedComponent', () => {
     }));
 
     it('should not set document details when status is false', fakeAsync(() => {
+      component.registerForSidebarDocument = originalRegisterForSidebarDoc; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(false));
       const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails');

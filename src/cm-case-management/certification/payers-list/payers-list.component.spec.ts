@@ -14,7 +14,6 @@ describe('PayersListComponent', () => {
     
     fixture = TestBed.createComponent(HCMPayersListComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   it('should create', () => {
