@@ -429,6 +429,10 @@ describe('PatientlookupComponent', () => {
   });
 
   it('isEventNumberSearch', () => {
+    const th = new TestHarness();
+    const mUser = th.getDefaultUser();
+    mUser.PrivacyProfile.BlockContainsLookup = false;
+    component.authservice.setUser(mUser);
     expect(component.isEventNumberSearch()).toBeFalsy();
     component.eventnumber = '123';
     expect(component.isEventNumberSearch()).toBeTruthy();
