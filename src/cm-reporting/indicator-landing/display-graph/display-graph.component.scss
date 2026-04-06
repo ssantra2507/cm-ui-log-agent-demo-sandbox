@@ -14,7 +14,6 @@
 /* LAYOUT */
 .main-layout {
   display: flex;
-  min-height: 553px;
 }
 
 /* SIDEBAR */
@@ -287,11 +286,6 @@
   .responsive-chart {
     min-height: 240px;
   }
-}
-
-.main-layout {
-  display: flex;
-  min-height: 553px;
 }
 
 .content-area {
