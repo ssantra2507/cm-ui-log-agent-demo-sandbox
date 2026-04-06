@@ -555,7 +555,12 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.storeCurrentPageData();
     const invalidComment = this.validateDocumentComments();
     let currentDocumentOID = null;
-
+    //if invalid character for a doc then findthe index of invalid docid even when clicked on other doc row
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey));
+    const Form = this.theForm as unknown as UntypedFormArray;
+    this.currentIndex = savedData.invalidDocumentOID
+      ? Form.controls.findIndex((control) => control.get('DocumentOID')?.value === savedData.invalidDocumentOID)
+      : this.currentIndex;
     // Get DocumentOID of currently expanded row
     const indexToUse = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
     if (indexToUse >= 0) {
@@ -575,9 +580,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (currentDocumentOID && invalidComment.hasError) {
       setTimeout(() => {
         const FormArr = this.theForm as unknown as UntypedFormArray;
-        const newIndex = FormArr.controls.findIndex(
-          (control) => control.get('DocumentOID')?.value === currentDocumentOID
-        );
+        const docOID = savedData.invalidDocumentOID ? savedData.invalidDocumentOID : currentDocumentOID;
+        const newIndex = FormArr.controls.findIndex((control) => control.get('DocumentOID')?.value === docOID);
 
         if (newIndex >= 0 && this.gridComponent) {
           this.gridComponent.rowExpand(newIndex, true);
