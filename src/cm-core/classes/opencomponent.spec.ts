@@ -587,6 +587,15 @@ describe('OpenComponent', () => {
     });
   });
 
+  describe('updateMyFooter - early return guard', () => {
+    it('should return early when this is null and parameters are empty', () => {
+      const fn = component.updateMyFooter;
+      // Call with null context to hit the dead-code `!this` guard branch
+      fn.call(null, {});
+      expect(openItemsService.setItemName).not.toHaveBeenCalled();
+    });
+  });
+
   describe('updateMyFooter - additional branches', () => {
     beforeEach(() => {
       component.footerItemIndex = 1;
