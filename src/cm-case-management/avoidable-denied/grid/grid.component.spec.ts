@@ -1,5 +1,6 @@
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
-import { GridComponent } from './grid.component';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { GridComponent} from './grid.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
@@ -36,9 +37,10 @@ describe('GridComponent', () => {
   let elementRef: ElementRef;
   let modalRef: BsModalRef;
   let modalService: BsModalService;
+  let httpMock: HttpTestingController;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GridComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot()],
+      imports: [GridComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot(), HttpClientTestingModule],
       providers: [
         CmCaseManagementService,
         ApiCoreService,
@@ -48,6 +50,7 @@ describe('GridComponent', () => {
         { provide: ElementRef, useValue: elementRefMock },
         BsModalService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(GridComponent);
@@ -85,6 +88,12 @@ describe('GridComponent', () => {
       <div id="DepartmentAttribution">
         <div id="table-container"></div>
       </div>`;
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {
@@ -116,7 +125,11 @@ describe('GridComponent', () => {
 
   it('should call rowExpand for false', () => {
     component.customGrid = {
-      value: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      value: [
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(0) }),
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(1) }),
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(2) }),
+      ],
       toggleRow: jasmine.createSpy('toggleRow'),
     } as unknown as Table;
     const index = 1;
@@ -135,9 +148,13 @@ describe('GridComponent', () => {
 
   it('should call rowExpand for true', () => {
     component.customGrid = {
-      value: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      value: [
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(0) }),
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(1) }),
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(2) }),
+      ],
       toggleRow: jasmine.createSpy('toggleRow'),
-      isRowExpanded: jasmine.createSpy('isRowExpanded').and.callFake((row: any) => row.id === 1),
+      isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(false),
     } as unknown as Table;
     const index = 1;
     component.tableInfo = [
@@ -154,7 +171,11 @@ describe('GridComponent', () => {
   });
   it('should call rowExpand for false', () => {
     component.customGrid = {
-      value: [{ id: 1, isExpanded: true }, { id: 2 }, { id: 3 }],
+      value: [
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(0) }),
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(1) }),
+        new UntypedFormGroup({ FieldID: new UntypedFormControl(2) }),
+      ],
       toggleRow: jasmine.createSpy('toggleRow'),
       isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(true),
     } as unknown as Table;
@@ -266,7 +287,12 @@ describe('GridComponent', () => {
     const mockElement = jasmine.createSpyObj('HTMLElement', ['scrollIntoView']);
     component.elementRef = {
       nativeElement: {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockElement),
+        querySelector: jasmine.createSpy('querySelector').and.callFake((selector: string) => {
+          if (selector === '.expandedBackground') {
+            return mockElement;
+          }
+          return null;
+        }),
       },
     };
     component.pTableParam = { id: 'testTable', expandViewGrid: false, lazy: false };

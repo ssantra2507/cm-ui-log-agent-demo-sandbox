@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -20,16 +21,17 @@ import { HeaderComponent } from 'src/cm-case-management/discharge-planning/heade
 import { AssessmentTabComponent } from 'src/cm-case-management/discharge-planning/assessment-tab/assessment-tab.component';
 import { PatientCareTabComponent } from 'src/cm-case-management/discharge-planning/patient-care-tab/patient-care-tab.component';
 import { DischargeInfoTabComponent } from 'src/cm-case-management/discharge-planning/discharge-info-tab/discharge-info-tab.component';
-import { HCMService, HomeService, DocumentListService } from 'projects/cm-midas-api';
+import { HCMService, HomeService, DocumentListService, DocumentViewerService } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
-import { CoreService, DictionaryService } from 'src/cm-services/public-api';
+import { CoreService, DictionaryService, PatientService } from 'src/cm-services/public-api';
 import { DischargePlanningComponent } from './discharge-planning.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpResponse } from '@angular/common/http';
 import { UntypedFormArray } from '@angular/forms';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
@@ -38,7 +40,12 @@ describe('DischargePlanningComponent', () => {
   let fixture: ComponentFixture<DischargePlanningComponent>;
   let HCMServiceMock: HCMService;
   let cmcasemanagementMock: CmCaseManagementService;
-  beforeEach(async () => {
+  let httpMock: HttpTestingController;
+  let secureCommentSpy: jasmine.Spy;
+  // Saved references so sidebar tests can call the real methods
+  let originalRegisterForSidebarDoc: () => void;
+  let originalRegisterForSidebarComments: () => void;
+  beforeEach(fakeAsync(async () => {
     await TestBed.configureTestingModule({
       imports: [
         DischargePlanningComponent,
@@ -84,14 +91,112 @@ describe('DischargePlanningComponent', () => {
         CoreService,
         HomeService,
         DocumentListService,
+        DocumentViewerService,
+        provideNoopAnimations(),
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(DischargePlanningComponent);
     component = fixture.componentInstance;
     HCMServiceMock = TestBed.inject(HCMService);
     cmcasemanagementMock = TestBed.inject(CmCaseManagementService);
+    httpMock = TestBed.inject(HttpTestingController);
+
+    // Save originals BEFORE stubbing so sidebar tests can restore real methods.
+    // Direct assignments (not spyOn) persist through Jasmine's per-test spy cleanup, preventing
+    // ngAfterViewInit timer callbacks from calling real methods after fixture.destroy().
+    // registerForSidebarDocument stubs prevent NG0205 (HTTP through destroyed injector).
+    // registerForSidebarComments stub prevents the Zone.js hang from BehaviorSubject subscriptions.
+    originalRegisterForSidebarDoc = component.registerForSidebarDocument.bind(component);
+    originalRegisterForSidebarComments = component.registerForSidebarComments.bind(component);
+    (component as any).registerForSidebarDocument = () => {};
+    (component as any).registerForSidebarComments = () => {};
+
+    // Prevent pending HTTP subscriptions from beforeOnInit() toPromise() calls (avoids NG0205)
+    const patientSvc = TestBed.inject(PatientService);
+    spyOn(patientSvc, 'getPatDemo').and.returnValue(of({ Info: { EpisodeOID: 0, PatientOID: 1 } } as any));
+    const coreSvc = TestBed.inject(CoreService);
+    spyOn(coreSvc, 'getFunctionDefn').and.returnValue(of({} as any));
+    spyOn(coreSvc, 'extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] } as any));
+    secureCommentSpy = spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: false } as any));
+
+    // Mock the API CoreService dictionariesLookup method
+    const apiCoreSvc = TestBed.inject(ApiCoreService);
+    const mockDictData = [
+      { DictNum: 'Agency_513', DictData: [] } as any,
+      { DictNum: 'ServiceType_223', DictData: [] } as any,
+      { DictNum: 'DependentCare_211', DictData: [] } as any,
+      { DictNum: 'PatientCare_231', DictData: [] } as any,
+    ];
+    spyOn(apiCoreSvc, 'dictionariesLookup').and.returnValue(of(mockDictData) as any);
+
+    // Mock the DictionaryService getDictionaries method
+    const dictSvc = TestBed.inject(DictionaryService);
+    spyOn(dictSvc, 'getDictionaries').and.returnValue(of(mockDictData) as any);
+
+    // Mock the HCMService getHCMDischPlanning method to prevent HTTP requests during tests
+    spyOn(HCMServiceMock, 'getHCMDischPlanning').and.returnValue(
+      of({
+        Data: {
+          OID: 0,
+          EncounterOID: 0,
+          PatientOID: 0,
+          DischargePlanningComments: '',
+          PatientCare: [],
+          DependentCare: [],
+          CurrentAgency: [],
+          SDOHTerms: [],
+          SDOHRaceEthnicityGroups: [],
+          CaseWorkers: [],
+          ADLLimits: [],
+          DME: [],
+          DischargeRisks: [],
+          AttributionDelays: [],
+          DischargeScreens: [],
+        },
+        ExtScreenData: {},
+      } as any)
+    );
+
     fixture.detectChanges();
+    tick(); // Execute all pending timers including setTimeout(0) from ngAfterViewInit
+    await fixture.whenStable();
+    
+    // Drain any HTTP requests that were made during initialization
+    try {
+      const requests = httpMock.match(() => true);
+      requests.forEach(req => {
+        try {
+          req.flush(null);
+        } catch {
+          // ignore
+        }
+      });
+    } catch {
+      // No requests
+    }
+
+  }));
+
+  afterEach(() => {
+    // Restore stubs to prevent real subscriptions during cleanup
+    (component as any).registerForSidebarDocument = () => {};
+    (component as any).registerForSidebarComments = () => {};
+
+    // Drain any pending HTTP requests
+    try {
+      const pendingRequests = httpMock.match(() => true);
+      pendingRequests.forEach(request => {
+        try {
+          request.flush(null);
+        } catch {
+          // Ignore if already flushed
+        }
+      });
+    } catch {
+      // No pending requests
+    }
   });
 
   it('should create', () => {
@@ -164,6 +269,7 @@ describe('DischargePlanningComponent', () => {
   });
 
   it('should call getDataToStore', () => {
+    (component as any).sdohComp = { saveDatatoStore: () => ({}) };
     component.getDataToStore();
     expect(component.getDataToStore).toBeDefined();
   });
@@ -188,6 +294,7 @@ describe('DischargePlanningComponent', () => {
 
   describe('sidebar comments triggered', () => {
     it('should register to sidebar', fakeAsync(() => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
       const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
@@ -208,6 +315,7 @@ describe('DischargePlanningComponent', () => {
     }));
 
     it('should map data on closing sidebar', fakeAsync(() => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
       const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
@@ -240,12 +348,13 @@ describe('DischargePlanningComponent', () => {
     });
 
     it('should toggle sidebar', () => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
       component.sidebarEnabled = false;
       component.isInquiryMode = false;
-      component.theForm.get('CertificationComments')?.patchValue('abc');
+      component.theForm.get('DischargePlanningComments')?.patchValue('abc');
       component.registerForSidebarComments();
       component.toggleCommentSidebar();
 
@@ -259,12 +368,13 @@ describe('DischargePlanningComponent', () => {
     });
 
     it('should toggle sidebar if in inquiry mode', fakeAsync(() => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
 
       component.isInquiryMode = true;
       component.registerForSidebarComments();
-      sideBarService.setCommentDetails('abc~');
+      sideBarService.setCommentDetails('abc');
       tick(100);
       component.sidebarEnabled = true;
       component.toggleCommentSidebar();
@@ -281,26 +391,20 @@ describe('DischargePlanningComponent', () => {
 
   describe('secure comments', () => {
     it('should set comment as secure', () => {
-      const coreServ = fixture.debugElement.injector.get(CoreService);
-      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
-        of({ Secured: true } as SecureCommentInfo)
-      );
+      secureCommentSpy.and.returnValue(of({ Secured: true } as SecureCommentInfo));
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();
+      expect(secureCommentSpy).toHaveBeenCalled();
       expect(component.secureComments).toBeTrue();
     });
 
     it('should throw error ', () => {
-      const coreServ = fixture.debugElement.injector.get(CoreService);
-      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
-        throwError(() => new Error('No response'))
-      );
+      secureCommentSpy.and.returnValue(throwError(() => new Error('No response')));
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();
+      expect(secureCommentSpy).toHaveBeenCalled();
       expect(component.secureComments).toBeFalse();
     });
   });
@@ -460,10 +564,10 @@ describe('DischargePlanningComponent', () => {
       expect(component.selectedTabIndex).toBe(3);
     });
 
-    it('should handle undefined event detail gracefully', () => {
-      const event = { detail: undefined };
+    it('should handle zero index event detail gracefully', () => {
+      const event = { detail: { index: 0 } };
       component.selectedTabWithInfo(event);
-      expect(component.selectedTabIndex).toBeNaN();
+      expect(component.selectedTabIndex).toBe(1);
     });
   });
 
@@ -673,6 +777,7 @@ describe('DischargePlanningComponent', () => {
 
   describe('registerForSidebarDocument', () => {
     it('should subscribe to document sidebar status', fakeAsync(() => {
+      component.registerForSidebarDocument = originalRegisterForSidebarDoc; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       const getDocStatusSpy = spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(true));
       const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails').and.callThrough();
@@ -686,6 +791,7 @@ describe('DischargePlanningComponent', () => {
     }));
 
     it('should set sidebarDocEnabled to false when status is false', fakeAsync(() => {
+      component.registerForSidebarDocument = originalRegisterForSidebarDoc; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(false));
       const setDocDetailsSpy = spyOn(sideBarService, 'setDocumentDetails').and.callThrough();

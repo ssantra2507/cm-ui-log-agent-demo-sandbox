@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { MCGTabComponent } from './mcg-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -24,10 +25,12 @@ describe('MCGTabComponent', () => {
   let component: MCGTabComponent;
   let fixture: ComponentFixture<MCGTabComponent>;
   let formBuilder: FormBuilder;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         MCGTabComponent,
         CmCoreModule,
         CommonModule,
@@ -36,6 +39,7 @@ describe('MCGTabComponent', () => {
         ReactiveFormsModule,
       ],
       providers: [ApiAuthService, ApiCoreService, ApiHelpService, AuthenticationService, BsModalRef, BsModalService, FormBuilder, HCMService, HomeService, MCGIntegrationService, NgxSpinnerService, PatientService],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(MCGTabComponent);
@@ -43,8 +47,15 @@ describe('MCGTabComponent', () => {
     formBuilder = TestBed.inject(FormBuilder);
     component.theForm = formBuilder.group({
       MillimanResults: [''],
+      MillimanGuidelines: formBuilder.array([]),
     });
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

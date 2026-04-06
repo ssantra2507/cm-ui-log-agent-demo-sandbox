@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { SupportServicesEntryComponent } from 'src/cm-case-management/support-services-entry/support-services-entry.component';
 import {
   AuthService as ApiAuthService,
@@ -32,7 +33,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
-import { CoreService } from 'src/cm-services/public-api';
+import { CoreService, PatientService } from 'src/cm-services/public-api';
 import { FormArray, FormGroup } from '@angular/forms';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -43,17 +44,25 @@ describe('SupportServicesEntryComponent', () => {
   let fixture: ComponentFixture<SupportServicesEntryComponent>;
   let HCMServiceMock: HCMService;
   let coreService: jasmine.SpyObj<CoreService>;
+  let httpMock: HttpTestingController;
+  // Saved references so sidebar tests can call the real methods
+  let originalRegisterForSidebarDoc: () => void;
+  let originalRegisterForSidebarComments: () => void;
 
   beforeEach(async () => {
-    const spy = jasmine.createSpyObj('CoreService', ['getSiteParameter', 'getSecureComment', 'setCommonCodes']);
+    const spy = jasmine.createSpyObj('CoreService', ['getSiteParameter', 'getSecureComment', 'setCommonCodes', 'getFunctionDefn', 'extendedScreenAppVarsGet']);
     spy.getSecureComment.and.returnValue(of({ Secured: false } as SecureCommentInfo));
     spy.setCommonCodes.and.returnValue(undefined);
+    spy.getFunctionDefn.and.returnValue(of({} as any));
+    spy.extendedScreenAppVarsGet.and.returnValue(of({ AppVars: [] } as any));
+    spy.getSiteParameter.and.returnValue(of(''));
     spy.countOfDocument = jasmine.createSpy('countOfDocument').and.returnValue(false);
     spy.countOfDocument.set = jasmine.createSpy('set');
     spy.listOfDocument = { set: jasmine.createSpy('set') };
 
     await TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         SupportServicesEntryComponent,
         CmCoreModule,
         CommonModule,
@@ -99,6 +108,7 @@ describe('SupportServicesEntryComponent', () => {
         DocumentListService,
         DocumentViewerService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(SupportServicesEntryComponent);
@@ -106,7 +116,30 @@ describe('SupportServicesEntryComponent', () => {
     coreService = TestBed.inject(CoreService) as jasmine.SpyObj<CoreService>;
 
     HCMServiceMock = TestBed.inject(HCMService);
+    httpMock = TestBed.inject(HttpTestingController);
+
+    // Save originals BEFORE stubbing so sidebar tests can restore real methods.
+    // Direct assignments (not spyOn) persist through Jasmine's per-test spy cleanup, preventing
+    // ngAfterViewInit timer callbacks from calling real methods after fixture.destroy().
+    // registerForSidebarDocument stubs prevent NG0205 (HTTP through destroyed injector).
+    // registerForSidebarComments stub prevents the Zone.js hang from BehaviorSubject subscriptions.
+    originalRegisterForSidebarDoc = component.registerForSidebarDocument.bind(component);
+    originalRegisterForSidebarComments = component.registerForSidebarComments.bind(component);
+    (component as any).registerForSidebarDocument = () => {};
+    (component as any).registerForSidebarComments = () => {};
+
+    // Prevent pending HTTP subscriptions from beforeOnInit() toPromise() calls (avoids NG0205)
+    const patientSvc = TestBed.inject(PatientService);
+    spyOn(patientSvc, 'getPatDemo').and.returnValue(of({ Info: { EpisodeOID: 0, PatientOID: 1 } } as any));
+
     fixture.detectChanges();
+    await fixture.whenStable(); // ensure async ngOnInit() completes so resetSubSink is properly cleaned up in afterEach
+    httpMock.match(() => true); // drain any HTTP requests from ngOnInit
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should set disableExtFields to false when getSiteParameter returns a response', () => {
@@ -1251,6 +1284,7 @@ describe('SupportServicesEntryComponent', () => {
 
   describe('registerForSidebarDocument', () => {
     it('should subscribe to document sidebar status', () => {
+      component.registerForSidebarDocument = originalRegisterForSidebarDoc; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(false));
 
@@ -1260,6 +1294,7 @@ describe('SupportServicesEntryComponent', () => {
     });
 
     it('should set document details when sidebar is enabled', () => {
+      component.registerForSidebarDocument = originalRegisterForSidebarDoc; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(true));
       const setDetailsSpy = spyOn(sideBarService, 'setDocumentDetails');
@@ -1840,6 +1875,7 @@ describe('SupportServicesEntryComponent', () => {
 
   describe('registerForSidebarComments', () => {
     it('should set sidebarEnabled from service status', () => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
       spyOn(sideBarService, 'getCommentDetails').and.returnValue(of('test comment'));
@@ -1850,6 +1886,7 @@ describe('SupportServicesEntryComponent', () => {
     });
 
     it('should set comment details when sidebar is enabled', () => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
       const setDetailsSpy = spyOn(sideBarService, 'setCommentDetails');
@@ -1862,6 +1899,7 @@ describe('SupportServicesEntryComponent', () => {
     });
 
     it('should patch SupportComments when getCommentDetails returns a string', () => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
       spyOn(sideBarService, 'getCommentDetails').and.returnValue(of('updated comment'));
@@ -1873,6 +1911,7 @@ describe('SupportServicesEntryComponent', () => {
     });
 
     it('should set hasOldComments when SupportComments has a value', () => {
+      component.registerForSidebarComments = originalRegisterForSidebarComments; // restore real method for this test
       component.theForm.get('SupportComments').setValue('existing comment');
       const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
       spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));

@@ -133,10 +133,45 @@ describe('StatusComponent', () => {
     });
   });
 
+  describe('formStatus getter', () => {
+    it('should return the value set via the setter', () => {
+      component.formStatus = 'Complete' as any;
+      expect(component.formStatus).toBe('Complete' as any);
+    });
+
+    it('should return undefined when never set', () => {
+      expect(component['_formStatus']).toBeUndefined();
+    });
+  });
+
   describe('disableTooltip', () => {
     it('should set tooltipVar to false when element is not found', () => {
       component['disableTooltip']('.non-existent-selector');
       expect(component.tooltipVar).toBeFalse();
+    });
+
+    it('should set tooltipVar to true when offsetWidth >= scrollWidth', () => {
+      const mockElement = { offsetWidth: 100, scrollWidth: 80 };
+      const nativeElement = fixture.nativeElement;
+      spyOn(nativeElement, 'querySelector').and.returnValue(mockElement as any);
+      component['disableTooltip']('.some-selector');
+      expect(component.tooltipVar).toBeTrue();
+    });
+
+    it('should set tooltipVar to false when offsetWidth < scrollWidth', () => {
+      const mockElement = { offsetWidth: 50, scrollWidth: 100 };
+      const nativeElement = fixture.nativeElement;
+      spyOn(nativeElement, 'querySelector').and.returnValue(mockElement as any);
+      component['disableTooltip']('.some-selector');
+      expect(component.tooltipVar).toBeFalse();
+    });
+
+    it('should set tooltipVar to true when offsetWidth === scrollWidth', () => {
+      const mockElement = { offsetWidth: 100, scrollWidth: 100 };
+      const nativeElement = fixture.nativeElement;
+      spyOn(nativeElement, 'querySelector').and.returnValue(mockElement as any);
+      component['disableTooltip']('.some-selector');
+      expect(component.tooltipVar).toBeTrue();
     });
   });
 

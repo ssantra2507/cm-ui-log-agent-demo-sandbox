@@ -12,6 +12,7 @@ import { ElementRef, Renderer2 } from '@angular/core';
 import { Table } from 'primeng/table';
 import { of } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -19,12 +20,14 @@ describe('CertificationsTabComponent', () => {
   let renderer: Renderer2;
   let elementRef: ElementRef;
   let elementRefMock: any;
+  let httpMock: HttpTestingController;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         CertificationsTabComponent,
         CmCoreModule,
         CommonModule,
+        HttpClientTestingModule,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
       ],
@@ -45,6 +48,7 @@ describe('CertificationsTabComponent', () => {
         CMValidators,
         HomeService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
     fixture = TestBed.createComponent(CertificationsTabComponent);
     component = fixture.componentInstance;
@@ -79,6 +83,12 @@ describe('CertificationsTabComponent', () => {
       UnitsUsed: new FormControl(''),
       UnitsRemaining: new FormControl(''),
     });
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

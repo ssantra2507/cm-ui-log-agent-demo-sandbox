@@ -2,8 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { HeaderComponent } from './header.component';
 import { UntypedFormBuilder } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { DocumentViewerService } from 'projects/cm-midas-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DictionaryService } from 'src/cm-services/public-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -19,7 +23,12 @@ describe('HeaderComponent', () => {
       providers: [
         UntypedFormBuilder,
         BsModalService,
+        { provide: BsModalRef, useValue: {} },
         { provide: HelpService, useValue: mockHelpService },
+        { provide: DocumentViewerService, useValue: {} },
+        { provide: ToastNotificationService, useValue: {} },
+        { provide: DictionaryService, useValue: {} },
+        { provide: CommonPropertiesService, useValue: { getMidasUser: () => null } },
       ],
     }).compileComponents();
 

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { GeneralTabComponent } from './general-tab.component';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { GeneralTabComponent} from './general-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
 import {
@@ -37,6 +38,7 @@ describe('GeneralTabComponent', () => {
   let fixture: ComponentFixture<GeneralTabComponent>;
   let dateOfServiceValue, dateEnteredValue, completedValue;
   let authService: AuthenticationService;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -46,8 +48,10 @@ describe('GeneralTabComponent', () => {
         CommonModule,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
+        HttpClientTestingModule,
       ],
       providers: [PatientService, CoreService, HCMService, AuthenticationService, AuthService, WorklistService, HomeService, EncounterService],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
     fixture = TestBed.createComponent(GeneralTabComponent);
     component = fixture.componentInstance;
@@ -65,6 +69,12 @@ describe('GeneralTabComponent', () => {
     dateOfServiceValue = component.theForm.controls.DateOfService;
     dateEnteredValue = component.theForm.controls.DateEntered;
     completedValue = component.theForm.controls.Completed;
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

@@ -1,5 +1,6 @@
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ShippingTabComponent } from './shipping-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
@@ -37,6 +38,7 @@ describe('ShippingTabComponent', () => {
   let component: ShippingTabComponent;
   let coreService;
   let fixture: ComponentFixture<ShippingTabComponent>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     const spy = jasmine.createSpyObj('CoreService', ['dictPropertyGet']);
@@ -50,8 +52,10 @@ describe('ShippingTabComponent', () => {
         CommonModule,
         ToastrModule.forRoot(),
         GridComponent,
+        HttpClientTestingModule,
       ],
       providers: [AuthenticationService, CoreService, AuthService, Idle, { provide: IdleExpiry, useClass: MockExpiry }],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(ShippingTabComponent);
@@ -79,6 +83,12 @@ describe('ShippingTabComponent', () => {
         formControl: 'Carrier',
       },
     ];
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

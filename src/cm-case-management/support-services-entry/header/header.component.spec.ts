@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HeaderComponent } from './header.component';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HeaderComponent} from './header.component';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -8,6 +9,7 @@ import { of } from 'rxjs';
 import {
   AuthService,
   CoreService as ApiCoreService,
+  DocumentListService,
   DocumentViewerService,
   EncounterService,
   HCMService,
@@ -25,15 +27,17 @@ describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
   let fb: UntypedFormBuilder;
   let helpService: jasmine.SpyObj<HelpService>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     helpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
 
     await TestBed.configureTestingModule({
-      imports: [HeaderComponent, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot()],
+      imports: [HeaderComponent, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot(), HttpClientTestingModule],
       providers: [
         { provide: HelpService, useValue: helpService },
         DocumentViewerService,
+        DocumentListService,
         ApiCoreService,
         AuthService,
         AuthenticationService,
@@ -43,12 +47,19 @@ describe('HeaderComponent', () => {
         HCMService,
         EncounterService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
     fb = TestBed.inject(UntypedFormBuilder);
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

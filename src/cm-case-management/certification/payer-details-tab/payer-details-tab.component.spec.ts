@@ -29,6 +29,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { Action } from 'rxjs/internal/scheduler/Action';
 import { NO_ERRORS_SCHEMA, SimpleChange, SimpleChanges } from '@angular/core';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 describe('PayerDetailsTabComponent', () => {
   let component: PayerDetailsTabComponent;
@@ -36,6 +37,7 @@ describe('PayerDetailsTabComponent', () => {
   let fixture: ComponentFixture<PayerDetailsTabComponent>;
   let customValidators: CMValidators;
   let formBuilder: FormBuilder;
+  let httpMock: HttpTestingController;
   let emptyDictEntry = { OID: 0, Code: '', Name: '' };
   let modalOptions = Utilities.getModalOptions<MessageComponent>(
     {
@@ -60,6 +62,7 @@ describe('PayerDetailsTabComponent', () => {
         PayerDetailsTabComponent,
         CmCoreModule,
         CommonModule,
+        HttpClientTestingModule,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
@@ -77,6 +80,7 @@ describe('PayerDetailsTabComponent', () => {
         HomeService,
         ApiHomeService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     })
       .overrideComponent(PayerDetailsTabComponent, {
         set: {
@@ -109,7 +113,14 @@ describe('PayerDetailsTabComponent', () => {
       HiddenSSN: [''],
       Files: [{ File: { OID: 0, Code: '', Name: '' } }],
     });
+    component.readonlyFields = false;
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {
@@ -171,7 +182,7 @@ describe('PayerDetailsTabComponent', () => {
       expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeFalsy();
     });
     it('should delete payer button disabled if readonly', () => {
-      component.readonlyFields = true;
+      fixture.componentRef.setInput('readonlyFields', true);
       fixture.detectChanges();
       let button = fixture.debugElement;
       expect(button.nativeElement.querySelector('#delPayerbtn').disabled).toBeTruthy();
@@ -268,7 +279,7 @@ describe('PayerDetailsTabComponent', () => {
       component.ngOnInit();
       tick(0);
       expect(component.ngOnInit).toBeDefined();
-      component['setCommentsTemplate']();
+      component['setPayerCommentTemplate']();
     }));
   });
 

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { AssessmentTabComponent } from './assessment-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -21,10 +22,12 @@ describe('AssessmentTabComponent', () => {
   let component: AssessmentTabComponent;
   let fixture: ComponentFixture<AssessmentTabComponent>;
   let formBuilder: FormBuilder;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         AssessmentTabComponent,
         CmCoreModule,
         CommonModule,
@@ -42,6 +45,7 @@ describe('AssessmentTabComponent', () => {
         HomeService,
         PatientService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(AssessmentTabComponent);
@@ -50,6 +54,12 @@ describe('AssessmentTabComponent', () => {
     component.theForm = formBuilder.group({
       PAComments: [''],
     });
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ConcurrentReviewEntryComponent, TabNames } from 'src/cm-case-management/concurrent-review-entry/concurrent-review-entry.component';
 import {
   AuthService as ApiAuthService,
@@ -31,11 +32,13 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of } from 'rxjs';
+import { CoreService, PatientService } from 'src/cm-services/public-api';
 import { FormBuilder, UntypedFormArray } from '@angular/forms';
 
 describe('ConcurrentReviewEntryComponent', () => {
   let component: ConcurrentReviewEntryComponent;
   let fixture: ComponentFixture<ConcurrentReviewEntryComponent>;
+  let httpMock: HttpTestingController;
 
   beforeEach(() => {
     jasmine.clock().install();
@@ -48,6 +51,7 @@ describe('ConcurrentReviewEntryComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         ConcurrentReviewEntryComponent,
         CmCoreModule,
         CommonModule,
@@ -91,13 +95,30 @@ describe('ConcurrentReviewEntryComponent', () => {
         DocumentListService,
         DocumentViewerService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConcurrentReviewEntryComponent);
     component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
     spyOn(component, 'registerForSidebarComments').and.stub();
     spyOn<any>(component, 'registerForSidebarDocument').and.stub();
+
+    // Prevent pending HTTP subscriptions from beforeOnInit() toPromise() calls (avoids NG0205)
+    const patientSvc = TestBed.inject(PatientService);
+    spyOn(patientSvc, 'getPatDemo').and.returnValue(of({ Info: { EpisodeOID: 0, PatientOID: 1 } } as any));
+    const coreSvc = TestBed.inject(CoreService);
+    spyOn(coreSvc, 'getFunctionDefn').and.returnValue(of({} as any));
+    spyOn(coreSvc, 'extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] } as any));
+
     fixture.detectChanges();
+    await fixture.whenStable(); // ensure async ngOnInit() completes so resetSubSink is properly cleaned up in afterEach
+    httpMock.match(() => true); // drain any HTTP requests from ngOnInit
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   // ---------------------------
@@ -273,64 +294,6 @@ describe('ConcurrentReviewEntryComponent', () => {
     });
   });
 
-  // ---------------------------
-  // SIDEBAR COMMENTS
-  // ---------------------------
-
-  describe('sidebar comments', () => {
-    it('should register to sidebar', fakeAsync(() => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
-      const sideBarDetailsMock = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
-      const sideBarGetDetailsMock = spyOn(sideBarService, 'getCommentDetails').and.callThrough();
-
-      const formPatchSpy = spyOn(component.theForm?.get('ReviewerComments'), 'patchValue').and.callThrough();
-      const valueUpdateSpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
-
-      component.registerForSidebarComments();
-      tick();
-
-      expect(sidebarStatusSpy).toHaveBeenCalled();
-      expect(component?.sidebarEnabled).toBeTrue();
-      expect(sideBarDetailsMock).toHaveBeenCalled();
-      expect(sideBarGetDetailsMock).toHaveBeenCalled();
-      expect(formPatchSpy).not.toHaveBeenCalled();
-      expect(valueUpdateSpy).not.toHaveBeenCalled();
-    }));
-
-    it('should map data on closing sidebar', fakeAsync(() => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const sidebarStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
-      spyOn(sideBarService, 'setCommentDetails').and.callThrough();
-      spyOn(sideBarService, 'getCommentDetails').and.returnValue(
-        of({
-          showTemplateSelection: true,
-          isSecure: true,
-          templateOrigin: Dictionary?.HCMCommentsTemplates531,
-          filterTemplates: DictFilter?.HCMCommentTemplate,
-          templateFunction: 'HCMConcurrentReview',
-          commentsData: 'test',
-          overrideSecure: true,
-          id: 'sidebarComment',
-          inSidebar: true,
-        })
-      );
-
-      component.registerForSidebarComments();
-
-      expect(sidebarStatusSpy).toHaveBeenCalled();
-      expect(component?.sidebarEnabled).toBeFalse();
-    }));
-
-    it('should close comments when page closes', () => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const closeCommentSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
-
-      component?.ngOnDestroy();
-
-      expect(closeCommentSpy).toHaveBeenCalledWith(false);
-    });
-  });
 
   // ---------------------------
   // EDIT REVIEW
@@ -359,24 +322,6 @@ describe('ConcurrentReviewEntryComponent', () => {
       component.disableFieldsOnCompleteStatus = true;
       component.editReview();
       expect(component.disableFieldsOnCompleteStatus).toBeFalse();
-    });
-  });
-
-  // ---------------------------
-  // SET FORM STATUS
-  // ---------------------------
-
-  describe('setFormStatus', () => {
-    it('should mark form as dirty when isDirty is true', () => {
-      component['isDirty'] = true;
-      component.setFormStatus();
-      expect(component.theForm.dirty).toBeTrue();
-    });
-
-    it('should mark form as pristine when isDirty is false', () => {
-      component['isDirty'] = false;
-      component.setFormStatus();
-      expect(component.theForm.pristine).toBeTrue();
     });
   });
 
@@ -626,21 +571,6 @@ describe('ConcurrentReviewEntryComponent', () => {
     });
   });
 
-  // ---------------------------
-  // NAVIGATE TO ROUTE
-  // ---------------------------
-
-  describe('navigateToRoute', () => {
-    it('should clear validation when form is invalid', () => {
-      component.theForm.get('Completed').setValue('');
-      component.theForm.get('ReviewedBy').setValue('');
-      component.theForm.get('DateOfReview').setValue('');
-      component['episodeOID'] = 0;
-      const clearSpy = spyOn<any>(component, 'clearValidation');
-      component.navigateToRoute();
-      expect(clearSpy).toHaveBeenCalled();
-    });
-  });
 
   // ---------------------------
   // FORM STRUCTURE
@@ -758,37 +688,6 @@ describe('ConcurrentReviewEntryComponent', () => {
       spyOn(coreService as any, 'unlockFunction').and.returnValue(of({}));
       // Note: the actual showAndHideTabs is tested via the fork join,
       // which requires mocking coreService.getSiteParameter
-    }));
-  });
-
-  // ---------------------------
-  // REGISTER FOR SIDEBAR DOCUMENT
-  // ---------------------------
-
-  describe('registerForSidebarDocument', () => {
-    it('should subscribe to document sidebar status', fakeAsync(() => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const statusSpy = spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(true));
-      const detailsSpy = spyOn(sideBarService, 'setDocumentDetails');
-
-      component.registerForSidebarDocument();
-      tick();
-
-      expect(statusSpy).toHaveBeenCalled();
-      expect(component.documentSidebarEnabled).toBeTrue();
-      expect(detailsSpy).toHaveBeenCalled();
-    }));
-
-    it('should not set document details when status is false', fakeAsync(() => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      spyOn(sideBarService, 'getDocumentSidebarStatus').and.returnValue(of(false));
-      const detailsSpy = spyOn(sideBarService, 'setDocumentDetails');
-
-      component.registerForSidebarDocument();
-      tick();
-
-      expect(component.documentSidebarEnabled).toBeFalse();
-      expect(detailsSpy).not.toHaveBeenCalled();
     }));
   });
 

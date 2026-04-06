@@ -1,7 +1,7 @@
 import { DatePipe, Location } from '@angular/common';
 import { NO_ERRORS_SCHEMA, signal, ChangeDetectorRef } from '@angular/core';
 import { fakeAsync, ComponentFixture, TestBed, tick } from '@angular/core/testing';
-import { UntypedFormArray, UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -150,10 +150,10 @@ describe('PatientRelationsComponent', () => {
       'getItem', 'getItemIndexByProp', 'getItemList', 'getItemProp', 'getPreviousAvailablePill',
       'getTraversalIndex', 'registerItem', 'selectItem', 'setItemDescriptionMod',
       'setItemDescriptionType', 'setItemKey', 'setItemName', 'setItemRoute', 'markTraversal',
+      'cameFromWorklist',
     ], {
       pillCloseEvent: new Subject(),
       accessArray: [],
-      cameFromWorklist: false,
       cmItemList: { OpenItems: [] },
       loadAction: null,
     });
@@ -162,6 +162,7 @@ describe('PatientRelationsComponent', () => {
     openItemsService.getItemProp.and.returnValue(null);
     openItemsService.getItemIndexByProp.and.returnValue(-1);
     openItemsService.registerItem.and.returnValue(0);
+    openItemsService.cameFromWorklist.and.returnValue(false);
 
     lockingService = jasmine.createSpyObj('LockingService', ['lockRecord', 'unlockRecord', 'removeLock']);
     lockingService.removeLock.and.stub();
@@ -3855,5 +3856,1322 @@ describe('PatientRelationsComponent', () => {
       expect(component.sidebarEnabled).toBeFalse();
       expect(component.isDocumentSidebarEnabled).toBeFalse();
     }));
+  });
+
+  describe(`toggleCommentSidebar - document sidebar invalid guard`, () => {
+    it(`should return early when isDocumentSidebarEnabled is true and documentList control is enabled and invalid`, () => {
+      component.isDocumentSidebarEnabled = true;
+      component.sidebarEnabled = false;
+      if (!component.patientRelationsForm.get('documentList')) {
+        component.patientRelationsForm.addControl('documentList', fb.array([]));
+      }
+      component.patientRelationsForm.get('documentList')?.enable();
+      component.patientRelationsForm.get('documentList')?.setErrors({ invalid: true });
+
+      sidebarCommentsService.setCommentSidebarStatus.calls.reset();
+      component.toggleCommentSidebar();
+
+      expect(sidebarCommentsService.setCommentSidebarStatus).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(`saveForm - hasDocumentCommentError true`, () => {
+    it(`should call processInvalidSave when document comments have validation errors`, fakeAsync(() => {
+      Object.keys(component.patientRelationsForm.controls).forEach(key => {
+        component.patientRelationsForm.get(key)?.clearValidators();
+        component.patientRelationsForm.get(key)?.updateValueAndValidity();
+      });
+
+      component['disableUserFieldsForm'] = true;
+      component['renderedUF'] = true;
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Referrals: [],
+        Interviews: [],
+        _Abstract: 'test',
+      } as any;
+
+      // Mock documentListComponent to return error
+      component.documentListComponent = {
+        validateDocumentComments: () => ({ hasError: true, firstErrorIndex: 0 }),
+      } as any;
+
+      spyOn(component as any, 'updateMandatoryFlags').and.callFake(() => null);
+      spyOn(component as any, 'hasMandatoryField').and.returnValue(false);
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+      const processSpy = spyOn(component as any, 'processInvalidSave').and.callFake(() => null);
+
+      component.saveForm(false);
+      tick(100);
+
+      expect(processSpy).toHaveBeenCalled();
+      expect(component.documentGenerateSelectied).toBeNull();
+      tick(3500);
+    }));
+  });
+
+  describe(`saveForm - secure comments without char code 4`, () => {
+    it(`should not strip first char when referral comments/reason dont start with char 4`, fakeAsync(() => {
+      Object.keys(component.patientRelationsForm.controls).forEach(key => {
+        component.patientRelationsForm.get(key)?.clearValidators();
+        component.patientRelationsForm.get(key)?.updateValueAndValidity();
+      });
+      component.patientRelationsForm.get('EventNo')?.setValue('EVT-001');
+      component.patientRelationsForm.get('OID')?.setValue(1);
+
+      component['disableUserFieldsForm'] = true;
+      component['renderedUF'] = true;
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Referrals: [{ Comments: 'NormalComment', Reason: 'NormalReason' }],
+        Interviews: [{ InterviewNotes: 'NormalNotes' }],
+        _Abstract: 'NormalAbstract',
+      } as any;
+
+      patientRelationsService.isPatientRelIncidentUnique.and.returnValue(of(true));
+      spyOn(component as any, 'updateMandatoryFlags').and.callFake(() => null);
+      spyOn(component as any, 'hasMandatoryField').and.returnValue(false);
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+      spyOn(component as any, 'finishSave').and.callFake(() => null);
+
+      component.saveForm(false);
+      tick(100);
+
+      expect(component.patientRelationsEvent.Referrals[0].Comments).toBe('NormalComment');
+      expect(component.patientRelationsEvent.Referrals[0].Reason).toBe('NormalReason');
+      expect(component.patientRelationsEvent.Interviews[0].InterviewNotes).toBe('NormalNotes');
+      expect(component.patientRelationsEvent._Abstract).toBe('NormalAbstract');
+      tick(3500);
+    }));
+  });
+
+  describe(`saveForm - duplicate event with invalid abstract addInvalidTab`, () => {
+    it(`should call addInvalidTab when duplicate event and abstract is invalid`, fakeAsync(() => {
+      Object.keys(component.patientRelationsForm.controls).forEach(key => {
+        component.patientRelationsForm.get(key)?.clearValidators();
+        component.patientRelationsForm.get(key)?.updateValueAndValidity();
+      });
+      component.patientRelationsForm.get('EventNo')?.setValue('EVT-001');
+      component.patientRelationsForm.get('OID')?.setValue(1);
+
+      component['disableUserFieldsForm'] = true;
+      component['renderedUF'] = true;
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Referrals: [],
+        Interviews: [],
+        _Abstract: 'test',
+      } as any;
+
+      // Return false (duplicate) from the unique check
+      patientRelationsService.isPatientRelIncidentUnique.and.callFake(() => {
+        // Set _Abstract invalid AFTER the mergeMap validity check has passed
+        // but BEFORE the tap checks it
+        component.patientRelationsForm.get('_Abstract')?.setErrors({ required: true });
+        return of(false);
+      });
+      spyOn(component as any, 'updateMandatoryFlags').and.callFake(() => null);
+      spyOn(component as any, 'hasMandatoryField').and.returnValue(false);
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+      spyOn(component as any, 'processInvalidSave').and.callFake(() => null);
+      const addInvalidSpy = spyOn(component as any, 'addInvalidTab').and.callFake(() => null);
+
+      component.saveForm(false);
+      tick(100);
+
+      expect(addInvalidSpy).toHaveBeenCalledWith('Comments');
+      tick(3500);
+    }));
+  });
+
+  describe(`afterUserFieldsLoaded - formPatchCompleted`, () => {
+    beforeEach(() => {
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Files: [],
+        Referrals: [],
+        Interviews: [],
+        Types: [],
+        PhysNotified: false,
+        RiskMgmt: false,
+        Facility: { OID: 1, Name: 'Facility1' },
+      } as any;
+      component.patientRelationsForm = component.getDefaultPatientRelationsForm();
+      spyOn(component, 'setFormStatus').and.callFake(() => null);
+      spyOn(component as any, 'onAssignedField').and.callFake(() => null);
+    });
+
+    it(`should set formPatchCompleted to true when Facility matches`, () => {
+      component.patientRelationsForm.get('Facility')?.setValue({ OID: 1, Name: 'Facility1' });
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component['afterUserFieldsLoaded'](false);
+
+      expect(uiControlComponentService.formPatchCompleted()).toBeTrue();
+    });
+
+    it(`should set validation display when hasMandatoryUserFields is true and OID > 0`, () => {
+      component.hasMandatoryUserFields = true;
+      component.hasMandatory = false;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component['afterUserFieldsLoaded'](false);
+
+      expect(rulesService.setValidationDisplayStatus).toHaveBeenCalledWith(true);
+      expect(rulesService.setclikedsaveformStatus).toHaveBeenCalledWith(true);
+    });
+
+    it(`should not call accessLogAdd when OID is 0`, () => {
+      component.patientRelationsEvent.OID = 0;
+      const accessLogSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component['afterUserFieldsLoaded'](false);
+
+      expect(accessLogSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(`clearEmptyReferral - null Referrals`, () => {
+    it(`should handle null Referrals gracefully`, () => {
+      component.patientRelationsEvent.Referrals = null;
+
+      expect(() => component['clearEmptyReferral'](false)).not.toThrow();
+    });
+
+    it(`should handle undefined Referrals gracefully`, () => {
+      component.patientRelationsEvent.Referrals = undefined;
+
+      expect(() => component['clearEmptyReferral'](true)).not.toThrow();
+    });
+
+    it(`should handle referral with empty Actions array`, () => {
+      component.patientRelationsEvent.Referrals = [{
+        RefToDepartment: { OID: 1, Name: 'Dept' },
+        Actions: [],
+        Files: [],
+      }];
+
+      component['clearEmptyReferral'](false);
+
+      expect(component.patientRelationsEvent.Referrals.length).toEqual(1);
+      expect(component.patientRelationsEvent.Referrals[0].Actions).toEqual([]);
+    });
+
+    it(`should copy files when copyFiles is true and referral has controls with File values`, () => {
+      const refArray = component.patientRelationsForm.get('Referrals') as UntypedFormArray;
+      component.patientRelationsEvent.Referrals = [{
+        RefToDepartment: { OID: 1, Name: 'Dept' },
+        Actions: [{ Action: { OID: 0, Name: '' } }],
+        Files: [],
+      }];
+      // Ensure form control has file
+      const refControl = refArray.at(0);
+      const filesArray = refControl?.get('Files') as UntypedFormArray;
+      if (filesArray) {
+        while (filesArray.length > 0) filesArray.removeAt(0);
+        filesArray.push(fb.group({ File: { OID: 5, Name: 'test.pdf' } }));
+      }
+
+      component['clearEmptyReferral'](true);
+
+      expect(component.patientRelationsEvent.Referrals.length).toEqual(1);
+    });
+
+    it(`should handle referral with no corresponding form control when copyFiles is true`, () => {
+      const refArray = component.patientRelationsForm.get('Referrals') as UntypedFormArray;
+      while (refArray.length > 0) refArray.removeAt(0);
+      // Event has referral but form has no matching control
+      component.patientRelationsEvent.Referrals = [{
+        RefToDepartment: { OID: 1, Name: 'Dept' },
+        Actions: [],
+        Files: [],
+      }];
+
+      component['clearEmptyReferral'](true);
+
+      expect(component.patientRelationsEvent.Referrals.length).toEqual(1);
+    });
+  });
+
+  describe(`clearEmptyInterview - null Interviews`, () => {
+    it(`should handle null Interviews gracefully`, () => {
+      component.patientRelationsEvent.Interviews = null;
+
+      expect(() => component['clearEmptyInterview'](false)).not.toThrow();
+    });
+
+    it(`should handle undefined Interviews gracefully`, () => {
+      component.patientRelationsEvent.Interviews = undefined;
+
+      expect(() => component['clearEmptyInterview'](true)).not.toThrow();
+    });
+
+    it(`should handle interview with no form control when copyFiles is true`, () => {
+      const intArray = component.patientRelationsForm.get('Interviews') as UntypedFormArray;
+      while (intArray.length > 0) intArray.removeAt(0);
+      component.patientRelationsEvent.Interviews = [{
+        PersonInterviewed: 'John',
+        DateOfInterview: '2024-01-01',
+        InterviewNotes: 'notes',
+        LocationOfInterview: { OID: 1, Name: 'Loc' },
+        TimeOfInterview: '10:00',
+        Files: [],
+      }];
+
+      component['clearEmptyInterview'](true);
+
+      expect(component.patientRelationsEvent.Interviews.length).toEqual(1);
+    });
+  });
+
+  describe(`clearEmptyType - null Types`, () => {
+    it(`should handle null Types gracefully`, () => {
+      component.patientRelationsEvent.Types = null;
+
+      expect(() => component['clearEmptyType'](false)).not.toThrow();
+    });
+
+    it(`should handle undefined Types gracefully`, () => {
+      component.patientRelationsEvent.Types = undefined;
+
+      expect(() => component['clearEmptyType'](true)).not.toThrow();
+    });
+
+    it(`should handle Types with undefined Files property`, () => {
+      component.patientRelationsEvent.Types = [{
+        Type: { OID: 1, Code: 'T1', Name: 'Type1' },
+        Quantity: '1',
+        Files: undefined,
+      }];
+      const typeArray = component.patientRelationsForm.get('Types') as UntypedFormArray;
+      const typeControl = typeArray.at(0);
+      const filesArray = typeControl?.get('Files') as UntypedFormArray;
+      if (filesArray) {
+        while (filesArray.length > 0) filesArray.removeAt(0);
+      }
+
+      component['clearEmptyType'](true);
+
+      expect(component.patientRelationsEvent.Types.length).toEqual(1);
+    });
+
+    it(`should handle type with no form control when copyFiles is true`, () => {
+      const typeArray = component.patientRelationsForm.get('Types') as UntypedFormArray;
+      while (typeArray.length > 0) typeArray.removeAt(0);
+      component.patientRelationsEvent.Types = [{
+        Type: { OID: 1, Code: 'T1', Name: 'Type1' },
+        Quantity: '1',
+        Files: [{ File: { OID: 1, Name: 'f.pdf' } }],
+      }];
+
+      component['clearEmptyType'](true);
+
+      expect(component.patientRelationsEvent.Types.length).toEqual(1);
+    });
+  });
+
+  describe(`isEventNumberDuplicated - null EventNo`, () => {
+    it(`should not call service when EventNo value is null`, () => {
+      component.patientRelationsForm = fb.group({
+        EventNo: [null],
+        OID: 1,
+      });
+
+      component.isEventNumberDuplicated();
+
+      expect(patientRelationsService.isPatientRelIncidentUnique).not.toHaveBeenCalled();
+    });
+
+    it(`should not call service when EventNo value has zero length`, () => {
+      component.patientRelationsForm = fb.group({
+        EventNo: [''],
+        OID: 1,
+      });
+
+      component.isEventNumberDuplicated();
+
+      expect(patientRelationsService.isPatientRelIncidentUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(`navigateToUserFieldsTab - tab not found`, () => {
+    it(`should not throw when User Fields tab does not exist`, () => {
+      component.formTabs = {
+        tabs: [
+          { heading: 'General', active: false },
+        ],
+      } as unknown as TabsetComponent;
+      component.renderedUF = false;
+
+      component['navigateToUserFieldsTab']();
+
+      // Tab not found, renderedUF stays false
+      expect(component.renderedUF).toEqual(false);
+    });
+  });
+
+  describe(`processSessionStorageData - edge cases`, () => {
+    it(`should handle non-object session data gracefully`, () => {
+      component.storageKey = 'testKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue('"just a string"');
+
+      component['processSessionStorageData']();
+
+      expect(coreService.documentCMDocListSet).not.toHaveBeenCalled();
+    });
+
+    it(`should handle null parsed data`, () => {
+      component.storageKey = 'testKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue('null');
+
+      component['processSessionStorageData']();
+
+      expect(coreService.documentCMDocListSet).not.toHaveBeenCalled();
+    });
+
+    it(`should skip expandedDocumentOID entries`, () => {
+      component.storageKey = 'testKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({
+        expandedDocumentOID: '999',
+      }));
+
+      coreService.documentCMDocListSet.calls.reset();
+      component['processSessionStorageData']();
+
+      expect(coreService.documentCMDocListSet).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(`getPatientFromDB - edge cases`, () => {
+    it(`should handle patient with Info but no Name, EncStartDate, or EncType`, () => {
+      patientService.getPatDemo.and.returnValue(of({
+        Info: { EpisodeOID: 0 },
+      } as any));
+      const updateMyFooterSpy = spyOn(component, 'updateMyFooter').and.callFake(() => null);
+
+      component.getPatientFromDB();
+
+      expect(updateMyFooterSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({ description: '', descriptionMod: '', descriptionType: '' })
+      );
+    });
+
+    it(`should handle patient with Info but no Name`, () => {
+      patientService.getPatDemo.and.returnValue(of({
+        Info: { Name: null, EncStartDate: '2024-01-01', EncType: 'OP' },
+      }));
+      const updateMyFooterSpy = spyOn(component, 'updateMyFooter').and.callFake(() => null);
+
+      component.getPatientFromDB();
+
+      expect(updateMyFooterSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({ description: '', descriptionMod: '2024-01-01', descriptionType: 'OP' })
+      );
+    });
+  });
+
+  describe(`checkReferralsInterviews - referral with parent field populated`, () => {
+    it(`should not add to rowsToDeleteRef when parent field is populated`, () => {
+      const faRef = component.patientRelationsForm.get('Referrals') as UntypedFormArray;
+      while (faRef.length > 0) faRef.removeAt(0);
+      faRef.push(fb.group({
+        Comments: 'some comment',
+        DateReferred: '2024-01-01', // parent field populated
+        RefFromDepartment: { OID: 0, Code: '', Name: '' },
+        RefFromEmployee: { OID: 0, Code: '', Name: '' },
+        RefToDepartment: { OID: 0, Code: '', Name: '' },
+        RefToEmployee: { OID: 0, Code: '', Name: '' },
+        Person: '',
+        Actions: fb.array([]),
+        Files: fb.array([]),
+        Disposition: { OID: 0, Code: '', Name: '' },
+        Reason: '',
+        DateResponseExpected: '',
+        DateResponseReceived: '',
+      }));
+
+      const faInt = component.patientRelationsForm.get('Interviews') as UntypedFormArray;
+      while (faInt.length > 0) faInt.removeAt(0);
+
+      let result: boolean;
+      component['checkReferralsInterviews']().subscribe(v => result = v);
+
+      expect(result).toBeTrue();
+    });
+
+    it(`should handle referral row with no populated columns`, () => {
+      const faRef = component.patientRelationsForm.get('Referrals') as UntypedFormArray;
+      while (faRef.length > 0) faRef.removeAt(0);
+      faRef.push(fb.group({
+        Comments: '',
+        DateReferred: '',
+        RefFromDepartment: { OID: 0, Code: '', Name: '' },
+        RefFromEmployee: { OID: 0, Code: '', Name: '' },
+        RefToDepartment: { OID: 0, Code: '', Name: '' },
+        RefToEmployee: { OID: 0, Code: '', Name: '' },
+        Person: '',
+        Actions: fb.array([]),
+        Files: fb.array([]),
+        Disposition: { OID: 0, Code: '', Name: '' },
+        Reason: '',
+        DateResponseExpected: '',
+        DateResponseReceived: '',
+      }));
+
+      const faInt = component.patientRelationsForm.get('Interviews') as UntypedFormArray;
+      while (faInt.length > 0) faInt.removeAt(0);
+
+      let result: boolean;
+      component['checkReferralsInterviews']().subscribe(v => result = v);
+
+      expect(result).toBeTrue();
+    });
+  });
+
+  describe(`registerForSidebarComments - inquiry/disable modes`, () => {
+    it(`should pass isInquiryMode true to setCommentDetails when in inquiry mode`, () => {
+      component.isInquiryMode = true;
+      component.disableCommentsForm = false;
+      sidebarCommentsService.getCommentSidebarStatus.and.returnValue(of(true));
+      sidebarCommentsService.getCommentDetails.and.returnValue(of(null));
+
+      component.registerForSidebarComments();
+
+      expect(sidebarCommentsService.setCommentDetails).toHaveBeenCalled();
+      const args = sidebarCommentsService.setCommentDetails.calls.mostRecent().args[0];
+      expect(args.isInquiryMode).toBeTrue();
+    });
+
+    it(`should pass disableCommentsForm true to setCommentDetails`, () => {
+      component.isInquiryMode = false;
+      component.disableCommentsForm = true;
+      sidebarCommentsService.getCommentSidebarStatus.and.returnValue(of(true));
+      sidebarCommentsService.getCommentDetails.and.returnValue(of(null));
+
+      component.registerForSidebarComments();
+
+      const args = sidebarCommentsService.setCommentDetails.calls.mostRecent().args[0];
+      expect(args.isInquiryMode).toBeTrue();
+    });
+  });
+
+  describe(`hasMandatoryField - Grid with data and mandatory children empty`, () => {
+    it(`should return true for mandatory Grid with data but mandatory child field empty`, () => {
+      component.extScreenData = {
+        Data: [
+          { FieldID: 'CF1', DisplayValue: 'HasValue', LogicalValue: '1' },
+          { FieldID: 'CF2', DisplayValue: '', LogicalValue: '' },
+        ],
+      } as any;
+      const fields = [{
+        Mandatory: true,
+        FieldID: 'G1',
+        Type: 'Grid',
+        Fields: [
+          { FieldID: 'CF1', Mandatory: false },
+          { FieldID: 'CF2', Mandatory: true, Type: 'Text' },
+        ],
+      }];
+
+      expect(component.hasMandatoryField(fields)).toEqual(true);
+    });
+
+    it(`should return false for mandatory Grid with data and mandatory child field filled`, () => {
+      component.extScreenData = {
+        Data: [
+          { FieldID: 'CF1', DisplayValue: 'HasValue', LogicalValue: '1' },
+          { FieldID: 'CF2', DisplayValue: 'Filled', LogicalValue: '2' },
+        ],
+      } as any;
+      const fields = [{
+        Mandatory: true,
+        FieldID: 'G1',
+        Type: 'Grid',
+        Fields: [
+          { FieldID: 'CF1', Mandatory: false },
+          { FieldID: 'CF2', Mandatory: true, Type: 'Text' },
+        ],
+      }];
+
+      expect(component.hasMandatoryField(fields)).toEqual(false);
+    });
+
+    it(`should return true for mandatory Grid with data where value is "0"`, () => {
+      component.extScreenData = {
+        Data: [{ FieldID: 'CF1', DisplayValue: '0', LogicalValue: '0' }],
+      } as any;
+      const fields = [{
+        Mandatory: true,
+        FieldID: 'G1',
+        Type: 'Grid',
+        Fields: [{ FieldID: 'CF1' }],
+      }];
+
+      expect(component.hasMandatoryField(fields)).toEqual(true);
+    });
+  });
+
+  describe(`documentListForm - edge cases`, () => {
+    it(`should handle index as 0 (falsy)`, () => {
+      const data = {
+        DocumentOID: 5,
+        Comment: 'Test',
+        Document: { Name: 'Doc' },
+        SentDate: null,
+        SentBy: null,
+      } as any;
+
+      const result = component.documentListForm(data, 0);
+
+      // index || '' evaluates to '' when index is 0
+      expect(result.get('FieldID').value).toEqual('');
+      expect(result.get('Index').value).toEqual(0);
+    });
+
+    it(`should handle missing Document name`, () => {
+      const data = {
+        DocumentOID: 5,
+        Comment: 'Test',
+        Document: {},
+        SentDate: null,
+        SentBy: null,
+      } as any;
+
+      const result = component.documentListForm(data, 1);
+
+      expect(result.get('DocumentName').value).toEqual('');
+    });
+  });
+
+  describe(`finishSave - accessLogApi for existing records (Modify)`, () => {
+    it(`should call accessLogApi with Modify for existing event (OID > 0)`, () => {
+      spyOn(component, 'checkReferralsInterviews').and.returnValue(of(true));
+      patientRelationsService.setPatientRelations.and.returnValue(of(1));
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      const accessLogApiSpy = spyOn(component as any, 'accessLogApi').and.callFake(() => null);
+      spyOn(component as any, 'rewriteURL').and.callFake(() => null);
+      spyOn(component as any, 'processSessionStorageData').and.callFake(() => null);
+      spyOn(component as any, 'documentListSave').and.callFake(() => null);
+      coreService.cleanupSecureCommentsFrom.and.callFake(() => null);
+      component.child = {
+        theForm: component.patientRelationsForm,
+        userFieldsData: () => ({}),
+        isUserFieldsInvalid: () => false,
+      } as unknown as UserFieldsComponent;
+      component.patientRelationsEvent.OID = 5; // existing record
+      component.episodeOID = 5;
+
+      component.finishSave(false);
+
+      expect(accessLogApiSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe(`afterUserFieldsLoaded - null Files, null Referrals, null Interviews, null Types`, () => {
+    beforeEach(() => {
+      component.patientRelationsForm = component.getDefaultPatientRelationsForm();
+      spyOn(component, 'setFormStatus').and.callFake(() => null);
+      spyOn(component as any, 'onAssignedField').and.callFake(() => null);
+    });
+
+    it(`should handle null Files`, () => {
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Files: null,
+        Referrals: [],
+        Interviews: [],
+        Types: [],
+        PhysNotified: false,
+        RiskMgmt: true,
+      } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component['afterUserFieldsLoaded'](true);
+
+      const files = component.patientRelationsForm.get('Files') as UntypedFormArray;
+      expect(files).toBeTruthy();
+    });
+
+    it(`should handle null Referrals`, () => {
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Files: [],
+        Referrals: null,
+        Interviews: [],
+        Types: [],
+        PhysNotified: false,
+        RiskMgmt: false,
+      } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      expect(() => component['afterUserFieldsLoaded'](true)).not.toThrow();
+    });
+
+    it(`should handle null Interviews`, () => {
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Files: [],
+        Referrals: [],
+        Interviews: null,
+        Types: [],
+        PhysNotified: false,
+        RiskMgmt: false,
+      } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      expect(() => component['afterUserFieldsLoaded'](true)).not.toThrow();
+    });
+
+    it(`should handle null Types`, () => {
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Files: [],
+        Referrals: [],
+        Interviews: [],
+        Types: null,
+        PhysNotified: false,
+        RiskMgmt: false,
+      } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      expect(() => component['afterUserFieldsLoaded'](true)).not.toThrow();
+    });
+
+    it(`should handle Types with null Files property`, () => {
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Files: [],
+        Referrals: [],
+        Interviews: [],
+        Types: [{ Type: { OID: 1, Code: 'T', Name: 'T' }, Quantity: '1', Files: null }],
+        PhysNotified: false,
+        RiskMgmt: false,
+      } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      expect(() => component['afterUserFieldsLoaded'](true)).not.toThrow();
+    });
+
+    it(`should handle Interviews with null Files property`, () => {
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Files: [],
+        Referrals: [],
+        Interviews: [{
+          DateOfInterview: '2024-01-01',
+          InterviewNotes: 'notes',
+          LocationOfInterview: { OID: 0, Name: '' },
+          PersonInterviewed: 'John',
+          TimeOfInterview: '10:00',
+          Files: null,
+        }],
+        Types: [],
+        PhysNotified: false,
+        RiskMgmt: false,
+      } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      expect(() => component['afterUserFieldsLoaded'](true)).not.toThrow();
+    });
+  });
+
+  describe(`buildPatientRelations - referrals null`, () => {
+    it(`should not map referral fields when Referrals is null`, () => {
+      component.isInquiryMode = false;
+      const refArray = component.patientRelationsForm.get('Referrals') as UntypedFormArray;
+      while (refArray.length > 0) refArray.removeAt(0);
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Referrals: null,
+      } as any;
+      spyOn(component as any, 'cleanUpForm').and.callFake(() => null);
+
+      component['buildPatientRelations']();
+
+      // Should not throw when Referrals is null in form value
+      expect(component.patientRelationsEvent).toBeTruthy();
+    });
+  });
+
+  describe(`loadUFOnSelect - renderedUF is null or undefined`, () => {
+    it(`should set renderedUF when it is null`, () => {
+      component.renderedUF = null as any;
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+
+      component.loadUFOnSelect({ heading: 'User Fields' });
+
+      // condition: e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)
+      // null is falsy so !null is true, but (null !== null) is false, but || means second condition is checked
+      // (null !== undefined) is true, so overall condition is met
+      expect(component.renderedUF).toEqual(true);
+    });
+  });
+
+  describe(`getSecureComments - all error paths`, () => {
+    it(`should handle error for REFERRALS.COMMENTS secure comment`, () => {
+      const consoleSpy = spyOn(console, 'log');
+      coreService.getSecureComment.and.callFake((key: string) => {
+        if (key === 'PATIENTRELATIONS_REFERRALS.COMMENTS') {
+          return throwError(() => new Error('comments error'));
+        }
+        return of({ Secured: false });
+      });
+
+      component.getSecureComments();
+
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+
+    it(`should handle error for REFERRALS.REASON secure comment`, () => {
+      const consoleSpy = spyOn(console, 'log');
+      coreService.getSecureComment.and.callFake((key: string) => {
+        if (key === 'PATIENTRELATIONS_REFERRALS.REASON') {
+          return throwError(() => new Error('reason error'));
+        }
+        return of({ Secured: false });
+      });
+
+      component.getSecureComments();
+
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+
+    it(`should handle error for INTERVIEWS.INTERVIEWNOTES secure comment`, () => {
+      const consoleSpy = spyOn(console, 'log');
+      coreService.getSecureComment.and.callFake((key: string) => {
+        if (key === 'PATIENTRELATIONS_INTERVIEWS.INTERVIEWNOTES') {
+          return throwError(() => new Error('notes error'));
+        }
+        return of({ Secured: false });
+      });
+
+      component.getSecureComments();
+
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+
+    it(`should set secureComments when Secured is true`, () => {
+      coreService.getSecureComment.and.callFake((key: string) => {
+        if (key === 'PATIENTRELATIONS_REFERRALS.COMMENTS') {
+          return of({ Secured: true });
+        }
+        return of({ Secured: false });
+      });
+
+      component.getSecureComments();
+
+      expect(component.secureComments).toEqual(true);
+    });
+
+    it(`should set secureReason when Secured is true`, () => {
+      coreService.getSecureComment.and.callFake((key: string) => {
+        if (key === 'PATIENTRELATIONS_REFERRALS.REASON') {
+          return of({ Secured: true });
+        }
+        return of({ Secured: false });
+      });
+
+      component.getSecureComments();
+
+      expect(component.secureReason).toEqual(true);
+    });
+
+    it(`should set secureNotes when Secured is true`, () => {
+      coreService.getSecureComment.and.callFake((key: string) => {
+        if (key === 'PATIENTRELATIONS_INTERVIEWS.INTERVIEWNOTES') {
+          return of({ Secured: true });
+        }
+        return of({ Secured: false });
+      });
+
+      component.getSecureComments();
+
+      expect(component.secureNotes).toEqual(true);
+    });
+  });
+
+  describe(`countOfList - no valueData param`, () => {
+    it(`should use this.valueData when no param is provided`, () => {
+      documentService.documentCount.and.returnValue(of(10));
+      component['valueData'] = { PatientOID: 1, FunctionCode: 'PRE' } as any;
+
+      component.countOfList();
+
+      expect(documentService.documentCount).toHaveBeenCalledWith(jasmine.objectContaining({ PatientOID: 1 }));
+      expect(component.documentLength).toEqual(10);
+    });
+  });
+
+  describe(`extractFiles - deeply nested File structure`, () => {
+    it(`should handle File.File.File structure using File.File.OID`, () => {
+      const files = [{ File: { File: { OID: 7, Name: 'deep.pdf' } } }];
+
+      const result = component['extractFiles'](files);
+
+      expect(result.length).toEqual(1);
+      expect(result[0].File.OID).toEqual(7);
+      expect(result[0].File.Name).toEqual('deep.pdf');
+    });
+
+    it(`should return empty array for empty input`, () => {
+      const result = component['extractFiles']([]);
+
+      expect(result.length).toEqual(0);
+    });
+
+    it(`should filter out entries where all OID paths are 0 or undefined`, () => {
+      const files = [{ File: { OID: 0 } }, { notAFile: true }];
+
+      const result = component['extractFiles'](files);
+
+      expect(result.length).toEqual(0);
+    });
+  });
+
+  describe(`ngOnInit - patientOID is 0`, () => {
+    it(`should not call getPatientFromDB when patientOID is 0`, () => {
+      const mockParamMap0 = {
+        get: (key: string) => {
+          const params = {
+            FunctionCode: 'PRE',
+            EpisodeOID: '1',
+            PatientOID: '0',
+            EncounterOID: '0',
+            NonPatientName: 'John',
+            UserOID: '1',
+          };
+          return params[key] || null;
+        },
+      };
+      (component as any).route = { snapshot: { paramMap: mockParamMap0 } };
+      patientRelationsService.getPatientRelations.and.returnValue(
+        of({ Data: {}, ExtScreenData: {} })
+      );
+      spyOn(component, 'assignFields').and.callFake(() => null);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      const getPatientSpy = spyOn(component, 'getPatientFromDB').and.callFake(() => null);
+      component.patient = null;
+
+      component.ngOnInit();
+
+      expect(getPatientSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(`ngOnInit - nonPatientNameParam not '0'`, () => {
+    it(`should set NonPatientName in valueData when nonPatientNameParam is not '0'`, () => {
+      patientRelationsService.getPatientRelations.and.returnValue(
+        of({ Data: {}, ExtScreenData: {} })
+      );
+      spyOn(component, 'assignFields').and.callFake(() => null);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'getPatientFromDB').and.callFake(() => null);
+      component.patient = null;
+      component['nonPatientNameParam'] = 'JaneDoe';
+
+      component.ngOnInit();
+
+      expect(component['valueData'].NonPatientName).toEqual('JaneDoe');
+    });
+  });
+
+  describe(`ngOnInit - patient already exists`, () => {
+    it(`should not call clearPatient or getPatientFromDB when patient is already set`, () => {
+      patientRelationsService.getPatientRelations.and.returnValue(
+        of({ Data: {}, ExtScreenData: {} })
+      );
+      spyOn(component, 'assignFields').and.callFake(() => null);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      component.patient = { Info: { Name: 'ExistingPatient' } } as any;
+      component.patientRelationsEvent = null;
+
+      const clearPatientSpy = patientService.clearPatient;
+      clearPatientSpy.calls.reset();
+
+      component.ngOnInit();
+
+      expect(clearPatientSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(`ngOnInit - patientRelationsEvent already loaded`, () => {
+    it(`should not call getPatientRelationsFromDB when patientRelationsEvent is already set`, () => {
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'getPatientFromDB').and.callFake(() => null);
+      component.patient = null;
+      component.patientRelationsEvent = { OID: 1 } as any;
+
+      const getPRSpy = spyOn(component, 'getPatientRelationsFromDB').and.callFake(() => null);
+
+      component.ngOnInit();
+
+      expect(getPRSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(`validateTab - activeTabHeading not in tabReference`, () => {
+    it(`should return null when activeTabHeading has no validation fields`, () => {
+      component.submittedInvalid = true;
+      component.activeTabHeading = 'NonExistentTab';
+      component['tabReference'] = component['getTabReferences']();
+
+      const validator = component.validateTab();
+      const result = validator();
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe(`setFormStatus - pristine and untouched`, () => {
+    it(`should call markAsPristine when isDirty is false`, () => {
+      component.isDirty = false;
+      const pristineSpy = spyOn(component.patientRelationsForm, 'markAsPristine');
+
+      component.setFormStatus();
+
+      expect(pristineSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe(`handleNonPatientFields - nonPatientNameParam fallback`, () => {
+    it(`should use patientRelationsEvent.NonPTName when nonPatientNameParam is null`, () => {
+      component.patientOID = 0;
+      component.encounterOID = 0;
+      component['nonPatientNameParam'] = null;
+      component.patientRelationsEvent.NonPTName = 'EventNonPT';
+      spyOn(component, 'updateMyFooter').and.callFake(() => null);
+
+      component.handleNonPatientFields();
+
+      expect(patientService.setNonPatient).toHaveBeenCalledWith('EventNonPT');
+    });
+  });
+
+  describe(`ngOnInit - enableDocumentList false`, () => {
+    it(`should set enableDocumentList to false when user lacks permission`, () => {
+      const commonProperties = TestBed.inject(CommonPropertiesService) as jasmine.SpyObj<CommonPropertiesService>;
+      commonProperties.getMidasUser.and.returnValue({
+        AuthFunctions: [{ FuncCode: 'OTHER' }],
+      } as any);
+      patientRelationsService.getPatientRelations.and.returnValue(
+        of({ Data: {}, ExtScreenData: {} })
+      );
+      spyOn(component, 'assignFields').and.callFake(() => null);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'getPatientFromDB').and.callFake(() => null);
+
+      component.ngOnInit();
+
+      expect(component.enableDocumentList).toEqual(false);
+    });
+  });
+
+  describe(`finishSave - default param and referralSubscription`, () => {
+    it(`should call finishSave without arguments (default saveAndClose = false)`, () => {
+      spyOn(component, 'checkReferralsInterviews').and.returnValue(of(true));
+      patientRelationsService.setPatientRelations.and.returnValue(of(1));
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      spyOn(component as any, 'rewriteURL').and.callFake(() => null);
+      spyOn(component as any, 'processSessionStorageData').and.callFake(() => null);
+      spyOn(component as any, 'documentListSave').and.callFake(() => null);
+      coreService.cleanupSecureCommentsFrom.and.callFake(() => null);
+      component.child = {
+        theForm: component.patientRelationsForm,
+        userFieldsData: () => ({}),
+        isUserFieldsInvalid: () => false,
+      } as unknown as UserFieldsComponent;
+      component.patientRelationsEvent.OID = 1;
+
+      // Set referralSubscription to test the unsubscribe path inside finishSave
+      const unsubSpy = jasmine.createSpy('unsubscribe');
+      component['referralSubscription'] = { unsubscribe: unsubSpy } as any;
+
+      component.finishSave();
+
+      expect(toastService.successToast).toHaveBeenCalled();
+      // referralSubscription.unsubscribe should have been called inside the callback
+      expect(unsubSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe(`saveForm - userFieldRulesPassed false but theForm valid`, () => {
+    it(`should set userFieldsValid false when processOnSaveRules returns false`, fakeAsync(() => {
+      Object.keys(component.patientRelationsForm.controls).forEach(key => {
+        component.patientRelationsForm.get(key)?.clearValidators();
+        component.patientRelationsForm.get(key)?.updateValueAndValidity();
+      });
+
+      component['disableUserFieldsForm'] = false;
+      component['renderedUF'] = true;
+      component['child'] = {
+        processOnSaveRules: jasmine.createSpy().and.resolveTo(false),
+        theForm: { valid: true, markAsPristine: () => {} },
+        userFieldsData: () => null,
+      } as any;
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Referrals: [],
+        Interviews: [],
+        _Abstract: 'test',
+      } as any;
+
+      spyOn(component as any, 'updateMandatoryFlags').and.callFake(() => null);
+      spyOn(component as any, 'hasMandatoryField').and.returnValue(false);
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+      const processSpy = spyOn(component as any, 'processInvalidSave').and.callFake(() => null);
+
+      component.saveForm(false);
+      tick(100);
+
+      expect(processSpy).toHaveBeenCalled();
+      expect(component.documentGenerateSelectied).toBeNull();
+      tick(3500);
+    }));
+  });
+
+  describe(`getDataToStore - sessionStorage null fallback`, () => {
+    it(`should default to empty object when sessionStorage returns null`, () => {
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+      spyOn(component, 'updateMyFooter').and.callFake(() => null);
+      spyOn(sessionStorage, 'getItem').and.returnValue(null);
+      component.storageKey = 'testKey';
+      component['child'] = null;
+
+      const result = component['getDataToStore']();
+
+      expect(result.isInvalidDocSidebar).toEqual(false);
+    });
+  });
+
+  describe(`documentListSave - null item filter`, () => {
+    it(`should filter out null items in map`, () => {
+      if (!component.patientRelationsForm.get('documentList')) {
+        component.patientRelationsForm.addControl('documentList', fb.array([]));
+      }
+      const docListArray = component.patientRelationsForm.get('documentList') as UntypedFormArray;
+      while (docListArray.length > 0) docListArray.removeAt(0);
+
+      // Add a group where DocumentOID control doesn't exist to make map return item with undefined
+      const docGroup = fb.group({
+        DocumentOID: null,
+        DocumentComment: null,
+        Files: fb.array([]),
+      });
+      docGroup.get('DocumentComment')?.markAsDirty();
+      docListArray.push(docGroup);
+
+      coreService.documentCMDocListSet.calls.reset();
+      component['documentListSave']();
+
+      // Item should still be processed - DocumentOID defaults to 0
+      expect(coreService.documentCMDocListSet).toHaveBeenCalled();
+    });
+  });
+
+  describe(`checkReferralsInterviews - faInt removeAt uses faRef`, () => {
+    it(`should handle modal Save with both ref and int rows to delete`, fakeAsync(() => {
+      const faRef = component.patientRelationsForm.get('Referrals') as UntypedFormArray;
+      while (faRef.length > 0) faRef.removeAt(0);
+      faRef.push(fb.group({
+        Actions: fb.array([fb.group({ Action: { OID: 5, DisplayValue: 'Test' } })]),
+        Files: fb.array([]),
+        DateReferred: '',
+        RefFromDepartment: { OID: 0 },
+        RefFromEmployee: { OID: 0 },
+        RefToDepartment: { OID: 0 },
+        RefToEmployee: { OID: 0 },
+        Person: '',
+      }));
+
+      const faInt = component.patientRelationsForm.get('Interviews') as UntypedFormArray;
+      while (faInt.length > 0) faInt.removeAt(0);
+      faInt.push(fb.group({
+        InterviewNotes: 'orphan notes',
+        DateOfInterview: '',
+        TimeOfInterview: '',
+        PersonInterviewed: '',
+        LocationOfInterview: null,
+      }));
+
+      component['emptyDictEntry'] = { OID: 0, DisplayValue: '' } as any;
+
+      const saveWarningRef = { content: { value: 'Save' }, hide: jasmine.createSpy('hide') } as any;
+      modalServiceMock.show.and.returnValue(saveWarningRef);
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+
+      let result: boolean;
+      component['checkReferralsInterviews']().subscribe(r => result = r);
+
+      (modalServiceMock.onHide as Subject<any>).next({});
+      tick();
+
+      expect(result).toBeTrue();
+    }));
+  });
+
+  describe(`ngOnInit - shouldReuseRoute callback`, () => {
+    it(`should set shouldReuseRoute to return false`, () => {
+      patientRelationsService.getPatientRelations.and.returnValue(
+        of({ Data: {}, ExtScreenData: {} })
+      );
+      spyOn(component, 'assignFields').and.callFake(() => null);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'getPatientFromDB').and.callFake(() => null);
+      component.patient = null;
+
+      component.ngOnInit();
+
+      expect(router.routeReuseStrategy.shouldReuseRoute(null as any, null as any)).toBeFalse();
+    });
+  });
+
+  describe(`ngOnInit - second documentList addControl`, () => {
+    it(`should add documentList control a second time if first was removed`, () => {
+      patientRelationsService.getPatientRelations.and.returnValue(
+        of({ Data: {}, ExtScreenData: {} })
+      );
+      spyOn(component, 'assignFields').and.callFake(() => null);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'getPatientFromDB').and.callFake(() => null);
+      component.patient = null;
+
+      // Override getDefaultPatientRelationsForm so the form doesn't have documentList
+      const originalGetForm = component.getDefaultPatientRelationsForm.bind(component);
+      spyOn(component, 'getDefaultPatientRelationsForm').and.callFake(() => {
+        const form = originalGetForm();
+        // Remove documentList if it exists so both addControl branches are tested
+        if (form.get('documentList')) {
+          form.removeControl('documentList');
+        }
+        return form;
+      });
+
+      component.ngOnInit();
+
+      expect(component.patientRelationsForm.get('documentList')).toBeTruthy();
+    });
+  });
+
+  describe(`countEffect - signal effect callback`, () => {
+    it(`should call countOfList when countOfDocument signal is truthy`, () => {
+      const countOfListSpy = spyOn(component, 'countOfList').and.callFake(() => null);
+      spyOn(component, 'removeNonPatientTab').and.callFake(() => null);
+      spyOn(component, 'registerForSidebarComments').and.callFake(() => null);
+      spyOn(component, 'registerForSidebarDocument').and.callFake(() => null);
+      component['valueData'] = { PatientOID: 1 } as any;
+
+      // Trigger the signal change and flush effects via detectChanges
+      coreService.countOfDocument.set(true);
+      fixture.detectChanges();
+
+      expect(countOfListSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe(`saveForm - saveAndClose true with valid form`, () => {
+    it(`should call finishSave with true when saveAndClose is true and form valid`, fakeAsync(() => {
+      Object.keys(component.patientRelationsForm.controls).forEach(key => {
+        component.patientRelationsForm.get(key)?.clearValidators();
+        component.patientRelationsForm.get(key)?.updateValueAndValidity();
+      });
+      component.patientRelationsForm.get('EventNo')?.setValue('EVT-001');
+      component.patientRelationsForm.get('OID')?.setValue(1);
+
+      component['disableUserFieldsForm'] = true;
+      component['renderedUF'] = true;
+      component.patientRelationsEvent = {
+        ...component.patientRelationsEvent,
+        Referrals: [],
+        Interviews: [],
+        _Abstract: 'test',
+      } as any;
+
+      patientRelationsService.isPatientRelIncidentUnique.and.returnValue(of(true));
+      spyOn(component as any, 'updateMandatoryFlags').and.callFake(() => null);
+      spyOn(component as any, 'hasMandatoryField').and.returnValue(false);
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+      const finishSaveSpy = spyOn(component as any, 'finishSave').and.callFake(() => null);
+
+      component.saveForm(true);
+      tick(100);
+
+      expect(finishSaveSpy).toHaveBeenCalledWith(true);
+      expect(component.saveOnly).toEqual(0);
+      tick(3500);
+    }));
+  });
+
+  describe(`saveForm - mandatory UF redirect with hasMandatory true`, () => {
+    it(`should redirect to user fields tab when hasMandatory is true`, async () => {
+      Object.keys(component.patientRelationsForm.controls).forEach(key => {
+        component.patientRelationsForm.get(key)?.clearValidators();
+        component.patientRelationsForm.get(key)?.updateValueAndValidity();
+      });
+
+      component['disableUserFieldsForm'] = false;
+      component['renderedUF'] = false;
+      component['hasMandatory'] = false;
+      component['hasMandatoryUserFields'] = false;
+      component.extScreenData = { RootField: { Fields: [{ Mandatory: true, FieldID: 'F1', Type: 'Text' }] } } as any;
+      component['child'] = { processOnSaveRules: jasmine.createSpy().and.resolveTo(true) } as any;
+
+      const navSpy = spyOn(component as any, 'navigateToUserFieldsTab').and.callFake(() => null);
+      spyOn(component as any, 'processInvalidSave').and.callFake(() => null);
+      spyOn(component as any, 'updateMandatoryFlags').and.callFake(() => null);
+      spyOn(component as any, 'hasMandatoryField').and.returnValue(true);
+      spyOn(component as any, 'buildPatientRelations').and.callFake(() => null);
+
+      await component.saveForm(false);
+
+      expect(component.isInvalidUF).toBeTrue();
+      expect(navSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe(`toggleCommentSidebar - isInquiryMode branch`, () => {
+    it(`should toggle sidebar when sidebarEnabled is true, abstract is invalid, but isInquiryMode is true`, () => {
+      component.sidebarEnabled = true;
+      component.isDocumentSidebarEnabled = false;
+      component['isInquiryMode'] = true;
+      // Disable abstractCtrl to bypass the early-return guard (line 490 checks enabled && invalid)
+      // but the second condition (line 496) checks .valid which returns false for disabled+invalid
+      const abstractCtrl = component.patientRelationsForm.get('_Abstract');
+      abstractCtrl?.setErrors({ required: true });
+      abstractCtrl?.disable();
+      sidebarCommentsService.setCommentSidebarStatus.calls.reset();
+
+      component.toggleCommentSidebar();
+
+      expect(sidebarCommentsService.setCommentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe(`documentListSave - null item filter and nullish coalescing`, () => {
+    it(`should return false when commentControl and fileControl properties are nullish`, () => {
+      const fb = new UntypedFormBuilder();
+      // Ensure documentList exists on the form
+      if (!component.patientRelationsForm.get('documentList')) {
+        component.patientRelationsForm.addControl('documentList', fb.array([]));
+      }
+      const docArray = component.patientRelationsForm.get('documentList') as UntypedFormArray;
+      while (docArray.length) docArray.removeAt(0);
+
+      // Add a control without DocumentComment and Files controls to trigger ?? false
+      const group = fb.group({
+        DocumentOID: [1],
+      });
+      docArray.push(group);
+
+      component['documentListSave']();
+      // The filter returns false via ?? false since commentControl and fileControl are null
+      expect(docArray.length).toBe(1);
+    });
   });
 });

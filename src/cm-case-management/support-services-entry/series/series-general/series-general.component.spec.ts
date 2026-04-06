@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { SeriesGeneralComponent } from './series-general.component';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { SeriesGeneralComponent} from './series-general.component';
 import { AuthService, CoreService, HCMService, HomeService, PatientService } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -12,11 +13,13 @@ describe('SeriesGeneralComponent', () => {
   let component: SeriesGeneralComponent;
   let fixture: ComponentFixture<SeriesGeneralComponent>;
   let hcmService: HCMService;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SeriesGeneralComponent, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot()],
+      imports: [SeriesGeneralComponent, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot(), HttpClientTestingModule],
       providers: [HCMService, CoreService, DictionaryService, AuthenticationService, AuthService, PatientService, HomeService],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(SeriesGeneralComponent);
@@ -37,6 +40,12 @@ describe('SeriesGeneralComponent', () => {
       HCMProcedure: new FormControl(''),
     });
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {
