@@ -103,7 +103,7 @@
                     @if (getFTXInputControl($index)?.hasError('invalidCacheCharacters')) {
                     <div class="row mx-0">
                       <div class="col-12 px-0">
-                        <span class="text-invalid pt-1 error--spl-char">{{
+                        <span class="text-invalid pt-1">{{
                           ' Cannot contain ' + getFTXInputControl($index)?.errors?.['invalidCacheCharacters']
                         }}</span>
                       </div>
@@ -111,7 +111,7 @@
                     } @else if (ftxErrorMessage[$index]) {
                     <div class="row mx-0 mt-1">
                       <div class="col-12 px-0">
-                        <span class="text-invalid pt-1 error--spl-char">{{ ftxErrorMessage[$index] }}</span>
+                        <span class="text-invalid pt-1">{{ ftxErrorMessage[$index] }}</span>
                       </div>
                     </div>
                     }
@@ -179,9 +179,9 @@
                         ></sympl-secondary-button>
                       </div>
                     </div>
-                    <div class="row mx-0 mt-2" *ngIf="setErrorMessage[$index]">
+                    <div class="row mx-0 mt-1" *ngIf="setErrorMessage[$index]">
                       <div class="col-12 px-0">
-                        <small class="text-danger">{{ setErrorMessage[$index] }}</small>
+                        <span class="text-invalid pt-1">{{ setErrorMessage[$index] }}</span>
                       </div>
                     </div>
 
