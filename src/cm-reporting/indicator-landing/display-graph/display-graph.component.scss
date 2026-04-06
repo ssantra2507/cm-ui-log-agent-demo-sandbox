@@ -59,13 +59,22 @@
 .title-area {
   width: 100%;
   max-width: 100%;
+  padding: 12px 16px 8px 16px;  /* ✅ adds space around title */
+  word-break: break-word;        /* ✅ prevents text overflow */
+  overflow-wrap: break-word;     /* ✅ handles long words */
 }
 
+/* ✅ after */
 .content-area h2,
 .content-area h4 {
   text-align: center;
   width: 100%;
   max-width: 100%;
+  word-break: break-word;       /* ✅ breaks long text */
+  overflow-wrap: break-word;    /* ✅ prevents overflow */
+  white-space: normal;          /* ✅ allows wrapping */
+  margin: 0 0 6px 0;           /* ✅ controlled spacing */
+  padding: 0 8px;               /* ✅ inner breathing room */
 }
 
 /* AXES WRAPPER */
@@ -313,16 +322,22 @@
   }
 }
 
+/* ✅ after */
 .content-area {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  padding: 0;                   /* ✅ remove outer padding, use title-area padding instead */
+  overflow: hidden;
 }
-
+/* ✅ add this new rule */
 .chart-wrapper {
   flex: 1;
   min-height: 0;
+  margin-top: 8px;              /* ✅ gap between title and chart */
+  border-top: 1px solid #e2e6ef; /* ✅ optional subtle divider */
+  padding-top: 8px;             /* ✅ space after divider */
 }
 
 .responsive-chart {
