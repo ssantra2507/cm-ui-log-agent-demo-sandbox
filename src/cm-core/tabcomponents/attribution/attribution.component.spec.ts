@@ -3,8 +3,9 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AttributionComponent } from './attribution.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
-xdescribe('AttributionComponent', () => {
+describe('AttributionComponent', () => {
   let component: AttributionComponent;
   let fixture: ComponentFixture<AttributionComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
@@ -21,42 +22,76 @@ xdescribe('AttributionComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(AttributionComponent);
     component = fixture.componentInstance;
-    component.theModel = {};
+    component.theModel = {} as any;
     component.theForm = formBuilder.group({
-      facility: '',
-      datereceived: ['', Validators.required],
-      eventdate: ['', Validators.required],
-      eventnumber: ['', Validators.required],
-      location: ['', Validators.required],
-      eventtype: ['', Validators.required],
-      enteredby: ['', Validators.required],
-      eventparameters: new UntypedFormArray([]),
-      infosource: '',
-      time: '',
-      shift: '',
-      significance: '',
-      room: '',
-      quantity: '',
-      physiciannotified: '',
-      notifiedphysician: '',
-      status: '',
-      potentialliability: '',
-      dateclosed: '',
-      witnessPhysician: '',
-      witnessEmployee: '',
-      witnessOther: '',
-      outcome: '',
-      outcomesTreatment: '',
-      outcomesComment: '',
       Departments: new UntypedFormArray([]),
       Employees: new UntypedFormArray([]),
       AttributionPhysicians: new UntypedFormArray([]),
     });
-
     fixture.detectChanges();
   });
 
-  xit('should create', () => {
+  it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should have default departmentTemplate', () => {
+    expect(component.departmentTemplate).toEqual({ AttrDepartment: [''], AttrDepartmentName: '' });
+  });
+
+  it('should have default employeeTemplate', () => {
+    expect(component.employeeTemplate).toEqual({ Employee: [''], EmployeeName: '' });
+  });
+
+  it('should have default physicianTemplate', () => {
+    expect(component.physicianTemplate).toEqual({ AttributionPhysician: [''], AttributionPhysicianName: '' });
+  });
+
+  it('should have default departmentTemplatePR', () => {
+    expect(component.departmentTemplatePR).toEqual({ Departments: [''], DepartmentsName: '' });
+  });
+
+  it('should have default employeeTemplatePR', () => {
+    expect(component.employeeTemplatePR).toEqual({ Employees: [''], EmployeesName: '' });
+  });
+
+  it('should have default physicianTemplatePR', () => {
+    expect(component.physicianTemplatePR).toEqual({ Physician: [''], PhysicianName: '' });
+  });
+
+  it('should have dictionaryDropdownLeftAlignment from Utilities', () => {
+    expect(component.dictionaryDropdownLeftAlignment).toBe(Utilities.dictionaryDropdownLeftAlignment);
+  });
+
+  it('should accept theForm input', () => {
+    const newForm = formBuilder.group({ test: '' });
+    component.theForm = newForm;
+    expect(component.theForm).toBe(newForm);
+  });
+
+  it('should accept theModel input', () => {
+    const model = { someField: 'value' } as any;
+    component.theModel = model;
+    expect(component.theModel).toBe(model);
+  });
+
+  it('should accept submittedInvalid input', () => {
+    component.submittedInvalid = true;
+    expect(component.submittedInvalid).toBeTrue();
+  });
+
+  it('should accept isInquiry input', () => {
+    component.isInquiry = true;
+    expect(component.isInquiry).toBeTrue();
+  });
+
+  it('should accept disableAttributionForm input', () => {
+    component.disableAttributionForm = true;
+    expect(component.disableAttributionForm).toBeTrue();
+  });
+
+  it('should accept formMode input', () => {
+    component.formMode = 'RiskManagement';
+    expect(component.formMode).toBe('RiskManagement');
   });
 });

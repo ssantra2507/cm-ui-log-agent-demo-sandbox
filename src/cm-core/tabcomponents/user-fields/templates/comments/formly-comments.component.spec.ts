@@ -1,74 +1,465 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormlyCommentsComponent } from './formly-comments.component';
-import { NO_ERRORS_SCHEMA, Directive } from '@angular/core';
-import { AuthenticationService } from 'src/cm-services/public-api';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import * as testData from 'src/cm-app/app/test-data/variables';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
-import { PositioningService } from 'ngx-bootstrap/positioning';
-import { FormControl } from '@angular/forms';
-import { ToastrModule } from 'ngx-toastr';
-import {
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  HelpService as ApiHelpService,
-} from 'projects/cm-midas-api';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import * as Utilities from 'src/cm-core/classes/utilities';
 
-@Directive()
-class MockAuthenticationService extends AuthenticationService {
-  getUser() {
-    return testData.midasUser;
-  }
-}
-xdescribe('FormlyCommentsComponent', () => {
+describe('FormlyCommentsComponent', () => {
   let component: FormlyCommentsComponent;
-  let modalService: BsModalService;
-  let commentModalRef: BsModalRef;
   let fixture: ComponentFixture<FormlyCommentsComponent>;
-  const defaultCSS = 'form-control form-icon-field';
-  const invalidCSS = 'form-control form-icon-field-invalid';
+  let mockRulesService: any;
+  let mockModalService: jasmine.SpyObj<BsModalService>;
+  let mockAuthService: jasmine.SpyObj<AuthenticationService>;
+  let mockUiControlService: any;
+  let genericUFSubject: Subject<boolean>;
+
   beforeEach(waitForAsync(() => {
+    genericUFSubject = new Subject<boolean>();
+
+    mockRulesService = {
+      validationDisplayStatus$: new BehaviorSubject(false),
+      formsaveclickedStatus: new BehaviorSubject(false),
+      mandatoryStatusChange$: new Subject<string>(),
+      context: {
+        ruleControlFields: new Map(),
+        userFields: new Map(),
+        formRawData: { Rules: [] },
+      },
+    };
+
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+    mockAuthService = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
+    mockUiControlService = {
+      GenericUF: genericUFSubject.asObservable(),
+    };
+
     TestBed.configureTestingModule({
       declarations: [FormlyCommentsComponent],
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-      ],
+      imports: [ReactiveFormsModule, FormlyModule.forRoot()],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        {
-          provide: AuthenticationService,
-          useClass: MockAuthenticationService,
-        },
-        BsModalService,
-        ComponentLoaderFactory,
-        PositioningService,
-        ApiCoreService,
-        ApiAuthService,
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: BsModalService, useValue: mockModalService },
+        { provide: RulesService, useValue: mockRulesService },
+        { provide: UIControlComponentService, useValue: mockUiControlService },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(FormlyCommentsComponent, { set: { template: '<div></div>' } })
+      .compileComponents();
   }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FormlyCommentsComponent);
-    modalService = TestBed.inject(BsModalService);
     component = fixture.componentInstance;
-    // fixture.detectChanges();
+
+    component.field = {
+      key: 'testComments',
+      formControl: new FormControl(''),
+      templateOptions: {
+        label: 'Test Comments',
+        required: false,
+      },
+      data: {
+        fieldID: 'testComments',
+        fieldType: 'Comments',
+        fieldWidth: '300px',
+        promptWidth: 'col-2',
+        field: { Column: 0, Type: 'Comments' },
+        fieldName: 'Test Comments',
+      },
+    } as FormlyFieldConfig;
   });
 
-  xit('should create', () => {
+  afterEach(() => {
+    component.ngOnDestroy();
+    fixture.destroy();
+  });
+
+  it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('ngOnInit', () => {
+    it('should set gridName to empty when not inGrid', () => {
+      component.ngOnInit();
+      expect(component.gridName).toBe('');
+    });
+
+    it('should set gridName to parentFieldID when inGrid', () => {
+      (component.field as any).data.inGrid = true;
+      (component.field as any).data.parentFieldID = 'parentGrid';
+      component.ngOnInit();
+      expect(component.gridName).toBe('parentGrid');
+    });
+
+    it('should set nospellCheck to true when formControl value is empty', () => {
+      component.ngOnInit();
+      expect(component.nospellCheck).toBeTrue();
+    });
+
+    it('should set nospellCheck to false when formControl has value', () => {
+      component.formControl.setValue('some text');
+      component.ngOnInit();
+      expect(component.nospellCheck).toBeFalse();
+    });
+
+    it('should set fieldDataTypeProp from fieldData.field.Type', () => {
+      component.ngOnInit();
+      expect(component.fieldDataTypeProp).toBe('Comments');
+    });
+
+    it('should subscribe to GenericUF and call checkSpelling when not skipped', () => {
+      spyOn(component, 'checkSpelling');
+      component.ngOnInit();
+      genericUFSubject.next(false);
+      expect(component.checkSpelling).toHaveBeenCalled();
+    });
+
+    it('should subscribe to GenericUF and NOT call checkSpelling when skipped', () => {
+      spyOn(component, 'checkSpelling');
+      component.ngOnInit();
+      genericUFSubject.next(true);
+      expect(component.checkSpelling).not.toHaveBeenCalled();
+    });
+
+    it('should handle secureComments with --- separator', () => {
+      (component.field as any).data.isSecureComments = true;
+      component.formControl.setValue('header---body---display value');
+      component.ngOnInit();
+      expect(component.secureCommentsDisplay).toBe('display value');
+    });
+
+    it('should handle secureComments without --- separator', () => {
+      (component.field as any).data.isSecureComments = true;
+      component.formControl.setValue('plain text');
+      component.ngOnInit();
+      expect(component.secureCommentsDisplay).toBe('plain text');
+    });
+
+    it('should not set secureCommentsDisplay when formControl value is empty', () => {
+      (component.field as any).data.isSecureComments = true;
+      component.formControl.setValue('');
+      component.ngOnInit();
+      expect(component.secureCommentsDisplay).toBe('');
+    });
+
+    it('should set commentCss on formsaveclickedStatus when formControl is invalid', () => {
+      component.formControl.setErrors({ required: true });
+      component.ngOnInit();
+      mockRulesService.formsaveclickedStatus.next(true);
+      expect(component.commentCss).toBe('form-icon-field-invalid');
+    });
+
+    it('should clear commentCss on formsaveclickedStatus when formControl is valid', () => {
+      component.formControl.setErrors(null);
+      component.ngOnInit();
+      mockRulesService.formsaveclickedStatus.next(true);
+      expect(component.commentCss).toBe('');
+    });
+
+    it('should handle mandatoryStatusChange$ for matching fieldID', () => {
+      component.ngOnInit();
+      expect(() => mockRulesService.mandatoryStatusChange$.next('testComments')).not.toThrow();
+    });
+
+    it('should ignore mandatoryStatusChange$ for non-matching fieldID', () => {
+      component.ngOnInit();
+      expect(() => mockRulesService.mandatoryStatusChange$.next('otherField')).not.toThrow();
+    });
+  });
+
+  describe('onChange', () => {
+    it('should call fieldData.onChange with key and gridName when defined', () => {
+      const onChangeSpy = jasmine.createSpy('onChange');
+      (component.field as any).data.onChange = onChangeSpy;
+      component.gridName = 'myGrid';
+      component.onChange();
+      expect(onChangeSpy).toHaveBeenCalledWith('testComments', 'myGrid');
+    });
+
+    it('should not throw when fieldData.onChange is not defined', () => {
+      (component.field as any).data.onChange = undefined;
+      expect(() => component.onChange()).not.toThrow();
+    });
+  });
+
+  describe('checkSpelling', () => {
+    it('should call Utilities.refreshKeyotiControls on first call', () => {
+      spyOn(Utilities.Utilities, 'refreshKeyotiControls');
+      component.checkSpelling();
+      expect(Utilities.Utilities.refreshKeyotiControls).toHaveBeenCalled();
+      expect(component.spellCheckerInit).toBeTrue();
+    });
+
+    it('should not call Utilities.refreshKeyotiControls on subsequent calls', () => {
+      spyOn(Utilities.Utilities, 'refreshKeyotiControls');
+      component.spellCheckerInit = true;
+      component.checkSpelling();
+      expect(Utilities.Utilities.refreshKeyotiControls).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getFormlyCommentsCSS', () => {
+    it('should return invalid CSS when ruleServiceCheck is true and formControl is INVALID for non-secure', () => {
+      (component.field as any).data.isSecureComments = false;
+      component.formControl.setErrors({ required: true });
+      const result = (component as any).getFormlyCommentsCSS(true);
+      expect(result).toContain('form-icon-field-invalid');
+      expect(result).toContain('form-control');
+    });
+
+    it('should return valid CSS when formControl is valid for non-secure', () => {
+      (component.field as any).data.isSecureComments = false;
+      component.formControl.setErrors(null);
+      const result = (component as any).getFormlyCommentsCSS(false);
+      expect(result).toContain('form-icon-field');
+      expect(result).not.toContain('form-icon-field-invalid');
+    });
+
+    it('should return secure comments CSS when isSecureComments is true', () => {
+      (component.field as any).data.isSecureComments = true;
+      const result = (component as any).getFormlyCommentsCSS(false);
+      expect(result).toContain('textarea-default-size');
+      expect(result).not.toContain('form-control');
+    });
+
+    it('should include commentCss in returned string', () => {
+      (component.field as any).data.isSecureComments = false;
+      component.commentCss = 'form-icon-field-invalid';
+      component.formControl.setErrors(null);
+      const result = (component as any).getFormlyCommentsCSS(false);
+      expect(result).toContain('form-icon-field-invalid');
+    });
+  });
+
+  describe('onCommentIconClick', () => {
+    it('should show modal and subscribe to savedComment', () => {
+      const savedCommentSubject = new Subject<void>();
+      const mockModalRef = {
+        content: {
+          savedComment: savedCommentSubject.asObservable(),
+        },
+      } as any;
+      mockModalService.show.and.returnValue(mockModalRef);
+      component.formControl.setValue('test value');
+
+      component.onCommentIconClick();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(component.commentModalRef).toBe(mockModalRef);
+    });
+
+    it('should update secureCommentsDisplay when savedComment emits with --- separator', () => {
+      const savedCommentSubject = new Subject<void>();
+      const mockModalRef = {
+        content: {
+          savedComment: savedCommentSubject.asObservable(),
+        },
+      } as any;
+      mockModalService.show.and.returnValue(mockModalRef);
+      component.formControl.setValue('header---body---display');
+
+      component.onCommentIconClick();
+      savedCommentSubject.next();
+
+      expect(component.secureCommentsDisplay).toBe('display');
+    });
+
+    it('should handle formControl value without --- separator', () => {
+      const savedCommentSubject = new Subject<void>();
+      const mockModalRef = {
+        content: {
+          savedComment: savedCommentSubject.asObservable(),
+        },
+      } as any;
+      mockModalService.show.and.returnValue(mockModalRef);
+      component.formControl.setValue('plain text');
+
+      component.onCommentIconClick();
+      savedCommentSubject.next();
+
+      expect(component.secureCommentsDisplay).toBe('plain text');
+    });
+  });
+
+  describe('ngOnInit - FieldHeight timer branch', () => {
+    it('should set textarea style when FieldHeight is defined', fakeAsync(() => {
+      (component.field as any).data.field.FieldHeight = 200;
+      (component.field as any).data.field.FieldWidth = 400;
+
+      const mockTextarea = document.createElement('textarea');
+      spyOn(document, 'querySelector').and.returnValue(mockTextarea);
+
+      component.ngOnInit();
+      tick(10);
+
+      expect(mockTextarea.getAttribute('style')).toContain('height: 200px');
+      expect(mockTextarea.getAttribute('style')).toContain('width: 400px');
+    }));
+
+    it('should handle when querySelector returns null for textarea', fakeAsync(() => {
+      (component.field as any).data.field.FieldHeight = 200;
+      (component.field as any).data.field.FieldWidth = 400;
+
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      component.ngOnInit();
+      tick(10);
+
+      expect(document.querySelector).toHaveBeenCalledWith('textarea');
+    }));
+
+    it('should not set textarea style when FieldHeight is not defined', fakeAsync(() => {
+      spyOn(document, 'querySelector');
+      component.ngOnInit();
+      tick(10);
+      expect(document.querySelector).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('ngOnInit - formsaveclickedStatus markRequired', () => {
+    it('should call Utilities.markRequired when not inGrid', () => {
+      spyOn(Utilities.Utilities, 'markRequired');
+      (component.field as any).data.inGrid = false;
+      component.ngOnInit();
+      mockRulesService.formsaveclickedStatus.next(true);
+      expect(Utilities.Utilities.markRequired).toHaveBeenCalledWith(
+        component.formControl,
+        component.model,
+        'testComments'
+      );
+    });
+
+    it('should not call Utilities.markRequired when inGrid is true', () => {
+      spyOn(Utilities.Utilities, 'markRequired');
+      (component.field as any).data.inGrid = true;
+      component.ngOnInit();
+      mockRulesService.formsaveclickedStatus.next(true);
+      expect(Utilities.Utilities.markRequired).not.toHaveBeenCalled();
+    });
+
+    it('should not trigger when formsaveclickedStatus emits false', () => {
+      spyOn(Utilities.Utilities, 'markRequired');
+      component.ngOnInit();
+      mockRulesService.formsaveclickedStatus.next(false);
+      expect(Utilities.Utilities.markRequired).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngOnInit - mandatoryStatusChange$ markRequired', () => {
+    it('should call Utilities.markRequired for matching fieldID when not inGrid', () => {
+      spyOn(Utilities.Utilities, 'markRequired');
+      (component.field as any).data.inGrid = false;
+      component.ngOnInit();
+      mockRulesService.mandatoryStatusChange$.next('testComments');
+      expect(Utilities.Utilities.markRequired).toHaveBeenCalledWith(
+        component.formControl,
+        component.model,
+        'testComments'
+      );
+    });
+
+    it('should not call Utilities.markRequired for matching fieldID when inGrid is true', () => {
+      spyOn(Utilities.Utilities, 'markRequired');
+      (component.field as any).data.inGrid = true;
+      component.ngOnInit();
+      mockRulesService.mandatoryStatusChange$.next('testComments');
+      expect(Utilities.Utilities.markRequired).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngOnInit - field is falsy', () => {
+    it('should not subscribe to GenericUF or set fieldDataTypeProp when field is undefined', () => {
+      spyOn(component, 'checkSpelling');
+      component.field = undefined;
+      component.ngOnInit();
+      genericUFSubject.next(false);
+      expect(component.checkSpelling).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onCommentIconClick - null formControl value', () => {
+    it('should not update secureCommentsDisplay when formControl value is null', () => {
+      const savedCommentSubject = new Subject<void>();
+      const mockModalRef = {
+        content: {
+          savedComment: savedCommentSubject.asObservable(),
+        },
+      } as any;
+      mockModalService.show.and.returnValue(mockModalRef);
+      component.formControl.setValue(null);
+      component.secureCommentsDisplay = '';
+
+      component.onCommentIconClick();
+      savedCommentSubject.next();
+
+      expect(component.secureCommentsDisplay).toBe('');
+    });
+
+    it('should use field.data.field.Prompt as title when available', () => {
+      const savedCommentSubject = new Subject<void>();
+      const mockModalRef = {
+        content: {
+          savedComment: savedCommentSubject.asObservable(),
+        },
+      } as any;
+      mockModalService.show.and.returnValue(mockModalRef);
+      (component.field as any).data.field.Prompt = 'My Prompt';
+      component.formControl.setValue('test');
+
+      component.onCommentIconClick();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+  });
+
+  describe('getFormlyCommentsCSS - additional branches', () => {
+    it('should return invalid CSS when formControl has value and status is INVALID (ruleServiceCheck false)', () => {
+      (component.field as any).data.isSecureComments = false;
+      component.formControl.setValue('some value');
+      component.formControl.setErrors({ required: true });
+      const result = (component as any).getFormlyCommentsCSS(false);
+      expect(result).toContain('form-icon-field-invalid');
+    });
+
+    it('should return valid CSS when ruleServiceCheck is true but formControl is VALID', () => {
+      (component.field as any).data.isSecureComments = false;
+      component.formControl.setValue('some value');
+      component.formControl.setErrors(null);
+      const result = (component as any).getFormlyCommentsCSS(true);
+      expect(result).toContain('form-icon-field');
+      expect(result).not.toContain('form-icon-field-invalid');
+    });
+
+    it('should include commentCss in secure comments CSS', () => {
+      (component.field as any).data.isSecureComments = true;
+      component.commentCss = 'form-icon-field-invalid';
+      const result = (component as any).getFormlyCommentsCSS(false);
+      expect(result).toContain('form-icon-field-invalid');
+      expect(result).toContain('textarea-default-size');
+    });
+  });
+
+  describe('secureCommentsDisplayVal', () => {
+    it('should return split value when formControl has --- separator', () => {
+      component.formControl.setValue('header---body---display');
+      expect(component.secureCommentsDisplayVal()).toBe('display');
+    });
+
+    it('should return formControl value when no --- separator', () => {
+      component.formControl.setValue('plain text');
+      expect(component.secureCommentsDisplayVal()).toBe('plain text');
+    });
+
+    it('should return empty string when formControl value is null', () => {
+      component.formControl.setValue(null);
+      expect(component.secureCommentsDisplayVal()).toBe('');
+    });
   });
 });
