@@ -694,22 +694,29 @@ sympl-accordion-item.hydrated.midastab-invalid > button > span {
   border: 0.063rem solid #e9edf0;
 }
 
-.theme-default .bs-datepicker-head {
+.theme-default .bs-datepicker-head,
+.theme-green .bs-datepicker-head {
   background-color: $alloy-header-background;
 }
 
 .theme-default .bs-datepicker-body table td span.selected,
 .theme-default .bs-datepicker-body table td.selected span,
 .theme-default .bs-datepicker-body table td span[class*='select-']:after,
-.theme-default .bs-datepicker-body table td[class*='select-'] span:after {
+.theme-default .bs-datepicker-body table td[class*='select-'] span:after,
+.theme-green .bs-datepicker-body table td span.selected,
+.theme-green .bs-datepicker-body table td.selected span,
+.theme-green .bs-datepicker-body table td span[class*='select-']:after,
+.theme-green .bs-datepicker-body table td[class*='select-'] span:after {
   background-color: $alloy-header-background;
 }
 
-.theme-default .bs-datepicker-body table td.week span {
+.theme-default .bs-datepicker-body table td.week span,
+.theme-green .bs-datepicker-body table td.week span {
   color: $alloy-header-background;
 }
 
-.theme-default .bs-datepicker-body table td.active-week span:hover {
+.theme-default .bs-datepicker-body table td.active-week span:hover,
+.theme-green .bs-datepicker-body table td.active-week span:hover {
   cursor: pointer;
   background-color: $alloy-header-background;
   color: #fff;
