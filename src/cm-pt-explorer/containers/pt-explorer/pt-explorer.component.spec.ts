@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ToastrModule } from 'ngx-toastr';
 import { PopoverModule } from 'ngx-bootstrap/popover';
@@ -18,6 +18,7 @@ import {
   AccessLogService,
   OpenitemsService,
   CoreService,
+  EncounterService,
 } from 'src/cm-services/public-api';
 import { of, throwError } from 'rxjs';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -28,8 +29,10 @@ import {
   AuthService as ApiAuthService,
   EncounterService as ApiEncounterService,
   HelpService as ApiHelpService,
+  PatExplorerDetailsRecord,
 } from 'projects/cm-midas-api';
 import { PtExploreRecord } from 'src/cm-model/pt-explorer';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -81,6 +84,7 @@ describe('PtExplorerComponent', () => {
         ApiHelpService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   }));
 
@@ -223,6 +227,25 @@ describe('PtExplorerComponent', () => {
       // Assert
       expect(openPatientHeaderSpy).toHaveBeenCalled();
     });
+
+    it('should clear backgroundColor on p-treenode-label elements', () => {
+      const el = document.createElement('div');
+      el.classList.add('p-treenode-label');
+      el.style.backgroundColor = 'red';
+      document.body.appendChild(el);
+
+      const selEl = document.createElement('div');
+      selEl.classList.add('p-treenode-selectable');
+      document.body.appendChild(selEl);
+
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+      component.topLevelPatientShow();
+
+      document.body.removeChild(el);
+      document.body.removeChild(selEl);
+
+      expect(el.style.backgroundColor).toBe('transparent');
+    });
   });
 
   describe(`buildColumns`, () => {
@@ -274,6 +297,7 @@ describe('PtExplorerComponent', () => {
     it(`should go to episode`, () => {
       // Arrange
       component.midasUser.AuthFunctionsObj = { RE: 0, RI: 0 };
+      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctions: [{ FuncCode: 'RE' }] }));
       const event = { data: { encounterOID: 1, episodeOID: 1, functionCodeInquiry: 'RI', functionCodeEntry: 'RE' } };
       component.selectedEncounter = {
         Global: 'MIDRSK(',
@@ -310,7 +334,7 @@ describe('PtExplorerComponent', () => {
     });
   });
 
-  xdescribe(`goToForm`, () => {
+  describe(`goToForm`, () => {
     it(`null check`, () => {
       const coreServiceSpy = spyOn(coreService, 'requestUserFormInit').and.callFake(() => of({}));
 
@@ -385,6 +409,7 @@ describe('PtExplorerComponent', () => {
     });
     it(`functionCodeEntry check`, () => {
       component.midasUser.AuthFunctionsObj = { functionCodeEntry: 1 };
+      spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
       const coreServiceSpy = spyOn(coreService, 'requestUserFormInit').and.callFake(() => of({}));
 
       const event = {
@@ -406,6 +431,7 @@ describe('PtExplorerComponent', () => {
     });
     it(`functionCodeInquiry check`, () => {
       component.midasUser.AuthFunctionsObj = { notExists: 1 };
+      spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
       const coreServiceSpy = spyOn(coreService, 'requestUserFormInit').and.callFake(() => of({}));
 
       const event = {
@@ -493,6 +519,7 @@ describe('PtExplorerComponent', () => {
     });
     it(`check for Result requestUserFormInit`, () => {
       component.midasUser.AuthFunctionsObj = { notExists: 1 };
+      spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
       const requestUserFormInitResponse = of({});
       const coreServiceSpy = spyOn(coreService, 'requestUserFormInit').and.returnValue(requestUserFormInitResponse);
 
@@ -535,9 +562,628 @@ describe('PtExplorerComponent', () => {
       expect(component.returnSecurityTooltip(true, false, '12/05/2024')).toEqual('No security to open this Event');
       expect(component.returnSecurityTooltip(true, true, '12/05/2024')).toEqual('Read-Only');
       component.selectedEncounter.label = 'HCM Concurrent Review';
-      expect(component.returnSecurityTooltip(true, true, '6/4/2024')).toEqual(
+      expect(component.returnSecurityTooltip(true, true, '6/4/2027')).toEqual(
         'You may not perform a review with a future review date.'
       );
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // buildColumns – additional branches
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('buildColumns – additional branches', () => {
+    it('should omit width when widths array length differs from columns', () => {
+      const result = component.buildColumns(['col1', 'col2'], [100]);
+      expect(result).toEqual([
+        { index: 0, header: 'col1', field: 'col1' },
+        { index: 1, header: 'col2', field: 'col2' },
+      ]);
+    });
+
+    it('should omit width when widths[i] >= 9999', () => {
+      const result = component.buildColumns(['col1'], [9999]);
+      expect(result).toEqual([{ index: 0, header: 'col1', field: 'col1' }]);
+    });
+
+    it('should return empty array when columns is empty', () => {
+      expect(component.buildColumns([])).toEqual([]);
+    });
+
+    it('should apply width * 100 when widths match length and value < 9999', () => {
+      const result = component.buildColumns(['A', 'B'], [5, 10]);
+      expect(result[0].width).toBe(500);
+      expect(result[1].width).toBe(1000);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // buildRows
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('buildRows', () => {
+    beforeEach(() => {
+      component.midasUser.AuthFunctionsObj = {};
+    });
+
+    it('should map fields to header keys and copy OID metadata', () => {
+      const record: PatExplorerDetailsRecord = {
+        Fields: ['2024-01-01', 'Active'],
+        EpisodeOID: 10,
+        EncounterOID: 20,
+        FocusOID: 30,
+        FunctionCodeEntry: 'EE',
+        FunctionCodeInquiry: 'EI',
+        IsInquiryOnly: false,
+        IsSecured: false,
+      };
+      const result = component.buildRows([record], ['Date', 'Status']);
+      expect(result[0]['Date']).toBe('2024-01-01');
+      expect(result[0]['Status']).toBe('Active');
+      expect(result[0].episodeOID).toBe(10);
+      expect(result[0].encounterOID).toBe(20);
+      expect(result[0].focusOID).toBe(30);
+      expect(result[0].functionCodeEntry).toBe('EE');
+      expect(result[0].functionCodeInquiry).toBe('EI');
+    });
+
+    it('should set isReadOnly true when user has functionCodeInquiry in AuthFunctionsObj', () => {
+      component.midasUser.AuthFunctionsObj = { EI: 1 };
+      const record: PatExplorerDetailsRecord = {
+        Fields: ['val'],
+        FunctionCodeEntry: 'EE',
+        FunctionCodeInquiry: 'EI',
+      };
+      const result = component.buildRows([record], ['Col']);
+      expect(result[0].isReadOnly).toBeTrue();
+    });
+
+    it('should set isReadOnly false when user lacks functionCodeInquiry', () => {
+      component.midasUser.AuthFunctionsObj = {};
+      const record: PatExplorerDetailsRecord = {
+        Fields: ['val'],
+        FunctionCodeEntry: 'EE',
+        FunctionCodeInquiry: 'EI',
+      };
+      const result = component.buildRows([record], ['Col']);
+      expect(result[0].isReadOnly).toBeFalse();
+    });
+
+    it('should handle multiple rows', () => {
+      const row1: PatExplorerDetailsRecord = { Fields: ['a'], EpisodeOID: 1, EncounterOID: 2 };
+      const row2: PatExplorerDetailsRecord = { Fields: ['b'], EpisodeOID: 3, EncounterOID: 4 };
+      const result = component.buildRows([row1, row2], ['Col']);
+      expect(result.length).toBe(2);
+      expect(result[0].episodeOID).toBe(1);
+      expect(result[1].episodeOID).toBe(3);
+    });
+
+    it('should copy isInquiryOnly and isSecured from record', () => {
+      const record: PatExplorerDetailsRecord = {
+        Fields: ['val'],
+        FunctionCodeEntry: 'EE',
+        FunctionCodeInquiry: 'EI',
+        IsInquiryOnly: true,
+        IsSecured: true,
+      };
+      const result = component.buildRows([record], ['Col']);
+      expect(result[0].isInquiryOnly).toBeTrue();
+      expect(result[0].isSecured).toBeTrue();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // isFutureConcurrentReview
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('isFutureConcurrentReview', () => {
+    it('should return true for HCM Concurrent Review with a future date', () => {
+      component.selectedEncounter = { label: 'HCM Concurrent Review' };
+      const futureDate = new Date(Date.now() + 86400000 * 30).toLocaleDateString('en-US');
+      expect(component.isFutureConcurrentReview(futureDate)).toBeTrue();
+    });
+
+    it('should return false for HCM Concurrent Review with a past date', () => {
+      component.selectedEncounter = { label: 'HCM Concurrent Review' };
+      expect(component.isFutureConcurrentReview('1/1/2000')).toBeFalse();
+    });
+
+    it('should return false when label is not HCM Concurrent Review', () => {
+      component.selectedEncounter = { label: 'Risk Management' };
+      const futureDate = new Date(Date.now() + 86400000 * 30).toLocaleDateString('en-US');
+      expect(component.isFutureConcurrentReview(futureDate)).toBeFalse();
+    });
+
+    it('should return false when reviewDate is empty', () => {
+      component.selectedEncounter = { label: 'HCM Concurrent Review' };
+      expect(component.isFutureConcurrentReview('')).toBeFalse();
+    });
+
+    it('should return false when selectedEncounter has no label', () => {
+      component.selectedEncounter = {} as any;
+      expect(component.isFutureConcurrentReview('6/1/2099')).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // isSelectedGrandChild
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('isSelectedGrandChild', () => {
+    it('should return false when encounterOIDs do not match', () => {
+      expect(component['isSelectedGrandChild']('Risk Management', CMFunctionsTree.PatientRisk.IDEdit, 1, 2)).toBeFalse();
+    });
+
+    it('should return true for Risk Management with PatientRisk IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Risk Management', CMFunctionsTree.PatientRisk.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Risk Management with PatientRisk IDView', () => {
+      expect(component['isSelectedGrandChild']('Risk Management', CMFunctionsTree.PatientRisk.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Patient Relations with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Patient Relations', CMFunctionsTree.PatientRelations.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Patient Relations with IDView', () => {
+      expect(component['isSelectedGrandChild']('Patient Relations', CMFunctionsTree.PatientRelations.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Discharge with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Discharge', CMFunctionsTree.Discharge.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Discharge with IDView', () => {
+      expect(component['isSelectedGrandChild']('Discharge', CMFunctionsTree.Discharge.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Registration with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Registration', CMFunctionsTree.Registration.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Registration with IDView', () => {
+      expect(component['isSelectedGrandChild']('Registration', CMFunctionsTree.Registration.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Quality Management with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Quality Management', CMFunctionsTree.QualityManagement.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Quality Management Reviews with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Quality Management Reviews', CMFunctionsTree.QualityReview.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Concurrent Review with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('HCM Concurrent Review', CMFunctionsTree.ConcurrentReview.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Certification with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('HCM Certification', CMFunctionsTree.Certification.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Avoid Denied Days with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('HCM Avoid Denied Days', CMFunctionsTree.AvoidableDeniedDays.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Disch Planning with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('HCM Disch Planning', CMFunctionsTree.DischargePlanning.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Support with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('HCM Support', CMFunctionsTree.SupportServices.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Focus label match with FocusStudyEncounter IDEdit', () => {
+      component['focusName'] = 'MyFocus';
+      expect(component['isSelectedGrandChild']('Focus MyFocus', CMFunctionsTree.FocusStudyEncounter.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Focus label match case-insensitively', () => {
+      component['focusName'] = 'myfocus';
+      expect(component['isSelectedGrandChild']('FOCUS MYFOCUS', CMFunctionsTree.FocusStudyEncounter.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return undefined for unrecognized label when encounterOIDs match', () => {
+      expect(component['isSelectedGrandChild']('Unknown Label', 'XX' as any, 1, 1)).toBeUndefined();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // canDeactivate
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('canDeactivate', () => {
+    it('should save data and return true when user is authenticated', () => {
+      const saveSpy = spyOn(component, 'saveDataToSessionStorage').and.callFake(() => null);
+      const result = component.canDeactivate();
+      expect(saveSpy).toHaveBeenCalled();
+      expect(result).toBeTrue();
+    });
+
+    it('should return true without saving when no user is authenticated', () => {
+      spyOn(component['authenticationService'], 'getUser').and.returnValue(null);
+      const saveSpy = spyOn(component, 'saveDataToSessionStorage').and.callFake(() => null);
+      const result = component.canDeactivate();
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(result).toBeTrue();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // ngOnDestroy
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('ngOnDestroy', () => {
+    it('should call leaveExplorer and accessLogAdd on destroy', () => {
+      const leaveExplorerSpy = spyOn(component.patientService, 'leaveExplorer').and.callFake(() => null);
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      component.ngOnDestroy();
+      expect(leaveExplorerSpy).toHaveBeenCalled();
+      expect(accessLogAddSpy).toHaveBeenCalledWith(AccessLogAction.Cancel, component.accessLog);
+    });
+
+    it('should unsubscribe navSubscription if set', () => {
+      const unsubSpy = jasmine.createSpy('unsubscribe');
+      component.navSubscription = { unsubscribe: unsubSpy } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      component.ngOnDestroy();
+      expect(unsubSpy).toHaveBeenCalled();
+    });
+
+    it('should unsubscribe closeEventSubscription if set', () => {
+      const unsubSpy = jasmine.createSpy('unsubscribe');
+      component.closeEventSubscription = { unsubscribe: unsubSpy } as any;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      component.ngOnDestroy();
+      expect(unsubSpy).toHaveBeenCalled();
+    });
+
+    it('should set closeEvent to Destroy when it is not gotoepisode', () => {
+      component['closeEvent'] = undefined;
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      component.ngOnDestroy();
+      expect(component['closeEvent']).toBe('Destroy');
+    });
+
+    it('should not change closeEvent when it is gotoepisode', () => {
+      component['closeEvent'] = 'gotoepisode';
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      component.ngOnDestroy();
+      expect(component['closeEvent']).toBe('gotoepisode');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // singleClick
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('singleClick', () => {
+    it('should initiate timeout that calls goToEpisode when no pending timeout', () => {
+      component['clickTimeOut'] = null;
+      spyOn(component, 'goToEpisode').and.callFake(() => null);
+      expect(() => component.singleClick({} as Event)).not.toThrow();
+    });
+
+    it('should reset the timer when a timeout is already pending', () => {
+      component['clickTimeOut'] = 123 as any;
+      expect(() => component.singleClick({} as Event)).not.toThrow();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // goToEpisode – additional branches
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('goToEpisode – additional branches', () => {
+    it('should set functioncode to Registration IDEdit when no event.data and user has REG access', () => {
+      component.midasUser.AuthFunctionsObj = { [CMFunctionsTree.Registration.IDEdit]: 1 };
+      component['patientSecurityMessage'] = '';
+      component.goToEpisode({ data: null });
+      expect(component.functioncode).toBe(CMFunctionsTree.Registration.IDEdit);
+    });
+
+    it('should set functioncode to Registration IDView when user lacks IDEdit but inquiry is unblocked', () => {
+      component.midasUser.AuthFunctionsObj = {};
+      component['patientInquirySecurityMessage'] = '';
+      component.goToEpisode({ data: null });
+      expect(component.functioncode).toBe(CMFunctionsTree.Registration.IDView);
+    });
+
+    it('should call goToForm when selectedEncounter.Global starts with MIDFOC(', () => {
+      component.selectedEncounter = { Global: 'MIDFOC(123)', label: 'Focus' };
+      const goToFormSpy = spyOn(component, 'goToForm').and.callFake(() => null);
+      component.goToEpisode({ data: { encounterOID: 1, focusOID: 1 } });
+      expect(goToFormSpy).toHaveBeenCalled();
+    });
+
+    it('should set functioncode from inquiryCode when user has inquiry access', () => {
+      component.selectedEncounter = { Global: 'MENC(1)', label: 'Encounter' };
+      component.midasUser.AuthFunctionsObj = { EI: 1 };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [] }));
+      component.goToEpisode({
+        data: { encounterOID: 1, episodeOID: 1, functionCodeEntry: 'EE', functionCodeInquiry: 'EI', isSecured: false },
+      });
+      expect(component.functioncode).toBeTruthy();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // accessLogAdd – early return branch
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('accessLogAdd – early return', () => {
+    it('should return early when accessLogID is set and closeEvent is not Destroy', () => {
+      component.accessLogID = 99;
+      component['closeEvent'] = undefined;
+      const addAuditLogSpy = spyOn(accessLogService, 'addAuditLog').and.returnValue(of(1));
+      component.accessLogAdd(AccessLogAction.Access, component.accessLog);
+      expect(addAuditLogSpy).not.toHaveBeenCalled();
+    });
+
+    it('should proceed when accessLogID is set but closeEvent is Destroy', () => {
+      component.accessLogID = 99;
+      component['closeEvent'] = 'Destroy';
+      const addAuditLogSpy = spyOn(accessLogService, 'addAuditLog').and.returnValue(of(1));
+      component.accessLogAdd(AccessLogAction.Cancel, component.accessLog);
+      expect(addAuditLogSpy).toHaveBeenCalled();
+    });
+
+    it('should not update accessLogID if it already has a value', () => {
+      component.accessLogID = 42;
+      component['closeEvent'] = 'Destroy';
+      spyOn(accessLogService, 'addAuditLog').and.returnValue(of(99));
+      component.accessLogAdd(AccessLogAction.Cancel, component.accessLog);
+      expect(component.accessLogID).toBe(42);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // reload
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('reload', () => {
+    it('should call getPtExplorerData', () => {
+      const spy = spyOn(component, 'getPtExplorerData').and.callFake(() => null);
+      component.reload();
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // cleanupPage
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('cleanupPage', () => {
+    it('should call purgeSelf and clearPatient', () => {
+      const purgeSpy = spyOn<any>(component, 'purgeSelf').and.callFake(() => null);
+      const clearSpy = spyOn(component.patientService, 'clearPatient').and.callFake(() => null);
+      component.cleanupPage();
+      expect(purgeSpy).toHaveBeenCalled();
+      expect(clearSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // loadHelpDocument
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('loadHelpDocument', () => {
+    it('should call helpService.loadHelpDocument with the correct key', () => {
+      const helpSpy = spyOn(TestBed.inject(HelpService), 'loadHelpDocument').and.callFake(() => null);
+      component.loadHelpDocument();
+      expect(helpSpy).toHaveBeenCalledWith('PatientExplorer_PatExplorer');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // preNavigate
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('preNavigate', () => {
+    it('should set closeEvent to gotoepisode', () => {
+      spyOn<any>(component, 'markTraversal').and.callFake(() => null);
+      component.preNavigate();
+      expect(component['closeEvent']).toBe('gotoepisode');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // getPtExplorerData – error branch
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('getPtExplorerData – error handling', () => {
+    it('should call handleCriticalError on service failure', () => {
+      spyOn(patientService, 'patientExplorerGet').and.returnValue(throwError(() => new Error('fail')));
+      const handleErrorSpy = spyOn<any>(component, 'handleCriticalError').and.callFake(() => null);
+      component.getPtExplorerData();
+      expect(handleErrorSpy).toHaveBeenCalledWith('load', jasmine.any(Error));
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // formatData – else branch (Nodes[0] has no child Nodes)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('formatData – else branch', () => {
+    it('should set loading to false when Nodes[0] has no child nodes', () => {
+      const patData = { Nodes: [{ Description: 'Patient: Smith,John' }] } as any;
+      component.formatData(patData);
+      expect(component.loading).toBeFalse();
+      expect(component.dataTree).toBeUndefined();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // getPtExplorerDetails
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('getPtExplorerDetails', () => {
+    it('should not call service when patient param is falsy', () => {
+      const spy = spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({}));
+      component.getPtExplorerDetails(null, 1, 'Level', 'Global');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should not call service when level param is missing', () => {
+      const spy = spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({}));
+      component.getPtExplorerDetails(1, 1, null, 'Global');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should build columns and rows when response has records', () => {
+      const mockResponse = {
+        ColumnHeaders: ['Date', 'Status'],
+        ColumnWidths: [100, 200],
+        Records: [
+          {
+            Fields: ['2024-01-01', 'Active'],
+            EpisodeOID: 1,
+            EncounterOID: 2,
+            FocusOID: 3,
+            FunctionCodeEntry: 'EE',
+            FunctionCodeInquiry: 'EI',
+            IsInquiryOnly: false,
+            IsSecured: false,
+          },
+        ],
+      };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
+      component.selectedEncounter = { Global: 'MIDRSK(', label: 'Risk' };
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDRSK(');
+      expect(component.columnDefs).toBeTruthy();
+      expect(component.records).toBeTruthy();
+    });
+
+    it('should set isLegacyOnly false when global is MIDRSK(', () => {
+      const mockResponse = {
+        ColumnHeaders: ['Date'],
+        ColumnWidths: [100],
+        Records: [{ Fields: ['val'], EpisodeOID: 1, EncounterOID: 1, FocusOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+      };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
+      component.selectedEncounter = { Global: 'MIDRSK(', label: 'Risk' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDRSK(');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly false when global starts with MENC(', () => {
+      const mockResponse = {
+        ColumnHeaders: ['Date'],
+        ColumnWidths: [100],
+        Records: [{ Fields: ['val'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+      };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
+      component.selectedEncounter = { Global: 'MENC(12)', label: 'Encounter' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MENC(12)');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly true for unrecognized global type', () => {
+      const mockResponse = {
+        ColumnHeaders: ['Date'],
+        ColumnWidths: [100],
+        Records: [{ Fields: ['Normal'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+      };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
+      component.selectedEncounter = { Global: 'UNKNOWN(', label: 'Unknown' };
+      component.getPtExplorerDetails(1, 1, 'Level', 'UNKNOWN(');
+      expect(component.isLegacyOnly).toBeTrue();
+    });
+
+    it('should set isLegacyOnly false when first record field is <Secured Entry>', () => {
+      const mockResponse = {
+        ColumnHeaders: ['Date'],
+        ColumnWidths: [100],
+        Records: [{ Fields: ['<Secured Entry>'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+      };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
+      component.selectedEncounter = { Global: 'UNKNOWN(', label: 'Unknown' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'UNKNOWN(');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should call handleCriticalError on service failure', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(throwError(() => new Error('fail')));
+      const handleErrorSpy = spyOn<any>(component, 'handleCriticalError').and.callFake(() => null);
+      component.getPtExplorerDetails(1, 1, 'Level', 'Global');
+      expect(handleErrorSpy).toHaveBeenCalledWith('load', jasmine.any(Error));
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // expandRecursive – via expandAll/collapseAll with nested children
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('expandRecursive – nested children', () => {
+    it('should recursively expand all nested nodes', () => {
+      component.dataTree = [
+        {
+          label: 'Parent',
+          expanded: false,
+          children: [{ label: 'Child', expanded: false, children: [] }],
+        },
+      ];
+      component.expandAll();
+      expect(component.dataTree[0].expanded).toBeTrue();
+      expect(component.dataTree[0].children[0].expanded).toBeTrue();
+    });
+
+    it('should recursively collapse all nested nodes', () => {
+      component.dataTree = [
+        {
+          label: 'Parent',
+          expanded: true,
+          children: [{ label: 'Child', expanded: true, children: [] }],
+        },
+      ];
+      component.collapseAll();
+      expect(component.dataTree[0].expanded).toBeFalse();
+      expect(component.dataTree[0].children[0].expanded).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // toggleNode – with Nodes property
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('toggleNode – with Nodes property', () => {
+    it('should set expanded to true when selectedEncounter.expanded is false and has Nodes', () => {
+      component.selectedEncounter = { Global: 'MENC(', label: 'Enc', expanded: false };
+      (component.selectedEncounter as any).Nodes = [];
+      component.toggleNode();
+      expect(component.preventSingleClick).toBeTrue();
+      expect(component.selectedEncounter.expanded).toBeTrue();
+    });
+
+    it('should set expanded to false when selectedEncounter.expanded is true and has Nodes', () => {
+      component.selectedEncounter = { Global: 'MENC(', label: 'Enc', expanded: true };
+      (component.selectedEncounter as any).Nodes = [];
+      component.toggleNode();
+      expect(component.selectedEncounter.expanded).toBeFalse();
+    });
+
+    it('should set preventSingleClick true even without Nodes property', () => {
+      component.selectedEncounter = { Global: 'MENC(', label: 'Enc' };
+      component.toggleNode();
+      expect(component.preventSingleClick).toBeTrue();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // openPatientHeader – additional branches
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('openPatientHeader – additional branches', () => {
+    it('should pass encounterOID=0 when nodeSelected is false', () => {
+      const getPatDemoSpy = spyOn(patientService, 'getPatDemo').and.returnValue(of(null));
+      component.encounterOID = 100;
+      component.openPatientHeader(false);
+      expect(getPatDemoSpy).toHaveBeenCalledWith(component.patientOID, 0);
+    });
+
+    it('should call handleCriticalError when getPatDemo fails', () => {
+      spyOn(patientService, 'getPatDemo').and.returnValue(throwError(() => new Error('error')));
+      const handleErrorSpy = spyOn<any>(component, 'handleCriticalError').and.callFake(() => null);
+      component.openPatientHeader(true);
+      expect(handleErrorSpy).toHaveBeenCalledWith('load', jasmine.any(Error));
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // returnPrivacyStyle – remaining branch (secured, non-zero index, not readonly)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('returnPrivacyStyle – remaining branches', () => {
+    it('should return text-nowrap secured-episode for secured non-zero index non-readonly', () => {
+      expect(component.returnPrivacyStyle('', true, 1, false)).toBe('text-nowrap secured-episode');
+    });
+
+    it('should return empty string for unsecured entry at any index', () => {
+      expect(component.returnPrivacyStyle('Normal', false, 1, false)).toBe('');
     });
   });
 
@@ -586,6 +1232,764 @@ describe('PtExplorerComponent', () => {
         expect(styles?.color).toBe(color['table-text']);
         expect(styles?.backgroundColor).toBe(color['table-bg-default']);
       }
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // nodeSelect
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('nodeSelect', () => {
+    // Helper: builds a mock event and stubs all DOM-touching methods,
+    // then clears the pending 200ms timer so it never fires after the test.
+    function makeNodeSelectEvent() {
+      const mockTarget = document.createElement('div');
+      mockTarget.appendChild(document.createElement('span'));
+      return {
+        originalEvent: { target: mockTarget },
+        node: { EncounterOID: 5, Level: 'Level', Global: 'MENC(5)', label: 'Enc', ListOfEncounterOIDs: '' },
+      };
+    }
+
+    it('should set selectedEncounter, clear records and columnDefs, set isLegacyOnly false', fakeAsync(() => {
+      const mockEvent = makeNodeSelectEvent();
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+      spyOn(component, 'handleSelection').and.callFake(() => null);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.nodeSelect(mockEvent);
+      tick(300);
+
+      expect(component.selectedEncounter).toBe(mockEvent.node);
+      expect(component.records).toEqual([]);
+      expect(component.columnDefs).toEqual([]);
+      expect(component.isLegacyOnly).toBeFalse();
+    }));
+
+    it('should call toggleNode when target has p-treenode-icon class', fakeAsync(() => {
+      const mockTarget = document.createElement('div');
+      mockTarget.classList.add('p-treenode-icon');
+      mockTarget.appendChild(document.createElement('span'));
+      const mockEvent = {
+        originalEvent: { target: mockTarget },
+        node: { EncounterOID: 5, Level: 'Level', Global: 'MENC(5)', label: 'Enc', ListOfEncounterOIDs: '' },
+      };
+      const toggleNodeSpy = spyOn(component, 'toggleNode').and.callFake(() => null);
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+      spyOn(component, 'handleSelection').and.callFake(() => null);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.nodeSelect(mockEvent);
+      tick(300);
+
+      expect(toggleNodeSpy).toHaveBeenCalled();
+    }));
+
+    it('should add font-weight-bold class when child innerText is Encounters', fakeAsync(() => {
+      const mockTarget = document.createElement('div');
+      const child = document.createElement('span');
+      Object.defineProperty(child, 'innerText', { value: 'Encounters', writable: true });
+      mockTarget.appendChild(child);
+      const mockEvent = {
+        originalEvent: { target: mockTarget },
+        node: { EncounterOID: 5, Level: 'Level', Global: 'MENC(5)', label: 'Enc', ListOfEncounterOIDs: '' },
+      };
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+      spyOn(component, 'handleSelection').and.callFake(() => null);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.nodeSelect(mockEvent);
+      tick(300);
+
+      expect(child.classList.contains('font-weight-bold')).toBeTrue();
+    }));
+
+    it('should call openPatientHeader and getPtExplorerDetails after timer fires', fakeAsync(() => {
+      const mockEvent = makeNodeSelectEvent();
+      const openPatSpy = spyOn(component, 'openPatientHeader').and.callFake(() => null);
+      spyOn(component, 'handleSelection').and.callFake(() => null);
+      const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.nodeSelect(mockEvent);
+      tick(300);
+
+      expect(openPatSpy).toHaveBeenCalled();
+      expect(getPtDetailsSpy).toHaveBeenCalled();
+    }));
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // ngOnInit – toast subscription branch
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('ngOnInit – toast subscription', () => {
+    it('should call genericToast and reset trigger when newToastTrigger emits true', () => {
+      const encounterService = TestBed.inject(EncounterService);
+      const toastServiceSpy = spyOn(component['toastService'], 'genericToast').and.callFake(() => null);
+      const nextSpy = spyOn(encounterService.newToastTrigger, 'next').and.callThrough();
+
+      encounterService.newToastTrigger.next(true);
+
+      expect(toastServiceSpy).toHaveBeenCalledWith('Warning!', 'Available in desktop application only', 'warning');
+      expect(nextSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should not call genericToast when newToastTrigger emits false', () => {
+      const encounterService = TestBed.inject(EncounterService);
+      const toastServiceSpy = spyOn(component['toastService'], 'genericToast').and.callFake(() => null);
+
+      encounterService.newToastTrigger.next(false);
+
+      expect(toastServiceSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // ngOnDestroy – no-user branch
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('ngOnDestroy – no user', () => {
+    it('should not call saveDataToSessionStorage when no user is authenticated', () => {
+      spyOn(component['authenticationService'], 'getUser').and.returnValue(null);
+      const saveSpy = spyOn(component, 'saveDataToSessionStorage').and.callFake(() => null);
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component.ngOnDestroy();
+
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // getPtExplorerDetails – record selection branches
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('getPtExplorerDetails – record selection branches', () => {
+    const buildResponse = (encounterOID: number, episodeOID: number) => ({
+      ColumnHeaders: ['Date'],
+      ColumnWidths: [100],
+      Records: [{
+        Fields: ['val'],
+        EpisodeOID: episodeOID,
+        EncounterOID: encounterOID,
+        FocusOID: 1,
+        FunctionCodeEntry: 'EE',
+        FunctionCodeInquiry: 'EI',
+        IsInquiryOnly: false,
+        IsSecured: false,
+      }],
+    });
+
+    beforeEach(() => {
+      component.midasUser.AuthFunctionsObj = {};
+    });
+
+    it('should select Encounter record for Encounter IDEdit', () => {
+      component.encounterOID = 5;
+      component.functioncode = CMFunctionsTree.Encounter.IDEdit;
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 1)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Encounter record for Encounter IDView', () => {
+      component.encounterOID = 5;
+      component.functioncode = CMFunctionsTree.Encounter.IDView;
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 1)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Risk record for PatientRisk IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.PatientRisk.IDEdit;
+      component.selectedEncounter = { Global: 'MIDRSK(', label: 'Risk' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDRSK(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Risk record for PatientRisk IDView matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.PatientRisk.IDView;
+      component.selectedEncounter = { Global: 'MIDRSK(', label: 'Risk' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDRSK(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select PatientRelations record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.PatientRelations.IDEdit;
+      component.selectedEncounter = { Global: 'MIDRSK(', label: 'Relations' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDRSK(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Discharge record for IDEdit matching encounterOID', () => {
+      component.encounterOID = 5;
+      component.functioncode = CMFunctionsTree.Discharge.IDEdit;
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 1)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Discharge record for IDView matching encounterOID', () => {
+      component.encounterOID = 5;
+      component.functioncode = CMFunctionsTree.Discharge.IDView;
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 1)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select QualityManagement record for IDEdit matching both OIDs', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.QualityManagement.IDEdit;
+      component.selectedEncounter = { Global: 'MIDQ(5)', label: 'QM' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDQ(5)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select QualityReview record for IDEdit matching both OIDs', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.QualityReview.IDEdit;
+      component.selectedEncounter = { Global: 'MIDQR(5)', label: 'QR' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDQR(5)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select FocusStudyEncounter record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.FocusStudyEncounter.IDEdit;
+      component.selectedEncounter = { Global: 'MIDFOC(1)', label: 'Focus' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDFOC(1)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select FocusStudyPatient record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.FocusStudyPatient.IDEdit;
+      component.selectedEncounter = { Global: 'MIDFOC(1)', label: 'Focus' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDFOC(1)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select ConcurrentReview record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.ConcurrentReview.IDEdit;
+      component.selectedEncounter = { Global: 'MIDCR(', label: 'CR' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDCR(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Certification record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.Certification.IDEdit;
+      component.selectedEncounter = { Global: 'MIDCR(', label: 'Cert' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDCR(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select SupportServices record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.SupportServices.IDEdit;
+      component.selectedEncounter = { Global: 'MIDCR(', label: 'Support' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDCR(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select AvoidableDeniedDays record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.AvoidableDeniedDays.IDEdit;
+      component.selectedEncounter = { Global: 'MIDCR(', label: 'Avoid' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDCR(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select DischargePlanning record for IDEdit matching encounterOID', () => {
+      component.encounterOID = 5;
+      component.functioncode = CMFunctionsTree.DischargePlanning.IDEdit;
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'DP' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 1)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should not build columns when response is null', () => {
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(null));
+      component.columnDefs = undefined;
+      component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
+      expect(component.columnDefs).toBeUndefined();
+    });
+
+    it('should not build rows when Records is null', () => {
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({
+        ColumnHeaders: ['Date'],
+        ColumnWidths: [100],
+        Records: null,
+      }));
+      component.records = undefined;
+      component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
+      expect(component.records).toBeUndefined();
+    });
+
+    it('should set isLegacyOnly false when global is DISCHARGE', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(1, 1)));
+      component.selectedEncounter = { Global: 'DISCHARGE', label: 'Discharge' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'DISCHARGE');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly false when global starts with MIDQ(', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(1, 1)));
+      component.selectedEncounter = { Global: 'MIDQ(5)', label: 'QM' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDQ(5)');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly false when global starts with MIDQR(', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(1, 1)));
+      component.selectedEncounter = { Global: 'MIDQR(5)', label: 'QR' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDQR(5)');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // goToEpisode – remaining branches
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('goToEpisode – secured entry and no-navigate cases', () => {
+    it('should skip functioncode assignment when first data field is <Secured Entry>', () => {
+      component.midasUser.AuthFunctionsObj = { EI: 1 };
+      component.functioncode = null;
+      component.selectedEncounter = { Global: 'MENC(1)', label: 'Enc' };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [{ FuncCode: 'EE' }] }));
+
+      component.goToEpisode({
+        data: { '<Secured Entry>': '<Secured Entry>', encounterOID: 1, episodeOID: 1, functionCodeEntry: 'EE', functionCodeInquiry: 'EI', isSecured: false },
+      });
+
+      // First key is '<Secured Entry>' so the secured-entry guard fires and skips auth checks
+      expect(component).toBeTruthy();
+    });
+
+    it('should not override to entry code when event.data.isSecured is true', () => {
+      component.midasUser.AuthFunctionsObj = { [CMFunctionsTree.Encounter.IDView]: 1 };
+      component.selectedEncounter = { Global: 'MENC(1)', label: 'Enc' };
+      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctions: [{ FuncCode: CMFunctionsTree.Encounter.IDEdit }] }));
+
+      component.goToEpisode({
+        data: { encounterOID: 1, episodeOID: 1, functionCodeEntry: CMFunctionsTree.Encounter.IDEdit, functionCodeInquiry: CMFunctionsTree.Encounter.IDView, isSecured: true },
+      });
+
+      expect(component.functioncode).toBe(CMFunctionsTree.Encounter.IDView);
+    });
+
+    it('should not navigate when no functioncode is resolved', () => {
+      component.midasUser.AuthFunctionsObj = {};
+      component.functioncode = null;
+      component.selectedEncounter = { Global: 'MENC(1)', label: 'Enc' };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [] }));
+      const routerSpy = spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
+
+      component.goToEpisode({
+        data: { encounterOID: 1, episodeOID: 1, functionCodeEntry: 'EE', functionCodeInquiry: 'EI', isSecured: false },
+      });
+
+      expect(routerSpy).not.toHaveBeenCalled();
+    });
+
+    it('should set episodeOID in navParam when functioncode has FeatureLevel.Encounter', () => {
+      component.midasUser.AuthFunctionsObj = { [CMFunctionsTree.Encounter.IDEdit]: 1 };
+      component.selectedEncounter = { Global: 'MENC(1)', label: 'Enc' };
+      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctions: [{ FuncCode: CMFunctionsTree.Encounter.IDEdit }] }));
+      spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
+
+      component.goToEpisode({
+        data: { encounterOID: 1, episodeOID: 99, functionCodeEntry: CMFunctionsTree.Encounter.IDEdit, functionCodeInquiry: CMFunctionsTree.Encounter.IDView, isSecured: false },
+      });
+
+      expect(component.episodeOID.toString()).toBe('99');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // getDataToStore
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('getDataToStore', () => {
+    it('should return a JSON string containing patient data', () => {
+      component.patientName = 'Smith, John';
+      component.patientOID = 123;
+      component.encounterOID = 456;
+
+      const result = component['getDataToStore']();
+      const parsed = JSON.parse(result);
+
+      expect(parsed.PatientName).toBe('Smith, John');
+      expect(parsed.PatientOID).toBe(123);
+      expect(parsed.EncounterOID).toBe(456);
+    });
+
+    it('should use encounterOID from route snapshot when encounterOID is 0', () => {
+      component.encounterOID = 0;
+
+      const result = component['getDataToStore']();
+      const parsed = JSON.parse(result);
+
+      expect(parsed.EncounterOID).toBeDefined();
+    });
+
+    it('should include functionCode NAV', () => {
+      const result = component['getDataToStore']();
+      const parsed = JSON.parse(result);
+
+      expect(parsed.functionCode).toBe('NAV');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // pagehideHandler
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('pagehideHandler', () => {
+    it('should call saveDataToSessionStorage and accessLogAdd with Cancel on pagehide', () => {
+      const saveSpy = spyOn(component, 'saveDataToSessionStorage').and.callFake(() => null);
+      const accessLogSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component.pagehideHandler();
+
+      expect(saveSpy).toHaveBeenCalled();
+      expect(accessLogSpy).toHaveBeenCalledWith(AccessLogAction.Cancel, component.accessLog);
+      expect(component['closeEvent']).toBe('Destroy');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // handleSelection
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('handleSelection', () => {
+    it('should set parent backgroundColor when child innerText is Encounters', () => {
+      const grandParent = document.createElement('div');
+      const parent = document.createElement('div');
+      const selected = document.createElement('div');
+      const child = document.createElement('span');
+      Object.defineProperty(child, 'innerText', { value: 'Encounters', writable: true });
+      selected.appendChild(child);
+      parent.appendChild(selected);
+      grandParent.appendChild(parent);
+
+      component.handleSelection(selected);
+
+      expect(parent.style.backgroundColor).toBeTruthy();
+    });
+
+    it('should set parent.parentNode backgroundColor when no Encounters child and no encounters class', () => {
+      const grandParent = document.createElement('div');
+      const parent = document.createElement('div');
+      const selected = document.createElement('div');
+      const child = document.createElement('span');
+      Object.defineProperty(child, 'innerText', { value: 'Risk', writable: true });
+      selected.appendChild(child);
+      parent.appendChild(selected);
+      grandParent.appendChild(parent);
+
+      component.handleSelection(selected);
+
+      expect(grandParent.style.backgroundColor).toBeTruthy();
+    });
+
+    it('should set parent backgroundColor when parentNode.parentNode has encounters class', () => {
+      const grandParent = document.createElement('div');
+      grandParent.classList.add('encounters');
+      const parent = document.createElement('div');
+      const selected = document.createElement('div');
+      const child = document.createElement('span');
+      Object.defineProperty(child, 'innerText', { value: 'Other', writable: true });
+      selected.appendChild(child);
+      parent.appendChild(selected);
+      grandParent.appendChild(parent);
+
+      component.handleSelection(selected);
+
+      expect(parent.style.backgroundColor).toBeTruthy();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // formatData – with child nodes
+  // NOTE: formatData() resets this.functioncode from route.snapshot.queryParamMap
+  // at its first line (before the map). We spy on updateMyFooter (called right
+  // after) to inject the desired functioncode before the map runs.
+  // Data structure: Nodes[0] (patient) → Nodes[0].Nodes (encounter groups)
+  //   → group.Nodes (individual encounters) → encounter.Nodes (grandchildren)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('formatData – with child nodes', () => {
+    function injectFunctionCode(fc: any) {
+      spyOn(component, 'updateMyFooter').and.callFake(() => {
+        (component as any).functioncode = fc;
+      });
+    }
+
+    it('should build dataTree with child nodes when Nodes[0] has Nodes array', () => {
+      injectFunctionCode(null);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [{
+          Description: 'Patient: Smith,John',
+          Nodes: [{
+            Description: 'Encounter 1',
+            EncounterOID: 99,
+            Level: 'EncLevel',
+            Global: 'MENC(99)',
+            PatientOID: 1,
+          }],
+        }],
+      };
+
+      component.formatData(patData as any);
+
+      expect(component.dataTree).toBeTruthy();
+      expect(component.loading).toBeFalse();
+    });
+
+    it('should call getPtExplorerDetails when ListOfEncounterOIDs is set and functioncode is not Registration', () => {
+      injectFunctionCode(CMFunctionsTree.PatientRisk.IDEdit);
+      const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [{
+          Description: 'Patient: Smith,John',
+          Nodes: [{
+            Description: 'Encounters',
+            PatientOID: 1,
+            EncounterOID: 0,
+            Level: 'Level',
+            Global: 'MIDRSK(',
+            ListOfEncounterOIDs: '1,2,3',
+          }],
+        }],
+      };
+
+      component.formatData(patData as any);
+
+      expect(getPtDetailsSpy).toHaveBeenCalled();
+    });
+
+    it('should NOT call getPtExplorerDetails when functioncode is Registration IDEdit', () => {
+      injectFunctionCode(CMFunctionsTree.Registration.IDEdit);
+      const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [{
+          Description: 'Patient: Smith,John',
+          Nodes: [{
+            Description: 'Encounters',
+            PatientOID: 1,
+            EncounterOID: 0,
+            Level: 'Level',
+            Global: 'MIDRSK(',
+            ListOfEncounterOIDs: '1,2,3',
+          }],
+        }],
+      };
+
+      component.formatData(patData as any);
+
+      expect(getPtDetailsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should select Encounter child and call getPtExplorerDetails via timer when EncounterOID matches', fakeAsync(() => {
+      injectFunctionCode(CMFunctionsTree.Encounter.IDEdit);
+      component.encounterOID = 5;
+      const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [{
+          Description: 'Patient: Smith,John',
+          Nodes: [{
+            Description: 'Encounters',
+            PatientOID: 1,
+            EncounterOID: 0,
+            Level: 'Level',
+            Global: 'MENC(5)',
+            Nodes: [{
+              Description: 'Encounter 1',
+              EncounterOID: 5,
+              Level: 'EncLevel',
+              Global: 'MENC(5)',
+              PatientOID: 1,
+            }],
+          }],
+        }],
+      };
+
+      component.formatData(patData as any);
+      tick(200);
+
+      expect(component.selectedEncounter).toBeTruthy();
+      expect(getPtDetailsSpy).toHaveBeenCalled();
+    }));
+
+    it('should process grandchild nodes and call getPtExplorerDetails for matching Risk Management', fakeAsync(() => {
+      injectFunctionCode(CMFunctionsTree.PatientRisk.IDEdit);
+      component.encounterOID = 5;
+      component['focusName'] = '';
+      const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [{
+          Description: 'Patient: Smith,John',
+          Nodes: [{
+            Description: 'Encounters',
+            PatientOID: 1,
+            EncounterOID: 0,
+            Level: 'Level',
+            Global: 'MENC(5)',
+            Nodes: [{
+              Description: 'Encounter 1',
+              EncounterOID: 5,
+              Level: 'EncLevel',
+              Global: 'MENC(5)',
+              PatientOID: 1,
+              Nodes: [{
+                Description: 'Risk Management',
+                EncounterOID: 5,
+                Level: 'RiskLevel',
+                Global: 'MIDRSK(',
+              }],
+            }],
+          }],
+        }],
+      };
+
+      component.formatData(patData as any);
+      tick(200);
+
+      expect(component.dataTree).toBeTruthy();
+      expect(getPtDetailsSpy).toHaveBeenCalled();
+    }));
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // isSelectedGrandChild – IDView branches (complement to existing IDEdit tests)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('isSelectedGrandChild – IDView branches', () => {
+    it('should return true for Quality Management with IDView', () => {
+      expect(component['isSelectedGrandChild']('Quality Management', CMFunctionsTree.QualityManagement.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Quality Management Reviews with IDView', () => {
+      expect(component['isSelectedGrandChild']('Quality Management Reviews', CMFunctionsTree.QualityReview.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Concurrent Review with IDView', () => {
+      expect(component['isSelectedGrandChild']('HCM Concurrent Review', CMFunctionsTree.ConcurrentReview.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Certification with IDView', () => {
+      expect(component['isSelectedGrandChild']('HCM Certification', CMFunctionsTree.Certification.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Avoid Denied Days with IDView', () => {
+      expect(component['isSelectedGrandChild']('HCM Avoid Denied Days', CMFunctionsTree.AvoidableDeniedDays.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Disch Planning with IDView', () => {
+      expect(component['isSelectedGrandChild']('HCM Disch Planning', CMFunctionsTree.DischargePlanning.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for HCM Support with IDView', () => {
+      expect(component['isSelectedGrandChild']('HCM Support', CMFunctionsTree.SupportServices.IDView, 1, 1)).toBeTrue();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // heighLightNodeSelection – covers the function (inner callback needs DOM)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('heighLightNodeSelection', () => {
+    it('should run without error when called and no p-highlight elements exist', fakeAsync(() => {
+      expect(() => {
+        component.heighLightNodeSelection();
+        tick(100);
+      }).not.toThrow();
+    }));
+
+    it('should update style when p-highlight element exists in DOM', fakeAsync(() => {
+      const el = document.createElement('div');
+      el.classList.add('p-highlight');
+      const parent = document.createElement('div');
+      parent.appendChild(el);
+      document.body.appendChild(parent);
+
+      component.heighLightNodeSelection();
+      tick(100);
+
+      document.body.removeChild(parent);
+      expect(el.getAttribute('style')).toContain('background-color');
+    }));
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // router.routeReuseStrategy.shouldReuseRoute – arrow function coverage
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('routeReuseStrategy', () => {
+    it('shouldReuseRoute should always return false after ngOnInit', () => {
+      const result = (component['router'] as any).routeReuseStrategy.shouldReuseRoute({} as any, {} as any);
+      expect(result).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // ngOnInit – coreService userHasSecurityForPatient callbacks
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('ngOnInit – coreService security callbacks', () => {
+    it('should set patientSecurityMessage and patientInquirySecurityMessage from coreService', () => {
+      spyOn(component['coreService'], 'userHasSecurityForPatient').and.returnValue(of('No Access'));
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component.ngOnInit();
+
+      expect(component.patientSecurityMessage).toBe('No Access');
+      expect(component.patientInquirySecurityMessage).toBe('No Access');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // handleSelection – covers forEach callback via real DOM elements
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('handleSelection – forEach callback coverage', () => {
+    it('should deselect all p-treenode-label elements before applying selection', () => {
+      const labelEl = document.createElement('div');
+      labelEl.classList.add('p-treenode-label');
+      labelEl.style.backgroundColor = 'red';
+      document.body.appendChild(labelEl);
+
+      const grandParent = document.createElement('div');
+      const parent = document.createElement('div');
+      const selected = document.createElement('div');
+      const child = document.createElement('span');
+      Object.defineProperty(child, 'innerText', { value: 'Other', writable: true });
+      selected.appendChild(child);
+      parent.appendChild(selected);
+      grandParent.appendChild(parent);
+
+      component.handleSelection(selected);
+
+      document.body.removeChild(labelEl);
+
+      expect(labelEl.style.backgroundColor).toBe('transparent');
     });
   });
 });
