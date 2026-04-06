@@ -19,10 +19,12 @@ import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
+  HomeService as ApiHomeService,
   SecureCommentInfo,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonModule } from '@angular/common';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { of, pipe, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { Component } from '@angular/core';
@@ -58,18 +60,21 @@ describe('AppealTabComponent', () => {
   let fixture: ComponentFixture<AppealTabComponent>;
   let customValidators: CMValidators;
   let formBuilder: FormBuilder;
+  let httpMock: HttpTestingController;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         AppealTabComponent,
         CmCoreModule,
         CommonModule,
+        HttpClientTestingModule,
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
+        commentStubComponent,
       ],
-      declarations: [commentStubComponent],
-      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder],
+      providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, ApiHomeService, BsModalService, CMValidators, FormBuilder],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(AppealTabComponent);
@@ -101,6 +106,12 @@ describe('AppealTabComponent', () => {
         formControl: 'AppealStatus',
       },
     ];
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

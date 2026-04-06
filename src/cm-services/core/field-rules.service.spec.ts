@@ -352,67 +352,67 @@ describe('FieldRulesService', () => {
   describe('getFieldNames Tests', () => {
     it('null test', () => {
       const fieldName = service.getFieldNames(null, null, null);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">??? Field name not found</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">??? Field name not found</span>');
     });
     it('undefined test', () => {
       const fieldName = service.getFieldNames(undefined, undefined, undefined);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">??? Field name not found</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">??? Field name not found</span>');
     });
     it('null with 0 rule index test', () => {
       const fieldName = service.getFieldNames(undefined, 0, undefined);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">??? Field name not found</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">??? Field name not found</span>');
     });
     it('null with 1 rule index test', () => {
       const fieldName = service.getFieldNames(undefined, 1, undefined);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">??? Field name not found</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">??? Field name not found</span>');
     });
     it('null with 1 rule index with default isAction test', () => {
       const fieldName = service.getFieldNames(undefined, 1);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">??? Field name not found</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">??? Field name not found</span>');
     });
     it('null with 1 rule index with isAction true test', () => {
       const fieldName = service.getFieldNames(undefined, 1, true);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">??? Field name not found</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">??? Field name not found</span>');
     });
     it('empty with 1 rule index with default isAction test', () => {
       const fieldName = service.getFieldNames('', 1, true);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">??? Field name not found</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">??? Field name not found</span>');
     });
     it('empty with 1 rule index with default isAction test', () => {
       service.fieldInRulesAction.set('1', ',1,');
       service.fieldNames.set('1', 'name');
       const fieldName = service.getFieldNames('1', 1, true);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">name</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">name</span>');
     });
     it('empty with 1 rule index with default isAction test', () => {
       service.fieldInRulesCondition.set('1', ',1,');
       service.fieldNames.set('1', 'name:');
       const fieldName = service.getFieldNames('1', 1, false);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">name</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">name</span>');
     });
     it('empty with 1 rule index with default isAction test', () => {
       service.fieldNames.set('1', 'name');
       const fieldName = service.getFieldNames('1', 1, false);
-      expect(fieldName).toEqual('<span style="font-weight: bold;">name</span>');
+      expect(fieldName).toEqual('<span class="default-bold-text">name</span>');
     });
   });
   describe('getAppVarName Tests', () => {
     it('null test', () => {
-      const output = `<span style="font-weight: bold;">???</span>`;
+      const output = `<span class="default-bold-text">???</span>`;
       let fieldInMultRulesCheckSpy = spyOn(service, 'fieldInMultRulesCheck').and.callFake(() => {});
       const result = service.getAppVarName(null, null, null, null);
       expect(result).toEqual(output);
       expect(fieldInMultRulesCheckSpy).toHaveBeenCalledTimes(0);
     });
     it('undefined test', () => {
-      const output = `<span style="font-weight: bold;">???</span>`;
+      const output = `<span class="default-bold-text">???</span>`;
       let fieldInMultRulesCheckSpy = spyOn(service, 'fieldInMultRulesCheck').and.callFake(() => {});
       const result = service.getAppVarName(undefined, undefined, undefined, undefined);
       expect(result).toEqual(output);
       expect(fieldInMultRulesCheckSpy).toHaveBeenCalledTimes(0);
     });
     it('appVarNames test', () => {
-      const output = `<span style="font-weight: bold;">1</span>`;
+      const output = `<span class="default-bold-text">1</span>`;
       service.appVarNames.set('1', '1');
       let fieldInMultRulesCheckSpy = spyOn(service, 'fieldInMultRulesCheck').and.callFake(() => {});
       const result = service.getAppVarName(1, undefined, undefined, undefined);
@@ -420,7 +420,7 @@ describe('FieldRulesService', () => {
       expect(fieldInMultRulesCheckSpy).toHaveBeenCalledTimes(0);
     });
     it('fieldInMultRulesCheckSpy test', () => {
-      const output = `<span style="font-weight: bold;">1</span>`;
+      const output = `<span class="default-bold-text">1</span>`;
       service.appVarNames.set('1', '1');
       let fieldInMultRulesCheckSpy = spyOn(service, 'fieldInMultRulesCheck').and.callFake(() => {});
       const result = service.getAppVarName(1, {}, '1', 1);
@@ -769,56 +769,32 @@ describe('FieldRulesService', () => {
   });
   describe('setShowRules Tests', () => {
     it('null test', (done) => {
-      let first = true;
+      service.setShowRules(null);
       service.showRules$.subscribe((value) => {
-        if (first) {
-          first = false;
-          expect(value).toEqual(false);
-        } else {
-          expect(value).toBeNull();
-        }
+        expect(value).toBeNull();
         done();
       });
-      service.setShowRules(null);
     });
     it('undefined test', (done) => {
-      let first = true;
+      service.setShowRules(undefined);
       service.showRules$.subscribe((value) => {
-        if (first) {
-          first = false;
-          expect(value).toEqual(false);
-        } else {
-          expect(value).toBeUndefined();
-        }
+        expect(value).toBeUndefined();
         done();
       });
-      service.setShowRules(undefined);
     });
     it('true test', (done) => {
-      let first = true;
+      service.setShowRules(true);
       service.showRules$.subscribe((value) => {
-        if (first) {
-          first = false;
-          expect(value).toEqual(false);
-        } else {
-          expect(value).toEqual(true);
-        }
+        expect(value).toEqual(true);
         done();
       });
-      service.setShowRules(true);
     });
     it('false test', (done) => {
-      let first = true;
+      service.setShowRules(false);
       service.showRules$.subscribe((value) => {
-        if (first) {
-          first = false;
-          expect(value).toEqual(false);
-        } else {
-          expect(value).toEqual(false);
-        }
+        expect(value).toEqual(false);
         done();
       });
-      service.setShowRules(false);
     });
   });
   describe('checkFieldHasRules Tests', () => {

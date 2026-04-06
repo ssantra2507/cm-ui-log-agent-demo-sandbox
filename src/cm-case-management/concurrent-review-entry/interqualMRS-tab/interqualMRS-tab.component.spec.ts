@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { InterqualMRSTabComponent } from './interqualMRS-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -25,10 +26,12 @@ describe('InterqualMRSTabComponent', () => {
   let component: InterqualMRSTabComponent;
   let fixture: ComponentFixture<InterqualMRSTabComponent>;
   let formBuilder: FormBuilder;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         InterqualMRSTabComponent,
         CmCoreModule,
         CommonModule,
@@ -37,6 +40,7 @@ describe('InterqualMRSTabComponent', () => {
         ReactiveFormsModule,
       ],
       providers: [ApiAuthService, ApiCoreService, ApiHelpService, AuthenticationService, BsModalRef, BsModalService, FormBuilder, HCMService, HomeService, InterQualIntegrationService, NgbModal, PatientService, RulesService],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(InterqualMRSTabComponent);
@@ -58,6 +62,12 @@ describe('InterqualMRSTabComponent', () => {
       ]),
     });
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

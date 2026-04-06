@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick, flush, flushMicrotasks } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 import { ToastrService, ToastrModule } from 'ngx-toastr';
@@ -6,19 +6,20 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { UntypedFormBuilder, FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
+import { UntypedFormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import * as testData from 'src/cm-app/app/test-data/variables';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { Utilities } from '../../classes/utilities';
 import { RemoteDataentryLookupComponent } from './openremotedataentry.component';
 import { AccessLogService } from 'src/cm-services/public-api';
 import {
   AccessLog,
   AccessLogAction,
   CoreService,
+  DictFilter,
   EncounterService,
   FocusService,
+  MidasFunctions,
   RDEService,
 } from 'projects/cm-midas-api';
 import {
@@ -28,6 +29,7 @@ import {
   PatientService as ApiPatientService,
   EncounterService as ApiEncounterService,
   FocusService as ApiFocusService,
+  HomeService as ApiHomeService,
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UntypedFormControl, Validators } from '@angular/forms';
@@ -36,31 +38,28 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { MessageComponent, MessageIcon } from '../message/message.component';
-import { By } from '@angular/platform-browser';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
-import { throwError } from 'rxjs';
+import { Subject, throwError } from 'rxjs';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
-xdescribe('RemotedataentrylookupComponent', () => {
+describe('RemoteDataentryLookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
   let modalRef: BsModalRef;
   let toastr: ToastrService;
   let modalService: BsModalService;
   let fixture: ComponentFixture<RemoteDataentryLookupComponent>;
-  let coreService: CoreService;
-  let FocusService: FocusService;
   let rdeDefinitionService: FormDefinitionService;
-  let storageService: SessionStorageService;
-  let encounterService: EncounterService;
-  let lockingService: LockingService;
-  let openitemsService: OpenitemsService;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
-  const customValidators = new CMValidators();
   let helpService: HelpService;
   let accessLogService: AccessLogService;
+  let openitemsService: OpenitemsService;
+  let toastService: ToastNotificationService;
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const customValidators = new CMValidators();
+
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [DictionaryComponent, RemoteDataentryLookupComponent],
+      declarations: [RemoteDataentryLookupComponent],
       imports: [
         ReactiveFormsModule,
         BrowserAnimationsModule,
@@ -89,20 +88,20 @@ xdescribe('RemotedataentrylookupComponent', () => {
         ApiAuthService,
         ApiHelpService,
         ApiEncounterService,
-        Utilities,
         FormDefinitionService,
         SessionStorageService,
         RDEService,
         ApiFocusService,
+        ApiHomeService,
         AccessLogService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RemoteDataentryLookupComponent);
-    const customValidators = new CMValidators();
     component = fixture.componentInstance;
     component.authservice.setUser(testData.midasUser);
     component.remote = null;
@@ -110,466 +109,564 @@ xdescribe('RemotedataentrylookupComponent', () => {
     toastr = TestBed.inject(ToastrService);
     modalService = TestBed.inject(BsModalService);
     rdeDefinitionService = TestBed.inject(FormDefinitionService);
-    coreService = TestBed.inject(CoreService);
     helpService = TestBed.inject(HelpService);
     accessLogService = TestBed.inject(AccessLogService);
-    (component.theForm = formBuilder.group({
+    openitemsService = TestBed.inject(OpenitemsService);
+    toastService = TestBed.inject(ToastNotificationService);
+    component.theForm = formBuilder.group({
       rdeName: '',
       rdeSearch: '',
-    })),
-      (component.cmFunction = {
-        ClickAction: 'openFormDefinitionLookup',
-        DisplayName: 'Risk Remote Data Entry Definition',
-        FunctionCode: 'RDEDR',
-        LookupOptions: {
-          FormLevel: 'Encounter',
-          LookupTitle: 'Risk Remote Data Entry Definition',
-          ReadOnly: true,
-        },
-      });
+      focusDefnType: null,
+    });
+    component.cmFunction = {
+      ClickAction: 'openFormDefinitionLookup',
+      DisplayName: 'Risk Remote Data Entry Definition',
+      FunctionCode: 'RDEDR',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        LookupTitle: 'Risk Remote Data Entry Definition',
+        ReadOnly: true,
+      },
+    };
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    (component as any).subSink.unsubscribe();
+    fixture.destroy();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  xdescribe(`dynamicValueChange`, () => {
-    const customValidators = new CMValidators();
+  describe('ngOnInit', () => {
+    it('should call dynamicValueChange and set userRemotePermissions', () => {
+      const spy = spyOn(component, 'dynamicValueChange').and.callFake(() => {});
+      component.ngOnInit();
+      expect(spy).toHaveBeenCalled();
+      expect(component.userRemotePermissions).toContain('^');
+    });
+  });
 
-    it(`dynamicValueChangeRDEDR`, () => {
+  describe('dynamicValueChange', () => {
+    it('should set RDEDR values', () => {
       component.cmFunction.FunctionCode = 'RDEDR';
       component.dynamicValueChange({});
-      expect(component.title).toEqual(component.cmFunction.DisplayName);
-      expect(component.filterparam).toEqual('FocusDefnRisk');
+      expect(component.title).toEqual(constantRDE.riskRDE);
+      expect(component.filterparam).toEqual(constantRDE.FocusDefnRisk);
+      expect(component.labelInfo).toEqual(constantRDE.Name);
+      expect(component.labelInfoToolTip).toEqual(constantRDE.RdeNameToolTip);
     });
 
-    it(`dynamicValueChangeRDEEHE`, () => {
+    it('should set RDEEHE values', () => {
       component.cmFunction.FunctionCode = 'RDEEHE';
       component.dynamicValueChange({});
-      expect(component.title).toEqual('Employee Health Remote Data Entry Definition');
-      expect(component.filterparam).toEqual('FocusDefnEmpHealth');
+      expect(component.title).toEqual(constantRDE.employeeHealthRDE);
+      expect(component.filterparam).toEqual(constantRDE.FocusDefnEmpHealth);
     });
 
-    it(`dynamicValueChange valueRDEDP`, () => {
+    it('should set RDEDP values', () => {
       component.cmFunction.FunctionCode = 'RDEDP';
       component.dynamicValueChange({});
-      expect(component.title).toEqual('Pat Rel Remote Data Entry Definition');
-      expect(component.filterparam).toEqual('FocusDefnPatRelations');
+      expect(component.title).toEqual(constantRDE.patrelRDE);
+      expect(component.filterparam).toEqual(constantRDE.FocusDefnPatRelations);
     });
-    it(`dynamicValueChangedefault`, () => {
-      component.cmFunction.FunctionCode = 'RDED';
+
+    it('should set FD values and call toloadFocusdictUserFocusPermission', () => {
+      component.cmFunction.FunctionCode = 'FD';
+      const spy = spyOn(component, 'toloadFocusdictUserFocusPermission').and.callFake(() => {});
+      const accessSpy = spyOn(component, 'accessLogAdd').and.callFake(() => {});
+      component.dynamicValueChange({ OID: 1470 });
+      expect(component.title).toEqual(`${component.cmFunction.DisplayName}`);
+      expect(component.filterparam).toEqual(DictFilter.FocusDefnFocusCM);
+      expect(component.labelInfo).toEqual(constantFocusDefinition.PrimaryLabel);
+      expect(spy).toHaveBeenCalled();
+      expect(accessSpy).toHaveBeenCalled();
+    });
+
+    it('should set default (empty) values for unknown function code', () => {
+      component.cmFunction.FunctionCode = 'UNKNOWN' as any;
       component.dynamicValueChange({});
       expect(component.title).toEqual('');
       expect(component.filterparam).toEqual('');
     });
+  });
 
-    it(`dynamicValueChangedefault`, () => {
-      component.cmFunction.FunctionCode = 'FD';
-      component.dynamicValueChange({ OID: 1470 });
-      const spy = spyOn(component, 'toloadFocusdictUserFocusPermission');
-      component.toloadFocusdictUserFocusPermission({ OID: 1470 });
-      expect(component.title).toEqual(`${component.cmFunction.DisplayName}`);
-      expect(component.filterparam).toEqual('FocusLookup');
-      expect(component.labelInfo).toEqual(constantFocusDefinition.PrimaryLabel);
-      expect(spy).toHaveBeenCalled();
-    });
-
-    it(`should call addRemoteData`, () => {
-      const mockOpenItemsService = jasmine.createSpyObj('OpenItemsService', ['navigate']);
-      const mockNavService = jasmine.createSpyObj('NavService', ['navigate']);
-      component.addRemoteData();
-
-      expect(openitemsService.newPageStatus).toBeTrue();
-      expect(mockNavService.navigate).toHaveBeenCalledWith(
-        component.cmFunction?.FunctionCode,
-        0,
-        0,
-        0,
-        '',
-        component.messageRef,
-        component.modalRef,
-        component.navParams,
-        0
-      );
-    });
-
-    it(`should call saveRemoteDataEntry`, () => {
-      component.theForm.value.rdeName = 'Test';
-      // Arrange
-      const goToFormSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.callFake(() =>
-        of({
-          IsDuplicate: true,
-        })
-      );
-      component.saveRemoteDataEntry();
-      // Assert
-      expect(goToFormSpy).toHaveBeenCalled();
-    });
-    it(`should call saveRemoteDataEntry false`, () => {
-      component.theForm.value.rdeName = 'Test';
-      // Arrange
-      const toastSpy = spyOn(toastr, 'success').and.callThrough();
-      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
-      // Arrange
-      const goToFormSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.callFake(() =>
-        of({
-          IsDuplicate: false,
-        })
-      );
-      component.saveRemoteDataEntry();
-      // Assert
-      expect(hideSpy).toHaveBeenCalled();
-      expect(goToFormSpy).toHaveBeenCalled();
-    });
-    it(`Should be called getFormValue errorcheck`, () => {
-      component.theForm.value.rdeName = 'Test';
-      fixture.detectChanges();
-
-      const getFormValueAddSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(
-        throwError({ status: 404 })
-      );
-
-      component.saveRemoteDataEntry();
-
-      expect(getFormValueAddSpy).toHaveBeenCalled();
-    });
-    it(`should call goNext`, () => {
-      const event = {
-        OID: 345,
-        Name: 'Test',
-        Code: '',
-      };
-      component.remote = event;
-
-      // Arrange
-      const toastSpy = spyOn(toastr, 'success').and.callThrough();
-      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
-      // Arrange
-      component.goNext(event);
-      // Assert
-      expect(hideSpy).toHaveBeenCalled();
-    });
-
-    it(`should load help doc from help service`, () => {
-      // Arrange
-      const helpServiceSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
-
-      // Act
-      component.loadHelpDocument();
-
-      // Assert
-      expect(helpServiceSpy).toHaveBeenCalled();
-    });
-
-    it(`should return empty string - valid field`, () => {
-      // Arrange
-      const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
-      myField.setValue('123');
+  describe('validationError', () => {
+    it('should return empty string for valid field', () => {
+      const myField = new UntypedFormControl('123', [Validators.required, Validators.maxLength(30)]);
       myField.updateValueAndValidity();
-
-      // Act
-      const returnValue = component.validationError(myField, 'myField');
-
-      // Assert
-      expect(returnValue).toEqual('');
-    });
-    //validationError
-
-    it('call validationError method', () => {
-      spyOn(component, 'validationError').and.callThrough();
-      const myField = new UntypedFormControl('', [
-        Validators.required,
-        customValidators.noWhitespaceValidator(),
-        customValidators.noInvalidCacheCharacters(),
-      ]);
-
-      myField.setValue('Test');
-      component.validationError(myField, 'Name');
-      expect(component.validationError).toHaveBeenCalled();
+      expect(component.validationError(myField, 'myField')).toEqual('');
     });
   });
 
-  xdescribe('when focus definition and on click of add button', () => {
-    it('onclick of select dropdown but text field is empty', () => {
-      component.theForm.get('rdeName').value.trim().length == 0;
-      spyOn(component, 'selectFocusDefnType');
-      fixture.detectChanges();
-      fixture.whenStable().then(() => {
-        expect(component.selectFocusDefnType).toHaveBeenCalled();
-      });
+  describe('addRemoteData', () => {
+    it('should set newPageStatus and navigate', () => {
+      const navSpy = spyOn(component.nv, 'navigate');
+      component.addRemoteData();
+      expect(openitemsService.newPageStatus).toBeTrue();
+      expect(navSpy).toHaveBeenCalled();
     });
-    it('onclick of select dropdown but text field is empty', () => {
-      //component.theForm.get('rdeName').value.trim().length == 1;
-      component.disableFocusDefnTypeList = false;
-      spyOn(component, 'selectFocusDefnType');
-      fixture.detectChanges();
-      fixture.whenStable().then(() => {
-        expect(component.selectFocusDefnType).toHaveBeenCalled();
-      });
+  });
+
+  describe('saveRemoteDataEntry', () => {
+    it('should call duplicatevaluemodel when IsDuplicate is true', () => {
+      component.theForm.value.rdeName = 'Test';
+      const goToFormSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: true }));
+      const dupSpy = spyOn(component, 'duplicatevaluemodel').and.callFake(() => {});
+      component.saveRemoteDataEntry();
+      expect(goToFormSpy).toHaveBeenCalled();
+      expect(dupSpy).toHaveBeenCalled();
     });
 
-    it('if theForm.valid then call saveRemoteDataEntry method', () => {
-      component.theForm.valid;
-      spyOn(component, 'saveRemoteDataEntry');
-      fixture.debugElement.nativeElement.querySelector('#savelookup_btn').click();
-      fixture.whenStable().then(() => {
-        expect(component.saveRemoteDataEntry).toHaveBeenCalled();
-      });
+    it('should hide modal and navigate when IsDuplicate is false', () => {
+      component.theForm.value.rdeName = 'Test';
+      spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: false }));
+      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+      const navSpy = spyOn(component.nv, 'navigate');
+      component.saveRemoteDataEntry();
+      expect(hideSpy).toHaveBeenCalled();
+      expect(navSpy).toHaveBeenCalled();
     });
-    it('on click of cancel btn of lookup', () => {
-      component.cmFunction.FunctionCode === 'FD';
+
+    it('should show error toast on error', () => {
+      component.theForm.value.rdeName = 'Test';
+      spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(throwError({ status: 404 }));
+      const toastSpy = spyOn(toastService, 'genericToast');
+      component.saveRemoteDataEntry();
+      expect(toastSpy).toHaveBeenCalledWith('Something went wrong, please try after sometime.', '', 'error');
+    });
+
+    it('should set userSelectedValue and userSelectedFocusDefTypeValue', () => {
+      component.theForm.controls['rdeName'].setValue('MyForm');
+      component.theForm.controls['focusDefnType'].setValue('Encounter');
+      spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: false }));
+      spyOn(modalRef, 'hide');
+      spyOn(component.nv, 'navigate');
+      component.saveRemoteDataEntry();
+      expect(openitemsService.userSelectedValue).toBe('MyForm');
+      expect(openitemsService.userSelectedFocusDefTypeValue).toBe('Encounter');
+    });
+  });
+
+  describe('goNext', () => {
+    it('should navigate when OID is not 0', () => {
+      const event = { OID: 345, Name: 'Test', Code: '' };
+      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+      const navSpy = spyOn(component.nv, 'navigate');
+      const accessSpy = spyOn(component, 'accessLogAdd').and.callFake(() => {});
+      component.goNext(event);
+      expect(hideSpy).toHaveBeenCalled();
+      expect(navSpy).toHaveBeenCalled();
+      expect(accessSpy).toHaveBeenCalled();
+      expect(component.remote).toEqual(event);
+    });
+
+    it('should not navigate when OID is 0', () => {
+      const event = { OID: 0, Name: 'Test', Code: '' };
+      const hideSpy = spyOn(modalRef, 'hide');
+      component.goNext(event);
+      expect(hideSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('duplicatevaluemodel', () => {
+    it('should show message modal with FD message', () => {
+      component.cmFunction.FunctionCode = 'FD';
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
+      component.duplicatevaluemodel('TestName');
+      expect(showSpy).toHaveBeenCalled();
+    });
+
+    it('should show message modal with RDE message for non-FD', () => {
+      component.cmFunction.FunctionCode = 'RDEDR';
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
+      component.duplicatevaluemodel('TestName');
+      expect(showSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('loadHelpDocument', () => {
+    it('should call helpService.loadHelpDocument', () => {
+      const helpSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
+      component.loadHelpDocument();
+      expect(helpSpy).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('selectFocusDefnType', () => {
+    it('should show alert when rdeName is empty and disableFocusDefnTypeList is true', () => {
+      component.theForm.get('rdeName').setValue('');
+      component.disableFocusDefnTypeList = true;
+      const alertSpy = spyOn(component, 'alertUserModal').and.callFake(() => {});
+      component.selectFocusDefnType();
+      expect(alertSpy).toHaveBeenCalled();
+    });
+
+    it('should return false when disableFocusDefnTypeList is false', () => {
+      component.disableFocusDefnTypeList = false;
+      const result = component.selectFocusDefnType();
+      expect(result).toBeFalse();
+    });
+
+    it('should show alert when rdeName has only whitespace', () => {
+      component.theForm.get('rdeName').setValue('   ');
+      component.disableFocusDefnTypeList = true;
+      const alertSpy = spyOn(component, 'alertUserModal').and.callFake(() => {});
+      component.selectFocusDefnType();
+      expect(alertSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('closeAddFocusDefinitionModal', () => {
+    it('should show unsaved changes modal when form is dirty with value', () => {
       component.theForm.get('rdeName').markAsDirty();
       component.theForm.get('rdeName').setValue('test');
-      component.disableFocusDefnTypeList;
-
+      const alertSpy = spyOn(component, 'alertUserModal').and.callFake(() => {});
+      const accessSpy = spyOn(component, 'accessLogAdd').and.callFake(() => {});
       component.closeAddFocusDefinitionModal();
-      component.selectFocusDefnType();
-
-      expect(component.closeAddFocusDefinitionModal).toBeTruthy();
-      expect(component.selectFocusDefnType).toBeTruthy();
+      expect(alertSpy).toHaveBeenCalled();
+      expect(accessSpy).toHaveBeenCalled();
     });
-    it('when closeAddFocusDefinitionModal is called condition 1', () => {
+
+    it('should hide modal when rdeName is empty and not functionCodeFocusDefinition', () => {
       component.theForm.get('rdeName').setValue('');
       component.functionCodeFocusDefinition = false;
-
+      const hideSpy = spyOn(modalRef, 'hide');
+      const accessSpy = spyOn(component, 'accessLogAdd').and.callFake(() => {});
       component.closeAddFocusDefinitionModal();
-
-      expect(component.closeAddFocusDefinitionModal).toBeTruthy();
+      expect(hideSpy).toHaveBeenCalled();
+      expect(accessSpy).toHaveBeenCalled();
     });
-    it('when closeAddFocusDefinitionModal is called condition 2', () => {
+
+    it('should reset functionCodeFocusDefinition when it is true and rdeName is empty', () => {
       component.theForm.get('rdeName').setValue('');
       component.functionCodeFocusDefinition = true;
+      const accessSpy = spyOn(component, 'accessLogAdd').and.callFake(() => {});
       component.closeAddFocusDefinitionModal();
-      component.selectFocusDefnType();
-
-      expect(component.closeAddFocusDefinitionModal).toBeTruthy();
-      expect(component.selectFocusDefnType).toBeTruthy();
+      expect(component.functionCodeFocusDefinition).toBeFalse();
+      expect(component.labelInfo).toBe(constantFocusDefinition.PrimaryLabel);
+      expect(accessSpy).toHaveBeenCalled();
     });
   });
-  xdescribe(`accessLogAdd`, () => {
-    it(`should load accessLogAdd`, () => {
-      const accessdata: AccessLog = {
-        Action: 'Create',
-        DataDeletedUsingFunction: false,
-        DataSaved: true,
-        DeletedID: '',
-        DictionaryOID: 0,
-        EmerAccessActivateorEnd: false,
-        EmergencyAccessReason: '',
-        EmployeeOID: 0,
-        EncounterOID: 0,
-        EntryLog: false,
-        FocusName: '',
-        FunctionCode: 'RDEP',
-        GenericID: '0',
-        IncorrectEncounterOID: 0,
-        IncorrectFacilityOID: 0,
-        NonPatientName: '',
-        OID: 431522,
-        PatientOID: 0,
-        ProfileName: '',
-        RDEIPAddress: '',
-        ReportName: '',
-        UserDefinitionOID: 0,
+
+  describe('alertUserModal', () => {
+    it('should show modal and call executeResposeButtonActions for warning with buttons', () => {
+      const data = {
+        icon: 'warning',
+        responseButtons: [{ text: 'Save', value: 'Save' }],
+        message: 'test',
       };
-      const accessLog = {};
-      const goToFormSpy = spyOn(accessLogService, 'addAuditLog').and.callFake(() => of(123456));
-
-      component.accessLogAdd(AccessLogAction.Create, accessdata, 'RDEP', '');
-
-      // Assert
-      expect(accessLogService.addAuditLog).toHaveBeenCalledOnceWith(accessdata);
-      expect(goToFormSpy).toHaveBeenCalled();
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
+      const execSpy = spyOn(component, 'executeResposeButtonActions').and.callFake(() => {});
+      component.alertUserModal(data, 'message-dialog');
+      expect(showSpy).toHaveBeenCalled();
+      expect(execSpy).toHaveBeenCalled();
     });
-    it(`should load accessLogAdd Error `, () => {
-      const accessdata: AccessLog = {
-        Action: 'Create',
-        DataDeletedUsingFunction: false,
-        DataSaved: true,
-        DeletedID: '',
-        DictionaryOID: 0,
-        EmerAccessActivateorEnd: false,
-        EmergencyAccessReason: '',
-        EmployeeOID: 0,
-        EncounterOID: 0,
-        EntryLog: false,
-        FocusName: '',
-        FunctionCode: 'RDEP',
-        GenericID: '0',
-        IncorrectEncounterOID: 0,
-        IncorrectFacilityOID: 0,
-        NonPatientName: '',
-        OID: 431522,
-        PatientOID: 0,
-        ProfileName: '',
-        RDEIPAddress: '',
-        ReportName: '',
-        UserDefinitionOID: 0,
+
+    it('should show modal without executeResposeButtonActions for non-warning', () => {
+      const data = {
+        icon: 'info',
+        responseButtons: [],
+        message: 'test',
       };
-      const accessLog = {};
-      const goToFormSpy = spyOn(accessLogService, 'addAuditLog').and.returnValue(throwError({ status: 404 }));
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
+      const execSpy = spyOn(component, 'executeResposeButtonActions');
+      component.alertUserModal(data, 'message-dialog');
+      expect(showSpy).toHaveBeenCalled();
+      expect(execSpy).not.toHaveBeenCalled();
+    });
 
-      component.accessLogAdd(AccessLogAction.Create, accessdata, 'RDEP', '');
-
-      expect(accessLogService.addAuditLog).toHaveBeenCalledOnceWith(accessdata);
-      expect(goToFormSpy).toHaveBeenCalled();
+    it('should not call executeResposeButtonActions for warning with empty responseButtons', () => {
+      const data = {
+        icon: 'warning',
+        responseButtons: [],
+        message: 'test',
+      };
+      const execSpy = spyOn(component, 'executeResposeButtonActions');
+      spyOn(modalService, 'show').and.callThrough();
+      component.alertUserModal(data, 'message-dialog');
+      expect(execSpy).not.toHaveBeenCalled();
     });
   });
-  xdescribe(`toloadFocusdictUserFocusPermission`, () => {
-    it(`should load WKLST`, () => {
-      component.uiFunctionCode = 'WKLST';
-      component.toloadFocusdictUserFocusPermission({});
-      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
-    });
 
-    it(`should load WKLST and E`, () => {
+  describe('executeResposeButtonActions', () => {
+    it('should call saveRemoteDataEntry when Save and form is valid', fakeAsync(() => {
+      const onHiddenSubject = new Subject<void>();
+      (modalService as any).onHidden = onHiddenSubject.asObservable();
+      const saveSpy = spyOn(component, 'saveRemoteDataEntry').and.callFake(() => {});
+      const closeFormRef = { content: { formclosed: true, value: 'Save' } } as any;
+
+      // Make form valid
+      component.theForm.get('rdeName').setValue('Test');
+      component.theForm.get('rdeName').setValidators([]);
+      component.theForm.get('rdeName').updateValueAndValidity();
+
+      component.executeResposeButtonActions(closeFormRef);
+      onHiddenSubject.next();
+
+      expect(saveSpy).toHaveBeenCalled();
+      flush();
+    }));
+
+    it('should show warning when Save and form is invalid', fakeAsync(() => {
+      const onHiddenSubject = new Subject<void>();
+      (modalService as any).onHidden = onHiddenSubject.asObservable();
+      const alertSpy = spyOn(component, 'alertUserModal').and.callFake(() => {});
+      const closeFormRef = { content: { formclosed: true, value: 'Save' } } as any;
+
+      // Make form invalid
+      component.theForm.get('rdeName').setValidators([Validators.required]);
+      component.theForm.get('rdeName').setValue('');
+      component.theForm.get('rdeName').updateValueAndValidity();
+
+      component.executeResposeButtonActions(closeFormRef);
+      onHiddenSubject.next();
+
+      expect(alertSpy).toHaveBeenCalled();
+      flush();
+    }));
+
+    it('should clear form and call closeAddFocusDefinitionModal on Discard', fakeAsync(() => {
+      const onHiddenSubject = new Subject<void>();
+      (modalService as any).onHidden = onHiddenSubject.asObservable();
+      const closeSpy = spyOn(component, 'closeAddFocusDefinitionModal').and.callFake(() => {});
+      const closeFormRef = { content: { formclosed: true, value: 'Discard' } } as any;
+
+      component.theForm.get('rdeName').setValue('Something');
+      component.theForm.get('focusDefnType').setValue('Encounter');
+
+      component.executeResposeButtonActions(closeFormRef);
+      onHiddenSubject.next();
+
+      expect(component.theForm.get('rdeName').value).toBe('');
+      expect(component.theForm.get('focusDefnType').value).toBeNull();
+      expect(closeSpy).toHaveBeenCalled();
+      flush();
+    }));
+
+    it('should do nothing when formclosed is false', fakeAsync(() => {
+      const onHiddenSubject = new Subject<void>();
+      (modalService as any).onHidden = onHiddenSubject.asObservable();
+      const saveSpy = spyOn(component, 'saveRemoteDataEntry');
+      const closeFormRef = { content: { formclosed: false } } as any;
+
+      component.executeResposeButtonActions(closeFormRef);
+      onHiddenSubject.next();
+
+      expect(saveSpy).not.toHaveBeenCalled();
+      flush();
+    }));
+  });
+
+  describe('toloadFocusdictUserFocusPermission', () => {
+    it('should set focusType for WKLST with E permissions', () => {
       component.uiFunctionCode = 'WKLST';
       component.userFocusPermissions = 'E,';
-      component.toloadFocusdictUserFocusPermission({});
-      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
+      component.toloadFocusdictUserFocusPermission({ OID: 1 });
+      expect(component.focusType).toBe('Encounter ');
     });
-    it(`should load LookupOptions ReadOnly false`, () => {
-      component.cmFunction.LookupOptions.ReadOnly = false;
-      component.toloadFocusdictUserFocusPermission({});
-      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
-    });
-    it(`should load LookupOptions ReadOnly false`, () => {
-      const hideSpy = spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.callFake(() => true);
 
-      component.toloadFocusdictUserFocusPermission({});
-      component.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, false);
-      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
-      expect(hideSpy).toHaveBeenCalled();
+    it('should set focusType for WKLST without E permissions', () => {
+      component.uiFunctionCode = 'WKLST';
+      component.userFocusPermissions = 'P,';
+      component.toloadFocusdictUserFocusPermission({ OID: 1 });
+      expect(component.focusType).toBe('Patient ');
     });
-    it(`should load LookupOptions ReadOnly false`, () => {
-      component.cmFunction.LookupOptions.ReadOnly = false;
-      const hideSpy = spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.callFake(() => true);
 
-      component.toloadFocusdictUserFocusPermission({});
-      component.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, false);
-      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
-      expect(hideSpy).toHaveBeenCalled();
+    it('should check FEE, FPE, FPRE when ReadOnly is false', () => {
+      component.uiFunctionCode = '';
+      component.cmFunction.LookupOptions.ReadOnly = false;
+      const secSpy = spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(true);
+      component.toloadFocusdictUserFocusPermission({ OID: 1 });
+      expect(component.userFocusPermissions).toContain('E,');
+      expect(component.userFocusPermissions).toContain('P,');
+      expect(component.userFocusPermissions).toContain('PR,');
+    });
+
+    it('should check FCI, FPRI when ReadOnly is true', () => {
+      component.uiFunctionCode = '';
+      component.cmFunction.LookupOptions.ReadOnly = true;
+      const secSpy = spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(true);
+      component.toloadFocusdictUserFocusPermission({ OID: 1 });
+      expect(component.isInquiry).toBeTrue();
+      expect(component.userFocusPermissions).toContain('E,P,');
+      expect(component.userFocusPermissions).toContain('PR,');
+    });
+
+    it('should not add permissions when security check returns false (ReadOnly false)', () => {
+      component.uiFunctionCode = '';
+      component.cmFunction.LookupOptions.ReadOnly = false;
+      component.userFocusPermissions = '';
+      spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+      component.toloadFocusdictUserFocusPermission({ OID: 1 });
+      expect(component.userFocusPermissions).not.toContain('E,');
+      expect(component.userFocusPermissions).not.toContain('P,');
+      expect(component.userFocusPermissions).not.toContain('PR,');
+    });
+
+    it('should not add permissions when security check returns false (ReadOnly true)', () => {
+      component.uiFunctionCode = '';
+      component.cmFunction.LookupOptions.ReadOnly = true;
+      component.userFocusPermissions = '';
+      spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+      component.toloadFocusdictUserFocusPermission({ OID: 1 });
+      expect(component.isInquiry).toBeTrue();
+      expect(component.userFocusPermissions).not.toContain('E,P,');
+    });
+
+    it('should append user OID to permissions', () => {
+      component.uiFunctionCode = '';
+      component.cmFunction.LookupOptions.ReadOnly = false;
+      spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+      component.toloadFocusdictUserFocusPermission({ OID: 1470 });
+      expect(component.userFocusPermissions).toContain('^1470');
     });
   });
-  xdescribe(`close`, () => {
-    it(`should close modal`, () => {
+
+  describe('accessLogAdd', () => {
+    it('should call addAuditLog and set accessLogID on success', () => {
+      const accessdata: AccessLog = {} as any;
+      spyOn(accessLogService, 'addAuditLog').and.returnValue(of(123456));
+      component.accessLogAdd(AccessLogAction.Create, accessdata, 'RDEDR', { OID: 1, Name: 'Test' });
+      expect(accessLogService.addAuditLog).toHaveBeenCalled();
+      expect(component.accessLogID).toBe(123456);
+    });
+
+    it('should log error on failure', () => {
+      const accessdata: AccessLog = {} as any;
+      spyOn(accessLogService, 'addAuditLog').and.returnValue(throwError({ status: 404 }));
+      const consoleSpy = spyOn(console, 'log');
+      component.accessLogAdd(AccessLogAction.Create, accessdata, 'RDEDR', '');
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+
+    it('should set EncounterOID and FocusName from theData', () => {
+      const accessdata: AccessLog = {
+        GenericID: '',
+        EncounterOID: 0,
+        FunctionCode: '',
+        FocusName: '',
+      } as any;
+      spyOn(accessLogService, 'addAuditLog').and.returnValue(of(1));
+      component.accessLogAdd(AccessLogAction.Access, accessdata, 'RDEDR', { OID: 99, Name: 'FocusName' });
+      expect(accessdata.EncounterOID).toBe(99);
+      expect(accessdata.FocusName).toBe('FocusName');
+    });
+  });
+
+  describe('closeAccessLog', () => {
+    it('should call accessLogAdd with Access action', () => {
+      const spy = spyOn(component, 'accessLogAdd').and.callFake(() => {});
+      component.closeAccessLog();
+      expect(spy).toHaveBeenCalledWith(AccessLogAction.Access, component.accessLog, component.cmFunction?.FunctionCode);
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should call closeAccessLog', () => {
+      const spy = spyOn(component, 'closeAccessLog').and.callFake(() => {});
+      component.ngOnDestroy();
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('validationError - default parameter', () => {
+    it('should work when called without fieldLabel argument', () => {
+      const myField = new UntypedFormControl('123', [Validators.required, Validators.maxLength(30)]);
+      myField.updateValueAndValidity();
+      expect(component.validationError(myField)).toEqual('');
+    });
+  });
+
+  describe('close', () => {
+    it('should hide modal when addRemoteDataEntryButton is false', () => {
       component.addRemoteDataEntryButton = false;
-
       const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
-
       component.close();
-
       expect(hideSpy).toHaveBeenCalled();
     });
-    it(`should close modaltrue`, fakeAsync(() => {
+
+    it('should reset form when addRemoteDataEntryButton is true but form is not dirty', () => {
       component.addRemoteDataEntryButton = true;
-      component.theForm.controls['rdeName'].setValue('');
-
+      component.theForm.controls['rdeName'].setValue('test');
+      // not dirty
       component.close();
-      component.addRemoteDataEntryButton = false;
+      expect(component.addRemoteDataEntryButton).toBeFalse();
+      expect(component.theForm.get('rdeName').value).toBe('');
+    });
 
-      expect(component.addRemoteDataEntryButton).toEqual(false);
-    }));
-    it(`should close modalfalse`, fakeAsync(() => {
-      component.addRemoteDataEntryButton = true;
-      component.theForm.controls['rdeName'].markAsDirty();
-
-      const modalOptions = {
-        initialState: {
-          title: 'test',
-          message: 'test',
-          value: 'Save',
-          cancelbuttontext: 'test',
-          cancelstyle: 'test',
-          responseButtons: [{ text: 'test', value: 'test' }],
-        },
-        animated: true,
-        keyboard: false,
-        backdrop: 'static' as 'static',
-        ignoreBackdropClick: true,
-        class: 'message-dialog',
-      };
-
-      Promise.resolve().then(() => {
-        component.closeFormRef = modalService.show(MessageComponent, modalOptions);
-        component.theForm.setErrors({ incorrect: true });
-        component.executeResposeButtonActions(component.closeFormRef);
-      });
-
-      component.close();
-
-      expect(component.close).toBeTruthy();
-
-      flush();
-    }));
-    it(`should close modalfalse`, fakeAsync(() => {
+    it('should show message dialog when addRemoteDataEntryButton true and rdeName dirty', fakeAsync(() => {
       component.addRemoteDataEntryButton = true;
       component.theForm.controls['rdeName'].markAsDirty();
-
-      const modalOptions = {
-        initialState: {
-          title: 'test',
-          message: 'test',
-          value: 'Save',
-          cancelbuttontext: 'test',
-          cancelstyle: 'test',
-          responseButtons: [{ text: 'test', value: 'test' }],
-        },
-        animated: true,
-        keyboard: false,
-        backdrop: 'static' as 'static',
-        ignoreBackdropClick: true,
-        class: 'message-dialog',
-      };
-
-      Promise.resolve().then(() => {
-        component.closeFormRef = modalService.show(MessageComponent, modalOptions);
-        component.executeResposeButtonActions(component.closeFormRef);
-      });
-
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
       component.close();
-
-      expect(component.close).toBeTruthy();
-
+      expect(showSpy).toHaveBeenCalled();
       flush();
     }));
-    it(`should close modaltrue`, fakeAsync(() => {
-      component.addRemoteDataEntryButton = true;
 
-      component.close();
-      component.addRemoteDataEntryButton = false;
-
-      expect(component.addRemoteDataEntryButton).toEqual(false);
-    }));
-    it(`should close modalfalse`, fakeAsync(() => {
+    it('should call saveRemoteDataEntry on Save response', fakeAsync(() => {
       component.addRemoteDataEntryButton = true;
       component.theForm.controls['rdeName'].markAsDirty();
-
-      const modalOptions = {
-        initialState: {
-          title: 'test',
-          message: 'test',
-          value: 'Discard',
-          cancelbuttontext: 'test',
-          cancelstyle: 'test',
-          responseButtons: [{ text: 'test', value: 'test' }],
-        },
-        animated: true,
-        keyboard: false,
-        backdrop: 'static' as 'static',
-        ignoreBackdropClick: true,
-        class: 'message-dialog',
-      };
-      Promise.resolve().then(() => {
-        component.closeFormRef = modalService.show(MessageComponent, modalOptions);
-        component.executeResposeButtonActions(component.closeFormRef);
-      });
+      const onHiddenSubject = new Subject<void>();
+      spyOn(modalService, 'show').and.callThrough();
+      (modalService as any).onHidden = onHiddenSubject.asObservable();
+      const saveSpy = spyOn(component, 'saveRemoteDataEntry').and.callFake(() => {});
 
       component.close();
-      expect(component.close).toBeTruthy();
 
+      component.closeFormRef = { content: { formclosed: true, value: 'Save' } } as any;
+      onHiddenSubject.next();
+
+      expect(saveSpy).toHaveBeenCalled();
       flush();
     }));
+
+    it('should reset on Discard response', fakeAsync(() => {
+      component.addRemoteDataEntryButton = true;
+      component.theForm.controls['rdeName'].markAsDirty();
+      const onHiddenSubject = new Subject<void>();
+      spyOn(modalService, 'show').and.callThrough();
+      (modalService as any).onHidden = onHiddenSubject.asObservable();
+
+      component.close();
+
+      component.closeFormRef = { content: { formclosed: true, value: 'Discard' } } as any;
+      onHiddenSubject.next();
+
+      expect(component.addRemoteDataEntryButton).toBeFalse();
+      expect(component.theForm.get('rdeName').value).toBe('');
+      flush();
+    }));
+
+    it('should do nothing when formclosed is false', fakeAsync(() => {
+      component.addRemoteDataEntryButton = true;
+      component.theForm.controls['rdeName'].markAsDirty();
+      const onHiddenSubject = new Subject<void>();
+      spyOn(modalService, 'show').and.callThrough();
+      (modalService as any).onHidden = onHiddenSubject.asObservable();
+      const saveSpy = spyOn(component, 'saveRemoteDataEntry');
+
+      component.close();
+
+      component.closeFormRef = { content: { formclosed: false } } as any;
+      onHiddenSubject.next();
+
+      expect(saveSpy).not.toHaveBeenCalled();
+      flush();
+    }));
+
+    it('should reset addRemoteDataEntryButton when button is true but form is not dirty', () => {
+      component.addRemoteDataEntryButton = true;
+      // Form is not dirty (pristine)
+      component.theForm.get('rdeName').setValue('');
+      component.theForm.get('rdeName').markAsPristine();
+
+      component.close();
+
+      expect(component.addRemoteDataEntryButton).toBeFalse();
+      expect(component.theForm.get('rdeName').value).toBe('');
+    });
   });
 });

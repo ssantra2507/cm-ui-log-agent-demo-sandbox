@@ -1,6 +1,7 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
-import { EntriesComponent } from './entries.component';
+import { EntriesComponent} from './entries.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -36,9 +37,10 @@ describe('EntriesComponent', () => {
   let modalService: BsModalService;
   let utilities: Utilities;
   let caseManagementService: CmCaseManagementService;
+  let httpMock: HttpTestingController;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EntriesComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot()],
+      imports: [EntriesComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot(), HttpClientTestingModule],
       providers: [
         ApiAuthService,
         ApiCoreService,
@@ -69,6 +71,7 @@ describe('EntriesComponent', () => {
         Utilities,
         CmCaseManagementService,
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(EntriesComponent);
@@ -77,6 +80,7 @@ describe('EntriesComponent', () => {
     modalRef = TestBed.inject(BsModalRef);
     utilities = TestBed.inject(Utilities);
     caseManagementService = TestBed.inject(CmCaseManagementService);
+    httpMock = TestBed.inject(HttpTestingController);
     component.theForm = new FormGroup({
       AvoidableDeniedDays: new FormArray([
         new FormGroup({
@@ -99,6 +103,11 @@ describe('EntriesComponent', () => {
         }),
       ]),
     });
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

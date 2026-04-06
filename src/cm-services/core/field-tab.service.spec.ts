@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { FieldTabService } from './field-tab.service';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 describe('FieldTabService', () => {
   let service: FieldTabService;
@@ -9,7 +11,13 @@ describe('FieldTabService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [FieldTabService, FormBuilder, CMValidators],
+      providers: [
+        FieldTabService,
+        FormBuilder,
+        CMValidators,
+        { provide: BsModalService, useValue: {} },
+        { provide: FormDefinitionService, useValue: {} },
+      ],
     });
     service = TestBed.inject(FieldTabService);
     cmValidators = TestBed.inject(CMValidators);

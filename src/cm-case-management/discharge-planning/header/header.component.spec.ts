@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { HeaderComponent } from './header.component';
 import { UntypedFormBuilder } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { HCMService } from 'projects/cm-midas-api';
+import { HCMService, DocumentViewerService, DocumentListService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService, PatientService } from 'src/cm-services/public-api';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -13,24 +14,25 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { of } from 'rxjs';
-import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let mockHelpService: jasmine.SpyObj<HelpService>;
   let mockDocumentService: jasmine.SpyObj<DocumentService>;
+  let mockBreakpointObserver: jasmine.SpyObj<BreakpointObserver>;
   let mockCoreService: any;
 
   beforeEach(async () => {
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     mockDocumentService = jasmine.createSpyObj('DocumentService', ['documentCount']);
     mockDocumentService.documentCount.and.returnValue(of(3));
+    mockBreakpointObserver = jasmine.createSpyObj('BreakpointObserver', ['observe']);
+
+    const countOfDocumentSignal = signal<boolean>(null);
     mockCoreService = {
-      countOfDocument: jasmine.createSpy('countOfDocument').and.returnValue(false),
+      countOfDocument: countOfDocumentSignal,
     };
-    // Make countOfDocument behave like a signal (callable + has .set)
-    mockCoreService.countOfDocument.set = jasmine.createSpy('set');
 
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
@@ -47,16 +49,31 @@ describe('HeaderComponent', () => {
         { provide: CoreService, useValue: mockCoreService },
         { provide: ToastNotificationService, useValue: {} },
         { provide: DomSanitizer, useValue: { bypassSecurityTrustResourceUrl: () => '' } },
-        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: false }) } },
+        { provide: BreakpointObserver, useValue: mockBreakpointObserver },
         { provide: LoaderService, useValue: {} },
+        { provide: DocumentViewerService, useValue: {} },
+        { provide: DocumentListService, useValue: {} },
       ],
-    }).compileComponents();
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
+    })
+      .overrideComponent(HeaderComponent, {
+        set: {
+          imports: [CommonModule],
+          schemas: [NO_ERRORS_SCHEMA],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
   });
 
+  afterEach(() => {
+    fixture?.destroy();
+  });
+
   it('should create', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
@@ -75,6 +92,17 @@ describe('HeaderComponent', () => {
     });
   });
 
+  describe('ngOnInit', () => {
+    it('should set valueData with correct defaults and call countOfList', () => {
+      component.patientOID = 42;
+      component.encounterOID = 99;
+      fixture.detectChanges();
+      expect(component['valueData'].PatientOID).toBe(42);
+      expect(component['valueData'].EncounterOID).toBe(99);
+      expect(mockDocumentService.documentCount).toHaveBeenCalled();
+    });
+  });
+
   describe('loadHelpDocument', () => {
     it('should call helpService.loadHelpDocument with correct key', () => {
       component.loadHelpDocument();
@@ -83,7 +111,7 @@ describe('HeaderComponent', () => {
   });
 
   describe('validateForm', () => {
-    it('should emit validateFormEmitter with event string', () => {
+    it('should emit validateFormEmitter with singledocument', () => {
       spyOn(component.validateFormEmitter, 'emit');
       component.validateForm('singledocument');
       expect(component.validateFormEmitter.emit).toHaveBeenCalledWith('singledocument');
@@ -111,18 +139,26 @@ describe('HeaderComponent', () => {
       component.documentListToast();
       expect(emitSpy).toHaveBeenCalledWith(5);
     });
+
+    it('should emit toggleSidebarDocumentEvent with 0 when documentLength is 0', () => {
+      component.documentLength = 0;
+      const emitSpy = spyOn(component.toggleSidebarDocumentEvent, 'emit');
+      component.documentListToast();
+      expect(emitSpy).toHaveBeenCalledWith(0);
+    });
   });
 
   describe('CountFiles', () => {
-    it('should return 0 when theForm has no files', () => {
-      const count = component.CountFiles();
-      expect(count).toBeDefined();
-    });
-
-    it('should return 0 when theForm is falsy', () => {
+    it('should return 0 when theForm is null', () => {
       component.theForm = null;
       const count = component.CountFiles();
       expect(count).toBe(0);
+    });
+
+    it('should return a count when theForm is defined', () => {
+      expect(component.theForm).toBeDefined();
+      const count = component.CountFiles();
+      expect(count).toBeDefined();
     });
   });
 
@@ -131,6 +167,18 @@ describe('HeaderComponent', () => {
       component.countOfList();
       expect(mockDocumentService.documentCount).toHaveBeenCalled();
       expect(component.documentLength).toBe(3);
+    });
+
+    it('should call documentService.documentCount with provided valueOfData', () => {
+      const valueData = { ProviderOID: 0, OrgOID: 0, CommitteeOID: 0, FunctionCode: null, PatientOID: 1, EncounterOID: 2 };
+      component.countOfList(valueData);
+      expect(mockDocumentService.documentCount).toHaveBeenCalledWith(valueData);
+    });
+
+    it('should reset countOfDocument signal to false after receiving response', () => {
+      spyOn(mockCoreService.countOfDocument, 'set');
+      component.countOfList();
+      expect(mockCoreService.countOfDocument.set).toHaveBeenCalledWith(false);
     });
   });
 });

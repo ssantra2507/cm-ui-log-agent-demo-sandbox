@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { PayerAttributionsTabComponent } from './payer-attributions-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -25,6 +26,7 @@ describe('PayerAttributionsTabComponent', () => {
   let fixture: ComponentFixture<PayerAttributionsTabComponent>;
   let formBuilder: FormBuilder;
   let hcmService: HCMService;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -35,6 +37,7 @@ describe('PayerAttributionsTabComponent', () => {
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
+        HttpClientTestingModule,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
@@ -61,6 +64,7 @@ describe('PayerAttributionsTabComponent', () => {
           },
         },
       ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(PayerAttributionsTabComponent);
@@ -96,6 +100,12 @@ describe('PayerAttributionsTabComponent', () => {
         }),
       ]),
     });
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {

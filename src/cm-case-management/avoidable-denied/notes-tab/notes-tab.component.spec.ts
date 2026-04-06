@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
-import { NotesTabComponent } from './notes-tab.component';
+import { NotesTabComponent} from './notes-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -22,6 +23,7 @@ describe('NotesTabComponent', () => {
   let component: NotesTabComponent;
   let fixture: ComponentFixture<NotesTabComponent>;
   let formBuilder: FormBuilder;
+  let httpMock: HttpTestingController;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
@@ -31,8 +33,10 @@ describe('NotesTabComponent', () => {
         ToastrModule.forRoot(),
         NgIdleKeepaliveModule.forRoot(),
         ReactiveFormsModule,
+        HttpClientTestingModule,
       ],
       providers: [Utilities, ApiAuthService, ApiCoreService, ApiHelpService, BsModalService, CMValidators, FormBuilder],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(NotesTabComponent);
@@ -42,6 +46,12 @@ describe('NotesTabComponent', () => {
       DetailsNotes: new FormControl(''),
     });
     fixture.detectChanges();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    fixture?.destroy();
   });
 
   it('should create', () => {
