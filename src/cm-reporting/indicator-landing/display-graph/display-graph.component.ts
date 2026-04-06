@@ -1043,9 +1043,6 @@ export class DisplayGraphComponent
       color: this.graphTextColor ? this.graphTextColor : '#292e35',
       'font-family': this.graphFontFamily ? this.graphFontFamily : 'Lato',
       'text-align': 'center',
-      overflow: 'hidden',
-      'text-overflow': 'ellipsis',
-      'white-space': 'nowrap',
     };
   }
 
@@ -1092,9 +1089,6 @@ export class DisplayGraphComponent
       'font-size': '0.875rem',
       'margin-top': '0.5rem',
       'text-align': 'center',
-      overflow: 'hidden',
-      'text-overflow': 'ellipsis',
-      'white-space': 'nowrap',
     };
   }
 
@@ -1105,9 +1099,6 @@ export class DisplayGraphComponent
       'font-size': '0.875rem',
       'margin-top': '0.5rem',
       'text-align': 'center',
-      overflow: 'hidden',
-      'text-overflow': 'ellipsis',
-      'white-space': 'nowrap',
     };
   }
 
