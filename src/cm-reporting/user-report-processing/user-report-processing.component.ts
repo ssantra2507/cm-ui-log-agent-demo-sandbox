@@ -251,7 +251,7 @@ export class UserReportProcessComponent
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'User Reports' });
+    this.updateMyFooter({ description: 'User reports' });
   }
   closeForm() {
     this.purgeSelf();
