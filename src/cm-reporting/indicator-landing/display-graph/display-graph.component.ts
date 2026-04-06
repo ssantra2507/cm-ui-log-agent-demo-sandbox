@@ -1043,6 +1043,9 @@ export class DisplayGraphComponent
       color: this.graphTextColor ? this.graphTextColor : '#292e35',
       'font-family': this.graphFontFamily ? this.graphFontFamily : 'Lato',
       'text-align': 'center',
+      overflow: 'hidden',
+      'text-overflow': 'ellipsis',
+      'white-space': 'nowrap',
     };
   }
 
@@ -1089,6 +1092,9 @@ export class DisplayGraphComponent
       'font-size': '0.875rem',
       'margin-top': '0.5rem',
       'text-align': 'center',
+      overflow: 'hidden',
+      'text-overflow': 'ellipsis',
+      'white-space': 'nowrap',
     };
   }
 
@@ -1099,6 +1105,9 @@ export class DisplayGraphComponent
       'font-size': '0.875rem',
       'margin-top': '0.5rem',
       'text-align': 'center',
+      overflow: 'hidden',
+      'text-overflow': 'ellipsis',
+      'white-space': 'nowrap',
     };
   }
 
@@ -1221,7 +1230,9 @@ export class DisplayGraphComponent
             const calendarYear = parts[1] || '';
 
             // Calculate fiscal year start year based on month and calendar year
-            const fiscalYearStart = calendarYear ? this.getFiscalYearStartFromMonthAndYear(monthOnly, calendarYear) : '';
+            const fiscalYearStart = calendarYear
+              ? this.getFiscalYearStartFromMonthAndYear(monthOnly, calendarYear)
+              : '';
 
             if (fiscalYearStart) {
               fiscalYearsSet.add(fiscalYearStart);
@@ -1234,7 +1245,11 @@ export class DisplayGraphComponent
             }
 
             // Use fiscal year start for series OID
-            const seriesOid = this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
+            const seriesOid = this.getSeriesOidWithYear(
+              indicatorData.Indicator,
+              indicatorData.Facility,
+              fiscalYearStart
+            );
             record[seriesOid] = +v.Value;
           } else {
             // No comparison year — use label as-is (original behavior)
@@ -1253,9 +1268,9 @@ export class DisplayGraphComponent
 
     // Limit to the most recent N fiscal years based on NoofComparisonPeriods
     if (this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0) {
-      const numYears = +this.options.NoofComparisonPeriods;
+      const numYears = +this.options.NoofComparisonPeriods + 1; // Add 1 to include current year
       if (this.graphYears.length > numYears) {
-        // Keep only the most recent N years
+        // Keep the most recent N+1 years (current year + N previous years)
         this.graphYears = this.graphYears.slice(-numYears);
       }
     }
@@ -1286,10 +1301,29 @@ export class DisplayGraphComponent
 
     // Map month names to numbers
     const monthMap: Record<string, number> = {
-      Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
-      Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
-      January: 1, February: 2, March: 3, April: 4, June: 6,
-      July: 7, August: 8, September: 9, October: 10, November: 11, December: 12,
+      Jan: 1,
+      Feb: 2,
+      Mar: 3,
+      Apr: 4,
+      May: 5,
+      Jun: 6,
+      Jul: 7,
+      Aug: 8,
+      Sep: 9,
+      Oct: 10,
+      Nov: 11,
+      Dec: 12,
+      January: 1,
+      February: 2,
+      March: 3,
+      April: 4,
+      June: 6,
+      July: 7,
+      August: 8,
+      September: 9,
+      October: 10,
+      November: 11,
+      December: 12,
     };
 
     const currentMonth = monthMap[monthName] || 1;
