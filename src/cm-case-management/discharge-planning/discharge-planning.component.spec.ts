@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -30,6 +31,7 @@ import { CoreService, DictionaryService, PatientService } from 'src/cm-services/
 import { DischargePlanningComponent } from './discharge-planning.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpResponse } from '@angular/common/http';
 import { UntypedFormArray } from '@angular/forms';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
@@ -39,10 +41,11 @@ describe('DischargePlanningComponent', () => {
   let HCMServiceMock: HCMService;
   let cmcasemanagementMock: CmCaseManagementService;
   let httpMock: HttpTestingController;
+  let secureCommentSpy: jasmine.Spy;
   // Saved references so sidebar tests can call the real methods
   let originalRegisterForSidebarDoc: () => void;
   let originalRegisterForSidebarComments: () => void;
-  beforeEach(async () => {
+  beforeEach(fakeAsync(async () => {
     await TestBed.configureTestingModule({
       imports: [
         DischargePlanningComponent,
@@ -89,6 +92,7 @@ describe('DischargePlanningComponent', () => {
         HomeService,
         DocumentListService,
         DocumentViewerService,
+        provideNoopAnimations(),
       ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
@@ -115,15 +119,84 @@ describe('DischargePlanningComponent', () => {
     const coreSvc = TestBed.inject(CoreService);
     spyOn(coreSvc, 'getFunctionDefn').and.returnValue(of({} as any));
     spyOn(coreSvc, 'extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] } as any));
+    secureCommentSpy = spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: false } as any));
+
+    // Mock the API CoreService dictionariesLookup method
+    const apiCoreSvc = TestBed.inject(ApiCoreService);
+    const mockDictData = [
+      { DictNum: 'Agency_513', DictData: [] } as any,
+      { DictNum: 'ServiceType_223', DictData: [] } as any,
+      { DictNum: 'DependentCare_211', DictData: [] } as any,
+      { DictNum: 'PatientCare_231', DictData: [] } as any,
+    ];
+    spyOn(apiCoreSvc, 'dictionariesLookup').and.returnValue(of(mockDictData) as any);
+
+    // Mock the DictionaryService getDictionaries method
+    const dictSvc = TestBed.inject(DictionaryService);
+    spyOn(dictSvc, 'getDictionaries').and.returnValue(of(mockDictData) as any);
+
+    // Mock the HCMService getHCMDischPlanning method to prevent HTTP requests during tests
+    spyOn(HCMServiceMock, 'getHCMDischPlanning').and.returnValue(
+      of({
+        Data: {
+          OID: 0,
+          EncounterOID: 0,
+          PatientOID: 0,
+          DischargePlanningComments: '',
+          PatientCare: [],
+          DependentCare: [],
+          CurrentAgency: [],
+          SDOHTerms: [],
+          SDOHRaceEthnicityGroups: [],
+          CaseWorkers: [],
+          ADLLimits: [],
+          DME: [],
+          DischargeRisks: [],
+          AttributionDelays: [],
+          DischargeScreens: [],
+        },
+        ExtScreenData: {},
+      } as any)
+    );
 
     fixture.detectChanges();
-    await fixture.whenStable(); // ensure async ngOnInit() completes so resetSubSink is properly cleaned up in afterEach
-    httpMock.match(() => true); // drain any HTTP requests from ngOnInit
-  });
+    tick(); // Execute all pending timers including setTimeout(0) from ngAfterViewInit
+    await fixture.whenStable();
+    
+    // Drain any HTTP requests that were made during initialization
+    try {
+      const requests = httpMock.match(() => true);
+      requests.forEach(req => {
+        try {
+          req.flush(null);
+        } catch {
+          // ignore
+        }
+      });
+    } catch {
+      // No requests
+    }
+
+  }));
 
   afterEach(() => {
-    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
-    fixture?.destroy();
+    // Restore stubs to prevent real subscriptions during cleanup
+    (component as any).registerForSidebarDocument = () => {};
+    (component as any).registerForSidebarComments = () => {};
+
+    // Drain any pending HTTP requests
+    try {
+      const pendingRequests = httpMock.match(() => true);
+      pendingRequests.forEach(request => {
+        try {
+          request.flush(null);
+        } catch {
+          // Ignore if already flushed
+        }
+      });
+    } catch {
+      // No pending requests
+    }
   });
 
   it('should create', () => {
@@ -281,7 +354,7 @@ describe('DischargePlanningComponent', () => {
 
       component.sidebarEnabled = false;
       component.isInquiryMode = false;
-      component.theForm.get('CertificationComments')?.patchValue('abc');
+      component.theForm.get('DischargePlanningComments')?.patchValue('abc');
       component.registerForSidebarComments();
       component.toggleCommentSidebar();
 
@@ -318,26 +391,20 @@ describe('DischargePlanningComponent', () => {
 
   describe('secure comments', () => {
     it('should set comment as secure', () => {
-      const coreServ = fixture.debugElement.injector.get(CoreService);
-      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
-        of({ Secured: true } as SecureCommentInfo)
-      );
+      secureCommentSpy.and.returnValue(of({ Secured: true } as SecureCommentInfo));
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();
+      expect(secureCommentSpy).toHaveBeenCalled();
       expect(component.secureComments).toBeTrue();
     });
 
     it('should throw error ', () => {
-      const coreServ = fixture.debugElement.injector.get(CoreService);
-      const secureCommSpy = spyOn(coreServ, 'getSecureComment').and.returnValue(
-        throwError(() => new Error('No response'))
-      );
+      secureCommentSpy.and.returnValue(throwError(() => new Error('No response')));
 
       component.getSecureComments();
 
-      expect(secureCommSpy).toHaveBeenCalled();
+      expect(secureCommentSpy).toHaveBeenCalled();
       expect(component.secureComments).toBeFalse();
     });
   });

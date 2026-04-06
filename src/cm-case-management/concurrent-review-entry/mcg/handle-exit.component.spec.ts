@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { DOCUMENT } from '@angular/common';
 import { Subject } from 'rxjs';
 import { MCGHandleExitComponent } from './handle-exit.component';
 
@@ -10,17 +9,13 @@ describe('MCGHandleExitComponent', () => {
   let fixture: ComponentFixture<MCGHandleExitComponent>;
   let queryParamsSubject: Subject<any>;
   let mockParent: { postMessage: jasmine.Spy };
-  let mockDocument: Partial<Document>;
 
   beforeEach(async () => {
     queryParamsSubject = new Subject<any>();
     mockParent = { postMessage: jasmine.createSpy('postMessage') };
-    mockDocument = {
-      defaultView: {
-        parent: mockParent,
-      } as any,
-      querySelectorAll: (selector: string) => document.querySelectorAll(selector),
-    };
+
+    // Mock the window.parent.postMessage for this test
+    spyOnProperty(window, 'parent', 'get').and.returnValue(mockParent as any);
 
     await TestBed.configureTestingModule({
       imports: [MCGHandleExitComponent],
@@ -29,7 +24,6 @@ describe('MCGHandleExitComponent', () => {
           provide: ActivatedRoute,
           useValue: { queryParams: queryParamsSubject.asObservable() },
         },
-        { provide: DOCUMENT, useValue: mockDocument },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
