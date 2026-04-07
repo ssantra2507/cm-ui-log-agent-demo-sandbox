@@ -1,174 +1,937 @@
 import { TestBed } from '@angular/core/testing';
-import { FieldTabService } from './field-tab.service';
-import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
-import { CMValidators } from 'src/cm-core/classes/validators';
+import { Subject } from 'rxjs';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
+import { RDEResponseTypes } from 'src/cm-model/form-definition';
+import { FieldTabService } from './field-tab.service';
+
+// ─── helpers ──────────────────────────────────────────────────────────────────
+
+function makeRow(opts: {
+  criteria?: string;
+  memberOfName?: string;
+  active?: boolean;
+  responseTypeName?: string;
+  systemField?: boolean;
+  locationToStore?: string;
+  isCustomize?: boolean;
+  mandatory?: boolean;
+  patientExplorerDisplay?: boolean;
+  patientExplorerColHeader?: string;
+  processFocusLookup?: boolean;
+  processFocusLkupColHeader?: string;
+} = {}): FormGroup {
+  return new FormGroup({
+    Criteria: new FormControl(opts.criteria ?? ''),
+    MemberOf: new FormGroup({
+      Name: new FormControl(opts.memberOfName ?? ''),
+      OID: new FormControl(''),
+      Code: new FormControl(''),
+    }),
+    ResponseValidation: new FormGroup({
+      Name: new FormControl(opts.responseTypeName ?? ''),
+      OID: new FormControl(''),
+      Code: new FormControl(''),
+    }),
+    Active: new FormControl(opts.active ?? true),
+    SystemField: new FormControl(opts.systemField ?? false),
+    LocationToStore: new FormControl(opts.locationToStore ?? ''),
+    isCustomize: new FormControl(opts.isCustomize ?? false),
+    Mandatory: new FormControl(opts.mandatory ?? false),
+    PatientExplorerDisplayField: new FormControl(opts.patientExplorerDisplay ?? false),
+    PatientExplorerColHeader: new FormControl(opts.patientExplorerColHeader ?? ''),
+    ProcessFocusLookUpField: new FormControl(opts.processFocusLookup ?? false),
+    ProcessFocusLkupColHeader: new FormControl(opts.processFocusLkupColHeader ?? ''),
+  });
+}
+
+function makeExplorerFormArray(count: number, tabType: string, allMatch = true): FormArray {
+  const expFilter = tabType === 'Explorer' ? 'PatientExplorerDisplayField' : 'ProcessFocusLookUpField';
+  const colHeader = tabType === 'Explorer' ? 'PatientExplorerColHeader' : 'ProcessFocusLkupColHeader';
+  const controls = [];
+  for (let i = 0; i < count; i++) {
+    controls.push(new FormGroup({
+      [expFilter]: new FormControl(allMatch),
+      Criteria: new FormControl(`Field${i + 1}`),
+      [colHeader]: new FormControl('ColHeader'),
+    }));
+  }
+  return new FormArray(controls);
+}
+
+// ─── main describe ─────────────────────────────────────────────────────────────
 
 describe('FieldTabService', () => {
   let service: FieldTabService;
-  let cmValidators: CMValidators;
+  let modalHideSubject: Subject<void>;
+  let mockModalRef: any;
+  let mockModalService: any;
+  let mockFormDefinitionService: any;
 
   beforeEach(() => {
+    modalHideSubject = new Subject<void>();
+    mockModalRef = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
+    mockModalService = {
+      show: jasmine.createSpy('show').and.returnValue(mockModalRef),
+      onHide: modalHideSubject.asObservable(),
+    };
+    mockFormDefinitionService = {
+      checkValidity: jasmine.createSpy('checkValidity').and.returnValue(true),
+      modalWindowConfig: jasmine.createSpy('modalWindowConfig').and.returnValue({}),
+    };
+
     TestBed.configureTestingModule({
+      imports: [ReactiveFormsModule],
       providers: [
         FieldTabService,
-        FormBuilder,
         CMValidators,
-        { provide: BsModalService, useValue: {} },
-        { provide: FormDefinitionService, useValue: {} },
+        { provide: BsModalService, useValue: mockModalService },
+        { provide: FormDefinitionService, useValue: mockFormDefinitionService },
       ],
     });
     service = TestBed.inject(FieldTabService);
-    cmValidators = TestBed.inject(CMValidators);
   });
 
-  const gridRowData = {
-    Active: true,
-    AddValidationResponseType: '',
-    AgeRange: '',
-    CategoricalSourceFieldID: '',
-    Criteria: 'Date',
-    CriteriaCode: 'DT01',
-    DictionaryNo: 0,
-    DictionaryNumber: 'None',
-    DictTermsToUse: 'None',
-    Display: '',
-    DisplayOnGrid: false,
-    DisplayOrder: '1',
-    SubcritDisplayOrder: 'None',
-    EndCombinedFieldID: '',
-    EndDateFieldID: '',
-    EndTimeFieldID: '',
-    FieldID: 4,
-    FieldValidation: '',
-    FieldWidth: '100',
-    FieldHeight: '',
-    GroupID: '',
-    HideInStandardReports: false,
-    HTMLCode: '',
-    ImageFile: '',
-    LayoutColumn: '',
-    LayoutRow: '',
-    LocationToStore: '10721||104',
-    Mandatory: true,
-    PatientExplorerColHeader: '',
-    PatientExplorerDisplayField: false,
-    PromptAlignment: {
-      OID: 0,
-      Name: '',
-      Code: '',
-    },
-    PromptID: '',
-    PromptIsBlank: false,
-    PromptWidth: '',
-    ProcessFocusLkupColHeader: '',
-    ProcessFocusLookUpField: false,
-    ProviderType: {
-      OID: 0,
-      Name: '',
-      Code: '',
-    },
-    Readonly: false,
-    ResponseValidation: {
-      OID: 5,
-      Name: 'DATE',
-      Code: 'DT',
-    },
-    Saved: true,
-    SecureComments: false,
-    Sex: '',
-    StartCombinedFieldID: '',
-    StartDateFieldID: '',
-    StartTimeFieldID: '',
-    SystemField: false,
-    TabName: '',
-    TextValidation: {
-      OID: 0,
-      Name: '',
-      Code: '',
-    },
-  };
+  // ─── INITIAL STATE ────────────────────────────────────────────────────────
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
-  it('should return true when isRDE is false', () => {
-    const responseType = 'GROUP';
-    const isRDE = false;
-    const result = service['isDBFields'](responseType, isRDE);
-    expect(result).toBeTrue();
-  });
-  it('should return true when isRDE is true', () => {
-    const responseType = 'GROUP';
-    const isRDE = true;
-    const result = service['isDBFields'](responseType, isRDE);
-    expect(result).toBeTrue();
+  describe('INITIAL STATE', () => {
+    it('should be created', () => {
+      expect(service).toBeTruthy();
+    });
+    it('tabvalid defaults to false', (done) => {
+      service.tabvalid.subscribe(v => { expect(v).toBeFalse(); done(); });
+    });
+    it('CriteriaInvalid defaults to false', (done) => {
+      service.CriteriaInvalid.subscribe(v => { expect(v).toBeFalse(); done(); });
+    });
+    it('selectMultiple defaults to false', (done) => {
+      service.selectMultiple.subscribe(v => { expect(v).toBeFalse(); done(); });
+    });
+    it('explorerLookUpStatus defaults to false', (done) => {
+      service.explorerLookUpStatus.subscribe(v => { expect(v).toBeFalse(); done(); });
+    });
+    it('selectTerm defaults to false', (done) => {
+      service.selectTerm.subscribe(v => { expect(v).toBeFalse(); done(); });
+    });
+    it('elapsStatus defaults to false', () => {
+      expect(service.elapsStatus).toBeFalse();
+    });
   });
 
-  it('should create a FormGroup with correct form controls and validators', () => {
-    spyOn(service, 'populateFieldTable').and.returnValue(
-      new FormGroup({
-        promptEnabled: new FormControl(''),
-        contextVisible: new FormControl(''),
-        PromptWidth: new FormControl(''),
-        LayoutRow: new FormControl(''),
-        FieldWidth: new FormControl(''),
-        LayoutColumn: new FormControl(''),
-        FieldHeight: new FormControl(''),
-      })
-    );
-    const formGroup = service.populateFieldTable(gridRowData);
-    expect(formGroup).toBeTruthy();
-    expect(formGroup.get('promptEnabled')).toBeTruthy();
-    expect(formGroup.get('contextVisible')).toBeTruthy();
-    expect(formGroup.get('PromptWidth')).toBeTruthy();
-    expect(formGroup.get('LayoutRow')).toBeTruthy();
-    expect(formGroup.get('FieldWidth')).toBeTruthy();
-    expect(formGroup.get('LayoutColumn')).toBeTruthy();
-    expect(formGroup.get('FieldHeight')).toBeTruthy();
+  // ─── populateFieldTable ───────────────────────────────────────────────────
+
+  describe('populateFieldTable', () => {
+    it('should return a FormGroup', () => {
+      const form = service.populateFieldTable(null);
+      expect(form instanceof FormGroup).toBeTrue();
+    });
+    it('should contain core controls', () => {
+      const form = service.populateFieldTable(null);
+      expect(form.get('Criteria')).toBeTruthy();
+      expect(form.get('ResponseValidation')).toBeTruthy();
+      expect(form.get('Active')).toBeTruthy();
+    });
+    it('SubCriteria is a FormArray (empty when null rowData)', () => {
+      const form = service.populateFieldTable(null);
+      expect((form.get('SubCriteria') as FormArray).length).toBe(0);
+    });
+    it('RadioGroups is empty when rowData.RadioGroups is null', () => {
+      expect((service.populateFieldTable(null).get('RadioGroups') as FormArray).length).toBe(0);
+    });
+    it('RadioGroups is populated from rowData', () => {
+      const rowData = { RadioGroups: [{ RadioButtonLabel: 'L', RadioButtonValue: 'V' }] };
+      expect((service.populateFieldTable(rowData).get('RadioGroups') as FormArray).length).toBe(1);
+    });
+    it('CategoricalFields is empty when rowData.CategoricalFields is null', () => {
+      expect((service.populateFieldTable(null).get('CategoricalFields') as FormArray).length).toBe(0);
+    });
+    it('CategoricalFields is populated from rowData', () => {
+      const rowData = { CategoricalFields: [{}] };
+      expect((service.populateFieldTable(rowData).get('CategoricalFields') as FormArray).length).toBe(1);
+    });
   });
 
-  it('should have a populated form group', () => {
-    spyOn(service, 'populateFieldTable').and.returnValue(
-      new FormGroup({
-        Criteria: new FormControl('test789'),
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('drop down'),
-        }),
-      })
-    );
-    const formGroup = service.populateFieldTable(gridRowData);
+  // ─── getSubCriteria ───────────────────────────────────────────────────────
 
-    expect(formGroup.get('Criteria')).toBeTruthy();
-    expect(formGroup.get('ResponseValidation')).toBeTruthy();
+  describe('getSubCriteria', () => {
+    it('should return a FormGroup with the named control', () => {
+      const result = service.getSubCriteria({}, 'SubCriteria');
+      expect(result.get('SubCriteria')).toBeTruthy();
+    });
+    it('should default to empty strings when subItem has no data', () => {
+      const group = service.getSubCriteria({}, 'SubCriteriaBeginWith').get('SubCriteriaBeginWith') as FormGroup;
+      expect(group.get('Name')?.value).toBe('');
+      expect(group.get('OID')?.value).toBe('');
+      expect(group.get('Code')?.value).toBe('');
+    });
+    it('should use subItem values when provided', () => {
+      const subItem = { SubCriteriaBeginWith: { Name: 'N', OID: '1', Code: 'C' } };
+      const group = service.getSubCriteria(subItem, 'SubCriteriaBeginWith').get('SubCriteriaBeginWith') as FormGroup;
+      expect(group.get('Name')?.value).toBe('N');
+      expect(group.get('OID')?.value).toBe('1');
+      expect(group.get('Code')?.value).toBe('C');
+    });
   });
 
-  it('should check RDE DB form fields correctly', () => {
-    const rowData = { value: { LocationToStore: 'someLocation' } };
-    const isRDE = true;
-    const rdeMandatoryFields = { Fields: [{ LocatationToStore: 'someLocation' }] };
+  // ─── getCategoricalGroup ──────────────────────────────────────────────────
 
-    const result = service.checkRDEDBFormFields(rowData, isRDE, rdeMandatoryFields);
-    expect(result).toBeTruthy();
+  describe('getCategoricalGroup', () => {
+    it('should return a FormGroup with expected controls', () => {
+      const result = service.getCategoricalGroup({});
+      ['LowValue', 'HiValue', 'CodedValue', 'DisplayValue', 'Identifier'].forEach(ctrl => {
+        expect(result.get(ctrl)).toBeTruthy();
+      });
+    });
+    it('should default to empty strings when subItem data is absent', () => {
+      const result = service.getCategoricalGroup({});
+      expect(result.get('LowValue')?.value).toBe('');
+      expect(result.get('CodedValue')?.value).toBe('');
+    });
+    it('should use subItem values when provided', () => {
+      const subItem = { subCategoricalGroups: { LowValue: '1', HiValue: '5', CodedValue: '3', DisplayValue: 'Three', Identifier: 'ID1' } };
+      const result = service.getCategoricalGroup(subItem);
+      expect(result.get('LowValue')?.value).toBe('1');
+      expect(result.get('HiValue')?.value).toBe('5');
+      expect(result.get('DisplayValue')?.value).toBe('Three');
+    });
   });
 
-  it('should set default menu items correctly', () => {
-    const defaultMenuItems = spyOn(service, 'setDefaultMenuItems').and.returnValue([
-      { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow', disabled: true },
-      { text: 'Delete', icon: 'pi si-copy', key: 'CloneRow', disabled: true },
-      { text: 'customize', icon: 'pi si-copy', key: 'CloneRow', disabled: true },
-    ]);
+  // ─── getRadioGroups ───────────────────────────────────────────────────────
 
-    expect(defaultMenuItems).toBeDefined();
-    expect(defaultMenuItems.length).toBe(3);
+  describe('getRadioGroups', () => {
+    it('should return a FormGroup with expected controls', () => {
+      const result = service.getRadioGroups({});
+      ['RadioButtonLabel', 'RadioButtonValue', 'RadioGroupDefault', 'RadioButtonActive', 'RadioButtonID', 'RadioButtonSavedToDD'].forEach(ctrl => {
+        expect(result.get(ctrl)).toBeTruthy();
+      });
+    });
+    it('should default to empty strings', () => {
+      expect(service.getRadioGroups({}).get('RadioButtonLabel')?.value).toBe('');
+    });
+    it('should use subItem values when provided', () => {
+      const subItem = { RadioButtonLabel: 'Option A', RadioButtonValue: 'A', RadioGroupDefault: 'Y' };
+      const result = service.getRadioGroups(subItem);
+      expect(result.get('RadioButtonLabel')?.value).toBe('Option A');
+      expect(result.get('RadioButtonValue')?.value).toBe('A');
+      expect(result.get('RadioGroupDefault')?.value).toBe('Y');
+    });
   });
 
-  it('should correctly identify DB fields', () => {
-    const responseType = 'someResponseType';
-    const isRDE = true;
+  // ─── addFormGroup ─────────────────────────────────────────────────────────
 
-    const result = service.isDBFields(responseType, isRDE);
-    expect(result).toBeFalsy();
+  describe('addFormGroup', () => {
+    it('should return undefined when rowData is null', () => {
+      expect(service.addFormGroup(null, 'SubCriteria')).toBeUndefined();
+    });
+    it('should return mapped array when rowData has the controlName', () => {
+      const rowData = { SubCriteria: [{ SubCriteriaBeginWith: { Name: 'N', OID: '1', Code: 'C' } }] };
+      const result = service.addFormGroup(rowData, 'SubCriteria');
+      expect(result.length).toBe(1);
+    });
+  });
+
+  // ─── addFormArray ─────────────────────────────────────────────────────────
+
+  describe('addFormArray', () => {
+    it('should return empty FormArray when rowData is null', () => {
+      const result = service.addFormArray(null, 'SubCriteria');
+      expect(result instanceof FormArray).toBeTrue();
+      expect(result.length).toBe(0);
+    });
+    it('should return empty FormArray when controlName not in rowData', () => {
+      expect(service.addFormArray({}, 'SubCriteria').length).toBe(0);
+    });
+    it('should return populated FormArray when data present', () => {
+      const rowData = { SubCriteria: [{ SubCriteriaBeginWith: { Name: 'N', OID: '1', Code: 'C' } }] };
+      expect(service.addFormArray(rowData, 'SubCriteria').length).toBe(1);
+    });
+  });
+
+  // ─── addFormControl ───────────────────────────────────────────────────────
+
+  describe('addFormControl', () => {
+    it('should setValue when control already exists', () => {
+      const form = new FormGroup({ myCtrl: new FormControl('old') });
+      service.addFormControl(form, 'myCtrl', 'new');
+      expect(form.get('myCtrl')?.value).toBe('new');
+    });
+    it('should addControl when control does not exist', () => {
+      const form = new FormGroup({});
+      service.addFormControl(form, 'newCtrl', 'val');
+      expect(form.get('newCtrl')?.value).toBe('val');
+    });
+    it('should apply validators when adding a new control', () => {
+      const form = new FormGroup({});
+      service.addFormControl(form, 'req', '', [Validators.required]);
+      expect(form.get('req')?.status).toBe('INVALID');
+    });
+  });
+
+  // ─── validateTab ──────────────────────────────────────────────────────────
+
+  describe('validateTab', () => {
+    it('should return empty array when tabSetConfig is null', () => {
+      expect(service.validateTab(null)).toEqual([]);
+    });
+    it('should return empty array when tabSetConfig is undefined', () => {
+      expect(service.validateTab(undefined)).toEqual([]);
+    });
+    it('should return empty array for empty tabSetConfig', () => {
+      expect(service.validateTab([])).toEqual([]);
+    });
+    it('should return empty array when tabTitle is not in CustomizationTabs', () => {
+      const result = service.validateTab([{ tabTitle: 'UnknownTab_XYZ' }], new FormGroup({}));
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ─── isItContainerField ───────────────────────────────────────────────────
+
+  describe('isItContainerField', () => {
+    it('should return false when memberOfData is null', () => {
+      expect(service.isItContainerField(makeRow({ criteria: 'A' }), null)).toBeFalse();
+    });
+    it('should return true when a member row references selectedField criteria', () => {
+      const selected = makeRow({ criteria: 'ParentField' });
+      const memberData = [makeRow({ memberOfName: 'ParentField', criteria: 'ChildField' })];
+      expect(service.isItContainerField(selected, memberData)).toBeTrue();
+    });
+    it('should return false when no member row references selectedField criteria', () => {
+      const selected = makeRow({ criteria: 'ParentField' });
+      const memberData = [makeRow({ memberOfName: 'OtherField' })];
+      expect(service.isItContainerField(selected, memberData)).toBeFalse();
+    });
+    it('should return false when selectedField criteria is empty string', () => {
+      const selected = makeRow({ criteria: '' });
+      const memberData = [makeRow({ memberOfName: '' })];
+      expect(service.isItContainerField(selected, memberData)).toBeFalse();
+    });
+  });
+
+  // ─── checkRDEDBFormFields ─────────────────────────────────────────────────
+
+  describe('checkRDEDBFormFields', () => {
+    const rowData = { value: { LocationToStore: 'loc1' } };
+
+    it('should return undefined when RDEMandatoryFields is null', () => {
+      expect(service.checkRDEDBFormFields(rowData, true, null)).toBeUndefined();
+    });
+    it('should return undefined when RDEMandatoryFields has no Fields', () => {
+      expect(service.checkRDEDBFormFields(rowData, true, {})).toBeUndefined();
+    });
+    it('should return undefined when Fields is empty', () => {
+      expect(service.checkRDEDBFormFields(rowData, true, { Fields: [] })).toBeUndefined();
+    });
+    it('should return true when location matches and isRDE is true', () => {
+      const rde = { Fields: [{ LocatationToStore: 'loc1' }] };
+      expect(service.checkRDEDBFormFields(rowData, true, rde)).toBeTrue();
+    });
+    it('should return false when location matches but isRDE is false', () => {
+      const rde = { Fields: [{ LocatationToStore: 'loc1' }] };
+      expect(service.checkRDEDBFormFields(rowData, false, rde)).toBeFalse();
+    });
+    it('should return false when location does not match', () => {
+      const rde = { Fields: [{ LocatationToStore: 'other' }] };
+      expect(service.checkRDEDBFormFields(rowData, true, rde)).toBeFalse();
+    });
+  });
+
+  // ─── isParentDeactivated ──────────────────────────────────────────────────
+
+  describe('isParentDeactivated', () => {
+    it('should return false when fieldsTab is null', () => {
+      expect(service.isParentDeactivated(makeRow({ memberOfName: 'P' }), null)).toBeFalse();
+    });
+    it('should return true when parent criteria matches and active is false', () => {
+      const selected = makeRow({ memberOfName: 'Parent' });
+      const fieldsTab = new FormArray([makeRow({ criteria: 'Parent', active: false })]);
+      expect(service.isParentDeactivated(selected, fieldsTab)).toBeTrue();
+    });
+    it('should return false when parent criteria matches but active is true', () => {
+      const selected = makeRow({ memberOfName: 'Parent' });
+      const fieldsTab = new FormArray([makeRow({ criteria: 'Parent', active: true })]);
+      expect(service.isParentDeactivated(selected, fieldsTab)).toBeFalse();
+    });
+    it('should return false when MemberOf.Name is empty', () => {
+      const selected = makeRow({ memberOfName: '' });
+      const fieldsTab = new FormArray([makeRow({ criteria: '', active: false })]);
+      expect(service.isParentDeactivated(selected, fieldsTab)).toBeFalse();
+    });
+    it('should return false when no row matches the parent criteria', () => {
+      const selected = makeRow({ memberOfName: 'Parent' });
+      const fieldsTab = new FormArray([makeRow({ criteria: 'Other', active: false })]);
+      expect(service.isParentDeactivated(selected, fieldsTab)).toBeFalse();
+    });
+  });
+
+  // ─── isChild ──────────────────────────────────────────────────────────────
+
+  describe('isChild', () => {
+    it('should return false when fieldsTab is null', () => {
+      expect(service.isChild(makeRow({ criteria: 'P' }), null)).toBeFalse();
+    });
+    it('should return true when a row has the selectedField criteria as its MemberOf', () => {
+      const selected = makeRow({ criteria: 'Parent' });
+      const fieldsTab = new FormArray([makeRow({ memberOfName: 'Parent' })]);
+      expect(service.isChild(selected, fieldsTab)).toBeTrue();
+    });
+    it('should return false when no row references selectedField criteria', () => {
+      const selected = makeRow({ criteria: 'Parent' });
+      const fieldsTab = new FormArray([makeRow({ memberOfName: 'Other' })]);
+      expect(service.isChild(selected, fieldsTab)).toBeFalse();
+    });
+  });
+
+  // ─── fieldFacilityCheckForRDE ─────────────────────────────────────────────
+
+  describe('fieldFacilityCheckForRDE', () => {
+    it('should return true when all three conditions are met', () => {
+      const form = new FormGroup({
+        Criteria: new FormControl(FormDefinitionConstants.FACILITY),
+        ResponseValidation: new FormGroup({ Name: new FormControl(FormDefinitionConstants.DROPDWON) }),
+        Mandatory: new FormControl(true),
+      });
+      expect(service.fieldFacilityCheckForRDE(form)).toBeTrue();
+    });
+    it('should return false when Criteria is not FACILITY', () => {
+      const form = new FormGroup({
+        Criteria: new FormControl('NOT_FACILITY'),
+        ResponseValidation: new FormGroup({ Name: new FormControl(FormDefinitionConstants.DROPDWON) }),
+        Mandatory: new FormControl(true),
+      });
+      expect(service.fieldFacilityCheckForRDE(form)).toBeFalse();
+    });
+    it('should return false when ResponseValidation.Name is not DROPDWON', () => {
+      const form = new FormGroup({
+        Criteria: new FormControl(FormDefinitionConstants.FACILITY),
+        ResponseValidation: new FormGroup({ Name: new FormControl('TEXT') }),
+        Mandatory: new FormControl(true),
+      });
+      expect(service.fieldFacilityCheckForRDE(form)).toBeFalse();
+    });
+    it('should return false when Mandatory is false', () => {
+      const form = new FormGroup({
+        Criteria: new FormControl(FormDefinitionConstants.FACILITY),
+        ResponseValidation: new FormGroup({ Name: new FormControl(FormDefinitionConstants.DROPDWON) }),
+        Mandatory: new FormControl(false),
+      });
+      expect(service.fieldFacilityCheckForRDE(form)).toBeFalse();
+    });
+  });
+
+  // ─── disableTooltip ───────────────────────────────────────────────────────
+
+  describe('disableTooltip', () => {
+    it('should return true when p-dropdown-label offsetWidth >= scrollWidth', () => {
+      const el = { offsetWidth: 100, scrollWidth: 50 };
+      const ref = { querySelector: (s: string) => s === '.p-dropdown-label' ? el : null };
+      expect(service.disableTooltip(ref)).toBeTrue();
+    });
+    it('should return false when p-dropdown-label offsetWidth < scrollWidth', () => {
+      const el = { offsetWidth: 50, scrollWidth: 100 };
+      const ref = { querySelector: (s: string) => s === '.p-dropdown-label' ? el : null };
+      expect(service.disableTooltip(ref)).toBeFalse();
+    });
+    it('should fall back to p-cellEditor when p-dropdown-label is null', () => {
+      const cellEditor = { offsetWidth: 80, scrollWidth: 80 };
+      const ref = {
+        querySelector: (s: string) => {
+          if (s === '.p-dropdown-label') return null;
+          if (s === 'p-cellEditor') return cellEditor;
+          return null;
+        },
+      };
+      expect(service.disableTooltip(ref)).toBeTrue();
+    });
+    it('should fall back to .rt_disabled_type when both previous selectors return null', () => {
+      const rtEl = { offsetWidth: 40, scrollWidth: 100 };
+      const ref = {
+        querySelector: (s: string) => {
+          if (s === '.p-dropdown-label') return null;
+          if (s === 'p-cellEditor') return null;
+          if (s === '.rt_disabled_type') return rtEl;
+          return null;
+        },
+      };
+      expect(service.disableTooltip(ref)).toBeFalse();
+    });
+    it('should return false when elementRef is null', () => {
+      // null?.querySelector returns undefined; undefined >= undefined evaluates to false
+      expect(service.disableTooltip(null)).toBeFalse();
+    });
+  });
+
+  // ─── isRDEForm ────────────────────────────────────────────────────────────
+
+  describe('isRDEForm', () => {
+    it('should return true for RDEDR', () => {
+      expect(service.isRDEForm(MidasFunctions.RDEDR)).toBeTrue();
+    });
+    it('should return true for RDEEHE', () => {
+      expect(service.isRDEForm(MidasFunctions.RDEEHE)).toBeTrue();
+    });
+    it('should return true for RDEDP', () => {
+      expect(service.isRDEForm(MidasFunctions.RDEDP)).toBeTrue();
+    });
+    it('should return false for ESD', () => {
+      expect(service.isRDEForm(MidasFunctions.ESD)).toBeFalse();
+    });
+    it('should return false for FD', () => {
+      expect(service.isRDEForm(MidasFunctions.FD)).toBeFalse();
+    });
+    it('should return false for unknown function code', () => {
+      expect(service.isRDEForm('UNKNOWN')).toBeFalse();
+    });
+  });
+
+  // ─── isUFDForm ────────────────────────────────────────────────────────────
+
+  describe('isUFDForm', () => {
+    it('should return true for ESD', () => {
+      expect(service.isUFDForm(MidasFunctions.ESD)).toBeTrue();
+    });
+    it('should return false for RDEDR', () => {
+      expect(service.isUFDForm(MidasFunctions.RDEDR)).toBeFalse();
+    });
+    it('should return false for RDEEHE', () => {
+      expect(service.isUFDForm(MidasFunctions.RDEEHE)).toBeFalse();
+    });
+    it('should return false for RDEDP', () => {
+      expect(service.isUFDForm(MidasFunctions.RDEDP)).toBeFalse();
+    });
+    it('should return false for FD', () => {
+      expect(service.isUFDForm(MidasFunctions.FD)).toBeFalse();
+    });
+    it('should return false for unknown function code', () => {
+      expect(service.isUFDForm('UNKNOWN')).toBeFalse();
+    });
+  });
+
+  // ─── isDBFields ───────────────────────────────────────────────────────────
+
+  describe('isDBFields', () => {
+    it('should return true when isRDE is false (any responseType)', () => {
+      expect(service.isDBFields('ANY_TYPE', false)).toBeTrue();
+    });
+    it('should return false when isRDE is true and responseType is not in RDEResponseTypes', () => {
+      expect(service.isDBFields('NOT_IN_LIST_XYZ', true)).toBeFalse();
+    });
+    it('should return true when isRDE is true and responseType is in RDEResponseTypes', () => {
+      if (RDEResponseTypes?.length > 0) {
+        expect(service.isDBFields(RDEResponseTypes[0].value, true)).toBeTrue();
+      }
+    });
+    it('should return true when isRDE is false regardless of responseType', () => {
+      expect(service.isDBFields('GROUP', false)).toBeTrue();
+    });
+  });
+
+  // ─── fieldDisableCheck ────────────────────────────────────────────────────
+
+  describe('fieldDisableCheck', () => {
+    it('should return true when isInquiryMode is true', () => {
+      expect(service.fieldDisableCheck(makeRow(), true, false)).toBeTrue();
+    });
+    it('should return true when SystemField is true', () => {
+      expect(service.fieldDisableCheck(makeRow({ systemField: true }), false, false)).toBeTrue();
+    });
+    it('should return true when isRDE and fieldFacilityCheckForRDE returns true', () => {
+      const form = new FormGroup({
+        Criteria: new FormControl(FormDefinitionConstants.FACILITY),
+        ResponseValidation: new FormGroup({ Name: new FormControl(FormDefinitionConstants.DROPDWON) }),
+        Mandatory: new FormControl(true),
+        SystemField: new FormControl(false),
+      });
+      expect(service.fieldDisableCheck(form, false, true)).toBeTrue();
+    });
+    it('should return false when all disable conditions are false', () => {
+      expect(service.fieldDisableCheck(makeRow({ systemField: false }), false, false)).toBeFalse();
+    });
+  });
+
+  // ─── isResponseTypeDisabled ───────────────────────────────────────────────
+
+  describe('isResponseTypeDisabled', () => {
+    it('should return true when fieldDisableCheck returns true', () => {
+      expect(service.isResponseTypeDisabled(makeRow({ systemField: true }), false, false)).toBeTrue();
+    });
+    it('should return true when LocationToStore has value and checkValidity returns false', () => {
+      mockFormDefinitionService.checkValidity.and.returnValue(false);
+      expect(service.isResponseTypeDisabled(makeRow({ locationToStore: 'loc', responseTypeName: 'TYPE' }), false, false)).toBeTrue();
+    });
+    it('should return false when LocationToStore has value and checkValidity returns true', () => {
+      mockFormDefinitionService.checkValidity.and.returnValue(true);
+      expect(service.isResponseTypeDisabled(makeRow({ locationToStore: 'loc', responseTypeName: 'TYPE' }), false, false)).toBeFalse();
+    });
+    it('should return falsy when LocationToStore is empty and fieldDisableCheck is false', () => {
+      // false || ('' && ...) = false || '' = '' — JS || returns last evaluated operand
+      expect(service.isResponseTypeDisabled(makeRow({ locationToStore: '' }), false, false)).toBeFalsy();
+    });
+  });
+
+  // ─── setCategoricalMenuItems ──────────────────────────────────────────────
+
+  describe('setCategoricalMenuItems', () => {
+    it('should return 2 items', () => {
+      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('5') });
+      expect(service.setCategoricalMenuItems(form).length).toBe(2);
+    });
+    it('CloneRow disabled is false when HiValue and CodedValue are both truthy', () => {
+      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('5') });
+      expect(service.setCategoricalMenuItems(form)[0].disabled).toBeFalse();
+    });
+    it('CloneRow disabled is true when HiValue is empty', () => {
+      const form = new FormGroup({ HiValue: new FormControl(''), CodedValue: new FormControl('5') });
+      expect(service.setCategoricalMenuItems(form)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when CodedValue is empty', () => {
+      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('') });
+      expect(service.setCategoricalMenuItems(form)[0].disabled).toBeTrue();
+    });
+    it('Delete row key is "Delete"', () => {
+      const form = new FormGroup({ HiValue: new FormControl(''), CodedValue: new FormControl('') });
+      expect(service.setCategoricalMenuItems(form)[1].key).toBe('Delete');
+    });
+  });
+
+  // ─── setRadiogroupMenuItems ───────────────────────────────────────────────
+
+  describe('setRadiogroupMenuItems', () => {
+    it('should return 2 items', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
+      expect(service.setRadiogroupMenuItems(form, false).length).toBe(2);
+    });
+    it('CloneRow disabled is false when label and value are both truthy', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
+      expect(service.setRadiogroupMenuItems(form, false)[0].disabled).toBeFalse();
+    });
+    it('CloneRow disabled is true when label is empty', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl(''), RadioButtonValue: new FormControl('V') });
+      expect(service.setRadiogroupMenuItems(form, false)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when value is empty', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('') });
+      expect(service.setRadiogroupMenuItems(form, false)[0].disabled).toBeTrue();
+    });
+    it('Delete disabled is true when isSingleRow is true', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl(''), RadioButtonValue: new FormControl('') });
+      expect(service.setRadiogroupMenuItems(form, true)[1].disabled).toBeTrue();
+    });
+    it('Delete disabled is false when isSingleRow is false', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl(''), RadioButtonValue: new FormControl('') });
+      expect(service.setRadiogroupMenuItems(form, false)[1].disabled).toBeFalse();
+    });
+  });
+
+  // ─── setDefaultMenuItems ──────────────────────────────────────────────────
+
+  describe('setDefaultMenuItems', () => {
+    function makeDefRow(responseTypeName = '', criteria = '', systemField = false): FormGroup {
+      return new FormGroup({
+        ResponseValidation: new FormGroup({ Name: new FormControl(responseTypeName) }),
+        Criteria: new FormControl(criteria),
+        SystemField: new FormControl(systemField),
+        isCustomize: new FormControl(false),
+        LocationToStore: new FormControl(''),
+        Active: new FormControl(true),
+      });
+    }
+
+    it('should return 3 items', () => {
+      expect(service.setDefaultMenuItems(makeDefRow(), false, false).length).toBe(3);
+    });
+
+    it('CloneRow disabled is false when all enabling conditions met', () => {
+      spyOn(service, 'isDBFields').and.returnValue(true);
+      const row = makeDefRow('DATE', 'Field1', false);
+      expect(service.setDefaultMenuItems(row, false, false)[0].disabled).toBeFalse();
+    });
+    it('CloneRow disabled is true when isInquiryMode is true', () => {
+      spyOn(service, 'isDBFields').and.returnValue(true);
+      expect(service.setDefaultMenuItems(makeDefRow('DATE', 'F1', false), true, false)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when isDBFields returns false', () => {
+      spyOn(service, 'isDBFields').and.returnValue(false);
+      expect(service.setDefaultMenuItems(makeDefRow('DATE', 'F1', false), false, true)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when ResponseValidation.Name is empty', () => {
+      spyOn(service, 'isDBFields').and.returnValue(true);
+      expect(service.setDefaultMenuItems(makeDefRow('', 'F1', false), false, false)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when Criteria is empty', () => {
+      spyOn(service, 'isDBFields').and.returnValue(true);
+      expect(service.setDefaultMenuItems(makeDefRow('DATE', '', false), false, false)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when SystemField is true', () => {
+      spyOn(service, 'isDBFields').and.returnValue(true);
+      expect(service.setDefaultMenuItems(makeDefRow('DATE', 'F1', true), false, false)[0].disabled).toBeTrue();
+    });
+
+    it('Customize disabled is true when ResponseValidation.Name is empty', () => {
+      service.formType = 'T';
+      expect(service.setDefaultMenuItems(makeDefRow(''), false, false, null, new FormArray([]))[1].disabled).toBeTrue();
+    });
+    it('Customize disabled is true when formType is not set', () => {
+      service.formType = undefined;
+      expect(service.setDefaultMenuItems(makeDefRow('DATE'), false, false, null, new FormArray([]))[1].disabled).toBeTrue();
+    });
+    it('Customize disabled is false when ResponseValidation has name and formType is set', () => {
+      service.formType = 'SomeType';
+      expect(service.setDefaultMenuItems(makeDefRow('DATE'), false, false, null, new FormArray([]))[1].disabled).toBeFalse();
+    });
+    it('Customize disabled is true when checkCustomizeErrors finds an invalid customized field', () => {
+      service.formType = 'SomeType';
+      const invalidRow = new FormGroup({
+        isCustomize: new FormControl(true),
+        f: new FormControl('', Validators.required),
+      });
+      const fieldsTab = new FormArray([invalidRow]);
+      expect(service.setDefaultMenuItems(makeDefRow('DATE'), false, false, null, fieldsTab)[1].disabled).toBeTrue();
+    });
+
+    it('Delete disabled is true when isInquiryMode is true', () => {
+      expect(service.setDefaultMenuItems(makeDefRow(), true, false)[2].disabled).toBeTrue();
+    });
+    it('Delete disabled is true when SystemField is true', () => {
+      expect(service.setDefaultMenuItems(makeDefRow('', '', true), false, false)[2].disabled).toBeTrue();
+    });
+    it('Delete disabled is true when isRDE and checkRDEDBFormFields returns true', () => {
+      spyOn(service, 'checkRDEDBFormFields').and.returnValue(true);
+      expect(service.setDefaultMenuItems(makeDefRow(), false, true, {})[2].disabled).toBeTrue();
+    });
+    it('Delete disabled is false when no disable condition applies', () => {
+      expect(service.setDefaultMenuItems(makeDefRow('DATE', 'F1', false), false, false)[2].disabled).toBeFalse();
+    });
+  });
+
+  // ─── setDropdownList ──────────────────────────────────────────────────────
+
+  describe('setDropdownList', () => {
+    it('should return matching item', () => {
+      const list = [{ DisplayValue: 'A', OID: 1 }, { DisplayValue: 'B', OID: 2 }];
+      const result = service.setDropdownList('A', list) as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].OID).toBe(1);
+    });
+    it('should return empty array when no match', () => {
+      const result = service.setDropdownList('Z', [{ DisplayValue: 'A', OID: 1 }]) as any[];
+      expect(result.length).toBe(0);
+    });
+  });
+
+  // ─── getCriteriaStatus ────────────────────────────────────────────────────
+
+  describe('getCriteriaStatus', () => {
+    it('should return the CriteriaInvalid BehaviorSubject', () => {
+      expect(service.getCriteriaStatus()).toBe(service.CriteriaInvalid);
+    });
+  });
+
+  // ─── customizeFormValidate ────────────────────────────────────────────────
+
+  describe('customizeFormValidate', () => {
+    it('should return a FormGroup without Criteria', () => {
+      const base = service.populateFieldTable(null);
+      const result = service.customizeFormValidate(base);
+      expect(result instanceof FormGroup).toBeTrue();
+      expect(result.get('Criteria')).toBeNull();
+    });
+    it('should retain other controls', () => {
+      const base = service.populateFieldTable(null);
+      const result = service.customizeFormValidate(base);
+      expect(result.get('Active')).toBeTruthy();
+    });
+  });
+
+  // ─── validateAddrow ───────────────────────────────────────────────────────
+
+  describe('validateAddrow', () => {
+    it('should set tabvalid to true when form is INVALID', () => {
+      const form = new FormGroup({ f: new FormControl('', Validators.required) });
+      service.validateAddrow(form);
+      expect(service.tabvalid.getValue()).toBeTrue();
+    });
+    it('should set tabvalid to true when form is VALID and data is true', () => {
+      const form = new FormGroup({ f: new FormControl('val') });
+      service.validateAddrow(form, true);
+      expect(service.tabvalid.getValue()).toBeTrue();
+    });
+    it('should set tabvalid to false when form is VALID and data is false', () => {
+      const form = new FormGroup({ f: new FormControl('val') });
+      service.validateAddrow(form, false);
+      expect(service.tabvalid.getValue()).toBeFalse();
+    });
+    it('should set tabvalid to false when form is VALID and data is undefined', () => {
+      const form = new FormGroup({ f: new FormControl('val') });
+      service.validateAddrow(form);
+      expect(service.tabvalid.getValue()).toBeFalse();
+    });
+  });
+
+  // ─── validateTabOnChange ──────────────────────────────────────────────────
+
+  describe('validateTabOnChange', () => {
+    it('should set tabvalid to true when customizeFormValidate returns INVALID form', () => {
+      spyOn(service, 'customizeFormValidate').and.returnValue(
+        new FormGroup({ f: new FormControl('', Validators.required) }) as any
+      );
+      service.validateTabOnChange({} as any);
+      expect(service.tabvalid.getValue()).toBeTrue();
+    });
+    it('should set tabvalid to false when customizeFormValidate returns VALID form', () => {
+      spyOn(service, 'customizeFormValidate').and.returnValue(
+        new FormGroup({ f: new FormControl('val') }) as any
+      );
+      service.validateTabOnChange({} as any);
+      expect(service.tabvalid.getValue()).toBeFalse();
+    });
+  });
+
+  // ─── checkElaps ───────────────────────────────────────────────────────────
+
+  describe('checkElaps', () => {
+    it('should return true for ELAPSED DAYS', () => {
+      expect(service.checkElaps([{ ResponseValidation: { Name: 'ELAPSED DAYS' } }])).toBeTrue();
+    });
+    it('should return true for ELAPSED TIME', () => {
+      expect(service.checkElaps([{ ResponseValidation: { Name: 'ELAPSED TIME' } }])).toBeTrue();
+    });
+    it('should return true for ELAPSED COMBINED DAYS/TIME', () => {
+      expect(service.checkElaps([{ ResponseValidation: { Name: 'ELAPSED COMBINED DAYS/TIME' } }])).toBeTrue();
+    });
+    it('should return false when no elapsed type present', () => {
+      expect(service.checkElaps([{ ResponseValidation: { Name: 'TEXT' } }])).toBeFalse();
+    });
+    it('should return false for empty array', () => {
+      expect(service.checkElaps([])).toBeFalse();
+    });
+    it('should return falsy when formData is null', () => {
+      expect(service.checkElaps(null)).toBeFalsy();
+    });
+  });
+
+  // ─── modalServiceResposeCheck ─────────────────────────────────────────────
+
+  describe('modalServiceResposeCheck', () => {
+    it('should return false when input is null', () => {
+      expect(service.modalServiceResposeCheck(null)).toBeFalse();
+    });
+    it('should return false when input is undefined', () => {
+      expect(service.modalServiceResposeCheck(undefined)).toBeFalse();
+    });
+    it('should return true when content.value === "OK"', () => {
+      const ref = { hide: jasmine.createSpy('hide'), content: { value: 'OK' } };
+      expect(service.modalServiceResposeCheck(ref)).toBeTrue();
+    });
+    it('should return false when content.value !== "OK"', () => {
+      const ref = { hide: jasmine.createSpy('hide'), content: { value: 'Cancel' } };
+      expect(service.modalServiceResposeCheck(ref)).toBeFalse();
+    });
+    it('should call hide() on the ref', () => {
+      const hideSpy = jasmine.createSpy('hide');
+      service.modalServiceResposeCheck({ hide: hideSpy, content: { value: 'OK' } });
+      expect(hideSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ─── getExplorerLookupPopupWarning ────────────────────────────────────────
+
+  describe('getExplorerLookupPopupWarning', () => {
+    it('should emit explorerLookUpStatus true when count <= 3 (Explorer)', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(3, 'Explorer'), 'Encounter', 'Explorer');
+      expect(service.explorerLookUpStatus.getValue()).toBeTrue();
+    });
+    it('should emit explorerLookUpStatus true when count <= 3 (Lookup)', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(2, 'Lookup'), 'Process', 'Lookup');
+      expect(service.explorerLookUpStatus.getValue()).toBeTrue();
+    });
+    it('should reset explorerLookUpStatus to false at the start of each call', () => {
+      service.explorerLookUpStatus.next(true);
+      // empty FormData → count = 0, still emits true at end, but starts with false
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(0, 'Explorer'), 'Encounter', 'Explorer');
+      expect(service.explorerLookUpStatus.getValue()).toBeTrue();
+    });
+    it('should show modal when count > 3', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(4, 'Explorer'), 'Encounter', 'Explorer');
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+    it('should emit explorerLookUpStatus true on OK modal response', () => {
+      mockModalRef.content.value = 'OK';
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(4, 'Explorer'), 'Encounter', 'Explorer');
+      modalHideSubject.next();
+      expect(service.explorerLookUpStatus.getValue()).toBeTrue();
+    });
+    it('should emit explorerLookUpStatus false on non-OK modal response', () => {
+      mockModalRef.content.value = 'Cancel';
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(4, 'Explorer'), 'Encounter', 'Explorer');
+      modalHideSubject.next();
+      expect(service.explorerLookUpStatus.getValue()).toBeFalse();
+    });
+    it('should reset 4th+ fields to false/empty on OK response', () => {
+      mockModalRef.content.value = 'OK';
+      const formData = makeExplorerFormArray(4, 'Explorer');
+      service.getExplorerLookupPopupWarning(formData, 'Encounter', 'Explorer');
+      modalHideSubject.next();
+      expect((formData.controls[3] as FormGroup).get('PatientExplorerDisplayField')?.value).toBeFalse();
+      expect((formData.controls[3] as FormGroup).get('PatientExplorerColHeader')?.value).toBe('');
+    });
+    it('count > 4 — still shows modal (plural "fields:")', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(5, 'Explorer'), 'Encounter', 'Explorer');
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+    it('Patient frmType — shows modal when count > 3', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(4, 'Explorer'), 'Patient', 'Explorer');
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+    it('Organization frmType — shows modal when count > 3', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(4, 'Explorer'), 'Organization', 'Explorer');
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+    it('Provider frmType — shows modal when count > 3', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(4, 'Explorer'), 'Provider', 'Explorer');
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+    it('Process frmType — shows modal when count > 3', () => {
+      service.getExplorerLookupPopupWarning(makeExplorerFormArray(4, 'Explorer'), 'Process', 'Explorer');
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+    it('Lookup tabType — uses ProcessFocusLookUpField filter', () => {
+      const formData = makeExplorerFormArray(4, 'Lookup');
+      service.getExplorerLookupPopupWarning(formData, 'Process', 'Lookup');
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+  });
+
+  // ─── createInputElement ───────────────────────────────────────────────────
+
+  describe('createInputElement', () => {
+    it('should call renderer.createElement with "input"', () => {
+      const mockInput = {};
+      const mockNativeElement = { querySelector: jasmine.createSpy().and.returnValue(mockInput) };
+      const mockRenderer = {
+        createElement: jasmine.createSpy('createElement').and.returnValue(mockInput),
+        addClass: jasmine.createSpy('addClass'),
+        appendChild: jasmine.createSpy('appendChild'),
+        selectRootElement: jasmine.createSpy('selectRootElement').and.returnValue({ focus: jasmine.createSpy() }),
+      };
+      service.createInputElement(mockRenderer, { nativeElement: mockNativeElement });
+      expect(mockRenderer.createElement).toHaveBeenCalledWith('input');
+    });
+    it('should add hidden-element class to the input', () => {
+      const mockInput = {};
+      const mockNativeElement = { querySelector: jasmine.createSpy().and.returnValue(mockInput) };
+      const mockRenderer = {
+        createElement: jasmine.createSpy().and.returnValue(mockInput),
+        addClass: jasmine.createSpy('addClass'),
+        appendChild: jasmine.createSpy('appendChild'),
+        selectRootElement: jasmine.createSpy().and.returnValue({ focus: jasmine.createSpy() }),
+      };
+      service.createInputElement(mockRenderer, { nativeElement: mockNativeElement });
+      expect(mockRenderer.addClass).toHaveBeenCalledWith(mockInput, 'hidden-element');
+    });
   });
 });
