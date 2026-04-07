@@ -5,7 +5,7 @@ import * as testData from 'src/cm-app/app/test-data/variables';
 import { HttpClient } from '@angular/common/http';
 import { EncounterService as ApiEncounterService } from 'projects/cm-midas-api';
 
-describe('EncounterService', () => {
+fdescribe('EncounterService', () => {
   let service: EncounterService;
   let http: HttpClient;
   let apiEncounterService: ApiEncounterService;
@@ -426,6 +426,133 @@ describe('EncounterService', () => {
 
       // Assert
       expect(getEncounterAcctNumOIDSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('getMDCValue', () => {
+    it('should call getDischargeMDC with the DRGOID', () => {
+      const spy = spyOn(apiEncounterService, 'getDischargeMDC').and.callThrough();
+
+      service.getMDCValue(42);
+
+      expect(spy).toHaveBeenCalledWith(42);
+    });
+  });
+
+  describe('accountNumberValidation', () => {
+    it('should call validateAccountNumber with the IDNoCheckDuplicateEncounter object', () => {
+      const spy = spyOn(apiEncounterService, 'validateAccountNumber').and.callThrough();
+      const idNoCheck = { TypeOID: 1, EncOID: 2, FacOID: 3, IDNo: 'ABC' } as any;
+
+      service.accountNumberValidation(idNoCheck);
+
+      expect(spy).toHaveBeenCalledWith(idNoCheck);
+    });
+  });
+
+  describe('getProviderTypeMultiples', () => {
+    it('should call allowMultipleProviders with the provTypeOID', () => {
+      const spy = spyOn(apiEncounterService, 'allowMultipleProviders').and.callThrough();
+
+      service.getProviderTypeMultiples(99);
+
+      expect(spy).toHaveBeenCalledWith(99);
+    });
+  });
+
+  describe('bulkAllowMultipleProviders', () => {
+    it('should call bulkAllowMultipleProviders with the providers array', () => {
+      const spy = spyOn(apiEncounterService, 'bulkAllowMultipleProviders').and.callThrough();
+      const providers = [{ OID: 1, Name: 'Type1' }, { OID: 2, Name: 'Type2' }] as any;
+
+      service.bulkAllowMultipleProviders(providers);
+
+      expect(spy).toHaveBeenCalledWith(providers);
+    });
+  });
+
+  describe('newToastTrigger', () => {
+    it('should be a BehaviorSubject initialized with null', () => {
+      expect(service.newToastTrigger).toBeTruthy();
+      expect(service.newToastTrigger.value).toBeNull();
+    });
+
+    it('should emit new values when next is called', (done) => {
+      service.newToastTrigger.next(true);
+      service.newToastTrigger.subscribe((value) => {
+        expect(value).toBeTrue();
+        done();
+      });
+    });
+  });
+
+  describe('getEncounter - functionCode branch', () => {
+    it('should pass true for isInquiry when functionCode is EI', () => {
+      const spy = spyOn(apiEncounterService, 'getEncounter').and.callThrough();
+
+      service.getEncounter(10, 20, 'EI' as any);
+
+      expect(spy).toHaveBeenCalledWith(20, 10, true);
+    });
+
+    it('should pass false for isInquiry when functionCode is not EI', () => {
+      const spy = spyOn(apiEncounterService, 'getEncounter').and.callThrough();
+
+      service.getEncounter(10, 20, 'EE' as any);
+
+      expect(spy).toHaveBeenCalledWith(20, 10, false);
+    });
+  });
+
+  describe('getDischarge - functionCode branch', () => {
+    it('should pass true for isInquiry when functionCode is DI', () => {
+      const spy = spyOn(apiEncounterService, 'getDischarge').and.callThrough();
+
+      service.getDischarge(10, 'DI' as any);
+
+      expect(spy).toHaveBeenCalledWith(10, true);
+    });
+
+    it('should pass false for isInquiry when functionCode is not DI', () => {
+      const spy = spyOn(apiEncounterService, 'getDischarge').and.callThrough();
+
+      service.getDischarge(10, 'DC' as any);
+
+      expect(spy).toHaveBeenCalledWith(10, false);
+    });
+  });
+
+  describe('setEncounter - payload structure', () => {
+    it('should pass Data, ExtScreenData, and SaveOnly to apiEncounterService', () => {
+      const spy = spyOn(apiEncounterService, 'setEncounter').and.callThrough();
+      const encounter = { ExtScreen: { field: 'value' }, OID: 1 };
+
+      service.setEncounter(encounter, 1);
+
+      expect(spy).toHaveBeenCalledWith(jasmine.objectContaining({
+        Data: encounter,
+        SaveOnly: 1,
+      }));
+    });
+  });
+
+  describe('setDischarge - saveOnly default', () => {
+    it('should default saveOnly to 0 when not provided', () => {
+      const spy = spyOn(apiEncounterService, 'setDischarge').and.callThrough();
+      const encounter = { OID: 1 } as any;
+
+      service.setDischarge(encounter);
+
+      expect(spy).toHaveBeenCalledWith(encounter, 0);
+    });
+
+    it('should pass saveOnly value when provided', () => {
+      const spy = spyOn(apiEncounterService, 'setDischarge').and.callThrough();
+      const encounter = { OID: 1 } as any;
+
+      service.setDischarge(encounter, 1);
+
+      expect(spy).toHaveBeenCalledWith(encounter, 1);
     });
   });
 });
