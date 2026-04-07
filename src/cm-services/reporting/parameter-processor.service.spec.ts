@@ -1,0 +1,540 @@
+import { TestBed } from '@angular/core/testing';
+import { ParameterProcessorService } from './parameter-processor.service';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api';
+
+describe('ParameterProcessorService', () => {
+  let service: ParameterProcessorService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [ParameterProcessorService],
+    });
+    service = TestBed.inject(ParameterProcessorService);
+  });
+
+  // ── INITIAL STATE ──────────────────────────────────────────────────
+
+  describe('INITIAL STATE', () => {
+    it('should be created', () => {
+      expect(service).toBeTruthy();
+    });
+  });
+
+  // ── processParameters ──────────────────────────────────────────────
+
+  describe('processParameters', () => {
+    it('should return empty array when parameters is null', () => {
+      expect(service.processParameters(null as any)).toEqual([]);
+    });
+
+    it('should return empty array when parameters is undefined', () => {
+      expect(service.processParameters(undefined as any)).toEqual([]);
+    });
+
+    it('should return empty array when parameters is empty', () => {
+      expect(service.processParameters([])).toEqual([]);
+    });
+
+    it('should filter out ParameterGroup type parameters', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'Group', ParameterType: 'ParameterGroup', Operator: 'EqualTo' },
+        { OID: 2, DisplayName: 'Text', ParameterType: 'Text', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result.length).toBe(1);
+    });
+
+    it('should map non-group parameters to field configs', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Field1', ParameterType: 'Text', Operator: 'EqualTo', Mandatory: true, PromptForValues: true },
+        { OID: 20, DisplayName: 'Field2', ParameterType: 'Text', Operator: 'LessThan', Mandatory: false, PromptForValues: false },
+      ];
+      const result = service.processParameters(params);
+      expect(result.length).toBe(2);
+    });
+  });
+
+  // ── buildFieldConfig (via processParameters) ───────────────────────
+
+  describe('buildFieldConfig (via processParameters)', () => {
+    it('should use OID as key when OID is present', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 42, DisplayName: 'MyField', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].key).toBe('42');
+    });
+
+    it('should use DisplayName as key when OID is undefined', () => {
+      const params: ReporTrackReportParameter[] = [
+        { DisplayName: 'FallbackKey', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].key).toBe('FallbackKey');
+    });
+
+    it('should set required to true when Mandatory is true', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'Req', Operator: 'EqualTo', Mandatory: true, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['required']).toBeTrue();
+      expect(result[0].templateOptions!['required']).toBeTrue();
+    });
+
+    it('should set required to false when Mandatory is false', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'NotReq', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['required']).toBeFalse();
+    });
+
+    it('should set description to empty string when PromptForValues is true', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'P', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['description']).toBe('');
+      expect(result[0].templateOptions!['description']).toBe('');
+    });
+
+    it('should set runtime description when PromptForValues is false', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'P', Operator: 'EqualTo', Mandatory: false, PromptForValues: false },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['description']).toBe('Value will be requested at runtime');
+      expect(result[0].templateOptions!['description']).toBe('Value will be requested at runtime');
+    });
+
+    it('should set disabled to true when PromptForValues is false', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'P', Operator: 'EqualTo', Mandatory: false, PromptForValues: false },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['disabled']).toBeTrue();
+      expect(result[0].templateOptions!['disabled']).toBeTrue();
+    });
+
+    it('should set disabled to false when PromptForValues is true', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'P', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['disabled']).toBeFalse();
+    });
+  });
+
+  // ── applyFieldType - Text Range (Between/NotBetween) ──────────────
+
+  describe('applyFieldType - Text Range fields', () => {
+    it('should build text range field for Between operator', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 5, DisplayName: 'Range', Operator: 'Between', Mandatory: true, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].fieldGroup).toBeDefined();
+      expect(result[0].fieldGroup!.length).toBe(2);
+      expect(result[0].fieldGroupClassName).toBe('row');
+    });
+
+    it('should build text range field for NotBetween operator', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 6, DisplayName: 'Range', Operator: 'NotBetween', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].fieldGroup).toBeDefined();
+      expect(result[0].fieldGroup!.length).toBe(2);
+    });
+
+    it('should use OID-based keys for start and end fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 99, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const group = result[0].fieldGroup!;
+      expect(group[0].key).toBe('99_start');
+      expect(group[1].key).toBe('99_end');
+    });
+
+    it('should use DisplayName-based keys when OID is undefined', () => {
+      const params: ReporTrackReportParameter[] = [
+        { DisplayName: 'DateRange', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const group = result[0].fieldGroup!;
+      expect(group[0].key).toBe('DateRange_start');
+      expect(group[1].key).toBe('DateRange_end');
+    });
+
+    it('should set correct type and className on range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const group = result[0].fieldGroup!;
+      expect(group[0].type).toBe('cm-formly-text');
+      expect(group[0].className).toBe('col-md-6');
+      expect(group[1].type).toBe('cm-formly-text');
+      expect(group[1].className).toBe('col-md-6');
+    });
+
+    it('should set Start/End labels on range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const group = result[0].fieldGroup!;
+      expect(group[0].props!['label']).toBe('Start');
+      expect(group[1].props!['label']).toBe('End');
+      expect(group[0].templateOptions!['label']).toBe('Start');
+      expect(group[1].templateOptions!['label']).toBe('End');
+    });
+
+    it('should set correct placeholders on range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const group = result[0].fieldGroup!;
+      expect(group[0].props!['placeholder']).toBe('Enter Start Value');
+      expect(group[1].props!['placeholder']).toBe('Enter End Value');
+    });
+
+    it('should propagate Mandatory to range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'R', Operator: 'Between', Mandatory: true, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const group = result[0].fieldGroup!;
+      expect(group[0].props!['required']).toBeTrue();
+      expect(group[1].props!['required']).toBeTrue();
+    });
+
+    it('should propagate PromptForValues disabled state to range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: false },
+      ];
+      const result = service.processParameters(params);
+      const group = result[0].fieldGroup!;
+      expect(group[0].props!['disabled']).toBeTrue();
+      expect(group[1].props!['disabled']).toBeTrue();
+    });
+
+    it('should set data properties on range sub-fields', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 7, DisplayName: 'R', Operator: 'Between', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const startField = result[0].fieldGroup![0] as any;
+      expect(startField.data).toEqual({
+        fieldID: '7_start',
+        inGrid: false,
+        fieldType: 'TextSingle',
+        fieldWidth: '100%',
+        field: null,
+        model: null,
+      });
+    });
+  });
+
+  // ── applyFieldType - Dictionary field (InList/NotInList + SpecialLookup) ──
+
+  describe('applyFieldType - Dictionary fields', () => {
+    it('should build dictionary field for InList with SpecialLookup', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'Dict', Operator: 'InList', SpecialLookup: 'FacilityLookup', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].type).toBe('cm-formly-dictionary');
+      expect(result[0].props!['dictionary']).toBe('FacilityLookup');
+      expect(result[0].props!['multiple']).toBeTrue();
+    });
+
+    it('should build dictionary field for NotInList with SpecialLookup', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 11, DisplayName: 'Dict', Operator: 'NotInList', SpecialLookup: 'StatusLookup', Mandatory: true, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].type).toBe('cm-formly-dictionary');
+      expect(result[0].props!['dictionary']).toBe('StatusLookup');
+      expect(result[0].props!['multiple']).toBeTrue();
+    });
+
+    it('should set multiple true for both InList and NotInList dictionary fields', () => {
+      const inListParams: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'D1', Operator: 'InList', SpecialLookup: 'L1', Mandatory: false, PromptForValues: true },
+      ];
+      const notInListParams: ReporTrackReportParameter[] = [
+        { OID: 11, DisplayName: 'D2', Operator: 'NotInList', SpecialLookup: 'L2', Mandatory: false, PromptForValues: true },
+      ];
+      expect(service.processParameters(inListParams)[0].props!['multiple']).toBeTrue();
+      expect(service.processParameters(notInListParams)[0].props!['multiple']).toBeTrue();
+    });
+
+    it('should preserve base config props in dictionary field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'DictField', Operator: 'InList', SpecialLookup: 'Lookup', Mandatory: true, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['label']).toBe('DictField');
+      expect(result[0].props!['required']).toBeTrue();
+    });
+
+    it('should set templateOptions for dictionary field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 10, DisplayName: 'D', Operator: 'InList', SpecialLookup: 'Lkp', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].templateOptions!['dictionary']).toBe('Lkp');
+      expect(result[0].templateOptions!['multiple']).toBeTrue();
+    });
+  });
+
+  // ── applyFieldType - Select field (InList/NotInList + PredicateValues) ──
+
+  describe('applyFieldType - Select fields', () => {
+    const predicateValues = [
+      { OID: 100, Name: 'Option A' },
+      { OID: 200, Name: 'Option B' },
+      { OID: 300, Name: 'Option C' },
+    ];
+
+    it('should build select field for InList with PredicateValues', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 20, DisplayName: 'Sel', Operator: 'InList', PredicateValues: predicateValues, Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].type).toBe('cm-formly-select');
+      expect(result[0].props!['multiple']).toBeTrue();
+    });
+
+    it('should build select field for NotInList with PredicateValues', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 21, DisplayName: 'Sel', Operator: 'NotInList', PredicateValues: predicateValues, Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].type).toBe('cm-formly-select');
+      expect(result[0].props!['multiple']).toBeTrue();
+    });
+
+    it('should map PredicateValues to options with label and value', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 20, DisplayName: 'Sel', Operator: 'InList', PredicateValues: predicateValues, Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const options = result[0].props!['options'] as any[];
+      expect(options.length).toBe(3);
+      expect(options[0]).toEqual({ label: 'Option A', value: 100 });
+      expect(options[1]).toEqual({ label: 'Option B', value: 200 });
+      expect(options[2]).toEqual({ label: 'Option C', value: 300 });
+    });
+
+    it('should use OID as label fallback when Name is undefined', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 20, DisplayName: 'Sel', Operator: 'InList', PredicateValues: [{ OID: 555 }], Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const options = result[0].props!['options'] as any[];
+      expect(options[0].label).toBe('555');
+    });
+
+    it('should set data property with correct fieldID', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 20, DisplayName: 'Sel', Operator: 'InList', PredicateValues: predicateValues, Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].data).toEqual({
+        fieldID: '20',
+        inGrid: false,
+        fieldType: 'SelectSingleFromList',
+        fieldWidth: 'auto',
+        field: null,
+        model: null,
+      });
+    });
+
+    it('should use DisplayName as fieldID fallback when OID is undefined', () => {
+      const params: ReporTrackReportParameter[] = [
+        { DisplayName: 'MySelect', Operator: 'InList', PredicateValues: predicateValues, Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].data!['fieldID']).toBe('MySelect');
+    });
+
+    it('should use empty string as fieldID when both OID and DisplayName are undefined', () => {
+      const params: ReporTrackReportParameter[] = [
+        { Operator: 'InList', PredicateValues: predicateValues, Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].data!['fieldID']).toBe('');
+    });
+
+    it('should set templateOptions options for select field', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 20, DisplayName: 'Sel', Operator: 'InList', PredicateValues: predicateValues, Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      const options = result[0].templateOptions!['options'] as any[];
+      expect(options.length).toBe(3);
+    });
+
+    it('should return empty options when PredicateValues is undefined (fallback via ||)', () => {
+      // This branch: InList without SpecialLookup and without PredicateValues
+      // will fall through to text input because PredicateValues?.length is falsy
+      const params: ReporTrackReportParameter[] = [
+        { OID: 20, DisplayName: 'Sel', Operator: 'InList', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      // Falls through to text input since PredicateValues is undefined
+      expect(result[0].type).toBe('cm-formly-text');
+    });
+  });
+
+  // ── applyFieldType - Text Input (comparison operators) ─────────────
+
+  describe('applyFieldType - Text Input fields', () => {
+    const comparisonOperators = ['EqualTo', 'NotEqualTo', 'GreaterThan', 'NotGreaterThan', 'LessThan', 'NotLessThan', 'IsLike', 'IsNotLike'];
+
+    comparisonOperators.forEach(operator => {
+      it(`should build text input field for ${operator} operator`, () => {
+        const params: ReporTrackReportParameter[] = [
+          { OID: 30, DisplayName: 'TextParam', Operator: operator, Mandatory: false, PromptForValues: true },
+        ];
+        const result = service.processParameters(params);
+        expect(result[0].type).toBe('cm-formly-text');
+      });
+    });
+
+    it('should set type to text in props', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 30, DisplayName: 'MyText', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['type']).toBe('text');
+      expect(result[0].templateOptions!['type']).toBe('text');
+    });
+
+    it('should set placeholder with DisplayName', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 30, DisplayName: 'Patient Name', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].props!['placeholder']).toBe('Enter Patient Name');
+      expect(result[0].templateOptions!['placeholder']).toBe('Enter Patient Name');
+    });
+
+    it('should set data property with correct structure', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 30, DisplayName: 'T', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].data).toEqual({
+        fieldID: '30',
+        inGrid: false,
+        fieldType: 'TextSingle',
+        fieldWidth: '100%',
+        field: null,
+        model: null,
+      });
+    });
+
+    it('should use DisplayName as fieldID fallback in data', () => {
+      const params: ReporTrackReportParameter[] = [
+        { DisplayName: 'FallbackText', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].data!['fieldID']).toBe('FallbackText');
+    });
+
+    it('should use empty string as fieldID when both OID and DisplayName are undefined', () => {
+      const params: ReporTrackReportParameter[] = [
+        { Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].data!['fieldID']).toBe('');
+    });
+  });
+
+  // ── applyFieldType - Priority / fallthrough logic ──────────────────
+
+  describe('applyFieldType - Priority logic', () => {
+    it('should prioritize Between over InList+SpecialLookup', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'P', Operator: 'Between', SpecialLookup: 'SomeLookup', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].fieldGroup).toBeDefined(); // text range, not dictionary
+    });
+
+    it('should prioritize SpecialLookup over PredicateValues for InList', () => {
+      const params: ReporTrackReportParameter[] = [
+        {
+          OID: 1, DisplayName: 'P', Operator: 'InList',
+          SpecialLookup: 'Lookup',
+          PredicateValues: [{ OID: 1, Name: 'A' }],
+          Mandatory: false, PromptForValues: true,
+        },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].type).toBe('cm-formly-dictionary'); // dictionary, not select
+    });
+
+    it('should fall through to text input for InList without SpecialLookup or PredicateValues', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'P', Operator: 'InList', Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].type).toBe('cm-formly-text');
+    });
+
+    it('should fall through to text input for InList with empty PredicateValues', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, DisplayName: 'P', Operator: 'InList', PredicateValues: [], Mandatory: false, PromptForValues: true },
+      ];
+      const result = service.processParameters(params);
+      expect(result[0].type).toBe('cm-formly-text');
+    });
+  });
+
+  // ── hasVisibleParameters ───────────────────────────────────────────
+
+  describe('hasVisibleParameters', () => {
+    it('should return false when parameters is null', () => {
+      expect(service.hasVisibleParameters(null as any)).toBeFalse();
+    });
+
+    it('should return false when parameters is undefined', () => {
+      expect(service.hasVisibleParameters(undefined as any)).toBeFalse();
+    });
+
+    it('should return false when no parameters have PromptForValues true', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, PromptForValues: false },
+        { OID: 2, PromptForValues: false },
+      ];
+      expect(service.hasVisibleParameters(params)).toBeFalse();
+    });
+
+    it('should return true when at least one parameter has PromptForValues true', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, PromptForValues: false },
+        { OID: 2, PromptForValues: true },
+      ];
+      expect(service.hasVisibleParameters(params)).toBeTrue();
+    });
+
+    it('should return true when all parameters have PromptForValues true', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 1, PromptForValues: true },
+        { OID: 2, PromptForValues: true },
+      ];
+      expect(service.hasVisibleParameters(params)).toBeTrue();
+    });
+
+    it('should return false for empty array', () => {
+      expect(service.hasVisibleParameters([])).toBeFalse();
+    });
+  });
+});

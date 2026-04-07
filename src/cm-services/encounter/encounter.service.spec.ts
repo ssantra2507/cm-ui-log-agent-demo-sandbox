@@ -5,7 +5,7 @@ import * as testData from 'src/cm-app/app/test-data/variables';
 import { HttpClient } from '@angular/common/http';
 import { EncounterService as ApiEncounterService } from 'projects/cm-midas-api';
 
-fdescribe('EncounterService', () => {
+describe('EncounterService', () => {
   let service: EncounterService;
   let http: HttpClient;
   let apiEncounterService: ApiEncounterService;
