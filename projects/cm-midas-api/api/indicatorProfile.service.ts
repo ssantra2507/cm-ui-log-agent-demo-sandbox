@@ -17,7 +17,28 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { IndicatorProfiles } from '../model/indicatorProfiles';
+import { SmarTrackCompileAllProGroupsGet } from '../model/smarTrackCompileAllProGroupsGet';
+import { SmarTrackCompileAllProvidersGet } from '../model/smarTrackCompileAllProvidersGet';
+import { SmarTrackCompileAllServicesGet } from '../model/smarTrackCompileAllServicesGet';
+import { SmarTrackCompileAllSpecialtiesGet } from '../model/smarTrackCompileAllSpecialtiesGet';
+import { SmarTrackCompileCompileResults } from '../model/smarTrackCompileCompileResults';
 import { SmarTrackCompileCrossTabs } from '../model/smarTrackCompileCrossTabs';
+import { SmarTrackCompileDrillDownEncounterItems } from '../model/smarTrackCompileDrillDownEncounterItems';
+import { SmarTrackCompileDrillDownInput } from '../model/smarTrackCompileDrillDownInput';
+import { SmarTrackCompileDrillDownResults } from '../model/smarTrackCompileDrillDownResults';
+import { SmarTrackCompileEncountersGet } from '../model/smarTrackCompileEncountersGet';
+import { SmarTrackCompileGINDIndicator } from '../model/smarTrackCompileGINDIndicator';
+import { SmarTrackCompileGINDInput } from '../model/smarTrackCompileGINDInput';
+import { SmarTrackCompileGINDResults } from '../model/smarTrackCompileGINDResults';
+import { SmarTrackCompileIDTypes } from '../model/smarTrackCompileIDTypes';
+import { SmarTrackCompileIndicators } from '../model/smarTrackCompileIndicators';
+import { SmarTrackCompileInput } from '../model/smarTrackCompileInput';
+import { SmarTrackCompileProviderDataGet } from '../model/smarTrackCompileProviderDataGet';
+import { SmarTrackCompileProviderGroups } from '../model/smarTrackCompileProviderGroups';
+import { SmarTrackCompileProviders } from '../model/smarTrackCompileProviders';
+import { SmarTrackCompileServices } from '../model/smarTrackCompileServices';
+import { SmarTrackCompileSpecialties } from '../model/smarTrackCompileSpecialties';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -54,6 +75,113 @@ export class IndicatorProfileService {
         return false;
     }
 
+
+    /**
+     * 
+     * 
+     * @param indicatorOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (indicatorOID !== undefined && indicatorOID !== null) {
+            queryParameters = queryParameters.set('indicatorOID', <any>indicatorOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/IndicatorProfile/IndicatorIsEmpHealthWorkCompRule`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param ProfOID 
+     * @param InquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnGet(ProfOID?: number, InquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<IndicatorProfiles>;
+    public indicatorProfileDefnGet(ProfOID?: number, InquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<IndicatorProfiles>>;
+    public indicatorProfileDefnGet(ProfOID?: number, InquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<IndicatorProfiles>>;
+    public indicatorProfileDefnGet(ProfOID?: number, InquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ProfOID !== undefined && ProfOID !== null) {
+            queryParameters = queryParameters.set('ProfOID', <any>ProfOID);
+        }
+        if (InquiryMode !== undefined && InquiryMode !== null) {
+            queryParameters = queryParameters.set('InquiryMode', <any>InquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<IndicatorProfiles>('get',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnGet`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 
     /**
      * 
@@ -96,6 +224,537 @@ export class IndicatorProfileService {
         ];
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/IndicatorProfile/IndicatorsMaintainedForSingleFacility`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileAllProGroupsGet(body?: SmarTrackCompileAllProGroupsGet, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileProviderGroups>;
+    public smarTrackCompileAllProGroupsGet(body?: SmarTrackCompileAllProGroupsGet, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileProviderGroups>>;
+    public smarTrackCompileAllProGroupsGet(body?: SmarTrackCompileAllProGroupsGet, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileProviderGroups>>;
+    public smarTrackCompileAllProGroupsGet(body?: SmarTrackCompileAllProGroupsGet, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileProviderGroups>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileAllProGroupsGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileAllProvidersGet(body?: SmarTrackCompileAllProvidersGet, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileProviders>;
+    public smarTrackCompileAllProvidersGet(body?: SmarTrackCompileAllProvidersGet, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileProviders>>;
+    public smarTrackCompileAllProvidersGet(body?: SmarTrackCompileAllProvidersGet, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileProviders>>;
+    public smarTrackCompileAllProvidersGet(body?: SmarTrackCompileAllProvidersGet, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileProviders>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileAllProvidersGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileAllServicesGet(body?: SmarTrackCompileAllServicesGet, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileServices>;
+    public smarTrackCompileAllServicesGet(body?: SmarTrackCompileAllServicesGet, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileServices>>;
+    public smarTrackCompileAllServicesGet(body?: SmarTrackCompileAllServicesGet, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileServices>>;
+    public smarTrackCompileAllServicesGet(body?: SmarTrackCompileAllServicesGet, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileServices>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileAllServicesGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileAllSpecialtiesGet(body?: SmarTrackCompileAllSpecialtiesGet, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileSpecialties>;
+    public smarTrackCompileAllSpecialtiesGet(body?: SmarTrackCompileAllSpecialtiesGet, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileSpecialties>>;
+    public smarTrackCompileAllSpecialtiesGet(body?: SmarTrackCompileAllSpecialtiesGet, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileSpecialties>>;
+    public smarTrackCompileAllSpecialtiesGet(body?: SmarTrackCompileAllSpecialtiesGet, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileSpecialties>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileAllSpecialtiesGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileDrillDownResults>;
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileDrillDownResults>>;
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileDrillDownResults>>;
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileDrillDownResults>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileDrillDown`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGet, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileDrillDownEncounterItems>;
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGet, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileDrillDownEncounterItems>>;
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGet, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileDrillDownEncounterItems>>;
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGet, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileDrillDownEncounterItems>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileEncountersGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileGINDDataGet(body?: SmarTrackCompileGINDInput, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileGINDResults>;
+    public smarTrackCompileGINDDataGet(body?: SmarTrackCompileGINDInput, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileGINDResults>>;
+    public smarTrackCompileGINDDataGet(body?: SmarTrackCompileGINDInput, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileGINDResults>>;
+    public smarTrackCompileGINDDataGet(body?: SmarTrackCompileGINDInput, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileGINDResults>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileGINDDataGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileGINDSummaryGet(body?: SmarTrackCompileGINDInput, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileGINDIndicator>;
+    public smarTrackCompileGINDSummaryGet(body?: SmarTrackCompileGINDInput, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileGINDIndicator>>;
+    public smarTrackCompileGINDSummaryGet(body?: SmarTrackCompileGINDInput, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileGINDIndicator>>;
+    public smarTrackCompileGINDSummaryGet(body?: SmarTrackCompileGINDInput, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileGINDIndicator>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileGINDSummaryGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param facilityOid 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileIDTypesGet(facilityOid: number, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileIDTypes>;
+    public smarTrackCompileIDTypesGet(facilityOid: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileIDTypes>>;
+    public smarTrackCompileIDTypesGet(facilityOid: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileIDTypes>>;
+    public smarTrackCompileIDTypesGet(facilityOid: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (facilityOid === null || facilityOid === undefined) {
+            throw new Error('Required parameter facilityOid was null or undefined when calling smarTrackCompileIDTypesGet.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SmarTrackCompileIDTypes>('get',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileIDTypesGet/${encodeURIComponent(String(facilityOid))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param ProfileOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileIndicatorsGet(ProfileOID?: number, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileIndicators>;
+    public smarTrackCompileIndicatorsGet(ProfileOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileIndicators>>;
+    public smarTrackCompileIndicatorsGet(ProfileOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileIndicators>>;
+    public smarTrackCompileIndicatorsGet(ProfileOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ProfileOID !== undefined && ProfileOID !== null) {
+            queryParameters = queryParameters.set('ProfileOID', <any>ProfileOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SmarTrackCompileIndicators>('get',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileIndicatorsGet`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
@@ -211,6 +870,329 @@ export class IndicatorProfileService {
     /**
      * 
      * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileProviderDataGet(body?: SmarTrackCompileProviderDataGet, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileProviders>;
+    public smarTrackCompileProviderDataGet(body?: SmarTrackCompileProviderDataGet, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileProviders>>;
+    public smarTrackCompileProviderDataGet(body?: SmarTrackCompileProviderDataGet, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileProviders>>;
+    public smarTrackCompileProviderDataGet(body?: SmarTrackCompileProviderDataGet, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileProviders>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileProviderDataGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileProviderGroupCodeGet(body?: SmarTrackCompileProviderGroups, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileProviderGroups>;
+    public smarTrackCompileProviderGroupCodeGet(body?: SmarTrackCompileProviderGroups, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileProviderGroups>>;
+    public smarTrackCompileProviderGroupCodeGet(body?: SmarTrackCompileProviderGroups, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileProviderGroups>>;
+    public smarTrackCompileProviderGroupCodeGet(body?: SmarTrackCompileProviderGroups, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileProviderGroups>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileProviderGroupCodeGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileRINDDataGet(body?: SmarTrackCompileInput, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileCompileResults>;
+    public smarTrackCompileRINDDataGet(body?: SmarTrackCompileInput, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileCompileResults>>;
+    public smarTrackCompileRINDDataGet(body?: SmarTrackCompileInput, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileCompileResults>>;
+    public smarTrackCompileRINDDataGet(body?: SmarTrackCompileInput, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileCompileResults>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileRINDDataGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param batch 
+     * @param target 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileRINDDataMore(batch: number, target: boolean, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileIndicators>;
+    public smarTrackCompileRINDDataMore(batch: number, target: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileIndicators>>;
+    public smarTrackCompileRINDDataMore(batch: number, target: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileIndicators>>;
+    public smarTrackCompileRINDDataMore(batch: number, target: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (batch === null || batch === undefined) {
+            throw new Error('Required parameter batch was null or undefined when calling smarTrackCompileRINDDataMore.');
+        }
+
+        if (target === null || target === undefined) {
+            throw new Error('Required parameter target was null or undefined when calling smarTrackCompileRINDDataMore.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SmarTrackCompileIndicators>('get',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileRINDDataMore/${encodeURIComponent(String(batch))}/${encodeURIComponent(String(target))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileServiceCodesGet(body?: SmarTrackCompileServices, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileServices>;
+    public smarTrackCompileServiceCodesGet(body?: SmarTrackCompileServices, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileServices>>;
+    public smarTrackCompileServiceCodesGet(body?: SmarTrackCompileServices, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileServices>>;
+    public smarTrackCompileServiceCodesGet(body?: SmarTrackCompileServices, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileServices>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileServiceCodesGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileSpecialtyCodesGet(body?: SmarTrackCompileSpecialties, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileSpecialties>;
+    public smarTrackCompileSpecialtyCodesGet(body?: SmarTrackCompileSpecialties, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileSpecialties>>;
+    public smarTrackCompileSpecialtyCodesGet(body?: SmarTrackCompileSpecialties, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileSpecialties>>;
+    public smarTrackCompileSpecialtyCodesGet(body?: SmarTrackCompileSpecialties, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileSpecialties>('post',`${this.basePath}/api/IndicatorProfile/SmarTrackCompileSpecialtyCodesGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param funCode 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -248,57 +1230,6 @@ export class IndicatorProfileService {
 
         return this.httpClient.request<number>('post',`${this.basePath}/api/IndicatorProfile/SmartMenuUpdateCount/${encodeURIComponent(String(funCode))}`,
             {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     *
-     *
-     * @param indicatorOID
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public getIndicatorIsEmpHealthWorkCompRule(indicatorOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
- 
- 
-        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
-        if (indicatorOID !== undefined && indicatorOID !== null) {
-            queryParameters = queryParameters.set('indicatorOID', <any>indicatorOID);
-        }
- 
-        let headers = this.defaultHeaders;
- 
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
- 
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
- 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
- 
-        return this.httpClient.request<boolean>('get',`${this.basePath}/api/IndicatorProfile/IndicatorIsEmpHealthWorkCompRule`,
-            {
-                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
