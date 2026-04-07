@@ -41,8 +41,7 @@
                 </div>
                 <form [formGroup]="theForm" (ngSubmit)="submitToSearch()">
                   <div class="row pb-3">
-                    <div class="col-md-6 patAlgn" [ngClass]="theForm?.get('patientName')?.invalid &&
-                            (theForm?.get('patientName')?.touched || submittedInvalid) ? 'ipadAirRequired' : ''">
+                    <div class="col-md-6 patAlgn" [ngClass]="theForm?.get('patientName')?.invalid && submittedInvalid ? 'ipadAirRequired' : ''">
                       <div class="col">
                         <div class="ControlLabel PatientNameAlign requiredAfter">{{ this.docOptionSelection }}</div>
                         <cm-dictionary
@@ -54,8 +53,7 @@
                           [dictionary]="selectedDictionary"
                           [dictLookupID]="lookupID"
                           [cmclass]="
-                            theForm?.get('patientName')?.invalid &&
-                            (theForm?.get('patientName')?.touched || submittedInvalid)
+                            theForm?.get('patientName')?.invalid && submittedInvalid
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
@@ -64,8 +62,8 @@
                           name="Patient Name"
                           fieldLabelText="{{docOptionSelection}}"
                         ></cm-dictionary>
-                        @if(theForm?.get('patientName')?.invalid && (theForm?.get('patientName')?.touched ||
-                        submittedInvalid) ){
+                        @if( theForm?.get('patientName')?.invalid &&
+                        submittedInvalid ){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
                           validationError(theForm?.get('patientName'))
                         }}</span>
@@ -75,8 +73,7 @@
                     <div
                       class="col-md-6 dateAlgn"
                       [ngClass]="
-                        theForm?.get('patientName')?.invalid &&
-                        (theForm?.get('patientName')?.touched || submittedInvalid)
+                        theForm?.get('patientName')?.invalid && submittedInvalid
                           ? 'datePadding'
                           : ''
                       "

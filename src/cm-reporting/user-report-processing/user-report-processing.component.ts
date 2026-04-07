@@ -28,6 +28,18 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportService } from 'src/cm-services/reporting/report.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
+import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+
+enum ReportType {
+  Tabular = 0,
+  Worksheet = 1,
+  WordDocument = 2,
+  WordEnvelope = 3,
+  WordLabels = 4,
+  WordListing = 5,
+}
 
 @Component({
   selector: 'cm-app-user-report-process',
@@ -239,7 +251,7 @@ export class UserReportProcessComponent
         this.closeForm();
       }
     });
-    this.updateMyFooter({ description: 'User Reports' });
+    this.updateMyFooter({ description: 'User reports' });
   }
   closeForm() {
     this.purgeSelf();
@@ -265,7 +277,63 @@ export class UserReportProcessComponent
   public onDelimiterChange(event: SymplRadioGroupCustomEvent<string>): void {
     this.userReportForm.get('ReportCreteria.delimiter')?.setValue(event.detail);
   }
-  public openDocumentDetail(){}
+
+  public openDocumentDetail(): void {
+    if (!this.currentReportDefinition) {
+      this.toastService.ErrorToast('No report selected');
+      return;
+    }
+
+    // Create extended document object with ReportType string
+    const documentDetails: extReporTrackDocument = {
+      Report: this.currentReportDefinition,
+      Functions: [],
+      ReportType: this.getReportTypeName(this.currentReportDefinition.ReportStyle),
+    };
+
+    // Configure modal options
+    const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
+      {
+        lookuptitle: 'User Report',
+        fieldLabelText: 'Document details',
+        data: documentDetails,
+        reportType: false, // Set to false to hide "Generate document" button
+        functionCode: this.functionCode,
+        patientOID: '',
+        encounterOID: '',
+        episodeOID: '',
+      },
+      'dictionary-lookup-modal document-details',
+      false
+    );
+
+    // Open modal
+    this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
+
+    // Clean up subscription on modal close
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
+  }
+
+  private getReportTypeName(reportType: number): string {
+    switch (reportType) {
+      case ReportType.Tabular:
+        return 'Tabular';
+      case ReportType.Worksheet:
+        return 'Work Sheet';
+      case ReportType.WordDocument:
+        return 'Word Document';
+      case ReportType.WordEnvelope:
+        return 'Word Envelope';
+      case ReportType.WordLabels:
+        return 'Word Labels';
+      case ReportType.WordListing:
+        return 'Word Listing';
+      default:
+        return 'ReportTrack Document';
+    }
+  }
   public loadHelpDocument(): void {
     // Open help documentation for User Reports
     this.helpService.loadHelpDocument('User_Reports');
