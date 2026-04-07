@@ -623,9 +623,8 @@ export class DisplayGraphComponent
   }
 
   /**
-   * Extract actual colors from the rendered chart.
-   * DevExtreme assigns colors automatically based on the palette,
-   * and we extract them to use in the Edit Legends modal.
+   * Extract legend items directly from the rendered chart.
+   * This captures the exact names and colors displayed in the chart.
    */
   private extractColorsFromChart(): void {
     const chartInstance = this.chart?.instance;
@@ -641,46 +640,32 @@ export class DisplayGraphComponent
       const allSeries = chartInstance.getAllSeries();
 
       allSeries.forEach((series: any) => {
-        // Get the series name which matches our format:
-        // 'Indicator Name (Facility Name)' or 'Indicator Name (Facility Name) - Year'
+        // Get the series name and color directly from the chart
+        // This ensures the modal shows exactly what's in the chart
         const seriesName = series.name;
-
-        // Get the actual color DevExtreme assigned to this series
         const seriesColor = series.getColor();
 
-        // Find the matching indicator and facility
-        if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
-          // Check if we have comparison years - order matches the template loop order (year first)
-          if (this.hasComaprisonYearandNotPeriod && this.graphYears.length > 0) {
-            // Match series with year - loop order: year -> indicator -> facility
-            this.graphYears.forEach((year: string) => {
-              this.options.Indicators.forEach((indicator: DictTerm) => {
-                this.options.Facilities.Facilities.forEach((facility: DictTerm) => {
-                  const expectedName = this.getSeriesNameWithYear(indicator, facility, year);
-                  if (seriesName === expectedName) {
-                    const seriesKey = `${indicator.OID}-${facility.OID}-${year}`;
-                    this.seriesColorMap.set(seriesKey, seriesColor);
-                  }
-                });
-              });
-            });
-          } else {
-            // Match series without year (original behavior)
-            this.options.Indicators.forEach((indicator: DictTerm) => {
-              this.options.Facilities.Facilities.forEach((facility: DictTerm) => {
-                const expectedName = this.getSeriesName(indicator, facility);
-                if (seriesName === expectedName) {
-                  const seriesKey = `${indicator.OID}-${facility.OID}`;
-                  this.seriesColorMap.set(seriesKey, seriesColor);
-                }
-              });
-            });
-          }
-        }
+        // Store as legend item (name and color only - no keys needed)
+        this.seriesColorMap.set(seriesName, seriesColor);
       });
     } catch (error) {
       console.warn('Could not extract colors from chart:', error);
     }
+  }
+
+  /**
+   * Build legend items array from the extracted series colors
+   * @returns Array of legend items with names and colors from the chart
+   */
+  private buildLegendItems(): { name: string; color: string }[] {
+    const items: { name: string; color: string }[] = [];
+
+    // Convert the seriesColorMap to an array of legend items
+    this.seriesColorMap.forEach((color, name) => {
+      items.push({ name, color });
+    });
+
+    return items;
   }
 
   /**
@@ -702,18 +687,11 @@ export class DisplayGraphComponent
 
     this.closeAllDropdowns();
     this.showPaletteDropdown = false;
-    // Pass the current chart palette to the modal
-    this.editLegendsModal.chartPalette = String(this.chartPalette);
 
-    // Pass indicators, facilities, years, and series colors to show all combinations
-    if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
-      this.editLegendsModal.setIndicators(
-        this.options.Indicators,
-        this.options.Facilities.Facilities,
-        this.seriesColorMap,
-        this.hasComaprisonYearandNotPeriod ? this.graphYears : []
-      );
-    }
+    // Build legend items directly from the chart and pass to modal
+    const legendItems = this.buildLegendItems();
+    this.editLegendsModal.setLegendItems(legendItems);
+
     // Open the edit legends modal
     this.editLegendsModal.open();
   }
@@ -1201,6 +1179,14 @@ export class DisplayGraphComponent
   }
 
   /**
+   * Check if we should aggregate facility data (when ALL facilities checkbox is explicitly selected)
+   * This is true only when user clicks the "Select all facilities" checkbox, not when manually selecting multiple facilities
+   */
+  public get shouldAggregate(): boolean {
+    return this.options?.allFacilitiesSelected === true;
+  }
+
+  /**
    * buildDataForCommonChart - build the data object from API response
    * @param results - API response
    * @returns - data point object array
@@ -1208,6 +1194,21 @@ export class DisplayGraphComponent
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
     let data = new Map<string, unknown>();
     const fiscalYearsSet = new Set<string>();
+
+    // Check if all facilities are selected (aggregate mode)
+    const shouldAggregate = this.shouldAggregate;
+
+    // // Debug logging for aggregation
+    // if (shouldAggregate) {
+    //   console.log('[Aggregation Mode] Processing data for', results.length, 'indicator-facility combinations');
+    //   if (results.length > 0) {
+    //     console.log('[Aggregation Mode] Sample data structure:', {
+    //       hasIndicator: !!results[0].Indicator,
+    //       hasFacility: !!results[0].Facility,
+    //       facilityValue: results[0].Facility,
+    //     });
+    //   }
+    // }
 
     for (let indicatorData of results) {
       indicatorData.Values.map((v, ind) => {
@@ -1236,12 +1237,31 @@ export class DisplayGraphComponent
             }
 
             // Use fiscal year start for series OID
-            const seriesOid = this.getSeriesOidWithYear(
-              indicatorData.Indicator,
-              indicatorData.Facility,
-              fiscalYearStart
-            );
-            record[seriesOid] = +v.Value;
+            const seriesOid = shouldAggregate
+              ? this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart)
+              : this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
+
+            // Parse value safely
+            const numericValue = parseFloat(v.Value) || 0;
+
+            // Aggregate values when all facilities are selected
+            if (shouldAggregate) {
+              const previousValue = record[seriesOid] || 0;
+              record[seriesOid] = previousValue + numericValue;
+
+              // Debug logging for aggregations
+              // if (numericValue > 0) {
+              //   // const facilityName = indicatorData.Facility?.Name || 'Unknown Facility';
+              //   // console.log(
+              //   //   `[Agg] ${indicatorData.Indicator.Name.substring(0, 30)} | ${monthOnly} ${calendarYear} | ${facilityName.substring(
+              //   //     0,
+              //   //     20
+              //   //   )}: ${previousValue > 0 ? previousValue + ' + ' : ''}${numericValue} = ${record[seriesOid]}`
+              //   // );
+              // }
+            } else {
+              record[seriesOid] = numericValue;
+            }
           } else {
             // No comparison year — use label as-is (original behavior)
             let record = data.get(fullLabel);
@@ -1249,8 +1269,31 @@ export class DisplayGraphComponent
               record = { label: fullLabel };
               data.set(fullLabel, record);
             }
-            const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-            record[seriesOid] = +v.Value;
+
+            const seriesOid = shouldAggregate
+              ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
+              : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+
+            // Parse value safely
+            const numericValue = parseFloat(v.Value) || 0;
+
+            // Aggregate values when all facilities are selected
+            if (shouldAggregate) {
+              const previousValue = record[seriesOid] || 0;
+              record[seriesOid] = previousValue + numericValue;
+
+              // // Debug logging for aggregations
+              // if (numericValue > 0) {
+              //   const facilityName = indicatorData.Facility?.Name || 'Unknown Facility';
+              //   console.log(
+              //     `[Agg] ${indicatorData.Indicator.Name.substring(0, 30)} | ${fullLabel} | ${facilityName}: ${
+              //       previousValue > 0 ? previousValue + ' + ' : ''
+              //     }${numericValue} = ${record[seriesOid]}`
+              //   );
+              // }
+            } else {
+              record[seriesOid] = numericValue;
+            }
           }
         }
       });
@@ -1412,15 +1455,67 @@ export class DisplayGraphComponent
   }
 
   /**
+   * Get series OID for aggregated facility data (when all facilities are selected)
+   * @param indicator - Indicator term
+   * @param year - Optional year for series differentiation
+   * @returns Series OID without facility information
+   */
+  public getSeriesOidAggregated(indicator: DictTerm, year: string): string {
+    if (!indicator) {
+      console.warn('Missing indicator:', { indicator });
+      return 'unknown';
+    }
+    const safeYear = year ?? '';
+    return 'val' + indicator.OID + (safeYear ? '-' + safeYear : '');
+  }
+
+  /**
+   * Get series name for aggregated facility data (when all facilities are selected)
+   * @param indicator - Indicator term
+   * @param year - Optional year for series differentiation
+   * @returns Series name with "(All Facilities)" label
+   */
+  public getSeriesNameAggregated(indicator: DictTerm, year: string): string {
+    const baseName = indicator.Name + ' (All Facilities)';
+    const safeYear = year ?? '';
+
+    if (!safeYear) {
+      return baseName;
+    }
+
+    // Check if fiscal year mode OR comparison years are enabled
+    const showAsFiscalYear = this.options?.ByFiscalYear || this.hasComparisonYear;
+
+    if (showAsFiscalYear && !safeYear.includes('-')) {
+      // Convert calendar year to fiscal year range
+      const calendarYear = parseInt(safeYear, 10);
+      if (!isNaN(calendarYear)) {
+        const fiscalYearRange = this.calculateFiscalYearRange(calendarYear);
+        return baseName + ' -- ' + fiscalYearRange;
+      }
+    }
+
+    return baseName + ' -- ' + safeYear;
+  }
+
+  /**
    * buildDataForPieChart - aggregate indicator data into a flat list for a single-series pie/doughnut chart.
    * Each slice represents one indicator–facility combination with the total value summed across all time periods.
+   * When multiple facilities are selected, aggregates across all facilities.
    */
   private buildDataForPieChart(results: SmarTrackCompileGINDIndicator[]): { argument: string; value: number }[] {
     const aggregated = new Map<string, { argument: string; value: number }>();
+    const shouldAggregate = this.shouldAggregate;
 
     for (const indicatorData of results) {
-      const key = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-      const seriesName = this.getSeriesName(indicatorData.Indicator, indicatorData.Facility);
+      // Use aggregated or facility-specific series key
+      const key = shouldAggregate
+        ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
+        : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+
+      const seriesName = shouldAggregate
+        ? this.getSeriesNameAggregated(indicatorData.Indicator, '')
+        : this.getSeriesName(indicatorData.Indicator, indicatorData.Facility);
 
       if (!aggregated.has(key)) {
         aggregated.set(key, { argument: seriesName, value: 0 });
@@ -1497,15 +1592,10 @@ export class DisplayGraphComponent
     setTimeout(() => {
       this.extractColorsFromChart();
 
-      // Update edit legends modal with new palette and colors
-      if (this.editLegendsModal && this.options?.Indicators && this.options?.Facilities?.Facilities) {
-        this.editLegendsModal.chartPalette = String(this.chartPalette);
-        this.editLegendsModal.setIndicators(
-          this.options.Indicators,
-          this.options.Facilities.Facilities,
-          this.seriesColorMap,
-          this.hasComaprisonYearandNotPeriod ? this.graphYears : []
-        );
+      // Update edit legends modal with new legend items from the chart
+      if (this.editLegendsModal) {
+        const legendItems = this.buildLegendItems();
+        this.editLegendsModal.setLegendItems(legendItems);
       }
     }, 10);
 

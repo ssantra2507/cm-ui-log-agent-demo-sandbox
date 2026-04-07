@@ -18,4 +18,5 @@ export interface SmarTrackCompile extends SmarTrackCompileGINDInput {
   WidgetIndicators?: Array<WidgetIndicators>;
   WidgetFacilities?: Array<WidgetFacilities>;
   includeLegend?: boolean;
+  allFacilitiesSelected?: boolean;
 }
