@@ -158,14 +158,36 @@ it('should return false when condition not met', () => {
 
 ### 4. Coverage Targets
 
-- **Statements:** >= 80%
-- **Branches:** >= 80%
-- **Functions:** >= 80%
-- **Lines:** >= 80%
+- **Statements:** >= 90%
+- **Branches:** >= 85%
+- **Functions:** >= 90%
+- **Lines:** >= 90%
 
 Prioritize branch coverage — each `if`, `else`, ternary, and `switch` case must have a dedicated test.
 
-### 5. Verify
+**Mandatory branch-coverage rules:**
+- Every `if` block must have a test where the condition is `true` AND a test where it is `false`
+- Every ternary (`a ? b : c`) must be tested for both outcomes
+- Every `switch` must cover each `case` plus the `default`
+- Every `&&` / `||` short-circuit must be exercised on both sides (e.g. `index && index >= 0` — test with `0`, `-1`, and a positive value)
+- Every null/undefined guard (`?.`, `??`, `!= null`) must be tested with the nullish value AND the truthy value
+- Every early `return` guard clause must be tested to confirm it returns early
+
+**Common pitfalls to avoid:**
+- `setUser` / similar methods that reset objects at the start — do NOT pre-populate the object; set up inputs through the proper input arrays instead
+- Index checks like `if (index && index >= 0)` — index `0` is **falsy**; use index `1` (or higher) for the truthy path and `0` / `null` for the falsy path
+- `string.includes()` replacements — verify the exact string present in the data before asserting the replacement
+- Spy return values that are consumed inside a subscription — ensure the Observable emits synchronously (use `of(...)`, not `new Subject()`) unless async testing is explicitly needed
+
+### 5. Iterative Coverage Check
+
+After writing the initial test suite:
+1. Run the tests mentally against each method's source code
+2. For every branch still uncovered, add a targeted test
+3. Repeat until all four coverage metrics are met
+4. If a branch is genuinely unreachable (dead code, platform guard, generated code), document it in **Remaining Gaps** with the reason
+
+### 6. Verify
 
 After generating tests, verify:
 - No duplicate `it()` descriptions within a `describe`
@@ -173,6 +195,8 @@ After generating tests, verify:
 - No real HTTP calls (everything mocked)
 - No `fdescribe` or `fit` left in
 - Tests can run independently (no order dependency)
+- Mock index/count values are never `0` when the source uses a truthy check like `if (index && ...)`
+- Constructor-reset fields (e.g. `obj = {}`) are populated via input arrays, not direct assignment
 
 ## OUTPUT FORMAT
 
