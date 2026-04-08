@@ -11,6 +11,7 @@ import {
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store';
 import {
+  CoreService as ApiCoreService,
   DashboardService as DashboardServiceAPI,
   DictTerm,
   MidasFunctions,
@@ -27,8 +28,8 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
 import { CommonModule } from '@angular/common';
-import { lastValueFrom } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { lastValueFrom, of } from 'rxjs';
+import { map, tap, catchError } from 'rxjs/operators';
 
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -150,6 +151,9 @@ export class DisplayGraphComponent
   private restoredChartType?: string;
   private pendingSpinnerHide = false;
 
+  // Fiscal year start month from site parameter (default: 7 = July)
+  private fiscalYearStartMonth: number = 7;
+
   // Map to store unique colors for each indicator-facility combination (used in chart)
   // Key format: 'indicatorOID-facilityOID'
   private seriesColorMap: Map<string, string> = new Map();
@@ -239,7 +243,8 @@ export class DisplayGraphComponent
     protected modalRef: BsModalRef,
     private elementRef: ElementRef,
     protected dashboardService: DashboardService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private apiCoreService: ApiCoreService
   ) {
     super(
       authenticationService,
@@ -289,7 +294,31 @@ export class DisplayGraphComponent
     this.initializeAxisConfiguration();
     // Restore from storage (this will also initialize legend toggle from payload if not in storage)
     this.restoreFromStorageIfExists();
-    this.getData();
+
+    // Fetch fiscal year start month from site parameter before loading data
+    this.fetchFiscalYearStartMonth();
+  }
+
+  private fetchFiscalYearStartMonth(): void {
+    this.subSink.sink = this.apiCoreService
+      ?.getSiteParameter('IND-FISCAL YEAR START MONTH')
+      .pipe(
+        catchError(() => {
+          // If API call fails, use default value (7 = July)
+          return of('');
+        })
+      )
+      .subscribe((response) => {
+        const sp = (response ?? '').toString().trim();
+        if (sp.length > 0) {
+          const month = parseInt(sp, 10);
+          if (!isNaN(month) && month >= 1 && month <= 12) {
+            this.fiscalYearStartMonth = month;
+          }
+        }
+        // Load graph data after fiscal year start month is set (or uses default 7)
+        this.getData();
+      });
   }
 
   private initializeAxisConfiguration(): void {
@@ -1286,9 +1315,13 @@ export class DisplayGraphComponent
                 const firstMonth = monthMap[months[0]];
                 const lastMonth = monthMap[months[1]];
 
-                // Get fiscal year start month from StartDate
-                let fiscalStartMonth = 4; // Default to April
-                if (this.options?.StartDate) {
+                // Get fiscal year start month
+                // When ByFiscalYear is checked, use site parameter value
+                // Otherwise, derive from StartDate
+                let fiscalStartMonth = 7; // Default to July
+                if (this.options?.ByFiscalYear) {
+                  fiscalStartMonth = this.fiscalYearStartMonth;
+                } else if (this.options?.StartDate) {
                   const startDateStr = this.options.StartDate;
                   const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
                   if (monthMatch) {
@@ -1454,9 +1487,13 @@ export class DisplayGraphComponent
     calendarYear: string,
     byFiscalYear: boolean = false
   ): string {
-    // Get fiscal year start month from StartDate (default to June = 6)
-    let fiscalStartMonth = 6;
-    if (this.options?.StartDate) {
+    // Get fiscal year start month
+    // When byFiscalYear is true, use site parameter value
+    // Otherwise, derive from StartDate
+    let fiscalStartMonth = 7; // Default to July
+    if (byFiscalYear) {
+      fiscalStartMonth = this.fiscalYearStartMonth;
+    } else if (this.options?.StartDate) {
       const startDateStr = this.options.StartDate;
       const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
       if (monthMatch) {
