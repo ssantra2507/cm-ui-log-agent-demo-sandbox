@@ -1221,6 +1221,7 @@ export class DisplayGraphComponent
               calendarYear = parts[0];
             } else if (parts.length === 2) {
               // Monthly: "Jun 2020" or Quarterly: "Q1 2020"
+              // Also handles: "Jul-Mar 2026(FY)" when ByFiscalYear is checked
               periodLabel = parts[0];
               calendarYear = parts[1];
             } else if (parts.length >= 3) {
@@ -1229,7 +1230,76 @@ export class DisplayGraphComponent
               calendarYear = parts[parts.length - 1]; // Last part is the year
             }
 
+            // Strip "(FY)" suffix if present (when ByFiscalYear is checked)
+            calendarYear = calendarYear.replace(/\(FY\)$/i, '');
+
             const monthOnly = periodLabel;
+
+            // Adjust calendar year for periods that span across calendar years or for ByFiscalYear quirks
+            // E.g., "Jul-Mar 2026" means July 2025 to March 2026, so we need year 2025 for calculation
+            let adjustedCalendarYear = calendarYear;
+
+            // Handle month-range periods (e.g., "Apr-Dec", "Jan-Mar") for all trends with ByFiscalYear
+            if (periodLabel.includes('-') && this.options?.ByFiscalYear) {
+              const months = periodLabel.split('-');
+              if (months.length === 2) {
+                const monthMap: Record<string, number> = {
+                  Jan: 1,
+                  Feb: 2,
+                  Mar: 3,
+                  Apr: 4,
+                  May: 5,
+                  Jun: 6,
+                  Jul: 7,
+                  Aug: 8,
+                  Sep: 9,
+                  Oct: 10,
+                  Nov: 11,
+                  Dec: 12,
+                };
+                const firstMonth = monthMap[months[0]];
+                const lastMonth = monthMap[months[1]];
+
+                // Get fiscal year start month from StartDate
+                let fiscalStartMonth = 4; // Default to April
+                if (this.options?.StartDate) {
+                  const startDateStr = this.options.StartDate;
+                  const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
+                  if (monthMatch) {
+                    fiscalStartMonth = parseInt(monthMatch[1], 10);
+                  }
+                }
+
+                // If first month > last month, the period crosses calendar year boundary
+                // E.g., "Jul-Mar" (7 > 3) means it spans two years
+                if (firstMonth && lastMonth && firstMonth > lastMonth) {
+                  // The year in the label represents the END year, so subtract 1 to get START year
+                  adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                }
+                // For Quarterly trends with ByFiscalYear, backend uses year+1 for Q2 and Q3
+                // Q2 starts at fiscalStartMonth + 3, Q3 starts at fiscalStartMonth + 6
+                else if (this.options?.Trend === 'Quarterly' && firstMonth) {
+                  const q2StartMonth = ((fiscalStartMonth + 2) % 12) + 1; // +3 months from fiscal start
+                  const q3StartMonth = ((fiscalStartMonth + 5) % 12) + 1; // +6 months from fiscal start
+
+                  if (firstMonth === q2StartMonth || firstMonth === q3StartMonth) {
+                    // Backend uses year+1 for Q2 and Q3, so subtract 1 to get correct year
+                    adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                  }
+                }
+                // For Semiannually trends with ByFiscalYear, backend uses year+1 for the middle period
+                // E.g., for FY starting in April: "Jul-Dec" period gets year+1 from backend
+                // The middle period starts at fiscalStartMonth + 3
+                else if (this.options?.Trend === 'Semiannually' && firstMonth) {
+                  const middlePeriodStartMonth = ((fiscalStartMonth + 2) % 12) + 1; // +3 months from fiscal start
+
+                  if (firstMonth === middlePeriodStartMonth) {
+                    // Backend uses year+1 for this middle period, so subtract 1 to get correct year
+                    adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                  }
+                }
+              }
+            }
 
             // For Annually trend, calculate fiscal year based on the period
             // For split fiscal years (e.g., "Apr-Dec 2023" and "Jan-Mar 2024"), both parts
@@ -1239,10 +1309,14 @@ export class DisplayGraphComponent
               // Parse the period to determine which months it represents
               // "Apr-Dec" means first part of fiscal year
               // "Jan-Mar" means second part of fiscal year (should use previous year)
-              fiscalYearStart = calendarYear ? this.getFiscalYearStartFromMonthAndYear(monthOnly, calendarYear) : '';
+              fiscalYearStart = adjustedCalendarYear
+                ? this.getFiscalYearStartFromMonthAndYear(monthOnly, adjustedCalendarYear, !!this.options?.ByFiscalYear)
+                : '';
             } else {
               // For other trends, calculate fiscal year based on the period
-              fiscalYearStart = calendarYear ? this.getFiscalYearStartFromMonthAndYear(monthOnly, calendarYear) : '';
+              fiscalYearStart = adjustedCalendarYear
+                ? this.getFiscalYearStartFromMonthAndYear(monthOnly, adjustedCalendarYear, !!this.options?.ByFiscalYear)
+                : '';
             }
 
             if (fiscalYearStart) {
@@ -1289,16 +1363,6 @@ export class DisplayGraphComponent
             if (shouldAggregate) {
               const previousValue = record[seriesOid] || 0;
               record[seriesOid] = previousValue + numericValue;
-
-              // // Debug logging for aggregations
-              // if (numericValue > 0) {
-              //   const facilityName = indicatorData.Facility?.Name || 'Unknown Facility';
-              //   console.log(
-              //     `[Agg] ${indicatorData.Indicator.Name.substring(0, 30)} | ${fullLabel} | ${facilityName}: ${
-              //       previousValue > 0 ? previousValue + ' + ' : ''
-              //     }${numericValue} = ${record[seriesOid]}`
-              //   );
-              // }
             } else {
               record[seriesOid] = numericValue;
             }
@@ -1309,12 +1373,12 @@ export class DisplayGraphComponent
     this.graphYears = Array.from(fiscalYearsSet).sort();
 
     // Limit to the most recent N fiscal years based on NoofComparisonPeriods
-    // For Quarterly/Semiannual trends, skip slicing because early periods (Q1, Q2) can create
+    // For Quarterly/Semiannual trends WITHOUT ByFiscalYear, skip slicing because early periods (Q1, Q2) can create
     // an extra fiscal year at the beginning that we need to keep
+    // When ByFiscalYear is checked, always slice to remove the extra year
     // For Monthly and Annually trends, slice normally since Annually now uses calendar years directly
-    const isQuarterlyOrSemiannual =
-      this.options?.Trend === 'Quarterly' || this.options?.Trend === 'Semiannually';
-    const shouldSlice = !isQuarterlyOrSemiannual;
+    const isQuarterlyOrSemiannual = this.options?.Trend === 'Quarterly' || this.options?.Trend === 'Semiannually';
+    const shouldSlice = !isQuarterlyOrSemiannual || this.options?.ByFiscalYear;
 
     if (shouldSlice && this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0) {
       const numYears = +this.options.NoofComparisonPeriods + 1; // Add 1 to include current year
@@ -1342,7 +1406,11 @@ export class DisplayGraphComponent
    * @param calendarYear - Calendar year as string
    * @returns Fiscal year start year as string
    */
-  private getFiscalYearStartFromMonthAndYear(periodLabel: string, calendarYear: string): string {
+  private getFiscalYearStartFromMonthAndYear(
+    periodLabel: string,
+    calendarYear: string,
+    byFiscalYear: boolean = false
+  ): string {
     // Get fiscal year start month from StartDate (default to June = 6)
     let fiscalStartMonth = 6;
     if (this.options?.StartDate) {
@@ -1393,10 +1461,18 @@ export class DisplayGraphComponent
     };
 
     // Map semiannual periods to their starting month
-    const semiannualMap: Record<string, number> = {
-      'First Half': 1,
-      'Second Half': 7,
-    };
+    // For calendar year: First Half = Jan (1), Second Half = Jul (7)
+    // For fiscal year: First Half = fiscal start month, Second Half = fiscal start month + 6
+    const semiannualMap: Record<string, number> =
+      byFiscalYear && this.options?.Trend === 'Semiannually'
+        ? {
+            'First Half': fiscalStartMonth,
+            'Second Half': ((fiscalStartMonth + 5) % 12) + 1, // +6 months from fiscal start
+          }
+        : {
+            'First Half': 1,
+            'Second Half': 7,
+          };
 
     const year = parseInt(calendarYear, 10);
 
@@ -1505,12 +1581,58 @@ export class DisplayGraphComponent
 
   /**
    * Calculate fiscal year range based on calendar year
-   * @param calendarYear - Calendar year
-   * @returns Fiscal year range (e.g., "2024-2025")
+   * @param calendarYear - Calendar year (fiscal year start year)
+   * @returns Fiscal year range (e.g., "2024-2025") or single year (e.g., "2024") if selected date range is within same calendar year
    */
   private calculateFiscalYearRange(calendarYear: number): string {
-    // For comparison years, the year represents the fiscal year start
-    // Format as fiscal year range: 2024 → 2024-2025
+    // Check if the selected date range is within a single calendar year
+    if (this.options?.StartDate && this.options?.EndDate) {
+      try {
+        // Parse start and end dates
+        let startDate: Date;
+        let endDate: Date;
+
+        // Handle different date formats (MM/DD/YYYY or YYYY-MM-DD)
+        const startStr = this.options.StartDate;
+        const endStr = this.options.EndDate;
+
+        if (startStr.includes('/')) {
+          const startParts = startStr.split('/');
+          const endParts = endStr.split('/');
+
+          if (startParts.length === 2) {
+            // MM/YYYY format
+            const [startMonth, startYr] = startParts.map(Number);
+            startDate = new Date(startYr, startMonth - 1, 1);
+            const [endMonth, endYr] = endParts.map(Number);
+            endDate = new Date(endYr, endMonth - 1, 1);
+          } else {
+            // MM/DD/YYYY format
+            const [startMonth, startDay, startYr] = startParts.map(Number);
+            startDate = new Date(startYr, startMonth - 1, startDay);
+            const [endMonth, endDay, endYr] = endParts.map(Number);
+            endDate = new Date(endYr, endMonth - 1, endDay);
+          }
+        } else {
+          // Assume ISO format
+          startDate = new Date(startStr);
+          endDate = new Date(endStr);
+        }
+
+        const dateStartYear = startDate.getFullYear();
+        const dateEndYear = endDate.getFullYear();
+
+        // If both dates are in the same calendar year, show only single year for all comparison years
+        // Example: if date range is 1/2024 to 12/2024, show "2021", "2022", "2023", "2024" instead of "2021-2022", etc.
+        if (dateStartYear === dateEndYear) {
+          return `${calendarYear}`;
+        }
+      } catch (_e) {
+        // If date parsing fails, fall through to default behavior
+      }
+    }
+
+    // Default: show fiscal year range (e.g., "2024-2025")
     return `${calendarYear}-${calendarYear + 1}`;
   }
 
