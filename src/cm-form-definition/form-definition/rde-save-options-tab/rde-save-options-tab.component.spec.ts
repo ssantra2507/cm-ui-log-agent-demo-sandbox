@@ -130,4 +130,111 @@ describe('RdeSaveOptionsTabComponent', () => {
 
     expect(component.labelTooltip).toBeFalse();
   });
+
+  describe('saveOptionsSelected', () => {
+    it('should update control value when event detail differs from current value', () => {
+      const controlLabel = 'RDESaveButtonDisplay';
+      const currentValue = 'CloseRDE';
+      const newValue = 'MakeAnotherEntry';
+
+      component.saveOptionForm.controls[controlLabel].setValue(currentValue);
+      const event = { detail: newValue };
+
+      spyOn(component.saveOptionForm.controls[controlLabel], 'setValue').and.callThrough();
+      spyOn(component.saveOptionForm.controls[controlLabel], 'markAsTouched');
+      spyOn(component.saveOptionForm.controls[controlLabel], 'markAsDirty');
+
+      component.saveOptionsSelected(event, controlLabel);
+
+      expect(component.saveOptionForm.controls[controlLabel].setValue).toHaveBeenCalledWith(newValue);
+      expect(component.saveOptionForm.controls[controlLabel].markAsTouched).toHaveBeenCalled();
+      expect(component.saveOptionForm.controls[controlLabel].markAsDirty).toHaveBeenCalled();
+    });
+
+    it('should not update control when event detail matches current value', () => {
+      const controlLabel = 'RDESaveButtonDisplay';
+      const sameValue = 'MakeAnotherEntry';
+
+      component.saveOptionForm.controls[controlLabel].setValue(sameValue);
+      const event = { detail: sameValue };
+
+      spyOn(component.saveOptionForm.controls[controlLabel], 'setValue');
+      spyOn(component.saveOptionForm.controls[controlLabel], 'markAsTouched');
+      spyOn(component.saveOptionForm.controls[controlLabel], 'markAsDirty');
+
+      component.saveOptionsSelected(event, controlLabel);
+
+      expect(component.saveOptionForm.controls[controlLabel].setValue).not.toHaveBeenCalled();
+      expect(component.saveOptionForm.controls[controlLabel].markAsTouched).not.toHaveBeenCalled();
+      expect(component.saveOptionForm.controls[controlLabel].markAsDirty).not.toHaveBeenCalled();
+    });
+
+    it('should handle undefined event gracefully', () => {
+      const controlLabel = 'RDESaveButtonDisplay';
+
+      expect(() => component.saveOptionsSelected(undefined, controlLabel)).not.toThrow();
+    });
+
+    it('should handle null event gracefully', () => {
+      const controlLabel = 'RDESaveButtonDisplay';
+
+      expect(() => component.saveOptionsSelected(null, controlLabel)).not.toThrow();
+    });
+
+    it('should handle undefined controlLabel gracefully', () => {
+      const event = { detail: 'MakeAnotherEntry' };
+
+      expect(() => component.saveOptionsSelected(event, undefined)).not.toThrow();
+    });
+
+    it('should handle non-existent control gracefully', () => {
+      const event = { detail: 'someValue' };
+      const nonExistentControl = 'NonExistentControl';
+
+      expect(() => component.saveOptionsSelected(event, nonExistentControl)).not.toThrow();
+    });
+
+    it('should handle undefined event detail', () => {
+      const controlLabel = 'RDESaveButtonDisplay';
+      const event = { detail: undefined };
+
+      component.saveOptionForm.controls[controlLabel].setValue('CloseRDE');
+
+      spyOn(component.saveOptionForm.controls[controlLabel], 'setValue').and.callThrough();
+
+      component.saveOptionsSelected(event, controlLabel);
+
+      expect(component.saveOptionForm.controls[controlLabel].setValue).toHaveBeenCalledWith(undefined);
+    });
+
+    it('should handle null event detail', () => {
+      const controlLabel = 'RDESaveButtonDisplay';
+      const event = { detail: null };
+
+      component.saveOptionForm.controls[controlLabel].setValue('CloseRDE');
+
+      spyOn(component.saveOptionForm.controls[controlLabel], 'setValue').and.callThrough();
+
+      component.saveOptionsSelected(event, controlLabel);
+
+      expect(component.saveOptionForm.controls[controlLabel].setValue).toHaveBeenCalledWith(null);
+    });
+
+    it('should work with different form controls', () => {
+      const controlLabel = 'RDESaveText';
+      const event = { detail: 'New text value' };
+
+      component.saveOptionForm.controls[controlLabel].setValue('Old text');
+
+      spyOn(component.saveOptionForm.controls[controlLabel], 'setValue').and.callThrough();
+      spyOn(component.saveOptionForm.controls[controlLabel], 'markAsTouched');
+      spyOn(component.saveOptionForm.controls[controlLabel], 'markAsDirty');
+
+      component.saveOptionsSelected(event, controlLabel);
+
+      expect(component.saveOptionForm.controls[controlLabel].setValue).toHaveBeenCalledWith('New text value');
+      expect(component.saveOptionForm.controls[controlLabel].markAsTouched).toHaveBeenCalled();
+      expect(component.saveOptionForm.controls[controlLabel].markAsDirty).toHaveBeenCalled();
+    });
+  });
 });
