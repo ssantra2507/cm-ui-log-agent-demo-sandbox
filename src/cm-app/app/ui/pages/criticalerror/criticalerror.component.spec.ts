@@ -286,6 +286,7 @@ describe('CriticalErrorComponent', () => {
   describe('sanitizeHTML', () => {
     beforeEach(() => {
       mockAuthService.isAuthenticated.and.returnValue(true);
+      mockSanitizer.sanitize.and.callFake((_ctx: SecurityContext, val: string) => val);
       configureTestBed();
       createComponent();
     });
