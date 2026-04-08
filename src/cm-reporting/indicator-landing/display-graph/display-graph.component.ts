@@ -1196,9 +1196,14 @@ export class DisplayGraphComponent
    * @returns Fiscal year start (e.g., "2018") or empty string if not found
    */
   private extractFiscalYearFromIndicatorName(indicatorName: string): string {
-    // Match pattern: -YYYY-YYYY at the end of the name
-    const match = indicatorName.match(/-(\d{4})-\d{4}$/);
-    return match ? match[1] : '';
+    // Match pattern: -YYYY-YYYY (fiscal year range) or -YYYY (single year for same-year date ranges)
+    const rangeMatch = indicatorName.match(/-(\d{4})-\d{4}$/);
+    if (rangeMatch) {
+      return rangeMatch[1]; // Fiscal year start from range
+    }
+
+    const singleYearMatch = indicatorName.match(/-(\d{4})$/);
+    return singleYearMatch ? singleYearMatch[1] : '';
   }
 
   /**
@@ -1335,12 +1340,20 @@ export class DisplayGraphComponent
                 // For split fiscal years (e.g., "Apr-Dec 2023" and "Jan-Mar 2024"), both parts
                 // should belong to the same fiscal year (2023-2024)
                 fiscalYearStart = adjustedCalendarYear
-                  ? this.getFiscalYearStartFromMonthAndYear(monthOnly, adjustedCalendarYear, !!this.options?.ByFiscalYear)
+                  ? this.getFiscalYearStartFromMonthAndYear(
+                      monthOnly,
+                      adjustedCalendarYear,
+                      !!this.options?.ByFiscalYear
+                    )
                   : '';
               } else {
                 // For other trends, calculate fiscal year based on the period
                 fiscalYearStart = adjustedCalendarYear
-                  ? this.getFiscalYearStartFromMonthAndYear(monthOnly, adjustedCalendarYear, !!this.options?.ByFiscalYear)
+                  ? this.getFiscalYearStartFromMonthAndYear(
+                      monthOnly,
+                      adjustedCalendarYear,
+                      !!this.options?.ByFiscalYear
+                    )
                   : '';
               }
             }
@@ -1357,9 +1370,10 @@ export class DisplayGraphComponent
 
             // Use fiscal year start for series OID
             // Handle missing Facility property (use aggregated series OID as fallback)
-            const seriesOid = shouldAggregate || !indicatorData.Facility
-              ? this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart)
-              : this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
+            const seriesOid =
+              shouldAggregate || !indicatorData.Facility
+                ? this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart)
+                : this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
 
             // Parse value safely
             const numericValue = parseFloat(v.Value) || 0;
@@ -1380,9 +1394,10 @@ export class DisplayGraphComponent
             }
 
             // Handle missing Facility property (use aggregated series OID as fallback)
-            const seriesOid = shouldAggregate || !indicatorData.Facility
-              ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
-              : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+            const seriesOid =
+              shouldAggregate || !indicatorData.Facility
+                ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
+                : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
 
             // Parse value safely
             const numericValue = parseFloat(v.Value) || 0;
