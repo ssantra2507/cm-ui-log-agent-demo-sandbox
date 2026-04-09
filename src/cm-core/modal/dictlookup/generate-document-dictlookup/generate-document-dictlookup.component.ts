@@ -38,6 +38,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { forkJoin } from 'rxjs';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
@@ -604,16 +605,101 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
               }
             });
         } else {
-          if (!this.isTabDevice) {
-            const Items = this.SelectedRowGroup?.expandedData?.Items;
-            for (const item of Items) {
-              if (item?.ReportName) {
-                window.open(this.generateRDEURL(item.ReportName), '_blank');
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const Items = (this.SelectedRowGroup?.expandedData?.Items || []).filter((item) => item?.ReportName);
+          const docChecks = Items.map((item) =>
+            this.documentReport.getDocument({
+              Name: item.ReportName,
+              InquiryMode: this.isInquiry,
+              IncludeReport: true,
+              ReportDisplayed: false,
+            })
+          );
+
+          forkJoin(docChecks).subscribe((documents: ReporTrackDocument[]) => {
+            const wordItems = [];
+            const nonWordItems = [];
+
+            documents.forEach((doc, index) => {
+              if (doc && doc.Report?.ReportStyle !== ReportType.WordDocument) {
+                nonWordItems.push(Items[index]);
+              } else {
+                wordItems.push(Items[index]);
+              }
+            });
+
+            // Show download popup only if there are non-word documents
+            if (nonWordItems.length > 0) {
+              const groupName = this.SelectedRowGroup?.Name || 'document group';
+              const confirmRef = this.modalService.show(
+                MessageComponent,
+                Utilities.getModalOptions<MessageComponent>(
+                  {
+                    title: 'Download Document Group',
+                    message: `Would you like to proceed with downloading ${groupName}?`,
+                    icon: MessageIcon.info,
+                    responseButtons: [
+                      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                    ],
+                  },
+                  'message-dialog'
+                )
+              );
+              const groupSub = confirmRef.onHidden.subscribe(() => {
+                groupSub.unsubscribe();
+
+                // Always open word document tabs regardless of user choice
+                if (this.isTabDevice) {
+                  localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
+                  wordItems.forEach((item, i) => {
+                    setTimeout(() => {
+                      window.open(this.generateRDEURL(item.ReportName), '_blank', 'noopener,noreferrer');
+                    }, 1000 * (i + 1));
+                  });
+                } else {
+                  for (const item of wordItems) {
+                    window.open(this.generateRDEURL(item.ReportName), '_blank');
+                  }
+                }
+
+                // Only open non-word document tabs if user clicked Yes
+                if (confirmRef.content.value === 'Yes') {
+                  const downloadId = `doc-download-${Date.now()}`;
+                  const channel = new BroadcastChannel(downloadId);
+                  channel.onmessage = (event) => {
+                    if (event.data === 'success') {
+                      this.toastService.genericToast(`${groupName} downloaded successfully`, '', 'success');
+                      channel.close();
+                    }
+                  };
+                  if (this.isTabDevice) {
+                    localStorage.setItem('APiToken', this.environmentService.Config.ApiToken);
+                    // Offset delays so non-word tabs open after all word tabs
+                    const wordOffset = wordItems.length;
+                    nonWordItems.forEach((item, i) => {
+                      setTimeout(() => {
+                        window.open(this.generateRDEURL(item.ReportName, downloadId), '_blank', 'noopener,noreferrer');
+                      }, 1000 * (wordOffset + i + 1));
+                    });
+                  } else {
+                    for (const item of nonWordItems) {
+                      window.open(this.generateRDEURL(item.ReportName, downloadId), '_blank');
+                    }
+                  }
+                }
+              });
+            } else {
+              // No non-word documents, open word docs directly
+              if (this.isTabDevice) {
+                this.openGroupDocumentIpad();
+              } else {
+                for (const item of wordItems) {
+                  window.open(this.generateRDEURL(item.ReportName), '_blank');
+                }
               }
             }
-          } else {
-            this.openGroupDocumentIpad();
-          }
+          });
         }
       } else {
         this.toastService.ErrorToast(

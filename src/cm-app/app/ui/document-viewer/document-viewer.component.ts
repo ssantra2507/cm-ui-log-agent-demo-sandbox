@@ -406,7 +406,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                           this.spinner.hide();
                           this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
                             saveAs(blob, `${this.documentName}.docx`);
-                            if (this.downloadId) {
+                            if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
                               const channel = new BroadcastChannel(this.downloadId);
                               channel.postMessage('success');
                               channel.close();
