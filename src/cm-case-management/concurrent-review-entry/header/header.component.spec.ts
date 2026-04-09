@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { HeaderComponent } from './header.component';
-import { UntypedFormBuilder } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -11,6 +11,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { AuthService, CoreService as ApiCoreService, HomeService, DocumentViewerService, DocumentListService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -47,7 +48,7 @@ describe('HeaderComponent', () => {
   });
 
   afterEach(() => {
-    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
+    httpMock?.match(() => true);
     fixture?.destroy();
   });
 
@@ -60,10 +61,16 @@ describe('HeaderComponent', () => {
       expect(component['showReview']).toBeFalse();
     });
 
-    it('should have items array with Review history entry', () => {
+    it('should have attachModalRef undefined', () => {
+      expect(component['attachModalRef']).toBeUndefined();
+    });
+
+    it('should have items array with one Review history entry', () => {
       expect(component.items).toBeDefined();
       expect(component.items.length).toBe(1);
+      expect(component.items[0].key).toBe('1');
       expect(component.items[0].text).toBe('Review history');
+      expect(component.items[0].icon).toBe('si-history');
     });
 
     it('should have isInquiry undefined by default', () => {
@@ -81,9 +88,30 @@ describe('HeaderComponent', () => {
     it('should have moduleInfo undefined by default', () => {
       expect(component.moduleInfo).toBeUndefined();
     });
-  });
 
-  describe('INPUTS', () => {
+    it('should have theForm undefined by default', () => {
+      expect(component.theForm).toBeUndefined();
+    });
+
+    it('should initialize getEpisode as EventEmitter', () => {
+      expect(component.getEpisode).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should initialize isFormValid as EventEmitter', () => {
+      expect(component.isFormValid).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should initialize documentListToastEmitter as EventEmitter', () => {
+      expect(component.documentListToastEmitter).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should accept theForm input', () => {
+      const fb = TestBed.inject(UntypedFormBuilder);
+      const form = fb.group({ test: '' });
+      component.theForm = form;
+      expect(component.theForm).toBe(form);
+    });
+
     it('should accept isInquiry input', () => {
       component.isInquiry = true;
       expect(component.isInquiry).toBeTrue();
@@ -97,6 +125,12 @@ describe('HeaderComponent', () => {
     it('should accept documentLength input', () => {
       component.documentLength = 5;
       expect(component.documentLength).toBe(5);
+    });
+
+    it('should accept moduleInfo input', () => {
+      const info: ModuleInfo = { functionCode: 'CR', EncounterOID: '1' };
+      component.moduleInfo = info;
+      expect(component.moduleInfo).toEqual(info);
     });
   });
 
@@ -114,10 +148,38 @@ describe('HeaderComponent', () => {
     });
   });
 
+  describe('getDefaultCaseMgmtForm (private)', () => {
+    it('should return a FormGroup with a Files FormArray', () => {
+      const result = component['getDefaultCaseMgmtForm']();
+      expect(result).toBeInstanceOf(UntypedFormGroup);
+      expect(result.controls['Files']).toBeDefined();
+    });
+
+    it('should have Files array with one default entry', () => {
+      const result = component['getDefaultCaseMgmtForm']();
+      const filesArray = result.controls['Files'] as any;
+      expect(filesArray.length).toBe(1);
+    });
+
+    it('should have default File with OID 0 and empty Code and Name', () => {
+      const result = component['getDefaultCaseMgmtForm']();
+      const filesArray = result.controls['Files'] as any;
+      const firstFile = filesArray.at(0).value;
+      expect(firstFile.File.OID).toBe(0);
+      expect(firstFile.File.Code).toBe('');
+      expect(firstFile.File.Name).toBe('');
+    });
+  });
+
   describe('loadHelpDocument', () => {
     it('should call helpService.loadHelpDocument with correct key', () => {
       component.loadHelpDocument();
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('HCMConcurrentReview_HCMReview');
+    });
+
+    it('should handle null helpService safely via optional chaining', () => {
+      component['helpService'] = null;
+      expect(() => component.loadHelpDocument()).not.toThrow();
     });
   });
 
@@ -125,12 +187,24 @@ describe('HeaderComponent', () => {
     it('should toggle showReview and emit getEpisode with the episode', () => {
       component['showReview'] = false;
       const emitSpy = spyOn(component.getEpisode, 'emit');
-      const episode = { OID: 1, text: 'test episode' };
+      const episode = 'test-episode';
 
       component.sendEpisode(episode);
 
       expect(component['showReview']).toBeTrue();
-      expect(emitSpy).toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledWith(episode as any);
+    });
+
+    it('should emit with null episode', () => {
+      const emitSpy = spyOn(component.getEpisode, 'emit');
+      component.sendEpisode(null);
+      expect(emitSpy).toHaveBeenCalledWith(null as any);
+    });
+
+    it('should emit with undefined episode', () => {
+      const emitSpy = spyOn(component.getEpisode, 'emit');
+      component.sendEpisode(undefined);
+      expect(emitSpy).toHaveBeenCalledWith(undefined as any);
     });
   });
 
@@ -145,6 +219,12 @@ describe('HeaderComponent', () => {
       const emitSpy = spyOn(component.isFormValid, 'emit');
       component.checkFormValidity('groupDocument');
       expect(emitSpy).toHaveBeenCalledWith('groupDocument');
+    });
+
+    it('should emit isFormValid with empty string', () => {
+      const emitSpy = spyOn(component.isFormValid, 'emit');
+      component.checkFormValidity('');
+      expect(emitSpy).toHaveBeenCalledWith('');
     });
   });
 
