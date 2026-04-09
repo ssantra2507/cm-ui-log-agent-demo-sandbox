@@ -50,7 +50,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   public fromCalendar = false;
 
   @Input()
-  public dpConfig: Partial<BsDatepickerConfig> = new BsDatepickerConfig();
+  public dpConfig: Partial<BsDatepickerConfig> = {};
 
   private readonly baseDpConfig: Partial<BsDatepickerConfig> = {
     containerClass: 'theme-default',

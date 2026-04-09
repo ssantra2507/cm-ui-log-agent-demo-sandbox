@@ -26,28 +26,22 @@
           class="container-fluid py-3"
         >
           <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
-            <sympl-tab name="User Reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2" [selected]="true">
+            <sympl-tab name="User reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2" [selected]="true">
               <div class="row g-3">
-                <div class="col-lg-8 col-md-8">
+                <div class="col-lg-9 col-md-9">
                   <sympl-dropdown lang="en" [label]="'Choose a report'" required [value]="userReportForm?.get('ReportCreteria.report')?.value"
                       [options]="reportList" (symplvalue)="onOutputChange($event.detail,'report')">
                   </sympl-dropdown>
                 </div>
                 <ng-container *ngIf="userReportForm.get('ReportCreteria.report')?.value">
-                  <div class="col-lg-4 col-md-4">
-                    <div class="row">
+                  <div class="col-lg-3 col-md-3 d-flex align-items-end">
+                    <div class="row d-flex w-100 align-items-center">
                       <div class="col-lg-6 col-md-6 custom-form-control">
-                        <label class="form-label">Type</label>
-                        <sympl-text-field
-                          [readonly]="true"
-                          [value]="userReportForm.get('ReportCreteria.reportType')?.value"
-                          formControlName="reportType"
-                          required
-                        ></sympl-text-field>
+                        <span><b>Type: </b>{{userReportForm.get('ReportCreteria.reportType')?.value}}</span>
                       </div>
                       @if(userReportForm.get('ReportCreteria.reportType')?.value) {
                         <div class="col-lg-4 col-md-4 mt-auto">
-                          <sympl-secondary-button type="button" icon="si-file-search_v4" text="Details"
+                          <sympl-secondary-button type="button" size="xs" icon="si-file-search_v4" text="Report details"
                             class="text-nowrap" (click)="openDocumentDetail()">
                           </sympl-secondary-button>
                         </div>
@@ -59,7 +53,7 @@
                     <div class="col-lg-12 col-md-12">
                       <hr class="form-separator">
                     </div>
-                    <div class="sub-tittle">Selection Criteria</div>
+                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
                     <!-- Dynamic Formly Form -->
                     <div class="col-lg-12 col-md-12">
@@ -73,7 +67,7 @@
                   <div class="col-lg-12 col-md-12">
                     <hr class="form-separator">
                   </div>
-                  <div class="sub-tittle">Output</div>
+                  <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
                   <div class="col-lg-12 col-md-12">
                     <sympl-dropdown lang="en" [label]="'Select the output'" required [value]="userReportForm?.get('ReportCreteria.output')?.value"
                         [options]="outputList" (symplvalue)="onOutputChange($event.detail,'output')">
@@ -81,8 +75,9 @@
                   </div>
                   @if(showDelimiterOptions) {
                     <div class="col-lg-12 col-md-12 delimiter-section">
-                      <label class="form-label">Delimiter <span class="text-danger">*</span></label>
                       <sympl-radio-group
+                        [label]="'Delimiter'"
+                        required
                         [options]="delimiterOptions"
                         inline="false"
                         [value]="userReportForm?.get('ReportCreteria.delimiter')?.value"
@@ -91,7 +86,7 @@
                       </sympl-radio-group>
                     </div>
                     @if(showCustomDelimiter) {
-                      <div class="col-lg-12 col-md-12 custom-delimiter-section">
+                      <div class="col-lg-3 col-md-3">
                         <input
                           type="text"
                           formControlName="customDelimiter"
@@ -125,8 +120,8 @@
       </div>
       <div class="col">
         <div class="row">
-          <div class="col-md-12 lower-btn-row form-lower-button-row">
-            <div class="button-section float-end lower-btn-section padding-right">
+          <div class="col-md-12 lower-btn-row form-lower-button-row px-0">
+            <div class="button-section float-end lower-btn-section padding-right mr-6">
               <sympl-primary-button
                 type="button"
                 text="Compile"

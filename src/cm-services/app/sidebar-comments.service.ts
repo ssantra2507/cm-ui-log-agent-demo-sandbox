@@ -23,6 +23,9 @@ export class SidebarCommentsService {
 
   crossTabCheckedCount = signal<number>(0);
 
+  readonly #crossTabCloseRequest = new Subject<void>();
+  readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
+
   constructor(@Inject(DOCUMENT) private document: Document) {}
 
   getCommentSidebarStatus(): Observable<boolean> {
@@ -71,6 +74,10 @@ export class SidebarCommentsService {
 
   setCrossTabDetails(crossTabData: CrossTabObj | null): void {
     this.crossTabDetails.next(crossTabData);
+  }
+
+  requestCloseCrossTabSidebar(): void {
+    this.#crossTabCloseRequest.next();
   }
 
   adjustCommentSectionHeight(elemRef) {

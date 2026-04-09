@@ -1,26 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 
 import { DashboardComponent } from './dashboard.component';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { Router, ActivatedRoute } from '@angular/router';
-import { ChangeDetectorRef } from '@angular/core';
-import {
-  AuthenticationService,
-  OpenitemsService,
-  PatientService,
-  DictionaryService,
-  LockingService,
-} from 'src/cm-services/public-api';
-import { DashboardService } from 'src/cm-services/app/dashboard.service';
-import { FormBuilder } from '@angular/forms';
-import { CMValidators } from 'src/cm-core/classes/validators';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, of } from 'rxjs';
+import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-
-// Mock CoreService since LockingService depends on it
-class MockCoreService {}
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;

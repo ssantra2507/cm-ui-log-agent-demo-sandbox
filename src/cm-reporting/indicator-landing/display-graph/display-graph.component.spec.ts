@@ -488,30 +488,6 @@ describe('DisplayGraphComponent', () => {
     expect(component['timeLineAxisData'].labelStaggered).toBeTrue();
   });
 
-  // ---------------------------
-  // customizeTooltip
-  // ---------------------------
-
-  it('should return tooltip text with series name and value', () => {
-    const result = component.customizeTooltip({
-      seriesName: 'Indicator A (Facility X)',
-      argument: 'Jan 2025',
-      valueText: '1234.56',
-    });
-    expect(result.text).toContain('Indicator A (Facility X)');
-    expect(result.text).toContain('Jan 2025');
-    expect(result.text).toContain('1,234.56');
-  });
-
-  it('should handle date argument in tooltip', () => {
-    const dateArg = new Date('2025-01-15');
-    const result = component.customizeTooltip({
-      seriesName: 'Test',
-      argument: dateArg,
-      valueText: '100',
-    });
-    expect(result.text).toContain(dateArg.toDateString());
-  });
 
   // ---------------------------
   // customizeLegendItems

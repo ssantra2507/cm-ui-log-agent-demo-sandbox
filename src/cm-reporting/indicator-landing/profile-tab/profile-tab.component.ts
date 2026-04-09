@@ -392,7 +392,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     const currentStatus = this.sidebarService.showCrossTabSidebar.value;
 
     if (currentStatus) {
-      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.requestCloseCrossTabSidebar();
     } else if (this.crossTabsData$ && this.selectedProfileOID) {
       const existingData = this.sidebarService.crossTabDetails.value;
       const hasExistingData = existingData && Number(existingData.profileOID) === Number(this.selectedProfileOID);

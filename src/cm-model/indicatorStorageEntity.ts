@@ -49,4 +49,5 @@ export interface DisplayGraphStorageEntity extends PillEntity {
   chartData?: unknown[];
   rawIndicatorData?: unknown[];
   options?: SmarTrackCompile;
+  graphYears?: string[];
 }

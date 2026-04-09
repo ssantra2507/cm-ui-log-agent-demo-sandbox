@@ -38,6 +38,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public crossTabEnabled: boolean = false;
 
+  private pendingFavouritesOpen: boolean = false;
+
   public isQualityManagementRoute: boolean = false;
 
   public isQualityReviewRoute: boolean = false;
@@ -138,8 +140,13 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
               this.sidebarPrevEnabled = false;
             }
           } else {
-            // When crosstab closes, only close favourites if it wasn't previously enabled
-            if (!this.sidebarPrevEnabled) {
+            // When crosstab closes after favourites toggler click, open the favourites bar
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              // Only close favourites if it wasn't previously enabled
               this.authenticationService.setSideBarState(false, false);
             }
           }
@@ -226,11 +233,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       }
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     } else if (this.crossTabEnabled) {
-      if (!this.sidebarPrevEnabled) {
-        this.sidebarPrevEnabled = true;
-        this.authenticationService.setSideBarState(true, false);
-      }
-      this.sidebarCommentService.setCrossTabSidebarStatus(false);
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.requestCloseCrossTabSidebar();
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
