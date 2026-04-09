@@ -31,6 +31,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { EventEmitter } from '@angular/core';
 import { of } from 'rxjs';
 import { CoreService, PatientService } from 'src/cm-services/public-api';
 import { FormBuilder, UntypedFormArray } from '@angular/forms';
@@ -727,4 +728,728 @@ describe('ConcurrentReviewEntryComponent', () => {
       expect(result.ByField).toBeDefined();
     });
   });
+
+  // ---------------------------
+  // SET FORM STATUS
+  // ---------------------------
+
+  describe('setFormStatus', () => {
+    it('should mark form as dirty and touched when isDirty is true', () => {
+      component['isDirty'] = true;
+      component.setFormStatus();
+      expect(component.theForm.dirty).toBeTrue();
+      expect(component.theForm.touched).toBeTrue();
+    });
+
+    it('should mark form as pristine and untouched when isDirty is false', () => {
+      component['isDirty'] = false;
+      component.theForm.markAsDirty();
+      component.theForm.markAsTouched();
+      component.setFormStatus();
+      expect(component.theForm.pristine).toBeTrue();
+      expect(component.theForm.untouched).toBeTrue();
+    });
+  });
+
+  // ---------------------------
+  // CHECK REVIEW STATUS (private)
+  // ---------------------------
+
+  describe('checkReviewStatus', () => {
+    it('should show warning when Completed has no value', () => {
+      component.theForm.get('Completed').setValue('');
+      const warningSpy = spyOn<any>(component, 'showFieldMandatoryWarning');
+      component['checkReviewStatus']();
+      expect(warningSpy).toHaveBeenCalledWith('status');
+    });
+
+    it('should not show warning when Completed has a value', () => {
+      component.theForm.get('Completed').setValue('Y');
+      const warningSpy = spyOn<any>(component, 'showFieldMandatoryWarning');
+      component['checkReviewStatus']();
+      expect(warningSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // CLEAR REVIEW DATA (private)
+  // ---------------------------
+
+  describe('clearReviewData', () => {
+    it('should filter out empty objects from arrays', () => {
+      const input = {
+        InterQualMRS: [{ Name: 'test' }, {}],
+        MillimanGuidelines: [{}, {}],
+      };
+      const result = component['clearReviewData'](input);
+      expect(result.InterQualMRS.length).toBe(1);
+      expect(result.MillimanGuidelines.length).toBe(0);
+    });
+
+    it('should keep non-array properties unchanged', () => {
+      const input = { ReviewedBy: 'John', Status: 'Complete' } as any;
+      const result = component['clearReviewData'](input);
+      expect((result as any).ReviewedBy).toBe('John');
+      expect((result as any).Status).toBe('Complete');
+    });
+
+    it('should handle empty object input', () => {
+      const result = component['clearReviewData']({});
+      expect(result).toEqual({} as any);
+    });
+  });
+
+  // ---------------------------
+  // DOCUMENT LIST FORM
+  // ---------------------------
+
+  describe('documentListForm', () => {
+    it('should create form group with correct values', () => {
+      const data = {
+        DocumentOID: 123,
+        Document: { Name: 'TestDoc', OID: 123 },
+        Comment: 'Test comment',
+        SentDate: '2025-01-01',
+        SentBy: 'User1',
+      } as any;
+      const result = component.documentListForm(data, 1);
+      expect(result.get('FieldID').value).toBe(1);
+      expect(result.get('DocumentOID').value).toBe(123);
+      expect(result.get('DocumentName').value).toBe('TestDoc');
+      expect(result.get('DocumentComment').value).toBe('Test comment');
+      expect(result.get('SentDate').value).toBe('2025-01-01');
+      expect(result.get('SentBy').value).toBe('User1');
+    });
+
+    it('should default DocumentOID to 0 when not provided', () => {
+      const data = { Document: { Name: '' } } as any;
+      const result = component.documentListForm(data, 0);
+      expect(result.get('DocumentOID').value).toBe(0);
+    });
+
+    it('should use empty string for FieldID when index is 0', () => {
+      const data = { Document: { Name: '' } } as any;
+      const result = component.documentListForm(data, 0);
+      expect(result.get('FieldID').value).toBe('');
+    });
+  });
+
+  // ---------------------------
+  // TOGGLE DOCUMENT SIDEBAR
+  // ---------------------------
+
+  describe('toggleDocumentSidebar', () => {
+    let sidebarService: SidebarCommentsService;
+
+    beforeEach(() => {
+      sidebarService = fixture.debugElement.injector.get(SidebarCommentsService);
+    });
+
+    it('should return early when comment sidebar is enabled and ReviewerComments is invalid', () => {
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+      component.theForm.get('ReviewerComments').setErrors({ invalid: true });
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.toggleDocumentSidebar();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should return early when document sidebar is enabled and documentList is invalid', () => {
+      component.documentSidebarEnabled = true;
+      component.sidebarEnabled = false;
+      // Ensure documentList control exists on the form
+      if (!component.theForm.get('documentList')) {
+        component.theForm.addControl('documentList', new FormBuilder().array([]));
+      }
+      const docCtrl = component.theForm.get('documentList');
+      docCtrl.enable();
+      docCtrl.setErrors({ invalid: true });
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.toggleDocumentSidebar();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should close comment sidebar and toggle document sidebar', () => {
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = false;
+      const setCommentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const setDocSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.toggleDocumentSidebar();
+      expect(setCommentSpy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+      expect(setDocSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should toggle document sidebar off when already enabled', () => {
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+      const setDocSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.toggleDocumentSidebar();
+      expect(setDocSpy).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ---------------------------
+  // ATTACH FILES
+  // ---------------------------
+
+  describe('AttachFiles', () => {
+    it('should call Filefunctions AttachFile', () => {
+      // Just verify it doesn't throw
+      expect(() => component.AttachFiles()).not.toThrow();
+    });
+  });
+
+  // ---------------------------
+  // SHOW FIELD MANDATORY WARNING (private)
+  // ---------------------------
+
+  describe('showFieldMandatoryWarning', () => {
+    it('should show modal with warning message', () => {
+      const modalSpy = spyOn(component['modalService'], 'show');
+      component['showFieldMandatoryWarning']('status');
+      expect(modalSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // ERROR ACCORDION SETTINGS (private)
+  // ---------------------------
+
+  describe('ErrorAccordionSettings', () => {
+    it('should expand seriesDetailsAccordion if collapsed', () => {
+      component.isAccordionExpanded['seriesDetailsAccordion'] = false;
+      component['subtabInvalidTabID'] = 0;
+      component['ErrorAccordionSettings']();
+      expect(component.isAccordionExpanded['seriesDetailsAccordion']).toBeTrue();
+    });
+
+    it('should not toggle seriesDetailsAccordion if already expanded', () => {
+      component.isAccordionExpanded['seriesDetailsAccordion'] = true;
+      component['subtabInvalidTabID'] = 0;
+      component['ErrorAccordionSettings']();
+      expect(component.isAccordionExpanded['seriesDetailsAccordion']).toBeTrue();
+    });
+
+    it('should expand detailsAccordion when form is invalid and accordion is collapsed', () => {
+      component.theForm.get('Completed').setValue('');
+      component.theForm.get('DateOfReview').setValue('');
+      component.isAccordionExpanded['detailsAccordion'] = false;
+      component['subtabInvalidTabID'] = 0;
+      component['ErrorAccordionSettings']();
+      expect(component.isAccordionExpanded['detailsAccordion']).toBeTrue();
+    });
+
+    it('should set symplrAccordionState to subtabInvalidTabID', () => {
+      component['subtabInvalidTabID'] = 2;
+      component.isAccordionExpanded['seriesDetailsAccordion'] = true;
+      component['ErrorAccordionSettings']();
+      expect(component.symplrAccordionState).toBe(2);
+    });
+  });
+
+  // ---------------------------
+  // TOGGLE COMMENT SIDEBAR (additional branches)
+  // ---------------------------
+
+  describe('toggleCommentSidebar - additional branches', () => {
+    let sidebarService: SidebarCommentsService;
+
+    beforeEach(() => {
+      sidebarService = fixture.debugElement.injector.get(SidebarCommentsService);
+    });
+
+    it('should return early when sidebar enabled and ReviewerComments is invalid', () => {
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+      component.theForm.get('ReviewerComments').enable();
+      component.theForm.get('ReviewerComments').setErrors({ invalid: true });
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.toggleCommentSidebar();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should close document sidebar when it is open before toggling comment sidebar', () => {
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+      // Ensure documentList control exists and is valid
+      if (!component.theForm.get('documentList')) {
+        component.theForm.addControl('documentList', new FormBuilder().array([]));
+      }
+      const setDocSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const setCommentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.toggleCommentSidebar();
+      expect(setDocSpy).toHaveBeenCalledWith(false);
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(setCommentSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should toggle sidebar when in inquiry mode', () => {
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+      component['isInquiryCheck'] = true;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => true });
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.toggleCommentSidebar();
+      expect(spy).toHaveBeenCalledWith(false);
+    });
+
+    it('should toggle sidebar when disableFieldsOnCompleteStatus is true', () => {
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+      component.disableFieldsOnCompleteStatus = true;
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.toggleCommentSidebar();
+      expect(spy).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ---------------------------
+  // SHOW NEW MESSAGE
+  // ---------------------------
+
+  describe('showNewMessage', () => {
+    it('should call openMessage and subscribe', () => {
+      const emitter = new EventEmitter<void>();
+      const openMsgSpy = spyOn(component, 'openMessage').and.returnValue(emitter);
+      const spinnerSpy = spyOn(component['spinner'], 'hide');
+      component.showNewMessage();
+      emitter.emit();
+      expect(openMsgSpy).toHaveBeenCalled();
+      expect(spinnerSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // ACCESS LOG API (private)
+  // ---------------------------
+
+  describe('accessLogApi', () => {
+    it('should call addAuditLog with correct action', () => {
+      component['accessLog'] = { Action: '', OID: null } as any;
+      const logSpy = spyOn(component['accesslogService'], 'addAuditLog').and.returnValue(of(42));
+      component['accessLogApi']('Modify');
+      expect(logSpy).toHaveBeenCalled();
+      expect(component['accessLog'].Action).toBe('Modify');
+      expect(component.concurrentaccesslogID).toBe(42);
+    });
+
+    it('should set OID when provided', () => {
+      component['accessLog'] = { Action: '', OID: null } as any;
+      spyOn(component['accesslogService'], 'addAuditLog').and.returnValue(of(99));
+      component['accessLogApi']('Create', 123);
+      expect(component['accessLog'].OID).toBe(123);
+    });
+  });
+
+  // ---------------------------
+  // NAVIGATE TO ROUTE
+  // ---------------------------
+
+  describe('navigateToRoute', () => {
+    it('should call clearValidation when form is invalid', () => {
+      component.theForm.get('Completed').setValue('');
+      const clearSpy = spyOn<any>(component, 'clearValidation');
+      const unlockSpy = spyOn(component, 'unlockReviewHistory');
+      component.navigateToRoute(true);
+      expect(clearSpy).toHaveBeenCalled();
+    });
+
+    it('should call closeOption when form is dirty and episodeOID is non-zero and not discarding', () => {
+      component.theForm.markAsDirty();
+      component['episodeOID'] = 5;
+      const closeSpy = spyOn<any>(component, 'closeOption');
+      component.navigateToRoute(false);
+      expect(closeSpy).toHaveBeenCalled();
+    });
+
+    it('should call unlockReviewHistory when discardChangesTriggered is true', () => {
+      component.theForm.markAsDirty();
+      component['episodeOID'] = 5;
+      const unlockSpy = spyOn(component, 'unlockReviewHistory');
+      component.navigateToRoute(true);
+      expect(unlockSpy).toHaveBeenCalled();
+      expect(component['retriggerUF']).toBeTrue();
+    });
+
+    it('should call unlockReviewHistory when form is pristine', () => {
+      component.theForm.markAsPristine();
+      component['episodeOID'] = 5;
+      const unlockSpy = spyOn(component, 'unlockReviewHistory');
+      component.navigateToRoute(false);
+      expect(unlockSpy).toHaveBeenCalled();
+    });
+
+    it('should call unlockReviewHistory when episodeOID is 0', () => {
+      component.theForm.markAsDirty();
+      component['episodeOID'] = 0;
+      const unlockSpy = spyOn(component, 'unlockReviewHistory');
+      component.navigateToRoute(false);
+      expect(unlockSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // CLEAR VALIDATION (private)
+  // ---------------------------
+
+  describe('clearValidation', () => {
+    it('should clear invalidTabAndFields', () => {
+      component['invalidTabAndFields'] = new Map([['General', new Set(['field1'])]]) as any;
+      component['clearValidation']();
+      expect(component['invalidTabAndFields'].size).toBe(0);
+    });
+  });
+
+  // ---------------------------
+  // GET DATA TO STORE
+  // ---------------------------
+
+  describe('getDataToStore', () => {
+    beforeEach(() => {
+      spyOn(component, 'updateModelFromForm');
+      component['theData'] = {
+        ConcurrentReviews: [{ InterQualMRS: [] }],
+        Reasons: [],
+        DateOfNextReview: '',
+      } as any;
+      component['patient'] = { Info: {} } as any;
+      component['patientOID'] = 1;
+      component.status = 'Pending';
+      component.edit = false;
+      component.readOnlyUser = false;
+      component['lastCommentStatus'] = false;
+      component['lastDocumentStatus'] = false;
+      component.isAccordionExpanded = {
+        detailsAccordion: true,
+        seriesDetailsAccordion: true,
+        PayerInfoAccordion: true,
+      };
+      component.symplrAccordionState = [0];
+      component.payerInfo = [];
+      component['selectedTab'] = 'General';
+      component['userFieldExtraKeys'] = [];
+      component['submittedInvalid'] = false;
+      component['storageKey'] = 'testKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue('{}');
+    });
+
+    it('should call updateModelFromForm', () => {
+      component.getDataToStore();
+      expect(component.updateModelFromForm).toHaveBeenCalled();
+    });
+
+    it('should return storage entity with correct status', () => {
+      component.theForm.get('Completed').setValue('Y');
+      const result = component.getDataToStore() as any;
+      expect(result.statusControl).toBe('Complete');
+    });
+
+    it('should return disableFieldsOnCompleteStatus as true when status is Complete and edit is false', () => {
+      component.status = 'Complete';
+      component.edit = false;
+      component.theForm.get('Completed').setValue('Y');
+      const result = component.getDataToStore() as any;
+      expect(result.disableFieldsOnCompleteStatus).toBeTrue();
+    });
+
+    it('should return disableFieldsOnCompleteStatus as false when edit is true', () => {
+      component.status = 'Complete';
+      component.edit = true;
+      component.theForm.get('Completed').setValue('Y');
+      const result = component.getDataToStore() as any;
+      expect(result.disableFieldsOnCompleteStatus).toBeFalse();
+    });
+
+    it('should wrap symplrAccordionState in array when not already an array', () => {
+      component.symplrAccordionState = 1 as any;
+      component.theForm.get('Completed').setValue('N');
+      const result = component.getDataToStore() as any;
+      expect(result.accordionState.symplrAccordionState).toEqual([1]);
+    });
+
+    it('should keep symplrAccordionState as array when already an array', () => {
+      component.symplrAccordionState = [0, 1];
+      component.theForm.get('Completed').setValue('N');
+      const result = component.getDataToStore() as any;
+      expect(result.accordionState.symplrAccordionState).toEqual([0, 1]);
+    });
+  });
+
+  // ---------------------------
+  // ASSIGN ARRAY TEMPLATE (protected)
+  // ---------------------------
+
+  describe('assignArrayTemplate', () => {
+    it('should push form groups for each item plus one extra', () => {
+      component['theData'] = {
+        ConcurrentReviews: [{ InterQualMRS: [{}, {}] }],
+        InterQualMRS: [{}, {}],
+      } as any;
+      const formArray = component.theForm.get('InterQualMRS') as UntypedFormArray;
+      formArray.clear();
+      component['assignArrayTemplate']('InterQualMRS', component.interQualMRSTemplate);
+      // 2 items + 1 extra = 3
+      expect(formArray.length).toBe(3);
+    });
+
+    it('should clear existing form array before re-populating', () => {
+      component['theData'] = {
+        ConcurrentReviews: [{ InterQualMRS: [{}] }],
+        InterQualMRS: [{}],
+      } as any;
+      const formArray = component.theForm.get('InterQualMRS') as UntypedFormArray;
+      component['assignArrayTemplate']('InterQualMRS', component.interQualMRSTemplate);
+      const initialLength = formArray.length;
+      component['assignArrayTemplate']('InterQualMRS', component.interQualMRSTemplate);
+      expect(formArray.length).toBe(initialLength);
+    });
+
+    it('should handle missing property on ConcurrentReviews', () => {
+      component['theData'] = {
+        ConcurrentReviews: [{}],
+      } as any;
+      component['assignArrayTemplate']('InterQualMRS', component.interQualMRSTemplate);
+      // Should set theData.InterQualMRS to []
+      expect(component['theData']['InterQualMRS']).toEqual([]);
+    });
+
+    it('should not throw when theData is null', () => {
+      component['theData'] = null;
+      expect(() => component['assignArrayTemplate']('InterQualMRS', component.interQualMRSTemplate)).not.toThrow();
+    });
+  });
+
+  // ---------------------------
+  // ASSIGN ARRAY VALUE TO TEMPLATE (protected)
+  // ---------------------------
+
+  describe('assignArrayValueToTemplate', () => {
+    it('should populate form array based on data length', () => {
+      component['theData'] = {
+        Files: [
+          { OID: 1, Code: 'F1', Name: 'File1' },
+          { OID: 2, Code: 'F2', Name: 'File2' },
+        ],
+      } as any;
+      component['assignArrayValueToTemplate']('Files', component.Files);
+      const formArray = component.theForm.get('Files') as UntypedFormArray;
+      expect(formArray.length).toBe(2);
+    });
+
+    it('should not throw when theData is null', () => {
+      component['theData'] = null;
+      expect(() => component['assignArrayValueToTemplate']('Files', component.Files)).not.toThrow();
+    });
+
+    it('should clear existing data before repopulating', () => {
+      component['theData'] = {
+        Files: [{ OID: 1, Code: 'F1', Name: 'File1' }],
+      } as any;
+      component['assignArrayValueToTemplate']('Files', component.Files);
+      component['theData'] = {
+        Files: [{ OID: 1, Code: 'F1', Name: 'File1' }, { OID: 2, Code: 'F2', Name: 'File2' }],
+      } as any;
+      component['assignArrayValueToTemplate']('Files', component.Files);
+      const formArray = component.theForm.get('Files') as UntypedFormArray;
+      expect(formArray.length).toBe(2);
+    });
+  });
+
+  // ---------------------------
+  // ON ASSIGNED FIELD (protected)
+  // ---------------------------
+
+  describe('onAssignedField', () => {
+    beforeEach(() => {
+      spyOn<any>(component, 'assignArrayTemplate');
+      spyOn<any>(component, 'assignArrayValueToTemplate');
+    });
+
+    it('should call assignArrayTemplate for InterQualMRS and MillimanGuidelines', () => {
+      component['status'] = 'Pending';
+      component['episodeOID'] = 5;
+      component['onAssignedField'](false);
+      expect(component['assignArrayTemplate']).toHaveBeenCalledWith('InterQualMRS', component.interQualMRSTemplate);
+      expect(component['assignArrayTemplate']).toHaveBeenCalledWith('MillimanGuidelines', component.millimanGuidelinesTemplate);
+    });
+
+    it('should call assignArrayValueToTemplate for Files', () => {
+      component['status'] = 'Pending';
+      component['episodeOID'] = 5;
+      component['onAssignedField'](false);
+      expect(component['assignArrayValueToTemplate']).toHaveBeenCalledWith('Files', component.Files);
+    });
+
+    it('should call super.onAssignedField when fromStorage is true', () => {
+      component['status'] = 'New';
+      component['episodeOID'] = 0;
+      expect(() => component['onAssignedField'](true)).not.toThrow();
+    });
+
+    it('should call super.onAssignedField when status is not New', () => {
+      component['status'] = 'Pending';
+      component['episodeOID'] = 5;
+      expect(() => component['onAssignedField'](false)).not.toThrow();
+    });
+  });
+
+  // ---------------------------
+  // GET SECURE COMMENTS
+  // ---------------------------
+
+  describe('getSecureComments', () => {
+    it('should set secureOverride from authenticationService', () => {
+      spyOn(component['authenticationService'], 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(true);
+      spyOn(component['coreService'], 'getSecureComment').and.returnValue(of({ Secured: true } as any));
+      component.getSecureComments();
+      expect(component['secureOverride']).toBeTrue();
+      expect(component['secureComments']).toBeTrue();
+    });
+
+    it('should set secureComments from getSecureComment response', () => {
+      spyOn(component['authenticationService'], 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+      spyOn(component['coreService'], 'getSecureComment').and.returnValue(of({ Secured: false } as any));
+      component.getSecureComments();
+      expect(component['secureOverride']).toBeFalse();
+      expect(component['secureComments']).toBeFalse();
+    });
+  });
+
+  // ---------------------------
+  // COUNT OF LIST
+  // ---------------------------
+
+  describe('countOfList', () => {
+    it('should set documentLength from service response', () => {
+      spyOn(component['documentService'], 'documentCount').and.returnValue(of(10));
+      component.countOfList({ PatientOID: 1 } as any);
+      expect(component.documentLength).toBe(10);
+    });
+
+    it('should use valueData when no argument provided', () => {
+      component.valueData = { PatientOID: 1, FunctionCode: 'URE' } as any;
+      const spy = spyOn(component['documentService'], 'documentCount').and.returnValue(of(5));
+      component.countOfList();
+      expect(spy).toHaveBeenCalledWith(component.valueData);
+      expect(component.documentLength).toBe(5);
+    });
+  });
+
+  // ---------------------------
+  // FORM VALUE CHANGE (protected)
+  // ---------------------------
+
+  describe('formValueChange', () => {
+    it('should call rulesService.updateAppVarIDDisplayNameValue', () => {
+      component['episodeExtScreenData'] = {
+        AppVars: [{ Name: 'TestField', OID: 42 }],
+      } as any;
+      component['child'] = {
+        updateAppVarData: jasmine.createSpy('updateAppVarData'),
+        establishContext: jasmine.createSpy('establishContext'),
+      } as any;
+      const rulesSpy = spyOn(component['rulesService'], 'updateAppVarIDDisplayNameValue');
+      component['formValueChange']({ fieldname: 'TestField', value: 'newValue' });
+      expect(rulesSpy).toHaveBeenCalledWith(42, 'newValue');
+    });
+
+    it('should call child.updateAppVarData and establishContext', () => {
+      component['episodeExtScreenData'] = {
+        AppVars: [{ Name: 'MyField', OID: 10 }],
+      } as any;
+      component['child'] = {
+        updateAppVarData: jasmine.createSpy('updateAppVarData'),
+        establishContext: jasmine.createSpy('establishContext'),
+      } as any;
+      spyOn(component['rulesService'], 'updateAppVarIDDisplayNameValue');
+      component['formValueChange']({ fieldname: 'MyField', value: 'val' });
+      expect(component['child'].updateAppVarData).toHaveBeenCalledWith(10, 'val');
+      expect(component['child'].establishContext).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // SHOW AND HIDE TABS (protected)
+  // ---------------------------
+
+  describe('showAndHideTabs', () => {
+    let coreSvc: CoreService;
+    let getSiteParamSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      coreSvc = TestBed.inject(CoreService);
+      getSiteParamSpy = spyOn(coreSvc, 'getSiteParameter');
+    });
+
+    it('should show MCG tab when all criteria met', () => {
+      getSiteParamSpy.and.returnValues(of('Y'), of('N'));
+      const facilityCriteria = { Milliman: 'Y', MillimanTabOrder: 1, InterQualMRS: 'N', InterQualTabOrderMRS: 0 } as any;
+      component['showAndHideTabs'](facilityCriteria);
+      expect(component.showMCGTab).toBeTrue();
+      expect(component.showInterQualMRSTab).toBeFalse();
+    });
+
+    it('should show InterQualMRS tab when criteria met', () => {
+      getSiteParamSpy.and.returnValues(of('N'), of('Y'));
+      spyOn(component['scriptLoader'], 'loadScript');
+      const facilityCriteria = { Milliman: 'N', MillimanTabOrder: 0, InterQualMRS: 'Y', InterQualTabOrderMRS: 1 } as any;
+      component['showAndHideTabs'](facilityCriteria);
+      expect(component.showInterQualMRSTab).toBeTrue();
+      expect(component.showMCGTab).toBeFalse();
+      expect(component['scriptLoader'].loadScript).toHaveBeenCalled();
+    });
+
+    it('should not show tabs when site parameters are N', () => {
+      getSiteParamSpy.and.returnValues(of('N'), of('N'));
+      const facilityCriteria = { Milliman: 'Y', MillimanTabOrder: 1, InterQualMRS: 'Y', InterQualTabOrderMRS: 1 } as any;
+      component['showAndHideTabs'](facilityCriteria);
+      expect(component.showMCGTab).toBeFalse();
+      expect(component.showInterQualMRSTab).toBeFalse();
+    });
+  });
+
+  // ---------------------------
+  // CHECK FORM VALIDITY (additional branches)
+  // ---------------------------
+
+  describe('checkFormValidity - complete status branches', () => {
+    it('should load single document when disableFieldsOnCompleteStatus and singleDocument', () => {
+      component.disableFieldsOnCompleteStatus = true;
+      component['headerComponent'] = {
+        generateDocumentsComponent: {
+          loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+          loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+        },
+      } as any;
+      const detectSpy = spyOn(component['cd'], 'detectChanges');
+      component.checkFormValidity('singleDocument');
+      expect(component['headerComponent'].generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
+      expect(component['documentGenerateSelectied']).toBeNull();
+      expect(detectSpy).toHaveBeenCalled();
+    });
+
+    it('should load group document when disableFieldsOnCompleteStatus and groupDocument', () => {
+      component.disableFieldsOnCompleteStatus = true;
+      component['headerComponent'] = {
+        generateDocumentsComponent: {
+          loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+          loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+        },
+      } as any;
+      component.checkFormValidity('groupDocument');
+      expect(component['headerComponent'].generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
+    });
+
+    it('should not generate documents when event is null and fields are disabled', () => {
+      component.disableFieldsOnCompleteStatus = true;
+      const saveSpy = spyOn(component, 'saveForm');
+      component.checkFormValidity(null);
+      // When event is null and disabled, should not call saveForm and not generate docs
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
+
+
 });
