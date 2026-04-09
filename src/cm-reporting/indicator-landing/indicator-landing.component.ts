@@ -594,6 +594,11 @@ export class IndicatorLandingComponent
 
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
+    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
+      this.crosstabSidebarComponent.focusOnFirstError();
+      return;
+    }
+
     if (profileTab?.invalid) {
       return;
     }
@@ -983,10 +988,14 @@ export class IndicatorLandingComponent
 
       const buildPayload = {
         Indicators: indicators,
-        Facilities: {
-          AllFacilities: false,
-          Facilities: facilities,
-        },
+        Facilities: graph.selectAllFacilitiesCheckBox
+          ? {
+              AllFacilities: true,
+            }
+          : {
+              AllFacilities: false,
+              Facilities: facilities,
+            },
         Trend: graph.trend,
         ByFiscalYear: graph.referenceByFiscalYear,
         CurrentTypeOID: 0,
@@ -994,6 +1003,7 @@ export class IndicatorLandingComponent
         EndDate: graph.endMonth,
         NoofComparisonPeriods: graph.numberOfComparisonYears,
         ProfileType: 'Provider',
+        allFacilitiesSelected: graph.selectAllFacilitiesCheckBox,
       } as SmarTrackCompile;
       const pillParams: PillParameter = {
         Name: 'Graph',

@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
@@ -23,6 +24,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [attr.grid-field-name]="fieldID"
             [attr.grid-name]="gridName"
             [type]="to.type"
+            [placeholder]="to.placeholder"
             (onblur)="onChange()"
             (cleared)="onChange()"
             (changed)="onChange()"
@@ -43,7 +45,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
           </span>
           }
         </div>
-        @if (!fieldData.inGrid) {
+        @if (!fieldData.inGrid && shouldShowIcons()) {
         <div class="col-3 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
@@ -72,8 +74,12 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   clikedsaveForm: boolean = false;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
+   * @param fieldRulesService is the instance of Field Rules Service
    */
-  constructor(public rulesService: RulesService) {
+  constructor(
+    public rulesService: RulesService,
+    public fieldRulesService: FieldRulesService
+  ) {
     super();
   }
   /** OnInit  */
@@ -96,5 +102,15 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.gridName);
     }
+  }
+
+  /** Checks if any icon should be displayed */
+  public shouldShowIcons(): boolean {
+    const hasHelpText = !this.field?.data?.inGrid && this.to && !this.to.label && !!this.to?.helpText;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const hasLegacyHelpText = !this.field?.data && !!(this.field as any)?.HelpText;
+    let showRuleIcon = false;
+    this.fieldRulesService.showRules$.subscribe((show) => showRuleIcon = show);
+    return hasHelpText || hasLegacyHelpText ||showRuleIcon;
   }
 }

@@ -31,9 +31,9 @@
 }
 
 :host ::ng-deep .vertical-radio-group .sympl-radio {
-  display: block !important;
   margin-bottom: 12px;
   border: none !important;
+  align-items: end;
 }
 
 :host ::ng-deep .vertical-radio-group .sympl-radio:hover {

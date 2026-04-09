@@ -250,7 +250,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.subSink.sink = countObservable.subscribe((res) => {
       if (res !== null) {
         if (this.isDocListUtility) {
-          this.currentPage = 1;
+          this.currentPage = this.valueData?.CurPage || 1;
         }
         this.tableParam = {
           ...this.tableParam,
@@ -311,7 +311,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.currentPage = this.targetPage;
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {
-        this.saveCurrentPageData();
+        this.storeCurrentPageData();
       }
     });
 
@@ -542,7 +542,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       this.gridComponent.closeRowExpansion(collpaseIndex);
     }
     this.currentIndex = -1;
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
     this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 1;
@@ -552,10 +552,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle sort change event */
   public onSortChange(event): void {
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     const invalidComment = this.validateDocumentComments();
     let currentDocumentOID = null;
-
+    //if invalid character for a doc then findthe index of invalid docid even when clicked on other doc row
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey));
+    const Form = this.theForm as unknown as UntypedFormArray;
+    this.currentIndex = savedData.invalidDocumentOID
+      ? Form.controls.findIndex((control) => control.get('DocumentOID')?.value === savedData.invalidDocumentOID)
+      : this.currentIndex;
     // Get DocumentOID of currently expanded row
     const indexToUse = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
     if (indexToUse >= 0) {
@@ -575,9 +580,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (currentDocumentOID && invalidComment.hasError) {
       setTimeout(() => {
         const FormArr = this.theForm as unknown as UntypedFormArray;
-        const newIndex = FormArr.controls.findIndex(
-          (control) => control.get('DocumentOID')?.value === currentDocumentOID
-        );
+        const docOID = savedData.invalidDocumentOID ? savedData.invalidDocumentOID : currentDocumentOID;
+        const newIndex = FormArr.controls.findIndex((control) => control.get('DocumentOID')?.value === docOID);
 
         if (newIndex >= 0 && this.gridComponent) {
           this.gridComponent.rowExpand(newIndex, true);
@@ -814,9 +818,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     return { hasError, firstErrorIndex, documentOID: this.expandedDocumentOID };
   }
 
-  private saveCurrentPageData(): void {
+  public storeCurrentPageData(): void {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
+    if (this.styleGrid && (!formArray || !formArray.length)) return;
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     const validation = this.validateDocumentComments();
 
@@ -902,7 +907,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         allDocumentItems.set(item.DocumentOID, item);
       });
     }
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     const documentListItems = Array.from(allDocumentItems.values()).filter((item) => {
       const hasComment = item.Comment && item.Comment.trim().length > 0;
       const hasFiles =
@@ -1083,6 +1088,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.storeCurrentPageData();
     this.subSink.unsubscribe();
     this.listOfDocumentEffect.destroy();
   }

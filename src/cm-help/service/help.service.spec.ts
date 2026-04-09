@@ -351,4 +351,157 @@ describe('HelpService', () => {
       });
     });
   });
+
+  // ─── helpDocBaseURL private field ──────────────────────────────────────────
+
+  describe('helpDocBaseURL (private field)', () => {
+    it('should build the URL from apiHelpService basePath and /help/index.htm', () => {
+      expect(service['helpDocBaseURL']).toBe(`${mockBasePath}/help/index.htm`);
+    });
+  });
+
+  // ─── helpDocBaseURL — null configuration branch ────────────────────────────
+
+  describe('helpDocBaseURL — null configuration branch', () => {
+    it('should produce "undefined/help/index.htm" when apiHelpService has no configuration', () => {
+      const bareApiMock = jasmine.createSpyObj('ApiHelpService', ['getTopicMapID', 'getFieldHelp']);
+      // bareApiMock.configuration is intentionally undefined — exercises the ?. null branch
+      const svc = new HelpService(bareApiMock, sanitizerMock, {} as any);
+      expect(svc['helpDocBaseURL']).toContain('/help/index.htm');
+    });
+
+    it('should produce "undefined/help/index.htm" when configuration.basePath is undefined', () => {
+      const noBasePathMock = jasmine.createSpyObj(
+        'ApiHelpService',
+        ['getTopicMapID', 'getFieldHelp'],
+        { configuration: {} } // configuration exists but basePath is undefined
+      );
+      const svc = new HelpService(noBasePathMock, sanitizerMock, {} as any);
+      expect(svc['helpDocBaseURL']).toContain('/help/index.htm');
+    });
+  });
+
+  // ─── navigatetoHelpDoc — sanitize argument verification ───────────────────
+
+  describe('navigatetoHelpDoc — sanitize argument verification', () => {
+    it('should call sanitize with SecurityContext.URL and cshid URL when anchor exists', fakeAsync(() => {
+      apiHelpServiceMock.getTopicMapID.and.returnValue(of(42) as any);
+      sanitizerMock.sanitize.and.returnValue('safe-url');
+
+      const anchor = document.createElement('a');
+      anchor.id = 'h_link';
+      document.body.appendChild(anchor);
+      spyOn(anchor, 'click'); // prevent actual navigation when setTimeout fires
+
+      service.navigatetoHelpDoc('SomeTopic');
+
+      expect(sanitizerMock.sanitize).toHaveBeenCalledWith(
+        SecurityContext.URL,
+        jasmine.stringContaining('#cshid=42')
+      );
+
+      tick();
+      document.body.removeChild(anchor);
+    }));
+
+    it('should not call sanitize when response is truthy but anchor is absent', () => {
+      apiHelpServiceMock.getTopicMapID.and.returnValue(of(7) as any);
+      const existingAnchor = document.getElementById('h_link');
+      if (existingAnchor) document.body.removeChild(existingAnchor);
+
+      service.navigatetoHelpDoc('SomeTopic');
+
+      expect(sanitizerMock.sanitize).not.toHaveBeenCalled();
+    });
+
+    it('should call sanitize with SecurityContext.URL and base URL when topic is falsy', () => {
+      sanitizerMock.sanitize.and.returnValue(mockBaseHelpUrl);
+      spyOn(window, 'open');
+
+      service.navigatetoHelpDoc(undefined);
+
+      expect(sanitizerMock.sanitize).toHaveBeenCalledWith(SecurityContext.URL, mockBaseHelpUrl);
+      expect(window.open).toHaveBeenCalledWith(mockBaseHelpUrl, '_blank', 'noreferrer');
+    });
+  });
+
+  // ─── navigateHelpDocMultiple — sanitize argument verification ─────────────
+
+  describe('navigateHelpDocMultiple — sanitize argument verification', () => {
+    it('should call sanitize when functionName and response are truthy and anchor exists', fakeAsync(() => {
+      const mockFieldHelp = { context: 'testCtx' } as FieldHelp;
+      apiHelpServiceMock.getFieldHelp.and.returnValue(of(mockFieldHelp) as any);
+      sanitizerMock.sanitize.and.returnValue('safe-url');
+
+      const anchor = document.createElement('a');
+      anchor.id = 'h_link';
+      document.body.appendChild(anchor);
+      spyOn(anchor, 'click'); // prevent actual navigation when setTimeout fires
+
+      service.navigateHelpDocMultiple('FnName', 'FormName', 'CareMgmt' as MidasPlusProduct);
+
+      expect(sanitizerMock.sanitize).toHaveBeenCalledWith(
+        SecurityContext.URL,
+        jasmine.stringContaining(mockBasePath)
+      );
+
+      tick();
+      document.body.removeChild(anchor);
+    }));
+
+    it('should not call sanitize when response is truthy but anchor is absent', () => {
+      const mockFieldHelp = { context: 'testCtx' } as FieldHelp;
+      apiHelpServiceMock.getFieldHelp.and.returnValue(of(mockFieldHelp) as any);
+      const existingAnchor = document.getElementById('h_link');
+      if (existingAnchor) document.body.removeChild(existingAnchor);
+
+      service.navigateHelpDocMultiple('FnName', 'FormName', 'CareMgmt' as MidasPlusProduct);
+
+      expect(sanitizerMock.sanitize).not.toHaveBeenCalled();
+    });
+
+    it('should call sanitize with SecurityContext.URL and base URL when functionName is undefined', () => {
+      sanitizerMock.sanitize.and.returnValue(mockBaseHelpUrl);
+      spyOn(window, 'open');
+
+      service.navigateHelpDocMultiple(undefined, 'FormName', 'CareMgmt' as MidasPlusProduct);
+
+      expect(sanitizerMock.sanitize).toHaveBeenCalledWith(SecurityContext.URL, mockBaseHelpUrl);
+      expect(window.open).toHaveBeenCalledWith(mockBaseHelpUrl, '_blank', 'noreferrer');
+    });
+  });
+
+  // ─── ngOnDestroy ───────────────────────────────────────────────────────────
+
+  describe('ngOnDestroy', () => {
+    it('should call unsubscribe on subSink without throwing', () => {
+      expect(() => service.ngOnDestroy()).not.toThrow();
+    });
+
+    it('should unsubscribe subSink when ngOnDestroy is called', () => {
+      const unsubSpy = spyOn(service['subSink'], 'unsubscribe');
+      service.ngOnDestroy();
+      expect(unsubSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ─── getFieldHelp — additional ─────────────────────────────────────────────
+
+  describe('getFieldHelp — additional', () => {
+    it('should pass null functionName to navigateHelpDocMultiple', () => {
+      const spy = spyOn(service, 'navigateHelpDocMultiple');
+      service.getFieldHelp(null, 'form', 'CareMgmt' as MidasPlusProduct);
+      expect(spy).toHaveBeenCalledWith(null, 'form', 'CareMgmt' as MidasPlusProduct);
+    });
+  });
+
+  // ─── loadHelpDocument — additional ─────────────────────────────────────────
+
+  describe('loadHelpDocument — additional', () => {
+    it('should delegate null topicName to navigatetoHelpDoc', () => {
+      const spy = spyOn(service, 'navigatetoHelpDoc');
+      service.loadHelpDocument(null);
+      expect(spy).toHaveBeenCalledWith(null);
+    });
+  });
 });

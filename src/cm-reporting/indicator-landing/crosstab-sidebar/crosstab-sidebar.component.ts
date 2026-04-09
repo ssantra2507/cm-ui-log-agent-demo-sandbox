@@ -68,6 +68,10 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
       this.cdRef.detectChanges();
     });
 
+    this.subSink.sink = this.sidebarService.crossTabCloseRequest$.subscribe(() => {
+      this.closeSidebar();
+    });
+
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
       if (data?.profileOID && data?.crossTabs) {
         this.isDataReady = false;
@@ -99,7 +103,6 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     }
     this.subSink.unsubscribe();
   }
-
 
   /**
    * Get current state as serializable object for session storage.
@@ -277,7 +280,64 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
   }
 
   public closeSidebar(): void {
+    if (this.hasValidationErrors()) {
+      this.focusOnFirstError();
+      return;
+    }
     this.sidebarService.setCrossTabSidebarStatus(false);
+  }
+
+  private hasFTXError = (index: string): boolean =>
+    !!(this.ftxInputControls[index]?.hasError('invalidCacheCharacters') || this.ftxErrorMessage[index]);
+
+  private hasSETError = (index: string): boolean => !!this.setErrorMessage[index];
+
+  public hasValidationErrors(): boolean {
+    return (
+      Object.keys(this.ftxInputControls).some(this.hasFTXError) ||
+      Object.keys(this.setErrorMessage).some(this.hasSETError)
+    );
+  }
+
+  public focusOnFirstError(): void {
+    const ftxErrorIndex = Object.keys(this.ftxInputControls).find(this.hasFTXError);
+    if (ftxErrorIndex !== undefined) {
+      this.expandAndFocusError(Number(ftxErrorIndex), 'FTX');
+      return;
+    }
+
+    const setErrorIndex = Object.keys(this.setErrorMessage).find(this.hasSETError);
+    if (setErrorIndex !== undefined) {
+      this.expandAndFocusError(Number(setErrorIndex), 'SET');
+    }
+  }
+
+  private expandAndFocusError(index: number, type: 'FTX' | 'SET'): void {
+    const isExpanded = type === 'FTX' ? this.isFTXExpanded(index) : this.isSETExpanded(index);
+    if (!isExpanded) {
+      if (type === 'FTX') {
+        this.toggleFTXExpansion(index);
+      } else {
+        this.toggleSETExpansion(index);
+      }
+      this.cdRef.detectChanges();
+    }
+
+    setTimeout(() => {
+      const elementId = type === 'FTX' ? `#ftx-input-${index}` : `#set-dropdown-${index}`;
+      const element = document.querySelector(elementId);
+
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        if (type === 'FTX') {
+          const input = element.querySelector('input');
+          input?.focus();
+        } else {
+          (element as HTMLElement).focus();
+        }
+      }
+    }, 150);
   }
 
   private computeDescription(formData: CrossTabFormData): string {

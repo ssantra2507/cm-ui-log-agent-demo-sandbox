@@ -83,6 +83,7 @@ export class DisplayGraphComponent
   protected graphHeaderTitle: string = '';
   public dataSource: DataSource;
   protected indData: unknown[];
+  protected graphYears: string[] = [];
   protected chartData = [];
   protected series = [];
   protected options: SmarTrackCompile;
@@ -392,6 +393,7 @@ export class DisplayGraphComponent
       chartData: this.chartData,
       rawIndicatorData: this.rawIndicatorData,
       options: this.options,
+      graphYears: this.graphYears,
     };
   }
 
@@ -480,6 +482,9 @@ export class DisplayGraphComponent
     }
     if (storedData.options) {
       this.options = storedData.options;
+    }
+    if (storedData.graphYears) {
+      this.graphYears = storedData.graphYears;
     }
 
     // Note: Axis settings will be applied in getData() after chart is ready with data
@@ -618,9 +623,8 @@ export class DisplayGraphComponent
   }
 
   /**
-   * Extract actual colors from the rendered chart.
-   * DevExtreme assigns colors automatically based on the palette,
-   * and we extract them to use in the Edit Legends modal.
+   * Extract legend items directly from the rendered chart.
+   * This captures the exact names and colors displayed in the chart.
    */
   private extractColorsFromChart(): void {
     const chartInstance = this.chart?.instance;
@@ -636,28 +640,32 @@ export class DisplayGraphComponent
       const allSeries = chartInstance.getAllSeries();
 
       allSeries.forEach((series: any) => {
-        // Get the series name which matches our format: 'Indicator Name (Facility Name)'
+        // Get the series name and color directly from the chart
+        // This ensures the modal shows exactly what's in the chart
         const seriesName = series.name;
-
-        // Get the actual color DevExtreme assigned to this series
         const seriesColor = series.getColor();
 
-        // Find the matching indicator and facility
-        if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
-          this.options.Indicators.forEach((indicator: DictTerm) => {
-            this.options.Facilities.Facilities.forEach((facility: DictTerm) => {
-              const expectedName = this.getSeriesName(indicator, facility);
-              if (seriesName === expectedName) {
-                const seriesKey = `${indicator.OID}-${facility.OID}`;
-                this.seriesColorMap.set(seriesKey, seriesColor);
-              }
-            });
-          });
-        }
+        // Store as legend item (name and color only - no keys needed)
+        this.seriesColorMap.set(seriesName, seriesColor);
       });
     } catch (error) {
       console.warn('Could not extract colors from chart:', error);
     }
+  }
+
+  /**
+   * Build legend items array from the extracted series colors
+   * @returns Array of legend items with names and colors from the chart
+   */
+  private buildLegendItems(): { name: string; color: string }[] {
+    const items: { name: string; color: string }[] = [];
+
+    // Convert the seriesColorMap to an array of legend items
+    this.seriesColorMap.forEach((color, name) => {
+      items.push({ name, color });
+    });
+
+    return items;
   }
 
   /**
@@ -679,17 +687,11 @@ export class DisplayGraphComponent
 
     this.closeAllDropdowns();
     this.showPaletteDropdown = false;
-    // Pass the current chart palette to the modal
-    this.editLegendsModal.chartPalette = String(this.chartPalette);
 
-    // Pass indicators, facilities, and series colors to show all combinations
-    if (this.options?.Indicators && this.options?.Facilities?.Facilities) {
-      this.editLegendsModal.setIndicators(
-        this.options.Indicators,
-        this.options.Facilities.Facilities,
-        this.seriesColorMap
-      );
-    }
+    // Build legend items directly from the chart and pass to modal
+    const legendItems = this.buildLegendItems();
+    this.editLegendsModal.setLegendItems(legendItems);
+
     // Open the edit legends modal
     this.editLegendsModal.open();
   }
@@ -1170,12 +1172,357 @@ export class DisplayGraphComponent
     return indicator.Name + ' (' + facility.Name + ')';
   }
 
+  public get hasComaprisonYearandNotPeriod() {
+    const isTrendPeriod = this?.options?.Trend === 'Period';
+
+    return this.hasComparisonYear && !isTrendPeriod;
+  }
+
+  /**
+   * Check if we should aggregate facility data (when ALL facilities checkbox is explicitly selected)
+   * This is true only when user clicks the "Select all facilities" checkbox, not when manually selecting multiple facilities
+   */
+  public get shouldAggregate(): boolean {
+    return this.options?.allFacilitiesSelected === true;
+  }
+
   /**
    * buildDataForCommonChart - build the data object from API response
    * @param results - API response
    * @returns - data point object array
    */
   private buildDataForCommonChart(results: SmarTrackCompileGINDIndicator[]): unknown[] {
+    let data = new Map<string, unknown>();
+    const fiscalYearsSet = new Set<string>();
+
+    // Check if all facilities are selected (aggregate mode)
+    const shouldAggregate = this.shouldAggregate;
+
+    for (let indicatorData of results) {
+      indicatorData.Values.map((v, ind) => {
+        if (indicatorData.Labels[ind].Label !== 'Total') {
+          const fullLabel = indicatorData.Labels[ind].Label;
+
+          if (this.hasComaprisonYearandNotPeriod) {
+            // Group by time period label, separate series per year
+            const parts = fullLabel.split(' ');
+
+            // Handle different trend formats:
+            // Monthly: "Jun 2020" -> ["Jun", "2020"]
+            // Quarterly: "Q1 2020" -> ["Q1", "2020"] OR "Quarter 1 2020" -> ["Quarter", "1", "2020"]
+            // Yearly: "2020" -> ["2020"]
+            // Semiannually: "First Half 2020" or "Second Half 2020"
+            let periodLabel = '';
+            let calendarYear = '';
+
+            if (parts.length === 1) {
+              // Yearly: "2020"
+              periodLabel = parts[0];
+              calendarYear = parts[0];
+            } else if (parts.length === 2) {
+              // Monthly: "Jun 2020" or Quarterly: "Q1 2020"
+              // Also handles: "Jul-Mar 2026(FY)" when ByFiscalYear is checked
+              periodLabel = parts[0];
+              calendarYear = parts[1];
+            } else if (parts.length >= 3) {
+              // Quarterly: "Quarter 1 2020" or Semiannually: "First Half 2020"
+              periodLabel = parts.slice(0, -1).join(' '); // Everything except last part
+              calendarYear = parts[parts.length - 1]; // Last part is the year
+            }
+
+            // Strip "(FY)" suffix if present (when ByFiscalYear is checked)
+            calendarYear = calendarYear.replace(/\(FY\)$/i, '');
+
+            const monthOnly = periodLabel;
+
+            // Adjust calendar year for periods that span across calendar years or for ByFiscalYear quirks
+            // E.g., "Jul-Mar 2026" means July 2025 to March 2026, so we need year 2025 for calculation
+            let adjustedCalendarYear = calendarYear;
+
+            // Handle month-range periods (e.g., "Apr-Dec", "Jan-Mar") for all trends with ByFiscalYear
+            if (periodLabel.includes('-') && this.options?.ByFiscalYear) {
+              const months = periodLabel.split('-');
+              if (months.length === 2) {
+                const monthMap: Record<string, number> = {
+                  Jan: 1,
+                  Feb: 2,
+                  Mar: 3,
+                  Apr: 4,
+                  May: 5,
+                  Jun: 6,
+                  Jul: 7,
+                  Aug: 8,
+                  Sep: 9,
+                  Oct: 10,
+                  Nov: 11,
+                  Dec: 12,
+                };
+                const firstMonth = monthMap[months[0]];
+                const lastMonth = monthMap[months[1]];
+
+                // Get fiscal year start month from StartDate
+                let fiscalStartMonth = 4; // Default to April
+                if (this.options?.StartDate) {
+                  const startDateStr = this.options.StartDate;
+                  const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
+                  if (monthMatch) {
+                    fiscalStartMonth = parseInt(monthMatch[1], 10);
+                  }
+                }
+
+                // If first month > last month, the period crosses calendar year boundary
+                // E.g., "Jul-Mar" (7 > 3) means it spans two years
+                if (firstMonth && lastMonth && firstMonth > lastMonth) {
+                  // The year in the label represents the END year, so subtract 1 to get START year
+                  adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                }
+                // For Quarterly trends with ByFiscalYear, backend uses year+1 for Q2 and Q3
+                // Q2 starts at fiscalStartMonth + 3, Q3 starts at fiscalStartMonth + 6
+                else if (this.options?.Trend === 'Quarterly' && firstMonth) {
+                  const q2StartMonth = ((fiscalStartMonth + 2) % 12) + 1; // +3 months from fiscal start
+                  const q3StartMonth = ((fiscalStartMonth + 5) % 12) + 1; // +6 months from fiscal start
+
+                  if (firstMonth === q2StartMonth || firstMonth === q3StartMonth) {
+                    // Backend uses year+1 for Q2 and Q3, so subtract 1 to get correct year
+                    adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                  }
+                }
+                // For Semiannually trends with ByFiscalYear, backend uses year+1 for the middle period
+                // E.g., for FY starting in April: "Jul-Dec" period gets year+1 from backend
+                // The middle period starts at fiscalStartMonth + 3
+                else if (this.options?.Trend === 'Semiannually' && firstMonth) {
+                  const middlePeriodStartMonth = ((fiscalStartMonth + 2) % 12) + 1; // +3 months from fiscal start
+
+                  if (firstMonth === middlePeriodStartMonth) {
+                    // Backend uses year+1 for this middle period, so subtract 1 to get correct year
+                    adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                  }
+                }
+              }
+            }
+
+            // For Annually trend, calculate fiscal year based on the period
+            // For split fiscal years (e.g., "Apr-Dec 2023" and "Jan-Mar 2024"), both parts
+            // should belong to the same fiscal year (2023-2024)
+            let fiscalYearStart: string;
+            if (this.options?.Trend === 'Annually') {
+              // Parse the period to determine which months it represents
+              // "Apr-Dec" means first part of fiscal year
+              // "Jan-Mar" means second part of fiscal year (should use previous year)
+              fiscalYearStart = adjustedCalendarYear
+                ? this.getFiscalYearStartFromMonthAndYear(monthOnly, adjustedCalendarYear, !!this.options?.ByFiscalYear)
+                : '';
+            } else {
+              // For other trends, calculate fiscal year based on the period
+              fiscalYearStart = adjustedCalendarYear
+                ? this.getFiscalYearStartFromMonthAndYear(monthOnly, adjustedCalendarYear, !!this.options?.ByFiscalYear)
+                : '';
+            }
+
+            if (fiscalYearStart) {
+              fiscalYearsSet.add(fiscalYearStart);
+            }
+
+            let record = data.get(monthOnly);
+            if (!record) {
+              record = { label: monthOnly };
+              data.set(monthOnly, record);
+            }
+
+            // Use fiscal year start for series OID
+            const seriesOid = shouldAggregate
+              ? this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart)
+              : this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
+
+            // Parse value safely
+            const numericValue = parseFloat(v.Value) || 0;
+
+            // Aggregate values when all facilities are selected
+            if (shouldAggregate) {
+              const previousValue = record[seriesOid] || 0;
+              record[seriesOid] = previousValue + numericValue;
+            } else {
+              record[seriesOid] = numericValue;
+            }
+          } else {
+            // No comparison year — use label as-is (original behavior)
+            let record = data.get(fullLabel);
+            if (!record) {
+              record = { label: fullLabel };
+              data.set(fullLabel, record);
+            }
+
+            const seriesOid = shouldAggregate
+              ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
+              : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+
+            // Parse value safely
+            const numericValue = parseFloat(v.Value) || 0;
+
+            // Aggregate values when all facilities are selected
+            if (shouldAggregate) {
+              const previousValue = record[seriesOid] || 0;
+              record[seriesOid] = previousValue + numericValue;
+            } else {
+              record[seriesOid] = numericValue;
+            }
+          }
+        }
+      });
+    }
+    this.graphYears = Array.from(fiscalYearsSet).sort();
+
+    // Limit to the most recent N fiscal years based on NoofComparisonPeriods
+    // For Quarterly/Semiannual trends WITHOUT ByFiscalYear, skip slicing because early periods (Q1, Q2) can create
+    // an extra fiscal year at the beginning that we need to keep
+    // When ByFiscalYear is checked, always slice to remove the extra year
+    // For Monthly and Annually trends, slice normally since Annually now uses calendar years directly
+    const isQuarterlyOrSemiannual = this.options?.Trend === 'Quarterly' || this.options?.Trend === 'Semiannually';
+    const shouldSlice = !isQuarterlyOrSemiannual || this.options?.ByFiscalYear;
+
+    if (shouldSlice && this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0) {
+      const numYears = +this.options.NoofComparisonPeriods + 1; // Add 1 to include current year
+
+      if (this.graphYears.length > numYears) {
+        // Keep the most recent N+1 years (current year + N previous years)
+        this.graphYears = this.graphYears.slice(-numYears);
+      }
+
+      // For Annually trend, backend already sends the correct years, so don't filter
+      // The slicing above is sufficient
+    }
+
+    // If no comparison year, use a single empty-string year so template still renders series
+    if (this.graphYears.length === 0) {
+      this.graphYears = [''];
+    }
+
+    return Array.from(data.values());
+  }
+
+  /**
+   * Get fiscal year start year from period label and calendar year
+   * @param periodLabel - Period label (e.g., "Jan", "Jun", "Q1", "Quarter 1", "First Half", "2020")
+   * @param calendarYear - Calendar year as string
+   * @returns Fiscal year start year as string
+   */
+  private getFiscalYearStartFromMonthAndYear(
+    periodLabel: string,
+    calendarYear: string,
+    byFiscalYear: boolean = false
+  ): string {
+    // Get fiscal year start month from StartDate (default to June = 6)
+    let fiscalStartMonth = 6;
+    if (this.options?.StartDate) {
+      const startDateStr = this.options.StartDate;
+      const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
+      if (monthMatch) {
+        fiscalStartMonth = parseInt(monthMatch[1], 10);
+      }
+    }
+
+    // Map month names to numbers
+    const monthMap: Record<string, number> = {
+      Jan: 1,
+      Feb: 2,
+      Mar: 3,
+      Apr: 4,
+      May: 5,
+      Jun: 6,
+      Jul: 7,
+      Aug: 8,
+      Sep: 9,
+      Oct: 10,
+      Nov: 11,
+      Dec: 12,
+      January: 1,
+      February: 2,
+      March: 3,
+      April: 4,
+      June: 6,
+      July: 7,
+      August: 8,
+      September: 9,
+      October: 10,
+      November: 11,
+      December: 12,
+    };
+
+    // Map quarterly periods to their starting month
+    const quarterMap: Record<string, number> = {
+      Q1: 1,
+      Q2: 4,
+      Q3: 7,
+      Q4: 10,
+      'Quarter 1': 1,
+      'Quarter 2': 4,
+      'Quarter 3': 7,
+      'Quarter 4': 10,
+    };
+
+    // Map semiannual periods to their starting month
+    // For calendar year: First Half = Jan (1), Second Half = Jul (7)
+    // For fiscal year: First Half = fiscal start month, Second Half = fiscal start month + 6
+    const semiannualMap: Record<string, number> =
+      byFiscalYear && this.options?.Trend === 'Semiannually'
+        ? {
+            'First Half': fiscalStartMonth,
+            'Second Half': ((fiscalStartMonth + 5) % 12) + 1, // +6 months from fiscal start
+          }
+        : {
+            'First Half': 1,
+            'Second Half': 7,
+          };
+
+    const year = parseInt(calendarYear, 10);
+
+    // For Yearly trends, the label is just the year itself (e.g., "2020")
+    // Return it as-is without fiscal year calculation
+    if (periodLabel === calendarYear || /^\d{4}$/.test(periodLabel)) {
+      // Yearly period - return the year directly
+      return String(year);
+    }
+
+    let currentMonth: number;
+
+    // Determine the period type and get the representative month
+    if (monthMap[periodLabel]) {
+      // Monthly period
+      currentMonth = monthMap[periodLabel];
+    } else if (quarterMap[periodLabel]) {
+      // Quarterly period
+      currentMonth = quarterMap[periodLabel];
+    } else if (semiannualMap[periodLabel]) {
+      // Semiannual period
+      currentMonth = semiannualMap[periodLabel];
+    } else if (periodLabel.includes('-')) {
+      // Handle period ranges like "Apr-Dec" or "Jan-Mar" for Annually trends
+      // Extract the first month from the range to determine fiscal year
+      const firstMonthStr = periodLabel.split('-')[0];
+      if (monthMap[firstMonthStr]) {
+        currentMonth = monthMap[firstMonthStr];
+      } else {
+        // Unknown format - use fiscal start month
+        currentMonth = fiscalStartMonth;
+      }
+    } else {
+      // Unknown period - use fiscal start month
+      currentMonth = fiscalStartMonth;
+    }
+
+    // If month is before fiscal year start, the fiscal year started in the previous calendar year
+    // Example: If fiscal year starts in April (4), and current month is January (1), then FY started last year
+    const fiscalYear = currentMonth < fiscalStartMonth ? year - 1 : year;
+
+    return String(fiscalYear);
+  }
+
+  /**
+   * buildDataForCommonChart - build the data object from API response
+   * @param results - API response
+   * @returns - data point object array
+   */
+  private buildDataForCommonChartForPolar(results: SmarTrackCompileGINDIndicator[]): unknown[] {
     let data = new Map<string, unknown>();
 
     for (let indicatorData of results) {
@@ -1200,6 +1547,95 @@ export class DisplayGraphComponent
     }
     return Array.from(data.values());
   }
+  public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+    if (!indicator || !facility) {
+      console.warn('Missing indicator or facility:', { indicator, facility });
+      return 'unknown';
+    }
+    const safeyear = year ?? ''; // ← never let undefined through
+    return 'val' + indicator.OID + '-' + facility.OID + (safeyear ? '-' + safeyear : '');
+  }
+
+  public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
+    const baseName = indicator.Name + ' (' + facility.Name + ')';
+    const safeYear = year ?? '';
+
+    if (!safeYear) {
+      return baseName;
+    }
+
+    // Check if fiscal year mode OR comparison years are enabled
+    const showAsFiscalYear = this.options?.ByFiscalYear || this.hasComparisonYear;
+
+    if (showAsFiscalYear && !safeYear.includes('-')) {
+      // Convert calendar year to fiscal year range
+      const calendarYear = parseInt(safeYear, 10);
+      if (!isNaN(calendarYear)) {
+        const fiscalYearRange = this.calculateFiscalYearRange(calendarYear);
+        return baseName + ' -- ' + fiscalYearRange;
+      }
+    }
+
+    return baseName + ' -- ' + safeYear;
+  }
+
+  /**
+   * Calculate fiscal year range based on calendar year
+   * @param calendarYear - Calendar year (fiscal year start year)
+   * @returns Fiscal year range (e.g., "2024-2025") or single year (e.g., "2024") if selected date range is within same calendar year
+   */
+  private calculateFiscalYearRange(calendarYear: number): string {
+    // Check if the selected date range is within a single calendar year
+    if (this.options?.StartDate && this.options?.EndDate) {
+      try {
+        // Parse start and end dates
+        let startDate: Date;
+        let endDate: Date;
+
+        // Handle different date formats (MM/DD/YYYY or YYYY-MM-DD)
+        const startStr = this.options.StartDate;
+        const endStr = this.options.EndDate;
+
+        if (startStr.includes('/')) {
+          const startParts = startStr.split('/');
+          const endParts = endStr.split('/');
+
+          if (startParts.length === 2) {
+            // MM/YYYY format
+            const [startMonth, startYr] = startParts.map(Number);
+            startDate = new Date(startYr, startMonth - 1, 1);
+            const [endMonth, endYr] = endParts.map(Number);
+            endDate = new Date(endYr, endMonth - 1, 1);
+          } else {
+            // MM/DD/YYYY format
+            const [startMonth, startDay, startYr] = startParts.map(Number);
+            startDate = new Date(startYr, startMonth - 1, startDay);
+            const [endMonth, endDay, endYr] = endParts.map(Number);
+            endDate = new Date(endYr, endMonth - 1, endDay);
+          }
+        } else {
+          // Assume ISO format
+          startDate = new Date(startStr);
+          endDate = new Date(endStr);
+        }
+
+        const dateStartYear = startDate.getFullYear();
+        const dateEndYear = endDate.getFullYear();
+
+        // If both dates are in the same calendar year, show only single year for all comparison years
+        // Example: if date range is 1/2024 to 12/2024, show "2021", "2022", "2023", "2024" instead of "2021-2022", etc.
+        if (dateStartYear === dateEndYear) {
+          return `${calendarYear}`;
+        }
+      } catch (_e) {
+        // If date parsing fails, fall through to default behavior
+      }
+    }
+
+    // Default: show fiscal year range (e.g., "2024-2025")
+    return `${calendarYear}-${calendarYear + 1}`;
+  }
+
   public getSeriesOid(indicator: DictTerm, facility: DictTerm): string {
     if (!indicator || !facility) {
       console.warn('Missing indicator or facility:', { indicator, facility });
@@ -1209,15 +1645,67 @@ export class DisplayGraphComponent
   }
 
   /**
+   * Get series OID for aggregated facility data (when all facilities are selected)
+   * @param indicator - Indicator term
+   * @param year - Optional year for series differentiation
+   * @returns Series OID without facility information
+   */
+  public getSeriesOidAggregated(indicator: DictTerm, year: string): string {
+    if (!indicator) {
+      console.warn('Missing indicator:', { indicator });
+      return 'unknown';
+    }
+    const safeYear = year ?? '';
+    return 'val' + indicator.OID + (safeYear ? '-' + safeYear : '');
+  }
+
+  /**
+   * Get series name for aggregated facility data (when all facilities are selected)
+   * @param indicator - Indicator term
+   * @param year - Optional year for series differentiation
+   * @returns Series name with "(All Facilities)" label
+   */
+  public getSeriesNameAggregated(indicator: DictTerm, year: string): string {
+    const baseName = indicator.Name + ' (All Facilities)';
+    const safeYear = year ?? '';
+
+    if (!safeYear) {
+      return baseName;
+    }
+
+    // Check if fiscal year mode OR comparison years are enabled
+    const showAsFiscalYear = this.options?.ByFiscalYear || this.hasComparisonYear;
+
+    if (showAsFiscalYear && !safeYear.includes('-')) {
+      // Convert calendar year to fiscal year range
+      const calendarYear = parseInt(safeYear, 10);
+      if (!isNaN(calendarYear)) {
+        const fiscalYearRange = this.calculateFiscalYearRange(calendarYear);
+        return baseName + ' -- ' + fiscalYearRange;
+      }
+    }
+
+    return baseName + ' -- ' + safeYear;
+  }
+
+  /**
    * buildDataForPieChart - aggregate indicator data into a flat list for a single-series pie/doughnut chart.
    * Each slice represents one indicator–facility combination with the total value summed across all time periods.
+   * When multiple facilities are selected, aggregates across all facilities.
    */
   private buildDataForPieChart(results: SmarTrackCompileGINDIndicator[]): { argument: string; value: number }[] {
     const aggregated = new Map<string, { argument: string; value: number }>();
+    const shouldAggregate = this.shouldAggregate;
 
     for (const indicatorData of results) {
-      const key = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-      const seriesName = this.getSeriesName(indicatorData.Indicator, indicatorData.Facility);
+      // Use aggregated or facility-specific series key
+      const key = shouldAggregate
+        ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
+        : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+
+      const seriesName = shouldAggregate
+        ? this.getSeriesNameAggregated(indicatorData.Indicator, '')
+        : this.getSeriesName(indicatorData.Indicator, indicatorData.Facility);
 
       if (!aggregated.has(key)) {
         aggregated.set(key, { argument: seriesName, value: 0 });
@@ -1246,13 +1734,22 @@ export class DisplayGraphComponent
     this.showGraphDropdown = !wasOpen;
   }
 
-  public customizeTooltip(arg) {
+  public customizeTooltip = (arg: any) => {
+    const argument = arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument;
+    const value = parseFloat(arg.valueText).toLocaleString();
+
+    // Build tooltip text with HTML formatting
+    // Series name is displayed in normal font (not bold) and includes year range if applicable
+    let tooltipText = `<div style="padding: 8px;">`;
+    tooltipText += `<div style="margin-bottom: 4px;">${arg.seriesName}</div>`;
+    tooltipText += `<div style="color: #666; margin-bottom: 4px;">${argument}</div>`;
+    tooltipText += `<div style=" font-size: 14px;">${value}</div>`;
+    tooltipText += `</div>`;
+
     return {
-      text: `${arg.seriesName}<br/>${
-        arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument
-      }<br/>${parseFloat(arg.valueText).toLocaleString()}`,
+      html: tooltipText,
     };
-  }
+  };
 
   selectChartType() {
     this.showGraphDropdown = false;
@@ -1285,14 +1782,10 @@ export class DisplayGraphComponent
     setTimeout(() => {
       this.extractColorsFromChart();
 
-      // Update edit legends modal with new palette and colors
-      if (this.editLegendsModal && this.options?.Indicators && this.options?.Facilities?.Facilities) {
-        this.editLegendsModal.chartPalette = String(this.chartPalette);
-        this.editLegendsModal.setIndicators(
-          this.options.Indicators,
-          this.options.Facilities.Facilities,
-          this.seriesColorMap
-        );
+      // Update edit legends modal with new legend items from the chart
+      if (this.editLegendsModal) {
+        const legendItems = this.buildLegendItems();
+        this.editLegendsModal.setLegendItems(legendItems);
       }
     }, 10);
 
@@ -1300,8 +1793,13 @@ export class DisplayGraphComponent
     this.saveDataToSessionStorage();
   }
 
-  customizeLegendItems = (items) => {
-    return items.length > 14 ? [] : items;
+  customizeLegendItems = (items: any[]) => {
+    // If legend is explicitly toggled off, hide all items
+    if (!this.includeLegendToggle) {
+      return [];
+    }
+    // If legend is toggled on, show all items
+    return items;
   };
 
   @HostListener('window:resize')
@@ -1363,6 +1861,24 @@ export class DisplayGraphComponent
 
   get isPieChart(): boolean {
     return this.chartType === 'pie' || this.chartType === 'doughnut';
+  }
+
+  get hasComparisonYear(): boolean {
+    return this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0;
+  }
+
+  isChartTypeDisabled(key: string): boolean {
+    // Only check special chart types
+    if (key !== 'pie' && key !== 'doughnut' && key !== 'Polar_Area' && key !== 'Polar_Scatter') return false;
+
+    // Pie and doughnut charts: disabled if comparison years OR multiple indicators
+    if (key === 'pie' || key === 'doughnut') {
+      return this.hasComparisonYear || this.indicators?.length > 1;
+    }
+
+    // Polar charts (Polar_Area, Polar_Scatter): only disabled if comparison years
+    // Multiple indicators are now allowed for polar charts
+    return this.hasComparisonYear;
   }
 
   get isCartesianChart(): boolean {

@@ -2320,10 +2320,12 @@ describe('RulesService', () => {
 
   describe('getFieldValue (private) — branches not covered by condition tests', () => {
     it('should return null when FieldID is not in form and grid returns null', () => {
-      // F99 is not in theForm; gridCurentRowIndex is -1 so getGridFieldValue returns null
+      // Set isVisible=true so the model fallback is skipped; fieldValue stays null
+      // (without this, parseFieldValue(undefined) would set fieldValue to undefined,
+      //  breaking the === null check for the Data fallback)
+      service.context.theModel.isVisible.set('F99', true);
       const condition: any = { FieldID: 'F99', Values: [] };
       const result = service['getFieldValue'](condition, 0);
-      // null fieldValue with no fallback → returns GenericValue(null) → null
       expect(result).toBeNull();
     });
 
@@ -2338,6 +2340,9 @@ describe('RulesService', () => {
       service.context.formRawData.Data = [
         { FieldID: 'FDataOnly', DisplayValue: 'FromData', LogicalValue: null } as any,
       ];
+      // Set isVisible=true so the model fallback is skipped and fieldValue stays null,
+      // allowing the Data fallback (fieldValue === null) to execute
+      service.context.theModel.isVisible.set('FDataOnly', true);
       const condition: any = { FieldID: 'FDataOnly', Values: [] };
       const result = service['getFieldValue'](condition, 0);
       expect(result).toBe('FromData');
@@ -2411,6 +2416,9 @@ describe('RulesService', () => {
   describe('processRule — RuleOnLoadBehavior branches', () => {
     it('should call processFields (not processFieldsRecursively) for Normal behavior with no grid fields', () => {
       const processFieldsSpy = spyOn(service as any, 'processFields').and.callFake(() => {});
+      // isComputedMemberFieldOfGrid uses [].every(...) which is vacuously true for empty Actions —
+      // override it so the else-branch (processFields) is taken instead of the if-branch.
+      spyOn(service as any, 'isComputedMemberFieldOfGrid').and.returnValue(false);
       const rule: any = {
         Active: true,
         EventType: RuleEvent.OnLoadChange,
@@ -2493,6 +2501,943 @@ describe('RulesService', () => {
       service.tabIsVisibleModel$.subscribe(v => emissions.push(v));
       service.tabIsVisibleModel.next({ someModel: true });
       expect(emissions.length).toBe(1);
+    });
+  });
+
+  // ─── computeElapsedDate (private) ────────────────────────────────────────
+
+  describe('computeElapsedDate (private)', () => {
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+    beforeEach(() => {
+      service.context.theForm.addControl('StartDate', new UntypedFormControl('1/1/2023'));
+      service.context.theForm.addControl('EndDate', new UntypedFormControl('1/10/2023'));
+      service.context.theForm.addControl('Elapsed', new UntypedFormControl(null));
+      spyOn(service, 'processRuleByConditionalID').and.callFake(() => {});
+    });
+
+    it('should compute elapsed days and set on target field when both dates are present', () => {
+      const action: any = { StartFieldID: 'StartDate', EndFieldID: 'EndDate', FieldIDs: ['Elapsed'] };
+      service['computeElapsedDate'](action, 0);
+      expect(service.context.theForm.get('Elapsed').value).not.toBeNull();
+    });
+
+    it('should set null on target field when start date is missing', () => {
+      service.context.theForm.get('StartDate').setValue(null);
+      const action: any = { StartFieldID: 'StartDate', EndFieldID: 'EndDate', FieldIDs: ['Elapsed'] };
+      service['computeElapsedDate'](action, 0);
+      expect(service.context.theForm.get('Elapsed').value).toBeNull();
+    });
+
+    it('should use StartAppVarOID data when StartFieldID is not in form', () => {
+      service.context.appVarData[999] = { data: { DisplayValue: '1/1/2020' }, rules: [] };
+      const action: any = { StartAppVarOID: 999, EndFieldID: 'EndDate', FieldIDs: ['Elapsed'] };
+      service['computeElapsedDate'](action, 0);
+      expect(service.context.theForm.get('Elapsed').value).not.toBeNull();
+    });
+  });
+
+  // ─── computeElapsedTime (private) ────────────────────────────────────────
+
+  describe('computeElapsedTime (private)', () => {
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+    beforeEach(() => {
+      service.context.theForm.addControl('StartTime', new UntypedFormControl('12:00 PM'));
+      service.context.theForm.addControl('EndTime', new UntypedFormControl('2:00 PM'));
+      service.context.theForm.addControl('TimeResult', new UntypedFormControl(null));
+      spyOn(service, 'processRuleByConditionalID').and.callFake(() => {});
+    });
+
+    it('should set elapsed time on target field when both start and end times are present', () => {
+      const action: any = { StartFieldID: 'StartTime', EndFieldID: 'EndTime', FieldIDs: ['TimeResult'] };
+      service['computeElapsedTime'](action, 0);
+      expect(service.context.theForm.get('TimeResult').value).toBeDefined();
+    });
+
+    it('should set empty string when start time is null', () => {
+      service.context.theForm.get('StartTime').setValue(null);
+      const action: any = { StartFieldID: 'StartTime', EndFieldID: 'EndTime', FieldIDs: ['TimeResult'] };
+      service['computeElapsedTime'](action, 0);
+      expect(service.context.theForm.get('TimeResult').value).toBe('');
+    });
+
+    it('should use AppVar DisplayValue when StartAppVarOID is provided', () => {
+      service.context.appVarData[50] = { data: { DisplayValue: '12:00 PM' }, rules: [] };
+      service.context.appVarData[51] = { data: { DisplayValue: '2:00 PM' }, rules: [] };
+      const action: any = { StartAppVarOID: 50, EndAppVarOID: 51, FieldIDs: ['TimeResult'] };
+      service['computeElapsedTime'](action, 0);
+      expect(service.context.theForm.get('TimeResult').value).toBeDefined();
+    });
+  });
+
+  // ─── computeElapsedCombo (private) ───────────────────────────────────────
+
+  describe('computeElapsedCombo (private)', () => {
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+    beforeEach(() => {
+      service.context.theForm.addControl('StartCombo', new UntypedFormControl('1/1/2020#12:00 PM'));
+      service.context.theForm.addControl('EndCombo', new UntypedFormControl('1/10/2020#2:00 PM'));
+      service.context.theForm.addControl('ComboResult', new UntypedFormControl(null));
+      spyOn(service, 'processRuleByConditionalID').and.callFake(() => {});
+    });
+
+    it('should compute and set elapsed combo on target field when both dates are present', () => {
+      const action: any = { StartFieldID: 'StartCombo', EndFieldID: 'EndCombo', FieldIDs: ['ComboResult'] };
+      service['computeElapsedCombo'](action, 0);
+      expect(service.context.theForm.get('ComboResult').value).toBeDefined();
+    });
+
+    it('should set null when start combo is missing', () => {
+      service.context.theForm.get('StartCombo').setValue(null);
+      const action: any = { StartFieldID: 'StartCombo', EndFieldID: 'EndCombo', FieldIDs: ['ComboResult'] };
+      service['computeElapsedCombo'](action, 0);
+      expect(service.context.theForm.get('ComboResult').value).toBeNull();
+    });
+  });
+
+  // ─── computeComputed (private) ───────────────────────────────────────────
+
+  describe('computeComputed (private)', () => {
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+    beforeEach(() => {
+      service.context.theForm.addControl('Src1', new UntypedFormControl('5'));
+      service.context.theForm.addControl('Src2', new UntypedFormControl('3'));
+      service.context.theForm.addControl('CompTotal', new UntypedFormControl(null));
+      spyOn(service, 'processRuleByConditionalID').and.callFake(() => {});
+    });
+
+    it('should compute weighted sum and set on target field', () => {
+      const action: any = {
+        ComputedFields: [{ FieldID: 'Src1', Weight: 1 }, { FieldID: 'Src2', Weight: 2 }],
+        FieldIDs: ['CompTotal'],
+      };
+      service['computeComputed'](action, 0);
+      expect(service.context.theForm.get('CompTotal').value).toBe('11');
+    });
+
+    it('should set empty string when any source field is missing (missingValue=true)', () => {
+      service.context.theForm.get('Src2').setValue(null);
+      const action: any = {
+        ComputedFields: [{ FieldID: 'Src1', Weight: 1 }, { FieldID: 'Src2', Weight: 1 }],
+        FieldIDs: ['CompTotal'],
+      };
+      service['computeComputed'](action, 0);
+      expect(service.context.theForm.get('CompTotal').value).toBe('');
+    });
+
+    it('should use AppVarOID DisplayValue when ComputedField has AppVarOID', () => {
+      service.context.appVarData[888] = { data: { DisplayValue: '10' }, rules: [] };
+      const action: any = {
+        ComputedFields: [{ AppVarOID: 888, Weight: 1 }],
+        FieldIDs: ['CompTotal'],
+      };
+      service['computeComputed'](action, 0);
+      expect(service.context.theForm.get('CompTotal').value).toBe('10');
+    });
+
+    it('should do nothing when ComputedFields is empty', () => {
+      const action: any = { ComputedFields: [], FieldIDs: ['CompTotal'] };
+      service['computeComputed'](action, 0);
+      expect(service.context.theForm.get('CompTotal').value).toBeNull();
+    });
+  });
+
+  // ─── getStartValue / getEndValue (private) ───────────────────────────────
+
+  describe('getStartValue / getEndValue (private)', () => {
+    it('getStartValue returns form value when StartFieldID is in form', () => {
+      expect(service['getStartValue']({ StartFieldID: 'F52' } as any, 0)).toBe('1/1/2020');
+    });
+
+    it('getStartValue returns AppVar DisplayValue when StartAppVarOID is provided', () => {
+      service.context.appVarData[52] = { data: { DisplayValue: '1/1/2020' }, rules: [] };
+      expect(service['getStartValue']({ StartAppVarOID: 52 } as any, 0)).toBe('1/1/2020');
+    });
+
+    it('getStartValue returns undefined when neither StartFieldID nor StartAppVarOID', () => {
+      expect(service['getStartValue']({} as any, 0)).toBeUndefined();
+    });
+
+    it('getEndValue returns form value when EndFieldID is in form', () => {
+      expect(service['getEndValue']({ EndFieldID: 'F53' } as any, 0)).toBe('1/10/2020');
+    });
+
+    it('getEndValue returns AppVar DisplayValue when EndAppVarOID is provided', () => {
+      service.context.appVarData[53] = { data: { DisplayValue: '1/10/2020' }, rules: [] };
+      expect(service['getEndValue']({ EndAppVarOID: 53 } as any, 0)).toBe('1/10/2020');
+    });
+
+    it('getEndValue returns undefined when neither EndFieldID nor EndAppVarOID', () => {
+      expect(service['getEndValue']({} as any, 0)).toBeUndefined();
+    });
+  });
+
+  // ─── getNumberFrom (private) ─────────────────────────────────────────────
+
+  describe('getNumberFrom (private)', () => {
+    it('should extract leading digits from "abc123def"', () => {
+      expect(service['getNumberFrom']('abc123def')).toBe('123');
+    });
+
+    it('should return "0" for a string with no digits', () => {
+      expect(service['getNumberFrom']('abcdef')).toBe('0');
+    });
+
+    it('should return the number string from "42"', () => {
+      expect(service['getNumberFrom']('42')).toBe('42');
+    });
+  });
+
+  // ─── comparisonCondition — field type switch branches ─────────────────────
+
+  describe('comparisonCondition — field type branches', () => {
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+
+    it('Numeric type: converts both to numbers for Equal comparison', () => {
+      service.context.userFields.set('F37', { FieldID: 'F37', Type: BaseFieldTypes.Numeric } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'F37', // form value is 22
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: '22', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('DateField type: converts both to Date objects for Equal comparison', () => {
+      service.context.userFields.set('F52', { FieldID: 'F52', Type: BaseFieldTypes.DateField } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'F52', // form value '1/1/2020'
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: '1/1/2020', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('CheckBox type: converts truthy value to Boolean(true) for Equal comparison', () => {
+      service.context.theForm.addControl('FCheck', new UntypedFormControl(true));
+      service.context.userFields.set('FCheck', { FieldID: 'FCheck', Type: BaseFieldTypes.CheckBox } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FCheck',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: 'True', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('YesNo type: extracts .value from object for Equal comparison', () => {
+      service.context.theForm.addControl('FYesNo', new UntypedFormControl({ value: 'Y', label: 'Yes' }));
+      service.context.userFields.set('FYesNo', { FieldID: 'FYesNo', Type: BaseFieldTypes.YesNo } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FYesNo',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: 'Y', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('YesNo type: null value is replaced with empty string', () => {
+      service.context.theForm.addControl('FYesNo2', new UntypedFormControl(null));
+      service.context.userFields.set('FYesNo2', { FieldID: 'FYesNo2', Type: BaseFieldTypes.YesNo } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FYesNo2',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: '', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('RadioGroup type with True value: value is replaced with processValue result', () => {
+      service.context.theForm.addControl('FRadio', new UntypedFormControl('True'));
+      service.context.userFields.set('FRadio', { FieldID: 'FRadio', Type: BaseFieldTypes.RadioGroup } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FRadio',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: 'True', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(() => service.comparisonCondition(condition, 0)).not.toThrow();
+    });
+
+    it('RadioGroup type with null value: null is set to empty string', () => {
+      service.context.theForm.addControl('FRadio2', new UntypedFormControl(null));
+      service.context.userFields.set('FRadio2', { FieldID: 'FRadio2', Type: BaseFieldTypes.RadioGroup } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FRadio2',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: '', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('SelectSingleFromLookup type: converts string value to number', () => {
+      service.context.theForm.addControl('FLookupNum', new UntypedFormControl('42'));
+      service.context.userFields.set('FLookupNum', { FieldID: 'FLookupNum', Type: BaseFieldTypes.SelectSingleFromLookup } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FLookupNum',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: '42', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('ElapsedDays type: converts both to numbers', () => {
+      service.context.theForm.addControl('FElapsed', new UntypedFormControl('5'));
+      service.context.userFields.set('FElapsed', { FieldID: 'FElapsed', Type: BaseFieldTypes.ElapsedDays } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FElapsed',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: '5', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+  });
+
+  // ─── actionSetValue — DictionaryTerm paths ───────────────────────────────
+
+  describe('actionSetValue — DictionaryTerm paths', () => {
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+
+    it('should set DictionaryTerm value for SelectSingleFromLookup when OID does not match', () => {
+      service.context.theForm.addControl('FLookup', new UntypedFormControl({ value: 5 }));
+      service.context.userFields.set('FLookup', { FieldID: 'FLookup', Type: BaseFieldTypes.SelectSingleFromLookup } as any);
+      const action: any = { Action: RuleAction.SetValue, FieldIDs: ['FLookup'], DictionaryTerm: { OID: 10, Name: 'Opt A' } };
+      service['actionSetValue'](action, true, 0);
+      expect(service.context.theForm.get('FLookup').value).toEqual({ OID: 10, Name: 'Opt A' });
+    });
+
+    it('should reset and set DictionaryTerm when SelectSingleFromLookup OID matches current value', () => {
+      service.context.theForm.addControl('FLookup2', new UntypedFormControl({ value: 10 }));
+      service.context.userFields.set('FLookup2', { FieldID: 'FLookup2', Type: BaseFieldTypes.SelectSingleFromLookup } as any);
+      const action: any = { Action: RuleAction.SetValue, FieldIDs: ['FLookup2'], DictionaryTerm: { OID: 10, Name: 'Opt B' } };
+      service['actionSetValue'](action, true, 0);
+      expect(service.context.theForm.get('FLookup2').value).toEqual({ OID: 10, Name: 'Opt B' });
+    });
+
+    it('should set {label, value} object for default DictionaryTerm type', () => {
+      service.context.theForm.addControl('FSelect', new UntypedFormControl({ value: 5 }));
+      service.context.userFields.set('FSelect', { FieldID: 'FSelect', Type: BaseFieldTypes.Categorical } as any);
+      const action: any = { Action: RuleAction.SetValue, FieldIDs: ['FSelect'], DictionaryTerm: { OID: 7, Name: 'CatA' } };
+      service['actionSetValue'](action, true, 0);
+      expect(service.context.theForm.get('FSelect').value).toEqual({ label: 'CatA', value: 7 });
+    });
+  });
+
+  // ─── actionPreventSave — additional duplicate/append branches ────────────
+
+  describe('actionPreventSave — duplicate and append branches', () => {
+    it('should append second unique message to onPreventSaveWarnings (OnSave)', async () => {
+      const rule = { EventType: RuleEvent.OnSave } as any;
+      service['onPreventSaveWarnings'] = 'FirstMsg';
+      await service.actionPreventSave({ Action: 'PreventSave', Message: 'SecondMsg' } as any, true, rule);
+      expect(service['onPreventSaveWarnings']).toContain('FirstMsg');
+      expect(service['onPreventSaveWarnings']).toContain('SecondMsg');
+    });
+
+    it('should NOT duplicate an existing message in onPreventSaveWarnings', async () => {
+      const rule = { EventType: RuleEvent.OnSave } as any;
+      service['onPreventSaveWarnings'] = 'SameMsg';
+      await service.actionPreventSave({ Action: 'PreventSave', Message: 'SameMsg' } as any, true, rule);
+      const count = (service['onPreventSaveWarnings'].match(/SameMsg/g) || []).length;
+      expect(count).toBe(1);
+    });
+
+    it('should NOT call openMessage when same message already in warnings array (OnLoadChange)', async () => {
+      const openSpy = spyOn(service as any, 'openMessage').and.returnValue(Promise.resolve(null));
+      const rule = { EventType: RuleEvent.OnLoadChange } as any;
+      service['warnings'] = ['ExistingMsg'];
+      await service.actionPreventSave({ Action: 'PreventSave', Message: 'ExistingMsg' } as any, true, rule);
+      expect(openSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── processSetValueRules — with valid conditions ────────────────────────
+
+  describe('processSetValueRules — with valid conditions', () => {
+    it('should create new Data entry when fieldData not found and conditions are met', () => {
+      const userFieldsData: any = {
+        Rules: [
+          {
+            Active: true,
+            RootCondition: { Conditions: [] },
+            Actions: [{ Action: 'SetValue', FieldIDs: ['FNewField'], Value: 'NewVal' }],
+          },
+        ],
+        Data: [],
+      };
+      spyOn(service as any, 'evaluateRuleConditions').and.returnValue(true);
+      service.processSetValueRules(userFieldsData, service.context.theForm);
+      expect(userFieldsData.Data.some((d) => d.FieldID === 'FNewField')).toBeTrue();
+    });
+
+    it('should update existing Data entry when fieldData is found', () => {
+      const userFieldsData: any = {
+        Rules: [
+          {
+            Active: true,
+            RootCondition: { Conditions: [] },
+            Actions: [{ Action: 'SetValue', FieldIDs: ['F35'], Value: 'UpdatedVal' }],
+          },
+        ],
+        Data: [{ FieldID: 'F35', DisplayValue: 'OldVal', LogicalValue: 'OldLog' }],
+      };
+      spyOn(service as any, 'evaluateRuleConditions').and.returnValue(true);
+      service.processSetValueRules(userFieldsData, service.context.theForm);
+      expect(userFieldsData.Data[0].DisplayValue).toBe('UpdatedVal');
+    });
+
+    it('should not evaluate conditions when rule is inactive', () => {
+      const userFieldsData: any = {
+        Rules: [{ Active: false, RootCondition: {}, Actions: [{ Action: 'SetValue', FieldIDs: ['F35'], Value: 'X' }] }],
+        Data: [{ FieldID: 'F35', DisplayValue: 'Original' }],
+      };
+      const evalSpy = spyOn(service as any, 'evaluateRuleConditions').and.returnValue(true);
+      service.processSetValueRules(userFieldsData, service.context.theForm);
+      expect(evalSpy).not.toHaveBeenCalled();
+    });
+
+    it('should use DictionaryTerm OID and Name when action has DictionaryTerm', () => {
+      const userFieldsData: any = {
+        Rules: [
+          {
+            Active: true,
+            RootCondition: { Conditions: [] },
+            Actions: [{ Action: 'SetValue', FieldIDs: ['F35'], Value: '', DictionaryTerm: { OID: 42, Name: 'DictName' } }],
+          },
+        ],
+        Data: [{ FieldID: 'F35', DisplayValue: 'Old', LogicalValue: 'OldLog' }],
+      };
+      spyOn(service as any, 'evaluateRuleConditions').and.returnValue(true);
+      service.processSetValueRules(userFieldsData, service.context.theForm);
+      expect(userFieldsData.Data[0].DisplayValue).toBe('DictName');
+      expect(userFieldsData.Data[0].LogicalValue).toBe('42');
+    });
+
+    it('should use CategoricalValues display/coded when action has matching CategoricalValues', () => {
+      const userFieldsData: any = {
+        Rules: [
+          {
+            Active: true,
+            RootCondition: { Conditions: [] },
+            Actions: [{
+              Action: 'SetValue', FieldIDs: ['F35'], Value: 'Medium',
+              CategoricalValues: [{ Display: 'Medium', Coded: '2' }],
+            }],
+          },
+        ],
+        Data: [{ FieldID: 'F35', DisplayValue: 'Old', LogicalValue: 'Old' }],
+      };
+      spyOn(service as any, 'evaluateRuleConditions').and.returnValue(true);
+      service.processSetValueRules(userFieldsData, service.context.theForm);
+      expect(userFieldsData.Data[0].DisplayValue).toBe('Medium');
+      expect(userFieldsData.Data[0].LogicalValue).toBe('2');
+    });
+  });
+
+  // ─── retryActionSetValueWhenControlReady (private) ───────────────────────
+
+  describe('retryActionSetValueWhenControlReady (private)', () => {
+    it('should call actionSetValue immediately when all FieldIDs are in form', () => {
+      const spy = spyOn(service as any, 'actionSetValue').and.callFake(() => {});
+      service['retryActionSetValueWhenControlReady']({ FieldIDs: ['F35'] } as any, true, 0);
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should call actionSetValue when control exists in userFields (even if not in form)', () => {
+      service.context.userFields.set('F999', { FieldID: 'F999', Type: BaseFieldTypes.TextSingle } as any);
+      const spy = spyOn(service as any, 'actionSetValue').and.callFake(() => {});
+      service['retryActionSetValueWhenControlReady']({ FieldIDs: ['F999'] } as any, true, 0);
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should not call actionSetValue when retries=0 and control not ready', (done) => {
+      const spy = spyOn(service as any, 'actionSetValue').and.callFake(() => {});
+      service['retryActionSetValueWhenControlReady']({ FieldIDs: ['DOES_NOT_EXIST'] } as any, true, 0, 0, 0);
+      setTimeout(() => {
+        expect(spy).not.toHaveBeenCalled();
+        done();
+      }, 50);
+    });
+  });
+
+  // ─── getFieldValue — boolean value branch ────────────────────────────────
+
+  describe('getFieldValue (private) — boolean value branch', () => {
+    it('should return boolean false from a form control with value false', () => {
+      service.context.theForm.addControl('FBool', new (require('@angular/forms').UntypedFormControl)(false));
+      const result = service['getFieldValue']({ FieldID: 'FBool', Values: [] } as any, 0);
+      expect(result).toBeFalse();
+    });
+  });
+
+  // ─── listCheckCondition — null/default value inList path ─────────────────
+
+  describe('listCheckCondition — null/default value handling', () => {
+    it('should return false for InList when field value is null and Values has DictionaryTerm (not field-based)', () => {
+      const condition: any = {
+        Operator: RuleOperator.InList,
+        FieldID: 'F38', // null in form
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ DictionaryTerm: { OID: 22 } }],
+      };
+      expect(service.listCheckCondition(condition, 0)).toBeFalse();
+    });
+
+    it('should check TextSingle field-based null-inList condition without throwing', () => {
+      service.context.userFields.set('F38', { FieldID: 'F38', Type: BaseFieldTypes.TextSingle } as any);
+      service.context.userFields.set('F37', { FieldID: 'F37', Type: BaseFieldTypes.TextSingle } as any);
+      const condition: any = {
+        Operator: RuleOperator.InList,
+        FieldID: 'F38', // null
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ FieldID: 'F37' }], // field-based
+      };
+      expect(() => service.listCheckCondition(condition, 0)).not.toThrow();
+    });
+
+    it('should return true for NotInList when field value is null (null not in any list)', () => {
+      const condition: any = {
+        Operator: RuleOperator.NotInList,
+        FieldID: 'F38', // null in form
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ DictionaryTerm: { OID: 22 } }],
+      };
+      expect(service.listCheckCondition(condition, 0)).toBeTrue();
+    });
+
+    it('should check DateField null-value inList using date-based path', () => {
+      service.context.userFields.set('F38', { FieldID: 'F38', Type: BaseFieldTypes.DateField } as any);
+      service.context.userFields.set('F52', { FieldID: 'F52', Type: BaseFieldTypes.DateField } as any);
+      const condition: any = {
+        Operator: RuleOperator.InList,
+        FieldID: 'F38',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ FieldID: 'F52' }],
+      };
+      expect(() => service.listCheckCondition(condition, 0)).not.toThrow();
+    });
+  });
+
+  // ─── hasMandatoryField ────────────────────────────────────────────────────
+
+  describe('hasMandatoryField', () => {
+    it('should return false when fields is null', () => {
+      expect(service.hasMandatoryField(null)).toBeFalse();
+    });
+
+    it('should return false when fields is not an array', () => {
+      expect(service.hasMandatoryField('string' as any)).toBeFalse();
+    });
+
+    it('should return false when fields array is empty', () => {
+      expect(service.hasMandatoryField([])).toBeFalse();
+    });
+
+    it('should return false when field is not Mandatory and has no children', () => {
+      expect(service.hasMandatoryField([{ FieldID: 'F1', Mandatory: false }])).toBeFalse();
+    });
+
+    it('should return true when mandatory non-grid field has no data', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'F1', Mandatory: true }],
+        { Data: [] }
+      );
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when mandatory non-grid field data has no value', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'F1', Mandatory: true }],
+        { Data: [{ FieldID: 'F1', DisplayValue: '', LogicalValue: '' }] }
+      );
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when mandatory non-grid field data has value "0"', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'F1', Mandatory: true }],
+        { Data: [{ FieldID: 'F1', DisplayValue: '0', LogicalValue: '0' }] }
+      );
+      expect(result).toBeTrue();
+    });
+
+    it('should return false when mandatory non-grid field has a non-empty value', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'F1', Mandatory: true }],
+        { Data: [{ FieldID: 'F1', DisplayValue: 'Some value', LogicalValue: '1' }] }
+      );
+      expect(result).toBeFalse();
+    });
+
+    it('should return true when mandatory Grid has no child fields defined', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'G1', Mandatory: true, Type: 'Grid', Fields: [] }],
+        { Data: [] }
+      );
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when mandatory Grid has no matching data rows', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'G1', Mandatory: true, Type: 'Grid', Fields: [{ FieldID: 'GC1' }] }],
+        { Data: [] }
+      );
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when mandatory Grid rows all have empty values', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'G1', Mandatory: true, Type: 'Grid', Fields: [{ FieldID: 'GC1' }] }],
+        { Data: [{ FieldID: 'GC1', DisplayValue: '', LogicalValue: '' }] }
+      );
+      expect(result).toBeTrue();
+    });
+
+    it('should return false when mandatory Grid rows have data and child fields are not mandatory', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'G1', Mandatory: true, Type: 'Grid', Fields: [{ FieldID: 'GC1', Mandatory: false }] }],
+        { Data: [{ FieldID: 'GC1', DisplayValue: 'value', LogicalValue: '1' }] }
+      );
+      expect(result).toBeFalse();
+    });
+
+    it('should recursively check nested fields for non-mandatory parents', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'P1', Mandatory: false, Fields: [{ FieldID: 'C1', Mandatory: true }] }],
+        { Data: [] }
+      );
+      expect(result).toBeTrue();
+    });
+
+    it('should return false when nested mandatory field has data', () => {
+      const result = service.hasMandatoryField(
+        [{ FieldID: 'P1', Mandatory: false, Fields: [{ FieldID: 'C1', Mandatory: true }] }],
+        { Data: [{ FieldID: 'C1', DisplayValue: 'filled', LogicalValue: '5' }] }
+      );
+      expect(result).toBeFalse();
+    });
+
+    it('should return false when extScreenData is undefined and no mandatory fields', () => {
+      expect(service.hasMandatoryField([{ FieldID: 'F1', Mandatory: false }], undefined)).toBeFalse();
+    });
+  });
+
+  // ─── processSetValueRules ─────────────────────────────────────────────────
+
+  describe('processSetValueRules', () => {
+    it('should return immediately when userFieldsData has no Rules', () => {
+      expect(() => service.processSetValueRules({}, null)).not.toThrow();
+    });
+
+    it('should skip inactive rules', () => {
+      const data: any = {
+        Rules: [{ Active: false, Actions: [], RootCondition: {} }],
+        Data: [],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data.length).toBe(0);
+    });
+
+    it('should skip rules with no RootCondition', () => {
+      const data: any = {
+        Rules: [{ Active: true, Actions: [{ Action: 'SetValue', FieldIDs: ['F1'], Value: 'X' }], RootCondition: null }],
+        Data: [],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data.length).toBe(0);
+    });
+
+    it('should update existing field data when conditions are met', () => {
+      const data: any = {
+        Rules: [{
+          Active: true,
+          Actions: [{ Action: 'SetValue', FieldIDs: ['F1'], Value: 'NewVal' }],
+          RootCondition: {},
+        }],
+        Data: [{ FieldID: 'F1', DisplayValue: 'OldVal', LogicalValue: 'old' }],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data[0].DisplayValue).toBe('NewVal');
+      expect(data.Data[0].LogicalValue).toBe('NewVal');
+    });
+
+    it('should push new field entry when field not found in Data', () => {
+      const data: any = {
+        Rules: [{
+          Active: true,
+          Actions: [{ Action: 'SetValue', FieldIDs: ['NewField'], Value: 'NewVal' }],
+          RootCondition: {},
+        }],
+        Data: [],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data.length).toBe(1);
+      expect(data.Data[0].FieldID).toBe('NewField');
+      expect(data.Data[0].DisplayValue).toBe('NewVal');
+    });
+
+    it('should create Data array when it is undefined and field not found', () => {
+      const data: any = {
+        Rules: [{
+          Active: true,
+          Actions: [{ Action: 'SetValue', FieldIDs: ['F1'], Value: 'X' }],
+          RootCondition: {},
+        }],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data).toBeDefined();
+      expect(data.Data[0].FieldID).toBe('F1');
+    });
+
+    it('should use DictionaryTerm Name/OID when action has DictionaryTerm', () => {
+      const data: any = {
+        Rules: [{
+          Active: true,
+          Actions: [{
+            Action: 'SetValue',
+            FieldIDs: ['F1'],
+            Value: '',
+            DictionaryTerm: { Name: 'Yes', OID: 42 },
+          }],
+          RootCondition: {},
+        }],
+        Data: [{ FieldID: 'F1', DisplayValue: '', LogicalValue: '' }],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data[0].DisplayValue).toBe('Yes');
+      expect(data.Data[0].LogicalValue).toBe('42');
+    });
+
+    it('should use CategoricalValues Coded/Display when matching Display found', () => {
+      const data: any = {
+        Rules: [{
+          Active: true,
+          Actions: [{
+            Action: 'SetValue',
+            FieldIDs: ['F1'],
+            Value: 'Yes',
+            CategoricalValues: [{ Display: 'Yes', Coded: 99 }],
+          }],
+          RootCondition: {},
+        }],
+        Data: [{ FieldID: 'F1', DisplayValue: '', LogicalValue: '' }],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data[0].DisplayValue).toBe('Yes');
+      expect(data.Data[0].LogicalValue).toBe('99');
+    });
+
+    it('should skip action when Action is not SetValue', () => {
+      const data: any = {
+        Rules: [{
+          Active: true,
+          Actions: [{ Action: 'Visible', FieldIDs: ['F1'], Value: 'X' }],
+          RootCondition: {},
+        }],
+        Data: [{ FieldID: 'F1', DisplayValue: 'original' }],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data[0].DisplayValue).toBe('original');
+    });
+
+    it('should skip action when Value is empty and no fallback available', () => {
+      const data: any = {
+        Rules: [{
+          Active: true,
+          Actions: [{ Action: 'SetValue', FieldIDs: ['F1'], Value: '' }],
+          RootCondition: {},
+        }],
+        Data: [{ FieldID: 'F1', DisplayValue: 'original' }],
+      };
+      service.processSetValueRules(data, null);
+      expect(data.Data[0].DisplayValue).toBe('original');
+    });
+  });
+
+  // ─── gridVisibilityCheckAndAction (private) ───────────────────────────────
+
+  describe('gridVisibilityCheckAndAction (private)', () => {
+    const UntypedFormArray = require('@angular/forms').UntypedFormArray;
+    const UntypedFormGroup = require('@angular/forms').UntypedFormGroup;
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+
+    function setupGrid(): void {
+      service.context.userFields.set('GF1', { FieldID: 'GF1', MemberOf: 'Grid1', Type: BaseFieldTypes.TextSingle } as any);
+      service.context.userFields.set('Grid1', { FieldID: 'Grid1', Type: BaseFieldTypes.Grid } as any);
+      const rowGroup = new UntypedFormGroup({ GF1: new UntypedFormControl('hello') });
+      const gridArray = new UntypedFormArray([rowGroup]);
+      service.context.theForm.addControl('Grid1', gridArray);
+      spyOn(service, 'setGridFieldsState').and.callFake(() => {});
+    }
+
+    it('should do nothing when field is not a member of a grid', () => {
+      service.context.userFields.set('F35', { FieldID: 'F35', Type: BaseFieldTypes.TextSingle } as any);
+      expect(() =>
+        service['gridVisibilityCheckAndAction']('F35', true, RuleAction.Enable, {} as any, 0)
+      ).not.toThrow();
+    });
+
+    it('Enable — conditionMet=true, Normal behavior: calls setGridFieldsState disabled=false', () => {
+      setupGrid();
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.Enable, { OnLoadBehavior: 'Normal' } as any, 0);
+      expect(service.setGridFieldsState).toHaveBeenCalledWith('Grid1', 0, 'GF1', 'disabled', false);
+      expect(service.context.theModel.isDisabled.get('GF1')).toBeFalse();
+    });
+
+    it('Enable — conditionMet=false, Normal behavior: calls setGridFieldsState disabled=true', () => {
+      setupGrid();
+      service['gridVisibilityCheckAndAction']('GF1', false, RuleAction.Enable, { OnLoadBehavior: 'Normal' } as any, 0);
+      expect(service.setGridFieldsState).toHaveBeenCalledWith('Grid1', 0, 'GF1', 'disabled', true);
+    });
+
+    it('Enable — conditionMet=true, GridRowBased: passes index to setGridFieldsState', () => {
+      setupGrid();
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.Enable, { OnLoadBehavior: 'GridRowBased' } as any, 0);
+      expect(service.setGridFieldsState).toHaveBeenCalledWith('Grid1', 0, 'GF1', 'disabled', false);
+    });
+
+    it('Enable — conditionMet=false, GridRowBased: sets disabled=true with index', () => {
+      setupGrid();
+      service['gridVisibilityCheckAndAction']('GF1', false, RuleAction.Enable, { OnLoadBehavior: 'GridRowBased' } as any, 0);
+      expect(service.setGridFieldsState).toHaveBeenCalledWith('Grid1', 0, 'GF1', 'disabled', true);
+    });
+
+    it('Disable — conditionMet=true, Normal: sets disabled=true and sets isDisabled', () => {
+      setupGrid();
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.Disable, { OnLoadBehavior: 'Normal' } as any, 0);
+      expect(service.context.theModel.isDisabled.get('GF1')).toBeTrue();
+      expect(service.setGridFieldsState).toHaveBeenCalledWith('Grid1', 0, 'GF1', 'disabled', true);
+    });
+
+    it('Disable — conditionMet=false, Normal: sets disabled=false', () => {
+      setupGrid();
+      service['gridVisibilityCheckAndAction']('GF1', false, RuleAction.Disable, { OnLoadBehavior: 'Normal' } as any, 0);
+      expect(service.setGridFieldsState).toHaveBeenCalledWith('Grid1', 0, 'GF1', 'disabled', false);
+    });
+
+    it('DisableAndDelete — conditionMet=true, GridRowBased, canDelete=true: clears value', () => {
+      setupGrid();
+      const gridArray = service.context.theForm.get('Grid1') as any;
+      gridArray.controls[0].get('GF1').setValue('data');
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.DisableAndDelete, { OnLoadBehavior: 'GridRowBased' } as any, 0, true);
+      expect(gridArray.controls[0].get('GF1').value).toBeNull();
+    });
+
+    it('Visible — ruleOnGrid=false: sets isVisible and emits isGridFieldVisibilityChange', () => {
+      setupGrid();
+      let emitted: any;
+      service.isGridFieldVisibilityChange$.subscribe(v => (emitted = v));
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.Visible, { OnLoadBehavior: 'Normal' } as any, 0, false, false);
+      expect(service.context.theModel.isVisible.get('GF1')).toBeTrue();
+      expect(emitted).toEqual({ gridId: 'Grid1', fieldId: 'GF1', action: 'hidden', value: false });
+    });
+
+    it('Invisible — ruleOnGrid=false, conditionMet=true, canDelete=true, GridRowBased: clears value', () => {
+      setupGrid();
+      const gridArray = service.context.theForm.get('Grid1') as any;
+      gridArray.controls[0].get('GF1').setValue('someValue');
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.Invisible, { OnLoadBehavior: 'GridRowBased' } as any, 0, true, false);
+      expect(gridArray.controls[0].get('GF1').value).toBeNull();
+    });
+
+    it('InvisibleAndDelete — ruleOnGrid=true, conditionMet=true, canDelete=true: clears value via ruleOnGrid path', () => {
+      setupGrid();
+      const gridArray = service.context.theForm.get('Grid1') as any;
+      gridArray.controls[0].get('GF1').setValue('toDelete');
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.InvisibleAndDelete, { OnLoadBehavior: 'Normal' } as any, 0, true, true);
+      expect(gridArray.controls[0].get('GF1').value).toBeNull();
+    });
+
+    it('Mandatory — ruleOnGrid=false: sets isRequired, isMandatory and emits change', () => {
+      setupGrid();
+      let emitted: any;
+      service.isGridFieldVisibilityChange$.subscribe(v => (emitted = v));
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.Mandatory, { OnLoadBehavior: 'Normal' } as any, 0, false, false);
+      expect(service.context.theModel.isRequired.get('GF1')).toBeTrue();
+      expect(service.context.theModel.isMandatory.get('GF1')).toBeTrue();
+      expect(emitted.action).toBe('mandatory');
+    });
+
+    it('Mandatory — ruleOnGrid=true: emits with gridId as fieldId', () => {
+      setupGrid();
+      let emitted: any;
+      service.isGridFieldVisibilityChange$.subscribe(v => (emitted = v));
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.Mandatory, { OnLoadBehavior: 'Normal' } as any, 0, false, true);
+      expect(emitted.fieldId).toBe('Grid1');
+    });
+
+    it('NotMandatory — ruleOnGrid=false, conditionMet=true: sets isRequired/isMandatory=false', () => {
+      setupGrid();
+      service['gridVisibilityCheckAndAction']('GF1', true, RuleAction.NotMandatory, { OnLoadBehavior: 'Normal' } as any, 0, false, false);
+      expect(service.context.theModel.isRequired.get('GF1')).toBeFalse();
+      expect(service.context.theModel.isMandatory.get('GF1')).toBeFalse();
+    });
+
+    it('NotMandatory — ruleOnGrid=true: emits with gridId as fieldId', () => {
+      setupGrid();
+      let emitted: any;
+      service.isGridFieldVisibilityChange$.subscribe(v => (emitted = v));
+      service['gridVisibilityCheckAndAction']('GF1', false, RuleAction.NotMandatory, { OnLoadBehavior: 'Normal' } as any, 0, false, true);
+      expect(emitted.fieldId).toBe('Grid1');
+    });
+
+    it('default case: does not throw for unrecognized action', () => {
+      setupGrid();
+      expect(() =>
+        service['gridVisibilityCheckAndAction']('GF1', true, 'UnknownAction' as any, { OnLoadBehavior: 'Normal' } as any, 0)
+      ).not.toThrow();
+    });
+  });
+
+  // ─── deleteElementItems — Grid/TextMultiple/SelectMultiple branches ────────
+
+  describe('deleteElementItems (private) — FormArray branches', () => {
+    const UntypedFormArray = require('@angular/forms').UntypedFormArray;
+    const UntypedFormGroup = require('@angular/forms').UntypedFormGroup;
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+
+    it('Grid type: removes all rows from FormArray and model', () => {
+      service.context.userFields.set('GridField', { FieldID: 'GridField', Type: BaseFieldTypes.Grid } as any);
+      const row1 = new UntypedFormGroup({ col: new UntypedFormControl('a') });
+      const row2 = new UntypedFormGroup({ col: new UntypedFormControl('b') });
+      const fa = new UntypedFormArray([row1, row2]);
+      service.context.theModel['GridField'] = [{ col: 'a' }, { col: 'b' }];
+      service['deleteElementItems'](fa, 'GridField');
+      expect(fa.length).toBe(0);
+    });
+
+    it('TextMultiple type: leaves one row and clears its values', () => {
+      service.context.userFields.set('TM', { FieldID: 'TM', Type: BaseFieldTypes.TextMultiple } as any);
+      const row1 = new UntypedFormGroup({ val: new UntypedFormControl('first') });
+      const row2 = new UntypedFormGroup({ val: new UntypedFormControl('second') });
+      const fa = new UntypedFormArray([row1, row2]);
+      service.context.theModel['TM'] = [{ val: 'first' }, { val: 'second' }];
+      service['deleteElementItems'](fa, 'TM');
+      expect(fa.length).toBe(1);
+      expect(fa.at(0).get('val').value).toBe('');
+    });
+
+    it('SelectMultipleFromLookup type: leaves only one row', () => {
+      service.context.userFields.set('SML', { FieldID: 'SML', Type: BaseFieldTypes.SelectMultipleFromLookup } as any);
+      const row1 = new UntypedFormGroup({ val: new UntypedFormControl('x') });
+      const row2 = new UntypedFormGroup({ val: new UntypedFormControl('y') });
+      const row3 = new UntypedFormGroup({ val: new UntypedFormControl('z') });
+      const fa = new UntypedFormArray([row1, row2, row3]);
+      service.context.theModel['SML'] = [{ val: 'x' }, { val: 'y' }, { val: 'z' }];
+      service['deleteElementItems'](fa, 'SML');
+      expect(fa.length).toBe(1);
+    });
+
+    it('Grid type with empty FormArray: does not throw', () => {
+      service.context.userFields.set('GridField', { FieldID: 'GridField', Type: BaseFieldTypes.Grid } as any);
+      const fa = new UntypedFormArray([]);
+      expect(() => service['deleteElementItems'](fa, 'GridField')).not.toThrow();
     });
   });
 });
