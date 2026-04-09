@@ -6,13 +6,15 @@ import { AuthService, CoreService, HomeService, PatientService, WorklistService 
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ElementRef, Renderer2 } from '@angular/core';
 import { Table } from 'primeng/table';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
 
 describe('CertificationsTabComponent', () => {
   let component: CertificationsTabComponent;
@@ -1043,5 +1045,782 @@ describe('CertificationsTabComponent', () => {
       expect(component.certificationTable.toggleRow).toHaveBeenCalledWith({ id: 1 });
       expect(component.selectedRow).toBe(0);
     }));
+  });
+
+  describe('INITIAL STATE', () => {
+    it('should have default property values', () => {
+      expect(component.selectedRow).toBe(-1);
+      expect(component.selectedRows).toEqual([]);
+      expect(component.currentIndex).toBe(-1);
+      expect(component.securePayerComments).toBeTrue();
+      expect(component.commentOverride).toBeFalse();
+      expect(component.statusChange).toBeFalse();
+      expect(component.tableHeight).toBe('525px');
+      expect(component.heightPro).toBe('auto');
+      expect(component.isResetRequired).toBeFalse();
+      expect(component.isLargeScreen).toBeTrue();
+      expect(component.visibleCertifications).toBeTrue();
+      expect(component.sortField).toBe('');
+      expect(component.sortOrder).toBe(1);
+    });
+
+    it('should have @Output EventEmitters defined', () => {
+      expect(component.addNewHistory).toBeDefined();
+      expect(component.removeHistory).toBeDefined();
+      expect(component.totalCertDaysChange).toBeDefined();
+      expect(component.cloneRow).toBeDefined();
+    });
+
+    it('should have @Input properties assignable', () => {
+      const fb = new FormBuilder();
+      const form = fb.group({});
+      const formArray = fb.array([]);
+      component.theForm = form as any;
+      component.theFormArray = formArray as any;
+      component.isInquiry = true;
+      component.disableFields = true;
+      expect(component.theForm).toBe(form as any);
+      expect(component.theFormArray).toBe(formArray as any);
+      expect(component.isInquiry).toBeTrue();
+      expect(component.disableFields).toBeTrue();
+    });
+  });
+
+  describe('itemsFormArray getter', () => {
+    it('should return CertificationHistory FormArray from theFormArray', () => {
+      const fb = new FormBuilder();
+      const innerArray = fb.array([fb.group({ FieldID: [1] })]);
+      component.theFormArray = fb.group({
+        CertificationHistory: innerArray,
+      }) as any;
+
+      const result = component.itemsFormArray;
+
+      expect(result).toBe(innerArray);
+    });
+  });
+
+  describe('ngAfterViewInit - inlineError subscription', () => {
+    let commonPropsService: CommonPropertiesService;
+
+    beforeEach(() => {
+      commonPropsService = TestBed.inject(CommonPropertiesService);
+      spyOn(component, 'UnitsSiteParameter');
+      spyOn(component, 'MandatorySiteParameter');
+      spyOn(component, 'setDefaultMenuItems');
+      spyOn(component.cmcasemanagement, 'getIsTabSwitched').and.returnValue(of('Other'));
+    });
+
+    it('should set error on CertificationHistoryComments when data is truthy and form is VALID', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ CertificationHistoryComments: ['valid comment'] }),
+      ]);
+      component.theForm = formArray as any;
+      component.selectedRow = 0;
+
+      component.ngAfterViewInit();
+      commonPropsService.inlineError.next(true);
+
+      expect(formArray.at(0).get('CertificationHistoryComments').errors).toEqual({ incorrect: true });
+    });
+
+    it('should clear error on CertificationHistoryComments when data is falsy and form is INVALID', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ CertificationHistoryComments: ['comment'] }),
+      ]);
+      component.theForm = formArray as any;
+      component.selectedRow = 0;
+
+      component.ngAfterViewInit();
+      formArray.at(0).get('CertificationHistoryComments').setErrors({ incorrect: true });
+      commonPropsService.inlineError.next(false);
+
+      expect(formArray.at(0).get('CertificationHistoryComments').errors).toBeNull();
+    });
+
+    it('should not modify errors when data is truthy and form is INVALID', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ CertificationHistoryComments: ['comment'] }),
+      ]);
+      component.theForm = formArray as any;
+      component.selectedRow = 0;
+
+      component.ngAfterViewInit();
+      formArray.at(0).get('CertificationHistoryComments').setErrors({ existing: true });
+      commonPropsService.inlineError.next(true);
+
+      expect(formArray.at(0).get('CertificationHistoryComments').errors).toEqual({ existing: true });
+    });
+
+    it('should not modify errors when data is falsy and form is VALID', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ CertificationHistoryComments: ['comment'] }),
+      ]);
+      component.theForm = formArray as any;
+      component.selectedRow = 0;
+
+      component.ngAfterViewInit();
+      commonPropsService.inlineError.next(false);
+
+      expect(formArray.at(0).get('CertificationHistoryComments').errors).toBeNull();
+    });
+  });
+
+  describe('ngOnChanges - form enable/disable', () => {
+    it('should disable form when disableFields is true', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({ field: ['value'] }) as any;
+      component.disableFields = true;
+      component.isInquiry = false;
+      component.cmcasemanagement.expandedRowIndex = -1;
+      spyOn(component, 'unitsUpdate');
+
+      component.ngOnChanges();
+
+      expect(component.theForm.disabled).toBeTrue();
+    });
+
+    it('should disable form when isInquiry is true', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({ field: ['value'] }) as any;
+      component.disableFields = false;
+      component.isInquiry = true;
+      component.cmcasemanagement.expandedRowIndex = -1;
+      spyOn(component, 'unitsUpdate');
+
+      component.ngOnChanges();
+
+      expect(component.theForm.disabled).toBeTrue();
+    });
+
+    it('should enable form when both disableFields and isInquiry are false', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({ field: ['value'] }) as any;
+      component.disableFields = false;
+      component.isInquiry = false;
+      component.cmcasemanagement.expandedRowIndex = -1;
+      spyOn(component, 'unitsUpdate');
+
+      component.ngOnChanges();
+
+      expect(component.theForm.enabled).toBeTrue();
+    });
+  });
+
+  describe('ngOnChanges - setTimeout rowExpand', () => {
+    it('should call rowExpand when conditions are met', fakeAsync(() => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([fb.group({ FieldID: [1] })]);
+      component.theForm = formArray as any;
+      component.cmcasemanagement.expandedRowIndex = 0;
+      component.cmcasemanagement.switchPayerboolean = false;
+      component.disableFields = false;
+      component.isInquiry = false;
+
+      spyOn(component, 'rowExpand');
+      spyOn(component, 'unitsUpdate');
+      spyOn(component, 'isRowExpanded').and.returnValue(false);
+
+      component.ngOnChanges();
+      tick(1700);
+
+      expect(component.rowExpand).toHaveBeenCalledWith(0);
+    }));
+
+    it('should not call rowExpand when form value is empty', fakeAsync(() => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([]);
+      component.theForm = formArray as any;
+      component.cmcasemanagement.expandedRowIndex = 0;
+      component.cmcasemanagement.switchPayerboolean = false;
+      component.disableFields = false;
+      component.isInquiry = false;
+
+      spyOn(component, 'rowExpand');
+      spyOn(component, 'unitsUpdate');
+
+      component.ngOnChanges();
+      tick(1700);
+
+      expect(component.rowExpand).not.toHaveBeenCalled();
+    }));
+
+    it('should not call rowExpand when expandedRowIndex is -1', fakeAsync(() => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([fb.group({ FieldID: [1] })]);
+      component.theForm = formArray as any;
+      component.cmcasemanagement.expandedRowIndex = -1;
+      component.cmcasemanagement.switchPayerboolean = false;
+      component.disableFields = false;
+      component.isInquiry = false;
+
+      spyOn(component, 'rowExpand');
+      spyOn(component, 'unitsUpdate');
+
+      component.ngOnChanges();
+      tick(1700);
+
+      expect(component.rowExpand).not.toHaveBeenCalled();
+    }));
+
+    it('should not call rowExpand when row is already expanded', fakeAsync(() => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([fb.group({ FieldID: [1] })]);
+      component.theForm = formArray as any;
+      component.cmcasemanagement.expandedRowIndex = 0;
+      component.cmcasemanagement.switchPayerboolean = false;
+      component.disableFields = false;
+      component.isInquiry = false;
+
+      spyOn(component, 'rowExpand');
+      spyOn(component, 'unitsUpdate');
+      spyOn(component, 'isRowExpanded').and.returnValue(true);
+
+      component.ngOnChanges();
+      tick(1700);
+
+      expect(component.rowExpand).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('ngOnInit - ruleService subscription', () => {
+    it('should call unitsUpdate when formsaveclickedStatus emits true', () => {
+      const ruleService = TestBed.inject(RulesService);
+      spyOn(component, 'unitsUpdate');
+      spyOn(component, 'onOrientationChange');
+      spyOn(component, 'getSecureComments');
+      spyOn(window, 'addEventListener');
+
+      component.ngOnInit();
+      (component.unitsUpdate as jasmine.Spy).calls.reset();
+
+      ruleService.formsaveclickedStatus.next(true);
+
+      expect(component.unitsUpdate).toHaveBeenCalledWith(component.cmcasemanagement.expandedRowIndex);
+    });
+
+    it('should not call unitsUpdate when formsaveclickedStatus emits false', () => {
+      const ruleService = TestBed.inject(RulesService);
+      spyOn(component, 'unitsUpdate');
+      spyOn(component, 'onOrientationChange');
+      spyOn(component, 'getSecureComments');
+      spyOn(window, 'addEventListener');
+
+      component.ngOnInit();
+      (component.unitsUpdate as jasmine.Spy).calls.reset();
+
+      ruleService.formsaveclickedStatus.next(false);
+
+      expect(component.unitsUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('rowExpand - additional branches', () => {
+    it('should set statusChange to true when target row is invalid and not newRow', fakeAsync(() => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: ['01/01/2023'], CertificationHistoryComments: [''] }),
+      }) as any;
+      (component.theForm.controls as any)[0].get('DateOfCertBegin').setErrors({ invalid: true });
+
+      component.certificationTable = {
+        value: [{ id: 1 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      component.selectedRow = -1;
+      component.rowExpand(0);
+      tick(100);
+
+      expect(component.statusChange).toBeTrue();
+    }));
+
+    it('should set statusChange to false when newRow is true even if row is invalid', fakeAsync(() => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: [''], CertificationHistoryComments: [''] }),
+      }) as any;
+      (component.theForm.controls as any)[0].get('DateOfCertBegin').setErrors({ invalid: true });
+
+      component.certificationTable = {
+        value: [{ id: 1 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      component.selectedRow = -1;
+      component.rowExpand(0, false, true);
+      tick(100);
+
+      expect(component.statusChange).toBeFalse();
+    }));
+
+    it('should not toggle when certificationTable value is empty', fakeAsync(() => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: ['01/01/2023'], CertificationHistoryComments: [''] }),
+      }) as any;
+
+      component.certificationTable = {
+        value: [],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      component.selectedRow = -1;
+      component.rowExpand(0);
+      tick(100);
+
+      expect(component.certificationTable.toggleRow).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('closeRowExpansion - setTimeout behavior', () => {
+    it('should reset isResetRequired and update heightPro after delay', fakeAsync(() => {
+      component.certificationTable = {
+        value: [{ id: 1 }, { id: 2 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      spyOn(component, 'checkMaxHeight').and.returnValue('525px');
+
+      component.closeRowExpansion(0);
+
+      expect(component.isResetRequired).toBeTrue();
+
+      tick(10);
+
+      expect(component.isResetRequired).toBeFalse();
+      expect(component.heightPro).toBe('525px');
+    }));
+  });
+
+  describe('addRequiredValidator - null control', () => {
+    it('should not throw when control is null', () => {
+      expect(() => {
+        component['addRequiredValidator'](null, 'addValidators');
+      }).not.toThrow();
+    });
+
+    it('should not throw when control is undefined', () => {
+      expect(() => {
+        component['addRequiredValidator'](undefined, 'removeValidators');
+      }).not.toThrow();
+    });
+  });
+
+  describe('setValidatorsForm', () => {
+    it('should add required validators when MandatoryControls is true', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ DateOfCertBegin: [''], DateOfCertEnd: [''], AuthorizationNo: [''] }),
+      ]);
+      component.theForm = formArray as any;
+      component.MandatoryControls = true;
+
+      component['setValidatorsForm'](0);
+
+      expect(formArray.at(0).get('DateOfCertBegin').valid).toBeFalse();
+      expect(formArray.at(0).get('DateOfCertEnd').valid).toBeFalse();
+      expect(formArray.at(0).get('AuthorizationNo').valid).toBeFalse();
+    });
+
+    it('should remove required validators when MandatoryControls is false', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({
+          DateOfCertBegin: ['', Validators.required],
+          DateOfCertEnd: ['', Validators.required],
+          AuthorizationNo: ['', Validators.required],
+        }),
+      ]);
+      component.theForm = formArray as any;
+      component.MandatoryControls = false;
+
+      component['setValidatorsForm'](0);
+
+      expect(formArray.at(0).get('DateOfCertBegin').valid).toBeTrue();
+      expect(formArray.at(0).get('DateOfCertEnd').valid).toBeTrue();
+      expect(formArray.at(0).get('AuthorizationNo').valid).toBeTrue();
+    });
+  });
+
+  describe('modalServiceResponseCheck - additional branches', () => {
+    it('should return false and still unsubscribe when responseTypeSubscribe is null', () => {
+      const subscribe = { unsubscribe: jasmine.createSpy('unsubscribe') };
+
+      const result = component.modalServiceResponseCheck(null, subscribe);
+
+      expect(result).toBeFalse();
+      expect(subscribe.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should return false when content value is not OK', () => {
+      const responseTypeSubscribe = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'Cancel' },
+      };
+      const subscribe = { unsubscribe: jasmine.createSpy('unsubscribe') };
+
+      const result = component.modalServiceResponseCheck(responseTypeSubscribe, subscribe);
+
+      expect(result).toBeFalse();
+      expect(responseTypeSubscribe.hide).toHaveBeenCalled();
+      expect(subscribe.unsubscribe).toHaveBeenCalled();
+    });
+  });
+
+  describe('removeCertification - full onHide flow', () => {
+    beforeEach(() => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ CertDays: [5] }),
+        fb.group({ CertDays: [3] }),
+      ]);
+      component.theForm = formArray as any;
+      component.certificationTable = {
+        value: [{ id: 1 }, { id: 2 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+    });
+
+    it('should emit removeHistory and reset state when user confirms deletion', () => {
+      const mockRef = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'OK' },
+      };
+      const onHideSubject = new Subject();
+      spyOn(component['modalService'], 'show').and.returnValue(mockRef as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+
+      spyOn(component.removeHistory, 'emit');
+      spyOn(component.totalCertDaysChange, 'emit');
+
+      component.removeCertification(0, false);
+      onHideSubject.next(undefined);
+
+      expect(component.removeHistory.emit).toHaveBeenCalledWith(0);
+      expect(component.selectedRow).toBe(-1);
+      expect(component.totalCertDaysChange.emit).toHaveBeenCalled();
+    });
+
+    it('should toggle row when isContextClick is true and user confirms', () => {
+      const mockRef = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'OK' },
+      };
+      const onHideSubject = new Subject();
+      spyOn(component['modalService'], 'show').and.returnValue(mockRef as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+
+      spyOn(component.removeHistory, 'emit');
+
+      component.removeCertification(1, true);
+      onHideSubject.next(undefined);
+
+      expect(component.certificationTable.toggleRow).toHaveBeenCalledWith({ id: 2 });
+      expect(component.removeHistory.emit).toHaveBeenCalledWith(1);
+    });
+
+    it('should not emit removeHistory when user cancels', () => {
+      const mockRef = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'Cancel' },
+      };
+      const onHideSubject = new Subject();
+      spyOn(component['modalService'], 'show').and.returnValue(mockRef as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+
+      spyOn(component.removeHistory, 'emit');
+
+      component.removeCertification(0, false);
+      onHideSubject.next(undefined);
+
+      expect(component.removeHistory.emit).not.toHaveBeenCalled();
+    });
+
+    it('should call event.stopPropagation when event is provided', () => {
+      const mockRef = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'Cancel' },
+      };
+      const onHideSubject = new Subject();
+      spyOn(component['modalService'], 'show').and.returnValue(mockRef as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+
+      const event = { stopPropagation: jasmine.createSpy('stopPropagation') };
+
+      component.removeCertification(0, false, event);
+      onHideSubject.next(undefined);
+
+      expect(event.stopPropagation).toHaveBeenCalled();
+    });
+  });
+
+  describe('duplicateHistory - without event', () => {
+    it('should work without event parameter', fakeAsync(() => {
+      component.certificationTable = {
+        value: [{}, {}],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: [''], DateOfCertEnd: [''], CertDays: [null], CertificationHistoryComments: [''], AuthorizationNo: [''] }),
+        1: fb.group({ DateOfCertBegin: [''], DateOfCertEnd: [''], CertDays: [null], CertificationHistoryComments: [''], AuthorizationNo: [''] }),
+      }) as any;
+
+      spyOn(component.cloneRow, 'emit');
+      spyOn(component, 'rowExpand');
+
+      component.duplicateHistory(0);
+      tick(500);
+
+      expect(component.cloneRow.emit).toHaveBeenCalledWith(0);
+      expect(component.selectedRows).toEqual([]);
+    }));
+  });
+
+  describe('scroll - element with null lastChild', () => {
+    it('should handle currentElement with null lastChild gracefully', fakeAsync(() => {
+      const mockElement = { lastChild: null };
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockElement);
+
+      component.currentIndex = 0;
+      component.scroll({ target: { className: 'p-datatable-wrapper' } });
+      tick(200);
+
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalled();
+    }));
+  });
+
+  describe('scrollToTop - isTabDevice true', () => {
+    it('should use 500ms delay for iOS devices', fakeAsync(() => {
+      const mockElement = { scrollIntoView: jasmine.createSpy('scrollIntoView') };
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockElement);
+      component['isTabDevice'] = true;
+
+      component.scrollToTop();
+      tick(500);
+
+      expect(mockElement.scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'start' });
+    }));
+  });
+
+  describe('checkMaxHeight - edge cases', () => {
+    it('should return auto when maxHeight parses to NaN', () => {
+      component.tableContainer = {
+        nativeElement: { clientHeight: 600 },
+      } as any;
+      spyOn(window, 'getComputedStyle').and.returnValue({ maxHeight: 'none' } as CSSStyleDeclaration);
+
+      expect(component.checkMaxHeight()).toBe('auto');
+    });
+
+    it('should return auto when maxHeight is 0', () => {
+      component.tableContainer = {
+        nativeElement: { clientHeight: 600 },
+      } as any;
+      spyOn(window, 'getComputedStyle').and.returnValue({ maxHeight: '0px' } as CSSStyleDeclaration);
+
+      expect(component.checkMaxHeight()).toBe('auto');
+    });
+  });
+
+  describe('getTabInfo - filtering', () => {
+    it('should not change visibleCertifications when tab name does not match', fakeAsync(() => {
+      spyOn(component, 'UnitsSiteParameter');
+      spyOn(component, 'MandatorySiteParameter');
+      spyOn(component, 'setDefaultMenuItems');
+      spyOn(component.cmcasemanagement, 'getIsTabSwitched').and.returnValue(of('SomeOtherTab'));
+
+      component.visibleCertifications = true;
+      component.ngAfterViewInit();
+      tick(0);
+
+      expect(component.visibleCertifications).toBeTrue();
+    }));
+
+    it('should toggle visibleCertifications and call setCommentsTemplate for Certifications tab', fakeAsync(() => {
+      spyOn(component, 'UnitsSiteParameter');
+      spyOn(component, 'MandatorySiteParameter');
+      spyOn(component, 'setDefaultMenuItems');
+      spyOn(component.cmcasemanagement, 'getIsTabSwitched').and.returnValue(of('Certifications'));
+      spyOn<any>(component, 'setCommentsTemplate');
+
+      component.ngAfterViewInit();
+      tick(0);
+
+      expect(component.visibleCertifications).toBeTrue();
+      expect(component['setCommentsTemplate']).toHaveBeenCalledWith(component.selectedRow);
+    }));
+  });
+
+  describe('updateTotalCertDays', () => {
+    it('should calculate total cert days correctly with mixed values', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ CertDays: [5] }),
+        fb.group({ CertDays: [3] }),
+        fb.group({ CertDays: [null] }),
+      ]);
+      component.theForm = formArray as any;
+      spyOn(component.totalCertDaysChange, 'emit');
+
+      component['updateTotalCertDays']();
+
+      expect(component.totalCertDaysChange.emit).toHaveBeenCalledWith(8);
+    });
+
+    it('should emit 0 when all CertDays are null', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ CertDays: [null] }),
+        fb.group({ CertDays: [null] }),
+      ]);
+      component.theForm = formArray as any;
+      spyOn(component.totalCertDaysChange, 'emit');
+
+      component['updateTotalCertDays']();
+
+      expect(component.totalCertDaysChange.emit).toHaveBeenCalledWith(0);
+    });
+  });
+
+  describe('onUIControlValueChange - markAsTouched branches', () => {
+    it('should mark DateOfCertEnd as touched when endDate has value', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ DateOfCertBegin: [''], DateOfCertEnd: ['01/05/2023'], CertDays: [null], CertificationHistoryComments: [''] }),
+      ]);
+      component.theForm = formArray as any;
+      spyOn(component.totalCertDaysChange, 'emit');
+
+      component.onUIControlValueChange(0, formArray.at(0));
+
+      expect(formArray.at(0).get('DateOfCertEnd').touched).toBeTrue();
+    });
+
+    it('should mark DateOfCertBegin as touched when startDate has value', () => {
+      const fb = new FormBuilder();
+      const formArray = fb.array([
+        fb.group({ DateOfCertBegin: ['01/01/2023'], DateOfCertEnd: [''], CertDays: [null], CertificationHistoryComments: [''] }),
+      ]);
+      component.theForm = formArray as any;
+      spyOn(component.totalCertDaysChange, 'emit');
+
+      component.onUIControlValueChange(0, formArray.at(0));
+
+      expect(formArray.at(0).get('DateOfCertBegin').touched).toBeTrue();
+    });
+  });
+
+  describe('unitsUpdate - UnitsUsed disabled branch', () => {
+    it('should use UnitsUsed value when UnitsUsed is disabled but has value', () => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({
+          UnitsAuthorized: [10],
+          UnitsUsed: [{ value: 3, disabled: true }],
+          UnitsRemaining: [''],
+        }),
+      }) as any;
+
+      component.unitsUpdate(0);
+
+      expect(component.theForm.get([0]).get('UnitsRemaining').value).toBe(7);
+    });
+  });
+
+  describe('removeCertification - default param branch', () => {
+    it('should use default isContextClick=false when not provided', () => {
+      const mockRef = {
+        hide: jasmine.createSpy('hide'),
+        content: { value: 'Cancel' },
+      };
+      const onHideSubject = new Subject();
+      spyOn(component['modalService'], 'show').and.returnValue(mockRef as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+
+      component.removeCertification(0);
+      onHideSubject.next(undefined);
+
+      expect(component['modalService'].show).toHaveBeenCalled();
+    });
+  });
+
+  describe('modelWindow - default param branch', () => {
+    it('should use default canButton=false when not provided', () => {
+      const result = component.modelWindow('Test message');
+
+      expect(result).toBeDefined();
+      expect(result.initialState).toBeDefined();
+    });
+  });
+
+  describe('setFocus - InputField found', () => {
+    it('should call renderer.selectRootElement and focus when querySelector returns element', fakeAsync(() => {
+      const fb = new FormBuilder();
+      component.theForm = fb.group({
+        0: fb.group({ DateOfCertBegin: ['01/01/2023'], CertificationHistoryComments: [''] }),
+      }) as any;
+
+      component.certificationTable = {
+        value: [{ id: 1 }],
+        toggleRow: jasmine.createSpy('toggleRow'),
+      } as unknown as Table;
+
+      const mockInput = document.createElement('input');
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockInput);
+      const focusSpy = jasmine.createSpy('focus');
+      spyOn(component.renderer, 'selectRootElement').and.returnValue({ focus: focusSpy } as any);
+
+      component.selectedRow = -1;
+      component.rowExpand(0);
+      tick(100);
+
+      expect(component.renderer.selectRootElement).toHaveBeenCalledWith(mockInput);
+      expect(focusSpy).toHaveBeenCalled();
+    }));
+  });
+
+  describe('scroll - lastChild visible set to false', () => {
+    it('should set lastChild.visible to false when currentElement has lastChild', fakeAsync(() => {
+      const mockLastChild = { visible: true };
+      const mockElement = { lastChild: mockLastChild };
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockElement);
+
+      component.currentIndex = 0;
+      component.scroll({ target: { className: 'p-datatable-wrapper' } });
+      tick(200);
+
+      expect(mockLastChild.visible).toBeFalse();
+    }));
+  });
+
+  describe('setHeight - return value assertions', () => {
+    it('should return only maxHeight when tableHeight is none', () => {
+      component.tableHeight = 'none';
+      component.isResetRequired = false;
+
+      expect(component.setHeight()).toEqual({ maxHeight: 'none' });
+    });
+
+    it('should return only maxHeight when isResetRequired is true', () => {
+      component.tableHeight = '525px';
+      component.isResetRequired = true;
+
+      expect(component.setHeight()).toEqual({ maxHeight: '525px' });
+    });
+
+    it('should return maxHeight and height when neither condition matches', () => {
+      component.tableHeight = '525px';
+      component.isResetRequired = false;
+      component.heightPro = 'auto';
+
+      expect(component.setHeight()).toEqual({ maxHeight: '525px', height: 'auto' });
+    });
   });
 });

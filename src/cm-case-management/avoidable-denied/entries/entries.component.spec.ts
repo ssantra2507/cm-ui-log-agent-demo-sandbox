@@ -1,268 +1,476 @@
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-
-import { EntriesComponent} from './entries.component';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
-import { LoaderService } from 'src/cm-services/core/loader.service';
-import { RulesService } from 'src/cm-services/core/rules.service';
-import { HCMService, HelpService } from 'projects/cm-midas-api';
-import { CMValidators } from 'src/cm-core/classes/validators';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { ToastrModule, ToastrService } from 'ngx-toastr';
-import {
-  AuthService as ApiAuthService,
-  CoreService as ApiCoreService,
-  HelpService as ApiHelpService,
-  PatientService as ApiPatientService,
-  DictFilter,
-  Dictionary,
-  SecureCommentInfo,
-  WorklistService,
-} from 'projects/cm-midas-api';
-import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  FormsModule,
+  Validators,
+} from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { of } from 'rxjs';
+
+import { EntriesComponent } from './entries.component';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { CoreService } from 'src/cm-services/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import createSpyObj = jasmine.createSpyObj;
-
-import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { GridComponent } from '../grid/grid.component';
 
 describe('EntriesComponent', () => {
   let component: EntriesComponent;
   let fixture: ComponentFixture<EntriesComponent>;
-  let modalRef: BsModalRef;
-  let modalService: BsModalService;
-  let utilities: Utilities;
-  let caseManagementService: CmCaseManagementService;
-  let httpMock: HttpTestingController;
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [EntriesComponent, CmCoreModule, CommonModule, ToastrModule.forRoot(), NgIdleKeepaliveModule.forRoot(), HttpClientTestingModule],
-      providers: [
-        ApiAuthService,
-        ApiCoreService,
-        ApiHelpService,
-        ApiPatientService,
-        Router,
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: convertToParamMap({
-                PatientOID: '1',
-                EncounterOID: '1',
-                FunctionCode: 'URAD',
-              }),
-            },
-          },
-        },
 
-        BsModalService,
-        FieldRulesService,
-        LoaderService,
-        RulesService,
-        HelpService,
-        HCMService,
-        CMValidators,
-        WorklistService,
-        Utilities,
-        CmCaseManagementService,
+  const mockModalService = {
+    show: jasmine.createSpy('show'),
+    hide: jasmine.createSpy('hide'),
+  };
+
+  const mockCaseManagementService = {
+    customGridState: { Entry: null } as any,
+    getAttachmentHeader: jasmine.createSpy('getAttachmentHeader').and.returnValue('Header'),
+  };
+
+  const mockCoreService = {
+    getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('Y')),
+  };
+
+  beforeEach(async () => {
+    mockCoreService.getSiteParameter.calls.reset();
+    mockCoreService.getSiteParameter.and.returnValue(of('Y'));
+    mockCaseManagementService.customGridState = { Entry: null };
+    mockCaseManagementService.getAttachmentHeader.calls.reset();
+
+    await TestBed.configureTestingModule({
+      imports: [EntriesComponent, CommonModule, ReactiveFormsModule, FormsModule],
+      providers: [
+        { provide: BsModalService, useValue: mockModalService },
+        { provide: CmCaseManagementService, useValue: mockCaseManagementService },
+        { provide: CoreService, useValue: mockCoreService },
       ],
-      teardown: { destroyAfterEach: true, rethrowErrors: false },
-    }).compileComponents();
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      .overrideComponent(EntriesComponent, {
+        remove: { imports: [CmCoreModule, GridComponent] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(EntriesComponent);
     component = fixture.componentInstance;
-    modalService = TestBed.inject(BsModalService);
-    modalRef = TestBed.inject(BsModalRef);
-    utilities = TestBed.inject(Utilities);
-    caseManagementService = TestBed.inject(CmCaseManagementService);
-    httpMock = TestBed.inject(HttpTestingController);
+
     component.theForm = new FormGroup({
       AvoidableDeniedDays: new FormArray([
         new FormGroup({
           TypeOfDaysAD: new FormControl(''),
           DateOfADDaysBegin: new FormControl('', Validators.required),
           DateOfADDaysEnd: new FormControl(new Date(0, 0, 0)),
+          AvoidableDeniedDays: new FormControl(null),
           Location: new FormControl('we'),
           EnteredBy: new FormControl('ew'),
           DollarsAvoidableDenied: new FormControl(''),
-          isNew: new FormControl(true),
-        }),
-        new FormGroup({
-          TypeOfDaysAD: new FormControl('15'),
-          DateOfADDaysBegin: new FormControl(new Date(2002, 0, 2)),
-          DateOfADDaysEnd: new FormControl(new Date(2003, 0, 2)),
-          Location: new FormControl('location'),
-          EnteredBy: new FormControl('user'),
-          DollarsAvoidableDenied: new FormControl(456),
+          Files: new FormArray([]),
           isNew: new FormControl(true),
         }),
       ]),
     });
+    component.selectedRowIndex = 0;
   });
 
   afterEach(() => {
-    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
     fixture?.destroy();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-  it('should call setExpandedRow', () => {
-    component.setExpandedRow(0);
-    expect(component.setExpandedRow).toBeDefined();
+
+  describe('INITIAL STATE', () => {
+    it('should have expandRow default to false', () => {
+      expect(component.expandRow).toBeFalse();
+    });
+
+    it('should have includeCertEndDate default to false', () => {
+      expect(component.includeCertEndDate).toBeFalse();
+    });
+
+    it('should set isTabDevice as a boolean', () => {
+      expect(typeof component.isTabDevice).toBe('boolean');
+    });
+
+    it('should initialize tableData as empty array', () => {
+      expect(component.tableData).toEqual([]);
+    });
+
+    it('should initialize expandedRowIndex as empty object', () => {
+      expect(component.expandedRowIndex).toEqual({});
+    });
+
+    it('should have utils as Utilities instance', () => {
+      expect(component.utils).toBeInstanceOf(Utilities);
+    });
+
+    it('should have selectedRow as EventEmitter', () => {
+      expect(component.selectedRow).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should have cloneRow as EventEmitter', () => {
+      expect(component.cloneRow).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should have deleteRow as EventEmitter', () => {
+      expect(component.deleteRow).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should have numOfDays as EventEmitter', () => {
+      expect(component.numOfDays).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should have attemptCollapse as EventEmitter', () => {
+      expect(component.attemptCollapse).toBeInstanceOf(EventEmitter);
+    });
+
+    it('should have emptyFormArray as FormArray', () => {
+      expect(component.emptyFormArray).toBeInstanceOf(FormArray);
+    });
   });
-  it('should call setExpandedRow with -1', () => {
-    component.setExpandedRow(-1);
-    expect(component.setExpandedRow).toBeDefined();
+
+  describe('ngOnInit', () => {
+    it('should populate tableData with 8 columns', () => {
+      component.ngOnInit();
+      expect(component.tableData.length).toBe(8);
+    });
+
+    it('should configure first column as Type with TypeOfDaysAD formControl', () => {
+      component.ngOnInit();
+      expect(component.tableData[0].tableHeader.headerName).toBe('Type');
+      expect(component.tableData[0].formControl).toBe('TypeOfDaysAD');
+    });
+
+    it('should configure last column as Atts with isFile true', () => {
+      component.ngOnInit();
+      const lastCol = component.tableData[7];
+      expect(lastCol.tableHeader.headerName).toBe('Atts.');
+      expect(lastCol.isFile).toBeTrue();
+    });
+
+    it('should configure tableParam with correct id and cssClass', () => {
+      component.ngOnInit();
+      expect(component.tableParam.id).toBe('AvoidableDeniedDays');
+      expect(component.tableParam.cssClass).toBe('color-table');
+    });
+
+    it('should configure tableParam with 3 headerConfigSort entries', () => {
+      component.ngOnInit();
+      expect(component.tableParam.headerConfigSort.length).toBe(3);
+    });
+
+    it('should configure tableParam with scrollHeight 240', () => {
+      component.ngOnInit();
+      expect(component.tableParam.scrollHeight).toBe(240);
+    });
+
+    it('should configure tableParam with emptyGridMessage', () => {
+      component.ngOnInit();
+      expect(component.tableParam.emptyGridMessage).toBe('No data has been added.');
+    });
+
+    it('should set dtSelectedRows from theForm controls using selectedRowIndex', () => {
+      component.ngOnInit();
+      expect(component.dtSelectedRows).toBe(component.theForm.controls[component.selectedRowIndex]);
+    });
+
+    it('should call coreService.getSiteParameter with correct param', () => {
+      component.ngOnInit();
+      // eslint-disable-next-line quotes
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledWith("HCM - CERT & A/D DAYS AS 'TO'?");
+    });
+
+    it('should set includeCertEndDate to true when response is N', () => {
+      mockCoreService.getSiteParameter.and.returnValue(of('N'));
+      component.ngOnInit();
+      expect(component.includeCertEndDate).toBeTrue();
+    });
+
+    it('should keep includeCertEndDate false when response is not N', () => {
+      mockCoreService.getSiteParameter.and.returnValue(of('Y'));
+      component.ngOnInit();
+      expect(component.includeCertEndDate).toBeFalse();
+    });
   });
-  it('should call getDeletedRow', () => {
-    component.getDeletedRow(0);
-    expect(component.setExpandedRow).toBeDefined();
+
+  describe('ngOnChanges', () => {
+    it('should disable form when isInquiry is true', () => {
+      component.isInquiry = true;
+      const disableSpy = spyOn(component.theForm, 'disable');
+      component.ngOnChanges();
+      expect(disableSpy).toHaveBeenCalled();
+    });
+
+    it('should enable form when isInquiry is false', () => {
+      component.isInquiry = false;
+      const enableSpy = spyOn(component.theForm, 'enable');
+      component.ngOnChanges();
+      expect(enableSpy).toHaveBeenCalled();
+    });
+
+    it('should set expandedRowIndex from customGridState.Entry', () => {
+      const entryState = { expanded: true, index: 2 };
+      mockCaseManagementService.customGridState.Entry = entryState;
+      component.ngOnChanges();
+      expect(component.expandedRowIndex).toBe(entryState);
+    });
+
+    it('should set expandedRowIndex to null when Entry is null', () => {
+      mockCaseManagementService.customGridState = { Entry: null };
+      component.ngOnChanges();
+      expect(component.expandedRowIndex).toBeNull();
+    });
+
+    it('should handle null theForm gracefully', () => {
+      component.theForm = null;
+      component.isInquiry = true;
+      expect(() => component.ngOnChanges()).not.toThrow();
+    });
+
+    it('should handle undefined customGridState gracefully', () => {
+      const original = mockCaseManagementService.customGridState;
+      (mockCaseManagementService as any).customGridState = undefined;
+      expect(() => component.ngOnChanges()).not.toThrow();
+      mockCaseManagementService.customGridState = original;
+    });
   });
-  describe('changeStartandEndDate are equal', () => {
-    it('should calculate number of days', () => {
+
+  describe('setExpandedRow', () => {
+    it('should emit selectedObject.ID via selectedRow', () => {
+      const emitSpy = spyOn(component.selectedRow, 'emit');
+      component.setExpandedRow({ ID: 42 });
+      expect(emitSpy).toHaveBeenCalledWith(42);
+    });
+
+    it('should set caseManagementService.customGridState.Entry to selectedObject', () => {
+      const obj = { ID: 5, data: 'test' };
+      component.setExpandedRow(obj);
+      expect(mockCaseManagementService.customGridState.Entry).toBe(obj);
+    });
+
+    it('should emit undefined when selectedObject is undefined', () => {
+      const emitSpy = spyOn(component.selectedRow, 'emit');
+      component.setExpandedRow(undefined);
+      expect(emitSpy).toHaveBeenCalledWith(undefined);
+    });
+
+    it('should emit undefined when selectedObject has no ID property', () => {
+      const emitSpy = spyOn(component.selectedRow, 'emit');
+      component.setExpandedRow({});
+      expect(emitSpy).toHaveBeenCalledWith(undefined);
+    });
+  });
+
+  describe('getDeletedRow', () => {
+    it('should emit index via deleteRow', () => {
+      const emitSpy = spyOn(component.deleteRow, 'emit');
+      component.getDeletedRow(3);
+      expect(emitSpy).toHaveBeenCalledWith(3);
+    });
+
+    it('should emit 0 for index 0', () => {
+      const emitSpy = spyOn(component.deleteRow, 'emit');
+      component.getDeletedRow(0);
+      expect(emitSpy).toHaveBeenCalledWith(0);
+    });
+  });
+
+  describe('validationError', () => {
+    it('should call Utilities.validationError and return result for valid field', () => {
+      const field = new FormControl('valid');
+      const result = component.validationError(field);
+      expect(result).toBe('');
+    });
+
+    it('should return validation error for required field', () => {
+      const field = new FormControl('', Validators.required);
+      field.markAsTouched();
+      const result = component.validationError(field);
+      expect(result).toBeDefined();
+    });
+
+    it('should clear maxlength errors when fieldLabel is DollarsAvoidableDenied and actualLength > requiredLength', () => {
+      const field = new FormControl('');
+      field.setErrors({ maxlength: { actualLength: 20, requiredLength: 15 } });
+      component.validationError(field, 'DollarsAvoidableDenied');
+      expect(field.errors).toBeNull();
+    });
+
+    it('should not clear errors when fieldLabel is DollarsAvoidableDenied but actualLength <= requiredLength', () => {
+      const field = new FormControl('');
+      field.setErrors({ maxlength: { actualLength: 10, requiredLength: 15 } });
+      component.validationError(field, 'DollarsAvoidableDenied');
+      expect(field.errors).not.toBeNull();
+    });
+
+    it('should not clear errors when fieldLabel is not DollarsAvoidableDenied', () => {
+      const field = new FormControl('');
+      field.setErrors({ maxlength: { actualLength: 20, requiredLength: 15 } });
+      component.validationError(field, 'OtherField');
+      expect(field.errors).not.toBeNull();
+    });
+
+    it('should not clear errors when fieldLabel is DollarsAvoidableDenied but error is not maxlength', () => {
+      const field = new FormControl('');
+      field.setErrors({ required: true });
+      component.validationError(field, 'DollarsAvoidableDenied');
+      expect(field.errors).toEqual({ required: true });
+    });
+
+    it('should handle field with no errors and DollarsAvoidableDenied label', () => {
+      const field = new FormControl('valid');
+      expect(() => component.validationError(field, 'DollarsAvoidableDenied')).not.toThrow();
+    });
+
+    it('should use empty string as default fieldLabel', () => {
+      const field = new FormControl('valid');
+      const spy = spyOn(Utilities, 'validationError').and.returnValue('');
+      component.validationError(field);
+      expect(spy).toHaveBeenCalledWith(field);
+    });
+  });
+
+  describe('AttachFiles', () => {
+    it('should call Filefunctions AttachFile with correct parameters when not inquiry', () => {
+      const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile');
+      const rowData = new FormGroup({ Files: new FormArray([]) });
+      component.isInquiry = false;
+      component.AttachFiles(rowData);
+      expect(attachFileSpy).toHaveBeenCalledWith(
+        rowData,
+        component['attachModalRef'],
+        false,
+        'Header',
+        mockModalService as any,
+        []
+      );
+    });
+
+    it('should pass isInquiry true to AttachFile when isInquiry is true', () => {
+      const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile');
+      const rowData = new FormGroup({ Files: new FormArray([]) });
+      component.isInquiry = true;
+      component.AttachFiles(rowData);
+      expect(attachFileSpy).toHaveBeenCalledWith(
+        rowData,
+        component['attachModalRef'],
+        true,
+        'Header',
+        mockModalService as any,
+        []
+      );
+    });
+
+    it('should call getAttachmentHeader with rowData', () => {
+      spyOn(Filefunctions.prototype, 'AttachFile');
+      const rowData = { test: true };
+      component.AttachFiles(rowData);
+      expect(mockCaseManagementService.getAttachmentHeader).toHaveBeenCalledWith(rowData);
+    });
+  });
+
+  describe('onUIControlDateChange', () => {
+    it('should set days to 1 when start and end dates are equal', () => {
       const entryForm = new FormGroup({
-        TypeOfDaysAD: new FormControl(''),
-        AvoidableDeniedDays: new FormControl(0),
         DateOfADDaysBegin: new FormControl('1/1/2001'),
         DateOfADDaysEnd: new FormControl('1/1/2001'),
-        Location: new FormControl(''),
-        EnteredBy: new FormControl(''),
-        DollarsAvoidableDenied: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(null),
       });
       component.onUIControlDateChange(entryForm);
-      expect(entryForm.value.AvoidableDeniedDays).toEqual(1);
+      expect(entryForm.get('AvoidableDeniedDays').value).toEqual(1);
     });
-  });
-  describe('changeStartandEndDate are not equal', () => {
-    it('should calculate number of days', () => {
-      const entryForm = new FormGroup({
-        TypeOfDaysAD: new FormControl(''),
-        AvoidableDeniedDays: new FormControl(),
-        DateOfADDaysBegin: new FormControl('1/1/2001'),
-        DateOfADDaysEnd: new FormControl('1/3/2001'),
-        Location: new FormControl(''),
-        EnteredBy: new FormControl(''),
-        DollarsAvoidableDenied: new FormControl(''),
-      });
-      component.onUIControlDateChange(entryForm);
-      expect(entryForm.value.AvoidableDeniedDays).toEqual(2);
-    });
-  });
 
-  describe('changeStartandEndDate are  null', () => {
-    it('should calculate number of days', () => {
+    it('should calculate days when dates differ and includeCertEndDate is false', () => {
+      component.includeCertEndDate = false;
+      spyOn(component.utils, 'calculateDays').and.returnValue('5');
       const entryForm = new FormGroup({
-        TypeOfDaysAD: new FormControl(''),
-        AvoidableDeniedDays: new FormControl(0),
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/6/2001'),
+        AvoidableDeniedDays: new FormControl(null),
+      });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.get('AvoidableDeniedDays').value).toEqual(5);
+    });
+
+    it('should add 1 to days when includeCertEndDate is true and dates differ', () => {
+      component.includeCertEndDate = true;
+      spyOn(component.utils, 'calculateDays').and.returnValue('5');
+      const entryForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/6/2001'),
+        AvoidableDeniedDays: new FormControl(null),
+      });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.get('AvoidableDeniedDays').value).toEqual(6);
+    });
+
+    it('should set days to null when startDate is null', () => {
+      const entryForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl(null),
+        DateOfADDaysEnd: new FormControl('1/3/2001'),
+        AvoidableDeniedDays: new FormControl(5),
+      });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.get('AvoidableDeniedDays').value).toBeNull();
+    });
+
+    it('should set days to null when endDate is null', () => {
+      const entryForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl(null),
+        AvoidableDeniedDays: new FormControl(5),
+      });
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.get('AvoidableDeniedDays').value).toBeNull();
+    });
+
+    it('should set days to null when both dates are null', () => {
+      const entryForm = new FormGroup({
         DateOfADDaysBegin: new FormControl(null),
         DateOfADDaysEnd: new FormControl(null),
-        Location: new FormControl(''),
-        EnteredBy: new FormControl(''),
-        DollarsAvoidableDenied: new FormControl(''),
+        AvoidableDeniedDays: new FormControl(5),
       });
       component.onUIControlDateChange(entryForm);
-      expect(entryForm.value.AvoidableDeniedDays).toEqual(null);
+      expect(entryForm.get('AvoidableDeniedDays').value).toBeNull();
     });
-  });
 
-  describe('closeRowExpansion', () => {
-    it('should update validationError', () => {
-      const selectedField = new FormGroup({
-        DateOfADDaysBegin: new FormControl('test'),
+    it('should set days to null when startDate is empty string', () => {
+      const entryForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl(''),
+        DateOfADDaysEnd: new FormControl('1/3/2001'),
+        AvoidableDeniedDays: new FormControl(5),
       });
-      component.validationError(selectedField);
-      const errorMessage = Utilities.validationError(selectedField, '');
-      expect(errorMessage).toBe('');
+      component.onUIControlDateChange(entryForm);
+      expect(entryForm.get('AvoidableDeniedDays').value).toBeNull();
     });
-  });
 
-  describe('Attachment', () => {
-    it('should call AttachFile with correct parameters', () => {
-      const selectedField = new FormGroup({
-        Files: new FormArray([
-          new FormGroup({
-            File: new FormGroup({
-              OID: new FormControl(['1']),
-              Name: new FormControl(['test']),
-              Code: new FormControl(['1']),
-            }),
-          }),
-        ]),
+    it('should call updateValueAndValidity on both date controls', () => {
+      const entryForm = new FormGroup({
+        DateOfADDaysBegin: new FormControl('1/1/2001'),
+        DateOfADDaysEnd: new FormControl('1/1/2001'),
+        AvoidableDeniedDays: new FormControl(null),
       });
-
-      component.isInquiry = false;
-
-      component.AttachFiles(selectedField);
-      const attachFileSpy = spyOn(Filefunctions.prototype, 'AttachFile').and.returnValue(null);
-      expect(attachFileSpy).toBeTruthy();
-    });
-  });
-  describe('onchange', () => {
-    it('should update disable', () => {
-      component.isInquiry = true;
-      component.ngOnChanges();
-      const disableSpy = spyOn(component.theForm, 'disable');
-      const enableSpy = spyOn(component.theForm, 'enable');
-      expect(disableSpy).toBeTruthy();
-      expect(enableSpy).not.toHaveBeenCalled();
-    });
-    it('should update disable', () => {
-      component.isInquiry = false;
-      component.ngOnChanges();
-      const enableSpy = spyOn(component.theForm, 'enable');
-      const disableSpy = spyOn(component.theForm, 'disable');
-      expect(enableSpy).toBeTruthy();
-      expect(disableSpy).not.toHaveBeenCalled();
+      const beginSpy = spyOn(entryForm.controls['DateOfADDaysBegin'], 'updateValueAndValidity');
+      const endSpy = spyOn(entryForm.controls['DateOfADDaysEnd'], 'updateValueAndValidity');
+      component.onUIControlDateChange(entryForm);
+      expect(beginSpy).toHaveBeenCalled();
+      expect(endSpy).toHaveBeenCalled();
     });
   });
 
-  describe('getAttachmentHeader', () => {
-    it('should return "--" when all values are empty', () => {
-      const rowData: Map<string, { value: { Name?: string } }> = new Map([
-        ['TypeOfDaysAD', { value: { Name: '' } }],
-        ['DateOfADDaysBegin', { value: { Name: '' } }],
-        ['DateOfADDaysEnd', { value: { Name: '' } }],
-      ]);
-
-      const result = caseManagementService.getAttachmentHeader(rowData);
-      expect(result).toBe('--');
-    });
-
-    it('should return "TEST" when TypeOfDaysAD has value', () => {
-      const rowData: Map<string, { value: { Name?: string } }> = new Map([
-        ['TypeOfDaysAD', { value: { Name: 'TEST' } }],
-        ['DateOfADDaysBegin', { value: { Name: '' } }],
-        ['DateOfADDaysEnd', { value: { Name: '' } }],
-      ]);
-
-      const result = caseManagementService.getAttachmentHeader(rowData);
-      expect(result).toBe('TEST');
-    });
-
-    it('should return "TEST | 2024-01-01 - 2024-02-10" when all have value', () => {
-      const rowData: Map<string, { value: { Name?: string } }> = new Map([
-        ['TypeOfDaysAD', { value: { Name: 'TEST' } }],
-        ['DateOfADDaysBegin', { value: { Name: '2024-01-01' } }],
-        ['DateOfADDaysEnd', { value: { Name: '2024-02-10' } }],
-      ]);
-
-      const result = caseManagementService.getAttachmentHeader(rowData);
-      expect(result).toBe('TEST | 2024-01-01 - 2024-02-10');
-    });
-  });
-
-  describe('collapse attempted', () => {
-    it('should trigger collapse attempted', () => {
-      const collapseSpy = spyOn(component.attemptCollapse, 'emit').and.callThrough();
+  describe('collapseAttempted', () => {
+    it('should emit attemptCollapse event', () => {
+      const emitSpy = spyOn(component.attemptCollapse, 'emit');
       component.collapseAttempted();
-      expect(collapseSpy).toHaveBeenCalled();
-    })
-  })
+      expect(emitSpy).toHaveBeenCalled();
+    });
+  });
 });
