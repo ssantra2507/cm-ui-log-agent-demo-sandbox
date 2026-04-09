@@ -1,9 +1,19 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { FormBuilder } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { DashboardComponent } from './dashboard.component';
-import { DictionaryService } from 'src/cm-services/public-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { AuthenticationService, DictionaryService, LockingService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+
+class MockCoreService {}
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
@@ -533,7 +543,7 @@ describe('DashboardComponent', () => {
           configurable: true,
         });
         dashboardService.deleteDashboard.and.returnValue(of(true));
-        const toastService = TestBed.inject(ToastNotificationService);
+        const toastService = TestBed.inject(ToastNotificationService) as jasmine.SpyObj<ToastNotificationService>;
 
         component.modalConfirmDeleteDashboard();
 
@@ -556,7 +566,7 @@ describe('DashboardComponent', () => {
           configurable: true,
         });
         dashboardService.deleteDashboard.and.returnValue(of(false));
-        const toastService = TestBed.inject(ToastNotificationService);
+        const toastService = TestBed.inject(ToastNotificationService) as jasmine.SpyObj<ToastNotificationService>;
 
         component.modalConfirmDeleteDashboard();
 
@@ -680,7 +690,7 @@ describe('DashboardComponent', () => {
 
       it('should add new widget to dashboard', () => {
         component.activeWidgetIndex = null;
-        const toastService = TestBed.inject(ToastNotificationService);
+        const toastService = TestBed.inject(ToastNotificationService) as jasmine.SpyObj<ToastNotificationService>;
 
         component.modalConfirmWidgetDefinition();
 
