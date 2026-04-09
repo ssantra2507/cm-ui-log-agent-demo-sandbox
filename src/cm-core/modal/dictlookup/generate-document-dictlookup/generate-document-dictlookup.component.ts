@@ -32,6 +32,12 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
@@ -542,7 +548,61 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
       if (path) {
         if (type === 'single') {
-          window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
+          this.documentReport
+            .getDocument({
+              Name: this.SelectedRow.Name,
+              InquiryMode: this.isInquiry,
+              IncludeReport: true,
+              ReportDisplayed: false,
+            })
+            .subscribe((document) => {
+              if (document && document.Report?.ReportStyle !== ReportType.WordDocument) {
+                const documentName = this.SelectedRow.Name;
+                const modalMessage = `Would you like to proceed with downloading ${documentName}?`;
+
+                const confirmRef = this.modalService.show(
+                  MessageComponent,
+                  Utilities.getModalOptions<MessageComponent>(
+                    {
+                      title: 'Download Document',
+                      message: modalMessage,
+                      icon: MessageIcon.info,
+                      responseButtons: [
+                        {
+                          text: 'Yes',
+                          value: 'Yes',
+                          buttonType: MessageButtonType.primary,
+                          action: MessageAction.save,
+                        },
+                        {
+                          text: 'No',
+                          value: 'No',
+                          buttonType: MessageButtonType.secondary,
+                          action: MessageAction.close,
+                        },
+                      ],
+                    },
+                    'message-dialog'
+                  )
+                );
+                const sub = confirmRef.onHidden.subscribe(() => {
+                  sub.unsubscribe();
+                  if (confirmRef.content.value === 'Yes') {
+                    const downloadId = `doc-download-${Date.now()}`;
+                    const channel = new BroadcastChannel(downloadId);
+                    channel.onmessage = (event) => {
+                      if (event.data === 'success') {
+                        this.toastService.genericToast(`${documentName} downloaded successfully`, '', 'success');
+                        channel.close();
+                      }
+                    };
+                    window.open(this.generateRDEURL(this.SelectedRow.Name, downloadId), '_blank');
+                  }
+                });
+              } else {
+                window.open(this.generateRDEURL(this.SelectedRow.Name), '_blank');
+              }
+            });
         } else {
           if (!this.isTabDevice) {
             const Items = this.SelectedRowGroup?.expandedData?.Items;
@@ -580,7 +640,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     );
   }
 
-  private generateRDEURL(name: string): string {
+  private generateRDEURL(name: string, downloadId?: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     const userId = this.authenticationService.getUser().OID.toString();
     const sessionID = this.authenticationService.getSessionId().toString();
@@ -596,6 +656,9 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     });
     if (this.episodeOID) {
       params.set('episodeOID', this.episodeOID);
+    }
+    if (downloadId) {
+      params.set('downloadId', downloadId);
     }
     return `${baseHref}#/document-viewer?${params.toString()}`;
   }
