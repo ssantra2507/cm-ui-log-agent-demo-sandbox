@@ -1290,6 +1290,14 @@ export class DisplayGraphComponent
 
             const monthOnly = periodLabel;
 
+            // For Annually trend with full-year labels (API returns just the year, e.g. "2020"),
+            // group all comparison years under a shared x-axis label derived from the date range
+            // so bars appear grouped (e.g., "Jan-Dec") instead of one separate bar per year.
+            const xAxisKey =
+              this.options?.Trend === 'Annually' && parts.length === 1
+                ? this.getAnnualPeriodLabel()
+                : monthOnly;
+
             // Adjust calendar year for periods that span across calendar years or for ByFiscalYear quirks
             // E.g., "Jul-Mar 2026" means July 2025 to March 2026, so we need year 2025 for calculation
             let adjustedCalendarYear = calendarYear;
@@ -1395,10 +1403,10 @@ export class DisplayGraphComponent
               fiscalYearsSet.add(fiscalYearStart);
             }
 
-            let record = data.get(monthOnly);
+            let record = data.get(xAxisKey);
             if (!record) {
-              record = { label: monthOnly };
-              data.set(monthOnly, record);
+              record = { label: xAxisKey };
+              data.set(xAxisKey, record);
             }
 
             // Use fiscal year start for series OID
@@ -1474,6 +1482,44 @@ export class DisplayGraphComponent
     }
 
     return Array.from(data.values());
+  }
+
+  /**
+   * Derive a shared x-axis period label from the graph's start/end month options.
+   * Used for Annually trend when the API returns just the year (e.g. "2020") so that
+   * all comparison-year bars group under a single label (e.g. "Jan-Dec") instead of
+   * each year appearing as its own x-axis entry.
+   */
+  private getAnnualPeriodLabel(): string {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    if (this.options?.StartDate && this.options?.EndDate) {
+      let startMonth: number | undefined;
+      let endMonth: number | undefined;
+
+      const startStr = this.options.StartDate;
+      const endStr = this.options.EndDate;
+
+      if (startStr.includes('/')) {
+        startMonth = parseInt(startStr.split('/')[0], 10);
+      } else {
+        const d = new Date(startStr);
+        if (!isNaN(d.getTime())) startMonth = d.getMonth() + 1;
+      }
+
+      if (endStr.includes('/')) {
+        endMonth = parseInt(endStr.split('/')[0], 10);
+      } else {
+        const d = new Date(endStr);
+        if (!isNaN(d.getTime())) endMonth = d.getMonth() + 1;
+      }
+
+      if (startMonth >= 1 && startMonth <= 12 && endMonth >= 1 && endMonth <= 12) {
+        return `${monthNames[startMonth - 1]}-${monthNames[endMonth - 1]}`;
+      }
+    }
+
+    return 'Annual';
   }
 
   /**
