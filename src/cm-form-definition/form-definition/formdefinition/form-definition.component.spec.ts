@@ -2385,4 +2385,190 @@ describe('FormDefinitionComponent', () => {
     expect(component['location'].go).toHaveBeenCalledWith('/formdefinition/entry/FD/50/1');
     expect(openItemsService.cmItemList.OpenItems[0].route).toBe('/formdefinition/entry/FD/50/1');
   });
+
+  // ====== updateFromStorage ======
+  describe('updateFromStorage', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
+    it('should restore all component properties from stored data', () => {
+      const storedData = {
+        functionCode: MidasFunctions.FD,
+        encounterOID: 10,
+        patientOID: 20,
+        episodeOID: 30,
+        accessLogID: 40,
+        formOID: 100,
+        isDirty: true,
+        rdeSaveOptions: { opt: 1 },
+        qualifyingCriteria: 'criteria',
+        forms: { PromptColumnWidth: 150 },
+        invalidTabAndFields: new Map(),
+        displayDeactivatedItems: true,
+        theData: { OID: 100, Name: 'Test', Draft: false, LockID: 1, LockMessage: '', StandardFileNumber: '5' },
+        preview: true,
+        authentication: true,
+        draft: false,
+        formName: 'StoredForm',
+        defType: 'Process',
+        existingName: 'OriginalName',
+        newFormStatus: false,
+        fieldActiveStatusChanged: true,
+      };
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+      spyOn(component, 'getFocusDefinitionType');
+      spyOn(component, 'finishLoading');
+      spyOn(component as any, 'assignFields');
+      spyOn(component as any, 'setBreadCrumbValues');
+
+      component['updateFromStorage'](true);
+
+      expect(component.functionCode).toBe(MidasFunctions.FD);
+      expect(component.encounterOID).toBe(10);
+      expect(component.patientOID).toBe(20);
+      expect(component.episodeOID).toBe(30);
+      expect(component.formOID).toBe(100);
+      expect(component.isDataLoaded).toBe(true);
+      expect(component.name).toBe('StoredForm');
+      expect(component.draft).toBe(false);
+      expect(component.authentication).toBe(true);
+      expect(component.preview).toBe(true);
+      expect(component.displayDeactivatedItems).toBe(true);
+      expect(component.deftype).toBe('Process');
+      expect(component.getFocusDefinitionType).toHaveBeenCalled();
+      expect(component.finishLoading).toHaveBeenCalled();
+      expect(component['assignFields']).toHaveBeenCalledWith(true);
+      expect(component['setBreadCrumbValues']).toHaveBeenCalled();
+      expect(formDefinitionService.formNameRef).toBe('OriginalName');
+      expect(formDefinitionService.fieldActiveStatusChanged).toBe(true);
+    });
+
+    it('should do nothing when getStoredData returns null', () => {
+      spyOn(component as any, 'getStoredData').and.returnValue(null);
+      spyOn(component as any, 'setBreadCrumbValues');
+      component['updateFromStorage'](false);
+      expect(component['setBreadCrumbValues']).not.toHaveBeenCalled();
+    });
+
+    it('should still call finishLoading when theData is null (buildTheData returns default)', () => {
+      const storedData = {
+        functionCode: MidasFunctions.FD,
+        encounterOID: 10, patientOID: 20, episodeOID: 30,
+        accessLogID: 40, formOID: 100, isDirty: false,
+        rdeSaveOptions: null, qualifyingCriteria: '',
+        forms: null, invalidTabAndFields: null,
+        displayDeactivatedItems: false, theData: null,
+        preview: false, authentication: false, draft: true,
+        formName: 'Test', defType: 'Process',
+        existingName: '', newFormStatus: false,
+        fieldActiveStatusChanged: false,
+      };
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+      spyOn(component, 'getFocusDefinitionType');
+      spyOn(component, 'finishLoading');
+      spyOn(component as any, 'assignFields');
+      spyOn(component as any, 'setBreadCrumbValues');
+
+      component['updateFromStorage'](false);
+
+      expect(component.finishLoading).toHaveBeenCalled();
+      expect(component['assignFields']).toHaveBeenCalledWith(false);
+      expect(component['setBreadCrumbValues']).toHaveBeenCalled();
+    });
+  });
+
+  // ====== getDataFromStorage ======
+  describe('getDataFromStorage', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
+    it('should restore component state from IndexDB when store exists', () => {
+      const indexDbService = component['indexDbService'];
+      const storedData = {
+        functionCode: MidasFunctions.FD,
+        encounterOID: 10, patientOID: 20, episodeOID: 30,
+        accessLogID: 40, formOID: 100, isDirty: true,
+        rdeSaveOptions: {}, qualifyingCriteria: 'q',
+        forms: {}, invalidTabAndFields: null,
+        displayDeactivatedItems: false, theData: { OID: 100, Name: 'Test', Draft: true, LockID: 0, LockMessage: '', StandardFileNumber: '0' },
+        preview: false, authentication: false, draft: true,
+        formName: 'DBForm', defType: 'Process',
+        previewScreenDate: '', activeIndex: 'Fields',
+        existingName: 'Original', newFormStatus: false,
+        fieldActiveStatusChanged: false, enableEditInfo: false,
+        screenMode: 'default',
+      };
+
+      // Mock isStoreExist to emit true
+      spyOn(indexDbService, 'isStoreExist').and.returnValue(of(true));
+
+      // Mock window.indexedDB.open
+      const mockDataRequest = { result: [storedData], onsuccess: null as any };
+      const mockObjectStore = { getAll: () => mockDataRequest };
+      const mockTransaction = { objectStore: () => mockObjectStore };
+      const mockDatabase = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => mockTransaction,
+      };
+      const mockRequest = { onsuccess: null as any };
+
+      spyOn(window.indexedDB, 'open').and.returnValue(mockRequest as any);
+      spyOn(component, 'getFocusDefinitionType');
+      spyOn(component, 'finishLoading');
+      spyOn(component as any, 'assignFields');
+      spyOn(component as any, 'setBreadCrumbValues');
+
+      const parameters = { FunctionCode: MidasFunctions.FD };
+      component['getDataFromStorage'](parameters);
+
+      // Trigger the onsuccess for indexedDB.open
+      mockRequest.onsuccess({ target: { result: mockDatabase } });
+
+      // Trigger the onsuccess for getAll
+      mockDataRequest.onsuccess();
+
+      expect(component.functionCode).toBe(MidasFunctions.FD);
+      expect(component.encounterOID).toBe(10);
+      expect(component.patientOID).toBe(20);
+      expect(component.formOID).toBe(100);
+      expect(component.isDataLoaded).toBe(true);
+      expect(component.name).toBe('DBForm');
+      expect(component.deftype).toBe('Process');
+      expect(component.activeIndex).toBe('Fields');
+      expect(component.finishLoading).toHaveBeenCalled();
+      expect(component['assignFields']).toHaveBeenCalledWith(storedData as any);
+      expect(component['setBreadCrumbValues']).toHaveBeenCalled();
+    });
+
+    it('should not open indexDB when store does not exist', () => {
+      const indexDbService = component['indexDbService'];
+      spyOn(indexDbService, 'isStoreExist').and.returnValue(of(false));
+      spyOn(window.indexedDB, 'open');
+
+      component['getDataFromStorage']({ FunctionCode: MidasFunctions.FD });
+
+      expect(window.indexedDB.open).not.toHaveBeenCalled();
+    });
+
+    it('should skip when database does not contain the store', () => {
+      const indexDbService = component['indexDbService'];
+      spyOn(indexDbService, 'isStoreExist').and.returnValue(of(true));
+
+      const mockDatabase = {
+        objectStoreNames: { contains: () => false },
+      };
+      const mockRequest = { onsuccess: null as any };
+      spyOn(window.indexedDB, 'open').and.returnValue(mockRequest as any);
+      spyOn(component, 'finishLoading');
+
+      component['getDataFromStorage']({ FunctionCode: MidasFunctions.FD });
+      mockRequest.onsuccess({ target: { result: mockDatabase } });
+
+      expect(component.finishLoading).not.toHaveBeenCalled();
+    });
+  });
 });
