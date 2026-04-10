@@ -1,6 +1,8 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import {
+  FormArray,
   FormBuilder,
   FormControl,
   FormGroup,
@@ -28,6 +30,7 @@ import {
   RDEService,
   UserFormForm,
   FocusCriteriaDefnDeleteIndicators,
+  DocumentListService,
 } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -46,15 +49,31 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { Observable, Operator, async, of } from 'rxjs';
+import { BehaviorSubject, Observable, Operator, async, of } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { FormDefinitionStorageEntity, validationMessage } from 'src/cm-model/form-definition';
 import { FocusService as FS } from 'src/cm-services/core/focus.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { Component, forwardRef } from '@angular/core';
+import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+
+@Component({
+  selector: 'cm-date',
+  standalone: false,
+  template: '',
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MockDateComponent), multi: true }],
+})
+class MockDateComponent implements ControlValueAccessor {
+  writeValue() {}
+  registerOnChange() {}
+  registerOnTouched() {}
+}
+
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -144,7 +163,7 @@ describe('FormDefinitionComponent', () => {
   //beforeEach(async () => { await TestBed.configureTestingModule({ declarations: [DeviceComponent] }).compileComponents(); });
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [FormDefinitionComponent],
+      declarations: [FormDefinitionComponent, MockDateComponent],
       imports: [
         ReactiveFormsModule,
         BrowserAnimationsModule,
@@ -176,6 +195,7 @@ describe('FormDefinitionComponent', () => {
         ApiFocusService,
         RDEService,
         FocusService,
+        DocumentListService,
         FormBuilder,
         {
           provide: AuthenticationService,
@@ -195,6 +215,7 @@ describe('FormDefinitionComponent', () => {
           },
         },
       ],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
@@ -224,18 +245,13 @@ describe('FormDefinitionComponent', () => {
     spyOn(formDefinitionService, 'updateClassNameprev');
     fixture.detectChanges();
     component.theData = {};
-    // component.theData = theData;
-    //component.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
-    component.theForm = new FormGroup({
-      focusDefnType: new FormControl(),
-      displayDeactivatedItems: new FormControl(),
-      name: new FormControl(),
-      draft: new FormControl(),
-      authentication: new FormControl(),
-      preview: new FormControl(),
-    });
+    // Prevent ngAfterViewChecked from triggering change detection during cleanup
+    // which causes NG01203 for cm-date (reviewDate) value accessor
+    spyOn(component, 'ngAfterViewChecked');
   });
   afterEach(() => {
+    // Remove previewScreen to avoid NG01203 for cm-date value accessor during cleanup
+    component.theForm?.removeControl('previewScreen');
     fixture.destroy();
   });
 
@@ -249,21 +265,16 @@ describe('FormDefinitionComponent', () => {
   });
 
   describe('getFormValue', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
     it('should call getFormDefinitionType', () => {
       const formId = '1234';
-      const response = {} as FocusCriteriaDefn;
-      const store = {} as FormDefinitionStorageEntity;
-      component.theForm = new FormGroup({
-        focusDefnType: new FormControl(),
-        displayDeactivatedItems: new FormControl(),
-        name: new FormControl(),
-        draft: new FormControl(),
-        authentication: new FormControl(),
-        preview: new FormControl(),
-      });
+      const response = { Type: 'Process' } as FocusCriteriaDefn;
       component.functionCode = 'FD';
       spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
-      spyOn(component, 'getStoredData').and.returnValue(store);
       const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
       component.getFormValue(formId);
       expect(actualSpy).toHaveBeenCalled();
@@ -272,84 +283,40 @@ describe('FormDefinitionComponent', () => {
     it('shoud set deftype', () => {
       const formId = '1234';
       const response = { Type: 'Process' } as FocusCriteriaDefn;
-      const store = {} as FormDefinitionStorageEntity;
-      component.functionCode = MidasFunctions.FD;
-      component.theForm = new FormGroup({
-        focusDefnType: new FormControl(),
-        displayDeactivatedItems: new FormControl(),
-        name: new FormControl(),
-        draft: new FormControl(),
-        authentication: new FormControl(),
-        preview: new FormControl(),
-      });
       component.functionCode = 'FD';
       spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
-      spyOn(component, 'getStoredData').and.returnValue(store);
-      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
       component.getFormValue(formId);
       expect(component.deftype).toEqual('Process');
     });
-    it('shoud set deftype FDI', () => {
+    it('shoud set deftype FDI - no type', () => {
       const formId = '1234';
       const response = {} as FocusCriteriaDefn;
-      const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.FDI;
       component.deftype = 'Enrollment';
-      component.theForm = new FormGroup({
-        focusDefnType: new FormControl(),
-        displayDeactivatedItems: new FormControl(),
-        name: new FormControl(),
-        draft: new FormControl(),
-        authentication: new FormControl(),
-        preview: new FormControl(),
-      });
-
       spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
-      spyOn(component, 'getStoredData').and.returnValue(store);
-      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      spyOn(formDefinitionService, 'getFormDefinitionType');
       component.getFormValue(formId);
       expect(component.deftype).toEqual(component.deftype);
     });
 
-    it('shoud set deftype FDI', () => {
+    it('shoud set deftype FDI - no type duplicate', () => {
       const formId = '1234';
       const response = {} as FocusCriteriaDefn;
-      const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.FDI;
       component.deftype = 'Enrollment';
-      component.theForm = new FormGroup({
-        focusDefnType: new FormControl(),
-        displayDeactivatedItems: new FormControl(),
-        name: new FormControl(),
-        draft: new FormControl(),
-        authentication: new FormControl(),
-        preview: new FormControl(),
-      });
-
       spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
-      spyOn(component, 'getStoredData').and.returnValue(store);
-      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      spyOn(formDefinitionService, 'getFormDefinitionType');
       component.getFormValue(formId);
       expect(component.deftype).toEqual(component.deftype);
     });
     it('shoud set deftype FDI', () => {
       const formId = '1234';
       const response = { Type: 'Process' } as FocusCriteriaDefn;
-      const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.FDI;
       component.deftype = 'Enrollment';
-      component.theForm = new FormGroup({
-        focusDefnType: new FormControl(),
-        displayDeactivatedItems: new FormControl(),
-        name: new FormControl(),
-        draft: new FormControl(),
-        authentication: new FormControl(),
-        preview: new FormControl(),
-      });
-
       spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
-      spyOn(component, 'getStoredData').and.returnValue(store);
-      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
       component.getFormValue(formId);
       expect(component.deftype).toEqual('Process');
     });
@@ -357,35 +324,25 @@ describe('FormDefinitionComponent', () => {
     it('shoud set user definition ', () => {
       const formId = '1234';
       const response = { Type: 'Process' } as FocusCriteriaDefn;
-      const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.ESD;
       component.deftype = 'Enrollment';
-      component.theForm = new FormGroup({
-        focusDefnType: new FormControl(),
-        displayDeactivatedItems: new FormControl(),
-        name: new FormControl(),
-        draft: new FormControl(),
-        authentication: new FormControl(),
-        preview: new FormControl(),
-      });
-
       spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
-      spyOn(component, 'getStoredData').and.returnValue(store);
-      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      spyOn(formDefinitionService, 'getFormDefinitionType');
       component.getFormValue(formId);
       //expect(component.isUserFieldDefinition).toEqual(true);
     });
   });
 
-  xit('should onFormNameChange', () => {
+  it('should onFormNameChange', () => {
     component.onFormNameChange();
     expect(component['isDuplicateName']).toBe(false);
     expect(component['DuplicateErrorMessage']).toBe('');
     expect(component['isExistingFormName']).toBe(true);
   });
 
-  xit(`should call ValidateFormName`, () => {
-    component.theForm.value.formName = 'Test';
+  it(`should call ValidateFormName`, () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
     component.functionCode = MidasFunctions.FD;
     const response = {
       IsDuplicate: true,
@@ -393,19 +350,19 @@ describe('FormDefinitionComponent', () => {
     spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
     component.onFormNameChange();
     expect(component['isExistingFormName']).toBe(true);
-    spyOn(component.elementRef.nativeElement, 'querySelector');
-    spyOn(component.renderer, 'selectRootElement');
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
     component.ValidateFormName();
-    expect(component.theForm.value.formName).not.toBeNull();
     // Assert
     expect(component.isDuplicateName).toBe(true);
     expect(component.DuplicateErrorMessage).toEqual(
-      ' ' + component.constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+      'TEST ' + component.constantFocusDefinition.duplicateFocusDefinitionEntryMsg
     );
   });
 
-  xit(`should call applyChange only when the IsDuplicate is true`, () => {
-    component.theForm.value.formName = 'Test';
+  it(`should call applyChange only when the IsDuplicate is true`, () => {
+    component.theForm.get('name').setValue('Test');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
     const response = {
       IsDuplicate: true,
     };
@@ -413,12 +370,13 @@ describe('FormDefinitionComponent', () => {
     component.onFormNameChange();
     expect(component['isExistingFormName']).toBe(true);
     component.applyChange();
-    expect(component.theForm.value.formName).not.toBeNull();
-    // Assert
+    // Assert — ValidateFormName re-enables edit when duplicate is detected
+    expect(component.isDuplicateName).toBe(true);
     expect(component.formDefinitionService.enableEditInfo).toBe(true);
   });
-  xit(`should call applyChange only when the IsDuplicate is false`, () => {
-    component.theForm.value.formName = 'Test';
+  it(`should call applyChange only when the IsDuplicate is false`, () => {
+    component.theForm.get('name').setValue('Test');
+    component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
     // Arrange
     const response = {
       IsDuplicate: false,
@@ -426,49 +384,29 @@ describe('FormDefinitionComponent', () => {
     spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
     component.applyChange();
     expect(component['isExistingFormName']).toBe(false);
-    expect(component.theForm.value.formName).not.toBeNull();
     // Assert
     expect(component.formDefinitionService.enableEditInfo).toBe(false);
   });
 
-  xit('should apply changes to component properties applychange()', () => {
+  it('should apply changes to component properties applychange()', () => {
     // Arrange
-
-    const theFormValue = {
-      name: 'Test Name',
-
-      draft: true,
-
-      authentication: true,
-
-      displayDeactivatedItems: true,
-
-      preview: true,
-      type: 'text',
-    };
+    component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+    component.theForm.get('name').setValue('Test Name');
+    component.theForm.get('draft').setValue(true);
+    component.theForm.get('authentication').setValue(true);
+    component.theForm.get('displayDeactivatedItems').setValue(true);
+    component.theForm.get('preview').setValue(true);
 
     // Act
-
-    component.theForm = formBuilder.group(theFormValue);
-
     component.applyChange();
 
     // Assert
-
-    expect(component.name).toEqual(theFormValue.name);
-    expect(component.deftype).toEqual(theFormValue.type);
-
-    expect(component.draft).toEqual(theFormValue.draft);
-
-    expect(component.authentication).toEqual(theFormValue.authentication);
-
-    expect(component.displayDeactivatedItems).toEqual(theFormValue.displayDeactivatedItems);
-
-    expect(component.preview).toEqual(theFormValue.preview);
-
+    expect(component.name).toEqual('Test Name');
+    expect(component.draft).toEqual(true);
+    expect(component.authentication).toEqual(true);
+    expect(component.displayDeactivatedItems).toEqual(true);
+    expect(component.preview).toEqual(true);
     expect(component.formDefinitionService.enableEditInfo).toBe(false);
-
-    expect(component.containerClass).toBe('container-height');
   });
 
   it('should enable edit mode when enableEditBInfo() is called', () => {
@@ -503,7 +441,7 @@ describe('FormDefinitionComponent', () => {
 
   it('should set isFD to true if functionCode is MidasFunctions.FD', () => {
     component.functionCode = MidasFunctions.FD;
-
+    spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
 
     expect(component.isFD).toBeTruthy();
@@ -512,14 +450,14 @@ describe('FormDefinitionComponent', () => {
   it('should disable add above button when disableAddabove is true', () => {
     component.functionCode = MidasFunctions.FD;
     component.disabledAddabove = true;
-
+    spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
   });
 
   it('should set isESD to true if functionCode is MidasFunctions.ESD', () => {
     component.functionCode = MidasFunctions.ESD;
-
+    spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
 
     expect(component.isEsd).toBeTruthy();
@@ -527,7 +465,7 @@ describe('FormDefinitionComponent', () => {
   it('should disable add above button when disableAddabove is true', () => {
     component.functionCode = MidasFunctions.ESD;
     component.disabledAddabove = true;
-
+    spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
     expect(component.items[2]).toEqual({
       text: 'Add above selected',
@@ -602,10 +540,12 @@ describe('FormDefinitionComponent', () => {
     expect(component.togglePanel).toHaveBeenCalledWith('iPadDefault');
   });
 
-  xit('should trigger finishLoading', () => {
+  it('should trigger finishLoading', () => {
     spyOn(component['spinner'], 'hide');
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null, null, null, null ,null);
-    component.child.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
+    component.child = {
+      theForm: new FormGroup({ name: new FormControl(''), completed: new FormControl(false) }),
+      loaded: of(true),
+    } as any;
     component.finishLoading();
     expect(component['spinner'].hide).toHaveBeenCalled();
   });
@@ -635,13 +575,14 @@ describe('FormDefinitionComponent', () => {
 
   it('should set RDEDR  to true if functionCode is MidasFunctions.RDEDR ', () => {
     component.functionCode = MidasFunctions.RDEDR;
+    spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
     expect(component.isEsd).toBeFalsy();
   });
   it('should disable add above button when disableAddabove is true', () => {
     component.functionCode = MidasFunctions.RDEDR;
     component.disabledAddabove = true;
-
+    spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
     expect(component.items[2]).toEqual({
       text: 'Add above selected',
@@ -806,43 +747,19 @@ describe('FormDefinitionComponent', () => {
     expect(component.theForm.get('preview').value).toBe(formValue.preview);
   });
 
-  it('should call saveDefinition if draft is truthy', () => {
+  it('should call validateComputed if draft is truthy', () => {
     component.draft = true;
-    spyOn(component, 'saveDefinition');
+    spyOn(component as any, 'validateComputed');
 
     component['validateGrid']();
 
-    expect(component.saveDefinition).toHaveBeenCalled();
+    expect((component as any).validateComputed).toHaveBeenCalled();
   });
 
   it('should call userResponseModal twice if draft is falsy and validateGrid returns true', () => {
-    component.theForm = new FormGroup({
-      focusDefnType: new FormControl(),
-      displayDeactivatedItems: new FormControl(),
-      name: new FormControl(),
-      draft: new FormControl(),
-      authentication: new FormControl(),
-      preview: new FormControl(),
-    });
     component.draft = false;
     spyOn(formDefinitionService, 'validateGrid').and.returnValue(true);
-    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
-      subscribe: (callback: any) => callback(),
-      source: undefined,
-      operator: undefined,
-      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
-        throw new Error('Function not implemented.');
-      },
-      forEach: function (next: (value: boolean) => void): Promise<void> {
-        throw new Error('Function not implemented.');
-      },
-      pipe: function (): Observable<boolean> {
-        throw new Error('Function not implemented.');
-      },
-      toPromise: function (): Promise<boolean> {
-        throw new Error('Function not implemented.');
-      },
-    });
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
 
     component['validateGrid']();
 
@@ -889,9 +806,13 @@ describe('FormDefinitionComponent', () => {
   });
 
   it('should handle 0 cases deletion correctly', () => {
-    component.theData.StandardFileNumber = '';
+    spyOn(component.formDefinitionService, 'modalWindowConfig');
     component.handleCaseCount(0);
-    expect(component.theData.StandardFileNumber).toBe('0');
+    expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(
+      jasmine.any(String),
+      true,
+      true
+    );
   });
 
   it('DeletingFormIfOk() delete form', () => {
@@ -903,6 +824,8 @@ describe('FormDefinitionComponent', () => {
 
   it('should test delete', fakeAsync(() => {
     component.formOID = 1;
+    component.theData = { StandardFileNumber: '2' };
+    component.functionCode = '3' as any;
     const fs = fixture.debugElement.injector.get(FS);
     const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
       DeleteFlag: 'NoDefinition',
@@ -920,13 +843,14 @@ describe('FormDefinitionComponent', () => {
   it('should test delete with no msg', fakeAsync(() => {
     component.formOID = 1;
     component.functionCode = MidasFunctions.ESD;
+    component.theData = { StandardFileNumber: '0' };
     const fs = fixture.debugElement.injector.get(FS);
     const focus_s = fixture.debugElement.injector.get(FocusService);
     const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
       DeleteFlag: 'NoDefinition',
       Message: '',
     };
-    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1, 2, '3').and.returnValue(of(indicatorRes));
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1, 0, MidasFunctions.ESD).and.returnValue(of(indicatorRes));
 
     const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefnNoOfExtScreenEntries').and.callThrough();
     component.deleteForm();
@@ -937,13 +861,14 @@ describe('FormDefinitionComponent', () => {
   it('should test delete with no msg without esd', fakeAsync(() => {
     component.formOID = 1;
     component.functionCode = MidasFunctions.FD;
+    component.theData = { StandardFileNumber: '0' };
     const fs = fixture.debugElement.injector.get(FS);
     const focus_s = fixture.debugElement.injector.get(FocusService);
     const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
       DeleteFlag: 'NoDefinition',
       Message: '',
     };
-    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1, 2, '3').and.returnValue(of(indicatorRes));
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1, 0, MidasFunctions.FD).and.returnValue(of(indicatorRes));
 
     const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefinitionNumberOfEntries').and.callThrough();
     component.deleteForm();
@@ -1051,38 +976,38 @@ describe('FormDefinitionComponent', () => {
     expect((component as any).validateComputed).toHaveBeenCalled();
   });
 
-  it('should call saveDefinition if validateComputed returns true and user clicks cancel', () => {
+  it('should call validateSubtab if validateComputed returns true and user clicks cancel', () => {
     spyOn(formDefinitionService, 'validateComputed').and.returnValue(true);
     spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(false));
-    spyOn(component, 'saveDefinition');
+    spyOn(component as any, 'validateSubtab');
 
     component['validateComputed']();
 
     expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
-    expect(component.saveDefinition).toHaveBeenCalled();
+    expect((component as any).validateSubtab).toHaveBeenCalled();
   });
 
-  it('should call saveDefinition if validateComputed returns true and user clicks ok', () => {
+  it('should call validateSubtab if validateComputed returns true and user clicks ok', () => {
     spyOn(formDefinitionService, 'validateComputed').and.returnValue(true);
     spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(false));
-    spyOn(component, 'saveDefinition');
+    spyOn(component as any, 'validateSubtab');
 
     component['validateComputed']();
 
     expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
-    expect(component.saveDefinition).toHaveBeenCalled();
+    expect((component as any).validateSubtab).toHaveBeenCalled();
   });
 
-  it('should call saveDefinition if validateComputed returns false', () => {
+  it('should call validateSubtab if validateComputed returns false', () => {
     spyOn(formDefinitionService, 'validateComputed').and.returnValue(false);
-    spyOn(component, 'saveDefinition');
+    spyOn(component as any, 'validateSubtab');
 
     component['validateComputed']();
 
     expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
-    expect(component.saveDefinition).toHaveBeenCalled();
+    expect((component as any).validateSubtab).toHaveBeenCalled();
   });
 
   it('should call userResponseModal when draft is not set and validateGrid returns true', () => {
@@ -1099,18 +1024,1365 @@ describe('FormDefinitionComponent', () => {
     expect(component.saveDefinition).not.toHaveBeenCalled();
   });
 
-  it('should call saveDefinition when draft is set', () => {
+  it('should call validateComputed when draft is set', () => {
     component.draft = true;
-    spyOn(component as any, 'saveDefinition');
     spyOn(component as any, 'validateComputed');
     spyOn(formDefinitionService, 'validateGrid').and.returnValue(true);
     spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(null), of(null));
     component['validateGrid']();
 
-    expect(component.saveDefinition).toHaveBeenCalled();
+    expect((component as any).validateComputed).toHaveBeenCalled();
     expect(formDefinitionService.validateGrid).not.toHaveBeenCalled();
     expect(formDefinitionService.userResponseModal).not.toHaveBeenCalled();
-    expect((component as any).validateComputed).not.toHaveBeenCalled();
   });
   /** End Save form related */
+
+  // ====== tabSelect ======
+  describe('tabSelect', () => {
+    it('should set activeIndex when event has detail with name', () => {
+      component.tabSelect({ detail: { name: 'Forms' } });
+      expect(component.activeIndex).toBe('Forms');
+    });
+
+    it('should not change activeIndex when event has no detail', () => {
+      component.activeIndex = 'Fields';
+      component.tabSelect({});
+      expect(component.activeIndex).toBe('Fields');
+    });
+
+    it('should handle null event gracefully', () => {
+      component.activeIndex = 'Fields';
+      component.tabSelect(null);
+      expect(component.activeIndex).toBe('Fields');
+    });
+  });
+
+  // ====== setBreadCrumbValues ======
+  describe('setBreadCrumbValues', () => {
+    it('should set single breadcrumb for new form', () => {
+      component.formOID = 0;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component['setBreadCrumbValues']();
+      expect(component['breadCrumbValues'].length).toBe(1);
+    });
+
+    it('should set two breadcrumbs for existing form', () => {
+      component.formOID = 100;
+      component.name = 'My Form';
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = false;
+      component['setBreadCrumbValues']();
+      expect(component['breadCrumbValues'].length).toBe(2);
+      expect(component['breadCrumbValues'][1].text).toBe('My Form');
+    });
+  });
+
+  // ====== assignUDFName ======
+  describe('assignUDFName', () => {
+    it('should use openService.userSelectedValue when available', () => {
+      const openService = TestBed.inject(OpenitemsService);
+      openService.userSelectedValue = 'UDF Name';
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('User');
+      component['assignUDFName']();
+      expect(component.name).toBe('UDF Name');
+      expect(component.theForm.get('name').value).toBe('UDF Name');
+      expect(component.deftype).toBe('User');
+    });
+
+    it('should use component.name when userSelectedValue is falsy', () => {
+      const openService = TestBed.inject(OpenitemsService);
+      openService.userSelectedValue = '';
+      component.name = 'Existing Name';
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('User');
+      component['assignUDFName']();
+      expect(component.name).toBe('Existing Name');
+    });
+  });
+
+  // ====== buildTheData ======
+  describe('buildTheData', () => {
+    it('should build theData from response when data is provided', () => {
+      const data = {
+        OID: 100,
+        Name: 'Test Form',
+        Draft: true,
+        LockID: 5,
+        LockMessage: 'Locked',
+        StandardFileNumber: '42',
+      };
+      const result = component['buildTheData'](data);
+      expect(result.OID).toBe(100);
+      expect(result.Name).toBe('Test Form');
+      expect(result.Draft).toBe(true);
+      expect(result.LockID).toBe(5);
+      expect(result.LockMessage).toBe('Locked');
+      expect(result.StandardFileNumber).toBe('42');
+    });
+
+    it('should return default theData when data is null', () => {
+      component.theForm.get('name').setValue('My Form');
+      component.draft = false;
+      component.formOID = 0;
+      const result = component['buildTheData'](null);
+      expect(result.OID).toBe(0);
+      expect(result.Name).toBe('My Form');
+      expect(result.Draft).toBe(false);
+      expect(result.LockID).toBe(-1);
+      expect(result.LockMessage).toBe('');
+    });
+
+    it('should return default theData when data is undefined', () => {
+      const result = component['buildTheData'](undefined);
+      expect(result.OID).toBe(0);
+      expect(result.LockID).toBe(-1);
+    });
+
+    it('should set StandardFileNumber for ESD when formOID is 0', () => {
+      component.functionCode = MidasFunctions.ESD;
+      component.formOID = 0;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.standardFileNumber = '999';
+      const result = component['buildTheData'](null);
+      expect(result.StandardFileNumber).toBe('999');
+    });
+  });
+
+  // ====== previewScreen getter ======
+  it('should return the previewScreen form group via getter', () => {
+    const result = component.previewScreen;
+    expect(result).toBeInstanceOf(FormGroup);
+    expect(result.get('reviewDate')).toBeTruthy();
+  });
+
+  // ====== updatefocusDefn ======
+  it('should set fieldTabService formType from event value', () => {
+    const fieldTabService = TestBed.inject(FieldTabService);
+    component.updatefocusDefn({ value: 'Patient' });
+    expect(fieldTabService.formType).toBe('Patient');
+  });
+
+  // ====== cleanUpForm ======
+  it('should call cleanUpForm without errors', () => {
+    expect(() => component['cleanUpForm']()).not.toThrow();
+  });
+
+  // ====== setFormNameReference ======
+  describe('setFormNameReference', () => {
+    it('should set formNameRef from userSelectedValue when formNameRef is empty', () => {
+      formDefinitionService.formNameRef = '';
+      const openService = TestBed.inject(OpenitemsService);
+      openService.userSelectedValue = 'Selected Form';
+      component['setFormNameReference']();
+      expect(formDefinitionService.formNameRef).toBe('Selected Form');
+    });
+
+    it('should set formNameRef from component.name when userSelectedValue is falsy', () => {
+      formDefinitionService.formNameRef = '';
+      const openService = TestBed.inject(OpenitemsService);
+      openService.userSelectedValue = '';
+      component.name = 'Component Name';
+      component['setFormNameReference']();
+      expect(formDefinitionService.formNameRef).toBe('Component Name');
+    });
+
+    it('should not override formNameRef when already set', () => {
+      formDefinitionService.formNameRef = 'Existing Name';
+      component['setFormNameReference']();
+      expect(formDefinitionService.formNameRef).toBe('Existing Name');
+    });
+  });
+
+  // ====== onFormNameChange @ branch ======
+  describe('onFormNameChange @ handling', () => {
+    it('should set maxcount to 36 when name contains @', () => {
+      component.theForm.get('name').setValue('Test@');
+      component.onFormNameChange();
+      expect(component.maxcount).toBe(36);
+    });
+
+    it('should set maxcount to 35 when name does not contain @', () => {
+      component.theForm.get('name').setValue('Test');
+      component.onFormNameChange();
+      expect(component.maxcount).toBe(35);
+    });
+  });
+
+  // ====== setFormDefinitionForm ======
+  describe('setFormDefinitionForm', () => {
+    it('should return RDEFormDefinitionTabs when isRDE is true', () => {
+      component.isRDE = true;
+      const result = component['setFormDefinitionForm']();
+      expect(result).toBeTruthy();
+    });
+
+    it('should return UFFormDefinitionTabs when functionCode is ESD', () => {
+      component.isRDE = false;
+      component.functionCode = MidasFunctions.ESD;
+      const result = component['setFormDefinitionForm']();
+      expect(result).toBeTruthy();
+    });
+
+    it('should return FocusFormDefinitionTabs when functionCode is FD', () => {
+      component.isRDE = false;
+      component.functionCode = MidasFunctions.FD;
+      const result = component['setFormDefinitionForm']();
+      expect(result).toBeTruthy();
+    });
+
+    it('should return null for unknown functionCode', () => {
+      component.isRDE = false;
+      component.functionCode = 'UNKNOWN' as any;
+      const result = component['setFormDefinitionForm']();
+      expect(result).toBeNull();
+    });
+  });
+
+  // ====== getTabReferences ======
+  describe('getTabReferences', () => {
+    it('should return focus tab references for FD', () => {
+      component.functionCode = MidasFunctions.FD;
+      component.isRDE = false;
+      const result = component['getTabReferences']();
+      expect(result.ByField).toBeTruthy();
+    });
+
+    it('should return UF tab references for ESD', () => {
+      component.functionCode = MidasFunctions.ESD;
+      component.isRDE = false;
+      const result = component['getTabReferences']();
+      expect(result.ByField).toBeTruthy();
+    });
+
+    it('should return RDE tab references when isRDE is true', () => {
+      component.functionCode = MidasFunctions.RDEDR;
+      component.isRDE = true;
+      const result = component['getTabReferences']();
+      expect(result.ByField).toBeTruthy();
+    });
+
+    it('should return null ByField for unknown code and not RDE', () => {
+      component.functionCode = 'UNKNOWN' as any;
+      component.isRDE = false;
+      const result = component['getTabReferences']();
+      expect(result.ByField).toBeNull();
+    });
+  });
+
+  // ====== updateParentEvent ======
+  describe('updateParentEvent', () => {
+    it('should call saveForm(false) for Save & close', () => {
+      spyOn(component, 'saveForm');
+      component['updateParentEvent']('Save & close');
+      expect(component.saveForm).toHaveBeenCalledWith(false);
+    });
+
+    it('should call saveForm(true) for Save & continue', () => {
+      spyOn(component, 'saveForm');
+      component['updateParentEvent']('Save & continue');
+      expect(component.saveForm).toHaveBeenCalledWith(true);
+    });
+
+    it('should call applyChange for Apply', () => {
+      component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+      spyOn(component, 'applyChange');
+      component['updateParentEvent']('Apply');
+      expect(component.applyChange).toHaveBeenCalled();
+    });
+  });
+
+  // ====== setHeaderItems ======
+  describe('setHeaderItems', () => {
+    it('should call setHeaderItems with endsWithAt true when name has @', () => {
+      component.theForm.get('name').setValue('Test@');
+      component.formOID = 100;
+      component.functionCode = MidasFunctions.FD;
+      component.fieldsTabData = [1, 2, 3] as any;
+      spyOn(formDefinitionService, 'setHeaderItems').and.returnValue([]);
+      component.setHeaderItems();
+      expect(formDefinitionService.setHeaderItems).toHaveBeenCalledWith(true, 100, MidasFunctions.FD, 3);
+    });
+
+    it('should call setHeaderItems with endsWithAt false when name has no @', () => {
+      component.theForm.get('name').setValue('Test');
+      component.formOID = 100;
+      component.functionCode = MidasFunctions.FD;
+      component.fieldsTabData = [] as any;
+      spyOn(formDefinitionService, 'setHeaderItems').and.returnValue([]);
+      component.setHeaderItems();
+      expect(formDefinitionService.setHeaderItems).toHaveBeenCalledWith(false, 100, MidasFunctions.FD, 0);
+    });
+  });
+
+  // ====== getSessionData ======
+  it('should return session data object with correct properties', () => {
+    component.functionCode = MidasFunctions.FD;
+    component.encounterOID = 1;
+    component.patientOID = 2;
+    component.episodeOID = 3;
+    component.formOID = 100;
+    component.name = 'Test Form';
+    component.theForm.get('name').setValue('Test Form');
+    component.activeIndex = 'Fields';
+    component.screenMode = 'default';
+    formDefinitionService.formNameRef = 'Original';
+    formDefinitionService.enableEditInfo = false;
+
+    const result = component.getSessionData();
+    expect(result.functionCode).toBe(MidasFunctions.FD);
+    expect(result.encounterOID).toBe(1);
+    expect(result.patientOID).toBe(2);
+    expect(result.episodeOID).toBe(3);
+    expect(result.formOID).toBe(100);
+    expect(result.formName).toBe('Test Form');
+    expect(result.activeIndex).toBe('Fields');
+    expect(result.screenMode).toBe('default');
+    expect(result.existingName).toBe('Original');
+  });
+
+  // ====== getDataToStore ======
+  it('should return FormDefinitionStorageEntity from getDataToStore', () => {
+    component.functionCode = MidasFunctions.FD;
+    component.encounterOID = 1;
+    component.patientOID = 2;
+    component.episodeOID = 3;
+    component.formOID = 100;
+    component.name = 'Test';
+    component.draft = true;
+    component.authentication = false;
+    component.preview = false;
+    component.displayDeactivatedItems = false;
+    component.deftype = 'Process';
+    formDefinitionService.formNameRef = 'Original';
+    formDefinitionService.fieldActiveStatusChanged = false;
+    formDefinitionService.enableEditInfo = false;
+
+    const result = component['getDataToStore']();
+    expect(result.functionCode).toBe(MidasFunctions.FD);
+    expect(result.formOID).toBe(100);
+    expect(result.formName).toBe('Test');
+    expect(result.draft).toBe(true);
+    expect(result.defType).toBe('Process');
+  });
+
+  // ====== deleteDataFromStorage ======
+  it('should clear form references in deleteDataFromStorage', () => {
+    const fieldTabService = TestBed.inject(FieldTabService);
+    formDefinitionService.formNameRef = 'Some Name';
+    const openService = TestBed.inject(OpenitemsService);
+    openService.userSelectedValue = 'Some Value';
+    spyOn(fieldTabService.tabvalid, 'next');
+    spyOn(fieldTabService.CriteriaInvalid, 'next');
+
+    component.deleteDataFromStorage();
+
+    expect(formDefinitionService.formNameRef).toBe('');
+    expect(openService.userSelectedValue).toBe('');
+    expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(false);
+    expect(fieldTabService.CriteriaInvalid.next).toHaveBeenCalledWith(false);
+  });
+
+  // ====== updateIndexDBData ======
+  it('should call getSessionData and clear references in updateIndexDBData', () => {
+    spyOn(component, 'getSessionData').and.returnValue({} as any);
+    formDefinitionService.formNameRef = 'Name';
+    const openService = TestBed.inject(OpenitemsService);
+    openService.userSelectedValue = 'Value';
+
+    component.updateIndexDBData();
+
+    expect(component.getSessionData).toHaveBeenCalled();
+    expect(formDefinitionService.formNameRef).toBe('');
+    expect(openService.userSelectedValue).toBe('');
+  });
+
+  // ====== getDefinitionName - inquiry variants ======
+  it('Should call getDefinitionName - RDEDRI', () => {
+    component.getDefinitionName('RDEDRI');
+    expect(component.isRDE).toBe(true);
+    expect(component.formTitle).toEqual('Risk Remote Data Entry Definition');
+  });
+
+  it('Should call getDefinitionName - RDEEHEI', () => {
+    component.getDefinitionName('RDEEHEI');
+    expect(component.isRDE).toBe(true);
+    expect(component.formTitle).toEqual('Employee Health Remote Data Entry Definition');
+  });
+
+  it('Should call getDefinitionName - RDEDPI', () => {
+    component.getDefinitionName('RDEDPI');
+    expect(component.isRDE).toBe(true);
+    expect(component.formTitle).toEqual('Pat Rel Remote Data Entry Definition');
+  });
+
+  it('Should call getDefinitionName - ESDI', () => {
+    component.getDefinitionName('ESDI');
+    expect(component.formTitle).toEqual('User Field Definition');
+  });
+
+  it('Should call getDefinitionName - FDI', () => {
+    component.getDefinitionName('FDI');
+    expect(component.formTitle).toEqual('Focus Definition');
+  });
+
+  it('Should call getDefinitionName - default returns empty', () => {
+    const result = component.getDefinitionName('UNKNOWN');
+    expect(result).toBe('');
+  });
+
+  // ====== assignFormValue branches ======
+  describe('assignFormValue', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+    });
+
+    it('should set isEdit false and create default theData when formOID is 0', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      component.isRDE = false;
+      component.assignFormValue();
+      expect(component.isEdit).toBe(false);
+      expect(component.theData.OID).toBe(0);
+      expect(component.isDataLoaded).toBe(true);
+    });
+
+    it('should set isEdit true for RDE when formOID is 0', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'RDEDR', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      component.isRDE = true;
+      component.assignFormValue();
+      expect(component.isEdit).toBe(true);
+    });
+
+    it('should call getFormValue when formOID is not 0 and no stored data', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '100', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      spyOn(component, 'getFormValue');
+      spyOn(component as any, 'getStoredData').and.returnValue(null);
+      component.assignFormValue();
+      expect(component.isEdit).toBe(true);
+      expect(component.getFormValue).toHaveBeenCalledWith(100);
+    });
+
+    it('should call setFormFromSession when formOID is not 0 and has stored data', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '100', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      spyOn(component as any, 'getStoredData').and.returnValue({ some: 'data' });
+      spyOn(component as any, 'setFormFromSession');
+      component.assignFormValue();
+      expect(component.isEdit).toBe(true);
+      expect(component['setFormFromSession']).toHaveBeenCalled();
+    });
+  });
+
+  // ====== saveForm branches ======
+  describe('saveForm', () => {
+    beforeEach(() => {
+      component.theForm.get('name').setValue('TestForm');
+      component.theForm.get('focusDefnType').setValue('Process');
+      component.isDuplicateName = false;
+      component['isLoading'] = false;
+    });
+
+    it('should set closeEvent and saveClicked', () => {
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      component.saveForm(false);
+      expect(component['closeEvent']).toBe('Save');
+      expect(component['saveClicked']).toBe(true);
+    });
+
+    it('should return early if isDuplicateName is true', () => {
+      component.isDuplicateName = true;
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      component.saveForm(false);
+      expect(component['validateAnyActiveStatusChange']).not.toHaveBeenCalled();
+    });
+
+    it('should call applyChange when enableEditInfo is true', () => {
+      formDefinitionService.enableEditInfo = true;
+      component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      spyOn(component, 'applyChange').and.callFake(() => {});
+      component.saveForm(false);
+      expect(component.applyChange).toHaveBeenCalled();
+    });
+
+    it('should call validateAnyActiveStatusChange for non-ESD non-RDE', () => {
+      component.functionCode = MidasFunctions.FD;
+      component.isRDE = false;
+      formDefinitionService.enableEditInfo = false;
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      component.saveForm(false);
+      expect(component['validateAnyActiveStatusChange']).toHaveBeenCalled();
+    });
+
+    it('should focus name input when form is invalid and name is invalid', () => {
+      component.theForm.get('name').setValue('');
+      const mockInput = jasmine.createSpyObj('input', ['focus']);
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(mockInput);
+      spyOn(component.renderer, 'selectRootElement').and.returnValue(mockInput);
+      component.saveForm();
+      expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('#formname input');
+    });
+
+    it('should call processInvalidSave when form invalid but name is valid', () => {
+      component.theForm.get('name').setValue('TestForm');
+      component.theForm.get('focusDefnType').setValue('');
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(formDefinitionService, 'triggercustomization');
+      component.saveForm();
+      expect(component['processInvalidSave']).toHaveBeenCalled();
+      expect(formDefinitionService.triggercustomization).toHaveBeenCalled();
+    });
+
+    it('should show ESD draft unchecking confirmation modal', () => {
+      component.functionCode = MidasFunctions.ESD;
+      component.isRDE = false;
+      component.theData = { Draft: true };
+      component.draft = false;
+      formDefinitionService.enableEditInfo = false;
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(true));
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      component.saveForm(false);
+      expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
+        validationMessage.UserField_UncheckDraft,
+        true
+      );
+      expect(component['validateAnyActiveStatusChange']).toHaveBeenCalled();
+    });
+
+    it('should call validateMandatoryFields for RDE', () => {
+      component.isRDE = true;
+      component.functionCode = MidasFunctions.RDEDR;
+      formDefinitionService.enableEditInfo = false;
+      spyOn(component as any, 'validateMandatoryFields');
+      component.saveForm(false);
+      expect(component['validateMandatoryFields']).toHaveBeenCalled();
+    });
+  });
+
+  // ====== saveDefinition ======
+  describe('saveDefinition', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      component.theData = { OID: 1, Name: 'Test', Draft: true, LockID: 0, LockMessage: '', StandardFileNumber: '0' };
+      component.rulesTabData = [];
+      spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue(component.theData);
+    });
+
+    it('should call GetSaveddata when saveAnCancelStatus is true', () => {
+      component['saveAnCancelStatus'] = true;
+      component.formOID = 1;
+      const response = { OID: 1, Name: 'Test' } as FocusCriteriaDefn;
+      spyOn(formDefinitionService, 'GetSaveddata').and.returnValue(of(response));
+      spyOn(component as any, 'saveAndContinueMessage');
+      component.saveDefinition();
+      expect(formDefinitionService.GetSaveddata).toHaveBeenCalled();
+      expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(response);
+      expect(component['AccessLogSaved']).toBe(true);
+    });
+
+    it('should call setRdeUserFormData when saveAnCancelStatus is false', () => {
+      component['saveAnCancelStatus'] = false;
+      component.formOID = 1;
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+      spyOn(component as any, 'saveAndContinueMessage');
+      component.saveDefinition();
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalled();
+      expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(1);
+    });
+
+    it('should handle error when GetSaveddata returns mismatched OID', () => {
+      component['saveAnCancelStatus'] = true;
+      component.formOID = 1;
+      spyOn(formDefinitionService, 'GetSaveddata').and.returnValue(of({ OID: 999 } as FocusCriteriaDefn));
+      spyOn(component as any, 'handleError');
+      component.saveDefinition();
+      expect(component['handleError']).toHaveBeenCalledWith('Save Failed!', 'Unable to save the form');
+    });
+
+    it('should handle error when setRdeUserFormData returns mismatched OID', () => {
+      component['saveAnCancelStatus'] = false;
+      component.formOID = 1;
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(999));
+      spyOn(component as any, 'handleError');
+      component.saveDefinition();
+      expect(component['handleError']).toHaveBeenCalledWith('Save Failed!', 'Unable to save the form');
+    });
+  });
+
+  // ====== validateSubtab ======
+  describe('validateSubtab', () => {
+    it('should call triggercustomization', () => {
+      spyOn(formDefinitionService, 'triggercustomization');
+      component['isSaved'] = false;
+      component['validateSubtab']();
+      expect(formDefinitionService.triggercustomization).toHaveBeenCalled();
+    });
+
+    it('should subscribe to selectMultiple and call validateElaps when data is false', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(formDefinitionService, 'triggercustomization');
+      spyOn(component as any, 'validateElaps');
+      component['isSaved'] = true;
+      fieldTabService.selectMultiple = new BehaviorSubject<boolean>(false) as any;
+      component['validateSubtab']();
+      expect(component['validateElaps']).toHaveBeenCalled();
+    });
+
+    it('should not call validateElaps when selectMultiple emits true', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(formDefinitionService, 'triggercustomization');
+      spyOn(component as any, 'validateElaps');
+      component['isSaved'] = true;
+      fieldTabService.selectMultiple = new BehaviorSubject<boolean>(true) as any;
+      component['validateSubtab']();
+      expect(component['validateElaps']).not.toHaveBeenCalled();
+    });
+  });
+
+  // ====== validateElaps ======
+  describe('validateElaps', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
+    it('should call saveDefinition when draft is true and isFD is false', () => {
+      component.draft = true;
+      component.isFD = false;
+      spyOn(component, 'saveDefinition');
+      component['validateElaps']();
+      expect(component.saveDefinition).toHaveBeenCalled();
+    });
+
+    it('should call explorerLookupLimitThree when draft is true and isFD is true', () => {
+      component.draft = true;
+      component.isFD = true;
+      spyOn(component as any, 'explorerLookupLimitThree');
+      component['validateElaps']();
+      expect(component['explorerLookupLimitThree']).toHaveBeenCalled();
+    });
+
+    it('should call saveDefinition when isRDE is true', () => {
+      component.draft = false;
+      component.isRDE = true;
+      component.isFD = false;
+      spyOn(component, 'saveDefinition');
+      component['validateElaps']();
+      expect(component.saveDefinition).toHaveBeenCalled();
+    });
+  });
+
+  // ====== explorerLookupLimitThree ======
+  describe('explorerLookupLimitThree', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
+    it('should call saveDefinition when validateExplorerLookUp returns false', () => {
+      spyOn(formDefinitionService, 'validateExplorerLookUp').and.returnValue(false);
+      spyOn(component, 'saveDefinition');
+      component['explorerLookupLimitThree']();
+      expect(component.saveDefinition).toHaveBeenCalled();
+    });
+
+    it('should call validateExplorerLookup with Explorer for Patient type', () => {
+      spyOn(formDefinitionService, 'validateExplorerLookUp').and.returnValue(true);
+      component.theForm.get('focusDefnType').setValue('Patient');
+      spyOn(component as any, 'validateExplorerLookup');
+      component['explorerLookupLimitThree']();
+      expect(component['validateExplorerLookup']).toHaveBeenCalledWith('Explorer');
+    });
+
+    it('should call validateExplorerLookup with Explorer for Encounter type', () => {
+      spyOn(formDefinitionService, 'validateExplorerLookUp').and.returnValue(true);
+      component.theForm.get('focusDefnType').setValue('Encounter');
+      spyOn(component as any, 'validateExplorerLookup');
+      component['explorerLookupLimitThree']();
+      expect(component['validateExplorerLookup']).toHaveBeenCalledWith('Explorer');
+    });
+
+    it('should call validateExplorerLookup with Lookup for Process type', () => {
+      spyOn(formDefinitionService, 'validateExplorerLookUp').and.returnValue(true);
+      component.theForm.get('focusDefnType').setValue('Process');
+      spyOn(component as any, 'validateExplorerLookup');
+      component['explorerLookupLimitThree']();
+      expect(component['validateExplorerLookup']).toHaveBeenCalledWith('Lookup');
+    });
+  });
+
+  // ====== saveAndContinueMessage ======
+  describe('saveAndContinueMessage', () => {
+    it('should handle save and continue when saveAnCancelStatus is true', () => {
+      component['saveAnCancelStatus'] = true;
+      component.name = 'Test';
+      component.formOID = 100;
+      component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
+      spyOn(component['openItemsService'], 'setItemIsDirty');
+      spyOn(component as any, 'loadData');
+      spyOn(component['toastService'], 'successToast');
+
+      component['saveAndContinueMessage']({ OID: 100 });
+
+      expect(formDefinitionService.formNameRef).toBe('Test');
+      expect(component.NotDuplicateFormName).toBe('Test');
+      expect(component['loadData']).toHaveBeenCalledWith({ OID: 100 });
+      expect(component.fieldsTabComponent.getFieldsData).toHaveBeenCalledWith(true);
+    });
+
+    it('should handle save and close when saveAnCancelStatus is false', () => {
+      component['saveAnCancelStatus'] = false;
+      spyOn(component as any, 'afterSuccessfulSave');
+
+      component['saveAndContinueMessage'](1);
+
+      expect(formDefinitionService.formNameRef).toBe('');
+      expect(component['afterSuccessfulSave']).toHaveBeenCalled();
+    });
+  });
+
+  // ====== loadData ======
+  describe('loadData', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
+    it('should populate component properties from response', () => {
+      const response = {
+        Type: 'Process',
+        Name: 'Test Form',
+        OID: 100,
+        WorkID: 5,
+        Rules: [],
+        Criteria: [],
+        QualifyingCriteria: 'criteria ',
+        RDESaveLinkUrl: '',
+        RDESaveLinkLabel: '',
+        RDESaveButtonDisplay: false,
+        RDESaveText: 'text ',
+        RDESaveLinkPtName: '',
+        FocusRestriction: { Code: '', Name: '', OID: '' },
+        PromptColumnWidth: 120,
+        AllowLoadFromLastEntry: false,
+        DisplayDeactivatedItems: false,
+        Draft: true,
+        AuthenticationRequired: false,
+        Preview: false,
+      };
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
+      component.functionCode = MidasFunctions.ESD;
+
+      component['loadData'](response);
+
+      expect(component.type).toBe('Process');
+      expect(component.name).toBe('Test Form');
+      expect(component.NotDuplicateFormName).toBe('Test Form');
+      expect(component.fieldsTabData).toEqual([]);
+      expect(component.qualifyingCriteria).toBe('criteria');
+      expect(component.draft).toBe(true);
+      expect(component.authentication).toBe(false);
+      expect(component.preview).toBe(false);
+      expect(component.isDataLoaded).toBe(true);
+    });
+
+    it('should disable draft control for ESD when not draft', () => {
+      const response = {
+        Type: 'User',
+        Name: 'Test',
+        OID: 100,
+        Rules: [],
+        Criteria: [],
+        QualifyingCriteria: '',
+        RDESaveLinkUrl: '',
+        RDESaveLinkLabel: '',
+        RDESaveButtonDisplay: false,
+        RDESaveText: '',
+        RDESaveLinkPtName: '',
+        FocusRestriction: { Code: '', Name: '', OID: '' },
+        PromptColumnWidth: 120,
+        AllowLoadFromLastEntry: false,
+        DisplayDeactivatedItems: false,
+        Draft: false,
+        AuthenticationRequired: false,
+        Preview: false,
+      };
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FunctionCode: MidasFunctions.ESD, PatientOID: '1', EncounterOID: '1', EpisodeOID: '1', FormOID: '0',
+      });
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('User');
+      component.functionCode = MidasFunctions.ESD;
+
+      component['loadData'](response);
+
+      expect(component.theForm.get('draft').disabled).toBe(true);
+    });
+  });
+
+  // ====== deleteForm StandardFileNumber normalization ======
+  it('should normalize NaN StandardFileNumber to 0 on delete', fakeAsync(() => {
+    component.formOID = 1;
+    component.theData = { StandardFileNumber: 'NaN' };
+    component.functionCode = MidasFunctions.FD;
+    const fs = fixture.debugElement.injector.get(FS);
+    spyOn(fs, 'getIndicatorMsg').and.returnValue(of({ DeleteFlag: 'NoDefinition', Message: '' }));
+    spyOn(focusService, 'getUserFormDefinitionNumberOfEntries').and.returnValue(of(0) as any);
+    spyOn(component, 'handleCaseCount');
+    component.deleteForm();
+    tick();
+    expect(fs.getIndicatorMsg).toHaveBeenCalledWith(1, 0, MidasFunctions.FD);
+  }));
+
+  it('should normalize null StandardFileNumber to 0 on delete', fakeAsync(() => {
+    component.formOID = 1;
+    component.theData = { StandardFileNumber: null };
+    component.functionCode = MidasFunctions.FD;
+    const fs = fixture.debugElement.injector.get(FS);
+    spyOn(fs, 'getIndicatorMsg').and.returnValue(of({ DeleteFlag: 'NoDefinition', Message: '' }));
+    spyOn(focusService, 'getUserFormDefinitionNumberOfEntries').and.returnValue(of(0) as any);
+    spyOn(component, 'handleCaseCount');
+    component.deleteForm();
+    tick();
+    expect(fs.getIndicatorMsg).toHaveBeenCalledWith(1, 0, MidasFunctions.FD);
+  }));
+
+  // ====== setDefaultFormsTabValues assertions ======
+  it('should set correct default values in setDefaultFormsTabValues', () => {
+    component.setDefaultFormsTabValues();
+    expect(component['formsTabData']).toEqual({
+      PromptColumnWidth: 120,
+      AllowLoadFromLastEntry: false,
+      FocusRestriction: { Code: '', Name: '', OID: '' },
+    });
+  });
+
+  // ====== ngAfterViewInit FDI and ESDI branches ======
+  it('should set isFD to true if functionCode is FDI', () => {
+    component.functionCode = MidasFunctions.FDI;
+    spyOn(component, 'assignFormValue');
+    component.ngAfterViewInit();
+    expect(component.isFD).toBeTruthy();
+  });
+
+  it('should set isEsd and maxcount for ESDI', () => {
+    component.functionCode = 'ESDI' as any;
+    spyOn(component, 'assignFormValue');
+    component.ngAfterViewInit();
+    expect(component.isEsd).toBeTruthy();
+    expect(component.maxcount).toBe(41);
+  });
+
+  // ====== ValidateFormName - non-duplicate branch ======
+  it('should call updateParentEvent when IsDuplicate is false on blur', () => {
+    component.theForm.get('name').setValue('Test');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: false }));
+    component.onFormNameChange();
+    spyOn(component as any, 'updateParentEvent');
+    const event = { relatedTarget: { innerText: 'Save & close' } };
+    component.ValidateFormName(event);
+    expect(component['updateParentEvent']).toHaveBeenCalledWith('Save & close');
+  });
+
+  // ====== ValidateFormName - empty name ======
+  it('should not call isRdeFormExist when name is empty', () => {
+    component.theForm.get('name').setValue('');
+    spyOn(formDefinitionService, 'isRdeFormExist');
+    component.ValidateFormName();
+    expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+  });
+
+  // ====== ValidateFormName - name matches NotDuplicateFormName ======
+  it('should not call isRdeFormExist when name equals NotDuplicateFormName', () => {
+    component.theForm.get('name').setValue('SAME');
+    component.NotDuplicateFormName = 'SAME';
+    spyOn(formDefinitionService, 'isRdeFormExist');
+    component.ValidateFormName();
+    expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+  });
+
+  // ====== onHeaderMenu Delete ======
+  it('should call deleteForm when header menu detail is Delete', () => {
+    const itemKey = { detail: 'Delete' };
+    spyOn(component, 'deleteForm').and.callFake(() => {});
+    component.onHeaderMenu(itemKey);
+    expect(component.deleteForm).toHaveBeenCalled();
+  });
+
+  // ====== setHeaderSectionConfig isEdit true ======
+  it('should not set deftype from form when isEdit is true', () => {
+    component.theForm.get('draft').setValue(false);
+    component.theForm.get('authentication').setValue(true);
+    component.theForm.get('displayDeactivatedItems').setValue(false);
+    component.theForm.get('preview').setValue(true);
+    component.theForm.get('focusDefnType').setValue('Process');
+    component.isEdit = true;
+    component.deftype = 'OriginalType';
+
+    component['setHeaderSectionConfig']();
+
+    expect(component.deftype).toBe('OriginalType');
+  });
+
+  // ====== ngOnInit branches ======
+  describe('ngOnInit', () => {
+    it('should call enableEditBInfo and setBreadCrumbValues when newPageStatus and formOID is 0', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FunctionCode: MidasFunctions.FD, FormOID: '0', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      spyOn(component, 'enableEditBInfo');
+      spyOn(component, 'setDefaultFormsTabValues');
+      spyOn(component as any, 'initializePageTracking');
+      spyOn(component as any, 'setFormNameReference');
+      spyOn(component as any, 'getMenuList');
+      component.ngOnInit();
+      expect(component.enableEditBInfo).toHaveBeenCalled();
+      expect(component.setDefaultFormsTabValues).toHaveBeenCalled();
+    });
+
+    it('should call assignUDFName when formOID is 0 and functionCode is ESD', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FunctionCode: MidasFunctions.ESD, FormOID: '0', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      spyOn(component as any, 'assignUDFName');
+      spyOn(component as any, 'initializePageTracking');
+      spyOn(component as any, 'setFormNameReference');
+      spyOn(component as any, 'getMenuList');
+      component.ngOnInit();
+      expect(component['assignUDFName']).toHaveBeenCalled();
+    });
+
+    it('should set isRDE properties when isRDE is true', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FunctionCode: MidasFunctions.RDEDR, FormOID: '100', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      component.isRDE = true;
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Risk');
+      spyOn(component as any, 'getUserFormRDEMandatoryFields');
+      spyOn(component as any, 'initializePageTracking');
+      spyOn(component as any, 'setFormNameReference');
+      spyOn(component as any, 'getMenuList');
+      component.ngOnInit();
+      expect(component.isEdit).toBe(true);
+      expect(component.deftype).toBe('Risk');
+      expect(component['getUserFormRDEMandatoryFields']).toHaveBeenCalled();
+    });
+
+    it('should set screenMode to iPadDefault when isTabDevice is true', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FunctionCode: MidasFunctions.FD, FormOID: '100', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      component.isTabDevice = true;
+      spyOn(component as any, 'initializePageTracking');
+      spyOn(component as any, 'setFormNameReference');
+      spyOn(component as any, 'getMenuList');
+      component.ngOnInit();
+      expect(component.screenMode).toBe('iPadDefault');
+    });
+  });
+
+  // ====== validateMandatoryFields ======
+  describe('validateMandatoryFields', () => {
+    it('should show modal when mandatory fields are missing', () => {
+      component.isRDE = true;
+      component.functionCode = MidasFunctions.RDEDR;
+      spyOn(component['rdeService'], 'getRDEFormTypeMandatoryFields').and.returnValue([{ Name: 'Field1' }] as any);
+      spyOn(formDefinitionService, 'isMandatoryFieldsMissing').and.returnValue(['Field1']);
+      spyOn(formDefinitionService, 'setValidationMessage').and.returnValue('Missing: Field1');
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+      component['validateMandatoryFields']();
+      expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith('Missing: Field1', false);
+    });
+
+    it('should call validateAnyActiveStatusChange when no missing mandatory fields', () => {
+      component.isRDE = true;
+      component.functionCode = MidasFunctions.RDEDR;
+      spyOn(component['rdeService'], 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+      spyOn(formDefinitionService, 'isMandatoryFieldsMissing').and.returnValue([]);
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      component['validateMandatoryFields']();
+      expect(component['validateAnyActiveStatusChange']).toHaveBeenCalled();
+    });
+  });
+
+  // ====== validateExplorerLookup ======
+  describe('validateExplorerLookup', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
+    it('should call saveDefinition when explorerLookUpStatus emits true', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(fieldTabService, 'getExplorerLookupPopupWarning');
+      fieldTabService.explorerLookUpStatus = new BehaviorSubject<boolean>(true) as any;
+      spyOn(component, 'saveDefinition');
+      component['validateExplorerLookup']('Explorer');
+      expect(fieldTabService.getExplorerLookupPopupWarning).toHaveBeenCalled();
+      expect(component.saveDefinition).toHaveBeenCalled();
+    });
+
+    it('should not call saveDefinition when explorerLookUpStatus emits false', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(fieldTabService, 'getExplorerLookupPopupWarning');
+      fieldTabService.explorerLookUpStatus = new BehaviorSubject<boolean>(false) as any;
+      spyOn(component, 'saveDefinition');
+      component['validateExplorerLookup']('Lookup');
+      expect(component.saveDefinition).not.toHaveBeenCalled();
+    });
+  });
+
+  // ====== validateElaps deeper branches ======
+  describe('validateElaps deep branches', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+    });
+
+    it('should show elaps modal when conditions met and checkElaps returns true', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 5;
+      spyOn(openItemsService, 'getIndexOfDirty').and.returnValue(5);
+      component.draft = false;
+      component.isRDE = false;
+      fieldTabService.elapsStatus = true;
+      spyOn(fieldTabService, 'checkElaps').and.returnValue(true);
+      component.isFD = false;
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(true));
+      spyOn(component, 'saveDefinition');
+      component['validateElaps']();
+      expect(formDefinitionService.userResponseModal).toHaveBeenCalled();
+      expect(fieldTabService.elapsStatus).toBe(false);
+      expect(component.theForm.get('ProcessCalcFields').value).toBe(true);
+      expect(component.saveDefinition).toHaveBeenCalled();
+    });
+
+    it('should call explorerLookupLimitThree after elaps modal when isFD', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      const openItemsService = TestBed.inject(OpenitemsService);
+      spyOn(openItemsService, 'getIndexOfDirty').and.returnValue(component.footerItemIndex);
+      component.draft = false;
+      component.isRDE = false;
+      fieldTabService.elapsStatus = true;
+      spyOn(fieldTabService, 'checkElaps').and.returnValue(true);
+      component.isFD = true;
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(false));
+      spyOn(component as any, 'explorerLookupLimitThree');
+      component['validateElaps']();
+      expect(component['explorerLookupLimitThree']).toHaveBeenCalled();
+    });
+  });
+
+  // ====== getFormValue error handler ======
+  it('should handle error in getFormValue', () => {
+    spyOn(component['spinner'], 'hide');
+    spyOn(component as any, 'handleError');
+    const error = new Error('Network error');
+    spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+      new Observable((subscriber) => subscriber.error(error))
+    );
+    component.getFormValue(1);
+    expect(component['spinner'].hide).toHaveBeenCalled();
+    expect(component['handleError']).toHaveBeenCalledWith(error, 'Something went wrong, please try after sometime.');
+  });
+
+  // ====== setFormFromSession ======
+  describe('setFormFromSession', () => {
+    it('should call assignFields when isEdit is true', fakeAsync(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      spyOn(component as any, 'assignFields');
+      component.isEdit = true;
+      component['setFormFromSession']();
+      tick(20);
+      expect(component['assignFields']).toHaveBeenCalledWith(false);
+      expect(component['spinner'].hide).toHaveBeenCalled();
+    }));
+
+    it('should not call assignFields when isEdit is false', fakeAsync(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      spyOn(component as any, 'assignFields');
+      component.isEdit = false;
+      component['setFormFromSession']();
+      tick(20);
+      expect(component['assignFields']).not.toHaveBeenCalled();
+    }));
+  });
+
+  // ====== finishLoading with child isDirty ======
+  it('should mark child form dirty when isDirty is true', () => {
+    spyOn(component['spinner'], 'hide');
+    const childForm = new FormGroup({ name: new FormControl('') });
+    component.child = { theForm: childForm, loaded: of(true) } as any;
+    spyOn(component['openItemsService'], 'getItemProp').and.returnValue(true);
+    component.finishLoading();
+    expect(childForm.dirty).toBe(true);
+  });
+
+  // ====== getUserFormRDEMandatoryFields ======
+  it('should call getRDEFOrmMandatoryFields in getUserFormRDEMandatoryFields', () => {
+    component.functionCode = MidasFunctions.RDEDR;
+    spyOn(component['rdeService'], 'getRDEFOrmMandatoryFields').and.returnValue(of(null));
+    component['getUserFormRDEMandatoryFields']();
+    expect(component['rdeService'].getRDEFOrmMandatoryFields).toHaveBeenCalled();
+  });
+
+  // ====== applyChange with valid fieldsTab ======
+  it('should reset Edited flag on fieldsTabData items in applyChange', () => {
+    component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+    component.theForm.get('name').setValue('Test Name');
+    // Add an item to the fieldsTab FormArray so getRawValue returns it
+    const fieldsTab = component.theForm.get('fieldsTab') as FormArray;
+    fieldsTab.push(new FormGroup({ Name: new FormControl('F1'), Edited: new FormControl(true) }));
+    component.applyChange();
+    expect(component.fieldsTabData[0].Edited).toBe(false);
+  });
+
+  // ====== applyChange sets newPageStatus false when formOID is 0 ======
+  it('should set newPageStatus to false when formOID is 0 in applyChange', () => {
+    component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+    component.theForm.get('name').setValue('Test');
+    component.formOID = 0;
+    const openItemsService = TestBed.inject(OpenitemsService);
+    openItemsService.newPageStatus = true;
+    component.applyChange();
+    expect(openItemsService.newPageStatus).toBe(false);
+  });
+
+  // ====== saveAndContinueMessage with formOID === 0 (rewriteURL) ======
+  it('should call rewriteURL when formOID is 0 on save and continue', () => {
+    component['saveAnCancelStatus'] = true;
+    component.name = 'Test';
+    component.formOID = 0;
+    component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
+    spyOn(component['openItemsService'], 'setItemIsDirty');
+    spyOn(component as any, 'loadData');
+    spyOn(component as any, 'rewriteURL');
+    spyOn(component['toastService'], 'successToast');
+    component['saveAndContinueMessage']({ OID: 50 });
+    expect(component['rewriteURL']).toHaveBeenCalledWith(50);
+  });
+
+  // ====== handleCaseCount modal onHide with OK ======
+  it('should call DeletingFormIfOk when modal value is OK', () => {
+    spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({} as any);
+    const mockModalRef = { content: { value: 'OK' } };
+    spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+    spyOn(modalService.onHide, 'subscribe').and.callFake((callback: any) => {
+      callback();
+      return { unsubscribe: () => {} } as any;
+    });
+    spyOn(component, 'DeletingFormIfOk');
+    component.handleCaseCount(0);
+    expect(component.DeletingFormIfOk).toHaveBeenCalled();
+  });
+
+  // ====== ValidateFormName RDE duplicate message ======
+  it('should set RDE duplicate message when functionCode is not FD', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.RDEDR;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: true }));
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.isDuplicateName).toBe(true);
+    expect(component.DuplicateErrorMessage).toEqual('TEST ' + component.constantRDE.DuplicateMessage);
+  });
+
+  // ====== saveDefinition success for new form (formOID === 0) ======
+  describe('saveDefinition new form', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      component.theData = { OID: 0, Name: 'New', Draft: true, LockID: 0, LockMessage: '', StandardFileNumber: '' };
+      component.rulesTabData = [];
+      spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue(component.theData);
+    });
+
+    it('should succeed when formOID is 0 and any response OID', () => {
+      component['saveAnCancelStatus'] = false;
+      component.formOID = 0;
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(50));
+      spyOn(component as any, 'saveAndContinueMessage');
+      component.saveDefinition();
+      expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(50);
+    });
+  });
+
+  // ====== ESD draft unchecking - user clicks Cancel ======
+  it('should not call validateAnyActiveStatusChange when user cancels ESD draft modal', () => {
+    component.theForm.get('name').setValue('TestForm');
+    component.theForm.get('focusDefnType').setValue('User');
+    component.isDuplicateName = false;
+    component['isLoading'] = false;
+    component.functionCode = MidasFunctions.ESD;
+    component.isRDE = false;
+    component.theData = { Draft: true };
+    component.draft = false;
+    formDefinitionService.enableEditInfo = false;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(false));
+    spyOn(component as any, 'validateAnyActiveStatusChange');
+    component.saveForm(false);
+    expect(component['validateAnyActiveStatusChange']).not.toHaveBeenCalled();
+  });
+
+  // ====== deleteForm with empty StandardFileNumber ======
+  it('should normalize empty StandardFileNumber to 0 on delete', fakeAsync(() => {
+    component.formOID = 1;
+    component.theData = { StandardFileNumber: '' };
+    component.functionCode = MidasFunctions.FD;
+    const fs = fixture.debugElement.injector.get(FS);
+    spyOn(fs, 'getIndicatorMsg').and.returnValue(of({ DeleteFlag: 'NoDefinition', Message: '' }));
+    spyOn(focusService, 'getUserFormDefinitionNumberOfEntries').and.returnValue(of(0) as any);
+    spyOn(component, 'handleCaseCount');
+    component.deleteForm();
+    tick();
+    expect(fs.getIndicatorMsg).toHaveBeenCalledWith(1, 0, MidasFunctions.FD);
+  }));
+
+  // ====== saveDefinition error callbacks ======
+  describe('saveDefinition error handling', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      component.theData = { OID: 1, Name: 'Test', Draft: true, LockID: 0, LockMessage: '', StandardFileNumber: '0' };
+      component.rulesTabData = [];
+      spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue(component.theData);
+    });
+
+    it('should handle error on GetSaveddata HTTP failure', () => {
+      component['saveAnCancelStatus'] = true;
+      component.formOID = 1;
+      spyOn(formDefinitionService, 'GetSaveddata').and.returnValue(
+        new Observable((subscriber) => subscriber.error('server error'))
+      );
+      spyOn(component as any, 'handleError');
+      component.saveDefinition();
+      expect(component['handleError']).toHaveBeenCalledWith('server error', 'Unable to save the form');
+    });
+
+    it('should handle error on setRdeUserFormData HTTP failure', () => {
+      component['saveAnCancelStatus'] = false;
+      component.formOID = 1;
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(
+        new Observable((subscriber) => subscriber.error('server error'))
+      );
+      spyOn(component as any, 'handleError');
+      component.saveDefinition();
+      expect(component['handleError']).toHaveBeenCalledWith('server error', 'Unable to save the form');
+    });
+  });
+
+  // ====== loadData with saveAnCancelStatus true ======
+  it('should call indexDbService.updateStore when saveAnCancelStatus is true in loadData', () => {
+    spyOn(component.cdRef, 'detectChanges');
+    spyOn(component['spinner'], 'hide');
+    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
+    component.functionCode = MidasFunctions.FD;
+    component['saveAnCancelStatus'] = true;
+    const indexDbService = component['indexDbService'];
+    spyOn(indexDbService, 'updateStore');
+    const response = {
+      Type: 'Process', Name: 'Test', OID: 100, Rules: [], Criteria: [{ field: 1 }],
+      QualifyingCriteria: '', RDESaveLinkUrl: '', RDESaveLinkLabel: '',
+      RDESaveButtonDisplay: false, RDESaveText: '', RDESaveLinkPtName: '',
+      FocusRestriction: { Code: '', Name: '', OID: '' }, PromptColumnWidth: 120,
+      AllowLoadFromLastEntry: false, DisplayDeactivatedItems: false,
+      Draft: true, AuthenticationRequired: false, Preview: false,
+    };
+    component['loadData'](response);
+    expect(indexDbService.updateStore).toHaveBeenCalledWith(MidasFunctions.FD, { Criteria: [{ field: 1 }] });
+  });
+
+  // ====== loadData with isEdit true ======
+  it('should call assignFields when isEdit is true in loadData', () => {
+    spyOn(component.cdRef, 'detectChanges');
+    spyOn(component['spinner'], 'hide');
+    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
+    spyOn(component as any, 'assignFields');
+    component.functionCode = MidasFunctions.FD;
+    component.isEdit = true;
+    const response = {
+      Type: 'Process', Name: 'Test', OID: 100, Rules: [], Criteria: [],
+      QualifyingCriteria: '', RDESaveLinkUrl: '', RDESaveLinkLabel: '',
+      RDESaveButtonDisplay: false, RDESaveText: '', RDESaveLinkPtName: '',
+      FocusRestriction: { Code: '', Name: '', OID: '' }, PromptColumnWidth: 120,
+      AllowLoadFromLastEntry: false, DisplayDeactivatedItems: false,
+      Draft: true, AuthenticationRequired: false, Preview: false,
+    };
+    component['loadData'](response);
+    expect(component['assignFields']).toHaveBeenCalledWith(false);
+  });
+
+  // ====== validateElaps isFD inside checkElaps modal ======
+  it('should call explorerLookupLimitThree inside elaps modal when isFD is true', () => {
+    spyOn(component.cdRef, 'detectChanges');
+    spyOn(component['spinner'], 'hide');
+    const fieldTabService = TestBed.inject(FieldTabService);
+    const openItemsService = TestBed.inject(OpenitemsService);
+    component.footerItemIndex = 5;
+    spyOn(openItemsService, 'getIndexOfDirty').and.returnValue(5);
+    component.draft = false;
+    component.isRDE = false;
+    fieldTabService.elapsStatus = true;
+    spyOn(fieldTabService, 'checkElaps').and.returnValue(true);
+    component.isFD = true;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(false));
+    spyOn(component as any, 'explorerLookupLimitThree');
+    component['validateElaps']();
+    expect(component['explorerLookupLimitThree']).toHaveBeenCalled();
+  });
+
+  // ====== rewriteURL ======
+  it('should rewrite URL and update open items on rewriteURL', () => {
+    const router = TestBed.inject(Router);
+    const openItemsService = TestBed.inject(OpenitemsService);
+    component.fieldsTabComponent = { formOID: 0 } as any;
+    component.functionCode = MidasFunctions.FD;
+    component.patientOID = 1;
+    component.encounterOID = 2;
+    component.episodeOID = 3;
+    component.footerItemIndex = 0;
+
+    const mockSegments = [
+      { path: 'formdefinition' },
+      { path: 'entry' },
+      { path: 'FD' },
+      { path: '0' },
+      { path: '1' },
+    ];
+    const mockUrlTree = {
+      root: { children: { primary: { segments: mockSegments } } },
+    };
+    spyOn(router, 'parseUrl').and.returnValue(mockUrlTree as any);
+    spyOn(router, 'serializeUrl').and.returnValue('/formdefinition/entry/FD/50/1');
+    spyOn(component as any, 'updateMyFooter');
+    spyOn(component['location'], 'go');
+
+    openItemsService.cmItemList = {
+      OpenItems: [{ route: '', componentKey: '' }],
+    } as any;
+
+    component['rewriteURL'](50);
+
+    expect(component.fieldsTabComponent.formOID).toBe(50);
+    expect(component.formOID).toBe(50);
+    expect(component.isEdit).toBe(true);
+    expect(mockSegments[3].path).toBe(50 as any);
+    expect(component['updateMyFooter']).toHaveBeenCalled();
+    expect(component['location'].go).toHaveBeenCalledWith('/formdefinition/entry/FD/50/1');
+    expect(openItemsService.cmItemList.OpenItems[0].route).toBe('/formdefinition/entry/FD/50/1');
+  });
 });
