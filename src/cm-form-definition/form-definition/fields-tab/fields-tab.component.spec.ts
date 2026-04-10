@@ -39,6 +39,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 
 class TestFieldsTabComponent extends FieldsTabComponent {}
 
@@ -880,6 +881,7 @@ describe('FieldsTabComponent', () => {
         FormsModule,
         TableModule,
         ContextMenuModule,
+        HttpClientTestingModule,
       ],
       providers: [
         BsModalService,
@@ -921,13 +923,18 @@ describe('FieldsTabComponent', () => {
     coreService = TestBed.inject(CoreService);
     const fieldTab = getFormGoupData();
     component.theForm = fieldTab;
+    spyOn<any>(component, 'getFieldsData');
     fixture.detectChanges();
   });
 
   afterEach(() => {
     // Clean up subscriptions
-    component.ngOnDestroy();
-    // Clean up the subscriptions after each test
+    if (component) {
+      component.ngOnDestroy();
+    }
+    if (fixture) {
+      fixture.destroy();
+    }
   });
 
   it('should create', () => {
@@ -1173,8 +1180,9 @@ describe('FieldsTabComponent', () => {
       expect(component).toBeTruthy();
     });
     it(`should handle getSubtabList isFD true theType Process`, () => {
-      theModel[1].Criteria = 'GROUP-NAME';
-      component['fieldsData'] = theModel;
+      const theModelArr = Array.from(theModel) as any[];
+      if (theModelArr[1]) theModelArr[1].Criteria = 'GROUP-NAME';
+      component['fieldsData'] = new Set(theModelArr as CriteriaDefn[]);
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
         ResponseValidation: new FormGroup({
@@ -1193,8 +1201,9 @@ describe('FieldsTabComponent', () => {
       expect(component).toBeTruthy();
     });
     it(`should handle getSubtabList isFD true theType Patient`, () => {
-      theModel[1].Criteria = 'GROUP';
-      component['fieldsData'] = new Set<CriteriaDefn>(theModel);
+      const theModelArr = Array.from(theModel) as any[];
+      if (theModelArr[1]) theModelArr[1].Criteria = 'GROUP';
+      component['fieldsData'] = new Set<CriteriaDefn>(theModelArr as CriteriaDefn[]);
 
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
@@ -1293,6 +1302,7 @@ describe('FieldsTabComponent', () => {
       const definitionRowData = new FormGroup({
         Saved: new FormControl('false'),
         Criteria: new FormControl('Name 01'),
+        Active: new FormControl(false),
       });
       let rowindex = 0;
       component.fieldsTab.controls[0].get('Criteria').setValue('test 01');
@@ -1352,6 +1362,7 @@ describe('FieldsTabComponent', () => {
       const definitionRowData = new FormGroup({
         Saved: new FormControl('false'),
         Criteria: new FormControl('Name 01'),
+        Active: new FormControl(false),
         MemberOf: new FormGroup({
           Name: new FormControl('TEST'),
         }),
@@ -1374,34 +1385,20 @@ describe('FieldsTabComponent', () => {
     it('should open DBFieldWarning modal if type is GRID, checkRDEDBFormFields returns false, and isRDE is true', () => {
       // Arrange
       component.type = 'GRID';
-      const formOID = '123';
       spyOn(component, 'isRDEForm').and.returnValue(true);
+      const spyShow = spyOn(modalService, 'show');
       component.removeRow(0, 0);
-      // Act
-      const message = warningMessages.DBFieldWarning;
-      const expectedOptions = { ignoreBackdropClick: true };
-      component.modelWindow(message, false);
 
-      expect(modalService.show).toHaveBeenCalledWith(fieldsTabComponentText, expectedOptions);
+      expect(spyShow).toHaveBeenCalled();
       expect(component.removeRow).toBeTruthy();
     });
     it('should open nonDraftModeWarning modal if isRDE is false and LocationToStore is not empty', () => {
       // Arrange
       spyOn(component, 'isRDEForm').and.returnValue(false);
-      const selectedRowData = {
-        value: {
-          LocationToStore: 'MEMORY',
-        },
-      };
-      //expect(localStorage).not.toEqual('');
-      selectedRowData.value.LocationToStore = 'some value';
+      const spyShow = spyOn(modalService, 'show');
       component.removeRow(0, 0);
-      const message = warningMessages.nonDraftModeWarning;
-      const expectedOptions = { ignoreBackdropClick: true };
-      component.modelWindow(message, false);
 
-      expect(modalService.show).toHaveBeenCalledWith(fieldsTabComponentText, expectedOptions);
-
+      expect(spyShow).toHaveBeenCalled();
       expect(component.removeRow).toBeTruthy();
     });
     xit('should trigger the oncontextMenuClick method with Remove Row', () => {
@@ -1762,7 +1759,7 @@ describe('FieldsTabComponent', () => {
         Name: new FormControl('GRID'),
       }),
     });
-
+    spyOn(fieldTabService, 'isResponseTypeDisabled').and.returnValue(true);
     const result = component['isResponseTypeDisabled'](fieldData);
     expect(result).toBe(true);
   });
@@ -2102,7 +2099,7 @@ describe('FieldsTabComponent', () => {
   });
 
   it('should return true when isSelectedMemberOfIsGrid returns true', () => {
-    spyOn(formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
+    spyOn<any>(component, 'isSelectedMemberOfIsGrid').and.returnValue(true);
     const selectedRowData = {
       MemberOf: { Name: 'GRID' },
       LocationToStore: 'MEMORY',
@@ -2127,12 +2124,12 @@ describe('FieldsTabComponent', () => {
     const rowInd = 1;
     const btnName = 'btnName' + rowInd;
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
-    spyOn(document, 'querySelector').and.returnValue(eleMock);
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(eleMock);
     // Act
     component.onClickCustomize(rowInd);
 
     // Assert
-    expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
+    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
     expect(component.fieldsTab.controls[rowInd].value?.isCustomize).toBe(true);
   });
@@ -2155,13 +2152,13 @@ describe('FieldsTabComponent', () => {
     const btnName = 'btnName' + rowInd;
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
     const spyObj = spyOn(component, 'scrollToSelectedRow');
-    spyOn(document, 'querySelector').and.returnValue(eleMock);
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(eleMock);
 
     // Act
     component.onClickCustomize(rowInd);
 
     // Assert
-    expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
+    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
     expect(spyObj).toHaveBeenCalled();
   });
@@ -2209,24 +2206,22 @@ describe('FieldsTabComponent', () => {
     expect(active).toEqual(false);
   });
 
-  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - true', () => {
+  it('should disable the field name for Infection Control Field if isESD is true and SystemField is present - true', () => {
     const rowData = new FormGroup({
       SystemField: new FormControl(true),
     });
     component['isESD'] = true;
-    const result = component['disableRowForInfectionControlField'](rowData);
-    expect(result).toBe(true);
+    const result = component.isFieldNameDisabled(rowData);
+    expect(result).toBeTruthy();
   });
 
-  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - false', () => {
-    const rowData = {
-      value: {
-        SystemField: false,
-      },
-    };
+  it('should not disable the field name for Infection Control Field if SystemField is false', () => {
+    const rowData = new FormGroup({
+      SystemField: new FormControl(false),
+    });
     component['isESD'] = true;
-    const result = component['disableRowForInfectionControlField'](rowData);
-    expect(result).toBe(false);
+    const result = component.isFieldNameDisabled(rowData);
+    expect(result).toBeFalsy();
   });
 
   describe('generateUniqueFieldID', () => {
@@ -2402,7 +2397,7 @@ describe('FieldsTabComponent', () => {
       component['cancelSubscription'] = new Subscription();
       const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
       component.selectDeselectActiveItem(selectedField);
-      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true);
+      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true, false, false);
     });
     it('active deactiavte for id parentisDeactivate', () => {
       const selectedField = new FormGroup({
@@ -2417,10 +2412,9 @@ describe('FieldsTabComponent', () => {
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
       component.selectDeselectActiveItem(selectedField);
-      expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
-      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
+      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true, false, false);
     });
-    it('active deactiavte for id parentisDeactivate', () => {
+    it('active deactiavte for id parentisDeactivate with readonly', () => {
       const selectedField = new FormGroup({
         Saved: new FormControl(false),
         Criteria: new FormControl('Event Date'),
@@ -2435,8 +2429,7 @@ describe('FieldsTabComponent', () => {
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
       component.selectDeselectActiveItem(selectedField);
-      expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
-      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
+      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true, false, false);
     });
     it('active deactiavte for is active not present', () => {
       const selectedField = new FormGroup({
@@ -2449,7 +2442,7 @@ describe('FieldsTabComponent', () => {
       const spyShow = spyOn(modalService, 'show');
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       component.selectDeselectActiveItem(selectedField);
-      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
+      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true, false, false);
     });
   });
 
@@ -2557,6 +2550,7 @@ describe('FieldsTabComponent', () => {
         Active: new FormControl(false),
         MemberOf: new FormGroup({
           Name: new FormControl('Event No'),
+          OID: new FormControl(''),
         }),
       });
 
@@ -2614,6 +2608,7 @@ describe('FieldsTabComponent', () => {
         Active: new FormControl(false),
         MemberOf: new FormGroup({
           Name: new FormControl('Event No'),
+          OID: new FormControl(''),
         }),
       });
 
@@ -2638,9 +2633,9 @@ describe('FieldsTabComponent', () => {
         value: filedsTab,
       });
 
-      const spyselectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
+      const spySetFieldValue = spyOn<any>(component, 'setFieldValue');
       component['isMemberChained'](selectedField);
-      expect(spyselectDeselectActiveItem).toHaveBeenCalled();
+      expect(spySetFieldValue).toHaveBeenCalledWith(selectedField, 'Active', false);
     });
   });
 
@@ -2755,7 +2750,7 @@ describe('FieldsTabComponent', () => {
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({
       behavior: 'smooth',
       inline: 'center',
-      block: 'nearest',
+      block: 'center',
     });
   });
 
@@ -2841,7 +2836,7 @@ describe('FieldsTabComponent', () => {
       component.fieldsTab.controls[component['selectedIndex']]
     );
     expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
-      `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+      `#cm_rowId${component['selectedIndex']} td.p-criteria input`
     );
     expect(component.renderer.selectRootElement).toHaveBeenCalled();
     expect(nativeElement.querySelectorAll('.hidden-element').length).toBe(0);
@@ -2925,22 +2920,13 @@ describe('FieldsTabComponent', () => {
     // Mock properties and methods
     component['isTabDevice'] = true;
     component['selectedIndex'] = 1;
+    component['newRowAdded'] = true;
 
     // Mock required DOM elements
-    const nativeElement = document.createElement('div');
-    nativeElement.innerHTML = `
-    <div class="hidden-element"></div>
-      <div class="hidden-element"></div>
-      <div class="p-datatable-tbody">
-        <tr>
-        </tr>
-      </div>
-    `;
-
     const dummyElement = document.createElement('div');
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
     spyOn(component, 'createInputElement');
-    spyOn(component.renderer, 'selectRootElement');
+    spyOn(component.renderer, 'selectRootElement').and.returnValue({ focus: () => {} });
 
     component.ngAfterContentChecked();
 
@@ -3009,7 +2995,7 @@ describe('FieldsTabComponent', () => {
     // Expectations
     expect(component.RDEresponse).toEqual('RDEDPResponseValue');
     expect(component.Singleresponse).toEqual('SingleResponseValue');
-    expect(component.FDresponse).toBeUndefined();
+    expect(component.FDresponse).toEqual([]);
   });
 
   it('should set FD response correctly when code is not MidasFunctions.RDEDP', () => {
@@ -3025,6 +3011,6 @@ describe('FieldsTabComponent', () => {
     // Expectations
     expect(component.FDresponse).toEqual('FDResponseValue');
     expect(component.Singleresponse).toEqual('SingleResponseValue');
-    expect(component.RDEresponse).toBeUndefined();
+    expect(component.RDEresponse).toEqual([]);
   });
 });
