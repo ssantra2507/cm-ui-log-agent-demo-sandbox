@@ -52,6 +52,7 @@ describe('LayoutComponent', () => {
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     getCrossTabSidebarStatus: jasmine.createSpy('getCrossTabSidebarStatus').and.returnValue(crossTabSidebar$.asObservable()),
     setCrossTabSidebarStatus: jasmine.createSpy('setCrossTabSidebarStatus'),
+    requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
   };
 
   const coreServiceMock = {};
@@ -81,6 +82,7 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.setCommentSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setDocumentSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setCrossTabSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.requestCloseCrossTabSidebar.calls.reset();
     routerMock.url = '/home';
 
     // Reset BehaviorSubjects
@@ -591,9 +593,8 @@ describe('LayoutComponent', () => {
       component.crossTabEnabled = true;
       component['sidebarPrevEnabled'] = false;
       component.onSidebarTogglerClicked();
-      expect(component['sidebarPrevEnabled']).toBeTrue();
-      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
-      expect(sidebarCommentServiceMock.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.requestCloseCrossTabSidebar).toHaveBeenCalled();
     });
 
     it('should close crossTab sidebar without changing sidebarPrevEnabled when prev was true', () => {
@@ -602,7 +603,8 @@ describe('LayoutComponent', () => {
       component.crossTabEnabled = true;
       component['sidebarPrevEnabled'] = true;
       component.onSidebarTogglerClicked();
-      expect(sidebarCommentServiceMock.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.requestCloseCrossTabSidebar).toHaveBeenCalled();
     });
 
     it('should call toggleSideNav and flip sidebarPrevEnabled when no sidebars are enabled', () => {

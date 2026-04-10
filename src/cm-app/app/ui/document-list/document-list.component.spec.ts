@@ -387,17 +387,17 @@ describe('DocumentListComponent', () => {
     });
 
     it('should subscribe to sidebarCommentService and save data when state is false', () => {
-      spyOn(component as any, 'saveCurrentPageData');
+      spyOn(component as any, 'storeCurrentPageData');
       component.ngOnInit();
       sidebarStatusSubject.next(false);
-      expect(component['saveCurrentPageData']).toHaveBeenCalled();
+      expect(component['storeCurrentPageData']).toHaveBeenCalled();
     });
 
     it('should not save data when sidebar status is true', () => {
-      spyOn(component as any, 'saveCurrentPageData');
+      spyOn(component as any, 'storeCurrentPageData');
       component.ngOnInit();
       sidebarStatusSubject.next(true);
-      expect(component['saveCurrentPageData']).not.toHaveBeenCalled();
+      expect(component['storeCurrentPageData']).not.toHaveBeenCalled();
     });
 
     it('should set targetPage from savedData.invalidPage', () => {
@@ -1809,8 +1809,8 @@ describe('DocumentListComponent', () => {
     });
   });
 
-  // ─── saveCurrentPageData ─────────────────────────────────────────
-  describe('saveCurrentPageData', () => {
+  // ─── storeCurrentPageData ─────────────────────────────────────────
+  describe('storeCurrentPageData', () => {
     beforeEach(() => {
       component['storageKey'] = 'testKey';
       spyOn(sessionStorage, 'getItem').and.returnValue('{}');
@@ -1819,7 +1819,7 @@ describe('DocumentListComponent', () => {
 
     it('should return early when storageKey is falsy', () => {
       component['storageKey'] = '';
-      component['saveCurrentPageData']();
+      component['storeCurrentPageData']();
       expect(sessionStorage.setItem).not.toHaveBeenCalled();
     });
 
@@ -1832,7 +1832,7 @@ describe('DocumentListComponent', () => {
           Files: fb.array([]),
         }),
       ]) as unknown as FormGroup;
-      component['saveCurrentPageData']();
+      component['storeCurrentPageData']();
       expect(sessionStorage.setItem).toHaveBeenCalled();
     });
 
@@ -1847,7 +1847,7 @@ describe('DocumentListComponent', () => {
         }),
       ]) as unknown as FormGroup;
       component.currentPage = 2;
-      component['saveCurrentPageData']();
+      component['storeCurrentPageData']();
       const savedArg = JSON.parse(
         (sessionStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]
       );
@@ -1867,7 +1867,7 @@ describe('DocumentListComponent', () => {
           Files: fb.array([]),
         }),
       ]) as unknown as FormGroup;
-      component['saveCurrentPageData']();
+      component['storeCurrentPageData']();
       const savedArg = JSON.parse(
         (sessionStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]
       );
@@ -1877,7 +1877,7 @@ describe('DocumentListComponent', () => {
 
     it('should set expandedDocumentOID to [-1, -1]', () => {
       component.theForm = new FormArray([]) as unknown as FormGroup;
-      component['saveCurrentPageData']();
+      component['storeCurrentPageData']();
       const savedArg = JSON.parse(
         (sessionStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]
       );
@@ -2764,13 +2764,13 @@ describe('DocumentListComponent', () => {
       );
     });
 
-    // saveCurrentPageData: sessionStorage returns null (|| '{}' fallback)
-    it('saveCurrentPageData should handle null from sessionStorage', () => {
+    // storeCurrentPageData: sessionStorage returns null (|| '{}' fallback)
+    it('storeCurrentPageData should handle null from sessionStorage', () => {
       component['storageKey'] = 'testKey';
       spyOn(sessionStorage, 'getItem').and.returnValue(null);
       spyOn(sessionStorage, 'setItem');
       component.theForm = new FormArray([]) as unknown as FormGroup;
-      component['saveCurrentPageData']();
+      component['storeCurrentPageData']();
       expect(sessionStorage.setItem).toHaveBeenCalled();
     });
 
