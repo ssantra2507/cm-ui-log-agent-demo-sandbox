@@ -493,12 +493,14 @@ describe('DisplayGraphComponent', () => {
   // customizeLegendItems
   // ---------------------------
 
-  it('should return items when 14 or fewer', () => {
+  it('should return items when includeLegendToggle is true', () => {
+    component['includeLegendToggle'] = true;
     const items = Array.from({ length: 14 }, (_, i) => ({ name: `item${i}` }));
     expect(component.customizeLegendItems(items)).toEqual(items);
   });
 
-  it('should return empty array when more than 14 items', () => {
+  it('should return empty array when includeLegendToggle is false', () => {
+    component['includeLegendToggle'] = false;
     const items = Array.from({ length: 15 }, (_, i) => ({ name: `item${i}` }));
     expect(component.customizeLegendItems(items)).toEqual([]);
   });
