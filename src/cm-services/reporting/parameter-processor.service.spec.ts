@@ -198,8 +198,8 @@ describe('ParameterProcessorService', () => {
       ];
       const result = service.processParameters(params);
       const group = result[0].fieldGroup!;
-      expect(group[0].props!['placeholder']).toBe('Enter Start Value');
-      expect(group[1].props!['placeholder']).toBe('Enter End Value');
+      expect(group[0].props!['placeholder']).toBe('Enter start value of R');
+      expect(group[1].props!['placeholder']).toBe('Enter end value of R');
     });
 
     it('should propagate Mandatory to range sub-fields', () => {
