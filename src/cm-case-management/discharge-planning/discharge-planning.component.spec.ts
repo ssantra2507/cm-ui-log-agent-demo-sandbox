@@ -27,8 +27,8 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { of, throwError } from 'rxjs';
-import { CoreService, DictionaryService, PatientService } from 'src/cm-services/public-api';
-import { DischargePlanningComponent } from './discharge-planning.component';
+import { AccessLogService, CoreService, DictionaryService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { DischargePlanningComponent, AppRouteReuseStrategy } from './discharge-planning.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { HttpResponse } from '@angular/common/http';
@@ -923,6 +923,1264 @@ describe('DischargePlanningComponent', () => {
       component.updateTabfromAssesment(data);
 
       expect(component.customTableSelection['Raceethnicity']).toEqual({ ID: 7, Status: false });
+    });
+  });
+
+  describe('INITIAL STATE', () => {
+    it('should have default isAccordionExpanded with detailsAccordion true', () => {
+      expect(component.isAccordionExpanded.detailsAccordion).toBeTrue();
+    });
+
+    it('should have default UserFieldsAccordion false', () => {
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBeFalse();
+    });
+
+    it('should have isTabDevice set as boolean', () => {
+      expect(typeof component.isTabDevice).toBe('boolean');
+    });
+
+    it('should have formName set to Discharge Planning', () => {
+      expect(component['formName']).toBe('Discharge Planning');
+    });
+
+    it('should have documentGenerateSelected default to null', () => {
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should have saveClicked default to false', () => {
+      expect(component.saveClicked).toBeFalse();
+    });
+
+    it('should have sidebarEnabled default to false', () => {
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+
+    it('should have selectedTabIndex default to 1', () => {
+      expect(component.selectedTabIndex).toBe(1);
+    });
+
+    it('should have customTableSelection initialized with all grid keys', () => {
+      expect(component.customTableSelection.currentAgency).toBeDefined();
+      expect(component.customTableSelection.patientdependents).toBeDefined();
+      expect(component.customTableSelection.patientcaretakers).toBeDefined();
+      expect(component.customTableSelection.SDOHTerms).toBeDefined();
+      expect(component.customTableSelection.Raceethnicity).toBeDefined();
+    });
+
+    it('should have multiSelectData initialized with empty arrays', () => {
+      expect(Array.isArray(component.multiSelectData.CaseWorkers)).toBeTrue();
+      expect(Array.isArray(component.multiSelectData.ADLLimits)).toBeTrue();
+      expect(Array.isArray(component.multiSelectData.DME)).toBeTrue();
+      expect(Array.isArray(component.multiSelectData.DischargeRisks)).toBeTrue();
+      expect(Array.isArray(component.multiSelectData.AttributionDelays)).toBeTrue();
+      expect(Array.isArray(component.multiSelectData.DischargeScreens)).toBeTrue();
+    });
+
+    it('should have countEffect defined', () => {
+      expect(component.countEffect).toBeTruthy();
+    });
+  });
+
+  describe('clearClassGroup', () => {
+    it('should delete SDOHClassName and SDOHGroupName from each item', () => {
+      const items = [
+        { SDOHClassName: 'Class1', SDOHGroupName: 'Group1', Term: 'test' },
+        { SDOHClassName: 'Class2', SDOHGroupName: 'Group2', Term: 'test2' },
+      ];
+      component.clearClassGroup(items);
+      expect(items[0]['SDOHClassName']).toBeUndefined();
+      expect(items[0]['SDOHGroupName']).toBeUndefined();
+      expect(items[1]['SDOHClassName']).toBeUndefined();
+      expect(items[1]['SDOHGroupName']).toBeUndefined();
+      expect(items[0]['Term']).toBe('test');
+    });
+
+    it('should handle null array', () => {
+      expect(() => component.clearClassGroup(null)).not.toThrow();
+    });
+
+    it('should handle undefined array', () => {
+      expect(() => component.clearClassGroup(undefined)).not.toThrow();
+    });
+
+    it('should handle empty array', () => {
+      const items = [];
+      component.clearClassGroup(items);
+      expect(items.length).toBe(0);
+    });
+  });
+
+  describe('toggleExpandCollapseBtn - toggle verification', () => {
+    it('should toggle detailsAccordion from true to false', () => {
+      component.isAccordionExpanded.detailsAccordion = true;
+      component['toggleExpandCollapseBtn']('detailsAccordion');
+      expect(component.isAccordionExpanded.detailsAccordion).toBeFalse();
+    });
+
+    it('should toggle detailsAccordion from false to true', () => {
+      component.isAccordionExpanded.detailsAccordion = false;
+      component['toggleExpandCollapseBtn']('detailsAccordion');
+      expect(component.isAccordionExpanded.detailsAccordion).toBeTrue();
+    });
+
+    it('should toggle UserFieldsAccordion from false to true', () => {
+      component.isAccordionExpanded.UserFieldsAccordion = false;
+      component['toggleExpandCollapseBtn']('UserFieldsAccordion');
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBeTrue();
+    });
+
+    it('should toggle UserFieldsAccordion from true to false', () => {
+      component.isAccordionExpanded.UserFieldsAccordion = true;
+      component['toggleExpandCollapseBtn']('UserFieldsAccordion');
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBeFalse();
+    });
+  });
+
+  describe('formatCommentsFormControls', () => {
+    it('should remove \\u0004 character from DischargePlanningComments', () => {
+      component.theForm.get('DischargePlanningComments').setValue('test\u0004comment');
+      component['formatCommentsFormControls']();
+      expect(component.theForm.get('DischargePlanningComments').value).toBe('testcomment');
+    });
+
+    it('should not modify value when no \\u0004 character exists', () => {
+      component.theForm.get('DischargePlanningComments').setValue('test comment');
+      component['formatCommentsFormControls']();
+      expect(component.theForm.get('DischargePlanningComments').value).toBe('test comment');
+    });
+
+    it('should not modify when value is empty string', () => {
+      component.theForm.get('DischargePlanningComments').setValue('');
+      component['formatCommentsFormControls']();
+      expect(component.theForm.get('DischargePlanningComments').value).toBe('');
+    });
+
+    it('should not throw when value is null', () => {
+      component.theForm.get('DischargePlanningComments').setValue(null);
+      component['formatCommentsFormControls']();
+      expect(component.theForm.get('DischargePlanningComments').value).toBeNull();
+    });
+  });
+
+  describe('updateAccessLog', () => {
+    it('should call accessLogAdd for Create when OID is 0', () => {
+      component.theData = { OID: 0 } as any;
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd');
+      component['updateAccessLog']();
+      expect(accessLogAddSpy).toHaveBeenCalled();
+    });
+
+    it('should call accessLogAdd for Create when OID is undefined', () => {
+      component.theData = { OID: undefined } as any;
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd');
+      component['updateAccessLog']();
+      expect(accessLogAddSpy).toHaveBeenCalled();
+    });
+
+    it('should call accessLogApi for Modify when OID is non-zero', () => {
+      component.theData = { OID: 123 } as any;
+      const accessLogApiSpy = spyOn(component as any, 'accessLogApi');
+      component['updateAccessLog']();
+      expect(accessLogApiSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('accessLogApi', () => {
+    it('should set accessLog action and OID and call addAuditLog', () => {
+      const accessLogSvc = TestBed.inject(AccessLogService);
+      spyOn(accessLogSvc, 'addAuditLog').and.returnValue(of({} as any));
+      component.accessLog = { Action: null, OID: null } as any;
+      component['accessLogApi']('Modify', 123);
+      expect(component.accessLog.Action).toBe('Modify');
+      expect(component.accessLog.OID).toBe(123);
+      expect(accessLogSvc.addAuditLog).toHaveBeenCalledWith(component.accessLog);
+    });
+
+    it('should default OID to null when not provided', () => {
+      const accessLogSvc = TestBed.inject(AccessLogService);
+      spyOn(accessLogSvc, 'addAuditLog').and.returnValue(of({} as any));
+      component.accessLog = { Action: null, OID: 999 } as any;
+      component['accessLogApi']('Create');
+      expect(component.accessLog.OID).toBeNull();
+    });
+  });
+
+  describe('onAssignedField', () => {
+    it('should call patchValue and setInquiryMode', () => {
+      const patchSpy = spyOn(component.theForm, 'patchValue');
+      const setInquirySpy = spyOn(component as any, 'setInquiryMode');
+      component.theData = { OID: 0 } as any;
+      component['onAssignedField'](false);
+      expect(patchSpy).toHaveBeenCalledWith(component.theData);
+      expect(setInquirySpy).toHaveBeenCalled();
+    });
+
+    it('should call accessLogAdd when not from storage and OID is non-zero and defined', () => {
+      spyOn(component.theForm, 'patchValue');
+      spyOn(component as any, 'setInquiryMode');
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd');
+      const markUntouchedSpy = spyOn(component.theForm, 'markAsUntouched');
+      const markPristineSpy = spyOn(component.theForm, 'markAsPristine');
+      component.theData = { OID: 123 } as any;
+      component['onAssignedField'](false);
+      expect(accessLogAddSpy).toHaveBeenCalled();
+      expect(markUntouchedSpy).toHaveBeenCalled();
+      expect(markPristineSpy).toHaveBeenCalled();
+    });
+
+    it('should not call accessLogAdd when fromStorage is true', () => {
+      spyOn(component.theForm, 'patchValue');
+      spyOn(component as any, 'setInquiryMode');
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd');
+      component.theData = { OID: 123 } as any;
+      component['onAssignedField'](true);
+      expect(accessLogAddSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call accessLogAdd when OID is 0', () => {
+      spyOn(component.theForm, 'patchValue');
+      spyOn(component as any, 'setInquiryMode');
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd');
+      component.theData = { OID: 0 } as any;
+      component['onAssignedField'](false);
+      expect(accessLogAddSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call accessLogAdd when OID is undefined', () => {
+      spyOn(component.theForm, 'patchValue');
+      spyOn(component as any, 'setInquiryMode');
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd');
+      component.theData = { OID: undefined } as any;
+      component['onAssignedField'](false);
+      expect(accessLogAddSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngOnDestroy - additional', () => {
+    it('should unsubscribe from subscription if it exists', () => {
+      const unsubSpy = jasmine.createSpy('unsubscribe');
+      component['subscription'] = { unsubscribe: unsubSpy } as any;
+      component.ngOnDestroy();
+      expect(unsubSpy).toHaveBeenCalled();
+    });
+
+    it('should not throw when subscription is null', () => {
+      component['subscription'] = null;
+      expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+
+    it('should save lastCommentStatus from sidebarEnabled', () => {
+      component.sidebarEnabled = true;
+      component.ngOnDestroy();
+      expect(component.lastCommentStatus).toBeTrue();
+    });
+
+    it('should save documentSidebarEnabled from sidebarDocEnabled', () => {
+      component.sidebarDocEnabled = true;
+      component.ngOnDestroy();
+      expect(component.documentSidebarEnabled).toBeTrue();
+    });
+
+    it('should call onClosePillRemoveDocDetails when finalCleanUpForDocList is true', () => {
+      component.finalCleanUpForDocList = true;
+      const removeSpy = spyOn(component, 'onClosePillRemoveDocDetails');
+      component.ngOnDestroy();
+      expect(removeSpy).toHaveBeenCalled();
+    });
+
+    it('should not call onClosePillRemoveDocDetails when finalCleanUpForDocList is false', () => {
+      component.finalCleanUpForDocList = false;
+      const removeSpy = spyOn(component, 'onClosePillRemoveDocDetails');
+      component.ngOnDestroy();
+      expect(removeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should destroy countEffect', () => {
+      const destroySpy = spyOn(component.countEffect, 'destroy');
+      component.ngOnDestroy();
+      expect(destroySpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('ngAfterViewInit', () => {
+    it('should call setCommentSidebarStatus(true) when sidebarEnabled is true', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus');
+      const registerCommentSpy = jasmine.createSpy('registerForSidebarComments');
+      const registerDocSpy = jasmine.createSpy('registerForSidebarDocument');
+      (component as any).registerForSidebarComments = registerCommentSpy;
+      (component as any).registerForSidebarDocument = registerDocSpy;
+      spyOn(component, 'generateModuleInfo');
+
+      component.sidebarEnabled = true;
+      component.sidebarDocEnabled = false;
+      component.ngAfterViewInit();
+      tick();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(true);
+      expect(registerCommentSpy).toHaveBeenCalled();
+      expect(registerDocSpy).toHaveBeenCalled();
+    }));
+
+    it('should not call setCommentSidebarStatus when sidebarEnabled is false', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus');
+      (component as any).registerForSidebarComments = () => {};
+      (component as any).registerForSidebarDocument = () => {};
+      spyOn(component, 'generateModuleInfo');
+
+      component.sidebarEnabled = false;
+      component.sidebarDocEnabled = false;
+      component.ngAfterViewInit();
+      tick();
+
+      expect(setStatusSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should call setDocumentSidebarStatus(true) when sidebarDocEnabled is true', fakeAsync(() => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocStatusSpy = spyOn(sideBarService, 'setDocumentSidebarStatus');
+      (component as any).registerForSidebarComments = () => {};
+      (component as any).registerForSidebarDocument = () => {};
+      spyOn(component, 'generateModuleInfo');
+
+      component.sidebarEnabled = false;
+      component.sidebarDocEnabled = true;
+      component.ngAfterViewInit();
+      tick();
+
+      expect(setDocStatusSpy).toHaveBeenCalledWith(true);
+    }));
+
+    it('should call generateModuleInfo', fakeAsync(() => {
+      (component as any).registerForSidebarComments = () => {};
+      (component as any).registerForSidebarDocument = () => {};
+      const genSpy = spyOn(component, 'generateModuleInfo');
+
+      component.sidebarEnabled = false;
+      component.sidebarDocEnabled = false;
+      component.ngAfterViewInit();
+      tick();
+
+      expect(genSpy).toHaveBeenCalled();
+    }));
+  });
+
+  describe('private form builders with data', () => {
+    it('should create PatientCare form with data and index', () => {
+      const data = { isNew: true, Frequency: 'daily', PatientCare: { OID: 1, Name: 'Test', Code: '1' } };
+      const form = component['PatientCare'](data, 3);
+      expect(form.get('FieldID').value).toBe(3);
+      expect(form.get('isNew').value).toBeTrue();
+      expect(form.get('Frequency').value).toBe('daily');
+    });
+
+    it('should create PatientCare form with default index when not provided', () => {
+      const form = component['PatientCare']();
+      expect(form.get('FieldID').value).toBe('');
+    });
+
+    it('should create DependentCare form with data', () => {
+      const data = { isNew: true, DependentCareHours: '8' };
+      const form = component['DependentCare'](data, 1);
+      expect(form.get('FieldID').value).toBe(1);
+      expect(form.get('DependentCareHours').value).toBe('8');
+    });
+
+    it('should create DependentCare form with default values', () => {
+      const form = component['DependentCare']();
+      expect(form.get('FieldID').value).toBe('');
+      expect(form.get('isNew').value).toBe('');
+    });
+
+    it('should create CurrentAgency form with data', () => {
+      const data = { isNew: true };
+      const form = component['CurrentAgency'](data, 2);
+      expect(form.get('FieldID').value).toBe(2);
+      expect(form.get('isNew').value).toBeTrue();
+    });
+
+    it('should create SDOHTerms form with data including SDOHClassName and SDOHGroupName', () => {
+      const data = {
+        isNew: true,
+        SDOHTermDate: '01/01/2024',
+        Notes: 'test notes',
+        SDOHClassName: { Name: 'ClassName' },
+        SDOHGroupName: { Name: 'GroupName' },
+      };
+      const form = component['SDOHTerms'](data, 0);
+      expect(form.get('SDOHTermDate').value).toBe('01/01/2024');
+      expect(form.get('Notes').value).toBe('test notes');
+      expect(form.get('SDOHClassName').value).toBe('ClassName');
+      expect(form.get('SDOHGroupName').value).toBe('GroupName');
+    });
+
+    it('should create SDOHTerms form with null SDOHClassName and SDOHGroupName', () => {
+      const data = { isNew: true, SDOHClassName: null, SDOHGroupName: null };
+      const form = component['SDOHTerms'](data, 0);
+      expect(form.get('SDOHClassName').value).toBe('');
+      expect(form.get('SDOHGroupName').value).toBe('');
+    });
+
+    it('should create SDOHRaceEthnicityGroups form with RaceEthnicities data', () => {
+      component.multiSelectData.RaceEthnicities = [[]];
+      const data = {
+        isNew: true,
+        Race: { OID: 1, Name: 'Race', Code: '1' },
+        RaceEthnicities: [{ RaceEthnicity: { OID: 1, Name: 'RE1', Code: '1' } }],
+      };
+      const form = component['SDOHRaceEthnicityGroups'](data, 0);
+      expect(form.get('Race')).toBeTruthy();
+      expect(form.get('RaceEthnicities')).toBeTruthy();
+    });
+
+    it('should create SDOHRaceEthnicityGroups form without RaceEthnicities data', () => {
+      component.multiSelectData.RaceEthnicities = [[]];
+      const data = { isNew: true };
+      const form = component['SDOHRaceEthnicityGroups'](data, 0);
+      expect(form.get('RaceEthnicities')).toBeTruthy();
+    });
+
+    it('should use emptyDictEntry fallback when PatientCare field is null in data', () => {
+      const data = { isNew: true, Frequency: '', PatientCare: null };
+      const form = component['PatientCare'](data, 1);
+      expect(form.get('PatientCare').value).toEqual(component['emptyDictEntry']);
+    });
+
+    it('should use emptyDictEntry fallback when DependentCare field is null in data', () => {
+      const data = { isNew: true, DependentCare: null, DependentCareHours: '' };
+      const form = component['DependentCare'](data, 1);
+      expect(form.get('DependentCare').value).toEqual(component['emptyDictEntry']);
+    });
+
+    it('should use emptyDictEntry fallback when Agency and Type are null in data', () => {
+      const data = { isNew: true, Agency: null, Type: null };
+      const form = component['CurrentAgency'](data, 1);
+      expect(form.get('Agency').value).toEqual(component['emptyDictEntry']);
+      expect(form.get('Type').value).toEqual(component['emptyDictEntry']);
+    });
+
+    it('should use emptyDictEntry fallback when Race is null in SDOHRaceEthnicityGroups data', () => {
+      component.multiSelectData.RaceEthnicities = [[]];
+      const data = { isNew: null, Race: null };
+      const form = component['SDOHRaceEthnicityGroups'](data, 0);
+      expect(form.get('Race').value).toEqual(component['emptyDictEntry']);
+      expect(form.get('isNew').value).toBe('');
+    });
+
+    it('should use emptyDictEntry fallback when RaceEthnicity is null in RaceEthnicities data', () => {
+      component.multiSelectData.RaceEthnicities = [[]];
+      const data = { RaceEthnicity: null };
+      component['RaceEthnicities'](data, 0);
+      expect(component.multiSelectData.RaceEthnicities[0].length).toBeGreaterThan(0);
+    });
+
+    it('should use emptyDictEntry fallback when Term is null in SDOHTerms data', () => {
+      const data = { isNew: null, SDOHTermDate: null, Term: null, Notes: null };
+      const form = component['SDOHTerms'](data, 0);
+      expect(form.get('Term').value).toEqual(component['emptyDictEntry']);
+      expect(form.get('isNew').value).toBe('');
+      expect(form.get('SDOHTermDate').value).toBe('');
+      expect(form.get('Notes').value).toBe('');
+    });
+
+    it('should default FieldID to empty string when index is undefined in SDOHTerms', () => {
+      const data = { isNew: null };
+      const form = component['SDOHTerms'](data, undefined);
+      expect(form.get('FieldID').value).toBe('');
+    });
+
+    it('should default FieldID to empty string when index is undefined in SDOHRaceEthnicityGroups', () => {
+      component.multiSelectData.RaceEthnicities = [[]];
+      const data = { isNew: null };
+      const form = component['SDOHRaceEthnicityGroups'](data, undefined);
+      expect(form.get('FieldID').value).toBe('');
+    });
+  });
+
+  describe('addAdditionalControls - with data', () => {
+    it('should add PatientCare controls from theData', () => {
+      component.theData = {
+        PatientCare: [
+          { isNew: true, Frequency: 'daily', PatientCare: null },
+          { isNew: false, Frequency: 'weekly', PatientCare: null },
+        ],
+      } as any;
+      const initialLength = (component.theForm.get('PatientCare') as UntypedFormArray).length;
+      component.addAdditionalControls('PatientCare');
+      expect((component.theForm.get('PatientCare') as UntypedFormArray).length).toBe(initialLength + 2);
+    });
+
+    it('should not add controls when formControl data is null', () => {
+      component.theData = { PatientCare: null } as any;
+      const initialLength = (component.theForm.get('PatientCare') as UntypedFormArray).length;
+      component.addAdditionalControls('PatientCare');
+      expect((component.theForm.get('PatientCare') as UntypedFormArray).length).toBe(initialLength);
+    });
+
+    it('should not add controls when formControl data is undefined', () => {
+      component.theData = {} as any;
+      const initialLength = (component.theForm.get('PatientCare') as UntypedFormArray).length;
+      component.addAdditionalControls('PatientCare');
+      expect((component.theForm.get('PatientCare') as UntypedFormArray).length).toBe(initialLength);
+    });
+
+    it('should add DependentCare controls from theData', () => {
+      component.theData = {
+        DependentCare: [{ isNew: true, DependentCareHours: '4' }],
+      } as any;
+      const initialLength = (component.theForm.get('DependentCare') as UntypedFormArray).length;
+      component.addAdditionalControls('DependentCare');
+      expect((component.theForm.get('DependentCare') as UntypedFormArray).length).toBe(initialLength + 1);
+    });
+  });
+
+  describe('loadTheData', () => {
+    it('should set EncounterOID from component when response has 0', () => {
+      (HCMServiceMock.getHCMDischPlanning as jasmine.Spy).and.returnValue(of({
+        Data: {
+          OID: 100, EncounterOID: 0, PatientOID: 0,
+          DischargePlanningComments: 'test comment',
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          CaseWorkers: [], ADLLimits: [], DME: [],
+          DischargeRisks: [], AttributionDelays: [], DischargeScreens: [],
+        },
+        ExtScreenData: {},
+      }));
+
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'assignFields');
+
+      component['loadTheData']();
+
+      expect(component.theData.EncounterOID).toBe(component.encounterOID);
+      expect(component.theData.PatientOID).toBe(component.patientOID);
+      expect(component['hasOldComments']).toBeTrue();
+    });
+
+    it('should not override EncounterOID when response has non-zero', () => {
+      (HCMServiceMock.getHCMDischPlanning as jasmine.Spy).and.returnValue(of({
+        Data: {
+          OID: 100, EncounterOID: 999, PatientOID: 888,
+          DischargePlanningComments: '',
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          CaseWorkers: [], ADLLimits: [], DME: [],
+          DischargeRisks: [], AttributionDelays: [], DischargeScreens: [],
+        },
+        ExtScreenData: {},
+      }));
+
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'assignFields');
+
+      component['loadTheData']();
+
+      expect(component.theData.EncounterOID).toBe(999);
+      expect(component.theData.PatientOID).toBe(888);
+      expect(component['hasOldComments']).toBeFalse();
+    });
+
+    it('should set multiSelectData from response', () => {
+      (HCMServiceMock.getHCMDischPlanning as jasmine.Spy).and.returnValue(of({
+        Data: {
+          OID: 1, EncounterOID: 1, PatientOID: 1,
+          DischargePlanningComments: '',
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          CaseWorkers: [{ CaseWorker: 'cw1' }],
+          ADLLimits: [{ ADLLimit: 'adl1' }],
+          DME: [{ DME: 'dme1' }],
+          DischargeRisks: [{ Risk: 'r1' }],
+          AttributionDelays: [{ Delay: 'd1' }],
+          DischargeScreens: [{ Screen: 's1' }],
+        },
+        ExtScreenData: { RootField: 'test' },
+      }));
+
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'assignFields');
+
+      component['loadTheData']();
+
+      expect(component.multiSelectData.CaseWorkers.length).toBe(1);
+      expect(component.multiSelectData.ADLLimits.length).toBe(1);
+      expect(component.extScreenData).toEqual({ RootField: 'test' } as any);
+    });
+  });
+
+  describe('saveForm', () => {
+    beforeEach(() => {
+      spyOn(component, 'updateModelFromForm');
+      spyOn(component as any, 'beforeSave');
+      spyOn(component as any, 'sharedProcessSessionStorageData');
+      spyOn(component as any, 'sharedDocumentListSave');
+      spyOn(component as any, 'formatCommentsFormControls');
+    });
+
+    it('should set saveAndCloseStatus and isSaveClicked', async () => {
+      spyOn(component as any, 'saveData');
+      spyOn(component as any, 'processInvalidSave');
+      component['isLoading'] = false;
+      component.child = null;
+      component['documentListComponent'] = null;
+
+      await component.saveForm(true);
+
+      expect(component['saveAndCloseStatus']).toBeTrue();
+      expect(component.isSaveClicked).toBeTrue();
+      expect(component.saveClicked).toBeTrue();
+    });
+
+    it('should call saveData when form is valid and no child', async () => {
+      const saveDataSpy = spyOn(component as any, 'saveData');
+      component['isLoading'] = false;
+      component.child = null;
+      component['documentListComponent'] = null;
+
+      // Make form valid
+      Object.defineProperty(component.theForm, 'valid', { get: () => true, configurable: true });
+
+      await component.saveForm(false);
+
+      expect(saveDataSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should expand detailsAccordion when form is invalid', async () => {
+      const processInvalidSaveSpy = spyOn(component as any, 'processInvalidSave');
+      component.theForm.setErrors({ invalid: true });
+      component['isLoading'] = false;
+      component.child = null;
+      component['documentListComponent'] = null;
+
+      await component.saveForm();
+
+      expect(component.isAccordionExpanded.detailsAccordion).toBeTrue();
+      expect(processInvalidSaveSpy).toHaveBeenCalled();
+      expect(component.selectInvalidField).toBeTrue();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should add Comments as invalid tab when DischargePlanningComments is invalid', async () => {
+      const addInvalidTabSpy = spyOn(component as any, 'addInvalidTab');
+      spyOn(component as any, 'processInvalidSave');
+      component.theForm.get('DischargePlanningComments')?.setErrors({ invalid: true });
+      component['isLoading'] = false;
+      component.child = null;
+      component['documentListComponent'] = null;
+
+      await component.saveForm();
+
+      expect(addInvalidTabSpy).toHaveBeenCalledWith('Comments');
+    });
+
+    it('should expand UserFieldsAccordion when child has invalid grids', async () => {
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'addInvalidTab');
+      spyOn(component as any, 'updateFormValidity');
+      component.theForm.setErrors({ invalid: true });
+      component['isLoading'] = false;
+      component.child = {
+        theForm: { valid: false, invalid: true, markAsPristine: jasmine.createSpy() },
+        theModel: { invalidGrids: ['grid1'], invalidMultiDictControls: [] },
+        processOnSaveRules: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
+        userFieldsData: jasmine.createSpy().and.returnValue({}),
+      } as any;
+      component['documentListComponent'] = null;
+
+      await component.saveForm();
+
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBeTrue();
+    });
+
+    it('should not save when isLoading is true', async () => {
+      const saveDataSpy = spyOn(component as any, 'saveData');
+      Object.defineProperty(component.theForm, 'valid', { get: () => true, configurable: true });
+      component['isLoading'] = true;
+      component.child = null;
+      component['documentListComponent'] = null;
+
+      await component.saveForm();
+
+      expect(saveDataSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('saveData', () => {
+    beforeEach(() => {
+      spyOn(component as any, 'updateAccessLog');
+      spyOn(component as any, 'afterSuccessfulSave');
+    });
+
+    it('should set theData.OID when response > 0', () => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(5 as any));
+      component.theData = { OID: 0 } as any;
+      component['saveAndCloseStatus'] = false;
+      component.documentGenerateSelected = null;
+
+      component['saveData'](false);
+
+      expect(component.theData.OID).toBe(5);
+    });
+
+    it('should not set theData.OID when response is 0', () => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(0 as any));
+      component.theData = { OID: 50 } as any;
+      component['saveAndCloseStatus'] = false;
+      component.documentGenerateSelected = null;
+
+      component['saveData'](false);
+
+      expect(component.theData.OID).toBe(50);
+    });
+
+    it('should call ErrorToast when response is -1', () => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(-1 as any));
+      const toastSpy = spyOn(component['toastService'], 'ErrorToast');
+      component.theData = { OID: 0 } as any;
+
+      component['saveData'](false);
+
+      expect(toastSpy).toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should call onClosePillRemoveDocDetails when saveAndCloseStatus is true', () => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(5 as any));
+      const removeSpy = spyOn(component, 'onClosePillRemoveDocDetails');
+      component.theData = { OID: 0 } as any;
+      component['saveAndCloseStatus'] = true;
+      component.documentGenerateSelected = null;
+
+      component['saveData'](true);
+
+      expect(removeSpy).toHaveBeenCalled();
+    });
+
+    it('should handle singleDocument generation after save', fakeAsync(() => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(5 as any));
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd');
+      component.theData = { OID: 0 } as any;
+      component.documentGenerateSelected = 'singleDocument';
+      component['saveAndCloseStatus'] = false;
+      component.headerComponent = {
+        generateDocumentsComponent: {
+          loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+          loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+        },
+      } as any;
+
+      component['saveData'](false);
+      tick(100);
+
+      expect(accessLogAddSpy).toHaveBeenCalled();
+      expect(component.headerComponent.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    }));
+
+    it('should handle groupDocument generation after save', fakeAsync(() => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(5 as any));
+      spyOn(component, 'accessLogAdd');
+      component.theData = { OID: 0 } as any;
+      component.documentGenerateSelected = 'groupDocument';
+      component['saveAndCloseStatus'] = false;
+      component.headerComponent = {
+        generateDocumentsComponent: {
+          loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+          loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+        },
+      } as any;
+
+      component['saveData'](false);
+      tick(100);
+
+      expect(component.headerComponent.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
+    }));
+
+    it('should mark form pristine after successful save with no document generation', fakeAsync(() => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(5 as any));
+      component.theData = { OID: 0 } as any;
+      component.documentGenerateSelected = null;
+      component['saveAndCloseStatus'] = false;
+      const markPristineSpy = spyOn(component.theForm, 'markAsPristine');
+
+      component['saveData'](false);
+      tick(100);
+
+      expect(markPristineSpy).toHaveBeenCalled();
+      expect(component.submittedInvalid).toBeFalse();
+    }));
+
+    it('should set saveOnly to 1 when saveAndClose is false', () => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(5 as any));
+      component.theData = { OID: 0 } as any;
+      component.documentGenerateSelected = null;
+      component['saveAndCloseStatus'] = false;
+
+      component['saveData'](false);
+
+      expect(component.saveOnly).toBe(1);
+    });
+
+    it('should set saveOnly to null when saveAndClose is true', () => {
+      spyOn(HCMServiceMock, 'setHCMDischargePlanning').and.returnValue(of(5 as any));
+      const removeSpy = spyOn(component, 'onClosePillRemoveDocDetails');
+      component.theData = { OID: 0 } as any;
+      component.documentGenerateSelected = null;
+      component['saveAndCloseStatus'] = true;
+
+      component['saveData'](true);
+
+      expect(component.saveOnly).toBeNull();
+    });
+  });
+
+  describe('assignDataFromStorage', () => {
+    it('should hide spinner when storedData is null', () => {
+      const hideSpy = spyOn(component['spinner'], 'hide');
+      component['assignDataFromStorage'](null);
+      expect(hideSpy).toHaveBeenCalled();
+    });
+
+    it('should restore state from storedData', () => {
+      const storedData = {
+        theData: {
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          ADLLimits: [{ ADL: 'a' }], DischargeRisks: [],
+          DischargeScreens: [], CaseWorkers: [], DME: [],
+          AttributionDelays: [],
+        },
+        patient: { Name: 'Test' },
+        extScreenData: { field: 'value' },
+        commentSidebarState: true,
+        accordionState: { userFieldsAccordion: true, detailsAccordion: false },
+        selectedTabIndex: 3,
+        customGridState: component.customTableSelection,
+        submittedInvalid: true,
+        isInvalidDocSidebar: false,
+        documentLength: 5,
+        documentSidebarState: false,
+      } as any;
+
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'generateModuleInfo');
+      (component as any).sdohComp = { updateDataFromStore: jasmine.createSpy() };
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component.isSaveClicked).toBeTrue();
+      expect(component.sidebarEnabled).toBeTrue();
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBeTrue();
+      expect(component.isAccordionExpanded.detailsAccordion).toBeFalse();
+      expect(component.selectedTabIndex).toBe(3);
+      expect(component.documentLength).toBe(5);
+      expect(component.extScreenData).toEqual({ field: 'value' } as any);
+    });
+
+    it('should call toggleDocumentSidebar when isInvalidDocSidebar is true', () => {
+      const toggleSpy = spyOn(component, 'toggleDocumentSidebar');
+      const storedData = {
+        theData: {
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          ADLLimits: [], DischargeRisks: [], DischargeScreens: [],
+          CaseWorkers: [], DME: [], AttributionDelays: [],
+        },
+        patient: {}, extScreenData: {},
+        commentSidebarState: false, accordionState: {},
+        selectedTabIndex: 1, customGridState: component.customTableSelection,
+        isInvalidDocSidebar: true, documentLength: 0,
+        documentSidebarState: false,
+      } as any;
+
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'generateModuleInfo');
+      (component as any).sdohComp = { updateDataFromStore: jasmine.createSpy() };
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(toggleSpy).toHaveBeenCalled();
+    });
+
+    it('should call toggleDocumentSidebar when documentSidebarState is true', () => {
+      const toggleSpy = spyOn(component, 'toggleDocumentSidebar');
+      const storedData = {
+        theData: {
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          ADLLimits: [], DischargeRisks: [], DischargeScreens: [],
+          CaseWorkers: [], DME: [], AttributionDelays: [],
+        },
+        patient: {}, extScreenData: {},
+        commentSidebarState: false, accordionState: {},
+        selectedTabIndex: 1, customGridState: component.customTableSelection,
+        isInvalidDocSidebar: false, documentLength: 0,
+        documentSidebarState: true,
+      } as any;
+
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'generateModuleInfo');
+      (component as any).sdohComp = { updateDataFromStore: jasmine.createSpy() };
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(toggleSpy).toHaveBeenCalled();
+    });
+
+    it('should call addAdditionalControls for all grid types', () => {
+      const addSpy = spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'generateModuleInfo');
+      (component as any).sdohComp = { updateDataFromStore: jasmine.createSpy() };
+      const storedData = {
+        theData: {
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          ADLLimits: [], DischargeRisks: [], DischargeScreens: [],
+          CaseWorkers: [], DME: [], AttributionDelays: [],
+        },
+        patient: {}, extScreenData: {},
+        commentSidebarState: false, accordionState: {},
+        selectedTabIndex: 1, customGridState: component.customTableSelection,
+        isInvalidDocSidebar: false, documentLength: 0,
+        documentSidebarState: false,
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(addSpy).toHaveBeenCalledWith('PatientCare');
+      expect(addSpy).toHaveBeenCalledWith('DependentCare');
+      expect(addSpy).toHaveBeenCalledWith('CurrentAgency');
+      expect(addSpy).toHaveBeenCalledWith('SDOHTerms');
+      expect(addSpy).toHaveBeenCalledWith('SDOHRaceEthnicityGroups');
+    });
+
+    it('should default commentSidebarState to false when null', () => {
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'generateModuleInfo');
+      (component as any).sdohComp = { updateDataFromStore: jasmine.createSpy() };
+      const storedData = {
+        theData: {
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          ADLLimits: [], DischargeRisks: [], DischargeScreens: [],
+          CaseWorkers: [], DME: [], AttributionDelays: [],
+        },
+        patient: {}, extScreenData: {},
+        commentSidebarState: null, accordionState: {},
+        selectedTabIndex: 1, customGridState: component.customTableSelection,
+        isInvalidDocSidebar: false, documentLength: 0,
+        documentSidebarState: null,
+      } as any;
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+  });
+
+  describe('showFieldMandatoryWarning', () => {
+    it('should show modal with warning message', () => {
+      const modalShowSpy = spyOn(component['modalService'], 'show').and.returnValue({} as any);
+      component['showFieldMandatoryWarning']('TestField');
+      expect(modalShowSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('getTabReferences', () => {
+    it('should return discharge planning tab references', () => {
+      const result = component['getTabReferences']();
+      expect(result).toBeTruthy();
+      expect(result.ByField).toBeTruthy();
+    });
+  });
+
+  describe('getDataToStore - additional', () => {
+    it('should call child.userFieldsData when child exists', () => {
+      (component as any).sdohComp = { saveDatatoStore: () => ({}) };
+      component.child = {
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({ field: 'value' }),
+      } as any;
+      const result = component.getDataToStore() as any;
+      expect(component.child.userFieldsData).toHaveBeenCalled();
+      expect(result.extScreenData).toEqual({ field: 'value' });
+    });
+
+    it('should include selectedTabIndex in stored data', () => {
+      (component as any).sdohComp = { saveDatatoStore: () => ({}) };
+      component.selectedTabIndex = 2;
+      const result = component.getDataToStore() as any;
+      expect(result.selectedTabIndex).toBe(2);
+    });
+
+    it('should include accordion state in stored data', () => {
+      (component as any).sdohComp = { saveDatatoStore: () => ({}) };
+      component.isAccordionExpanded.UserFieldsAccordion = true;
+      component.isAccordionExpanded.detailsAccordion = false;
+      const result = component.getDataToStore() as any;
+      expect(result.accordionState.userFieldsAccordion).toBeTrue();
+      expect(result.accordionState.detailsAccordion).toBeFalse();
+    });
+  });
+
+  describe('selectedTabWithInfo - boundary', () => {
+    it('should throw when event detail is null', () => {
+      const event = { detail: null };
+      expect(() => component.selectedTabWithInfo(event)).toThrow();
+    });
+
+    it('should handle large index values', () => {
+      const event = { detail: { index: 99 } };
+      component.selectedTabWithInfo(event);
+      expect(component.selectedTabIndex).toBe(100);
+    });
+  });
+
+  describe('ngOnInit gridSelection$ subscription', () => {
+    it('should update customTableSelection when gridname and event are defined', () => {
+      const origSelection = { ...component.customTableSelection };
+      cmcasemanagementMock.updateGridSelection({ ID: 5, Status: true }, 'currentAgency');
+      expect(component.customTableSelection['currentAgency']).toEqual({ ID: 5, Status: true });
+    });
+
+    it('should not update customTableSelection when gridname is empty', () => {
+      const origSelection = { ...component.customTableSelection };
+      cmcasemanagementMock.updateGridSelection({ ID: 5, Status: true }, '');
+      expect(component.customTableSelection['currentAgency']).toEqual(origSelection['currentAgency']);
+    });
+
+    it('should not update customTableSelection when event is undefined', () => {
+      const origSelection = { ...component.customTableSelection };
+      cmcasemanagementMock.updateGridSelection(undefined, 'currentAgency');
+      expect(component.customTableSelection['currentAgency']).toEqual(origSelection['currentAgency']);
+    });
+  });
+
+  describe('getDataToStore - invalidPage branch', () => {
+    it('should set isInvalidDocSidebar true when sessionStorage has invalidPage', () => {
+      (component as any).sdohComp = { saveDatatoStore: () => ({}) };
+      component['storageKey'] = 'testStorageKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ invalidPage: true }));
+      const result = component.getDataToStore() as any;
+      expect(result.isInvalidDocSidebar).toBeTrue();
+    });
+
+    it('should set isInvalidDocSidebar false when sessionStorage has no invalidPage', () => {
+      (component as any).sdohComp = { saveDatatoStore: () => ({}) };
+      component['storageKey'] = 'testStorageKey';
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
+      const result = component.getDataToStore() as any;
+      expect(result.isInvalidDocSidebar).toBeFalse();
+    });
+  });
+
+  describe('assignDataFromStorage - pillCloseEvent', () => {
+    it('should call cancelForm when pillCloseEvent emits matching footerItemIndex', () => {
+      const openItemsSvc = TestBed.inject(OpenitemsService);
+      const cancelFormSpy = spyOn(component as any, 'cancelForm');
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'generateModuleInfo');
+      (component as any).sdohComp = { updateDataFromStore: jasmine.createSpy() };
+
+      component['footerItemIndex'] = 42;
+      component['assignDataFromStorage']({
+        theData: {
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          ADLLimits: [], DischargeRisks: [], DischargeScreens: [],
+          CaseWorkers: [], DME: [], AttributionDelays: [],
+        },
+        patient: {}, extScreenData: {},
+        commentSidebarState: false, accordionState: {},
+        selectedTabIndex: 1, customGridState: component.customTableSelection,
+        isInvalidDocSidebar: false, documentLength: 0,
+        documentSidebarState: false,
+      } as any);
+
+      openItemsSvc.pillCloseEvent.emit({ id: 42, closeDirtyForm: true });
+      expect(cancelFormSpy).toHaveBeenCalled();
+    });
+
+    it('should not call cancelForm when pillCloseEvent emits non-matching id', () => {
+      const openItemsSvc = TestBed.inject(OpenitemsService);
+      const cancelFormSpy = spyOn(component as any, 'cancelForm');
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component, 'generateModuleInfo');
+      (component as any).sdohComp = { updateDataFromStore: jasmine.createSpy() };
+
+      component['footerItemIndex'] = 42;
+      component['assignDataFromStorage']({
+        theData: {
+          PatientCare: [], DependentCare: [], CurrentAgency: [],
+          SDOHTerms: [], SDOHRaceEthnicityGroups: [],
+          ADLLimits: [], DischargeRisks: [], DischargeScreens: [],
+          CaseWorkers: [], DME: [], AttributionDelays: [],
+        },
+        patient: {}, extScreenData: {},
+        commentSidebarState: false, accordionState: {},
+        selectedTabIndex: 1, customGridState: component.customTableSelection,
+        isInvalidDocSidebar: false, documentLength: 0,
+        documentSidebarState: false,
+      } as any);
+
+      openItemsSvc.pillCloseEvent.emit({ id: 999, closeDirtyForm: false });
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('saveForm - valid with child', () => {
+    beforeEach(() => {
+      spyOn(component, 'updateModelFromForm');
+      spyOn(component as any, 'beforeSave');
+      spyOn(component as any, 'sharedProcessSessionStorageData');
+      spyOn(component as any, 'sharedDocumentListSave');
+      spyOn(component as any, 'formatCommentsFormControls');
+      spyOn(component as any, 'updateFormValidity');
+    });
+
+    it('should call saveData when form valid AND child form valid AND userFieldRulesPassed', async () => {
+      const saveDataSpy = spyOn(component as any, 'saveData');
+      component['isLoading'] = false;
+      component['documentListComponent'] = null;
+      Object.defineProperty(component.theForm, 'valid', { get: () => true, configurable: true });
+      component.child = {
+        theForm: { valid: true, invalid: false, markAsPristine: jasmine.createSpy(), markAllAsTouched: jasmine.createSpy() },
+        theModel: { invalidGrids: [], invalidMultiDictControls: [] },
+        processOnSaveRules: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
+        userFieldsData: jasmine.createSpy().and.returnValue({}),
+      } as any;
+
+      await component.saveForm(false);
+
+      expect(saveDataSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should NOT save when child exists and userFieldRulesPassed is false', async () => {
+      const saveDataSpy = spyOn(component as any, 'saveData');
+      spyOn(component as any, 'processInvalidSave');
+      component['isLoading'] = false;
+      component['documentListComponent'] = null;
+      Object.defineProperty(component.theForm, 'valid', { get: () => true, configurable: true });
+      component.child = {
+        theForm: { valid: true, invalid: false, markAsPristine: jasmine.createSpy(), markAllAsTouched: jasmine.createSpy() },
+        theModel: { invalidGrids: [], invalidMultiDictControls: [] },
+        processOnSaveRules: jasmine.createSpy().and.returnValue(Promise.resolve(false)),
+        userFieldsData: jasmine.createSpy().and.returnValue({}),
+      } as any;
+
+      await component.saveForm(false);
+
+      expect(saveDataSpy).not.toHaveBeenCalled();
+    });
+
+    it('should NOT save when hasDocumentCommentError is true', async () => {
+      const saveDataSpy = spyOn(component as any, 'saveData');
+      spyOn(component as any, 'processInvalidSave');
+      component['isLoading'] = false;
+      component.child = null;
+      Object.defineProperty(component.theForm, 'valid', { get: () => true, configurable: true });
+      component['documentListComponent'] = {
+        validateDocumentComments: jasmine.createSpy().and.returnValue({ hasError: true, firstErrorIndex: 0 }),
+      } as any;
+
+      await component.saveForm(false);
+
+      expect(saveDataSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call updateFormValidity when child exists', async () => {
+      spyOn(component as any, 'saveData');
+      component['isLoading'] = false;
+      component['documentListComponent'] = null;
+      Object.defineProperty(component.theForm, 'valid', { get: () => true, configurable: true });
+      component.child = {
+        theForm: { valid: true, invalid: false, markAsPristine: jasmine.createSpy(), markAllAsTouched: jasmine.createSpy() },
+        theModel: { invalidGrids: [], invalidMultiDictControls: [] },
+        processOnSaveRules: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
+        userFieldsData: jasmine.createSpy().and.returnValue({}),
+      } as any;
+
+      await component.saveForm(false);
+
+      expect((component as any).updateFormValidity).toHaveBeenCalledWith(component.child.theForm);
+    });
+
+    it('should expand UserFieldsAccordion when child has invalidMultiDictControls', async () => {
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'addInvalidTab');
+      component.theForm.setErrors({ invalid: true });
+      component['isLoading'] = false;
+      component['documentListComponent'] = null;
+      component.child = {
+        theForm: { valid: false, invalid: true, markAsPristine: jasmine.createSpy(), markAllAsTouched: jasmine.createSpy() },
+        theModel: { invalidGrids: [], invalidMultiDictControls: ['ctrl1'] },
+        processOnSaveRules: jasmine.createSpy().and.returnValue(Promise.resolve(true)),
+        userFieldsData: jasmine.createSpy().and.returnValue({}),
+      } as any;
+
+      await component.saveForm();
+
+      expect(component.isAccordionExpanded.UserFieldsAccordion).toBeTrue();
+    });
+  });
+
+  describe('toggleCommentSidebar - branch coverage', () => {
+    it('should toggle when sidebarEnabled is true and discCtrl is valid', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = true;
+      component.sidebarDocEnabled = false;
+      component.isInquiryMode = false;
+      // Ensure DischargePlanningComments is valid
+      component.theForm.get('DischargePlanningComments').setErrors(null);
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should toggle via isInquiryMode when sidebarEnabled is true and discCtrl is disabled+invalid', () => {
+      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setStatusSpy = spyOn(sideBarService, 'setCommentSidebarStatus').and.callThrough();
+
+      component.sidebarEnabled = true;
+      component.sidebarDocEnabled = false;
+      component.isInquiryMode = true;
+      // Make discCtrl invalid AND disabled so the early-return guard at line 753 fails
+      // (guard needs enabled && invalid; disabled makes enabled=false)
+      const discCtrl = component.theForm.get('DischargePlanningComments');
+      discCtrl.setErrors({ invalid: true });
+      discCtrl.disable();
+
+      component.toggleCommentSidebar();
+
+      expect(setStatusSpy).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe('AppRouteReuseStrategy', () => {
+    it('should reuse route when routeConfig matches', () => {
+      const strategy = new AppRouteReuseStrategy();
+      const routeConfig = { path: 'test' };
+      const future = { routeConfig, data: {} } as any;
+      const curr = { routeConfig, data: {} } as any;
+      expect(strategy.shouldReuseRoute(future, curr)).toBeTrue();
+    });
+
+    it('should reuse route when reuseComponent is true', () => {
+      const strategy = new AppRouteReuseStrategy();
+      const future = { routeConfig: { path: 'a' }, data: { reuseComponent: true } } as any;
+      const curr = { routeConfig: { path: 'b' }, data: {} } as any;
+      expect(strategy.shouldReuseRoute(future, curr)).toBeTrue();
+    });
+
+    it('should not reuse route when routeConfig differs and reuseComponent is falsy', () => {
+      const strategy = new AppRouteReuseStrategy();
+      const future = { routeConfig: { path: 'a' }, data: {} } as any;
+      const curr = { routeConfig: { path: 'b' }, data: {} } as any;
+      expect(strategy.shouldReuseRoute(future, curr)).toBeFalsy();
     });
   });
 });

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from './header.component';
@@ -159,6 +159,31 @@ describe('HeaderComponent', () => {
       expect(component.theForm).toBeDefined();
       const count = component.CountFiles();
       expect(count).toBeDefined();
+    });
+  });
+
+  describe('onResize', () => {
+    it('should set isPortrait to true when breakpoint matches', () => {
+      mockBreakpointObserver.observe.and.returnValue(of({ matches: true, breakpoints: {} }));
+      component.onResize();
+      expect(component.isPortrait).toBeTrue();
+      expect(mockBreakpointObserver.observe).toHaveBeenCalledWith(['(max-width: 1024px)']);
+    });
+
+    it('should set isPortrait to false when breakpoint does not match', () => {
+      mockBreakpointObserver.observe.and.returnValue(of({ matches: false, breakpoints: {} }));
+      component.onResize();
+      expect(component.isPortrait).toBeFalse();
+    });
+  });
+
+  describe('constructor effect', () => {
+    it('should call countOfList when countOfDocument signal is truthy', () => {
+      spyOn(component, 'countOfList');
+      component.ngOnInit();
+      mockCoreService.countOfDocument.set(true);
+      TestBed.flushEffects();
+      expect(component.countOfList).toHaveBeenCalledWith(component['valueData']);
     });
   });
 

@@ -1,65 +1,60 @@
-import { AuthenticationService } from 'src/cm-services/public-api';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { ShippingTabComponent } from './shipping-tab.component';
-import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommonModule } from '@angular/common';
-import { AuthService, CoreService } from 'projects/cm-midas-api';
-import { Idle, IdleExpiry } from '@ng-idle/core';
-import { FormControl, FormGroup } from '@angular/forms';
-import { GridComponent } from '../grid/grid.component';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { ToastrModule } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { AvoidableDeniedComponent } from '../avoidable-denied.component';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { of, throwError } from 'rxjs';
-import { HttpEvent } from '@angular/common/http';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TrackingLinkMessages } from 'src/cm-core/classes/constant';
+import { AuthenticationService, CoreService as CoreServiceAPI } from 'src/cm-services/public-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { CoreService } from 'projects/cm-midas-api';
 
-class MockExpiry extends IdleExpiry {
-  public lastDate: Date;
-  public mockNow: Date;
-
-  last(value?: Date): Date {
-    if (value !== null) {
-      this.lastDate = value;
-    }
-
-    return this.lastDate;
-  }
-
-  now(): Date {
-    return this.mockNow || new Date();
-  }
-}
 describe('ShippingTabComponent', () => {
   let component: ShippingTabComponent;
-  let coreService;
   let fixture: ComponentFixture<ShippingTabComponent>;
-  let httpMock: HttpTestingController;
+
+  const inlineErrorSubject = new BehaviorSubject<boolean>(false);
+
+  const authServiceMock = {
+    hasFunctionOrWorklistFunctionSecurity: jasmine
+      .createSpy('hasFunctionOrWorklistFunctionSecurity')
+      .and.returnValue(true),
+  };
+
+  const commonPropertiesMock = {
+    inlineError: inlineErrorSubject,
+  };
+
+  const cmCaseManagementServiceMock = {
+    customGridState: {
+      ShippingInformation: { ID: 1, Status: true },
+    } as any,
+  };
+
+  const coreServiceAPIMock = {
+    getSecureComment: jasmine.createSpy('getSecureComment').and.returnValue(of({ Secured: false })),
+  };
+
+  const coreServiceMock = {
+    dictPropertyGet: jasmine.createSpy('dictPropertyGet').and.returnValue(of('https://carrier.com/track/{TRKNO}')),
+  };
 
   beforeEach(async () => {
-    const spy = jasmine.createSpyObj('CoreService', ['dictPropertyGet']);
-
     await TestBed.configureTestingModule({
-      declarations: [],
-      imports: [
-        ShippingTabComponent,
-        CmCoreModule,
-        NgIdleKeepaliveModule.forRoot(),
-        CommonModule,
-        ToastrModule.forRoot(),
-        GridComponent,
-        HttpClientTestingModule,
+      imports: [ShippingTabComponent, ReactiveFormsModule],
+      providers: [
+        { provide: AuthenticationService, useValue: authServiceMock },
+        { provide: CommonPropertiesService, useValue: commonPropertiesMock },
+        { provide: CmCaseManagementService, useValue: cmCaseManagementServiceMock },
+        { provide: CoreServiceAPI, useValue: coreServiceAPIMock },
+        { provide: CoreService, useValue: coreServiceMock },
       ],
-      providers: [AuthenticationService, CoreService, AuthService, Idle, { provide: IdleExpiry, useClass: MockExpiry }],
-      teardown: { destroyAfterEach: true, rethrowErrors: false },
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ShippingTabComponent);
-    coreService = TestBed.inject(CoreService) as jasmine.SpyObj<CoreService>;
     component = fixture.componentInstance;
     component.theForm = new FormGroup({
       Carrier: new FormControl(''),
@@ -70,117 +65,412 @@ describe('ShippingTabComponent', () => {
       ShippedTo: new FormControl(''),
       ShippingComments: new FormControl(''),
     });
-    component.tableParam = {
-      dataKey: 'value.customID',
-      lazy: true,
-    };
-    component.tableData = [
-      {
-        tableHeader: {
-          headerName: 'Carrier',
-          headerCssClass: 'col',
-        },
-        formControl: 'Carrier',
-      },
-    ];
-    httpMock = TestBed.inject(HttpTestingController);
+    component.openModalWindow = jasmine.createSpy('openModalWindow');
   });
 
-  afterEach(() => {
-    httpMock?.match(() => true); // drain pending requests without flushing to prevent NG0205/TypeErrors
-    fixture?.destroy();
+  beforeEach(() => {
+    authServiceMock.hasFunctionOrWorklistFunctionSecurity.calls.reset();
+    coreServiceAPIMock.getSecureComment.calls.reset();
+    coreServiceMock.dictPropertyGet.calls.reset();
+    inlineErrorSubject.next(false);
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`checkspelling`, () => {
-    it('should call checkSpelling', () => {
+  describe('INITIAL STATE', () => {
+    it('should initialize tableData with 7 columns', () => {
+      expect(component.tableData.length).toBe(7);
+      expect(component.tableData[0].formControl).toBe('Carrier');
+      expect(component.tableData[1].formControl).toBe('TrackingNumber');
+      expect(component.tableData[6].formControl).toBe('ShippingComments');
+    });
+
+    it('should initialize tableParam with correct defaults', () => {
+      expect(component.tableParam.id).toBe('ShippingInformation');
+      expect(component.tableParam.addText).toBe('Add shipping entry');
+      expect(component.tableParam.deleteTitle).toBe('shipping entry?');
+      expect(component.tableParam.lazy).toBeTrue();
+    });
+
+    it('should have default selectedRowShippingIndex of -1', () => {
+      expect(component.selectedRowShippingIndex).toBe(-1);
+    });
+
+    it('should have default securePayerComments as true', () => {
+      expect(component.securePayerComments).toBeTrue();
+    });
+
+    it('should have default commentOverride as false', () => {
+      expect(component.commentOverride).toBeFalse();
+    });
+
+    it('should have default expandedRowIndex as empty object', () => {
+      expect(component.expandedRowIndex).toEqual({});
+    });
+
+    it('should accept isTabSelected @Input with default false', () => {
+      expect(component.isTabSelected).toBeFalse();
+    });
+
+    it('should accept expandRow @Input with default false', () => {
+      expect(component.expandRow).toBeFalse();
+    });
+
+    it('should accept isInquiry @Input', () => {
+      component.isInquiry = true;
+      expect(component.isInquiry).toBeTrue();
+    });
+
+    it('should accept isTabDevice @Input', () => {
+      component.isTabDevice = true;
+      expect(component.isTabDevice).toBeTrue();
+    });
+
+    it('should accept isNotEmptyForm @Input', () => {
+      component.isNotEmptyForm = true;
+      expect(component.isNotEmptyForm).toBeTrue();
+    });
+
+    it('should accept selectedRowIndex @Input', () => {
+      component.selectedRowIndex = 3;
+      expect(component.selectedRowIndex).toBe(3);
+    });
+
+    it('should accept focusTrackingNumber @Input', () => {
+      component.focusTrackingNumber = true;
+      expect(component.focusTrackingNumber).toBeTrue();
+    });
+
+    it('should accept openModalWindow @Input as function', () => {
+      expect(component.openModalWindow).toBeDefined();
+      expect(typeof component.openModalWindow).toBe('function');
+    });
+
+    it('should have selectedRow @Output that emits', () => {
+      let emittedValue: number;
+      component.selectedRow.subscribe((val) => (emittedValue = val));
+      component.selectedRow.emit(5);
+      expect(emittedValue).toBe(5);
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('should call getSecureComments', () => {
+      spyOn(component, 'getSecureComments');
+      component.ngOnInit();
+      expect(component.getSecureComments).toHaveBeenCalled();
+    });
+  });
+
+  describe('ngAfterViewInit', () => {
+    it('should set ShippingComments errors when data is true and form is VALID', () => {
+      const shippingCommentsControl = new FormControl('');
+      const innerGroup = new FormGroup({ ShippingComments: shippingCommentsControl });
+      const mockControls = { at: (_index: number) => innerGroup } as any;
+      component.theForm = { controls: mockControls, status: 'VALID' } as any;
+      component.isTabSelected = true;
+      component.selectedRowShippingIndex = 1;
+
+      component.ngAfterViewInit();
+      inlineErrorSubject.next(true);
+
+      expect(shippingCommentsControl.errors).toEqual({ incorrect: true });
+    });
+
+    it('should clear ShippingComments errors when data is false and form is INVALID', () => {
+      const shippingCommentsControl = new FormControl('');
+      shippingCommentsControl.setErrors({ incorrect: true });
+      const innerGroup = new FormGroup({ ShippingComments: shippingCommentsControl });
+      const mockControls = { at: (_index: number) => innerGroup } as any;
+      component.theForm = { controls: mockControls, status: 'INVALID' } as any;
+      component.isTabSelected = true;
+      component.selectedRowShippingIndex = 1;
+
+      component.ngAfterViewInit();
+      inlineErrorSubject.next(false);
+
+      expect(shippingCommentsControl.errors).toBeNull();
+    });
+
+    it('should not modify errors when data is true but form is INVALID', () => {
+      const shippingCommentsControl = new FormControl('');
+      const innerGroup = new FormGroup({ ShippingComments: shippingCommentsControl });
+      const mockControls = { at: (_index: number) => innerGroup } as any;
+      component.theForm = { controls: mockControls, status: 'INVALID' } as any;
+      component.isTabSelected = true;
+
+      component.ngAfterViewInit();
+      inlineErrorSubject.next(true);
+
+      expect(shippingCommentsControl.errors).toBeNull();
+    });
+
+    it('should not modify errors when data is false but form is VALID', () => {
+      const shippingCommentsControl = new FormControl('');
+      const innerGroup = new FormGroup({ ShippingComments: shippingCommentsControl });
+      const mockControls = { at: (_index: number) => innerGroup } as any;
+      component.theForm = { controls: mockControls, status: 'VALID' } as any;
+      component.isTabSelected = true;
+
+      component.ngAfterViewInit();
+      inlineErrorSubject.next(false);
+
+      expect(shippingCommentsControl.errors).toBeNull();
+    });
+
+    it('should filter out emissions when isTabSelected is false', () => {
+      const shippingCommentsControl = new FormControl('');
+      const innerGroup = new FormGroup({ ShippingComments: shippingCommentsControl });
+      const mockControls = { at: (_index: number) => innerGroup } as any;
+      component.theForm = { controls: mockControls, status: 'VALID' } as any;
+      component.isTabSelected = false;
+
+      component.ngAfterViewInit();
+      inlineErrorSubject.next(true);
+
+      expect(shippingCommentsControl.errors).toBeNull();
+    });
+  });
+
+  describe('checkSpelling', () => {
+    it('should call Utilities.refreshKeyotiControls', () => {
       spyOn(Utilities, 'refreshKeyotiControls');
       component.checkSpelling();
       expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
     });
   });
 
-  describe('validation error', () => {
-    it('should throw validation error', () => {
-      const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(false);
+  describe('validationError', () => {
+    it('should delegate to Utilities.validationError and return result', () => {
+      const validationSpy = spyOn(Utilities, 'validationError').and.returnValue('Required field');
+      const control = new FormControl('');
+      const result = component.validationError(control);
+      expect(validationSpy).toHaveBeenCalledWith(control);
+      expect(result).toBe('Required field');
+    });
 
-      const hasError = component.validationError(new FormControl(''));
-
-      expect(validationSpy).toHaveBeenCalled();
-      expect(hasError).toBeFalsy();
+    it('should return false when no validation error', () => {
+      spyOn(Utilities, 'validationError').and.returnValue(false);
+      const result = component.validationError(new FormControl(''));
+      expect(result).toBeFalse();
     });
   });
 
-  describe('changeSentandReceivedDate to  null', () => {
-    it('should set SentDate null', () => {
-      const shippingentry = new FormGroup({
-        Carrier: new FormControl(''),
-        TrackingNumber: new FormControl('45'),
+  describe('onUIControlDateChange', () => {
+    it('should call updateValueAndValidity on DateShipmentSent and DateShipmentReceived', () => {
+      const rowData = new FormGroup({
         DateShipmentSent: new FormControl(null),
         DateShipmentReceived: new FormControl(null),
-        ShippedBy: new FormControl(''),
-        ShippedTo: new FormControl(''),
-        ShippingComments: new FormControl(''),
       });
-      component.onUIControlDateChange(shippingentry);
-      expect(shippingentry.value.DateShipmentSent).toEqual(null);
-      expect(shippingentry.value.DateShipmentReceived).toEqual(null);
+      spyOn(rowData.controls['DateShipmentSent'], 'updateValueAndValidity');
+      spyOn(rowData.controls['DateShipmentReceived'], 'updateValueAndValidity');
+
+      component.onUIControlDateChange(rowData);
+
+      expect(rowData.controls['DateShipmentSent'].updateValueAndValidity).toHaveBeenCalled();
+      expect(rowData.controls['DateShipmentReceived'].updateValueAndValidity).toHaveBeenCalled();
+    });
+
+    it('should handle rowData with missing date controls', () => {
+      const rowData = new FormGroup({
+        Carrier: new FormControl(''),
+      });
+      expect(() => component.onUIControlDateChange(rowData)).not.toThrow();
     });
   });
+
   describe('getSelectedRowIndex', () => {
-    it('should set selectedRow to the given event value', () => {
-      const eventValue = 5;
-      component.getSelectedRowIndex(eventValue);
-      expect(component.selectedRowShippingIndex).toBe(eventValue);
+    it('should set selectedRowShippingIndex to the event value', () => {
+      component.getSelectedRowIndex(5);
+      expect(component.selectedRowShippingIndex).toBe(5);
+    });
+
+    it('should handle undefined event', () => {
+      component.getSelectedRowIndex(undefined);
+      expect(component.selectedRowShippingIndex).toBeUndefined();
     });
   });
 
-  describe('trackLink', () => {
-    it('should set anchor href and click it for valid URL', () => {
-      component.trackingURL = 'https://carrier.com/track/{TRKNO}';
-      spyOn(document, 'getElementById').and.returnValue({
-        click: jasmine.createSpy('click'),
-        href: '',
-      } as any);
-      component.trackLink('12345', { formControl: 'test' }, 0);
-      const expectedURL = 'https://carrier.com/track/12345';
-      expect(document.getElementById).toHaveBeenCalledWith('carriertest0');
-      const anchor = document.getElementById('carrier' + 'test' + 0) as HTMLAnchorElement;
-      expect(anchor.href).toBe(expectedURL);
-      expect(anchor.click).toHaveBeenCalled();
+  describe('ngOnChanges', () => {
+    it('should set expandedRowIndex from customGridState.ShippingInformation', () => {
+      cmCaseManagementServiceMock.customGridState.ShippingInformation = { ID: 2, Status: false };
+      component.ngOnChanges();
+      expect(component.expandedRowIndex).toEqual({ ID: 2, Status: false });
     });
-  });
-  describe('getTrackingURL', () => {
-    it('should call trackLink if tracking number is valid and URL is present', () => {
-      const trackingNumber = '123456';
-      const carrierCode = 1;
-      let control = { formControl: 'testControl' }; // Mock control object
-      const index = 0;
-      const hcmServiceInjector = fixture.debugElement.injector.get(CoreService);
-      const res = 'http://example.com/track' as unknown as HttpEvent<string>;
-      const saveApiSpy = spyOn(hcmServiceInjector, 'dictPropertyGet').and.returnValue(of(res));
 
-      spyOn(component, 'trackLink');
-      component.getTrackingURL(trackingNumber, carrierCode, control, index);
-
-      expect(coreService.dictPropertyGet).toHaveBeenCalledWith(DictionaryEnum.Carrier, carrierCode, 'URL', '""');
-      expect(component.trackLink).toHaveBeenCalledWith(trackingNumber, control, index);
+    it('should handle undefined customGridState gracefully', () => {
+      const original = cmCaseManagementServiceMock.customGridState;
+      (component as any).cmCaseManagementService = { customGridState: undefined };
+      expect(() => component.ngOnChanges()).not.toThrow();
+      (component as any).cmCaseManagementService = { customGridState: original };
     });
   });
 
   describe('setExpandedRowFromStore', () => {
-    it('should setExpandedRowFromStore', () => {
-      component.setExpandedRowFromStore(2);
-      expect(component.setExpandedRowFromStore).toBeDefined();
+    it('should emit selectedRow with the object ID', () => {
+      spyOn(component.selectedRow, 'emit');
+      const selectedObject = { ID: 3, Status: true };
+      component.setExpandedRowFromStore(selectedObject);
+      expect(component.selectedRow.emit).toHaveBeenCalledWith(3);
+    });
+
+    it('should update customGridState.ShippingInformation', () => {
+      const selectedObject = { ID: 7, Status: false };
+      component.setExpandedRowFromStore(selectedObject);
+      expect(cmCaseManagementServiceMock.customGridState.ShippingInformation).toEqual(selectedObject);
     });
   });
-  describe('ngOnChanges', () => {
-    it('should ngOnChanges', () => {
-      component.ngOnChanges();
-      expect(component.ngOnChanges).toBeDefined();
+
+  describe('trackLink', () => {
+    it('should replace {TRKNO} in URL and open valid link', () => {
+      component['trackingURL'] = 'https://carrier.com/track/{TRKNO}';
+      const mockAnchor = { href: '', click: jasmine.createSpy('click') } as any;
+      spyOn(document, 'getElementById').and.returnValue(mockAnchor);
+
+      component.trackLink('12345', { formControl: 'Carrier' }, 0);
+
+      expect(component.trackingNumber).toBe('12345');
+      expect(mockAnchor.href).toBe('https://carrier.com/track/12345');
+      expect(mockAnchor.click).toHaveBeenCalled();
+    });
+
+    it('should use URL as-is when it does not contain {TRKNO}', () => {
+      component['trackingURL'] = 'https://carrier.com/track/fixed';
+      const mockAnchor = { href: '', click: jasmine.createSpy('click') } as any;
+      spyOn(document, 'getElementById').and.returnValue(mockAnchor);
+
+      component.trackLink('12345', { formControl: 'Carrier' }, 1);
+
+      expect(mockAnchor.href).toBe('https://carrier.com/track/fixed');
+      expect(mockAnchor.click).toHaveBeenCalled();
+    });
+
+    it('should open modal for invalid URL', () => {
+      component['trackingURL'] = 'not-a-valid-url';
+
+      component.trackLink('12345', { formControl: 'Carrier' }, 0);
+
+      expect(component.openModalWindow).toHaveBeenCalledWith('Invalid Carrier URL', TrackingLinkMessages.InvalidURL);
+    });
+
+    it('should open modal when trackingURL is undefined', () => {
+      component['trackingURL'] = undefined;
+
+      component.trackLink('12345', { formControl: 'Carrier' }, 0);
+
+      expect(component.openModalWindow).toHaveBeenCalledWith('Invalid Carrier URL', TrackingLinkMessages.InvalidURL);
+    });
+  });
+
+  describe('getTrackingURL', () => {
+    it('should call dictPropertyGet and trackLink when URL is returned', () => {
+      coreServiceMock.dictPropertyGet.and.returnValue(of('https://carrier.com/track/{TRKNO}'));
+      spyOn(component, 'trackLink');
+
+      component.getTrackingURL('123', 1, { formControl: 'Carrier' }, 0);
+
+      expect(coreServiceMock.dictPropertyGet).toHaveBeenCalledWith(DictionaryEnum.Carrier, 1, 'URL', '""');
+      expect(component.trackLink).toHaveBeenCalledWith('123', { formControl: 'Carrier' }, 0);
+    });
+
+    it('should open modal with EmptyURL when service returns empty URL', () => {
+      coreServiceMock.dictPropertyGet.and.returnValue(of(''));
+
+      component.getTrackingURL('123', 1, { formControl: 'Carrier' }, 0);
+
+      expect(component.openModalWindow).toHaveBeenCalledWith('No Carrier URL', TrackingLinkMessages.EmptyURL);
+    });
+
+    it('should open modal with EmptyURL when service returns null', () => {
+      coreServiceMock.dictPropertyGet.and.returnValue(of(null));
+
+      component.getTrackingURL('123', 1, { formControl: 'Carrier' }, 0);
+
+      expect(component.openModalWindow).toHaveBeenCalledWith('No Carrier URL', TrackingLinkMessages.EmptyURL);
+    });
+
+    it('should open modal with EmptyTrackingNumber when trackingNumber is empty', () => {
+      component.getTrackingURL('', 1, { formControl: 'Carrier' }, 0);
+
+      expect(coreServiceMock.dictPropertyGet).not.toHaveBeenCalled();
+      expect(component.openModalWindow).toHaveBeenCalledWith(
+        'Add tracking number',
+        TrackingLinkMessages.EmptyTrackingNumber
+      );
+    });
+
+    it('should open modal with EmptyTrackingNumber when trackingNumber is null', () => {
+      component.getTrackingURL(null, 1, { formControl: 'Carrier' }, 0);
+
+      expect(component.openModalWindow).toHaveBeenCalledWith(
+        'Add tracking number',
+        TrackingLinkMessages.EmptyTrackingNumber
+      );
+    });
+  });
+
+  describe('getSecureComments', () => {
+    it('should set commentOverride from authenticationService', () => {
+      authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      coreServiceAPIMock.getSecureComment.and.returnValue(of({ Secured: false }));
+
+      component.getSecureComments();
+
+      expect(authServiceMock.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'ESCM',
+        true,
+        false,
+        true,
+        false
+      );
+      expect(component.commentOverride).toBeTrue();
+    });
+
+    it('should set commentOverride to false when security check fails', () => {
+      authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      coreServiceAPIMock.getSecureComment.and.returnValue(of({ Secured: false }));
+
+      component.getSecureComments();
+
+      expect(component.commentOverride).toBeFalse();
+    });
+
+    it('should set securePayerComments from getSecureComment response', () => {
+      coreServiceAPIMock.getSecureComment.and.returnValue(of({ Secured: true }));
+
+      component.getSecureComments();
+
+      expect(coreServiceAPIMock.getSecureComment).toHaveBeenCalledWith(
+        'HCMAVOIDDENIEDDAYS_AVOIDABLEDENIEDDAYS_SHIPPINGINFORMATION.SHIPPINGCOMMENTS'
+      );
+      expect(component.securePayerComments).toBeTrue();
+    });
+
+    it('should set securePayerComments to false when response.Secured is false', () => {
+      coreServiceAPIMock.getSecureComment.and.returnValue(of({ Secured: false }));
+
+      component.getSecureComments();
+
+      expect(component.securePayerComments).toBeFalse();
+    });
+
+    it('should handle null response gracefully', () => {
+      coreServiceAPIMock.getSecureComment.and.returnValue(of(null));
+
+      component.getSecureComments();
+
+      expect(component.securePayerComments).toBeUndefined();
+    });
+
+    it('should log error on getSecureComment failure', () => {
+      spyOn(console, 'log');
+      coreServiceAPIMock.getSecureComment.and.returnValue(throwError(() => new Error('API error')));
+
+      component.getSecureComments();
+
+      expect(console.log).toHaveBeenCalled();
     });
   });
 });

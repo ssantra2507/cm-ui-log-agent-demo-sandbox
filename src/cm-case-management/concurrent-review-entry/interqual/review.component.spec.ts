@@ -280,6 +280,73 @@ describe('ReviewComponent', () => {
     });
   });
 
+  // ─── handleApplicationReady callbacks ─────────────────────────────────────────
+
+  describe('handleApplicationReady callbacks', () => {
+    let appReadyHandler: (data: any) => void;
+
+    beforeEach(() => {
+      component.integrationInfo = mockIntegrationInfo;
+      component.patientInfo = mockPatientInfo;
+      component.ngOnInit();
+      appReadyHandler = interQualOnlineMock.loadIQFrame.calls.mostRecent().args[0].appHandlers.applicationReadyHandler;
+    });
+
+    it('should not throw when newReview success callback is invoked', () => {
+      component.reviewMode = 'New';
+      appReadyHandler({});
+      const successCb = interQualOnlineMock.newReview.calls.mostRecent().args[1];
+      expect(() => successCb({})).not.toThrow();
+    });
+
+    it('should log error when newReview error callback is invoked', () => {
+      const consoleSpy = spyOn(console, 'error');
+      component.reviewMode = 'New';
+      appReadyHandler({});
+      const errorCb = interQualOnlineMock.newReview.calls.mostRecent().args[2];
+      errorCb('creation error');
+      expect(consoleSpy).toHaveBeenCalledWith(
+        'Error while creating the review. Please try again.',
+        'creation error'
+      );
+    });
+
+    it('should not throw when openReview success callback is invoked', () => {
+      component.reviewMode = 'review-uuid-456';
+      appReadyHandler({});
+      const successCb = interQualOnlineMock.openReview.calls.mostRecent().args[1];
+      expect(() => successCb({})).not.toThrow();
+    });
+
+    it('should log error when openReview error callback is invoked', () => {
+      const consoleSpy = spyOn(console, 'error');
+      component.reviewMode = 'review-uuid-456';
+      appReadyHandler({});
+      const errorCb = interQualOnlineMock.openReview.calls.mostRecent().args[2];
+      errorCb('open error');
+      expect(consoleSpy).toHaveBeenCalledWith(
+        'Error while opening the review. Please try again.',
+        'open error'
+      );
+    });
+  });
+
+  // ─── handleReviewOpened ─────────────────────────────────────────────────────
+
+  describe('handleReviewOpened', () => {
+    it('should log review opened data', () => {
+      const consoleSpy = spyOn(console, 'log');
+      component['handleReviewOpened']({ opened: true });
+      expect(consoleSpy).toHaveBeenCalledWith('Review Opened:', { opened: true });
+    });
+
+    it('should emit reviewOpened with data', () => {
+      spyOn(component.reviewOpened, 'emit');
+      component['handleReviewOpened']({ id: 'abc' });
+      expect(component.reviewOpened.emit).toHaveBeenCalledWith({ id: 'abc' });
+    });
+  });
+
   // ─── handleReviewSaved ───────────────────────────────────────────────────────
 
   describe('handleReviewSaved', () => {
