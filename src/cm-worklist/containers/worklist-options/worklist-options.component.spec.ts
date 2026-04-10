@@ -468,7 +468,8 @@ describe('WorklistOptionsComponent', () => {
       component.reviewDate = '';
       component.defaultReviewDate = '';
       component.loadRules();
-      expect(component.reviewDate).toBe('04/06/2026');
+      const expected = new DatePipe('en-US').transform(new Date(), 'MM/dd/yyyy');
+      expect(component.reviewDate).toBe(expected);
     });
 
     it('should return early when form is not valid', () => {
