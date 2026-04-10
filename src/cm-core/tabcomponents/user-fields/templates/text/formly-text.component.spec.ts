@@ -5,11 +5,13 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 
 describe('FormlyTextComponent', () => {
   let component: FormlyTextComponent;
   let fixture: ComponentFixture<FormlyTextComponent>;
   let mockRulesService: any;
+  let mockFieldRulesService: any;
   let mandatorySubject: Subject<string>;
 
   beforeEach(waitForAsync(() => {
@@ -26,10 +28,17 @@ describe('FormlyTextComponent', () => {
       },
     };
 
+    mockFieldRulesService = {
+      showRules$: new BehaviorSubject(false),
+    };
+
     TestBed.configureTestingModule({
       declarations: [FormlyTextComponent],
       imports: [ReactiveFormsModule, FormlyModule.forRoot()],
-      providers: [{ provide: RulesService, useValue: mockRulesService }],
+      providers: [
+        { provide: RulesService, useValue: mockRulesService },
+        { provide: FieldRulesService, useValue: mockFieldRulesService },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(FormlyTextComponent, { set: { template: '<div></div>' } })
@@ -59,8 +68,12 @@ describe('FormlyTextComponent', () => {
   });
 
   afterEach(() => {
-    component.ngOnDestroy();
-    fixture.destroy();
+    if (component) {
+      component.ngOnDestroy();
+    }
+    if (fixture) {
+      fixture.destroy();
+    }
   });
 
   it('should create', () => {
