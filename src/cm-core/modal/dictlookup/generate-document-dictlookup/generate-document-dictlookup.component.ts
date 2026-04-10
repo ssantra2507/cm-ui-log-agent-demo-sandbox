@@ -32,12 +32,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import {
-  MessageAction,
-  MessageButtonType,
-  MessageComponent,
-  MessageIcon,
-} from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { forkJoin } from 'rxjs';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
@@ -559,7 +554,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
             .subscribe((document) => {
               if (document && document.Report?.ReportStyle !== ReportType.WordDocument) {
                 const documentName = this.SelectedRow.Name;
-                const modalMessage = `Would you like to proceed with downloading ${documentName}?`;
+                const modalMessage = `Envelopes, Labels, and Listings are generated as downloadable files. Do you want to proceed with the download?`;
 
                 const confirmRef = this.modalService.show(
                   MessageComponent,
@@ -567,7 +562,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
                     {
                       title: 'Download Document',
                       message: modalMessage,
-                      icon: MessageIcon.info,
+                      iconDisplay: false,
                       responseButtons: [
                         {
                           text: 'Yes',
@@ -636,8 +631,8 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
                 Utilities.getModalOptions<MessageComponent>(
                   {
                     title: 'Download Document Group',
-                    message: `Would you like to proceed with downloading ${groupName}?`,
-                    icon: MessageIcon.info,
+                    message: `Envelopes, Labels, and Listings are generated as downloadable files. Do you want to proceed with the download?`,
+                    iconDisplay: false,
                     responseButtons: [
                       { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
                       { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
