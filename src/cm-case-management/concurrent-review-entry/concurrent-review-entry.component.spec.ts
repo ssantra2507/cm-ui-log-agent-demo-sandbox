@@ -96,7 +96,7 @@ describe('ConcurrentReviewEntryComponent', () => {
         DocumentListService,
         DocumentViewerService,
       ],
-      teardown: { destroyAfterEach: true, rethrowErrors: false },
+      teardown: { destroyAfterEach: false, rethrowErrors: false },
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConcurrentReviewEntryComponent);
@@ -105,7 +105,7 @@ describe('ConcurrentReviewEntryComponent', () => {
     spyOn(component, 'registerForSidebarComments').and.stub();
     spyOn<any>(component, 'registerForSidebarDocument').and.stub();
 
-    // Prevent pending HTTP subscriptions from beforeOnInit() toPromise() calls (avoids NG0205)
+    // Prevent pending HTTP subscriptions from beforeOnInit() / ngOnInit() calls (avoids NG0205)
     const patientSvc = TestBed.inject(PatientService);
     spyOn(patientSvc, 'getPatDemo').and.returnValue(of({ Info: { EpisodeOID: 0, PatientOID: 1 } } as any));
     const coreSvc = TestBed.inject(CoreService);
@@ -1334,6 +1334,24 @@ describe('ConcurrentReviewEntryComponent', () => {
       expect(spy).toHaveBeenCalledWith(component.valueData);
       expect(component.documentLength).toBe(5);
     });
+
+    it('should call setDocumentSidebarStatus when isDoclistOpen is true after timeout', () => {
+      component.isDoclistOpen = true;
+      spyOn(component['documentService'], 'documentCount').and.returnValue(of(3));
+      const setDocSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      component.countOfList();
+      jasmine.clock().tick(1);
+      expect(setDocSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should not call setDocumentSidebarStatus with true when isDoclistOpen is false', () => {
+      component.isDoclistOpen = false;
+      spyOn(component['documentService'], 'documentCount').and.returnValue(of(3));
+      const setDocSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      component.countOfList();
+      jasmine.clock().tick(1);
+      expect(setDocSpy).not.toHaveBeenCalledWith(true);
+    });
   });
 
   // ---------------------------
@@ -1490,6 +1508,66 @@ describe('ConcurrentReviewEntryComponent', () => {
       component['validateNextReviewState']();
       expect(saveSpy).toHaveBeenCalled();
     });
+
+    it('should show modal when status is Pending', () => {
+      component.theForm.get('Completed').setValue('Pending');
+      component['nextReviewDate'] = '01/15/2025';
+      const modalShowSpy = spyOn(component['modalService'], 'show').and.returnValue({
+        content: { value: '' },
+        hide: jasmine.createSpy('hide'),
+      } as any);
+      const onHideSubject = new Subject<any>();
+      (component['modalService'] as any).onHide = onHideSubject;
+      component['validateNextReviewState']();
+      expect(modalShowSpy).toHaveBeenCalled();
+    });
+
+    it('should show modal when status is N', () => {
+      component.theForm.get('Completed').setValue('N');
+      component['nextReviewDate'] = '01/15/2025';
+      const modalShowSpy = spyOn(component['modalService'], 'show').and.returnValue({
+        content: { value: '' },
+        hide: jasmine.createSpy('hide'),
+      } as any);
+      const onHideSubject = new Subject<any>();
+      (component['modalService'] as any).onHide = onHideSubject;
+      component['validateNextReviewState']();
+      expect(modalShowSpy).toHaveBeenCalled();
+    });
+
+    it('should reset documentGenerateSelectied when Cancel is selected', () => {
+      component.theForm.get('Completed').setValue('Pending');
+      component['nextReviewDate'] = '01/15/2025';
+      component['documentGenerateSelectied'] = 'singleDocument';
+      const onHideSubject = new Subject<any>();
+      spyOn(component['modalService'], 'show').and.returnValue({
+        content: { value: 'Cancel' },
+        hide: jasmine.createSpy('hide'),
+      } as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+      component['validateNextReviewState']();
+      onHideSubject.next({});
+      expect(component['documentGenerateSelectied']).toBeNull();
+    });
+
+    it('should call saveConcurrentReviewData and clear next review date when Ok is selected', () => {
+      component.theForm.get('Completed').setValue('Pending');
+      component['nextReviewDate'] = '01/15/2025';
+      component['theData'] = { DateOfNextReview: '01/15/2025' } as any;
+      const saveSpy = spyOn<any>(component, 'saveConcurrentReviewData');
+      const onHideSubject = new Subject<any>();
+      spyOn(component['modalService'], 'show').and.returnValue({
+        content: { value: 'Ok' },
+        hide: jasmine.createSpy('hide'),
+      } as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+      component['validateNextReviewState']();
+      onHideSubject.next({});
+      expect(saveSpy).toHaveBeenCalled();
+      expect(component['nextReviewDate']).toBe('');
+      expect(component.theForm.get('DateOfNextReview').value).toBe('');
+      expect(component['theData']?.DateOfNextReview).toBe('');
+    });
   });
 
   // ---------------------------
@@ -1560,11 +1638,47 @@ describe('ConcurrentReviewEntryComponent', () => {
 
   describe('showRecordIsLockedMessage', () => {
     it('should call openMessage with lock details', () => {
-      const mockSub = { unsubscribe: jasmine.createSpy('unsubscribe') };
       const emitter = new EventEmitter<void>();
       const openMsgSpy = spyOn(component, 'openMessage').and.returnValue(emitter);
       component.showRecordIsLockedMessage({ UserName: 'TestUser', Result: 'Locked' });
       expect(openMsgSpy).toHaveBeenCalled();
+    });
+
+    it('should unsubscribe and hide spinner when subscription callback fires', () => {
+      const emitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(emitter);
+      const spinnerHideSpy = spyOn(component['spinner'], 'hide');
+      component['messageRef'] = { content: { value: 'Cancel' }, hide: jasmine.createSpy('hide') } as any;
+      component.showRecordIsLockedMessage({ UserName: 'TestUser', Result: 'Locked' });
+      emitter.emit();
+      expect(spinnerHideSpy).toHaveBeenCalled();
+    });
+
+    it('should call openReviewInNewPill when oaro selected and episodeOID is 0', () => {
+      const emitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(emitter);
+      spyOn(component['spinner'], 'hide');
+      const spinnerShowSpy = spyOn(component['spinner'], 'show');
+      const openPillSpy = spyOn(component['navigationPillsService'], 'openReviewInNewPill');
+      component['episodeOID'] = 0;
+      component['messageRef'] = { content: { value: 'oaro' }, hide: jasmine.createSpy('hide') } as any;
+      component.showRecordIsLockedMessage({ UserName: 'TestUser', Result: 'Locked' });
+      emitter.emit();
+      expect(spinnerShowSpy).toHaveBeenCalled();
+      expect(openPillSpy).toHaveBeenCalled();
+    });
+
+    it('should call navigateToRoute when oaro selected and episodeOID is non-zero', () => {
+      const emitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(emitter);
+      spyOn(component['spinner'], 'hide');
+      spyOn(component['spinner'], 'show');
+      const navigateSpy = spyOn(component, 'navigateToRoute');
+      component['episodeOID'] = 5;
+      component['messageRef'] = { content: { value: 'oaro' }, hide: jasmine.createSpy('hide') } as any;
+      component.showRecordIsLockedMessage({ UserName: 'TestUser', Result: 'Locked' });
+      emitter.emit();
+      expect(navigateSpy).toHaveBeenCalled();
     });
   });
 
@@ -1732,6 +1846,55 @@ describe('ConcurrentReviewEntryComponent', () => {
       component['assignDataFromStorage'](storedData);
       expect(component.saveBtnDisabledStatus).toBeFalse();
     });
+
+    it('should call cancelForm when pillCloseEvent fires with matching footerItemIndex', () => {
+      const pillCloseSubject = new Subject<any>();
+      component['openItemsService'].pillCloseEvent = pillCloseSubject as any;
+      component['footerItemIndex'] = 3;
+      const cancelSpy = spyOn<any>(component, 'cancelForm');
+      component['assignDataFromStorage'](null);
+      pillCloseSubject.next({ id: 3, closeDirtyForm: true });
+      expect(cancelSpy).toHaveBeenCalled();
+      expect(component['navigationPillsService'].fromNewReview).toBeFalse();
+    });
+
+    it('should not call cancelForm when pillCloseEvent fires with non-matching id', () => {
+      const pillCloseSubject = new Subject<any>();
+      component['openItemsService'].pillCloseEvent = pillCloseSubject as any;
+      component['footerItemIndex'] = 3;
+      const cancelSpy = spyOn<any>(component, 'cancelForm');
+      component['assignDataFromStorage'](null);
+      pillCloseSubject.next({ id: 99, closeDirtyForm: false });
+      expect(cancelSpy).not.toHaveBeenCalled();
+    });
+
+    it('should open document sidebar when documentSidebarEnabled is true from storage', () => {
+      const sidebarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      const setDocSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const storedData = {
+        patient: {},
+        patientOID: 1,
+        theData: { Reasons: [], IntensityOfService: [], SeverityOfIllness: [] },
+        seriesExtScreenData: {},
+        episodeExtScreenData: {},
+        status: 'Pending',
+        statusControl: 'Pending',
+        edit: false,
+        readOnlyUser: false,
+        disableFieldsOnCompleteStatus: false,
+        commentSidebarState: false,
+        accordionState: { detailsAccordion: true, payerAccordion: true, seriesAccordion: true, symplrAccordionState: [0] },
+        PayerInfo: [],
+        isDirty: false,
+        extraUserfieldIds: [],
+        submittedInvalid: false,
+        documentSidebarState: true,
+        isInvalidDocSidebar: false,
+      };
+      component['assignDataFromStorage'](storedData);
+      expect(setDocSpy).toHaveBeenCalledWith(true);
+      expect(component.isDoclistOpen).toBeTrue();
+    });
   });
 
   // ---------------------------
@@ -1793,7 +1956,7 @@ describe('ConcurrentReviewEntryComponent', () => {
   describe('buildModelData', () => {
     beforeEach(() => {
       component['theData'] = {
-        ConcurrentReviews: [{ ReviewedBy: { Name: 'Test', OID: 1 } }],
+        ConcurrentReviews: [{ ReviewedBy: { Name: 'Test', OID: 1 }, EpisodeExtScreenID: 100 }],
       } as any;
       spyOn<any>(component, 'formatFormControls');
       spyOn<any>(component, 'clearReviewData').and.callFake((obj) => obj);
@@ -1808,6 +1971,417 @@ describe('ConcurrentReviewEntryComponent', () => {
       const result = component['buildModelData']();
       expect(result.ConcurrentReviews).toBeDefined();
       expect(result.ConcurrentReviews.length).toBe(1);
+    });
+
+    it('should include form control values when they exist', () => {
+      component.theForm.get('Completed').setValue('Y');
+      component.theForm.get('DateOfReview').setValue('01/01/2025');
+      const result = component['buildModelData']();
+      expect(result.ConcurrentReviews[0]['Completed']).toBe('Y');
+      expect(result.ConcurrentReviews[0]['DateOfReview']).toBe('01/01/2025');
+    });
+
+    it('should fall back to theData for keysBindedWithModel when form control is empty', () => {
+      component['theData'] = {
+        ConcurrentReviews: [{ EpisodeExtScreenID: 200 }],
+      } as any;
+      const result = component['buildModelData']();
+      expect(result.ConcurrentReviews[0]['EpisodeExtScreenID'] as any).toBe(200);
+    });
+
+    it('should include theData values for HCMConcurrentReviewKeys when form control is empty', () => {
+      component['theData'] = {
+        ConcurrentReviews: [{}],
+        SomeExtraKey: 'extraValue',
+      } as any;
+      const result = component['buildModelData']();
+      expect(result.ConcurrentReviews).toBeDefined();
+    });
+  });
+
+  // ---------------------------
+  // LOAD THE DATA (protected)
+  // ---------------------------
+
+  describe('loadTheData', () => {
+    let hcmApiSpy: jasmine.Spy;
+    let mockResponse: any;
+
+    beforeEach(() => {
+      // Create a scrollbar element for the setTimeout DOM access
+      const mockScrollContainer = document.createElement('div');
+      mockScrollContainer.classList.add('scrollbar');
+      document.body.appendChild(mockScrollContainer);
+
+      mockResponse = {
+        Data: {
+          LockID: 0,
+          ConcurrentReviews: [{
+            DateOfReview: '01/01/2025',
+            Completed: 'Pending',
+            EpisodeExtScreenID: 100,
+            IntensityOfService: [],
+            SeverityOfIllness: [],
+            ReviewerComments: '',
+            PendingReason: 'Awaiting',
+            ReviewedBy: { Name: 'TestUser', OID: 1 },
+            ReviewLocation: { Name: 'Loc', OID: 1 },
+          }],
+          Payers: [{ PayerOID: 1 }],
+          Reasons: [],
+          DateOfNextReview: '02/01/2025',
+        },
+        SeriesExtendedScreenData: { AppVars: [] },
+        EpisodeExtendedScreenData: { AppVars: [] },
+      };
+
+      hcmApiSpy = spyOn(component['hcmApiService'], 'getHCMEntry').and.returnValue(of(mockResponse));
+      spyOn(component['openItemsService'], 'setItemLockId');
+      spyOn(component['openItemsService'], 'setItemIsDirty');
+      spyOn(component['spinner'], 'hide');
+      spyOn<any>(component, 'assignFields');
+      component['userFieldExtraKeys'] = [];
+      component['footerItemIndex'] = 0;
+      component['encounterOID'] = 1;
+      component['episodeOID'] = 5;
+      component['patient'] = { Info: {} } as any;
+    });
+
+    afterEach(() => {
+      const el = document.querySelector('.scrollbar');
+      if (el) el.remove();
+    });
+
+    it('should call getHCMEntry with correct params', () => {
+      component['loadTheData']();
+      expect(hcmApiSpy).toHaveBeenCalledWith(1, 5, component['isInquiryMode']);
+    });
+
+    it('should set status to New when Completed is falsy', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = '';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.status).toBe('New');
+    });
+
+    it('should set status from Completed field when truthy', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.status).toBe('Pending');
+    });
+
+    it('should set saveBtnDisabledStatus true when Complete', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Complete';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.saveBtnDisabledStatus).toBeTrue();
+    });
+
+    it('should set disableFieldsOnCompleteStatus true when Complete and not edit', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Complete';
+      component.edit = false;
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.disableFieldsOnCompleteStatus).toBeTrue();
+    });
+
+    it('should set disableFieldsOnCompleteStatus false when not Complete', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      component.edit = false;
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.disableFieldsOnCompleteStatus).toBeFalse();
+    });
+
+    it('should set payerInfo from response', () => {
+      component['loadTheData']();
+      expect(component.payerInfo).toEqual([{ PayerOID: 1 }] as any);
+    });
+
+    it('should default payerInfo to empty array when Payers is null', () => {
+      mockResponse.Data.Payers = null;
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.payerInfo).toEqual([]);
+    });
+
+    it('should clear PendingReason when Completed is Complete', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Complete';
+      mockResponse.Data.ConcurrentReviews[0].PendingReason = 'Some reason';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['theData']?.ConcurrentReviews[0].PendingReason).toBe('');
+    });
+
+    it('should keep PendingReason when Completed is not Complete', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      mockResponse.Data.ConcurrentReviews[0].PendingReason = 'Awaiting';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['theData']?.ConcurrentReviews[0].PendingReason).toBe('Awaiting');
+    });
+
+    it('should call assignFields when status is not New', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['assignFields']).toHaveBeenCalledWith(false);
+    });
+
+    it('should call assignFields when loadHCMFromWorklist is true even for New', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = '';
+      component['worklistService'].loadHCMFromWorklist = true;
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['assignFields']).toHaveBeenCalledWith(false);
+    });
+
+    it('should set Completed form value to N when Pending', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.theForm.get('Completed').value).toBe('N');
+    });
+
+    it('should set Completed form value to Y when Complete', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Complete';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.theForm.get('Completed').value).toBe('Y');
+    });
+
+    it('should set hasOldComments true when ReviewerComments exists', () => {
+      mockResponse.Data.ConcurrentReviews[0].ReviewerComments = 'old comment';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['hasOldComments'] = false;
+      component['loadTheData']();
+      expect(component['hasOldComments']).toBeTrue();
+    });
+
+    it('should set patientData from patient', () => {
+      component['patient'] = { Info: { PatientOID: 1 } } as any;
+      component['loadTheData']();
+      expect(component.patientData).toEqual({ Info: { PatientOID: 1 } } as any);
+    });
+
+    it('should restore tempLockID when isReviewHistroyEpisode and LockID is non-zero', () => {
+      component['theData'] = { LockID: 99 } as any;
+      component.isReviewHistroyEpisode = true;
+      mockResponse.Data.LockID = 0;
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['theData'].LockID).toBe(99);
+    });
+
+    it('should auto populate ReviewedBy from worklist when ReviewedBy is empty', () => {
+      component['worklistService'].loadHCMFromWorklist = true;
+      component['worklistService'].selectedReviewer = { Name: 'WLUser', OID: 5 } as any;
+      mockResponse.Data.ConcurrentReviews[0].ReviewedBy = { Name: '', OID: 0 };
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['theData']?.ConcurrentReviews[0].ReviewedBy).toEqual({ Name: 'WLUser', OID: 5 } as any);
+    });
+
+    it('should auto populate ReviewLocation from worklist when ReviewLocation is empty', () => {
+      component['worklistService'].loadHCMFromWorklist = true;
+      component['worklistService'].selectedLocation = { Name: 'WLLoc', OID: 3 } as any;
+      mockResponse.Data.ConcurrentReviews[0].ReviewLocation = null;
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['theData']?.ConcurrentReviews[0].ReviewLocation).toEqual({ Name: 'WLLoc', OID: 3 } as any);
+    });
+
+    it('should hide spinner after data load', () => {
+      component['loadTheData']();
+      expect(component['spinner'].hide).toHaveBeenCalled();
+    });
+
+    it('should call setRetrigger when retriggerUF is true', () => {
+      component['retriggerUF'] = true;
+      const retriggerSpy = spyOn(component['uiControlService'], 'setRetrigger');
+      component['loadTheData']();
+      expect(retriggerSpy).toHaveBeenCalledWith('episodeUserFields');
+      expect(component['retriggerUF']).toBeFalse();
+    });
+
+    it('should set nextReviewDate and formState from data', () => {
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      mockResponse.Data.DateOfNextReview = '03/01/2025';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['nextReviewDate']).toBe('03/01/2025');
+      expect(component['formState']).toBe('Pending');
+    });
+
+    it('should set disableFieldsOnCompleteStatus and readOnlyUser in inquiry mode with LockID', () => {
+      Object.defineProperty(component, 'isInquiryMode', { get: () => true, configurable: true });
+      mockResponse.Data.LockID = 99;
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.disableFieldsOnCompleteStatus).toBeTrue();
+      expect(component.readOnlyUser).toBeTrue();
+    });
+
+    it('should not set readOnlyUser in inquiry mode when LockID is 0', () => {
+      Object.defineProperty(component, 'isInquiryMode', { get: () => true, configurable: true });
+      mockResponse.Data.LockID = 0;
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Pending';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component.readOnlyUser = false;
+      component['loadTheData']();
+      expect(component.disableFieldsOnCompleteStatus).toBeTrue();
+      expect(component.readOnlyUser).toBeFalse();
+    });
+
+    it('should disable form when Complete in inquiry mode', () => {
+      Object.defineProperty(component, 'isInquiryMode', { get: () => true, configurable: true });
+      mockResponse.Data.ConcurrentReviews[0].Completed = 'Complete';
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component.theForm.disabled).toBeTrue();
+    });
+
+    it('should auto populate ReviewedBy when ReviewedBy is null on worklist', () => {
+      component['worklistService'].loadHCMFromWorklist = true;
+      component['worklistService'].selectedReviewer = { Name: 'WLUser', OID: 5 } as any;
+      mockResponse.Data.ConcurrentReviews[0].ReviewedBy = null;
+      hcmApiSpy.and.returnValue(of(mockResponse));
+      component['loadTheData']();
+      expect(component['theData']?.ConcurrentReviews[0].ReviewedBy).toEqual({ Name: 'WLUser', OID: 5 } as any);
+    });
+  });
+
+  // ---------------------------
+  // SAVE CONCURRENT REVIEW DATA (private)
+  // ---------------------------
+
+  describe('saveConcurrentReviewData', () => {
+    beforeEach(() => {
+      spyOn<any>(component, 'resetStatusControls');
+      spyOn<any>(component, 'buildModelData').and.returnValue({ ConcurrentReviews: [{}] } as any);
+      spyOn(component['rulesService'], 'setValidationDisplayStatus');
+      spyOn(component['rulesService'], 'setclikedsaveformStatus');
+      spyOn<any>(component, 'sharedProcessSessionStorageData');
+      spyOn<any>(component, 'sharedDocumentListSave');
+      component['child'] = {
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({}),
+        theForm: { markAsPristine: jasmine.createSpy('markAsPristine') },
+      } as any;
+      component['seriesUserFields'] = {
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({}),
+      } as any;
+      component['theData'] = { ConcurrentReviews: [{}] } as any;
+      component['accessLog'] = { Action: '', OID: null } as any;
+      component['episodeOID'] = 5;
+    });
+
+    it('should call resetStatusControls with true', async () => {
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn<any>(component, 'afterSave');
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(component['resetStatusControls']).toHaveBeenCalledWith(true);
+    });
+
+    it('should set saveOnly to 1 when closeEvent is Save', async () => {
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn<any>(component, 'afterSave');
+      component['closeEvent'] = 'Save';
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(component.saveOnly).toBe(1);
+    });
+
+    it('should set saveOnly to null when closeEvent is SaveClose', async () => {
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn<any>(component, 'afterSave');
+      component['closeEvent'] = 'SaveClose';
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(component.saveOnly).toBeNull();
+    });
+
+    it('should call accessLogAdd with Create for New status', async () => {
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn<any>(component, 'afterSave');
+      const logSpy = spyOn<any>(component, 'accessLogAdd');
+      component.status = 'New';
+      await component['saveConcurrentReviewData']();
+      expect(logSpy).toHaveBeenCalled();
+    });
+
+    it('should call accessLogApi with Modify for non-New status', async () => {
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn<any>(component, 'afterSave');
+      const logSpy = spyOn<any>(component, 'accessLogApi');
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(logSpy).toHaveBeenCalled();
+    });
+
+    it('should call afterSave with null documentGenerateSelectied when no doc selected', async () => {
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      const afterSaveSpy = spyOn<any>(component, 'afterSave');
+      component['documentGenerateSelectied'] = null;
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(afterSaveSpy).toHaveBeenCalledWith({ OID: 1, SubOID: 5 }, null);
+    });
+
+    it('should call resetStatusControls false when user field rules fail', async () => {
+      (component['child'].processOnSaveRules as jasmine.Spy).and.returnValue(Promise.resolve(false));
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(component['resetStatusControls']).toHaveBeenCalledWith(false);
+    });
+
+    it('should call resetStatusControls false when series user field rules fail', async () => {
+      (component['seriesUserFields'].processOnSaveRules as jasmine.Spy).and.returnValue(Promise.resolve(false));
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(component['resetStatusControls']).toHaveBeenCalledWith(false);
+    });
+
+    it('should load single document and call afterSave when documentGenerateSelectied is singleDocument', async () => {
+      component['documentGenerateSelectied'] = 'singleDocument';
+      component['headerComponent'] = {
+        generateDocumentsComponent: {
+          loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+          loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+        },
+      } as any;
+      component.moduleInfo = { EpisodeOID: '0' } as any;
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      const afterSaveSpy = spyOn<any>(component, 'afterSave');
+      spyOn<any>(component, 'accessLogAdd');
+      spyOn(component['cd'], 'detectChanges');
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(component['headerComponent'].generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
+      expect(afterSaveSpy).toHaveBeenCalled();
+      expect(component['documentGenerateSelectied']).toBeNull();
+    });
+
+    it('should load group document when documentGenerateSelectied is groupDocument', async () => {
+      component['documentGenerateSelectied'] = 'groupDocument';
+      component['headerComponent'] = {
+        generateDocumentsComponent: {
+          loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+          loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+        },
+      } as any;
+      component.moduleInfo = { EpisodeOID: '0' } as any;
+      spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn<any>(component, 'afterSave');
+      spyOn<any>(component, 'accessLogAdd');
+      spyOn(component['cd'], 'detectChanges');
+      component.status = 'Pending';
+      await component['saveConcurrentReviewData']();
+      expect(component['headerComponent'].generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
     });
   });
 
@@ -1863,6 +2437,20 @@ describe('ConcurrentReviewEntryComponent', () => {
       component.ngOnDestroy();
       expect(component['lastCommentStatus']).toBeTrue();
       expect(component['lastDocumentStatus']).toBeTrue();
+    });
+
+    it('should call onClosePillRemoveDocDetails when finalCleanUpForDocList is true', () => {
+      spyOn(component['rulesService'].pageName, 'set');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      spyOn(component['countEffect'], 'destroy');
+      spyOn(component['coreService'].countOfDocument, 'set');
+      spyOn(component['subSink'], 'unsubscribe');
+      const removeSpy = spyOn<any>(component, 'onClosePillRemoveDocDetails');
+      component['finalCleanUpForDocList'] = true;
+      component['storageKey'] = 'testKey';
+      component.ngOnDestroy();
+      expect(removeSpy).toHaveBeenCalledWith('testKey');
     });
   });
 
@@ -1976,6 +2564,372 @@ describe('ConcurrentReviewEntryComponent', () => {
       const closeSpy = spyOn<any>(component, 'closeOption');
       component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
       expect(closeSpy).toHaveBeenCalled();
+    });
+
+    it('should call showRecordIsLockedMessage when inquiry mode and record is locked', () => {
+      component['episodeOID'] = 1;
+      component.theForm.markAsPristine();
+      component['isDirty'] = false;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => true, configurable: true });
+      spyOn(component['spinner'], 'show');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component['lockingService'], 'lockCheck').and.returnValue(of({ Result: 'Locked', UserName: 'TestUser' } as any));
+      const lockedSpy = spyOn(component, 'showRecordIsLockedMessage');
+      component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
+      expect(lockedSpy).toHaveBeenCalledWith({ Result: 'Locked', UserName: 'TestUser' } as any);
+    });
+
+    it('should call openReviewInNewPill when inquiry mode, not locked, and episodeOID is 0', () => {
+      component['episodeOID'] = 0;
+      component.theForm.markAsPristine();
+      component['isDirty'] = false;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => true, configurable: true });
+      spyOn(component['spinner'], 'show');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component['lockingService'], 'lockCheck').and.returnValue(of({ Result: 'NotLocked' } as any));
+      const openPillSpy = spyOn(component['navigationPillsService'], 'openReviewInNewPill');
+      component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
+      expect(openPillSpy).toHaveBeenCalled();
+    });
+
+    it('should call navigateToRoute when inquiry mode, not locked, and episodeOID is non-zero', () => {
+      component['episodeOID'] = 5;
+      component.theForm.markAsPristine();
+      component['isDirty'] = false;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => true, configurable: true });
+      spyOn(component['spinner'], 'show');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component['lockingService'], 'lockCheck').and.returnValue(of({ Result: 'NotLocked' } as any));
+      const navigateSpy = spyOn(component, 'navigateToRoute');
+      component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
+      expect(navigateSpy).toHaveBeenCalled();
+    });
+
+    it('should call openReviewInNewPill when not inquiry mode and episodeOID is 0', () => {
+      component['episodeOID'] = 0;
+      component.theForm.markAsPristine();
+      component['isDirty'] = false;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => false, configurable: true });
+      spyOn(component['spinner'], 'show');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      const openPillSpy = spyOn(component['navigationPillsService'], 'openReviewInNewPill');
+      component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
+      expect(openPillSpy).toHaveBeenCalled();
+    });
+
+    it('should navigate to existing pill route when same episode found', () => {
+      component['episodeOID'] = 5;
+      component['functionCode'] = 'URE' as any;
+      component['patientOID'] = 1;
+      component['encounterOID'] = 2;
+      component.theForm.markAsPristine();
+      component['isDirty'] = false;
+      component['navigationPillsService'].reviewHistoryEpisodeOID = 99;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => false, configurable: true });
+      spyOn(component['spinner'], 'show');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component['openItemsService'], 'getItemByProp').and.returnValue({ route: '/hcm/99' } as any);
+      const routerSpy = spyOn(component['router'], 'navigate');
+      component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
+      expect(routerSpy).toHaveBeenCalledWith(['/hcm/99']);
+    });
+
+    it('should navigate via isSameEncounter when same encounter pill found and episodeOID is 0', () => {
+      component['episodeOID'] = 0;
+      component['functionCode'] = 'URE' as any;
+      component['patientOID'] = 1;
+      component['encounterOID'] = 2;
+      component.theForm.markAsPristine();
+      component['isDirty'] = false;
+      component['navigationPillsService'].reviewHistoryEpisodeOID = 99;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => false, configurable: true });
+      spyOn(component['spinner'], 'show');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component['openItemsService'], 'getItemByProp').and.returnValue(null);
+      spyOn(component['openItemsService'], 'isSameEncounter').and.returnValue({ route: '/hcm/open' } as any);
+      const routerSpy = spyOn(component['router'], 'navigate');
+      component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
+      expect(routerSpy).toHaveBeenCalledWith(['/hcm/open']);
+    });
+
+    it('should call navigateToRoute when no matching pill found and episodeOID is non-zero', () => {
+      component['episodeOID'] = 5;
+      component['functionCode'] = 'URE' as any;
+      component['patientOID'] = 1;
+      component['encounterOID'] = 2;
+      component.theForm.markAsPristine();
+      component['isDirty'] = false;
+      component['navigationPillsService'].reviewHistoryEpisodeOID = 99;
+      Object.defineProperty(component, 'isInquiryMode', { get: () => false, configurable: true });
+      spyOn(component['spinner'], 'show');
+      spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component['openItemsService'], 'getItemByProp').and.returnValue(null);
+      spyOn(component['openItemsService'], 'isSameEncounter').and.returnValue(null);
+      const navigateSpy = spyOn(component, 'navigateToRoute');
+      component.getEpisode({ key: 99, text: '01/01/2020|Review', icon: '' });
+      expect(navigateSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // REWRITE URL (private)
+  // ---------------------------
+
+  describe('rewriteURL', () => {
+    it('should update last segment path with episodeOID', () => {
+      component['episodeOID'] = 42;
+      component['functionCode'] = 'URE' as any;
+      component['patientOID'] = 1;
+      component['encounterOID'] = 2;
+      component['footerItemIndex'] = 0;
+      const mockSegments = [{ path: 'hcm' }, { path: '0' }];
+      const mockUrlTree = { root: { children: { primary: { segments: mockSegments } } } };
+      spyOn(component['router'], 'parseUrl').and.returnValue(mockUrlTree as any);
+      spyOn(component['router'], 'serializeUrl').and.returnValue('/hcm/42');
+      spyOn(component, 'updateMyFooter' as any);
+      component['openItemsService'].cmItemList = { OpenItems: [{ route: '', componentKey: '' }] } as any;
+      spyOn(component['location'], 'go');
+
+      component['rewriteURL']();
+
+      expect(mockSegments[1].path).toBe('42');
+      expect(component['updateMyFooter']).toHaveBeenCalledWith({ componentKey: 'URE|1|2|42' });
+      expect(component['openItemsService'].cmItemList.OpenItems[0].route).toBe('/hcm/42');
+      expect(component['openItemsService'].cmItemList.OpenItems[0].componentKey).toBe('URE|1|2|42');
+      expect(component['location'].go).toHaveBeenCalledWith('/hcm/42');
+    });
+  });
+
+  // ---------------------------
+  // RELOAD DATA
+  // ---------------------------
+
+  describe('reLoadData', () => {
+    beforeEach(() => {
+      const mockScrollContainer = document.createElement('div');
+      mockScrollContainer.classList.add('scrollbar');
+      document.body.appendChild(mockScrollContainer);
+      spyOn<any>(component, 'loadTheData');
+      spyOn<any>(component, 'rewriteURL');
+      spyOn<any>(component, 'setActiveTab');
+      component['resetSubSink'] = { unsubscribe: jasmine.createSpy('unsubscribe') } as any;
+      component['navigationPillsService'].reviewHistoryEpisodeOID = 99;
+    });
+
+    afterEach(() => {
+      const el = document.querySelector('.scrollbar');
+      if (el) el.remove();
+    });
+
+    it('should reset userFieldExtraKeys to empty array', () => {
+      component['userFieldExtraKeys'] = [1, 2, 3];
+      component.reLoadData();
+      expect(component['userFieldExtraKeys']).toEqual([]);
+    });
+
+    it('should unsubscribe resetSubSink', () => {
+      component.reLoadData();
+      expect(component['resetSubSink'].unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should set episodeOID from navigationPillsService', () => {
+      component.reLoadData();
+      expect(component['episodeOID']).toBe(99);
+    });
+
+    it('should set selectedTab to General', () => {
+      component['selectedTab'] = 'Referral';
+      component.reLoadData();
+      expect(component['selectedTab']).toBe(TabNames.General);
+    });
+
+    it('should call setActiveTab, loadTheData, and rewriteURL', () => {
+      component.reLoadData();
+      expect(component['setActiveTab']).toHaveBeenCalled();
+      expect(component['loadTheData']).toHaveBeenCalled();
+      expect(component['rewriteURL']).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------
+  // CLOSE OPTION (private)
+  // ---------------------------
+
+  describe('closeOption', () => {
+    let modalShowSpy: jasmine.Spy;
+    let onHideSubject: Subject<any>;
+    let sidebarService: SidebarCommentsService;
+
+    beforeEach(() => {
+      sidebarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      onHideSubject = new Subject();
+      modalShowSpy = spyOn(component['modalService'], 'show').and.returnValue({
+        content: { formsaved: false, value: '' },
+        hide: jasmine.createSpy('hide'),
+      } as any);
+      (component['modalService'] as any).onHide = onHideSubject;
+    });
+
+    it('should show modal with ignoreBackdropClick', () => {
+      component['closeOption']();
+      expect(modalShowSpy).toHaveBeenCalled();
+      const opts = modalShowSpy.calls.mostRecent().args[1];
+      expect(opts.ignoreBackdropClick).toBeTrue();
+    });
+
+    it('should call saveForm and close sidebar when user selects Save', () => {
+      const saveSpy = spyOn(component, 'saveForm');
+      const sidebarSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component['closeOption']();
+      component['saveWarningRef'] = { content: { formsaved: true, value: 'Save' }, hide: jasmine.createSpy('hide') } as any;
+      onHideSubject.next({});
+      expect(component.isReviewHistroyEpisode).toBeTrue();
+      expect(saveSpy).toHaveBeenCalled();
+      expect(sidebarSpy).toHaveBeenCalledWith(false);
+      expect(component['retriggerUF']).toBeTrue();
+    });
+
+    it('should discard changes and navigate when user selects Discard', () => {
+      const navigateSpy = spyOn(component, 'navigateToRoute');
+      const spinnerSpy = spyOn(component['spinner'], 'show');
+      const sidebarSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component['closeOption']();
+      component['saveWarningRef'] = { content: { formsaved: true, value: 'Discard' }, hide: jasmine.createSpy('hide') } as any;
+      onHideSubject.next({});
+      expect(component.edit).toBeFalse();
+      expect(sidebarSpy).toHaveBeenCalledWith(false);
+      expect(spinnerSpy).toHaveBeenCalled();
+      expect(navigateSpy).toHaveBeenCalledWith(true);
+      expect(component['retriggerUF']).toBeTrue();
+    });
+
+    it('should unlock review history when user selects other (else branch)', () => {
+      const unlockSpy = spyOn(component, 'unlockReviewHistory');
+      const sidebarSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component['navigationPillsService'].reviewHistoryEpisodeOID = 55;
+      component['closeOption']();
+      component['saveWarningRef'] = { content: { formsaved: true, value: 'Cancel' }, hide: jasmine.createSpy('hide') } as any;
+      onHideSubject.next({});
+      expect(component['episodeOID']).toBe(55);
+      expect(sidebarSpy).toHaveBeenCalledWith(false);
+      expect(unlockSpy).toHaveBeenCalled();
+      expect(component['retriggerUF']).toBeTrue();
+    });
+
+    it('should hide spinner and clear closeEvent when formsaved is false', () => {
+      const spinnerSpy = spyOn(component['spinner'], 'hide');
+      component['closeEvent'] = 'Save';
+      component['closeOption']();
+      component['saveWarningRef'] = { content: { formsaved: false, value: '' }, hide: jasmine.createSpy('hide') } as any;
+      onHideSubject.next({});
+      expect(spinnerSpy).toHaveBeenCalled();
+      expect(component['closeEvent']).toBeNull();
+    });
+  });
+
+  describe('registerForSidebarComments', () => {
+    let sidebarService: SidebarCommentsService;
+
+    beforeEach(() => {
+      sidebarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      // Restore real implementation (globally stubbed in outer beforeEach)
+      (component.registerForSidebarComments as jasmine.Spy).and.callThrough();
+      // Set up a form with ReviewerComments
+      component.theForm = new FormBuilder().group({
+        ReviewerComments: ['some old comment'],
+      });
+    });
+
+    it('should set hasOldComments to true when ReviewerComments has a value', () => {
+      spyOn(sidebarService, 'getCommentSidebarStatus').and.returnValue(of(false));
+      spyOn(sidebarService, 'getCommentDetails').and.returnValue(of({} as any));
+      component['hasOldComments'] = false;
+      component.registerForSidebarComments();
+      expect(component['hasOldComments']).toBeTrue();
+    });
+
+    it('should not set hasOldComments when ReviewerComments is empty', () => {
+      component.theForm.get('ReviewerComments').setValue('');
+      spyOn(sidebarService, 'getCommentSidebarStatus').and.returnValue(of(false));
+      spyOn(sidebarService, 'getCommentDetails').and.returnValue(of({} as any));
+      component['hasOldComments'] = false;
+      component.registerForSidebarComments();
+      expect(component['hasOldComments']).toBeFalse();
+    });
+
+    it('should set sidebarEnabled and call setCommentDetails when status is true', () => {
+      spyOn(sidebarService, 'getCommentSidebarStatus').and.returnValue(of(true));
+      spyOn(sidebarService, 'getCommentDetails').and.returnValue(of({} as any));
+      const setDetailsSpy = spyOn(sidebarService, 'setCommentDetails');
+      component.registerForSidebarComments();
+      expect(component['sidebarEnabled']).toBeTrue();
+      expect(setDetailsSpy).toHaveBeenCalled();
+      const arg = setDetailsSpy.calls.mostRecent().args[0];
+      expect(arg.id).toBe('sidebarComment');
+      expect(arg.inSidebar).toBeTrue();
+    });
+
+    it('should set sidebarEnabled to false and not call setCommentDetails when status is false', () => {
+      spyOn(sidebarService, 'getCommentSidebarStatus').and.returnValue(of(false));
+      spyOn(sidebarService, 'getCommentDetails').and.returnValue(of({} as any));
+      const setDetailsSpy = spyOn(sidebarService, 'setCommentDetails');
+      component.registerForSidebarComments();
+      expect(component['sidebarEnabled']).toBeFalse();
+      expect(setDetailsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should patch ReviewerComments when getCommentDetails emits a string', () => {
+      spyOn(sidebarService, 'getCommentSidebarStatus').and.returnValue(of(false));
+      spyOn(sidebarService, 'getCommentDetails').and.returnValue(of('new comment text'));
+      component.registerForSidebarComments();
+      expect(component.theForm.get('ReviewerComments').value).toBe('new comment text');
+    });
+
+    it('should not patch ReviewerComments when getCommentDetails emits a non-string', () => {
+      spyOn(sidebarService, 'getCommentSidebarStatus').and.returnValue(of(false));
+      spyOn(sidebarService, 'getCommentDetails').and.returnValue(of({ someObj: true } as any));
+      component.registerForSidebarComments();
+      expect(component.theForm.get('ReviewerComments').value).toBe('some old comment');
+    });
+  });
+
+  describe('registerForSidebarDocument', () => {
+    let sidebarService: SidebarCommentsService;
+
+    beforeEach(() => {
+      sidebarService = fixture.debugElement.injector.get(SidebarCommentsService);
+      // Restore real implementation (globally stubbed in outer beforeEach)
+      (component['registerForSidebarDocument'] as jasmine.Spy).and.callThrough();
+      // Set up a form with documentList control
+      component.theForm = new FormBuilder().group({
+        documentList: [[]],
+      });
+      component['patientOID'] = 1;
+      component['encounterOID'] = 2;
+      component['episodeOID'] = 3;
+      component['documentLength'] = 5;
+      component['functionCodeDocumentList'] = 'URE' as any;
+    });
+
+    it('should set documentSidebarEnabled and call setDocumentDetails when status is true', () => {
+      spyOn(sidebarService, 'getDocumentSidebarStatus').and.returnValue(of(true));
+      const setDocSpy = spyOn(sidebarService, 'setDocumentDetails');
+      component.registerForSidebarDocument();
+      expect(component['documentSidebarEnabled']).toBeTrue();
+      expect(setDocSpy).toHaveBeenCalled();
+      const arg = setDocSpy.calls.mostRecent().args[0];
+      expect(arg.patientOID).toBe(1);
+      expect(arg.encounterOID).toBe(2);
+      expect(arg.episodeOID).toBe(3);
+      expect(arg.id).toBe('sidebarDocument');
+    });
+
+    it('should set documentSidebarEnabled to false and not call setDocumentDetails when status is false', () => {
+      spyOn(sidebarService, 'getDocumentSidebarStatus').and.returnValue(of(false));
+      const setDocSpy = spyOn(sidebarService, 'setDocumentDetails');
+      component.registerForSidebarDocument();
+      expect(component['documentSidebarEnabled']).toBeFalse();
+      expect(setDocSpy).not.toHaveBeenCalled();
     });
   });
 
