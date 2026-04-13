@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { GetReportRequest } from '../model/getReportRequest';
+import { UserReportDefn } from '../model/userReportDefn';
 import { UserReportProc } from '../model/userReportProc';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -194,6 +195,54 @@ export class ReporTrackService {
         ];
 
         return this.httpClient.request<UserReportProc>('get',`${this.basePath}/api/ReporTrack/userprocessingreports`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param userDefOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public userReportDefnGet(userDefOID: number, observe?: 'body', reportProgress?: boolean): Observable<UserReportDefn>;
+    public userReportDefnGet(userDefOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UserReportDefn>>;
+    public userReportDefnGet(userDefOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UserReportDefn>>;
+    public userReportDefnGet(userDefOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (userDefOID === null || userDefOID === undefined) {
+            throw new Error('Required parameter userDefOID was null or undefined when calling userReportDefnGet.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UserReportDefn>('get',`${this.basePath}/api/ReporTrack/UserReportDefnGet/${encodeURIComponent(String(userDefOID))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
