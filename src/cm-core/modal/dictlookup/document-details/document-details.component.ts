@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CoreService, ReporTrackReportItem, ReporTrackReportParameter } from 'projects/cm-midas-api';
@@ -13,7 +13,11 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ActivatedRoute } from '@angular/router';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { extReporTrackDocument } from '../generate-document-dictlookup/generate-document-dictlookup.component';
+import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
+import {
+  extReporTrackDocument,
+  ReportType,
+} from '../generate-document-dictlookup/generate-document-dictlookup.component';
 
 // report-item-type.enum.ts
 
@@ -106,7 +110,8 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     protected modalRef: BsModalRef,
     private authenticationService: AuthenticationService,
     private coreService: CoreService,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private modalService: BsModalService
   ) {
     super();
   }
@@ -371,9 +376,41 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
   }
 
   onDocument(name: string) {
-   this.subSink.sink = this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
+    this.subSink.sink = this.coreService.getSiteParameter('REPORT TEMP PATH').subscribe((path) => {
       if (path) {
-        window.open(this.generateRDEURL(name), '_blank');
+        if (this.data.Report.ReportStyle !== ReportType.WordDocument) {
+          const confirmRef = this.modalService.show(
+            MessageComponent,
+            Utilities.getModalOptions<MessageComponent>(
+              {
+                title: 'Download Document',
+                message: `Envelopes, Labels, and Listings are generated as downloadable files. Do you want to proceed with the download?`,
+                iconDisplay: false,
+                responseButtons: [
+                  { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                  { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                ],
+              },
+              'message-dialog'
+            )
+          );
+          const sub = confirmRef.onHidden.subscribe(() => {
+            sub.unsubscribe();
+            if (confirmRef.content.value === 'Yes') {
+              const downloadId = `doc-download-${Date.now()}`;
+              const channel = new BroadcastChannel(downloadId);
+              channel.onmessage = (event) => {
+                if (event.data === 'success') {
+                  this.toastService.genericToast(`${name} downloaded successfully`, '', 'success');
+                  channel.close();
+                }
+              };
+              window.open(this.generateRDEURL(name, downloadId), '_blank');
+            }
+          });
+        } else {
+          window.open(this.generateRDEURL(name), '_blank');
+        }
       } else {
         this.toastService.ErrorToast(
           'Something went wrong',
@@ -383,7 +420,7 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     });
   }
 
-  private generateRDEURL(name: string): string {
+  private generateRDEURL(name: string, downloadId?: string): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     const userId = this.authenticationService.getUser().OID.toString();
     const sessionID = this.authenticationService.getSessionId().toString();
@@ -399,6 +436,9 @@ export class DocumentDetailsComponent extends CleanUpComponent implements OnInit
     });
     if (this.episodeOID) {
       params.set('episodeOID', this.episodeOID);
+    }
+    if (downloadId) {
+      params.set('downloadId', downloadId);
     }
     return `${baseHref}#/document-viewer?${params.toString()}`;
   }
