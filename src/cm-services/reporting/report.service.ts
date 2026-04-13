@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { delay, Observable, of } from 'rxjs';
-import { ReporTrackReport, ReportList, ReportListItem } from 'projects/cm-midas-api';
-import mockReportList from './mock-report-list.json';
+import { delay, map, Observable, of } from 'rxjs';
+import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService } from 'projects/cm-midas-api';
 
 // Extended interface for mock data that includes Code property
 interface ReportListItemWithCode extends ReportListItem {
@@ -17,7 +16,10 @@ interface ReportListWithCode extends Omit<ReportList, 'Reports'> {
   providedIn: 'root'
 })
 export class ReportService {
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private reporTrackService: ReporTrackService
+  ) {}
   useMockData = true; // Set to false to use real API
   getReportDefinition(reportOID: string): Observable<ReporTrackReport> {
     if (this.useMockData) {
@@ -27,10 +29,21 @@ export class ReportService {
   }
 
   getReportList(): Observable<ReportListWithCode> {
-    if (this.useMockData) {
-      return of(mockReportList as ReportListWithCode).pipe(delay(500));
-    }
-    return this.http.get<ReportList>('/api/reports/list');
+    // Use the real API endpoint
+    return this.reporTrackService.getUserProccessingReports().pipe(
+      map((response) => {
+        // Transform UserReportProc response to ReportListWithCode format
+        const reports: ReportListItemWithCode[] = response.Reports?.map((item) => ({
+          OID: item.Report?.OID,
+          Name: item.Report?.Name,
+          Code: item.Report?.Code,
+        })) || [];
+
+        return {
+          Reports: reports
+        };
+      })
+    );
   }
 
   private getMockReportDefinition(reportOID: string): ReporTrackReport {
