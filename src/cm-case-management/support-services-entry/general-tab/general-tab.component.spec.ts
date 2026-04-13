@@ -23,7 +23,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
-const mockUser = {
+// Factory function so each test gets a fresh, non-mutated Preferences object
+const createMockUser = () => ({
   OID: 1,
   Preferences: {
     FilterAgencyLookupByType: false,
@@ -31,7 +32,9 @@ const mockUser = {
     FilterAgencyLookupByService: false,
     FilterAgencyLookupByPayer: false,
   },
-};
+});
+// Keep a module-level reference for assertions that compare against it
+let mockUser: ReturnType<typeof createMockUser>;
 
 describe('GeneralTabComponent', () => {
   let component: GeneralTabComponent;
@@ -41,6 +44,8 @@ describe('GeneralTabComponent', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    mockUser = createMockUser();
+
     await TestBed.configureTestingModule({
       imports: [
         GeneralTabComponent,

@@ -1810,7 +1810,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.submitToSearch();
 
       expect(showUnsavedSpy).toHaveBeenCalledWith(
-        'Would you like to save your changes before performing a new search?',
+        'Data has been changed in the current document list.<br>Do you wish to save the changes?',
         jasmine.any(Function)
       );
       expect(proceedWithSearchSpy).not.toHaveBeenCalled();
