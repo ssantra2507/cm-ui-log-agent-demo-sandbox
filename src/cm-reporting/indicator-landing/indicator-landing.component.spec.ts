@@ -93,6 +93,7 @@ describe('IndicatorLandingComponent', () => {
 
 
   beforeEach(() => {
+    routerMock.navigate.calls.reset();
     spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
       if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
       return null;

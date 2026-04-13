@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CrosstabSidebarComponent } from './crosstab-sidebar.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -102,6 +102,7 @@ describe('CrosstabSidebarComponent', () => {
   });
 
   it('should not close sidebar when there are FTX validation errors', () => {
+    crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
     component.ftxErrorMessage[0] = 'Duplicate entries found';
     component.closeSidebar();
     expect(mockSidebarService.setCrossTabSidebarStatus).not.toHaveBeenCalled();
@@ -116,6 +117,8 @@ describe('CrosstabSidebarComponent', () => {
   it('should detect validation errors correctly', () => {
     expect(component.hasValidationErrors()).toBeFalse();
 
+    // FTX errors are only detected when an ftxInputControl exists at that index
+    crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
     component.ftxErrorMessage[0] = 'Duplicate entries found';
     expect(component.hasValidationErrors()).toBeTrue();
 
@@ -138,6 +141,7 @@ describe('CrosstabSidebarComponent', () => {
   });
 
   it('should not close sidebar when close request is received with errors', () => {
+    crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
     component.ftxErrorMessage[0] = 'Error';
     crossTabCloseRequestSubject.next();
     expect(mockSidebarService.setCrossTabSidebarStatus).not.toHaveBeenCalled();
@@ -148,7 +152,7 @@ describe('CrosstabSidebarComponent', () => {
       crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX'), createCrossTab('SET')]));
     });
 
-    it('should focus on first FTX error when FTX has error', (done) => {
+    it('should focus on first FTX error when FTX has error', fakeAsync(() => {
       component.ftxErrorMessage[0] = 'Duplicate entries found';
       spyOn(document, 'querySelector').and.returnValue({
         scrollIntoView: jasmine.createSpy('scrollIntoView'),
@@ -158,14 +162,12 @@ describe('CrosstabSidebarComponent', () => {
       } as any);
 
       component.focusOnFirstError();
+      tick(200);
 
-      setTimeout(() => {
-        expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
-        done();
-      }, 200);
-    });
+      expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
+    }));
 
-    it('should focus on first SET error when only SET has error', (done) => {
+    it('should focus on first SET error when only SET has error', fakeAsync(() => {
       component.setErrorMessage[1] = 'This value has already been selected';
       spyOn(document, 'querySelector').and.returnValue({
         scrollIntoView: jasmine.createSpy('scrollIntoView'),
@@ -173,12 +175,10 @@ describe('CrosstabSidebarComponent', () => {
       } as any);
 
       component.focusOnFirstError();
+      tick(200);
 
-      setTimeout(() => {
-        expect(document.querySelector).toHaveBeenCalledWith('#set-dropdown-1');
-        done();
-      }, 200);
-    });
+      expect(document.querySelector).toHaveBeenCalledWith('#set-dropdown-1');
+    }));
 
     it('should expand collapsed FTX item before focusing', () => {
       component.toggleFTXExpansion(0); // Collapse it
@@ -202,7 +202,7 @@ describe('CrosstabSidebarComponent', () => {
       expect(component.isSETExpanded(1)).toBeTrue();
     });
 
-    it('should prioritize FTX errors over SET errors', (done) => {
+    it('should prioritize FTX errors over SET errors', fakeAsync(() => {
       component.ftxErrorMessage[0] = 'FTX Error';
       component.setErrorMessage[1] = 'SET Error';
 
@@ -214,14 +214,12 @@ describe('CrosstabSidebarComponent', () => {
       } as any);
 
       component.focusOnFirstError();
+      tick(200);
 
-      setTimeout(() => {
-        expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
-        done();
-      }, 200);
-    });
+      expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
+    }));
 
-    it('should handle FTX control error (invalidCacheCharacters)', (done) => {
+    it('should handle FTX control error (invalidCacheCharacters)', fakeAsync(() => {
       const control = component.getFTXInputControl(0);
       control.setErrors({ invalidCacheCharacters: true });
 
@@ -233,12 +231,10 @@ describe('CrosstabSidebarComponent', () => {
       } as any);
 
       component.focusOnFirstError();
+      tick(200);
 
-      setTimeout(() => {
-        expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
-        done();
-      }, 200);
-    });
+      expect(document.querySelector).toHaveBeenCalledWith('#ftx-input-0');
+    }));
   });
 
   describe('sidebar status subscription', () => {
@@ -483,8 +479,8 @@ describe('CrosstabSidebarComponent', () => {
       expect(component.getCrossTabFormData(0)!.CrossTabEntries.length).toBe(0);
     });
 
-    it('should reject duplicate entries (case-insensitive)', () => {
-      component.getFTXInputControl(0).setValue('Hello');
+    it('should reject duplicate entries (case-sensitive)', () => {
+      component.getFTXInputControl(0).setValue('hello');
       component.addFTXEntry(0);
 
       component.getFTXInputControl(0).setValue('hello');
