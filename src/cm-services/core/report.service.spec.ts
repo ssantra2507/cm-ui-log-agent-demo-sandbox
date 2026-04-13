@@ -54,19 +54,4 @@ describe('ReportService', () => {
       expect(getStandardReportSpy).toHaveBeenCalled();
     });
   });
-
-  xdescribe(`getUserReports`, () => {
-    it(`should get User Reports`, () => {
-      // Arrange
-      const getUserProccessingReportsSpy = spyOn(apiHomeService, 'getUserProccessingReports').and.callThrough();
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: '123' }));
-
-      // Act
-      // service.getUserReports();
-
-      // Assert
-      expect(getUserProccessingReportsSpy).toHaveBeenCalled();
-    });
-  });
-  
 });
