@@ -8,8 +8,8 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { of, switchMap } from 'rxjs';
-import { MidasFunctions, ReporTrackReport } from 'projects/cm-midas-api';
+import { of, switchMap, forkJoin } from 'rxjs';
+import { MidasFunctions, ReporTrackReport, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -79,6 +79,8 @@ export class UserReportProcessComponent
 
   // Report definition
   private currentReportDefinition: ReporTrackReport | null = null;
+  // Report type information fetched from API
+  private currentReportTypeInfo: UserReportDefn | null = null;
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -154,32 +156,44 @@ export class UserReportProcessComponent
       }
     });
 
-    // Subscribe to report changes to load selection criteria
+    // Subscribe to report changes to load both definition and type information
     this.subSink.sink = this.userReportForm.get('ReportCreteria.report')?.valueChanges
       .pipe(
         switchMap((reportKey) => {
           if (!reportKey) {
-            return of(null);
+            return of({ definition: null, typeInfo: null });
           }
           this.spinner.show();
-          return this.reportService.getReportDefinition(reportKey);
+
+          // Fetch both report definition and type information in parallel
+          return forkJoin({
+            definition: this.reportService.getReportDefinition(reportKey),
+            typeInfo: this.reportService.getReportTypeDefinition(reportKey)
+          });
         })
       )
       .subscribe({
-        next: (reportDef) => {
+        next: ({ definition, typeInfo }) => {
           this.spinner.hide();
-          if (reportDef) {
-            this.currentReportDefinition = reportDef;
-            this.loadSelectionCriteria(reportDef);
-            this.userReportForm.get('ReportCreteria.reportType')?.setValue('ReportTrack Document');
+
+          if (definition) {
+            this.currentReportDefinition = definition;
+            this.currentReportTypeInfo = typeInfo;
+            this.loadSelectionCriteria(definition);
+
+            // Use ReportType from API, with fallback to default
+            const reportTypeName = typeInfo?.ReportType || 'ReportTrack Document';
+            this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
           } else {
             this.clearSelectionCriteria();
+            this.currentReportTypeInfo = null;
           }
         },
         error: (error) => {
           this.spinner.hide();
           this.toastService.ErrorToast('Failed to load report definition');
           console.error('Report definition error:', error);
+          this.currentReportTypeInfo = null;
         }
       });
 
@@ -284,11 +298,15 @@ export class UserReportProcessComponent
       return;
     }
 
+    // Prefer ReportType from API, fallback to derived type name
+    const reportTypeName = this.currentReportTypeInfo?.ReportType
+      || this.getReportTypeName(this.currentReportDefinition.ReportStyle);
+
     // Create extended document object with ReportType string
     const documentDetails: extReporTrackDocument = {
       Report: this.currentReportDefinition,
       Functions: [],
-      ReportType: this.getReportTypeName(this.currentReportDefinition.ReportStyle),
+      ReportType: reportTypeName,
     };
 
     // Configure modal options
@@ -385,6 +403,7 @@ export class UserReportProcessComponent
     this.showSelectionCriteria = false;
     this.selectionCriteriaFields = [];
     this.selectionCriteriaModel = {};
+    this.currentReportTypeInfo = null; // Clear type info on report deselection
     this.removeSelectionCriteriaControls();
   }
 
