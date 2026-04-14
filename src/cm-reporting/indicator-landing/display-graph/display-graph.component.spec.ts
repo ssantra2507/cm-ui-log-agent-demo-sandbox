@@ -32,7 +32,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisTabData } from './edit-axis-modal/edit-axis-modal.component';
 import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
-
+//unit test case for display graph
 describe('DisplayGraphComponent', () => {
   let component: DisplayGraphComponent;
   let fixture: ComponentFixture<DisplayGraphComponent>;
@@ -501,7 +501,6 @@ describe('DisplayGraphComponent', () => {
     expect(component['timeLineAxisData'].labelStaggered).toBeTrue();
   });
 
-
   // ---------------------------
   // customizeLegendItems
   // ---------------------------
@@ -527,7 +526,9 @@ describe('DisplayGraphComponent', () => {
     Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
     component.onResize();
     expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
-    if (original) { Object.defineProperty(window, 'innerWidth', original); }
+    if (original) {
+      Object.defineProperty(window, 'innerWidth', original);
+    }
   });
 
   it('should set default margins when window width >= 900', () => {
@@ -535,7 +536,9 @@ describe('DisplayGraphComponent', () => {
     Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
     component.onResize();
     expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
-    if (original) { Object.defineProperty(window, 'innerWidth', original); }
+    if (original) {
+      Object.defineProperty(window, 'innerWidth', original);
+    }
   });
 
   // ---------------------------
@@ -1310,7 +1313,18 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should deep copy axis titles arrays', () => {
-      const titleData = { text: 'Axis Title', alignment: 'center', fontFamily: 'Arial', fontSize: '12', bold: false, fontStyle: '', textColor: '#000', italic: false, underline: false, strikeout: false };
+      const titleData = {
+        text: 'Axis Title',
+        alignment: 'center',
+        fontFamily: 'Arial',
+        fontSize: '12',
+        bold: false,
+        fontStyle: '',
+        textColor: '#000',
+        italic: false,
+        underline: false,
+        strikeout: false,
+      };
       component['valueAxisData'] = {
         titles: [titleData],
         labelAngle: '0',
@@ -2214,10 +2228,7 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should build Y strips when yInterlaced is true', () => {
-      component['chartData'] = [
-        { indicator1: 10 },
-        { indicator1: 50 },
-      ];
+      component['chartData'] = [{ indicator1: 10 }, { indicator1: 50 }];
       component['valueAxisTickInterval'] = 10;
 
       const strips = component['buildYStrips']();
@@ -2228,10 +2239,7 @@ describe('DisplayGraphComponent', () => {
 
     it('should alternate strip colors', () => {
       component['yInterlaced'] = true;
-      component['chartData'] = [
-        { indicator1: 0 },
-        { indicator1: 100 },
-      ];
+      component['chartData'] = [{ indicator1: 0 }, { indicator1: 100 }];
       component['valueAxisTickInterval'] = 10;
 
       const strips = component['buildYStrips']();
@@ -2731,7 +2739,10 @@ describe('DisplayGraphComponent', () => {
           Indicator: { OID: 1, Name: 'Test', Code: 'T' },
           Facility: { OID: 10, Name: 'Fac', Code: 'F' },
           Values: [0, 10],
-          Labels: [{ Label: 'Jan', Month: '1', Year: '2025' }, { Label: 'Feb', Month: '2', Year: '2025' }],
+          Labels: [
+            { Label: 'Jan', Month: '1', Year: '2025' },
+            { Label: 'Feb', Month: '2', Year: '2025' },
+          ],
         },
       ];
       component['options'] = mockPayload;
@@ -3172,7 +3183,10 @@ describe('DisplayGraphComponent', () => {
     ];
 
     it('should build pie chart data', () => {
-      component['options'] = { ...mockPayload, Facilities: { AllFacilities: false, Facilities: [mockPayload.Facilities.Facilities[0]] } };
+      component['options'] = {
+        ...mockPayload,
+        Facilities: { AllFacilities: false, Facilities: [mockPayload.Facilities.Facilities[0]] },
+      };
       const result = component['buildDataForPieChart'](mockPieData);
       expect(result).toBeDefined();
       expect(Array.isArray(result)).toBeTrue();
@@ -3250,18 +3264,20 @@ describe('DisplayGraphComponent', () => {
   describe('applyAxisSettings', () => {
     beforeEach(() => {
       component['valueAxisData'] = {
-        titles: [{
-          text: 'Y Axis',
-          alignment: 'center',
-          textColor: '#000',
-          fontFamily: 'Arial',
-          fontSize: '12',
-          fontStyle: 'normal',
-          bold: false,
-          italic: false,
-          underline: false,
-          strikeout: false,
-        }],
+        titles: [
+          {
+            text: 'Y Axis',
+            alignment: 'center',
+            textColor: '#000',
+            fontFamily: 'Arial',
+            fontSize: '12',
+            fontStyle: 'normal',
+            bold: false,
+            italic: false,
+            underline: false,
+            strikeout: false,
+          },
+        ],
         labelAngle: '45',
         labelStaggered: false,
         labelFontFamily: 'Arial',
@@ -3377,10 +3393,10 @@ describe('DisplayGraphComponent', () => {
       component['valueAxisData'].scaleDecimals = '2';
       component['applyAxisSettings']();
 
-      expect(mockChartInstance.option).toHaveBeenCalledWith(
-        'valueAxis[0].label.format',
-        { type: 'percent', precision: 2 }
-      );
+      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
+        type: 'percent',
+        precision: 2,
+      });
     });
 
     it('should apply currency format', () => {
@@ -3397,10 +3413,10 @@ describe('DisplayGraphComponent', () => {
       component['valueAxisData'].scaleDecimals = '2';
       component['applyAxisSettings']();
 
-      expect(mockChartInstance.option).toHaveBeenCalledWith(
-        'valueAxis[0].label.format',
-        { type: 'currency', precision: 2 }
-      );
+      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
+        type: 'currency',
+        precision: 2,
+      });
     });
 
     it('should apply scientific format', () => {
@@ -3417,10 +3433,10 @@ describe('DisplayGraphComponent', () => {
       component['valueAxisData'].scaleDecimals = '3';
       component['applyAxisSettings']();
 
-      expect(mockChartInstance.option).toHaveBeenCalledWith(
-        'valueAxis[0].label.format',
-        { type: 'exponential', precision: 3 }
-      );
+      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
+        type: 'exponential',
+        precision: 3,
+      });
     });
 
     it('should apply fixedPoint format with decimals', () => {
@@ -3437,10 +3453,10 @@ describe('DisplayGraphComponent', () => {
       component['valueAxisData'].scaleDecimals = '2';
       component['applyAxisSettings']();
 
-      expect(mockChartInstance.option).toHaveBeenCalledWith(
-        'valueAxis[0].label.format',
-        { type: 'fixedPoint', precision: 2 }
-      );
+      expect(mockChartInstance.option).toHaveBeenCalledWith('valueAxis[0].label.format', {
+        type: 'fixedPoint',
+        precision: 2,
+      });
     });
 
     it('should clear format when no decimals specified', () => {
@@ -3573,18 +3589,20 @@ describe('DisplayGraphComponent', () => {
 
     beforeEach(() => {
       component['valueAxisData'] = {
-        titles: [{
-          text: 'Y Axis Title',
-          alignment: 'center',
-          textColor: '#FF0000',
-          fontFamily: 'Arial',
-          fontSize: '14',
-          fontStyle: 'normal',
-          bold: true,
-          italic: false,
-          underline: true,
-          strikeout: false,
-        }],
+        titles: [
+          {
+            text: 'Y Axis Title',
+            alignment: 'center',
+            textColor: '#FF0000',
+            fontFamily: 'Arial',
+            fontSize: '14',
+            fontStyle: 'normal',
+            bold: true,
+            italic: false,
+            underline: true,
+            strikeout: false,
+          },
+        ],
         labelAngle: '0',
         labelStaggered: false,
         labelFontFamily: 'Arial',
@@ -3604,18 +3622,20 @@ describe('DisplayGraphComponent', () => {
       };
 
       component['timeLineAxisData'] = {
-        titles: [{
-          text: 'X Axis Title',
-          alignment: 'center',
-          textColor: '#0000FF',
-          fontFamily: 'Verdana',
-          fontSize: '13',
-          fontStyle: 'normal',
-          bold: false,
-          italic: true,
-          underline: false,
-          strikeout: true,
-        }],
+        titles: [
+          {
+            text: 'X Axis Title',
+            alignment: 'center',
+            textColor: '#0000FF',
+            fontFamily: 'Verdana',
+            fontSize: '13',
+            fontStyle: 'normal',
+            bold: false,
+            italic: true,
+            underline: false,
+            strikeout: true,
+          },
+        ],
         labelAngle: '0',
         labelStaggered: false,
         labelFontFamily: 'Arial',
@@ -3787,18 +3807,20 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should handle empty title text', () => {
-      component['valueAxisData'].titles = [{
-        text: '',
-        alignment: 'center',
-        textColor: '#000',
-        fontFamily: 'Arial',
-        fontSize: '12',
-        fontStyle: 'normal',
-        bold: false,
-        italic: false,
-        underline: false,
-        strikeout: false,
-      }];
+      component['valueAxisData'].titles = [
+        {
+          text: '',
+          alignment: 'center',
+          textColor: '#000',
+          fontFamily: 'Arial',
+          fontSize: '12',
+          fontStyle: 'normal',
+          bold: false,
+          italic: false,
+          underline: false,
+          strikeout: false,
+        },
+      ];
 
       expect(() => component['applyAxisTextDecoration']()).not.toThrow();
     });
@@ -3844,10 +3866,7 @@ describe('DisplayGraphComponent', () => {
       component['valueAxisData'].labelStrikeout = true;
       component['applyAxisTextDecoration']();
 
-      expect(mockValueLabelElements[0].setAttribute).toHaveBeenCalledWith(
-        'text-decoration',
-        'underline line-through'
-      );
+      expect(mockValueLabelElements[0].setAttribute).toHaveBeenCalledWith('text-decoration', 'underline line-through');
     });
 
     it('should use default colors when not specified', () => {
@@ -4199,18 +4218,20 @@ describe('DisplayGraphComponent', () => {
 
   describe('buildArgumentAxisConfig', () => {
     const mockAxisData = {
-      titles: [{
-        text: 'X Axis',
-        alignment: 'center',
-        textColor: '#000',
-        fontFamily: 'Arial',
-        fontSize: '12',
-        fontStyle: 'normal',
-        bold: false,
-        italic: false,
-        underline: false,
-        strikeout: false,
-      }],
+      titles: [
+        {
+          text: 'X Axis',
+          alignment: 'center',
+          textColor: '#000',
+          fontFamily: 'Arial',
+          fontSize: '12',
+          fontStyle: 'normal',
+          bold: false,
+          italic: false,
+          underline: false,
+          strikeout: false,
+        },
+      ],
       labelAngle: '0',
       labelStaggered: false,
       labelFontFamily: 'Arial',
@@ -4957,10 +4978,7 @@ describe('DisplayGraphComponent', () => {
     it('should set numeric values for series keys', () => {
       const result = component['buildDataForCommonChartForPolar'](mockIndicatorData);
 
-      const seriesOid = component.getSeriesOid(
-        mockIndicatorData[0].Indicator,
-        mockIndicatorData[0].Facility
-      );
+      const seriesOid = component.getSeriesOid(mockIndicatorData[0].Indicator, mockIndicatorData[0].Facility);
       expect(result[0][seriesOid]).toBe(10);
       expect(result[1][seriesOid]).toBe(20);
     });
@@ -5184,7 +5202,9 @@ describe('DisplayGraphComponent', () => {
       expect(component.chartThemes.length).toBeGreaterThan(0);
       // Verify sorted order
       for (let i = 1; i < component.chartThemes.length; i++) {
-        expect(component.chartThemes[i].text.localeCompare(component.chartThemes[i - 1].text)).toBeGreaterThanOrEqual(0);
+        expect(component.chartThemes[i].text.localeCompare(component.chartThemes[i - 1].text)).toBeGreaterThanOrEqual(
+          0
+        );
       }
     });
 
@@ -5760,9 +5780,7 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should preserve non-numeric properties', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([
-        { label: 'Jan 2024', val1: 10, color: 'red' },
-      ]);
+      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Jan 2024', val1: 10, color: 'red' }]);
 
       const mockData = [] as any;
       const result = component['buildDataForPolarChart'](mockData);
@@ -5771,9 +5789,7 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should extract first word as month name', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([
-        { label: 'Quarter 1 2024', val1: 10 },
-      ]);
+      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Quarter 1 2024', val1: 10 }]);
 
       const mockData = [] as any;
       const result = component['buildDataForPolarChart'](mockData);
@@ -5791,9 +5807,7 @@ describe('DisplayGraphComponent', () => {
     });
 
     it('should handle multiple numeric series', () => {
-      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([
-        { label: 'Jan 2024', val1: 10, val2: 20 },
-      ]);
+      spyOn<any>(component, 'buildDataForCommonChart').and.returnValue([{ label: 'Jan 2024', val1: 10, val2: 20 }]);
 
       const mockData = [] as any;
       const result = component['buildDataForPolarChart'](mockData);
@@ -5810,4 +5824,3 @@ describe('DisplayGraphComponent', () => {
     });
   });
 });
-
