@@ -719,8 +719,16 @@ describe('DischargeGeneralComponent', () => {
   });
 
   describe('onResize', () => {
+    const originalInnerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+
+    afterEach(() => {
+      if (originalInnerWidth) {
+        Object.defineProperty(window, 'innerWidth', originalInnerWidth);
+      }
+    });
+
     it('should set isSmallerDeviceWidth to true when width is between 768 and 1023', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(800);
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
 
       component.onResize();
 
@@ -728,7 +736,7 @@ describe('DischargeGeneralComponent', () => {
     });
 
     it('should set isSmallerDeviceWidth to true at boundary 768', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(768);
+      Object.defineProperty(window, 'innerWidth', { value: 768, configurable: true });
 
       component.onResize();
 
@@ -736,7 +744,7 @@ describe('DischargeGeneralComponent', () => {
     });
 
     it('should set isSmallerDeviceWidth to false at boundary 1024', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(1024);
+      Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
 
       component.onResize();
 
@@ -744,7 +752,7 @@ describe('DischargeGeneralComponent', () => {
     });
 
     it('should set isSmallerDeviceWidth to false when width is less than 768', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(500);
+      Object.defineProperty(window, 'innerWidth', { value: 500, configurable: true });
 
       component.onResize();
 
@@ -752,7 +760,7 @@ describe('DischargeGeneralComponent', () => {
     });
 
     it('should set isSmallerDeviceWidth to false when width is greater than 1024', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(1920);
+      Object.defineProperty(window, 'innerWidth', { value: 1920, configurable: true });
 
       component.onResize();
 

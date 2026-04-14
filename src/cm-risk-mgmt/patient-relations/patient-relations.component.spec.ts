@@ -177,7 +177,7 @@ describe('PatientRelationsComponent', () => {
     helpService = jasmine.createSpyObj('HelpService', ['getHelpUrl', 'loadHelpDocument']);
     const location = jasmine.createSpyObj('Location', ['back', 'go']);
 
-    const fieldRulesService = jasmine.createSpyObj('FieldRulesService', ['getFieldRules', 'setUserFieldLoaded'], {
+    const fieldRulesService = jasmine.createSpyObj('FieldRulesService', ['getFieldRules', 'setUserFieldLoaded', 'setShowRules'], {
       showRules$: new BehaviorSubject(false),
       userFieldLoaded$: new BehaviorSubject(false),
     });

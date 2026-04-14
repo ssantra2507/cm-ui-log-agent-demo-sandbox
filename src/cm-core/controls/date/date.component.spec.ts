@@ -552,7 +552,16 @@ describe('DateComponent', () => {
   });
 
   describe('setDatepickerPlacement', () => {
+    const originalInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+
+    afterEach(() => {
+      if (originalInnerHeight) {
+        Object.defineProperty(window, 'innerHeight', originalInnerHeight);
+      }
+    });
+
     it('should set placement to bottom when enough space', () => {
+      Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
       component['datepicker'] = { placement: '' } as any;
       spyOn(component.inp.nativeElement, 'getBoundingClientRect').and.returnValue({ top: 100 });
       component.setDatepickerPlacement();
@@ -560,8 +569,9 @@ describe('DateComponent', () => {
     });
 
     it('should set placement to top when near bottom', () => {
+      Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
       component['datepicker'] = { placement: '' } as any;
-      spyOn(component.inp.nativeElement, 'getBoundingClientRect').and.returnValue({ top: window.innerHeight - 100 });
+      spyOn(component.inp.nativeElement, 'getBoundingClientRect').and.returnValue({ top: 700 });
       component.setDatepickerPlacement();
       expect(component['datepicker'].placement).toEqual('top');
     });

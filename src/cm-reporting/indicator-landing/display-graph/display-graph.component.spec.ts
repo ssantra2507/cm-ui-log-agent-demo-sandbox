@@ -510,15 +510,19 @@ describe('DisplayGraphComponent', () => {
   // ---------------------------
 
   it('should set small margins when window width < 900', () => {
-    spyOnProperty(window, 'innerWidth').and.returnValue(800);
+    const original = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
     component.onResize();
     expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
+    if (original) { Object.defineProperty(window, 'innerWidth', original); }
   });
 
   it('should set default margins when window width >= 900', () => {
-    spyOnProperty(window, 'innerWidth').and.returnValue(1200);
+    const original = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
     component.onResize();
     expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
+    if (original) { Object.defineProperty(window, 'innerWidth', original); }
   });
 
   // ---------------------------

@@ -468,6 +468,18 @@ describe('ConcurrentReferralComponent', () => {
   // ─── onResize / capturePotrait ─────────────────────────────────────────────
 
   describe('onResize and capturePotrait', () => {
+    const origPlatform = navigator.platform;
+    const origMaxTouch = navigator.maxTouchPoints;
+    const origInnerWidth = window.innerWidth;
+    const origInnerHeight = window.innerHeight;
+
+    afterEach(() => {
+      Object.defineProperty(navigator, 'platform', { value: origPlatform, configurable: true, writable: true });
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: origMaxTouch, configurable: true, writable: true });
+      Object.defineProperty(window, 'innerWidth', { value: origInnerWidth, configurable: true, writable: true });
+      Object.defineProperty(window, 'innerHeight', { value: origInnerHeight, configurable: true, writable: true });
+    });
+
     it('should call capturePotrait on resize', () => {
       spyOn<any>(component, 'capturePotrait');
       component.onResize();
@@ -475,29 +487,21 @@ describe('ConcurrentReferralComponent', () => {
     });
 
     it('should set isPortrait to true on iOS device in portrait mode', () => {
-      const origPlatform = navigator.platform;
-      const origMaxTouch = navigator.maxTouchPoints;
       Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });
       Object.defineProperty(navigator, 'maxTouchPoints', { value: 2, configurable: true });
-      spyOnProperty(window, 'innerWidth').and.returnValue(400);
-      spyOnProperty(window, 'innerHeight').and.returnValue(800);
+      Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
       component['capturePotrait']();
       expect(component.isPortrait).toBeTrue();
-      Object.defineProperty(navigator, 'platform', { value: origPlatform, configurable: true });
-      Object.defineProperty(navigator, 'maxTouchPoints', { value: origMaxTouch, configurable: true });
     });
 
     it('should set isPortrait to false on iOS device in landscape mode', () => {
-      const origPlatform = navigator.platform;
-      const origMaxTouch = navigator.maxTouchPoints;
       Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });
       Object.defineProperty(navigator, 'maxTouchPoints', { value: 2, configurable: true });
-      spyOnProperty(window, 'innerWidth').and.returnValue(800);
-      spyOnProperty(window, 'innerHeight').and.returnValue(400);
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 400, configurable: true });
       component['capturePotrait']();
       expect(component.isPortrait).toBeFalse();
-      Object.defineProperty(navigator, 'platform', { value: origPlatform, configurable: true });
-      Object.defineProperty(navigator, 'maxTouchPoints', { value: origMaxTouch, configurable: true });
     });
 
     it('should set isPortrait to false on non-iOS device', () => {

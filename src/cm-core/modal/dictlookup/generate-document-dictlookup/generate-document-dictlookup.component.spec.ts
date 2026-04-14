@@ -410,6 +410,7 @@ describe('GenerateDocumentDictlookupComponent', () => {
       const closeSpy = spyOn(component, 'close');
       const openSpy = spyOn(window, 'open');
       coreService.getSiteParameter.and.returnValue(of('/temp/path' as any));
+      documentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: ReportType.WordDocument } } as any));
       component.SelectedRow = { Name: 'SingleDoc' } as any;
 
       component.onDocument('single');
@@ -422,6 +423,7 @@ describe('GenerateDocumentDictlookupComponent', () => {
       const closeSpy = spyOn(component, 'close');
       const openSpy = spyOn(window, 'open');
       coreService.getSiteParameter.and.returnValue(of('/temp/path' as any));
+      documentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: ReportType.WordDocument } } as any));
       (component as any).isTabDevice = false;
       component.SelectedRowGroup = {
         expandedData: {
@@ -430,21 +432,29 @@ describe('GenerateDocumentDictlookupComponent', () => {
       };
 
       component.onDocument('group');
+      tick();
 
       expect(closeSpy).toHaveBeenCalled();
       expect(openSpy).toHaveBeenCalledTimes(2);
     }));
 
-    it('should call openGroupDocumentIpad for group on tablet', () => {
+    it('should call openGroupDocumentIpad for group on tablet', fakeAsync(() => {
       spyOn(component, 'close');
       coreService.getSiteParameter.and.returnValue(of('/temp/path' as any));
+      documentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: ReportType.WordDocument } } as any));
       (component as any).isTabDevice = true;
+      component.SelectedRowGroup = {
+        expandedData: {
+          Items: [{ ReportName: 'Doc1' }],
+        },
+      };
       const ipadSpy = spyOn(component, 'openGroupDocumentIpad').and.callFake(() => {});
 
       component.onDocument('group');
+      tick();
 
       expect(ipadSpy).toHaveBeenCalled();
-    });
+    }));
 
     it('should show error toast when path is falsy', () => {
       spyOn(component, 'close');

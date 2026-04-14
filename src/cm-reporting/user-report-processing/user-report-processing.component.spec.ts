@@ -11,8 +11,9 @@ import { of, Subject } from 'rxjs';
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { HelpService, MidasFunctions } from 'projects/cm-midas-api';
+import { HelpService, MidasFunctions, ReporTrackService } from 'projects/cm-midas-api';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ReportService as ReportingReportService } from 'src/cm-services/reporting/report.service';
 
 const mockAuthService = {
   getUser: jasmine.createSpy('getUser').and.returnValue({ SessionID: '123', name: 'Test User' }),
@@ -26,6 +27,10 @@ const mockPatientService = { clearPatient: jasmine.createSpy('clearPatient') };
 const mockCommonPropertiesService = { siteParameters$: of({}) };
 const mockToastrService = { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') };
 const mockHelpService = { openHelp: jasmine.createSpy('openHelp') };
+const mockReporTrackService = jasmine.createSpyObj('ReporTrackService', ['getUserProccessingReports']);
+mockReporTrackService.getUserProccessingReports.and.returnValue(of({ Reports: [] }));
+const mockReportingReportService = jasmine.createSpyObj('ReportingReportService', ['getReportDefinition', 'getReportList']);
+mockReportingReportService.getReportList.and.returnValue(of({ Reports: [] }));
 
 describe('DocumentlistUtilityComponent', () => {
   let component: UserReportProcessComponent;
@@ -54,6 +59,8 @@ describe('DocumentlistUtilityComponent', () => {
         { provide: ToastrService, useValue: mockToastrService },
         { provide: HelpService, useValue: mockHelpService },
         { provide: CMValidators, useValue: {} },
+        { provide: ReporTrackService, useValue: mockReporTrackService },
+        { provide: ReportingReportService, useValue: mockReportingReportService },
       ],
       teardown: { destroyAfterEach: false },
       schemas: [NO_ERRORS_SCHEMA],

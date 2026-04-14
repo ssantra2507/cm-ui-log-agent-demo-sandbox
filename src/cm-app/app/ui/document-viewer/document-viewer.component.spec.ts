@@ -2028,7 +2028,7 @@ describe('DocumentViewerComponent', () => {
       spyOn(component, 'openMessage');
       const doc = {
         Report: {
-          ReportStyle: 0,
+          ReportStyle: 2,
           ReportItems: [],
           Message: '',
           Name: 'test',
@@ -2084,8 +2084,7 @@ describe('DocumentViewerComponent', () => {
       tick(1100);
 
       expect(component.error).toBeTrue();
-      // catchError returns of(null), subscribe gets null → else branch sets 'No documents generated'
-      expect(component.statusMessage).toBe('No documents generated');
+      expect(component.statusMessage).toBe('Failed to load generated documents');
     }));
 
     it('should handle Error notification with Compilaton stopped message (already reloaded)', fakeAsync(() => {

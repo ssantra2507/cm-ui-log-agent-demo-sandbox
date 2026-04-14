@@ -18,6 +18,11 @@ describe('IosFixesDirective', () => {
 
   describe('constructor with bsDatepicker on non-iOS', () => {
     it('should create with bsDatepicker on non-iOS and not subscribe', () => {
+      const origPlatform = navigator.platform;
+      const origMaxTouch = navigator.maxTouchPoints;
+      Object.defineProperty(navigator, 'platform', { value: 'Win32', writable: true, configurable: true });
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, writable: true, configurable: true });
+
       const mockDatepicker = {
         onShown: new EventEmitter(),
       } as unknown as BsDatepickerDirective;
@@ -25,6 +30,9 @@ describe('IosFixesDirective', () => {
       const directive = new IosFixesDirective(mockDatepicker);
       expect(directive).toBeTruthy();
       expect((directive as any).subscription).toBeUndefined();
+
+      Object.defineProperty(navigator, 'platform', { value: origPlatform, writable: true, configurable: true });
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: origMaxTouch, writable: true, configurable: true });
     });
   });
 
