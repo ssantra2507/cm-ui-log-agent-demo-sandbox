@@ -1,15 +1,23 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ReportService } from './report.service';
-import mockReportList from './mock-report-list.json';
+import { ReporTrackService } from 'projects/cm-midas-api';
+import { of } from 'rxjs';
 
-describe('ReportService', () => {
+describe('ReportService (reporting)', () => {
   let service: ReportService;
   let httpMock: HttpTestingController;
+  let reporTrackServiceSpy: jasmine.SpyObj<ReporTrackService>;
 
   beforeEach(() => {
+    reporTrackServiceSpy = jasmine.createSpyObj('ReporTrackService', ['getUserProccessingReports']);
+
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
+      providers: [
+        ReportService,
+        { provide: ReporTrackService, useValue: reporTrackServiceSpy },
+      ],
     });
     service = TestBed.inject(ReportService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -103,29 +111,33 @@ describe('ReportService', () => {
   });
 
   describe('getReportList', () => {
-    it('should return mock report list when useMockData is true', fakeAsync(() => {
-      service.useMockData = true;
+    it('should call reporTrackService.getUserProccessingReports and transform response', () => {
+      const mockResponse = {
+        Reports: [
+          { Report: { OID: 554, Name: 'Report 1', Code: 'R1' } },
+          { Report: { OID: 555, Name: 'Report 2', Code: 'R2' } },
+        ],
+      } as any;
+      reporTrackServiceSpy.getUserProccessingReports.and.returnValue(of(mockResponse));
 
       service.getReportList().subscribe((result) => {
-        expect(result).toEqual(mockReportList as any);
-        expect(result.Reports.length).toBeGreaterThan(0);
+        expect(result.Reports.length).toBe(2);
         expect(result.Reports[0].OID).toBe(554);
+        expect(result.Reports[0].Name).toBe('Report 1');
+        expect(result.Reports[0].Code).toBe('R1');
+        expect(result.Reports[1].OID).toBe(555);
       });
 
-      tick(500);
-    }));
+      expect(reporTrackServiceSpy.getUserProccessingReports).toHaveBeenCalled();
+    });
 
-    it('should call HTTP GET when useMockData is false', () => {
-      service.useMockData = false;
-      const mockResponse = { Reports: [{ OID: 1, Name: 'Report 1' }] };
+    it('should return empty Reports array when response has no Reports', () => {
+      const mockResponse = { Reports: null } as any;
+      reporTrackServiceSpy.getUserProccessingReports.and.returnValue(of(mockResponse));
 
       service.getReportList().subscribe((result) => {
-        expect(result).toEqual(mockResponse as any);
+        expect(result.Reports.length).toBe(0);
       });
-
-      const req = httpMock.expectOne('/api/reports/list');
-      expect(req.request.method).toBe('GET');
-      req.flush(mockResponse);
     });
   });
 });

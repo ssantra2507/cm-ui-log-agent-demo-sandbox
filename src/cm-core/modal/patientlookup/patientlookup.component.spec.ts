@@ -41,19 +41,12 @@ import { Utilities } from '../../classes/utilities';
 import { Navigation } from '../../classes/navigation';
 import { TableModule } from 'primeng/table';
 
-// Patch BsModalService.copyEvent at prototype level to prevent 'to.emit is not a function'
-// errors during test teardown. BsModalService is providedIn:'platform' (singleton across all
-// test suites), so stale copyEvent subscriptions accumulate and fire against destroyed
-// EventEmitters when any later suite tears down.
-const origCopyEvent = (BsModalService.prototype as any).copyEvent;
-if (origCopyEvent && !(BsModalService.prototype as any)._copyEventPatched) {
-  (BsModalService.prototype as any).copyEvent = function(from: any, to: any) {
-    from.subscribe((data: any) => {
-      if (to && typeof to.emit === 'function') {
-        to.emit(this.lastDismissReason || data);
-      }
-    });
-  };
+// Patch BsModalService.copyEvent at prototype level to prevent teardown errors.
+// BsModalService is providedIn:'platform' (singleton across all test suites),
+// so stale copyEvent subscriptions accumulate and fire against destroyed
+// components when any later suite tears down. No-op is safe for tests.
+if (!(BsModalService.prototype as any)._copyEventPatched) {
+  (BsModalService.prototype as any).copyEvent = function() {};
   (BsModalService.prototype as any)._copyEventPatched = true;
 }
 

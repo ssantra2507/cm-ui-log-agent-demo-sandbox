@@ -111,6 +111,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
   functionCode: string | null;
+  downloadId: string | null;
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -174,6 +175,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.isSingle = params.get('isSingle');
       this.userId = params.get('userId');
       this.sessionID = params.get('sessionID');
+      this.downloadId = params.get('downloadId');
     });
 
     const userId = parseInt(this.userId);
@@ -391,17 +393,31 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                         );
                         this.loading = false;
                         this.spinner.hide();
-                        return of(null);
+                        return EMPTY;
                       })
                     )
                     .subscribe((response) => {
+                      this.files = response;
+                      this.filePath = this.files[0];
+                      this.numOfDocuments = response?.length;
                       if (response && response.length > 0) {
-                        this.files = response;
-                        this.filePath = this.files[0];
-                        this.numOfDocuments = response?.length;
-                        this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
-                        this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
-                        this.statusMessage = 'Report loaded successfully';
+                        if (!this.isDocTypeWordDocument) {
+                          this.loading = false;
+                          this.spinner.hide();
+                          this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
+                            saveAs(blob, `${this.documentName}.docx`);
+                            if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
+                              const channel = new BroadcastChannel(this.downloadId);
+                              channel.postMessage('success');
+                              channel.close();
+                            }
+                            window.close();
+                          });
+                        } else {
+                          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+                          this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                          this.statusMessage = 'Report loaded successfully';
+                        }
                       } else {
                         this.error = true;
                         this.statusMessage = 'No documents generated';

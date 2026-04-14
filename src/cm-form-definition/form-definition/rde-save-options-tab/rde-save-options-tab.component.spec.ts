@@ -33,29 +33,28 @@ describe('RdeSaveOptionsTabComponent', () => {
   });
 
   describe('capturePotrait', () => {
-    let originalInnerWidth;
-    let originalInnerHeight;
+    const originalWidthDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    const originalHeightDescriptor = Object.getOwnPropertyDescriptor(window, 'innerHeight');
 
-    beforeAll(() => {
-      originalInnerWidth = window.innerWidth;
-      originalInnerHeight = window.innerHeight;
-    });
-
-    afterAll(() => {
-      window.innerWidth = originalInnerWidth;
-      window.innerHeight = originalInnerHeight;
+    afterEach(() => {
+      if (originalWidthDescriptor) {
+        Object.defineProperty(window, 'innerWidth', originalWidthDescriptor);
+      }
+      if (originalHeightDescriptor) {
+        Object.defineProperty(window, 'innerHeight', originalHeightDescriptor);
+      }
     });
 
     it('should return true when window width is less than window height', () => {
-      window.innerWidth = 200;
-      window.innerHeight = 400;
+      Object.defineProperty(window, 'innerWidth', { value: 200, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 400, configurable: true });
       const result = component.capturePotrait();
       expect(result).toBe(true);
     });
 
     it('should return false when window width is greater than or equal to window height', () => {
-      window.innerWidth = 400;
-      window.innerHeight = 200;
+      Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 200, configurable: true });
       const result = component.capturePotrait();
       expect(result).toBe(false);
     });

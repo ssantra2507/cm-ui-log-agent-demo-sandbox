@@ -958,26 +958,34 @@ describe('GeneralComponent', () => {
 
   // ======== onResize ========
   describe('onResize', () => {
+    const originalInnerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+
+    afterEach(() => {
+      if (originalInnerWidth) {
+        Object.defineProperty(window, 'innerWidth', originalInnerWidth);
+      }
+    });
+
     it('should set isSmallerDeviceWidth to true when width is between 768 and 1024', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(800);
+      Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
       component.onResize();
       expect(component.isSmallerDeviceWidth).toBe(true);
     });
 
     it('should set isSmallerDeviceWidth to false when width is >= 1024', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(1200);
+      Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
       component.onResize();
       expect(component.isSmallerDeviceWidth).toBe(false);
     });
 
     it('should set isSmallerDeviceWidth to false when width is < 768', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(500);
+      Object.defineProperty(window, 'innerWidth', { value: 500, configurable: true });
       component.onResize();
       expect(component.isSmallerDeviceWidth).toBe(false);
     });
 
     it('should set isSmallerDeviceWidth to true at exactly 768', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(768);
+      Object.defineProperty(window, 'innerWidth', { value: 768, configurable: true });
       component.onResize();
       expect(component.isSmallerDeviceWidth).toBe(true);
     });
@@ -1708,20 +1716,28 @@ describe('GeneralComponent', () => {
 
   // ======== onResize – boundary 1023 ========
   describe('onResize - boundary values', () => {
+    const originalInnerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+
+    afterEach(() => {
+      if (originalInnerWidth) {
+        Object.defineProperty(window, 'innerWidth', originalInnerWidth);
+      }
+    });
+
     it('should set isSmallerDeviceWidth to true at 1023', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(1023);
+      Object.defineProperty(window, 'innerWidth', { value: 1023, configurable: true });
       component.onResize();
       expect(component.isSmallerDeviceWidth).toBe(true);
     });
 
     it('should set isSmallerDeviceWidth to false at exactly 1024', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(1024);
+      Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
       component.onResize();
       expect(component.isSmallerDeviceWidth).toBe(false);
     });
 
     it('should set isSmallerDeviceWidth to false at 767', () => {
-      spyOnProperty(window, 'innerWidth').and.returnValue(767);
+      Object.defineProperty(window, 'innerWidth', { value: 767, configurable: true });
       component.onResize();
       expect(component.isSmallerDeviceWidth).toBe(false);
     });

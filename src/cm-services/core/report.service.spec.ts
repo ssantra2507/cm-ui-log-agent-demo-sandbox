@@ -8,9 +8,7 @@ describe('ReportService', () => {
 
   beforeEach(() => {
     apiHomeServiceSpy = jasmine.createSpyObj<HomeService>('HomeService', [
-      'getReportsList',
-      'getStandardReport',
-      'getUserProccessingReports',
+      'getHomePage',
     ]);
 
     TestBed.configureTestingModule({

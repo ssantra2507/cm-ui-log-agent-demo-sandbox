@@ -54,6 +54,7 @@ describe('WorklistComponent', () => {
     },
     hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
     isAFocusRule: jasmine.createSpy('isAFocusRule').and.returnValue(null),
+    isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
   };
 
   const coreServiceMock = {
@@ -93,6 +94,7 @@ describe('WorklistComponent', () => {
     removeItem: jasmine.createSpy('removeItem'),
     getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
     getItemProp: jasmine.createSpy('getItemProp').and.returnValue('/home'),
+    getItemByProp: jasmine.createSpy('getItemByProp').and.returnValue(null),
     getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(-1),
     getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(0),
     markTraversal: jasmine.createSpy('markTraversal'),

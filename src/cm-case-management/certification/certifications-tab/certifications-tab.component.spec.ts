@@ -437,42 +437,48 @@ describe('CertificationsTabComponent', () => {
     expect(result).toBe(false);
   });
   it('should set isLargeScreen to false when in portrait mode and width is less than 992', fakeAsync(() => {
-    // Mock the window properties
-    spyOnProperty(window, 'innerHeight').and.returnValue(1000);
-    spyOnProperty(window, 'innerWidth').and.returnValue(500);
+    const originalHeight = window.innerHeight;
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerHeight', { value: 1000, writable: true, configurable: true });
+    Object.defineProperty(window, 'innerWidth', { value: 500, writable: true, configurable: true });
 
     component.onOrientationChange();
-
-    // Simulate the passage of time
     tick(100);
 
     expect(component.isLargeScreen).toBe(false);
+
+    Object.defineProperty(window, 'innerHeight', { value: originalHeight, writable: true, configurable: true });
+    Object.defineProperty(window, 'innerWidth', { value: originalWidth, writable: true, configurable: true });
   }));
 
   it('should set isLargeScreen to true when in landscape mode', fakeAsync(() => {
-    // Mock the window properties
-    spyOnProperty(window, 'innerHeight').and.returnValue(500);
-    spyOnProperty(window, 'innerWidth').and.returnValue(1000);
+    const originalHeight = window.innerHeight;
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerHeight', { value: 500, writable: true, configurable: true });
+    Object.defineProperty(window, 'innerWidth', { value: 1000, writable: true, configurable: true });
 
     component.onOrientationChange();
-
-    // Simulate the passage of time
     tick(100);
 
     expect(component.isLargeScreen).toBe(true);
+
+    Object.defineProperty(window, 'innerHeight', { value: originalHeight, writable: true, configurable: true });
+    Object.defineProperty(window, 'innerWidth', { value: originalWidth, writable: true, configurable: true });
   }));
 
   it('should set isLargeScreen to true when in portrait mode but width is greater than or equal to 992', fakeAsync(() => {
-    // Mock the window properties
-    spyOnProperty(window, 'innerHeight').and.returnValue(1000);
-    spyOnProperty(window, 'innerWidth').and.returnValue(992);
+    const originalHeight = window.innerHeight;
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerHeight', { value: 1000, writable: true, configurable: true });
+    Object.defineProperty(window, 'innerWidth', { value: 992, writable: true, configurable: true });
 
     component.onOrientationChange();
-
-    // Simulate the passage of time
     tick(100);
 
     expect(component.isLargeScreen).toBe(true);
+
+    Object.defineProperty(window, 'innerHeight', { value: originalHeight, writable: true, configurable: true });
+    Object.defineProperty(window, 'innerWidth', { value: originalWidth, writable: true, configurable: true });
   }));
 
   it('should add event listeners on ngOnInit', () => {

@@ -67,6 +67,7 @@ describe('RemindernoteService', () => {
       ],
     });
     service = TestBed.inject(RemindernoteService);
+    service.reminderNotes = { Notes: [] } as any;
 
     // Reset spies
     homeServiceMock.getReminderNotes.calls.reset();
