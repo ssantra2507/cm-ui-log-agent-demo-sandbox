@@ -7,6 +7,7 @@ import { DeviceDetectorService } from 'ngx-device-detector';
 import { SystemInfo } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { environment } from '../../environments/environment';
+import * as packageJson from '../../../../package.json';
 
 /** About component represents the Information about the CM Angular Application */
 @Component({
@@ -29,8 +30,6 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
   info: string;
   /** Midas Plus URL */
   midasPlusURL: string;
-  /** Conduent URL */
-  conduentURL: string;
   /** System Details */
   systemDetails: SystemInfo;
   /** Midas User */
@@ -155,6 +154,10 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
           this.info += this.systemDetails.Patchlevel ? '\n' : '';
           this.info += 'Dictionary Update Version: ' + this.systemDetails?.DictUpdVersion;
           this.info += this.systemDetails?.Patchlevel ? '\n' : '';
+          this.info += 'Angular Version: ' + packageJson.dependencies['@angular/core'].replace('^', '');
+          this.info += '\n';
+          this.info += 'Alloy Version: ' + packageJson.dependencies['@symplr-ux/alloy-components'];
+          this.info += '\n';
           this.aboutInfo = this.info;
         } else {
           this.info = 'Problem in getting the System Data';
