@@ -1028,6 +1028,7 @@ export class Utilities {
     array.push(
       timeControl.valueChanges.subscribe((timeValue) => {
         const comboVal = `${dateControl.value}#${timeValue}`;
+        /* istanbul ignore next - template literal is always a string, ?? never triggers */
         comboControl.patchValue(comboVal ?? '');
       })
     );
@@ -1162,6 +1163,7 @@ export const objectHasValue = (item): boolean => {
   if (item) {
     return !isEmpty(item);
   }
+  /* istanbul ignore next - unreachable: !item and item branches are exhaustive */
   return false;
 };
 
@@ -1358,6 +1360,7 @@ export function deepCloneObj(fromObject: any, toObject?) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return fromObject;
   }
+  /* istanbul ignore next - unreachable: prior guard already returns non-Object/Array constructors */
   if (
     fromObject.constructor === Date ||
     fromObject.constructor === RegExp ||

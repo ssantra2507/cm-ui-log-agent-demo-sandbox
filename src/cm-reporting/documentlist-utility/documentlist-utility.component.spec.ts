@@ -25,6 +25,8 @@ import { MenuService } from 'src/cm-services/core/menu.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackService } from 'projects/cm-midas-api';
+import { ReportService as ReportingReportService } from 'src/cm-services/reporting/report.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 
 const mockAuthService = {
@@ -116,6 +118,10 @@ mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { Name: 'Test
 mockDocumentViewerService.documentGroupGet.and.returnValue(of({ DocumentList: [] }));
 const mockEncounterService = jasmine.createSpyObj('EncounterService', ['getEncounter', 'clearEncounter']);
 mockEncounterService.getEncounter.and.returnValue(of({}));
+const mockReporTrackService = jasmine.createSpyObj('ReporTrackService', ['getUserProccessingReports', 'apiReporTrackCompilePost']);
+mockReporTrackService.getUserProccessingReports.and.returnValue(of({ Reports: [] }));
+const mockReportingReportService = jasmine.createSpyObj('ReportingReportService', ['getReportDefinition', 'getReportList']);
+mockReportingReportService.getReportList.and.returnValue(of({ Reports: [] }));
 
 describe('DocumentlistUtilityComponent', () => {
   let component: DocumentlistUtilityComponent;
@@ -174,6 +180,8 @@ describe('DocumentlistUtilityComponent', () => {
         { provide: FavoritesService, useValue: mockFavoritesService },
         { provide: DocumentViewerService, useValue: mockDocumentViewerService },
         { provide: EncounterService, useValue: mockEncounterService },
+        { provide: ReporTrackService, useValue: mockReporTrackService },
+        { provide: ReportingReportService, useValue: mockReportingReportService },
         FormBuilder,
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -1810,7 +1818,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.submitToSearch();
 
       expect(showUnsavedSpy).toHaveBeenCalledWith(
-        'Would you like to save your changes before performing a new search?',
+        'Data has been changed in the current document list.<br>Do you wish to save the changes?',
         jasmine.any(Function)
       );
       expect(proceedWithSearchSpy).not.toHaveBeenCalled();

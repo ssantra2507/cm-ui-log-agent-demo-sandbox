@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
-import { ChangeDetectorRef, SimpleChange, NO_ERRORS_SCHEMA } from '@angular/core';
+import { ChangeDetectorRef, SimpleChange, NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { of, throwError } from 'rxjs';
 import { ProfileTabComponent, FacilityDto } from './profile-tab.component';
 import { CoreService, IndicatorProfileService } from 'projects/cm-midas-api';
@@ -9,15 +10,22 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
 // Mock Services
-class MockCoreService {
-  // Add any methods that CoreService provides if needed
-}
+class MockCoreService {}
+class MockDictionaryService {}
 
-class MockDictionaryService {
-  // Add any methods that DictionaryService provides if needed
-}
+const mockAuthService = {
+  getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 1 }),
+};
+
+const mockBsModalService = {
+  show: jasmine.createSpy('show'),
+  onHide: new Subject<void>(),
+  onHidden: new Subject<void>(),
+};
 
 describe('ProfileTabComponent', () => {
   let component: ProfileTabComponent;
@@ -68,6 +76,8 @@ describe('ProfileTabComponent', () => {
       'requestCloseCrossTabSidebar',
     ]);
     (mockSidebarService as any).showCrossTabSidebar = { value: false };
+    (mockSidebarService as any).crossTabCheckedCount = signal(0);
+    (mockSidebarService as any).crossTabDetails = new BehaviorSubject(null);
 
     await TestBed.configureTestingModule({
       imports: [ProfileTabComponent, ReactiveFormsModule, HttpClientTestingModule],
@@ -76,6 +86,9 @@ describe('ProfileTabComponent', () => {
         { provide: SidebarCommentsService, useValue: mockSidebarService },
         { provide: CoreService, useClass: MockCoreService },
         { provide: DictionaryService, useClass: MockDictionaryService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: BsModalService, useValue: mockBsModalService },
+        { provide: BsModalRef, useValue: {} },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -403,33 +416,21 @@ describe('ProfileTabComponent', () => {
       });
     });
 
-    it('should clear service and specialty checkboxes when switching away from Provider', () => {
-      spyOn(component.selectAllToggle, 'emit');
-
-      // Start with Provider profile type
+    it('should emit profileTypeChange and clear sidebar when switching away from Provider', () => {
+      spyOn(component.profileTypeChange, 'emit');
       component.theForm.get('profileType')?.setValue('Provider');
-      component.theForm.get('selectAllServicesCheckBox')?.setValue(true);
-      component.theForm.get('selectAllSpecialitiesCheckBox')?.setValue(true);
 
-      // Switch to Service
       const option = { detail: 'Service' };
       component.valueChanged(option);
 
-      // Check that checkboxes are cleared
-      expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(false);
-      expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(false);
-
-      // Check that selectAllToggle was emitted to clear
-      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
-        checked: false,
-        tab: 'ProfileTab',
-        type: 'service',
+      // Parent component now handles checkbox state via profileTypeChange event
+      expect(component.profileTypeChange.emit).toHaveBeenCalledWith({
+        previousType: 'Provider',
+        newType: 'Service',
       });
-      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
-        checked: false,
-        tab: 'ProfileTab',
-        type: 'specialty',
-      });
+      // Sidebar state is cleared for non-Total profile types
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
     });
 
     it('should not reset when switching between non-Provider profile types', () => {
@@ -490,39 +491,25 @@ describe('ProfileTabComponent', () => {
       expect(mockIndicatorService.smarTrackCompileProfileXTabsGet).toHaveBeenCalledWith(123);
     });
 
-    it('should set crossTabCount signal with correct count for Total profile type', (done) => {
+    it('should set crossTabCount signal with correct count for Total profile type', () => {
       component.selectedProfile = 'Total';
       component.profileChange(mockProfile);
-
-      // Wait for the observable to emit
-      setTimeout(() => {
-        expect(component.crossTabCount$()).toBe(2);
-        done();
-      }, 100);
+      // of() is synchronous — subscription has already run
+      expect((mockSidebarService as any).crossTabCheckedCount()).toBe(2);
     });
 
-    it('should handle empty CrossTabs array for Total profile type', (done) => {
+    it('should handle empty CrossTabs array for Total profile type', () => {
       mockIndicatorService.smarTrackCompileProfileXTabsGet.and.returnValue(of({ CrossTabs: [] } as any));
       component.selectedProfile = 'Total';
-
       component.profileChange(mockProfile);
-
-      setTimeout(() => {
-        expect(component.crossTabCount$()).toBe(0);
-        done();
-      }, 100);
+      expect((mockSidebarService as any).crossTabCheckedCount()).toBe(0);
     });
 
-    it('should handle null CrossTabs for Total profile type', (done) => {
+    it('should handle null CrossTabs for Total profile type', () => {
       mockIndicatorService.smarTrackCompileProfileXTabsGet.and.returnValue(of({ CrossTabs: null } as any));
       component.selectedProfile = 'Total';
-
       component.profileChange(mockProfile);
-
-      setTimeout(() => {
-        expect(component.crossTabCount$()).toBe(0);
-        done();
-      }, 100);
+      expect((mockSidebarService as any).crossTabCheckedCount()).toBe(0);
     });
 
     it('should check and enable all facilities for employee health or workman comp profile', () => {
@@ -589,7 +576,7 @@ describe('ProfileTabComponent', () => {
       expect(console.error).toHaveBeenCalledWith('Something went wrong while validating the profile.', error);
     });
 
-    it('should reset facility checkbox when OID is 0', () => {
+    it('should reset sidebar state when OID is 0', () => {
       spyOn(component.selectAllToggle, 'emit');
       const emptyProfile = { OID: 0, Code: '', Name: '' };
 
@@ -597,25 +584,19 @@ describe('ProfileTabComponent', () => {
 
       expect(component.theForm.get('selectAllFacilitiesCheckBox')?.value).toBe(false);
       expect(component.theForm.get('selectAllFacilitiesCheckBox')?.disabled).toBe(false);
-      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
-        checked: false,
-        tab: 'ProfileTab',
-        type: 'facility',
-      });
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
     });
 
-    it('should reset facility checkbox when OID is negative', () => {
+    it('should reset sidebar state when OID is negative', () => {
       spyOn(component.selectAllToggle, 'emit');
       const invalidProfile = { OID: -1, Code: '', Name: '' };
 
       component.profileChange(invalidProfile);
 
       expect(component.theForm.get('selectAllFacilitiesCheckBox')?.value).toBe(false);
-      expect(component.selectAllToggle.emit).toHaveBeenCalledWith({
-        checked: false,
-        tab: 'ProfileTab',
-        type: 'facility',
-      });
+      expect(mockSidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+      expect(component.selectAllToggle.emit).not.toHaveBeenCalled();
     });
 
     it('should call detectChanges after profile change', () => {
@@ -653,40 +634,39 @@ describe('ProfileTabComponent', () => {
     });
   });
 
-  describe('clearServiceAndSpecialtySelections', () => {
-    it('should clear service and specialty checkboxes', () => {
+  describe('onIncludeAllProvidersChange - uncheck path', () => {
+    it('should clear service and specialty checkboxes when unchecked', () => {
       spyOn(component.selectAllToggle, 'emit');
       component.theForm.get('selectAllServicesCheckBox')?.setValue(true);
       component.theForm.get('selectAllSpecialitiesCheckBox')?.setValue(true);
 
-      component['clearServiceAndSpecialtySelections']();
+      component.onIncludeAllProvidersChange({ target: { checked: false } } as any);
 
       expect(component.theForm.get('selectAllServicesCheckBox')?.value).toBe(false);
       expect(component.theForm.get('selectAllSpecialitiesCheckBox')?.value).toBe(false);
-      expect(component.selectAllToggle.emit).toHaveBeenCalledTimes(2);
+      expect(component.selectAllToggle.emit).toHaveBeenCalledTimes(3);
     });
 
-    it('should call detectChanges', () => {
-      component['clearServiceAndSpecialtySelections']();
+    it('should call detectChanges after uncheck', () => {
+      component.onIncludeAllProvidersChange({ target: { checked: false } } as any);
       expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
     });
   });
 
   describe('enableCrossTab', () => {
-    it('should log message when called', () => {
-      spyOn(console, 'log');
-
+    it('should open dictionary lookup modal when called', () => {
+      mockBsModalService.show.and.returnValue({ content: { selectedData: [], isClosedByXButton: true } });
       component.enableCrossTab();
-
-      expect(console.log).toHaveBeenCalledWith('Enable CrossTab button clicked for profile: ');
+      expect(mockBsModalService.show).toHaveBeenCalled();
     });
   });
 
   describe('onTrendChanged', () => {
-    it('should set form value when trend changes', () => {
+    it('should set isProfileDisabled to false and call detectChanges for non-Period trend', () => {
+      component.isProfileDisabled = true;
       component.onTrendChanged('Year');
 
-      expect(component.theForm.get('trend')?.value).toBe('Year');
+      expect(component.isProfileDisabled).toBeFalse();
       expect(mockChangeDetectorRef.detectChanges).toHaveBeenCalled();
     });
 

@@ -430,7 +430,8 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      let removeData = this.modalService?.onHide?.subscribe(() => {
+      let removeData;
+      removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
           if (this.isRDEForm() && this.isDBField(selectedRowData)) {
             this.removeEntryFromForm(selectedRowData);
@@ -533,7 +534,8 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      let removeSubscribe = this.modalService?.onHide?.subscribe(() => {
+      let removeSubscribe;
+      removeSubscribe = this.modalService?.onHide?.subscribe(() => {
         if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeSubscribe)) {
           this.setActiveChekBoxStatus(selectedField, false, false, false);
         } else {
@@ -879,7 +881,8 @@ export class FieldsTabComponent
         const modalOptions = this.modelWindow(message, false);
         modalOptions.ignoreBackdropClick = true;
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
-        let warningModal = this.modalService?.onHide?.subscribe(() => {
+        let warningModal;
+        warningModal = this.modalService?.onHide?.subscribe(() => {
           warningModal?.unsubscribe();
           if (fieldObj?.get('FieldID')?.value) {
             fieldObj?.get('Criteria')?.setValue(this.previousFieldName?.trim());
@@ -1022,7 +1025,8 @@ export class FieldsTabComponent
     modalOptions.ignoreBackdropClick = true;
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-    let removeSubscribe = this.modalService?.onHide?.subscribe(() => {
+    let removeSubscribe;
+    removeSubscribe = this.modalService?.onHide?.subscribe(() => {
       if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeSubscribe)) {
         this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active').value, responseTypeChange, false);
         this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
@@ -1278,7 +1282,8 @@ export class FieldsTabComponent
           modalOptions.ignoreBackdropClick = true;
           const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-          let removeData = this.modalService?.onHide?.subscribe(() => {
+          let removeData;
+          removeData = this.modalService?.onHide?.subscribe(() => {
             if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
               selectedField.get('MemberOf')?.get('OID')?.setValue('');
@@ -1473,7 +1478,7 @@ export class FieldsTabComponent
         modelresponce = false;
       }
     }
-    subscribe.unsubscribe();
+    subscribe?.unsubscribe();
     return modelresponce;
   }
   removeDiableField(fieldName: string) {

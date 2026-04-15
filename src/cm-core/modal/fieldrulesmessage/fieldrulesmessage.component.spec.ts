@@ -1,78 +1,81 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { RouterTestingModule } from '@angular/router/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import { DomSanitizer } from '@angular/platform-browser';
 import { FieldRulesMessageComponent } from './fieldrulesmessage.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { HelpService as ApiHelpService } from 'projects/cm-midas-api';
-import { ToastrModule } from 'ngx-toastr';
-import {
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  HomeService as ApiHomeService,
-  PatientService as ApiPatientService,
-} from 'projects/cm-midas-api';
 
 describe('FieldRulesMessageComponent', () => {
   let component: FieldRulesMessageComponent;
   let fixture: ComponentFixture<FieldRulesMessageComponent>;
-  let modalRef: BsModalRef;
-  let helpService: HelpService;
+  let mockModalRef: jasmine.SpyObj<BsModalRef>;
+  let mockHelpService: jasmine.SpyObj<HelpService>;
+  let mockSanitizer: jasmine.SpyObj<DomSanitizer>;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
+    mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
+    mockSanitizer = jasmine.createSpyObj('DomSanitizer', ['bypassSecurityTrustHtml']);
+    mockSanitizer.bypassSecurityTrustHtml.and.returnValue('<p>safe html</p>');
+
+    await TestBed.configureTestingModule({
       declarations: [FieldRulesMessageComponent],
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        ModalModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
+      providers: [
+        { provide: BsModalRef, useValue: mockModalRef },
+        { provide: HelpService, useValue: mockHelpService },
+        { provide: DomSanitizer, useValue: mockSanitizer },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [
-        BsModalService,
-        BsModalRef,
-        HelpService,
-        ApiHelpService,
-        BsModalRef,
-        ApiCoreService,
-        ApiHomeService,
-        ApiAuthService,
-        ApiPatientService,
-      ],
     }).compileComponents();
-  }));
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(FieldRulesMessageComponent);
     component = fixture.componentInstance;
-    modalRef = TestBed.inject(BsModalRef);
-    helpService = TestBed.inject(HelpService);
-    fixture.detectChanges();
-  });
-
-  afterEach(() => {
-    modalRef = null;
-    component = null;
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('close test', () => {
-    const hideSpy = spyOn(modalRef, 'hide');
-    component.close();
-    expect(hideSpy).toHaveBeenCalled();
+  describe('ngOnInit', () => {
+    it('should sanitize detailText into data', () => {
+      component.detailText = '<b>Bold text</b>';
+      component.ngOnInit();
+      expect(mockSanitizer.bypassSecurityTrustHtml).toHaveBeenCalledWith('<b>Bold text</b>');
+      expect(component.data).toBeTruthy();
+    });
+
+    it('should handle empty detailText', () => {
+      component.detailText = '';
+      component.ngOnInit();
+      expect(mockSanitizer.bypassSecurityTrustHtml).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('close', () => {
+    it('should hide the modal', () => {
+      component.close();
+      expect(mockModalRef.hide).toHaveBeenCalled();
+    });
+  });
+
+  describe('loadHelpDocument', () => {
+    it('should call helpService.loadHelpDocument with empty string', () => {
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('default property values', () => {
+    it('should have default title', () => {
+      expect(component.title).toBe('');
+    });
+
+    it('should have default subTitle', () => {
+      expect(component.subTitle).toBe('');
+    });
+
+    it('should have default detailText', () => {
+      expect(component.detailText).toBe('');
+    });
   });
 });
