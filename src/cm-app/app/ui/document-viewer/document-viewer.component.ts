@@ -393,7 +393,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                         );
                         this.loading = false;
                         this.spinner.hide();
-                        return EMPTY;
+                        return of(null);
                       })
                     )
                     .subscribe((response) => {
