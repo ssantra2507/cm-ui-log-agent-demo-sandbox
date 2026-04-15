@@ -153,7 +153,7 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
           this.info += 'Deployment Patch Level: ' + this.systemDetails.Patchlevel;
           this.info += this.systemDetails.Patchlevel ? '\n' : '';
           this.info += 'Dictionary Update Version: ' + this.systemDetails?.DictUpdVersion;
-          this.info += this.systemDetails?.Patchlevel ? '\n' : '';
+          this.info += this.systemDetails?.DictUpdVersion ? '\n' : '';
           this.info += 'Angular Version: ' + (packageJson.dependencies?.['@angular/core']?.replace('^', '') || 'Unknown');
           this.info += '\n';
           this.info += 'Alloy Version: ' + (packageJson.dependencies?.['@symplr-ux/alloy-components'] || 'Unknown');
