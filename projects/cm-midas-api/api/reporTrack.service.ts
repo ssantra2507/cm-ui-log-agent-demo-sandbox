@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { GetReportRequest } from '../model/getReportRequest';
+import { ReporTrackReport } from '../model/reporTrackReport';
 import { UserReportDefn } from '../model/userReportDefn';
 import { UserReportProc } from '../model/userReportProc';
 
@@ -196,6 +197,67 @@ export class ReporTrackService {
 
         return this.httpClient.request<UserReportProc>('get',`${this.basePath}/api/ReporTrack/userprocessingreports`,
             {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param ReportName 
+     * @param InquiryMode 
+     * @param ReportDisplayed 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reporTrackReportGetByName(ReportName: string, InquiryMode: boolean, ReportDisplayed?: boolean, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackReport>;
+    public reporTrackReportGetByName(ReportName: string, InquiryMode: boolean, ReportDisplayed?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackReport>>;
+    public reporTrackReportGetByName(ReportName: string, InquiryMode: boolean, ReportDisplayed?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackReport>>;
+    public reporTrackReportGetByName(ReportName: string, InquiryMode: boolean, ReportDisplayed?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (ReportName === null || ReportName === undefined) {
+            throw new Error('Required parameter ReportName was null or undefined when calling reporTrackReportGetByName.');
+        }
+
+        if (InquiryMode === null || InquiryMode === undefined) {
+            throw new Error('Required parameter InquiryMode was null or undefined when calling reporTrackReportGetByName.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (ReportDisplayed !== undefined && ReportDisplayed !== null) {
+            queryParameters = queryParameters.set('ReportDisplayed', <any>ReportDisplayed);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ReporTrackReport>('get',`${this.basePath}/api/ReporTrack/ReporTrackReportGetByName/${encodeURIComponent(String(ReportName))}/${encodeURIComponent(String(InquiryMode))}`,
+            {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

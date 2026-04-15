@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { delay, map, Observable, of } from 'rxjs';
-import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService } from 'projects/cm-midas-api';
+import { delay, map, Observable, of, catchError } from 'rxjs';
+import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
 
 // Extended interface for mock data that includes Code property
 interface ReportListItemWithCode extends ReportListItem {
@@ -42,6 +42,31 @@ export class ReportService {
         return {
           Reports: reports
         };
+      })
+    );
+  }
+
+  /**
+   * Fetches report type definition from API
+   * @param reportOID - Report OID as string (from dropdown key)
+   * @returns Observable<UserReportDefn | null> with report type information
+   */
+  getReportTypeDefinition(reportOID: string): Observable<UserReportDefn | null> {
+    // Convert string OID to number for API call
+    const numericOID = parseInt(reportOID, 10);
+
+    // Validate conversion - API requires numeric parameter
+    if (isNaN(numericOID)) {
+      console.warn(`Invalid report OID: ${reportOID}`);
+      return of(null);
+    }
+
+    // Call userReportDefnGet API endpoint
+    return this.reporTrackService.userReportDefnGet(numericOID).pipe(
+      map((response) => response), // Direct return, no transformation needed
+      catchError((error) => {
+        console.error('Failed to fetch report type definition:', error);
+        return of(null); // Return null for graceful degradation
       })
     );
   }
