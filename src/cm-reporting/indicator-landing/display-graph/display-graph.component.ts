@@ -72,6 +72,7 @@ export class DisplayGraphComponent
   implements OnInit
 {
   showGraphDropdown = false;
+  showDetailsPopup = false;
   private rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
 
@@ -278,6 +279,15 @@ export class DisplayGraphComponent
     const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
     if (sideMenu && !sideMenu.contains(event.target)) {
       this.closeAllDropdowns();
+    }
+    const detailsBtn = this.elementRef.nativeElement.querySelector('.details-trigger');
+    const detailsPopup = this.elementRef.nativeElement.querySelector('.details-popup');
+    if (
+      this.showDetailsPopup &&
+      detailsBtn && !detailsBtn.contains(event.target) &&
+      detailsPopup && !detailsPopup.contains(event.target)
+    ) {
+      this.showDetailsPopup = false;
     }
   }
 
@@ -1899,6 +1909,32 @@ export class DisplayGraphComponent
 
   closePaletteDropdown(): void {
     this.showPaletteDropdown = false;
+  }
+
+  toggleDetailsPopup(): void {
+    this.showDetailsPopup = !this.showDetailsPopup;
+  }
+
+  get detailStartDate(): string {
+    return this.graphPayload?.StartDate ?? '';
+  }
+
+  get detailEndDate(): string {
+    return this.graphPayload?.EndDate ?? '';
+  }
+
+  get detailTrend(): string {
+    return this.graphPayload?.Trend ?? '';
+  }
+
+  get detailIndicators(): string {
+    return this.graphPayload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
+  }
+
+  get detailFacilities(): string {
+    const fac = this.graphPayload?.Facilities;
+    if (fac?.AllFacilities) return 'All facilities';
+    return fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
   }
 
   applyTheme(paletteName: string): void {
