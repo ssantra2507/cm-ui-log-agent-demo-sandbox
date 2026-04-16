@@ -690,6 +690,38 @@ describe('DocumentlistUtilityComponent', () => {
       component.resetForm();
       expect(component.submittedInvalid).toBe(false);
     });
+
+    it('should reset sort state in document list and grid components', () => {
+      const mockGridComponent = { sortField: 'SentDate', sortOrder: -1 };
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        gridComponent: mockGridComponent,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+      spyOnProperty(component, 'hasInvalidCharacter', 'get').and.returnValue(false);
+      mockOpenItemsService.getItemProp.and.returnValue(false);
+
+      component.resetForm();
+
+      expect(component.documentListComponent.sortField).toBe('');
+      expect(component.documentListComponent.sortOrder).toBe(1);
+      expect(mockGridComponent.sortField).toBe('');
+      expect(mockGridComponent.sortOrder).toBe(1);
+    });
+
+    it('should not throw error when gridComponent is undefined', () => {
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        gridComponent: undefined,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+      spyOnProperty(component, 'hasInvalidCharacter', 'get').and.returnValue(false);
+      mockOpenItemsService.getItemProp.and.returnValue(false);
+
+      expect(() => component.resetForm()).not.toThrow();
+    });
   });
 
   describe('proceedWithSearch - sort reset functionality', () => {
@@ -702,7 +734,7 @@ describe('DocumentlistUtilityComponent', () => {
       (sessionStorage.getItem as jasmine.Spy).and.returnValue('{}');
     });
 
-    it('should reset sort state when fromStorage is false and documentListComponent exists', async () => {
+    it('should reset sort state in document list and grid when fromStorage is false', async () => {
       // Arrange
       const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
       component.theForm.patchValue({
@@ -712,9 +744,11 @@ describe('DocumentlistUtilityComponent', () => {
       });
       spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
 
+      const mockGridComponent = { sortField: 'SentDate', sortOrder: -1 };
       component.documentListComponent = {
         sortField: 'DocumentName',
         sortOrder: -1,
+        gridComponent: mockGridComponent,
         storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
       } as any;
 
@@ -724,6 +758,8 @@ describe('DocumentlistUtilityComponent', () => {
       // Assert
       expect(component.documentListComponent.sortField).toBe('');
       expect(component.documentListComponent.sortOrder).toBe(1);
+      expect(mockGridComponent.sortField).toBe('');
+      expect(mockGridComponent.sortOrder).toBe(1);
     });
 
     it('should not reset sort state when fromStorage is true', async () => {

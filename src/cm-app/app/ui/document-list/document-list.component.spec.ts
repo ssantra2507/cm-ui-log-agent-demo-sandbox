@@ -267,29 +267,6 @@ describe('DocumentListComponent', () => {
       component.ngOnChanges();
       expect(component.generateListOfDocuments).toHaveBeenCalledWith(true);
     });
-
-    it('should reset grid sort state when isDocListUtility is true and gridComponent exists', () => {
-      component.isDocListUtility = true;
-      component.docListUtilityPayload = { CurPage: 1, PageSize: 4 } as any;
-      component.theForm = new FormArray([]) as unknown as FormGroup;
-      component['gridComponent'] = { sortField: 'DocumentName', sortOrder: -1 } as any;
-      spyOn(component, 'generateListOfDocuments');
-
-      component.ngOnChanges();
-
-      expect(component['gridComponent'].sortField).toBe('');
-      expect(component['gridComponent'].sortOrder).toBe(1);
-    });
-
-    it('should not throw error when gridComponent is undefined', () => {
-      component.isDocListUtility = true;
-      component.docListUtilityPayload = { CurPage: 1, PageSize: 4 } as any;
-      component.theForm = new FormArray([]) as unknown as FormGroup;
-      component['gridComponent'] = undefined;
-      spyOn(component, 'generateListOfDocuments');
-
-      expect(() => component.ngOnChanges()).not.toThrow();
-    });
   });
 
   // ─── ngOnInit ────────────────────────────────────────────────────
@@ -540,11 +517,11 @@ describe('DocumentListComponent', () => {
       expect(component.countOfList).not.toHaveBeenCalled();
     });
 
-    it('should set sortOrder to undefined after response', () => {
+    it('should preserve sortOrder after response when explicitly set', () => {
       mockDocumentService.documentGenerateList.and.returnValue(of({ Items: [], PageCount: 1 }));
       component.sortOrder = 1;
       component.generateListOfDocuments();
-      expect(component.sortOrder).toBeUndefined();
+      expect(component.sortOrder).toBe(1);
     });
 
     it('should handle savedData with invalidDocumentOID', fakeAsync(() => {

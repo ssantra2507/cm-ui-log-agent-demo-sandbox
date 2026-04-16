@@ -226,10 +226,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         documentTotalCount: 4,
       };
       this.valueData = this.docListUtilityPayload;
-      if (this.gridComponent) {
-        this.gridComponent.sortField = '';
-        this.gridComponent.sortOrder = 1;
-      }
       this.generateListOfDocuments(true);
     } else {
       this.tableParam = {
@@ -340,7 +336,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       if (response) {
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
-        this.sortOrder = undefined;
         if (forAddDocumentToList) {
           this.countOfList();
           this.coreService.countOfDocument.set(true);
