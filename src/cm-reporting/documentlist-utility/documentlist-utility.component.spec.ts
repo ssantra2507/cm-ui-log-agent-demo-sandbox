@@ -690,7 +690,146 @@ describe('DocumentlistUtilityComponent', () => {
       component.resetForm();
       expect(component.submittedInvalid).toBe(false);
     });
+  });
 
+  describe('proceedWithSearch - sort reset functionality', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      component.storageKey = 'testStorageKey';
+      spyOn(component, 'sendGridPayloadToDocumentList').and.returnValue(Promise.resolve());
+      spyOn(component, 'countOfListDocumentGroup').and.returnValue(Promise.resolve());
+      spyOn(component, 'onClosePillRemoveDocDetails');
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue('{}');
+    });
+
+    it('should reset sort state when fromStorage is false and documentListComponent exists', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      // Act
+      await component.submitToSearch(false);
+
+      // Assert
+      expect(component.documentListComponent.sortField).toBe('');
+      expect(component.documentListComponent.sortOrder).toBe(1);
+    });
+
+    it('should not reset sort state when fromStorage is true', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      // Act
+      await component.submitToSearch(true);
+
+      // Assert
+      expect(component.documentListComponent.sortField).toBe('DocumentName');
+      expect(component.documentListComponent.sortOrder).toBe(-1);
+    });
+
+    it('should not throw error when documentListComponent is undefined during search', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      // Store original value and set to undefined
+      const originalDocListComponent = component.documentListComponent;
+      component.documentListComponent = undefined;
+
+      // Act & Assert
+      try {
+        await expectAsync(component.submitToSearch(false)).toBeResolved();
+      } finally {
+        // Restore for cleanup
+        component.documentListComponent = originalDocListComponent;
+      }
+    });
+
+    it('should reset sort before calling sendGridPayloadToDocumentList', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      let sortFieldWhenCalled: string;
+      let sortOrderWhenCalled: number;
+
+      component.documentListComponent = {
+        sortField: 'SentDate',
+        sortOrder: -1,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      (component.sendGridPayloadToDocumentList as jasmine.Spy).and.callFake(() => {
+        sortFieldWhenCalled = component.documentListComponent.sortField;
+        sortOrderWhenCalled = component.documentListComponent.sortOrder;
+        return Promise.resolve();
+      });
+
+      // Act
+      await component.submitToSearch(false);
+
+      // Assert
+      expect(sortFieldWhenCalled).toBe('');
+      expect(sortOrderWhenCalled).toBe(1);
+    });
+
+    it('should call onClosePillRemoveDocDetails before resetting sort', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      // Act
+      await component.submitToSearch(false);
+
+      // Assert
+      expect(component.onClosePillRemoveDocDetails).toHaveBeenCalledWith(component.storageKey);
+      expect(component.documentListComponent.sortField).toBe('');
+      expect(component.documentListComponent.sortOrder).toBe(1);
+    });
   });
 
   describe('saveForm', () => {
