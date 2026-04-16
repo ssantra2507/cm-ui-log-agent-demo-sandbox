@@ -31,6 +31,10 @@ import {
   DictLookupParameters,
   IndicatorProfileService,
   MidasFunctions,
+  SmarTrackCompileCrossTabs,
+  SmarTrackCompileIndicators,
+  SmarTrackCompileInput,
+  SmarTrackCompileProfileType,
 } from 'projects/cm-midas-api/';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -54,12 +58,13 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, catchError, map, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, map, of, switchMap } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -220,8 +225,15 @@ export class IndicatorLandingComponent
     service: 'Services',
     providerGroup: 'ProviderGroups',
   };
-  private facilities;
   buildPayload: SmarTrackCompile;
+
+  private readonly profileTypeMap: Record<string, SmarTrackCompileProfileType> = {
+    Total: SmarTrackCompileProfileType.Total,
+    Service: SmarTrackCompileProfileType.Service,
+    Specialty: SmarTrackCompileProfileType.Specialty,
+    Provider: SmarTrackCompileProfileType.Provider,
+    'Provider Group': SmarTrackCompileProfileType.ProviderGroup,
+  };
 
   /**
    * Creates an empty form group for the specified type
@@ -579,29 +591,117 @@ export class IndicatorLandingComponent
     });
   }
 
-  viewProfile() {
+  viewProfile(): void {
     this.submittedIPForm = true;
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.markAllAsTouched();
     profileTab?.markAsDirty();
 
-    // Explicitly update validation for all FormArrays to ensure errors are evaluated
+    const disabledArrays = this.disableIrrelevantFormArrays(profileTab);
+
+    // Update validation for all FormArrays
     ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].forEach((arrayName) => {
       const formArray = profileTab?.get(arrayName);
       formArray?.markAsTouched();
       formArray?.updateValueAndValidity({ emitEvent: false });
     });
-
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
     if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
       this.crosstabSidebarComponent.focusOnFirstError();
+      this.reEnableControls(disabledArrays);
       return;
     }
 
     if (profileTab?.invalid) {
+      this.reEnableControls(disabledArrays);
       return;
     }
+
+    this.reEnableControls(disabledArrays);
+
+    const profile = profileTab?.getRawValue();
+    const profileType: string = profile.profileType;
+    const selectAllFacilitiesChecked = profile.selectAllFacilitiesCheckBox === true;
+    const profileOID = this.profileTabComponent?.selectedProfileOID;
+
+    const facilitiesPayload = {
+      AllFacilities: selectAllFacilitiesChecked,
+      Facilities: selectAllFacilitiesChecked ? [] : this.extractFacilities(profile.facilities),
+    };
+
+    const indicators$ = profileOID
+      ? this.indicatorService.smarTrackCompileIndicatorsGet(profileOID)
+      : of({ Indicators: [], TargetValue: false } as SmarTrackCompileIndicators);
+
+    const storedCrossTabs = this.sidebarService.crossTabDetails.getValue()?.crossTabs;
+    const crossTabs: SmarTrackCompileCrossTabs | undefined =
+      storedCrossTabs?.length ? { CrossTabs: storedCrossTabs } : undefined;
+
+    this.subSink.sink = indicators$.pipe(
+      switchMap((indicators) =>
+        this.fetchProfileTypeData(profileType, profile, indicators, facilitiesPayload).pipe(
+          map((typeResult) => ({ indicators, facilitiesPayload, ...typeResult }))
+        )
+      )
+    ).subscribe((result) => {
+      const { indicators, typeItems, providerDefaults, defaultService, defaultSpecialty } = result;
+
+      if (typeItems === null) {
+        const typeLabel = this.profileTypeMap[profileType]?.toLowerCase() || profileType.toLowerCase();
+        this.toastService.genericToast(
+          'No data to display',
+          `There is no ${typeLabel} data to display for the selected criteria.`,
+          'warning'
+        );
+        return;
+      }
+
+      const payload: SmarTrackCompileInput = {
+        StartDate: profile.startMonth,
+        EndDate: profile.endMonth,
+        Trend: profile.trend,
+        ByFiscalYear: profile.referenceByFiscalYear,
+        NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
+        ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+        Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+        Facilities: facilitiesPayload,
+        Indicators: indicators,
+        CrossTabs: crossTabs,
+        CurrentTypeOID: 0,
+        PrintServiceComparison: false,
+        PrintSpecialtyComparison: false,
+      };
+
+      const dropdownItems = typeItems?.length ? typeItems : this.extractDropdownItemsFromForm(profileType, profile);
+      const dropdownLabelMap: Record<string, string> = {
+        Service: 'Service', Specialty: 'Specialty', Provider: 'Provider', 'Provider Group': 'Provider group',
+      };
+
+      const viewContext: ProfileViewContext = {
+        profileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+        dropdownItems,
+        dropdownLabel: dropdownLabelMap[profileType] || '',
+        providerDefaults,
+        defaultService,
+        defaultSpecialty,
+      };
+
+      if (viewContext.dropdownItems.length > 0) {
+        payload.CurrentTypeOID = viewContext.dropdownItems[0].OID;
+      }
+
+      const pillParams: PillParameter = {
+        Name: 'Profile',
+        Description: profile.profile?.Name || '',
+        Route: `/reporting/display-profile/${this.functionCode}`,
+        componentKey: 'INDICATOR_PROFILE',
+      };
+
+      this.saveDataToSessionStorage();
+      this.getOrInitializePill(pillParams);
+      this.router.navigate([pillParams.Route], { state: { navParams: { payload, viewContext } } });
+    });
   }
 
   dictionaryRequiredValidator(dictKey: string) {
@@ -885,6 +985,186 @@ export class IndicatorLandingComponent
 
       this.subSink.sink = sub;
     });
+  }
+
+  /**
+   * Temporarily disables FormArrays that are irrelevant to the current profile type
+   * or have "select all" checked, so validation skips them.
+   */
+  private disableIrrelevantFormArrays(profileTab: AbstractControl | null): AbstractControl[] {
+    const selectAllMap = [
+      { checkbox: 'selectAllFacilitiesCheckBox', formArray: 'facilities' },
+      { checkbox: 'includeAllProvidersCheckBox', formArray: 'provider' },
+      { checkbox: 'selectAllSpecialitiesCheckBox', formArray: 'specialty' },
+      { checkbox: 'selectAllServicesCheckBox', formArray: 'services' },
+      { checkbox: 'selectAllProviderGroupsCheckBox', formArray: 'providerGroups' },
+    ];
+
+    const relevantArraysByType: Record<string, string[]> = {
+      Total: ['facilities'],
+      Service: ['facilities', 'services'],
+      Specialty: ['facilities', 'specialty'],
+      Provider: ['facilities', 'provider'],
+      'Provider Group': ['facilities', 'providerGroups'],
+    };
+
+    const selectedProfileType = profileTab?.get('profileType')?.value;
+    const relevantArrays = relevantArraysByType[selectedProfileType] || ['facilities'];
+    const allArrays = ['facilities', 'provider', 'specialty', 'services', 'providerGroups'];
+    const disabled: AbstractControl[] = [];
+
+    // Disable arrays not relevant to current profile type
+    allArrays.forEach((name) => {
+      const ctrl = profileTab?.get(name);
+      if (!relevantArrays.includes(name) && ctrl && !ctrl.disabled) {
+        ctrl.disable({ emitEvent: false });
+        disabled.push(ctrl);
+      }
+    });
+
+    // Disable relevant arrays when their "select all" checkbox is checked
+    selectAllMap.forEach(({ checkbox, formArray }) => {
+      const ctrl = profileTab?.get(formArray);
+      if (profileTab?.get(checkbox)?.value === true && ctrl && !ctrl.disabled) {
+        ctrl.disable({ emitEvent: false });
+        disabled.push(ctrl);
+      }
+    });
+
+    return disabled;
+  }
+
+  private reEnableControls(controls: AbstractControl[]): void {
+    controls.forEach((ctrl) => ctrl.enable({ emitEvent: false }));
+  }
+
+  private extractFacilities(formFacilities: Array<{ facility: DictItem }>): DictItem[] {
+    return (formFacilities ?? [])
+      .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
+      .map((r) => ({ OID: Number(r.facility.OID), Name: String(r.facility.Name), Code: String(r.facility.Code) }));
+  }
+
+  /**
+   * Calls the intermediate API for the given profile type to validate data availability
+   * and retrieve dropdown items. Returns null typeItems when no data is available.
+   */
+  private fetchProfileTypeData(
+    profileType: string,
+    profile: Record<string, unknown>,
+    indicators: SmarTrackCompileIndicators,
+    facilitiesPayload: { AllFacilities: boolean; Facilities: DictItem[] }
+  ): Observable<{
+    typeItems: DictItem[] | null | undefined;
+    providerDefaults?: Record<number, { defaultService: string; defaultSpecialty: string }>;
+    defaultService?: string;
+    defaultSpecialty?: string;
+  }> {
+    const noResult = { typeItems: undefined };
+    const dateAndIndicators = {
+      StartDate: profile.startMonth as string,
+      EndDate: profile.endMonth as string,
+      objIndicators: indicators,
+      objFacilities: facilitiesPayload,
+    };
+
+    if (profile.selectAllServicesCheckBox && profileType === 'Service') {
+      return this.indicatorService.smarTrackCompileAllServicesGet(dateAndIndicators).pipe(
+        map((res) => ({
+          typeItems: res?.AllServices && !res?.Services?.length
+            ? null
+            : res?.Services?.map((s) => ({ OID: Number(s.Service?.OID), Name: String(s.Service?.Name), Code: String(s.ServiceCode || '') })),
+        }))
+      );
+    }
+
+    if (profile.selectAllSpecialitiesCheckBox && profileType === 'Specialty') {
+      return this.indicatorService.smarTrackCompileAllSpecialtiesGet(dateAndIndicators).pipe(
+        map((res) => ({
+          typeItems: res?.AllSpecialties && !res?.Specialties?.length
+            ? null
+            : res?.Specialties?.map((s) => ({ OID: Number(s.Specialty?.OID), Name: String(s.Specialty?.Name), Code: String(s.SpecialtyCode || '') })),
+        }))
+      );
+    }
+
+    if (profileType === 'Provider') {
+      const includeAll = !!profile.includeAllProvidersCheckBox;
+      const extract = (arr: unknown[], key: string) =>
+        ((arr ?? []) as Array<Record<string, DictItem>>)
+          .filter((r) => !!r?.[key]?.OID)
+          .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
+
+      return this.indicatorService.smarTrackCompileProviderDataGet({
+        StartDate: profile.startMonth as string,
+        EndDate: profile.endMonth as string,
+        objInds: indicators,
+        objFacs: facilitiesPayload,
+        objProvs: {
+          AllProviders: includeAll,
+          Providers: includeAll ? [] : extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
+        },
+        objSpecs: {
+          AllSpecialties: includeAll,
+          Specialties: includeAll ? [] : extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
+        },
+        objServs: {
+          AllServices: includeAll,
+          Services: includeAll ? [] : extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
+        },
+      }).pipe(
+        map((res) => {
+          if (!res?.Providers?.length) return { typeItems: null };
+
+          const providerDefaults: Record<number, { defaultService: string; defaultSpecialty: string }> = {};
+          res.Providers.forEach((p) => {
+            providerDefaults[Number(p.Provider?.OID)] = {
+              defaultService: p.ProviderService?.Name || '',
+              defaultSpecialty: p.ProviderSpecialty?.Name || '',
+            };
+          });
+
+          return {
+            typeItems: res.Providers.map((p) => ({ OID: Number(p.Provider?.OID), Name: String(p.Provider?.Name), Code: String(p.ProviderCode || '') })),
+            providerDefaults,
+            defaultService: res.Providers[0]?.ProviderService?.Name || '',
+            defaultSpecialty: res.Providers[0]?.ProviderSpecialty?.Name || '',
+          };
+        })
+      );
+    }
+
+    if (profile.selectAllProviderGroupsCheckBox && profileType === 'Provider Group') {
+      return this.indicatorService.smarTrackCompileAllProGroupsGet(dateAndIndicators).pipe(
+        map((res) => ({
+          typeItems: res?.AllProviderGroups && !res?.ProviderGroups?.length
+            ? null
+            : res?.ProviderGroups?.map((g) => ({ OID: Number(g.ProviderGroup?.OID), Name: String(g.ProviderGroup?.Name), Code: String(g.ProviderGroupCode || '') })),
+        }))
+      );
+    }
+
+    return of(noResult);
+  }
+
+  private extractDropdownItemsFromForm(profileType: string, profile: Record<string, unknown>): DictItem[] {
+    const configMap: Record<string, { arrayName: string; itemKey: string }> = {
+      Service: { arrayName: 'services', itemKey: 'service' },
+      Specialty: { arrayName: 'specialty', itemKey: 'specialty' },
+      Provider: { arrayName: 'provider', itemKey: 'provider' },
+      'Provider Group': { arrayName: 'providerGroups', itemKey: 'providerGroup' },
+    };
+
+    const config = configMap[profileType];
+    if (!config) return [];
+
+    const items = (profile[config.arrayName] as Array<Record<string, DictItem>>) ?? [];
+    return items
+      .filter((r) => !!r?.[config.itemKey]?.OID)
+      .map((r) => ({
+        OID: Number(r[config.itemKey].OID),
+        Name: String(r[config.itemKey].Name),
+        Code: String(r[config.itemKey].Code),
+      }));
   }
 
   // No-op: this form is not saved, so skip dirty state tracking from ModuleComponent

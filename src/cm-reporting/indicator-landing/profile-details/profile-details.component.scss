@@ -1,0 +1,164 @@
+.page-wrapper {
+  padding: 8px;
+  background: #f5f7fb;
+}
+
+.form-indicator {
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+}
+
+/* ── Header bar: dropdown + toolbar ───────────────────────────────────────── */
+.profile-header-bar {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dropdown-section {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.dropdown-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dropdown-select {
+  min-width: 200px;
+  max-width: 280px;
+  font-size: 0.8125rem;
+  padding: 4px 8px;
+  border: 1px solid #c0c7cf;
+  border-radius: 4px;
+  background: #fff;
+  height: 32px;
+}
+
+.provider-defaults {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.default-label {
+  color: #5a6370;
+  font-weight: 500;
+}
+
+
+
+.toolbar-section {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  position: relative;
+  align-items: end;
+  z-index: 999;
+}
+
+/* ── Indicator cell layout ─────────────────────────────────────────────────── */
+.indicator-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.indicator-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+/* ── PrimeNG table overrides (ViewEncapsulation.None — no ::ng-deep needed) ── */
+.profile-table {
+  .p-datatable-table {
+    width: 100%;
+  }
+
+  /* ── Header — inherit global alloy table styles, only override spacing ── */
+  .p-datatable-scrollable-table > .p-datatable-thead {
+    position: sticky !important;
+    top: 0 !important;
+  }
+
+  .p-datatable-thead > tr > th {
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  /* Hide PrimeNG default sort icon — using custom Symplr icons */
+  .p-datatable-thead > tr > th .p-sortable-column-icon {
+    display: none !important;
+  }
+
+  /* ── Body rows ── */
+  .p-datatable-tbody > tr {
+    border-width: 0 0 1px 0;
+    border-style: solid;
+    border-color: #e9ecf2;
+  }
+
+  /* ── Body cells ── */
+  .p-datatable-tbody > tr > td {
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+    border: none;
+  }
+
+  /* ── Row hover ── */
+  .p-datatable-tbody > tr:hover:not(.subheading-row) {
+    background: #f5f8fc;
+  }
+}
+
+/* ── Column widths ── */
+
+/* Indicator column */
+.profile-table .indicator-col {
+  min-width: 280px;
+  width: 25%;
+}
+
+/* Rowspan indicator cells align to top */
+.profile-table .p-datatable-tbody .indicator-col[rowspan] {
+  vertical-align: top;
+}
+
+/* Overflow only on body cells, not headers */
+.profile-table .p-datatable-tbody .indicator-col,
+.profile-table .p-datatable-tbody .facility-col {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Value / month columns — right-align body cells only, headers stay left */
+.profile-table .value-col {
+  min-width: 140px;
+}
+
+.profile-table .p-datatable-tbody .value-col {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ── Section sub-heading rows ("Risk summary", "Patient relations summary") ── */
+.profile-table .subheading-row td,
+.profile-table .subheading-row .subheading-cell {
+  background: #dce8ed !important;
+  color: #1a2e3e;
+  font-size: 0.8125rem;
+  padding: 8px 12px !important;
+  border-bottom: 1px solid #c0c7cf;
+}
+
+/* ── Child / indented rows ── */
+.profile-table .indicator-child {
+  padding-left: 20px;
+}

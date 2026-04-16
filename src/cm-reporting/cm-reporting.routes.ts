@@ -22,4 +22,9 @@ export const REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./indicator-landing/display-graph/display-graph.component').then((m) => m.DisplayGraphComponent),
   },
+  {
+    path: 'display-profile/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-landing/profile-details/profile-details.component').then((m) => m.ProfileDetailsComponent),
+  },
 ];

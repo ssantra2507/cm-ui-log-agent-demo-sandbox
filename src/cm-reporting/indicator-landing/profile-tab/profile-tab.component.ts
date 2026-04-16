@@ -19,7 +19,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { map, Observable, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -304,11 +304,19 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (!shouldPreserveData) {
-      this.crossTabsData$.pipe(map((res) => res?.CrossTabs?.length ?? 0)).subscribe((count) => {
+      this.crossTabsData$.subscribe((res) => {
+        const count = res?.CrossTabs?.length ?? 0;
         this.hasCrossTabVariables = count > 0;
         if (this.selectedProfile === 'Total') {
           this.sidebarService.crossTabCheckedCount.set(count);
         }
+        const ProfileName = this.theForm?.get('profile')?.value?.Name || '';
+        this.sidebarService.setCrossTabDetails({
+          crossTabs: res?.CrossTabs || [],
+          profileOID: Number(options.OID),
+          profileName: ProfileName,
+          checkedCount: count,
+        });
         this.cdr.detectChanges();
       });
     } else {

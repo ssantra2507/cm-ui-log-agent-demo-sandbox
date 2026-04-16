@@ -1,8 +1,22 @@
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictItem, MidasFunctions, SmarTrackCompileCompileResults, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
 import { EditAxisTabData } from 'src/cm-reporting/indicator-landing/display-graph/edit-axis-modal/edit-axis-modal.component';
 import { PillEntity } from './core';
 import { IndicatorEntity } from './indicator';
 import { SmarTrackCompile } from './smarTrackCompile';
+
+export interface ProfileViewContext {
+  profileType: SmarTrackCompileProfileType;
+  /** Dropdown options based on profile type (services/specialties/providers/providerGroups) */
+  dropdownItems: DictItem[];
+  /** Label for dropdown (e.g., "Service", "Specialty", "Provider", "Provider group") */
+  dropdownLabel: string;
+  /** For Provider type: default service/specialty per provider OID */
+  providerDefaults?: Record<number, { defaultService: string; defaultSpecialty: string }>;
+  /** For Provider type: currently displayed default service name */
+  defaultService?: string;
+  /** For Provider type: currently displayed default specialty name */
+  defaultSpecialty?: string;
+}
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   theData: IndicatorEntity;
@@ -50,4 +64,12 @@ export interface DisplayGraphStorageEntity extends PillEntity {
   rawIndicatorData?: unknown[];
   options?: SmarTrackCompile;
   graphYears?: string[];
+}
+
+export interface ProfileDetailsStorageEntity extends PillEntity {
+  profileTitle?: string;
+  compileResults?: SmarTrackCompileCompileResults;
+  payload?: SmarTrackCompileInput;
+  viewContext?: ProfileViewContext;
+  selectedDropdownOID?: number;
 }
