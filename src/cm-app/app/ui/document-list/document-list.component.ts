@@ -226,6 +226,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
         documentTotalCount: 4,
       };
       this.valueData = this.docListUtilityPayload;
+      if (this.gridComponent) {
+        this.gridComponent.sortField = '';
+        this.gridComponent.sortOrder = 1;
+      }
       this.generateListOfDocuments(true);
     } else {
       this.tableParam = {

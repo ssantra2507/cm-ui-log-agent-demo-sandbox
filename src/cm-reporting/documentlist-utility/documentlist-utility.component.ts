@@ -532,6 +532,10 @@ export class DocumentlistUtilityComponent
       try {
         if (!fromStorage) {
           this.onClosePillRemoveDocDetails(this.storageKey);
+          if (this.documentListComponent) {
+            this.documentListComponent.sortField = '';
+            this.documentListComponent.sortOrder = 1;
+          }
         }
         this.previousOID = this.theForm.value.patientName?.OID;
         await this.sendGridPayloadToDocumentList(fromStorage);
