@@ -349,20 +349,36 @@
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  font-family: var(--alloy-alias-type-bodysm-font);
-  font-size: var(--alloy-alias-type-bodysm-size, 13px);
-  line-height: var(--alloy-alias-type-bodysm-height);
+  font-family: 'Lato', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0;
+  text-align: center;
   color: var(--alloy-alias-color-text-default, #3b3f46);
   white-space: nowrap;
+  padding: 4px 10px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
     color: var(--alloy-alias-color-text-brand, #0a58ca);
+  }
+
+  &--active {
+    color: var(--alloy-alias-color-text-brand, #0a58ca);
+    border-color: var(--alloy-alias-color-border-brand, #0a58ca);
+    background-color: var(--alloy-alias-color-background-secondary-subtle, #e7f0ff);
+  }
+
+  // Highlight the icon when active
+  &--active ::ng-deep .sympl-icon::before {
+    background-color: var(--alloy-alias-color-text-brand, #0a58ca) !important;
   }
 }
 
 .details-popup {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 12px);
   left: 0;
   z-index: 10000;
   min-width: 300px;
@@ -373,13 +389,12 @@
   padding: 14px 16px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 
-  &::before {
-    content: '';
+  &__arrow {
     position: absolute;
-    top: -7px;
-    left: 16px;
-    width: 12px;
-    height: 12px;
+    top: -8px;
+    left: 11px;
+    width: 14px;
+    height: 14px;
     background: #fff;
     border-top: 1px solid #dcdfe6;
     border-left: 1px solid #dcdfe6;
@@ -387,19 +402,22 @@
   }
 
   &__row {
-    display: flex;
-    gap: 20px;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    gap: 16px;
     margin-bottom: 10px;
   }
 
   &__item {
     display: flex;
     flex-direction: column;
+    gap: 2px;
   }
 
   &__section {
     display: flex;
     flex-direction: column;
+    gap: 2px;
     margin-bottom: 8px;
 
     &:last-child {
@@ -410,8 +428,10 @@
   &__label {
     font-family: var(--alloy-alias-type-bodysm-font);
     font-size: var(--alloy-alias-type-bodysm-size, 13px);
+    font-weight: 400;
     color: var(--alloy-alias-color-text-brand, #0a6e6e);
     margin-bottom: 2px;
+    white-space: nowrap;
   }
 
   &__value {
@@ -419,6 +439,26 @@
     font-size: var(--alloy-alias-type-bodysm-size, 13px);
     font-weight: 600;
     color: var(--alloy-alias-color-text-default, #292e35);
+    line-height: 1.4;
+    word-break: break-word;
+
+    &--clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &--clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }
 
