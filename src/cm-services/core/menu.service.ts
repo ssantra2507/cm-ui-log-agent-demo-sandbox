@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import * as JQuery from 'jquery';
+import $ from 'jquery';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MegaMenuItem, MenuItem } from 'primeng/api';
 import { Router } from '@angular/router';
@@ -316,7 +316,7 @@ export class MenuService {
         event.stopPropagation();
       }
       //adding active class to the submenu to prevent hide of sub-subMenu
-      let subMenu$: Element = JQuery(event.originalEvent.currentTarget).closest('li').get(0);
+      let subMenu$: Element = $(event.originalEvent.currentTarget).closest('li').get(0);
       setTimeout(() => {
         if (!subMenu$.classList.contains('p-menuitem-active')) {
           subMenu$.classList.add('p-menuitem-active');

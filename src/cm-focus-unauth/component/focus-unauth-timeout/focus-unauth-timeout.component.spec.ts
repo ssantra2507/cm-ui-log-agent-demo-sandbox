@@ -1,68 +1,48 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 
 import { FocusUnauthTimeoutComponent } from './focus-unauth-timeout.component';
-import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { ToastrModule } from 'ngx-toastr';
-import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
-import { PositioningService } from 'ngx-bootstrap/positioning';
-import {
-  PatientService as ApiPatientService,
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  HelpService as ApiHelpService,
-  EncounterService as ApiEncounterService,
-  WorklistService as ApiWorklistService,
-  RDEService as ApiRDEService,
-  FocusService as ApiFocusService,
-} from 'projects/cm-midas-api';
+import { AuthenticationService, LogoutReason } from 'src/cm-services/core/authentication.service';
 
 describe('FocusUnauthTimeoutComponent', () => {
   let component: FocusUnauthTimeoutComponent;
   let fixture: ComponentFixture<FocusUnauthTimeoutComponent>;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-      ],
+  const mockAuthService = {
+    logout: jasmine.createSpy('logout'),
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [FocusUnauthTimeoutComponent],
       providers: [
-        AuthenticationService,
-        BsModalService,
-        ComponentLoaderFactory,
-        PositioningService,
-        ApiPatientService,
-        ApiCoreService,
-        ApiAuthService,
-        ApiHelpService,
-        ApiEncounterService,
-        ApiWorklistService,
-        ApiRDEService,
-        ApiFocusService,
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: {} } } },
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthTimeoutComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
-  xit('should create', () => {
-    expect(component).toBeTruthy();
+  describe('INITIAL STATE', () => {
+    it('should create the component with LogoutReason exposed and services injected', () => {
+      expect(component).toBeTruthy();
+      expect(component.LogoutReason).toBe(LogoutReason);
+      expect(component.authenticationService).toBeTruthy();
+      expect(component.route).toBeTruthy();
+    });
+  });
+
+  describe('TEMPLATE INTERACTIONS', () => {
+    it('should call authenticationService.logout with LogoutReason.Manual when Start Over is clicked', () => {
+      mockAuthService.logout.calls.reset();
+      component.authenticationService.logout(component.LogoutReason.Manual);
+      expect(mockAuthService.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+    });
   });
 });

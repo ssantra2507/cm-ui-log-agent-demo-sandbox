@@ -1,7 +1,14 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DashboardService as DashboardServiceAPI } from 'projects/cm-midas-api';
-import { RateTabData, RateTab } from 'src/cm-model/indicator';
+import {
+  RateTabData,
+  RateTab,
+  IndicatorOption,
+  IndicatorDetails,
+  VariableItem,
+  IndicatorGraphResponse,
+} from 'src/cm-model/indicator';
 
 @Component({
   standalone: false,
@@ -23,10 +30,10 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   public indicatorDetails;
 
   /** qualifying conditions */
-  public indicatorQualifyingDetails: [] = [];
+  public indicatorQualifyingDetails: unknown[] = [];
 
   //**indicator restriction */
-  public IndicatorRestrictionsArr: [] = [];
+  public IndicatorRestrictionsArr: unknown[] = [];
 
   /** Active tab for Rate indicators */
   public activeRateTab: 'numerator' | 'denominator' = 'numerator';
@@ -41,19 +48,37 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   public numeratorDetails;
 
   /** Numerator qualifying conditions */
-  public numeratorQualifyingDetails: [] = [];
+  public numeratorQualifyingDetails: unknown[] = [];
 
   /** Numerator restrictions */
-  public numeratorRestrictionsArr: [] = [];
+  public numeratorRestrictionsArr: unknown[] = [];
 
   /** Denominator details */
   public denominatorDetails;
 
   /** Denominator qualifying conditions */
-  public denominatorQualifyingDetails: [] = [];
+  public denominatorQualifyingDetails: unknown[] = [];
 
   /** Denominator restrictions */
-  public denominatorRestrictionsArr: [] = [];
+  public denominatorRestrictionsArr: unknown[] = [];
+
+  /** Available numerator options from NumeratorOtherVars */
+  public numeratorOptions: IndicatorOption[] = [];
+
+  /** Selected numerator OID */
+  public selectedNumeratorOID: number | null = null;
+
+  /** Available denominator options from DenominatorOtherVars */
+  public denominatorOptions: IndicatorOption[] = [];
+
+  /** Selected denominator OID */
+  public selectedDenominatorOID: number | null = null;
+
+  /** Selected numerator option for p-table binding */
+  public selectedNumeratorOption: IndicatorOption | null = null;
+
+  /** Selected denominator option for p-table binding */
+  public selectedDenominatorOption: IndicatorOption | null = null;
 
   /** Computed properties for TypeOfRule field - calculated once instead of on every change detection */
   public showTypeOfRuleField: boolean = false;
@@ -64,9 +89,10 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.dashboardServiceApi.getIndicatorGraph(this.oid, 'body', true).subscribe((res) => {
-      this.indicatorDetails = res;
-      this.indicatorQualifyingDetails = this.indicatorDetails?.QualifyingConditions ?? [];
-      this.IndicatorRestrictionsArr = this.indicatorDetails?.IndicatorRestrictions ?? [];
+      const response = res as unknown as IndicatorGraphResponse;
+      this.indicatorDetails = response;
+      this.indicatorQualifyingDetails = response?.QualifyingConditions ?? [];
+      this.IndicatorRestrictionsArr = response?.IndicatorRestrictions ?? [];
 
       // Calculate TypeOfRule field values once
       this.setMainIndicatorTypeOfRuleFields();
@@ -82,8 +108,7 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
    * Calculate TypeOfRule field values for any indicator details object
    * Returns object with show flag, label, and value
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private calculateTypeOfRuleFields(details: any): { show: boolean; label: string; value: string } {
+  private calculateTypeOfRuleFields(details: IndicatorDetails): { show: boolean; label: string; value: string } {
     if (!details?.TypeOfRule) {
       return { show: false, label: '', value: '--' };
     }
@@ -129,27 +154,126 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
 
   /** Load numerator and denominator details for Rate indicators */
   private loadNumeratorDenominatorDetails(): void {
-    // Load numerator details
-    const numeratorOID = this.indicatorDetails?.Numerator?.OID;
-    if (numeratorOID) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      this.dashboardServiceApi.getIndicatorGraph(numeratorOID, 'body', true).subscribe((res: any) => {
-        this.numeratorDetails = res;
-        this.numeratorQualifyingDetails = res?.QualifyingConditions ?? [];
-        this.numeratorRestrictionsArr = res?.IndicatorRestrictions ?? [];
+    // Build numerator options
+    this.numeratorOptions = [];
+    const addedNumeratorOIDs = new Set<number>();
+
+    const defaultNumerator = this.indicatorDetails?.Numerator;
+    if (defaultNumerator?.OID) {
+      this.numeratorOptions.push({
+        key: String(defaultNumerator.OID),
+        name: defaultNumerator?.Name || `Numerator ${defaultNumerator.OID}`,
       });
+      addedNumeratorOIDs.add(defaultNumerator.OID);
+      this.selectedNumeratorOID = defaultNumerator.OID;
     }
 
-    // Load denominator details
-    const denominatorOID = this.indicatorDetails?.Denominator?.OID;
-    if (denominatorOID) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      this.dashboardServiceApi.getIndicatorGraph(denominatorOID, 'body', true).subscribe((res: any) => {
-        this.denominatorDetails = res;
-        this.denominatorQualifyingDetails = res?.QualifyingConditions ?? [];
-        this.denominatorRestrictionsArr = res?.IndicatorRestrictions ?? [];
+    // Add additional numerators from NumeratorOtherVars
+    const numeratorOtherVars = (this.indicatorDetails?.NumeratorOtherVars || []) as VariableItem[];
+    numeratorOtherVars.forEach((item: VariableItem) => {
+      const oid = item?.NumeratorOtherVars?.OID || item?.OID;
+      const name = item?.NumeratorOtherVars?.Name || item?.Name;
+      if (oid && !addedNumeratorOIDs.has(oid)) {
+        this.numeratorOptions.push({
+          key: String(oid),
+          name: name || `Numerator ${oid}`,
+        });
+        addedNumeratorOIDs.add(oid);
+      }
+    });
+
+    // Build denominator options
+    this.denominatorOptions = [];
+    const addedDenominatorOIDs = new Set<number>();
+
+    const defaultDenominator = this.indicatorDetails?.Denominator;
+    if (defaultDenominator?.OID) {
+      this.denominatorOptions.push({
+        key: String(defaultDenominator.OID),
+        name: defaultDenominator?.Name || `Denominator ${defaultDenominator.OID}`,
       });
+      addedDenominatorOIDs.add(defaultDenominator.OID);
+      this.selectedDenominatorOID = defaultDenominator.OID;
     }
+
+    // Add additional denominators from DenominatorOtherVars
+    const denominatorOtherVars = (this.indicatorDetails?.DenominatorOtherVars || []) as VariableItem[];
+    denominatorOtherVars.forEach((item: VariableItem) => {
+      const oid = item?.DenominatorOtherVars?.OID || item?.OID;
+      const name = item?.DenominatorOtherVars?.Name || item?.Name;
+      if (oid && !addedDenominatorOIDs.has(oid)) {
+        this.denominatorOptions.push({
+          key: String(oid),
+          name: name || `Denominator ${oid}`,
+        });
+        addedDenominatorOIDs.add(oid);
+      }
+    });
+
+    // Set selected options for table binding
+    this.selectedNumeratorOption = this.numeratorOptions.find((opt) => opt.key === String(this.selectedNumeratorOID));
+    this.selectedDenominatorOption = this.denominatorOptions.find(
+      (opt) => opt.key === String(this.selectedDenominatorOID)
+    );
+
+    // Load initial numerator details
+    if (this.selectedNumeratorOID) {
+      this.loadNumeratorDetails(this.selectedNumeratorOID);
+    }
+
+    // Load initial denominator details
+    if (this.selectedDenominatorOID) {
+      this.loadDenominatorDetails(this.selectedDenominatorOID);
+    }
+  }
+
+  /** Load numerator details by OID */
+  private loadNumeratorDetails(oid: number): void {
+    this.dashboardServiceApi.getIndicatorGraph(oid, 'body', true).subscribe((res) => {
+      const response = res as unknown as IndicatorGraphResponse;
+      this.numeratorDetails = response;
+      this.numeratorQualifyingDetails = response?.QualifyingConditions ?? [];
+      this.numeratorRestrictionsArr = response?.IndicatorRestrictions ?? [];
+    });
+  }
+
+  /** Load denominator details by OID */
+  private loadDenominatorDetails(oid: number): void {
+    this.dashboardServiceApi.getIndicatorGraph(oid, 'body', true).subscribe((res) => {
+      const response = res as unknown as IndicatorGraphResponse;
+      this.denominatorDetails = response;
+      this.denominatorQualifyingDetails = response?.QualifyingConditions ?? [];
+      this.denominatorRestrictionsArr = response?.IndicatorRestrictions ?? [];
+    });
+  }
+
+  /** Handle numerator table row selection */
+  public onNumeratorRowSelect(event: { data: IndicatorOption }): void {
+    const option = event.data;
+    const oid = parseInt(option.key, 10);
+    if (!isNaN(oid) && oid !== this.selectedNumeratorOID) {
+      this.selectedNumeratorOID = oid;
+      this.loadNumeratorDetails(oid);
+    }
+  }
+
+  /** Handle denominator table row selection */
+  public onDenominatorRowSelect(event: { data: IndicatorOption }): void {
+    const option = event.data;
+    const oid = parseInt(option.key, 10);
+    if (!isNaN(oid) && oid !== this.selectedDenominatorOID) {
+      this.selectedDenominatorOID = oid;
+      this.loadDenominatorDetails(oid);
+    }
+  }
+
+  /** Calculate scroll height for table - max 3 rows visible */
+  public getTableScrollHeight(optionsLength: number): string {
+    const rowHeight = 48; // Height of each row in pixels
+    const maxRows = 3;
+    const borderBuffer = 2; // Extra pixels to ensure all borders are fully visible when scrolling
+    const visibleRows = Math.min(optionsLength, maxRows);
+    return `${visibleRows * rowHeight + borderBuffer}px`;
   }
 
   /** Handle tab selection event from sympl-tabs */
@@ -164,14 +288,13 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
   public getRateTabData(tabKey: string): RateTabData {
     const isNumerator = tabKey === 'numerator';
     const details = isNumerator ? this.numeratorDetails : this.denominatorDetails;
-    const sourceData = isNumerator ? this.indicatorDetails?.Numerator : this.indicatorDetails?.Denominator;
     const typeOfRuleFields = this.calculateTypeOfRuleFields(details);
 
     return {
       title: details?.IndicatorIdentifier || '--',
-      code: sourceData?.Code || '--',
+      code: details?.Code || '--',
       ruleType: details?.TypeOfRule || '--',
-      description: sourceData?.Name || '--',
+      description: details?.Name || '--',
       referenceDate: details?.ReferenceDateVar?.Name || '--',
       provider: details?.ReferenceProviderVar?.Name || '--',
       crosstab: details?.CrosstabulateVariable?.Name || '--',

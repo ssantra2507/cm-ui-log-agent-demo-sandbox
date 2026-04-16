@@ -83,7 +83,7 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
 
     if (event.data === 'MCG workflow complete') {
       this.exitClicked.emit({
-        episodeId: this.mcgIntegrationInfo.EpisodeId,
+        episodeId: this.mcgIntegrationInfo?.EpisodeId,
       });
     }
   }

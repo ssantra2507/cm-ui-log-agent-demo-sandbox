@@ -31,9 +31,9 @@
 }
 
 :host ::ng-deep .vertical-radio-group .sympl-radio {
-  display: block !important;
   margin-bottom: 12px;
   border: none !important;
+  align-items: end;
 }
 
 :host ::ng-deep .vertical-radio-group .sympl-radio:hover {
@@ -72,4 +72,59 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+// Selection Criteria Section
+.selection-criteria-section {
+  padding: 1rem 0;
+}
+
+// Formly field styling
+:host ::ng-deep {
+  formly-form {
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .formly-field {
+      margin-bottom: 0.5rem;
+    }
+
+    .row.formly-field {
+      margin-bottom: 1rem;
+    }
+
+    // Date range fields side-by-side
+    .formly-field-datepicker {
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+    }
+  }
+}
+
+// Help link styling
+.help-link {
+  display: flex;
+  align-items: center;
+  color: var(--alloy-alias-color-text-link, #0066cc);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  transition: color 0.2s ease;
+
+  i {
+    font-size: 18px;
+  }
+
+  &:hover {
+    color: var(--alloy-alias-color-text-link-hover, #004999);
+    text-decoration: underline;
+  }
+
+  &:focus {
+    outline: 2px solid var(--alloy-alias-color-border-focus, #0066cc);
+    outline-offset: 2px;
+  }
 }

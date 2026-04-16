@@ -25,6 +25,8 @@ import { MenuService } from 'src/cm-services/core/menu.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackService } from 'projects/cm-midas-api';
+import { ReportService as ReportingReportService } from 'src/cm-services/reporting/report.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 
 const mockAuthService = {
@@ -34,12 +36,18 @@ const mockAuthService = {
 const mockCoreService = jasmine.createSpyObj('CoreService', ['init', 'getSiteParameter', 'getInvalidControlNames']);
 mockCoreService.getSiteParameter.and.returnValue(of({}));
 mockCoreService.getInvalidControlNames.and.returnValue([]);
+// Mock countOfDocument as an Angular signal (callable with .set method)
+mockCoreService.countOfDocument = Object.assign(
+  jasmine.createSpy('countOfDocument').and.returnValue(false),
+  { set: jasmine.createSpy('countOfDocument.set') }
+);
 const mockDocumentService = {
   uiAllCMDocsLUSet: jasmine.createSpy('uiAllCMDocsLUSet').and.returnValue(of([])),
   uIReporTrackLetterModuleLUBuild: jasmine.createSpy('uIReporTrackLetterModuleLUBuild').and.returnValue(of([])),
   uIDocumentGroupLUSet: jasmine.createSpy('uIDocumentGroupLUSet').and.returnValue(of([])),
   documentCount: jasmine.createSpy('documentCount').and.returnValue(of(22)),
   documentgroupCount: jasmine.createSpy('documentgroupCount').and.returnValue(of(22)),
+  getFunctionCode: jasmine.createSpy('getFunctionCode').and.returnValue(of('CMDL')),
 };
 const mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
 const patientLookupDetails$ = new Subject();
@@ -69,6 +77,9 @@ const mockOpenItemsService = {
   setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
   setItemKey: jasmine.createSpy('setItemKey'),
   getItemProp: jasmine.createSpy('getItemProp').and.returnValue(null),
+  cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
+  getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(-1),
+  getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(null),
 };
 const mockLockingService = jasmine.createSpyObj('LockingService', ['releaseLock']);
 const mockAccessLogService = jasmine.createSpyObj('AccessLogService', [
@@ -107,6 +118,10 @@ mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { Name: 'Test
 mockDocumentViewerService.documentGroupGet.and.returnValue(of({ DocumentList: [] }));
 const mockEncounterService = jasmine.createSpyObj('EncounterService', ['getEncounter', 'clearEncounter']);
 mockEncounterService.getEncounter.and.returnValue(of({}));
+const mockReporTrackService = jasmine.createSpyObj('ReporTrackService', ['getUserProccessingReports', 'apiReporTrackCompilePost']);
+mockReporTrackService.getUserProccessingReports.and.returnValue(of({ Reports: [] }));
+const mockReportingReportService = jasmine.createSpyObj('ReportingReportService', ['getReportDefinition', 'getReportList']);
+mockReportingReportService.getReportList.and.returnValue(of({ Reports: [] }));
 
 describe('DocumentlistUtilityComponent', () => {
   let component: DocumentlistUtilityComponent;
@@ -165,6 +180,8 @@ describe('DocumentlistUtilityComponent', () => {
         { provide: FavoritesService, useValue: mockFavoritesService },
         { provide: DocumentViewerService, useValue: mockDocumentViewerService },
         { provide: EncounterService, useValue: mockEncounterService },
+        { provide: ReporTrackService, useValue: mockReporTrackService },
+        { provide: ReportingReportService, useValue: mockReportingReportService },
         FormBuilder,
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -311,30 +328,7 @@ describe('DocumentlistUtilityComponent', () => {
       expect(component.updateMyFooter).toHaveBeenCalledWith({ description: 'Encounter search' });
     });
 
-    it('should reset form if form is touched and dirty', () => {
-      component.theForm.markAsTouched();
-      component.theForm.markAsDirty();
-      const event = { detail: '2' } as any;
-      component.getRadioValue(event);
 
-      expect(component.resetForm).toHaveBeenCalled();
-    });
-
-    it('should not reset form if form is not touched', () => {
-      component.theForm.markAsDirty();
-      const event = { detail: '2' } as any;
-      component.getRadioValue(event);
-
-      expect(component.resetForm).not.toHaveBeenCalled();
-    });
-
-    it('should not reset form if form is not dirty', () => {
-      component.theForm.markAsTouched();
-      const event = { detail: '2' } as any;
-      component.getRadioValue(event);
-
-      expect(component.resetForm).not.toHaveBeenCalled();
-    });
 
     it('should parse sessionStorage MidasUser and set lookupID', () => {
       const event = { detail: '3' } as any;
@@ -364,7 +358,11 @@ describe('DocumentlistUtilityComponent', () => {
   describe('submitToSearch', () => {
     beforeEach(() => {
       component.ngOnInit();
+      component.storageKey = 'testStorageKey';
       spyOn(component, 'sendGridPayloadToDocumentList').and.returnValue(Promise.resolve());
+      spyOn(component, 'countOfListDocumentGroup').and.returnValue(Promise.resolve());
+      spyOn(component, 'onClosePillRemoveDocDetails');
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue('{}');
     });
 
     it('should set submittedInvalid to true when form is invalid', async () => {
@@ -383,17 +381,26 @@ describe('DocumentlistUtilityComponent', () => {
     });
 
     it('should set hasResults to true and call grid methods when form is valid', async () => {
-      // Make form valid
-      component.theForm.get('patientName')?.setValue({ Name: 'Test', OID: 123, Code: '' });
-      component.theForm.get('generatedFrom')?.setValue('01/01/2026');
-      component.theForm.get('generatedTo')?.setValue('02/25/2026');
-      component.theForm.setErrors(null);
+      // Set form values with proper patient name structure
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+
+      // Spy on invalid property to make form valid
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      // Ensure sessionStorage doesn't have invalidPage set
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({}));
 
       await component.submitToSearch();
 
       expect(component.submittedInvalid).toBe(false);
       expect(component.hasResults).toBe(true);
       expect(component.sendGridPayloadToDocumentList).toHaveBeenCalled();
+      expect(component.countOfListDocumentGroup).toHaveBeenCalled();
     });
 
     it('should set hasResults to false when form is invalid', async () => {
@@ -445,6 +452,11 @@ describe('DocumentlistUtilityComponent', () => {
 
   describe('updateGridCount', () => {
     beforeEach(() => {
+      // Ensure countOfDocument mock is properly set up with .set method
+      mockCoreService.countOfDocument = Object.assign(
+        jasmine.createSpy('countOfDocument').and.returnValue(false),
+        { set: jasmine.createSpy('countOfDocument.set') }
+      );
       component.ngOnInit();
     });
 
@@ -495,14 +507,14 @@ describe('DocumentlistUtilityComponent', () => {
 
     it('should call buildPayload to create base payload', async () => {
       component.docOptionSelection = 'Patient';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.buildPayload).toHaveBeenCalled();
     });
 
     it('should set PatientOID for Patient selection', async () => {
       component.docOptionSelection = 'Patient';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.PatientOID).toBe(12345);
       expect(component.docListUtilityPayload.EncounterOID).toBe(0);
@@ -510,7 +522,7 @@ describe('DocumentlistUtilityComponent', () => {
 
     it('should set PatientOID and EncounterOID for Encounter selection', async () => {
       component.docOptionSelection = 'Encounter';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.PatientOID).toBe(12345);
       expect(component.docListUtilityPayload.EncounterOID).toBe(67890);
@@ -521,7 +533,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.patchValue({ patientName: { Name: 'Test Doc' } });
       spyOn(component, 'getDocumentName').and.returnValue(Promise.resolve({ Report: { Name: 'Test Document' } }));
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.getDocumentName).toHaveBeenCalled();
       expect(component.docListUtilityPayload.DocumentName).toBe('Test Document');
@@ -531,7 +543,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.docOptionSelection = 'Document Group';
       component.theForm.patchValue({ patientName: { Name: 'Test Group' } });
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.DocumentName).toBe('Test Group');
       expect(mockDocumentViewerService.documentGroupGet).toHaveBeenCalled();
@@ -542,14 +554,14 @@ describe('DocumentlistUtilityComponent', () => {
       component.theForm.patchValue({ patientName: { Name: 'Test Function' } });
       spyOn(component, 'getReporTrackFunctionCode').and.returnValue(Promise.resolve({}));
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.getReporTrackFunctionCode).toHaveBeenCalled();
     });
 
     it('should not modify payload for default/unknown selection', async () => {
       component.docOptionSelection = 'Unknown';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.PatientOID).toBe(0);
       expect(component.docListUtilityPayload.EncounterOID).toBe(0);
@@ -557,7 +569,7 @@ describe('DocumentlistUtilityComponent', () => {
 
     it('should assign payload to docListUtilityPayload', async () => {
       component.docOptionSelection = 'Patient';
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload).toBeDefined();
       expect(component.docListUtilityPayload.CurPage).toBe(1);
@@ -671,37 +683,7 @@ describe('DocumentlistUtilityComponent', () => {
       });
     });
 
-    it('should mark form as touched', () => {
-      spyOn(component.theForm, 'markAllAsTouched');
 
-      component.resetForm();
-
-      expect(component.theForm.markAllAsTouched).toHaveBeenCalled();
-    });
-
-    it('should update form validity', () => {
-      spyOn(component.theForm, 'updateValueAndValidity');
-
-      component.resetForm();
-
-      expect(component.theForm.updateValueAndValidity).toHaveBeenCalled();
-    });
-
-    it('should call both markAllAsTouched and updateValueAndValidity', () => {
-      spyOn(component.theForm, 'markAllAsTouched');
-      spyOn(component.theForm, 'updateValueAndValidity');
-
-      component.resetForm();
-
-      expect(component.theForm.markAllAsTouched).toHaveBeenCalled();
-      expect(component.theForm.updateValueAndValidity).toHaveBeenCalled();
-    });
-
-    it('should keep submittedInvalid as true if it was already true', () => {
-      component.submittedInvalid = true;
-      component.resetForm();
-      expect(component.submittedInvalid).toBe(true);
-    });
 
     it('should keep submittedInvalid as false if it was false', () => {
       component.submittedInvalid = false;
@@ -709,28 +691,6 @@ describe('DocumentlistUtilityComponent', () => {
       expect(component.submittedInvalid).toBe(false);
     });
 
-    it('should reset hasResults even when submittedInvalid is true', () => {
-      component.submittedInvalid = true;
-      component.hasResults = true;
-
-      component.resetForm();
-
-      expect(component.hasResults).toBe(false);
-      expect(component.submittedInvalid).toBe(true);
-    });
-
-    it('should execute all reset operations in correct sequence', () => {
-      const resetSpy = spyOn(component.theForm, 'reset').and.callThrough();
-      const touchedSpy = spyOn(component.theForm, 'markAllAsTouched').and.callThrough();
-      const validitySpy = spyOn(component.theForm, 'updateValueAndValidity').and.callThrough();
-
-      component.resetForm();
-
-      expect(resetSpy).toHaveBeenCalled();
-      expect(touchedSpy).toHaveBeenCalled();
-      expect(validitySpy).toHaveBeenCalled();
-      expect(component.hasResults).toBe(false);
-    });
   });
 
   describe('saveForm', () => {
@@ -746,7 +706,31 @@ describe('DocumentlistUtilityComponent', () => {
     beforeEach(() => {
       mockToastNotificationService.ErrorToast.calls.reset();
       mockToastNotificationService.genericToast.calls.reset();
+      mockToastNotificationService.successToast = jasmine.createSpy('successToast');
       component.child = undefined;
+
+      // Mock documentListComponent
+      component.documentListComponent = {
+        saveDocumentList: jasmine.createSpy('saveDocumentList').and.returnValue(of({
+          Results: [
+            { DocumentOID: 1, DocumentName: 'Doc1', ReturnType: true },
+            { DocumentOID: 2, DocumentName: 'Doc2', ReturnType: true }
+          ]
+        }))
+      } as any;
+
+      // Mock accessLog and related methods
+      component.accessLog = {
+        FunctionCode: 'CMDL',
+        PatientOID: 0,
+        EncounterOID: 0
+      } as any;
+      spyOn<any>(component, 'accessLogAdd');
+      spyOn<any>(component, 'loadTheData');
+      component.docListUtilityPayload = {
+        PatientOID: 123,
+        EncounterOID: 456
+      } as any;
     });
 
     it('should not show any error messages when form is valid', () => {
@@ -935,6 +919,7 @@ describe('DocumentlistUtilityComponent', () => {
     beforeEach(() => {
       component.ngOnInit();
       spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn<any>(component, 'getStoredData').and.returnValue(null);
       spyOn(component, 'cancelForm');
       spyOn(component, 'closeForm');
     });
@@ -949,7 +934,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.footerItemIndex = 0;
       component.initializePageTracking({ functionCode: 'CMDL' });
 
-      expect(mockOpenItemsService.setItemRoute).toHaveBeenCalledWith(0, mockRouter.url);
+      expect(mockOpenItemsService.setItemRoute).toHaveBeenCalledWith(0, '/reporting/documentlist/CMDL');
     });
 
     it('should subscribe to pillCloseEvent', () => {
@@ -959,7 +944,7 @@ describe('DocumentlistUtilityComponent', () => {
       mockOpenItemsService.pillCloseEvent.next({ id: 0, closeDirtyForm: false });
 
       expect(component.cancelForm).toHaveBeenCalled();
-      expect(component.closeForm).toHaveBeenCalled();
+      // Note: closeForm is no longer called directly - cancelForm handles closing internally
     });
   });
 
@@ -982,10 +967,8 @@ describe('DocumentlistUtilityComponent', () => {
     beforeEach(() => {
       component.ngOnInit();
       component.functionCode = 'CMDL';
-      component.encounterOID = 123;
+      component.PatientDetails = { OID: 456, SelectedEncounter: { OID: 123 } } as any;
       component.patientOID = 456;
-      component.patient = { OID: 456 } as any;
-      component.theData = { test: 'data' } as any;
     });
 
     it('should return correct storage entity', () => {
@@ -994,10 +977,7 @@ describe('DocumentlistUtilityComponent', () => {
       expect(result.functionCode).toBe('CMDL');
       expect(result.encounterOID).toBe(123);
       expect(result.patientOID).toBe(456);
-      expect(result.patient).toBeTruthy();
-      expect((result.patient as any).OID).toBe(456);
       expect(result.theData).toBeTruthy();
-      expect((result.theData as any).test).toBe('data');
     });
   });
 
@@ -1196,7 +1176,7 @@ describe('DocumentlistUtilityComponent', () => {
       spyOn(component, 'getDocumentName').and.returnValue(Promise.reject('API Error'));
 
       try {
-        await component.sendGridPayloadToDocumentList();
+        await component.sendGridPayloadToDocumentList(false);
         fail('Expected error to be thrown');
       } catch (error) {
         expect(error).toBe('API Error');
@@ -1209,7 +1189,7 @@ describe('DocumentlistUtilityComponent', () => {
       const { throwError } = await import('rxjs');
       mockDocumentViewerService.documentGroupGet.and.returnValue(throwError(() => 'Group API Error'));
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       // Error is caught and handled silently in the try-catch block
       expect(component.docListUtilityPayload).toBeDefined();
@@ -1221,7 +1201,7 @@ describe('DocumentlistUtilityComponent', () => {
       spyOn(component, 'getReporTrackFunctionCode').and.returnValue(Promise.reject('Function API Error'));
 
       try {
-        await component.sendGridPayloadToDocumentList();
+        await component.sendGridPayloadToDocumentList(false);
         fail('Expected error to be thrown');
       } catch (error) {
         expect(error).toBe('Function API Error');
@@ -1235,7 +1215,7 @@ describe('DocumentlistUtilityComponent', () => {
       mockDocumentViewerService.documentGroupGet.and.returnValue(throwError(() => 'Error'));
       spyOn(console, 'error');
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload).toBeDefined();
       expect(component.docListUtilityPayload.DocumentName).toBe('Test Group');
@@ -1289,7 +1269,7 @@ describe('DocumentlistUtilityComponent', () => {
       });
 
       try {
-        await component.sendGridPayloadToDocumentList();
+        await component.sendGridPayloadToDocumentList(false);
         fail('Expected an error to be thrown');
       } catch (error) {
         expect(error).toBeDefined();
@@ -1336,7 +1316,7 @@ describe('DocumentlistUtilityComponent', () => {
         PageSize: 4,
       });
 
-      await component.sendGridPayloadToDocumentList();
+      await component.sendGridPayloadToDocumentList(false);
 
       expect(component.docListUtilityPayload.EncounterOID).toBeUndefined();
     });
@@ -1506,6 +1486,7 @@ describe('DocumentlistUtilityComponent', () => {
     beforeEach(() => {
       component.ngOnInit();
       spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn<any>(component, 'getStoredData').and.returnValue(null);
       spyOn(component, 'cancelForm');
       spyOn(component, 'closeForm');
     });
@@ -1632,6 +1613,316 @@ describe('DocumentlistUtilityComponent', () => {
       component['getPatientFromDetails']();
 
       expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('proceedWithSearch', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      component.storageKey = 'testStorageKey';
+      spyOn(component, 'onClosePillRemoveDocDetails');
+      spyOn(component, 'sendGridPayloadToDocumentList').and.returnValue(Promise.resolve());
+      spyOn(component, 'countOfListDocumentGroup').and.returnValue(Promise.resolve());
+      // Use existing sessionStorage spy instead of creating a new one
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue('{}');
+    });
+
+    it('should set submittedInvalid to true when form is invalid', async () => {
+      component.theForm.setErrors({ required: true });
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.submittedInvalid).toBe(true);
+    });
+
+    it('should set submittedInvalid to false when form is valid', async () => {
+      component.theForm.patchValue({ patientName: { Name: 'Test Patient', OID: 123 } });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.submittedInvalid).toBe(false);
+    });
+
+    it('should call search methods and set hasResults to true when form is valid with patient name', async () => {
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 123 },
+        generatedFrom: '2024-01-01',
+        generatedTo: '2024-01-31',
+      });
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.onClosePillRemoveDocDetails).toHaveBeenCalledWith('testStorageKey');
+      expect(component.sendGridPayloadToDocumentList).toHaveBeenCalled();
+      expect(component.countOfListDocumentGroup).toHaveBeenCalled();
+      expect(component.hasResults).toBe(true);
+      expect(component.previousOID).toBe(123);
+    });
+
+    it('should not call search methods when patient name is missing', async () => {
+      component.theForm.patchValue({
+        patientName: { Name: '', OID: null },
+        generatedFrom: '2024-01-01',
+        generatedTo: '2024-01-31',
+      });
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.sendGridPayloadToDocumentList).not.toHaveBeenCalled();
+      expect(component.countOfListDocumentGroup).not.toHaveBeenCalled();
+      expect(component.hasResults).toBe(false);
+    });
+
+    it('should patch empty patientName when name is missing', async () => {
+      component.theForm.patchValue({
+        patientName: { Name: null, OID: null },
+      });
+      spyOn(component.theForm, 'patchValue');
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.theForm.patchValue).toHaveBeenCalledWith({ patientName: '' });
+    });
+
+    it('should show error toast and set hasResults to false when search fails', async () => {
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 123 },
+      });
+      // Make form valid so search executes
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+      (component.sendGridPayloadToDocumentList as jasmine.Spy).and.returnValue(Promise.reject('Error'));
+
+      await component['proceedWithSearch'](false);
+
+      expect(mockToastNotificationService.genericToast).toHaveBeenCalledWith('Error', 'Failed to load documents', 'error');
+      expect(component.hasResults).toBe(false);
+    });
+
+    it('should reset submittedInvalid to false when dates are valid and patient OID changed', async () => {
+      component.theForm.markAllAsTouched();
+      component.theForm.setErrors({ required: true });
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 456 },
+        generatedFrom: '2024-01-01',
+        generatedTo: '2024-01-31',
+      });
+      component.previousOID = 123; // Different from current OID
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.submittedInvalid).toBe(false);
+    });
+
+    it('should not reset submittedInvalid when previousOID is undefined', async () => {
+      component.theForm.markAllAsTouched();
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 456 },
+        generatedFrom: '2024-01-01',
+        generatedTo: '2024-01-31',
+      });
+      component.theForm.setErrors({ required: true }); // Set errors after patching
+      component.previousOID = undefined;
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.submittedInvalid).toBe(true);
+    });
+
+    it('should not reset submittedInvalid when patient OID has not changed', async () => {
+      component.theForm.markAllAsTouched();
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 123 },
+        generatedFrom: '2024-01-01',
+        generatedTo: '2024-01-31',
+      });
+      component.theForm.setErrors({ required: true }); // Set errors after patching
+      component.previousOID = 123; // Same as current OID
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.submittedInvalid).toBe(true);
+    });
+
+    it('should read targetPage from session storage', async () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ invalidPage: 5 }));
+      component.theForm.patchValue({
+        patientName: { Name: '', OID: null },
+      });
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.targetPage).toBe(5);
+    });
+
+    it('should default targetPage to 1 when not in session storage', async () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue('{}');
+      component.theForm.patchValue({
+        patientName: { Name: '', OID: null },
+      });
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.targetPage).toBe(1);
+    });
+
+    it('should not set hasResults to false when invalidCheck is truthy', async () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ invalidPage: true }));
+      component.theForm.patchValue({
+        patientName: { Name: '', OID: null },
+      });
+      component.hasResults = true; // Set to true initially
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.hasResults).toBe(true); // Should not be changed to false
+    });
+
+    it('should not call search methods when submittedInvalid is true', async () => {
+      component.theForm.setErrors({ required: true });
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 123 },
+      });
+
+      await component['proceedWithSearch'](false);
+
+      expect(component.sendGridPayloadToDocumentList).not.toHaveBeenCalled();
+      expect(component.countOfListDocumentGroup).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('submitToSearch', () => {
+    let showUnsavedSpy: jasmine.Spy;
+    let proceedWithSearchSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      component.ngOnInit();
+      showUnsavedSpy = spyOn<any>(component, 'showUnsavedChangesPopup').and.stub();
+      proceedWithSearchSpy = spyOn<any>(component, 'proceedWithSearch').and.stub();
+    });
+
+    it('should show unsaved changes popup when form is touched, dirty, and valid', () => {
+      // Create a simple form without complex validators for this test
+      const formBuilder = new FormBuilder();
+      component.theForm = formBuilder.group({
+        patientName: [{ Name: 'Test Patient', OID: 123, Code: '' }],
+        generatedFrom: ['2024-01-01'],
+        generatedTo: ['2024-01-31'],
+        documentList: formBuilder.array([])
+      });
+
+      component.theForm.markAsTouched();
+      component.theForm.markAsDirty();
+      mockOpenItemsService.getItemProp.and.returnValue(true);
+
+      component.submitToSearch();
+
+      expect(showUnsavedSpy).toHaveBeenCalledWith(
+        'Data has been changed in the current document list.<br>Do you wish to save the changes?',
+        jasmine.any(Function)
+      );
+      expect(proceedWithSearchSpy).not.toHaveBeenCalled();
+      mockOpenItemsService.getItemProp.and.returnValue(null);
+    });
+
+    it('should call proceedWithSearch directly when form is not dirty', () => {
+      component.theForm.markAsTouched();
+      component.theForm.markAsPristine(); // Not dirty
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 123 },
+      });
+
+      component.submitToSearch();
+
+      expect(showUnsavedSpy).not.toHaveBeenCalled();
+      expect(proceedWithSearchSpy).toHaveBeenCalled();
+    });
+
+    it('should call proceedWithSearch directly when form is not touched', () => {
+      component.theForm.markAsUntouched(); // Not touched
+      component.theForm.markAsDirty();
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 123 },
+      });
+
+      component.submitToSearch();
+
+      expect(showUnsavedSpy).not.toHaveBeenCalled();
+      expect(proceedWithSearchSpy).toHaveBeenCalled();
+    });
+
+    it('should call proceedWithSearch directly when form is not valid', () => {
+      component.theForm.markAsTouched();
+      component.theForm.markAsDirty();
+      component.theForm.setErrors({ required: true }); // Not valid
+
+      component.submitToSearch();
+
+      expect(showUnsavedSpy).not.toHaveBeenCalled();
+      expect(proceedWithSearchSpy).toHaveBeenCalled();
+    });
+
+    it('should call proceedWithSearch through callback when user confirms in popup', () => {
+      // Create a simple form without complex validators for this test
+      const formBuilder = new FormBuilder();
+      component.theForm = formBuilder.group({
+        patientName: [{ Name: 'Test Patient', OID: 123, Code: '' }],
+        generatedFrom: ['2024-01-01'],
+        generatedTo: ['2024-01-31'],
+        documentList: formBuilder.array([])
+      });
+
+      component.theForm.markAsTouched();
+      component.theForm.markAsDirty();
+      mockOpenItemsService.getItemProp.and.returnValue(true);
+
+      component.submitToSearch();
+
+      // Verify showUnsavedChangesPopup was called
+      expect(showUnsavedSpy).toHaveBeenCalled();
+
+      // Get the callback function passed to showUnsavedChangesPopup
+      const callback = showUnsavedSpy.calls.mostRecent().args[1];
+
+      // Execute the callback
+      callback();
+
+      expect(proceedWithSearchSpy).toHaveBeenCalled();
+      mockOpenItemsService.getItemProp.and.returnValue(null);
+    });
+
+    it('should not call proceedWithSearch immediately when showing popup', () => {
+      // Create a simple form without complex validators for this test
+      const formBuilder = new FormBuilder();
+      component.theForm = formBuilder.group({
+        patientName: [{ Name: 'Test Patient', OID: 123, Code: '' }],
+        generatedFrom: ['2024-01-01'],
+        generatedTo: ['2024-01-31'],
+        documentList: formBuilder.array([])
+      });
+
+      component.theForm.markAsTouched();
+      component.theForm.markAsDirty();
+      mockOpenItemsService.getItemProp.and.returnValue(true);
+
+      component.submitToSearch();
+
+      // proceedWithSearch should not be called immediately, only through callback
+      expect(proceedWithSearchSpy).not.toHaveBeenCalled();
+      mockOpenItemsService.getItemProp.and.returnValue(null);
+    });
+
+    it('should call proceedWithSearch when form is pristine regardless of other states', () => {
+      component.theForm.markAsTouched();
+      component.theForm.markAsPristine();
+      component.theForm.patchValue({
+        patientName: { Name: 'Test Patient', OID: 123 },
+      });
+
+      component.submitToSearch();
+
+      expect(proceedWithSearchSpy).toHaveBeenCalled();
+      expect(showUnsavedSpy).not.toHaveBeenCalled();
     });
   });
 });

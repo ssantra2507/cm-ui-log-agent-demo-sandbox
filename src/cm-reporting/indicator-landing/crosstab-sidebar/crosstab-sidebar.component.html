@@ -75,9 +75,13 @@
                     <div class="row mx-0 align-items-center">
                       <div class="col-8 px-0 pe-2">
                         <cm-text
-                          [(ngModel)]="ftxInputValue[$index]"
-                          (ngModelChange)="onFTXInputChange($index)"
-                          [ngModelOptions]="{ standalone: true }"
+                          [formControl]="getFTXInputControl($index)"
+                          [cmclass]="
+                            getFTXInputControl($index)?.invalid || ftxErrorMessage[$index]
+                              ? 'form-icon-field-invalid'
+                              : ''
+                          "
+                          [id]="'ftx-input-' + $index"
                           placeholder="Enter text"
                           autocomplete="off"
                           autocorrect="off"
@@ -96,11 +100,21 @@
                         ></sympl-secondary-button>
                       </div>
                     </div>
-                    <div class="row mx-0 mt-2" *ngIf="ftxErrorMessage[$index]">
+                    @if (getFTXInputControl($index)?.hasError('invalidCacheCharacters')) {
+                    <div class="row mx-0">
                       <div class="col-12 px-0">
-                        <small class="text-danger">{{ ftxErrorMessage[$index] }}</small>
+                        <span class="text-invalid pt-1">{{
+                          ' Cannot contain ' + getFTXInputControl($index)?.errors?.['invalidCacheCharacters']
+                        }}</span>
                       </div>
                     </div>
+                    } @else if (ftxErrorMessage[$index]) {
+                    <div class="row mx-0 mt-1">
+                      <div class="col-12 px-0">
+                        <span class="text-invalid pt-1">{{ ftxErrorMessage[$index] }}</span>
+                      </div>
+                    </div>
+                    }
 
                     <div class="selected-values mt-3" *ngIf="formData?.CrossTabEntries?.length > 0">
                       <ul class="small mb-0 selected-list">
@@ -140,7 +154,7 @@
                   <div class="ftx-input-section mt-2">
                     <div class="row mx-0 mb-2">
                       <div class="col-8 px-0 pe-2">
-                        <label class="col-form-label-span">SELECT VALUE</label>
+                        <label class="col-form-label-span">Select value</label>
                       </div>
                     </div>
                     <div class="row mx-0 align-items-center">
@@ -149,6 +163,7 @@
                           [options]="getSetDropdownOptions(crossTabs[$index]?.CrossTabSetItems)"
                           [value]="setInputValue[$index]"
                           (symplvalue)="onSETDropdownChange($index, $event)"
+                          [id]="'set-dropdown-' + $index"
                           placeholder="Select a value"
                           calloutClass="dropdown-open-upward"
                         ></sympl-dropdown>
@@ -164,9 +179,9 @@
                         ></sympl-secondary-button>
                       </div>
                     </div>
-                    <div class="row mx-0 mt-2" *ngIf="setErrorMessage[$index]">
+                    <div class="row mx-0 mt-1" *ngIf="setErrorMessage[$index]">
                       <div class="col-12 px-0">
-                        <small class="text-danger">{{ setErrorMessage[$index] }}</small>
+                        <span class="text-invalid pt-1">{{ setErrorMessage[$index] }}</span>
                       </div>
                     </div>
 

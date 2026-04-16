@@ -57,7 +57,8 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   getDropDownList() {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
-    const dropDownListApi = this.formDefinitionService
+    let dropDownListApi;
+    dropDownListApi = this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
@@ -67,7 +68,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .subscribe((response) => {
         this.position = [emptyListElement, ...response];
-        dropDownListApi.unsubscribe();
+        dropDownListApi?.unsubscribe();
       });
   }
   validationError(validate: AbstractControl) {

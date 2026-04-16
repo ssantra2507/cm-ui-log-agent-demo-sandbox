@@ -99,6 +99,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   public spellCheckerInit = false;
   public tableData: Array<customTable>;
   public secureDocumentComments: boolean = true;
+  public allowDelete: boolean = false;
   public valueData: ReporTrackDocumentListQuery;
   /** attachModalRef is the BSModalRef for the Attachments dialog */
   attachModalRef: BsModalRef;
@@ -249,7 +250,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.subSink.sink = countObservable.subscribe((res) => {
       if (res !== null) {
         if (this.isDocListUtility) {
-          this.currentPage = 1;
+          this.currentPage = this.valueData?.CurPage || 1;
         }
         this.tableParam = {
           ...this.tableParam,
@@ -261,7 +262,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnInit(): void {
-    this.storageKey =  this.styleGrid ? `docList_CMDL`: `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
+    this.storageKey = this.styleGrid
+      ? `docList_CMDL`
+      : `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
@@ -308,9 +311,17 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.currentPage = this.targetPage;
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {
-        this.saveCurrentPageData();
+        this.storeCurrentPageData();
       }
     });
+
+    this.allowDelete = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'DLDEL',
+      true,
+      false,
+      false,
+      false
+    );
   }
 
   generateListOfDocuments(forAddDocumentToList?: boolean) {
@@ -531,7 +542,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       this.gridComponent.closeRowExpansion(collpaseIndex);
     }
     this.currentIndex = -1;
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     this.currentPage = event?.page || 1;
     this.valueData.CurPage = this.currentPage;
     this.valueData.PageSize = event?.rows || this.valueData?.PageSize || 1;
@@ -541,10 +552,15 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Handle sort change event */
   public onSortChange(event): void {
-    this.saveCurrentPageData();
+    this.storeCurrentPageData();
     const invalidComment = this.validateDocumentComments();
     let currentDocumentOID = null;
-
+    //if invalid character for a doc then findthe index of invalid docid even when clicked on other doc row
+    const savedData = JSON.parse(sessionStorage.getItem(this.storageKey));
+    const Form = this.theForm as unknown as UntypedFormArray;
+    this.currentIndex = savedData.invalidDocumentOID
+      ? Form.controls.findIndex((control) => control.get('DocumentOID')?.value === savedData.invalidDocumentOID)
+      : this.currentIndex;
     // Get DocumentOID of currently expanded row
     const indexToUse = this.currentIndex >= 0 ? this.currentIndex : this.lastValidCurrentIndex;
     if (indexToUse >= 0) {
@@ -564,9 +580,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (currentDocumentOID && invalidComment.hasError) {
       setTimeout(() => {
         const FormArr = this.theForm as unknown as UntypedFormArray;
-        const newIndex = FormArr.controls.findIndex(
-          (control) => control.get('DocumentOID')?.value === currentDocumentOID
-        );
+        const docOID = savedData.invalidDocumentOID ? savedData.invalidDocumentOID : currentDocumentOID;
+        const newIndex = FormArr.controls.findIndex((control) => control.get('DocumentOID')?.value === docOID);
 
         if (newIndex >= 0 && this.gridComponent) {
           this.gridComponent.rowExpand(newIndex, true);
@@ -649,7 +664,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       case !this.isIpadAir && this.isTabDevice && !this.isPortrait && !this.popOutStatus && !this.styleGrid:
         return '546px';
       case !this.isTabDevice && !this.popOutStatus && window.screen.height <= 864:
-        return  !this.styleGrid ? '420px' : '';
+        return !this.styleGrid ? '420px' : '';
       case this.isTabDevice && this.expandedRow:
         return '515px';
       default:
@@ -763,7 +778,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     if (this.isPortrait && !this.styleGrid) {
       return 'date-generate';
     }
-    return ['Document','Document Group'].includes(this.typeOfSelection) ? 'col-4' : 'col-6';
+    return ['Document', 'Document Group'].includes(this.typeOfSelection) ? 'col-4' : 'col-6';
   }
 
   isLastRow(index: number): boolean {
@@ -803,9 +818,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     return { hasError, firstErrorIndex, documentOID: this.expandedDocumentOID };
   }
 
-  private saveCurrentPageData(): void {
+  public storeCurrentPageData(): void {
     if (!this.storageKey) return;
     const formArray = this.theForm as unknown as UntypedFormArray;
+    if (this.styleGrid && (!formArray || !formArray.length)) return;
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     const validation = this.validateDocumentComments();
 
@@ -828,11 +844,112 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
   }
 
+  public saveDocumentList() {
+    if (!this.storageKey) {
+      return of(null);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allDocumentItems = new Map<number, any>();
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        Object.entries(documentData)
+          .filter(
+            ([docOID]) =>
+              docOID !== 'expandedDocumentOID' && docOID !== 'invalidPage' && docOID !== 'invalidDocumentOID'
+          )
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+            allDocumentItems.set(Number(docOID), {
+              DocumentOID: Number(docOID),
+              DocumentName: data.DocumentName ?? '',
+              Comment: data.DocumentComment ?? '',
+              Files: currentFiles,
+              OID: Number(docOID),
+              ChosenSubOID: 0,
+            });
+          });
+      }
+    }
+    const documentListArray = this.theForm as unknown as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const currentPageData = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const documentName = control.get('DocumentName')?.value || '';
+            const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            control,
+            item: {
+              DocumentOID: documentOID,
+              DocumentName: documentName,
+              Comment: comment,
+              Files: currentFiles,
+              OID: documentOID,
+              ChosenSubOID: 0,
+            },
+          };
+        })
+        .filter(({ control }) => {
+          if (!control) return false;
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+      currentPageData.forEach(({ item }) => {
+        allDocumentItems.set(item.DocumentOID, item);
+      });
+    }
+    this.storeCurrentPageData();
+    const documentListItems = Array.from(allDocumentItems.values()).filter((item) => {
+      const hasComment = item.Comment && item.Comment.trim().length > 0;
+      const hasFiles =
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        item.Files && item.Files.length > 0 && item.Files.some((f: any) => f.File?.OID && f.File.OID > 0);
+      return hasComment || hasFiles;
+    });
+    if (documentListItems.length > 0) {
+      const payload = { objItem: documentListItems };
+      return this.documentService.documentCMDocListUIUX(payload).pipe(
+        switchMap((response) => {
+          return of(response);
+        })
+      );
+    }
+    return of(null);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+
   saveAndDeleteIterate(formArray, existingData, deleteOrSave?: boolean) {
     formArray?.controls.forEach((control) => {
       const docOID = control.get('DocumentOID')?.value;
       const comment = control.get('DocumentComment')?.value;
       const files = control.get('Files')?.value;
+      const documentName = control.get('DocumentName')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID && !deleteOrSave) {
         if (valuechange || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
@@ -842,6 +959,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           }
           existingData[docOID] = {
             DocumentComment: comment,
+            DocumentName: documentName,
             Files: files,
           };
         }
@@ -970,6 +1088,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.storeCurrentPageData();
     this.subSink.unsubscribe();
     this.listOfDocumentEffect.destroy();
   }

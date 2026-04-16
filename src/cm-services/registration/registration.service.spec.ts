@@ -1,132 +1,115 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { of } from 'rxjs';
 
 import { RegistrationService } from './registration.service';
-import { HttpClient } from '@angular/common/http';
-import * as testData from 'src/cm-app/app/test-data/variables';
-import { RegistrationService as ApiRegistrationService } from 'projects/cm-midas-api';
+import {
+  RegistrationService as ApiRegistrationService,
+  EncounterEncounterIDNumbers,
+  Patient,
+  PatientExtendedScreenTuple,
+  PatientPatientIDNumbers,
+  UIUXPatRegIDTypes,
+  UserFormForm,
+} from 'projects/cm-midas-api';
 
 describe('RegistrationService', () => {
   let service: RegistrationService;
-  let http: HttpClient;
   let apiRegistrationService: ApiRegistrationService;
 
-  beforeEach(() =>
+  beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [ApiRegistrationService],
-    })
-  );
-
-  beforeEach(() => {
+    });
     service = TestBed.inject(RegistrationService);
-    http = TestBed.inject(HttpClient);
     apiRegistrationService = TestBed.inject(ApiRegistrationService);
   });
 
-  it('should be created', () => {
-    const service: RegistrationService = TestBed.inject(RegistrationService);
+  it('should be created and inject ApiRegistrationService', () => {
     expect(service).toBeTruthy();
+    expect(service['apiRegistrationService']).toBeTruthy();
   });
 
-  /*xdescribe(`getPatientRegistration`, () => {
-    it(`should get Patient Registration`, () => {
-      // Arrange
-      const getPatientRegistrationSpy = spyOn(apiRegistrationService, 'getPatientRegistration').and.callThrough();
+  describe('getPatientRegistration', () => {
+    it('should call apiRegistrationService with isRegi=true when functionCode is REGI', () => {
+      const mockResponse: PatientExtendedScreenTuple = {} as any;
+      const spy = spyOn(apiRegistrationService, 'getPatientRegistration').and.returnValue(of(mockResponse) as any);
 
-      // Act
-      service.getPatientRegistration(1, 'REG');
+      service.getPatientRegistration(123, 'REGI').subscribe((result) => {
+        expect(result).toEqual(mockResponse);
+      });
 
-      // Assert
-      expect(getPatientRegistrationSpy).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith(123, true);
     });
 
-    xit(`should get Patient Registration`, () => {
-      // Arrange
-      const getPatientRegistrationSpy = spyOn(apiRegistrationService, 'getPatientRegistration').and.callThrough();
+    it('should call apiRegistrationService with isRegi=false when functionCode is not REGI', () => {
+      const spy = spyOn(apiRegistrationService, 'getPatientRegistration').and.returnValue(of({}) as any);
 
-      // Act
-      service.getPatientRegistration(1, 'REGI');
+      service.getPatientRegistration(456, 'CASE' as any).subscribe();
 
-      // Assert
-      expect(getPatientRegistrationSpy).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith(456, false);
     });
   });
-*/
-  /*xdescribe(`savePatientRegistration`, () => {
-    it(`should save Patient Registration`, () => {
-      // Arrange
-      const savePatientRegistrationSpy = spyOn(apiRegistrationService, 'savePatientRegistration').and.callThrough();
-      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(testData.midasUser));
 
-      // Act
-      service.savePatientRegistration({}, null);
+  describe('savePatientRegistration', () => {
+    it('should call apiRegistrationService.savePatientRegistration with correct payload', () => {
+      const patient: Patient = { PatientOID: 1 } as any;
+      const extScreenData: UserFormForm = { FormOID: 10 } as any;
+      const saveOnly = 1;
+      const spy = spyOn(apiRegistrationService, 'savePatientRegistration').and.returnValue(of(100) as any);
 
-      // Assert
-      expect(savePatientRegistrationSpy).toHaveBeenCalled();
-    });
-  });*/
+      service.savePatientRegistration(patient, extScreenData, saveOnly).subscribe((result) => {
+        expect(result).toBe(100);
+      });
 
- /* xdescribe(`duplicateUniversalIDCheck`, () => {
-    it(`should see if the universal ID already exists on another patient`, () => {
-      // Arrange
-      const duplicateUIDCheckSpy = spyOn(apiRegistrationService, 'duplicateUIDCheck').and.callThrough();
-
-      // Act
-      service.duplicateUniversalIDCheck(1, 'test');
-
-      // Assert
-      expect(duplicateUIDCheckSpy).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith({
+        Data: patient,
+        ExtScreenData: extScreenData,
+        SaveOnly: saveOnly,
+      });
     });
   });
-*/
-  describe(`getIDTypes`, () => {
-    it(`should get ID Types`, () => {
-      // Arrange
-      const getIdTypesSpy = spyOn(apiRegistrationService, 'getIdTypes').and.callThrough();
 
-      // Act
-      service.getIDTypes();
+  describe('duplicateUniversalIDCheck', () => {
+    it('should call apiRegistrationService.duplicateUIDCheck with correct params', () => {
+      const spy = spyOn(apiRegistrationService, 'duplicateUIDCheck').and.returnValue(of('duplicate') as any);
 
-      // Assert
-      expect(getIdTypesSpy).toHaveBeenCalled();
+      service.duplicateUniversalIDCheck(1, 'UNV123').subscribe((result) => {
+        expect(result).toBe('duplicate');
+      });
+
+      expect(spy).toHaveBeenCalledWith(1, 'UNV123');
     });
   });
-/*
-  xdescribe(`getIdValidation`, () => {
-    it(`should return the validation of IDs`, () => {
-      // Arrange
-      const validateIDsSpy = spyOn(apiRegistrationService, 'validateIDs').and.callThrough();
-      const idPayload = [
-        {
-          PatientIDNumber: 'd',
-          PatientIDType: {
-            OID: 30,
-            Name: 'ARS',
-            Code: '9',
-          },
-        },
-        {
-          Facility: {
-            OID: 1,
-            Name: 'Midas General Hospital',
-            Code: 'MGH',
-          },
-          PatientIDNumber: '4645',
-          PatientIDType: {
-            OID: 2,
-            Name: 'MRN',
-            Code: 'MRN',
-          },
-        },
+
+  describe('getIDTypes', () => {
+    it('should call apiRegistrationService.getIdTypes and return result', () => {
+      const mockTypes: UIUXPatRegIDTypes = { PatientIDTypes: [] } as any;
+      const spy = spyOn(apiRegistrationService, 'getIdTypes').and.returnValue(of(mockTypes) as any);
+
+      service.getIDTypes().subscribe((result) => {
+        expect(result).toEqual(mockTypes);
+      });
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('getIdValidation', () => {
+    it('should call apiRegistrationService.validateIDs with id array and return validation results', () => {
+      const idArray: EncounterEncounterIDNumbers[] = [
+        { PatientIDNumber: '123', PatientIDType: { OID: 2, Name: 'MRN', Code: 'MRN' } } as any,
       ];
+      const mockValidation: PatientPatientIDNumbers[] = [{ PatientIDNumber: '123' } as any];
+      const spy = spyOn(apiRegistrationService, 'validateIDs').and.returnValue(of(mockValidation) as any);
 
-      // Act
-      service.getIdValidation([]);
+      service.getIdValidation(idArray).subscribe((result) => {
+        expect(result).toEqual(mockValidation);
+        expect(result.length).toBe(1);
+      });
 
-      // Assert
-      expect(validateIDsSpy).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith(idArray);
     });
   });
-  */
 });

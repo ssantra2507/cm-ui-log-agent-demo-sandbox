@@ -395,17 +395,10 @@ export class IndicatorLandingComponent
       case 'graph':
         this.activeTab = 'GraphTab';
         this.updateMyFooter({ description: 'Graph' });
-        // Close crosstab sidebar when switching to Graph tab (crosstab is Profile-only)
-        this.sidebarService.setCrossTabSidebarStatus(false);
         break;
       case 'profile': {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
-        // Restore crosstab sidebar if we have valid crosstab data in the service
-        const crossTabDetails = this.sidebarService.crossTabDetails.value;
-        if (crossTabDetails?.profileOID) {
-          this.sidebarService.setCrossTabSidebarStatus(true);
-        }
         if (!this.isSmartMenuCountUpdated) {
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'RIND';
@@ -600,6 +593,11 @@ export class IndicatorLandingComponent
     });
 
     profileTab?.updateValueAndValidity({ emitEvent: false });
+
+    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
+      this.crosstabSidebarComponent.focusOnFirstError();
+      return;
+    }
 
     if (profileTab?.invalid) {
       return;
@@ -990,10 +988,14 @@ export class IndicatorLandingComponent
 
       const buildPayload = {
         Indicators: indicators,
-        Facilities: {
-          AllFacilities: false,
-          Facilities: facilities,
-        },
+        Facilities: graph.selectAllFacilitiesCheckBox
+          ? {
+              AllFacilities: true,
+            }
+          : {
+              AllFacilities: false,
+              Facilities: facilities,
+            },
         Trend: graph.trend,
         ByFiscalYear: graph.referenceByFiscalYear,
         CurrentTypeOID: 0,
@@ -1001,6 +1003,7 @@ export class IndicatorLandingComponent
         EndDate: graph.endMonth,
         NoofComparisonPeriods: graph.numberOfComparisonYears,
         ProfileType: 'Provider',
+        allFacilitiesSelected: graph.selectAllFacilitiesCheckBox,
       } as SmarTrackCompile;
       const pillParams: PillParameter = {
         Name: 'Graph',
@@ -1420,7 +1423,8 @@ export class IndicatorLandingComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    const helperText = this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Profile' : '';
+    const helperText =
+      this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Indicators_Profile' : '';
     this.helpService.loadHelpDocument(helperText);
   }
 
