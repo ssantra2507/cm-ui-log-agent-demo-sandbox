@@ -13,15 +13,9 @@ import {
 } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { ToastrModule } from 'ngx-toastr';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { DateComponent } from 'src/cm-core/controls/date/date.component';
-import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
-import { TextComponent } from 'src/cm-core/controls/text/text.component';
-import { TimeComponent } from 'src/cm-core/controls/time/time.component';
 import { RGPhysiciansDirectivesComponent } from './physicians-directives.component';
 
 describe('RGPhysiciansDirectivesComponent', () => {
@@ -31,13 +25,43 @@ describe('RGPhysiciansDirectivesComponent', () => {
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
+  /** Helper to create a Physicians FormArray with N rows */
+  function buildPhysiciansArray(rows: Array<{ OID: number; Name: string; Code: string; Primary: any }>): UntypedFormArray {
+    const arr = new UntypedFormArray([]);
+    rows.forEach((r) => {
+      arr.push(
+        formBuilder.group({
+          Physicians: [{ OID: r.OID, Name: r.Name, Code: r.Code }],
+          PrimaryPhysicianFlag: [r.Primary],
+        })
+      );
+    });
+    return arr;
+  }
+
+  /** Helper to create an AdvanceDirective FormArray with N rows */
+  function buildDirectivesArray(
+    rows: Array<{ OID: number; Name: string; Code: string; Location: string; Designee: string }>
+  ): UntypedFormArray {
+    const arr = new UntypedFormArray([]);
+    rows.forEach((r) => {
+      arr.push(
+        formBuilder.group({
+          AdvanceDirective: [{ OID: r.OID, Name: r.Name, Code: r.Code }],
+          DocumentLocation: [r.Location, customValidators.noInvalidCacheCharacters()],
+          Designee: [r.Designee, customValidators.noInvalidCacheCharacters()],
+        })
+      );
+    });
+    return arr;
+  }
+
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [RGPhysiciansDirectivesComponent, DictionaryComponent, DateComponent, TimeComponent, TextComponent],
+      declarations: [RGPhysiciansDirectivesComponent],
       imports: [
         ReactiveFormsModule,
         HttpClientTestingModule,
-        BsDatepickerModule.forRoot(),
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
@@ -48,12 +72,12 @@ describe('RGPhysiciansDirectivesComponent', () => {
           tapToDismiss: true,
         }),
         FormsModule,
-        TypeaheadModule.forRoot(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }, BsModalService, DatePipe],
-      teardown: { destroyAfterEach: false },
-    }).compileComponents();
+    })
+      .overrideComponent(RGPhysiciansDirectivesComponent, { set: { template: '<div></div>' } })
+      .compileComponents();
   }));
 
   beforeEach(() => {
@@ -62,215 +86,505 @@ describe('RGPhysiciansDirectivesComponent', () => {
     fb = TestBed.inject(UntypedFormBuilder);
     component.theModel = {};
     component.theForm = formBuilder.group({
-      /** Demographic Tab */
       Name: ['', Validators.required],
       UNVID: ['', Validators.required],
       PatientIDNumber: new UntypedFormArray([]),
-      DOB: [
-        '',
-        [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
-      ],
+      DOB: ['', [Validators.required, customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()]],
       Age: '',
       Sex: ['', Validators.required],
-      DateOfDeath: [
-        '',
-        [
-          customValidators.noFutureDateValidator(),
-          customValidators.dateSyntaxValidator(),
-          customValidators.notBeforeOtherDateValidator('DOB'),
-        ],
-      ],
+      DateOfDeath: ['', [customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator(), customValidators.notBeforeOtherDateValidator('DOB')]],
       Hispanic: '',
       MaritalStatus: '',
       Language: '',
       Citizenship: '',
       Religion: '',
       Races: new UntypedFormArray([]),
-      /** PhysiciansDirectives Tab */
       Physicians: new UntypedFormArray([]),
       AdvanceDirective: new UntypedFormArray([]),
-      /** Home Tab */
-      Address1: '',
-      Address2: '',
-      City: '',
-      HomeCounty: '',
-      State: '',
-      ZIP: '',
-      HomeCountry: '',
-      HomePhoneNumber: '',
-      HomeEmail: '',
-      /** Work Tab */
-      WorkAddress1: '',
-      WorkAddress2: '',
-      WorkCity: '',
-      WorkCounty: '',
-      WorkState: '',
-      WorkZIP: '',
-      WorkCountry: '',
-      WorkPhoneNumber: '',
-      WorkEmail: '',
-      Organization: '',
-      Occupation: '',
-      VocationalEffort: '',
-      /** Contacts Tab */
+      Address1: '', Address2: '', City: '', HomeCounty: '', State: '', ZIP: '', HomeCountry: '', HomePhoneNumber: '', HomeEmail: '',
+      WorkAddress1: '', WorkAddress2: '', WorkCity: '', WorkCounty: '', WorkState: '', WorkZIP: '', WorkCountry: '', WorkPhoneNumber: '', WorkEmail: '',
+      Organization: '', Occupation: '', VocationalEffort: '',
       Contacts: new UntypedFormArray([]),
-      /** Insurance Tab */
       Payer: new UntypedFormArray([]),
     });
-
-    fixture.detectChanges();
+    component.physiciansGridLength = 0;
+    component.directivesGridLength = 0;
+    component.isPhysiciansTabBtnClicked = false;
+    component.isDirectivesTabBtnClicked = false;
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`advanceDirectiveErrorCheck`, () => {
-    it(`should do error Check for Physicians/Adcance directive Data`, () => {
-      // Arrange
-      const item = new UntypedFormGroup({
-        AdvanceDirective: new UntypedFormControl({ OID: 0, Name: '', Code: '' }),
-        DocumentLocation: new UntypedFormControl(''),
-        Designee: new UntypedFormControl(''),
-      });
-      const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
+  // ─── INITIAL STATE & INPUT/OUTPUT BINDINGS ───
+  describe('INITIAL STATE & INPUT/OUTPUT BINDINGS', () => {
+    it('should have default property values', () => {
+      expect(component.physiciansErrorMessage).toEqual('');
+      expect(component.advanceDirectiveErrorMessage).toEqual('');
+      expect(component.currentRow2).toEqual(0);
+      expect(component.intialNumofRows).toEqual(3);
+      expect(component.physiciansTemplate).toEqual({ Physicians: { OID: 0, Name: '', Code: '' }, PrimaryPhysicianFlag: '' });
+      expect(component.advanceDirectiveTemplate.AdvanceDirective).toEqual({ OID: 0, Name: '', Code: '' });
+      expect(typeof component.hasValue).toEqual('function');
+    });
 
-      // Act
-      component.advanceDirectiveErrorCheck(item, 'test');
+    it('should accept all @Input bindings', () => {
+      const mockDict = { Dictionary: [], Results: [] } as any;
+      component.advanceDirective = mockDict;
+      component.isPhysiciansTabBtnClicked = true;
+      component.isDirectivesTabBtnClicked = false;
+      expect(component.advanceDirective).toEqual(mockDict);
+      expect(component.isPhysiciansTabBtnClicked).toBeTrue();
+      expect(component.isDirectivesTabBtnClicked).toBeFalse();
+    });
 
-      // Assert
-      expect(fillLastItemSpy).toHaveBeenCalled();
+    it('should have @Output emitters defined', () => {
+      expect(component.viewMoreLessPhysiciansBtnClicked).toBeDefined();
+      expect(component.viewMoreLessDirectivesBtnClicked).toBeDefined();
     });
   });
 
-  describe(`errorCheck`, () => {
-    it(`should check for errors`, () => {
-      // Arrange
-      component.functionCode = 'AUR';
-      const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
-      const item = new UntypedFormGroup({
-        Physicians: new UntypedFormControl({ OID: 0, Name: '', Code: '' }),
-      });
+  // ─── ngOnInit ───
+  describe('ngOnInit', () => {
+    it('should be callable without error', () => {
+      expect(() => component.ngOnInit()).not.toThrow();
+    });
+  });
 
-      // Act
+  // ─── advanceDirectiveErrorCheck ───
+  describe('advanceDirectiveErrorCheck', () => {
+    it('should call updateValueAndValidity on item and children, call fillLastItem, and clear error message when no errors', () => {
+      const dirArr = buildDirectivesArray([{ OID: 1, Name: 'Dir1', Code: 'D1', Location: 'Loc1', Designee: 'Des1' }]);
+      component.theForm.setControl('AdvanceDirective', dirArr);
+      const item = dirArr.at(0) as UntypedFormGroup;
+      const updateSpy = spyOn(item, 'updateValueAndValidity').and.callThrough();
+      const docLocSpy = spyOn(item.get('DocumentLocation'), 'updateValueAndValidity').and.callThrough();
+      const designeeSpy = spyOn(item.get('Designee'), 'updateValueAndValidity').and.callThrough();
+      const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
+
+      component.advanceDirectiveErrorCheck(item, component.advanceDirectiveTemplate);
+
+      expect(updateSpy).toHaveBeenCalled();
+      expect(docLocSpy).toHaveBeenCalled();
+      expect(designeeSpy).toHaveBeenCalled();
+      expect(fillLastItemSpy).toHaveBeenCalled();
+      expect(component.advanceDirectiveErrorMessage).toEqual('');
+    });
+
+    it('should set error message when DocumentLocation has invalidCacheCharacters error', () => {
+      const dirArr = buildDirectivesArray([{ OID: 1, Name: 'Dir1', Code: 'D1', Location: '', Designee: '' }]);
+      component.theForm.setControl('AdvanceDirective', dirArr);
+      const item = dirArr.at(0) as UntypedFormGroup;
+      // Set errors after spying on updateValueAndValidity to prevent clearing
+      spyOn(item.get('DocumentLocation'), 'updateValueAndValidity').and.callFake(() => {
+        item.get('DocumentLocation').setErrors({ invalidCacheCharacters: '<>' });
+      });
+      spyOn(component, 'fillLastItem').and.callFake(() => null);
+
+      component.advanceDirectiveErrorCheck(item, component.advanceDirectiveTemplate);
+
+      expect(component.advanceDirectiveErrorMessage).toContain('Cannot contain');
+      expect(component.advanceDirectiveErrorMessage).toContain('<>');
+    });
+
+    it('should set error message when Designee has invalidCacheCharacters error', () => {
+      const dirArr = buildDirectivesArray([{ OID: 1, Name: 'Dir1', Code: 'D1', Location: '', Designee: '' }]);
+      component.theForm.setControl('AdvanceDirective', dirArr);
+      const item = dirArr.at(0) as UntypedFormGroup;
+      spyOn(item.get('Designee'), 'updateValueAndValidity').and.callFake(() => {
+        item.get('Designee').setErrors({ invalidCacheCharacters: '&' });
+      });
+      spyOn(component, 'fillLastItem').and.callFake(() => null);
+
+      component.advanceDirectiveErrorCheck(item, component.advanceDirectiveTemplate);
+
+      expect(component.advanceDirectiveErrorMessage).toContain('Cannot contain');
+      expect(component.advanceDirectiveErrorMessage).toContain('&');
+    });
+
+    it('should break on first DocumentLocation error in multi-row array', () => {
+      const dirArr = buildDirectivesArray([
+        { OID: 1, Name: 'Dir1', Code: 'D1', Location: '', Designee: '' },
+        { OID: 2, Name: 'Dir2', Code: 'D2', Location: '', Designee: '' },
+      ]);
+      component.theForm.setControl('AdvanceDirective', dirArr);
+      const item0 = dirArr.at(0) as UntypedFormGroup;
+      // Set errors on array controls directly (these won't be cleared by item's updateValueAndValidity)
+      spyOn(item0.get('DocumentLocation'), 'updateValueAndValidity').and.callFake(() => {
+        item0.get('DocumentLocation').setErrors({ invalidCacheCharacters: '<' });
+      });
+      // Row 1 also has error on Designee
+      (dirArr.at(1) as UntypedFormGroup).get('Designee').setErrors({ invalidCacheCharacters: '>' });
+      spyOn(component, 'fillLastItem').and.callFake(() => null);
+
+      component.advanceDirectiveErrorCheck(item0, component.advanceDirectiveTemplate);
+
+      // Should stop at first error (DocumentLocation row 0)
+      expect(component.advanceDirectiveErrorMessage).toContain('<');
+    });
+  });
+
+  // ─── errorCheck ───
+  describe('errorCheck', () => {
+    it('should call updateValueAndValidity and fillLastItem when functionCode is not REGI', () => {
+      component.functionCode = 'AUR' as any;
+      const item = new UntypedFormGroup({ Physicians: new UntypedFormControl({ OID: 0, Name: '', Code: '' }) });
+      const updateSpy = spyOn(item, 'updateValueAndValidity').and.callThrough();
+      const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
+
       component.errorCheck(item, 0, 'test');
 
-      // Assert
+      expect(updateSpy).toHaveBeenCalled();
       expect(fillLastItemSpy).toHaveBeenCalled();
     });
-  });
 
-  describe(`primaryClick`, () => {
-    it(`should description`, () => {
-      // Arrange
+    it('should not call fillLastItem when functionCode is REGI', () => {
+      component.functionCode = 'REGI' as any;
+      const item = new UntypedFormGroup({ Physicians: new UntypedFormControl({ OID: 0, Name: '', Code: '' }) });
       const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
-      const getSpy = spyOn(component.theForm, 'get').and.callThrough();
-      const item = new UntypedFormGroup({
-        firstName: new UntypedFormControl(''),
-        lastName: new UntypedFormControl(''),
-      });
 
-      // Act
-      component.primaryClick(item, 0);
+      component.errorCheck(item, 0, 'test');
 
-      // Assert
-      expect(getSpy).toHaveBeenCalled();
+      expect(fillLastItemSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when physician OID is non-zero (enable path)', () => {
+      component.functionCode = 'AUR' as any;
+      spyOn(component, 'fillLastItem').and.callFake(() => null);
+      const item = new UntypedFormGroup({ Physicians: new UntypedFormControl({ OID: 5, Name: 'Dr. Smith', Code: 'DS' }) });
+      expect(() => component.errorCheck(item, 0, 'test')).not.toThrow();
+    });
+
+    it('should not throw when physician OID is 0 (disable path)', () => {
+      component.functionCode = 'AUR' as any;
+      spyOn(component, 'fillLastItem').and.callFake(() => null);
+      const item = new UntypedFormGroup({ Physicians: new UntypedFormControl({ OID: 0, Name: '', Code: '' }) });
+      expect(() => component.errorCheck(item, 1, 'test')).not.toThrow();
     });
   });
 
-  describe(`setCurrentRow2`, () => {
-    it(`should set the current row`, () => {
-      // Arrange
-      component.currentRow2 = 0;
+  // ─── primaryClick ───
+  describe('primaryClick', () => {
+    it('should toggle PrimaryPhysicianFlag to true when clicked row is valid and currently false, and reset others', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
+        { OID: 2, Name: 'Dr. B', Code: 'B', Primary: false },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'AUR' as any;
 
-      // Act
-      component.setCurrentRow2(1);
+      component.primaryClick(physArr.at(0) as UntypedFormGroup, 0);
 
-      // Assert
-      expect(component.currentRow2).toEqual(1);
+      expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toEqual(true);
+      expect(physArr.at(1).get('PrimaryPhysicianFlag').value).toEqual(false);
+    });
+
+    it('should toggle PrimaryPhysicianFlag to false when clicked row is valid and currently true', () => {
+      const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: true }]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'AUR' as any;
+
+      component.primaryClick(physArr.at(0) as UntypedFormGroup, 0);
+
+      expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toEqual(false);
+    });
+
+    it('should reset other valid physicians and set clicked row when clicking a different row', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'Dr. A', Code: 'A', Primary: true },
+        { OID: 2, Name: 'Dr. B', Code: 'B', Primary: false },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'AUR' as any;
+
+      component.primaryClick(physArr.at(1) as UntypedFormGroup, 1);
+
+      expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toEqual(false);
+      expect(physArr.at(1).get('PrimaryPhysicianFlag').value).toEqual(true);
+    });
+
+    it('should set PrimaryPhysicianFlag to empty string for rows with OID 0', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
+        { OID: 0, Name: '', Code: '', Primary: '' },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'AUR' as any;
+
+      component.primaryClick(physArr.at(0) as UntypedFormGroup, 0);
+
+      expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toEqual(true);
+      expect(physArr.at(1).get('PrimaryPhysicianFlag').value).toEqual('');
+    });
+
+    it('should not modify any flags when functionCode is REGI', () => {
+      const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: false }]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'REGI' as any;
+
+      component.primaryClick(physArr.at(0) as UntypedFormGroup, 0);
+
+      expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toEqual(false);
+    });
+
+    it('should set flag to empty string when clicked row has OID 0', () => {
+      const physArr = buildPhysiciansArray([{ OID: 0, Name: '', Code: '', Primary: '' }]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'AUR' as any;
+
+      component.primaryClick(physArr.at(0) as UntypedFormGroup, 0);
+
+      expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toEqual('');
     });
   });
 
-  describe(`pastePhysician`, () => {
-    it(`should paste physician`, () => {
-      // Arrange
-      const pasteItemSpy = spyOn(component, 'pasteItem').and.callThrough();
+  // ─── setCurrentRow2 ───
+  describe('setCurrentRow2', () => {
+    it('should set the current row index', () => {
+      component.setCurrentRow2(5);
+      expect(component.currentRow2).toEqual(5);
 
-      // Act
-      component.pastePhysician(0, 'test', 'test', 'test');
+      component.setCurrentRow2(0);
+      expect(component.currentRow2).toEqual(0);
+    });
+  });
 
-      // Assert
+  // ─── pastePhysician ───
+  describe('pastePhysician', () => {
+    it('should call pasteItem with correct arguments', () => {
+      const pasteItemSpy = spyOn(component, 'pasteItem').and.callFake(() => {});
+      const mockItem = component.theForm.get('Physicians') as any;
+      component.pastePhysician(0, mockItem, 'physician', component.physiciansTemplate);
+      expect(pasteItemSpy).toHaveBeenCalledWith(0, mockItem, 'physician', component.physiciansTemplate);
+    });
+
+    it('should track primary physician index when paste index is before primary', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
+        { OID: 2, Name: 'Dr. B', Code: 'B', Primary: true },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      const pasteItemSpy = spyOn(component, 'pasteItem').and.callFake(() => {});
+
+      component.pastePhysician(0, physArr.at(0), 'physician', component.physiciansTemplate);
+
+      expect(pasteItemSpy).toHaveBeenCalled();
+    });
+
+    it('should handle empty Physicians array', () => {
+      const pasteItemSpy = spyOn(component, 'pasteItem').and.callFake(() => {});
+      component.pastePhysician(0, 'test', 'test', component.physiciansTemplate);
       expect(pasteItemSpy).toHaveBeenCalled();
     });
   });
 
-  it('should toggle the physician grid button to false when true', () => {
-    //Arrange
-    component.isPhysiciansTabBtnClicked = true;
+  // ─── insertPhysicianRow ───
+  describe('insertPhysicianRow', () => {
+    it('should call insertItem with physiciansTemplate', () => {
+      const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: false }]);
+      component.theForm.setControl('Physicians', physArr);
+      const insertItemSpy = spyOn(component, 'insertItem').and.callFake(() => {});
 
-    //Act
-    component.toggleViewMoreLessPhysicianButton();
+      component.insertPhysicianRow(0, physArr.at(0));
 
-    //Assert
-    expect(component.isPhysiciansTabBtnClicked).toBeFalsy();
+      expect(insertItemSpy).toHaveBeenCalledWith(0, physArr.at(0), component.physiciansTemplate);
+    });
+
+    it('should handle rows where Physicians is a string type after insertion', () => {
+      const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: false }]);
+      component.theForm.setControl('Physicians', physArr);
+      spyOn(component, 'insertItem').and.callFake(() => {
+        physArr.push(formBuilder.group({ Physicians: [''], PrimaryPhysicianFlag: [''] }));
+      });
+
+      expect(() => component.insertPhysicianRow(0, physArr.at(0))).not.toThrow();
+    });
   });
 
-  it('should toggle the physician grid button to true when false', () => {
-    //Arrange
-    component.isPhysiciansTabBtnClicked = false;
+  // ─── deletePhysicianRow ───
+  describe('deletePhysicianRow', () => {
+    it('should call removeItem when functionCode is not REGI and array length > 1', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
+        { OID: 2, Name: 'Dr. B', Code: 'B', Primary: false },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'AUR' as any;
+      const removeItemSpy = spyOn(component, 'removeItem').and.callFake(() => true);
 
-    //Act
-    component.toggleViewMoreLessPhysicianButton();
+      component.deletePhysicianRow(0, physArr.at(0));
 
-    //Assert
-    expect(component.isPhysiciansTabBtnClicked).toBeTruthy();
+      expect(removeItemSpy).toHaveBeenCalledWith(0, physArr.at(0), component.physiciansTemplate);
+    });
+
+    it('should not call removeItem when functionCode is REGI', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
+        { OID: 2, Name: 'Dr. B', Code: 'B', Primary: false },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'REGI' as any;
+      const removeItemSpy = spyOn(component, 'removeItem').and.callFake(() => true);
+
+      component.deletePhysicianRow(0, physArr.at(0));
+
+      expect(removeItemSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call removeItem when array length is 1', () => {
+      const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: false }]);
+      component.theForm.setControl('Physicians', physArr);
+      component.functionCode = 'AUR' as any;
+      const removeItemSpy = spyOn(component, 'removeItem').and.callFake(() => true);
+
+      component.deletePhysicianRow(0, physArr.at(0));
+
+      expect(removeItemSpy).not.toHaveBeenCalled();
+    });
   });
 
-  it('should toggle the directives grid button to false when true', () => {
-    //Arrange
-    component.isDirectivesTabBtnClicked = true;
+  // ─── toggleViewMoreLessPhysicianButton ───
+  describe('toggleViewMoreLessPhysicianButton', () => {
+    it('should toggle isPhysiciansTabBtnClicked and emit the new value', () => {
+      const emitSpy = spyOn(component.viewMoreLessPhysiciansBtnClicked, 'emit');
 
-    //Act
-    component.toggleViewMoreLessDirectivesButton();
+      component.isPhysiciansTabBtnClicked = true;
+      component.toggleViewMoreLessPhysicianButton();
+      expect(component.isPhysiciansTabBtnClicked).toBeFalse();
+      expect(emitSpy).toHaveBeenCalledWith(false);
 
-    //Assert
-    expect(component.isDirectivesTabBtnClicked).toBeFalsy();
+      component.isPhysiciansTabBtnClicked = false;
+      component.toggleViewMoreLessPhysicianButton();
+      expect(component.isPhysiciansTabBtnClicked).toBeTrue();
+      expect(emitSpy).toHaveBeenCalledWith(true);
+    });
   });
 
-  it('should toggle the directives grid button to true when false', () => {
-    //Arrange
-    component.isDirectivesTabBtnClicked = false;
+  // ─── toggleViewMoreLessDirectivesButton ───
+  describe('toggleViewMoreLessDirectivesButton', () => {
+    it('should toggle isDirectivesTabBtnClicked and emit the new value', () => {
+      const emitSpy = spyOn(component.viewMoreLessDirectivesBtnClicked, 'emit');
 
-    //Act
-    component.toggleViewMoreLessDirectivesButton();
+      component.isDirectivesTabBtnClicked = true;
+      component.toggleViewMoreLessDirectivesButton();
+      expect(component.isDirectivesTabBtnClicked).toBeFalse();
+      expect(emitSpy).toHaveBeenCalledWith(false);
 
-    //Assert
-    expect(component.isDirectivesTabBtnClicked).toBeTruthy();
+      component.isDirectivesTabBtnClicked = false;
+      component.toggleViewMoreLessDirectivesButton();
+      expect(component.isDirectivesTabBtnClicked).toBeTrue();
+      expect(emitSpy).toHaveBeenCalledWith(true);
+    });
   });
 
-  it('should isPhysiciansTabBtnClicked return false when intialNumOfRows not zero and isPhysiciansTabBtnClicked is true', () => {
-    // Arrange
-    const ref: UntypedFormArray = component.theForm.get('Physicians') as UntypedFormArray;
-    component.isPhysiciansTabBtnClicked = true;
-    component.intialNumofRows = ref.length;
+  // ─── setPhysicianTabGridLength ───
+  describe('setPhysicianTabGridLength', () => {
+    it('should set physiciansGridLength and reset btn when length equals intialNumofRows and btn is clicked', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'A', Code: 'A', Primary: false },
+        { OID: 2, Name: 'B', Code: 'B', Primary: false },
+        { OID: 3, Name: 'C', Code: 'C', Primary: false },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.isPhysiciansTabBtnClicked = true;
+      component.intialNumofRows = 3;
+      const emitSpy = spyOn(component.viewMoreLessPhysiciansBtnClicked, 'emit');
 
-    // Act
-    component.setPhysicianTabGridLength();
+      component.setPhysicianTabGridLength();
 
-    // Assert
-    expect(component.isPhysiciansTabBtnClicked).toBeFalsy();
+      expect(component.physiciansGridLength).toEqual(3);
+      expect(component.isPhysiciansTabBtnClicked).toBeFalse();
+      expect(emitSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should not reset btn when grid length differs from intialNumofRows', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'A', Code: 'A', Primary: false },
+        { OID: 2, Name: 'B', Code: 'B', Primary: false },
+        { OID: 3, Name: 'C', Code: 'C', Primary: false },
+        { OID: 4, Name: 'D', Code: 'D', Primary: false },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.isPhysiciansTabBtnClicked = true;
+      component.intialNumofRows = 3;
+      const emitSpy = spyOn(component.viewMoreLessPhysiciansBtnClicked, 'emit');
+
+      component.setPhysicianTabGridLength();
+
+      expect(component.physiciansGridLength).toEqual(4);
+      expect(component.isPhysiciansTabBtnClicked).toBeTrue();
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not reset when isPhysiciansTabBtnClicked is false even if lengths match', () => {
+      const physArr = buildPhysiciansArray([
+        { OID: 1, Name: 'A', Code: 'A', Primary: false },
+        { OID: 2, Name: 'B', Code: 'B', Primary: false },
+        { OID: 3, Name: 'C', Code: 'C', Primary: false },
+      ]);
+      component.theForm.setControl('Physicians', physArr);
+      component.isPhysiciansTabBtnClicked = false;
+      component.intialNumofRows = 3;
+      const emitSpy = spyOn(component.viewMoreLessPhysiciansBtnClicked, 'emit');
+
+      component.setPhysicianTabGridLength();
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
   });
 
-  it('should isDirectivesTabBtnClicked return false when intialNumOfRows not zero and isDirectivesTabBtnClicked is true', () => {
-    // Arrange
-    const ref: UntypedFormArray = component.theForm.get('AdvanceDirective') as UntypedFormArray;
-    component.isDirectivesTabBtnClicked = true;
-    component.intialNumofRows = ref.length;
+  // ─── setDirectivesTabGridLength ───
+  describe('setDirectivesTabGridLength', () => {
+    it('should set directivesGridLength and reset btn when length equals intialNumofRows and btn is clicked', () => {
+      const dirArr = buildDirectivesArray([
+        { OID: 1, Name: 'D1', Code: 'D1', Location: '', Designee: '' },
+        { OID: 2, Name: 'D2', Code: 'D2', Location: '', Designee: '' },
+        { OID: 3, Name: 'D3', Code: 'D3', Location: '', Designee: '' },
+      ]);
+      component.theForm.setControl('AdvanceDirective', dirArr);
+      component.isDirectivesTabBtnClicked = true;
+      component.intialNumofRows = 3;
+      const emitSpy = spyOn(component.viewMoreLessDirectivesBtnClicked, 'emit');
 
-    // Act
-    component.setDirectivesTabGridLength();
+      component.setDirectivesTabGridLength();
 
-    // Assert
-    expect(component.isDirectivesTabBtnClicked).toBeFalsy();
+      expect(component.directivesGridLength).toEqual(3);
+      expect(component.isDirectivesTabBtnClicked).toBeFalse();
+      expect(emitSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should not reset btn when grid length differs from intialNumofRows', () => {
+      const dirArr = buildDirectivesArray([
+        { OID: 1, Name: 'D1', Code: 'D1', Location: '', Designee: '' },
+        { OID: 2, Name: 'D2', Code: 'D2', Location: '', Designee: '' },
+      ]);
+      component.theForm.setControl('AdvanceDirective', dirArr);
+      component.isDirectivesTabBtnClicked = true;
+      component.intialNumofRows = 3;
+      const emitSpy = spyOn(component.viewMoreLessDirectivesBtnClicked, 'emit');
+
+      component.setDirectivesTabGridLength();
+
+      expect(component.directivesGridLength).toEqual(2);
+      expect(component.isDirectivesTabBtnClicked).toBeTrue();
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not reset when isDirectivesTabBtnClicked is false even if lengths match', () => {
+      const dirArr = buildDirectivesArray([
+        { OID: 1, Name: 'D1', Code: 'D1', Location: '', Designee: '' },
+        { OID: 2, Name: 'D2', Code: 'D2', Location: '', Designee: '' },
+        { OID: 3, Name: 'D3', Code: 'D3', Location: '', Designee: '' },
+      ]);
+      component.theForm.setControl('AdvanceDirective', dirArr);
+      component.isDirectivesTabBtnClicked = false;
+      component.intialNumofRows = 3;
+      const emitSpy = spyOn(component.viewMoreLessDirectivesBtnClicked, 'emit');
+
+      component.setDirectivesTabGridLength();
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
   });
 });

@@ -111,7 +111,7 @@ export class DashboardComponent
       '',
       [
         Validators.required,
-        Validators.maxLength(100),
+        Validators.maxLength(50),
         this.customValidators.noDuplicateDashboardName(this.dashboardService),
         this.customValidators.noInvalidCacheCharacters(),
       ],

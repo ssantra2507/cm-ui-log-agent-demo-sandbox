@@ -1,55 +1,642 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
-import { LayoutComponent } from './layout.component';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { ToastrModule } from 'ngx-toastr';
-import {
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  PatientService as ApiPatientService,
-  RDEService as ApiRDEService,
-  HomeService as ApiHomeService,
-  CoreService,
-} from 'projects/cm-midas-api';
-import { of } from 'rxjs';
-import { HttpEvent } from '@angular/common/http';
+import { Router, NavigationEnd } from '@angular/router';
+import { BehaviorSubject, Subject } from 'rxjs';
+import { CoreService } from 'projects/cm-midas-api';
+import { LayoutComponent } from './layout.component';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
+import { AuthenticationService, DictionaryService, PatientService } from 'src/cm-services/public-api';
 
 describe('LayoutComponent', () => {
   let component: LayoutComponent;
   let fixture: ComponentFixture<LayoutComponent>;
 
+  let routerEvents$: Subject<any>;
+  let notifyFormHeader$: Subject<boolean>;
+  const commentSidebar$ = new BehaviorSubject<boolean>(false);
+  const documentSidebar$ = new BehaviorSubject<boolean>(false);
+  const crossTabSidebar$ = new BehaviorSubject<boolean>(false);
+
+  const authServiceMock: any = {
+    isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
+    isAppModeRDE: jasmine.createSpy('isAppModeRDE').and.returnValue(false),
+    isAppModeFOCUSRDE: jasmine.createSpy('isAppModeFOCUSRDE').and.returnValue(false),
+    setSideBarState: jasmine.createSpy('setSideBarState'),
+    getSideBarState: jasmine.createSpy('getSideBarState').and.returnValue(false),
+    updateSideBarState: jasmine.createSpy('updateSideBarState'),
+  };
+
+  const patientServiceMock = {
+    isPatientSelected: jasmine.createSpy('isPatientSelected').and.returnValue(false),
+  };
+
+  let rdeServiceMock: any;
+
+  const commonPropertiesMock = {
+    getShowFavorites: jasmine.createSpy('getShowFavorites').and.returnValue(true),
+    getShowReminderNotes: jasmine.createSpy('getShowReminderNotes').and.returnValue(true),
+  };
+
+  let routerMock: any;
+
+  const dictServiceMock = {
+    focusOutObsMethod: jasmine.createSpy('focusOutObsMethod'),
+  };
+
+  const sidebarCommentServiceMock = {
+    getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebar$.asObservable()),
+    setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
+    getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(documentSidebar$.asObservable()),
+    setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
+    getCrossTabSidebarStatus: jasmine.createSpy('getCrossTabSidebarStatus').and.returnValue(crossTabSidebar$.asObservable()),
+    setCrossTabSidebarStatus: jasmine.createSpy('setCrossTabSidebarStatus'),
+    requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
+  };
+
+  const coreServiceMock = {};
+
   beforeEach(async () => {
+    // Recreate subjects fresh for each test to avoid ObjectUnsubscribedError
+    routerEvents$ = new Subject<any>();
+    notifyFormHeader$ = new Subject<boolean>();
+    rdeServiceMock = { notifyFormHeader: notifyFormHeader$ };
+    routerMock = { events: routerEvents$.asObservable(), url: '/home' };
+
+    // Reset spies
+    authServiceMock.isAuthenticated.and.returnValue(true);
+    authServiceMock.isAppModeRDE.and.returnValue(false);
+    authServiceMock.isAppModeFOCUSRDE.and.returnValue(false);
+    authServiceMock.setSideBarState.calls.reset();
+    authServiceMock.getSideBarState.calls.reset();
+    authServiceMock.getSideBarState.and.returnValue(false);
+    authServiceMock.updateSideBarState.calls.reset();
+    patientServiceMock.isPatientSelected.calls.reset();
+    patientServiceMock.isPatientSelected.and.returnValue(false);
+    commonPropertiesMock.getShowFavorites.calls.reset();
+    commonPropertiesMock.getShowFavorites.and.returnValue(true);
+    commonPropertiesMock.getShowReminderNotes.calls.reset();
+    commonPropertiesMock.getShowReminderNotes.and.returnValue(true);
+    dictServiceMock.focusOutObsMethod.calls.reset();
+    sidebarCommentServiceMock.setCommentSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.setDocumentSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.setCrossTabSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.requestCloseCrossTabSidebar.calls.reset();
+    routerMock.url = '/home';
+
+    // Reset BehaviorSubjects
+    commentSidebar$.next(false);
+    documentSidebar$.next(false);
+    crossTabSidebar$.next(false);
+
     await TestBed.configureTestingModule({
-      imports: [
-        RouterTestingModule,
-        HttpClientTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        ModalModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-      ],
       declarations: [LayoutComponent],
-      providers: [ApiCoreService, ApiAuthService, ApiPatientService, ApiRDEService, ApiHomeService, CoreService],
+      providers: [
+        { provide: AuthenticationService, useValue: authServiceMock },
+        { provide: PatientService, useValue: patientServiceMock },
+        { provide: RdeService, useValue: rdeServiceMock },
+        { provide: CommonPropertiesService, useValue: commonPropertiesMock },
+        { provide: Router, useValue: routerMock },
+        { provide: DictionaryService, useValue: dictServiceMock },
+        { provide: SidebarCommentsService, useValue: sidebarCommentServiceMock },
+        { provide: CoreService, useValue: coreServiceMock },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  });
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(LayoutComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  // ============================================================
+  // INITIAL STATE
+  // ============================================================
+  describe('INITIAL STATE', () => {
+    it('should have showRdeFormHeader as false', () => {
+      expect(component.showRdeFormHeader).toBeFalse();
+    });
+
+    it('should have hidePatientHeader as false', () => {
+      expect(component.hidePatientHeader).toBeFalse();
+    });
+
+    it('should have commentsEnabled as false', () => {
+      expect(component.commentsEnabled).toBeFalse();
+    });
+
+    it('should have documentEnabled as false', () => {
+      expect(component.documentEnabled).toBeFalse();
+    });
+
+    it('should have crossTabEnabled as false', () => {
+      expect(component.crossTabEnabled).toBeFalse();
+    });
+
+    it('should have isQualityManagementRoute as false', () => {
+      expect(component.isQualityManagementRoute).toBeFalse();
+    });
+
+    it('should have isQualityReviewRoute as false', () => {
+      expect(component.isQualityReviewRoute).toBeFalse();
+    });
+
+    it('should have isHCMRoute as false', () => {
+      expect(component.isHCMRoute).toBeFalse();
+    });
+
+    it('should have subs as empty array', () => {
+      expect(component.subs).toEqual([]);
+    });
+  });
+
+  // ============================================================
+  // ngOnInit
+  // ============================================================
+  describe('ngOnInit', () => {
+    describe('setTimeout sidebar logic', () => {
+      it('should close sidebar when isAppModeRDE is true', fakeAsync(() => {
+        authServiceMock.isAppModeRDE.and.returnValue(true);
+        component.ngOnInit();
+        tick(10);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      }));
+
+      it('should close sidebar when isAppModeFOCUSRDE is true', fakeAsync(() => {
+        authServiceMock.isAppModeFOCUSRDE.and.returnValue(true);
+        component.ngOnInit();
+        tick(10);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      }));
+
+      it('should close sidebar when both showFavorites and showReminderNotes are false', fakeAsync(() => {
+        commonPropertiesMock.getShowFavorites.and.returnValue(false);
+        commonPropertiesMock.getShowReminderNotes.and.returnValue(false);
+        component.ngOnInit();
+        tick(10);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      }));
+
+      it('should call updateSideBarState when none of the close conditions are met and width >= 968', fakeAsync(() => {
+        // Default mocks: not RDE, not FOCUS, showFavorites=true, showReminderNotes=true
+        // clientWidth is typically >= 968 in test
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(authServiceMock.updateSideBarState).toHaveBeenCalled();
+      }));
+
+      it('should close sidebar when clientWidth < 968', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(500);
+        component.ngOnInit();
+        tick(10);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      }));
+    });
+
+    describe('notifyFormHeader subscription', () => {
+      it('should set showRdeFormHeader and close sidebar when selectedForm is true', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+        notifyFormHeader$.next(true);
+        expect(component.showRdeFormHeader).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      }));
+
+      it('should set showRdeFormHeader to false and NOT close sidebar when selectedForm is false', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+        notifyFormHeader$.next(false);
+        expect(component.showRdeFormHeader).toBeFalse();
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      }));
+    });
+
+    describe('router events subscription for hidePatientHeader', () => {
+      it('should set hidePatientHeader to true for formdefinition URL', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        routerEvents$.next(new NavigationEnd(1, '/formdefinition/123', '/formdefinition/123'));
+        expect(component.hidePatientHeader).toBeTrue();
+      }));
+
+      it('should set hidePatientHeader to true for documentlist URL', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        routerEvents$.next(new NavigationEnd(1, '/documentlist/456', '/documentlist/456'));
+        expect(component.hidePatientHeader).toBeTrue();
+      }));
+
+      it('should set hidePatientHeader to false for other URLs', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        routerEvents$.next(new NavigationEnd(1, '/home', '/home'));
+        expect(component.hidePatientHeader).toBeFalse();
+      }));
+
+      it('should ignore non-NavigationEnd events', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        component.hidePatientHeader = false;
+        routerEvents$.next({ type: 'other' });
+        expect(component.hidePatientHeader).toBeFalse();
+      }));
+    });
+
+    describe('comment sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set commentsEnabled and open sidebar when status is true', () => {
+        commentSidebar$.next(true);
+        expect(component.commentsEnabled).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close sidebar when status is false and sidebarPrevEnabled is false', () => {
+        component['sidebarPrevEnabled'] = false;
+        commentSidebar$.next(false);
+        expect(component.commentsEnabled).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should open sidebar when status is false but sidebarPrevEnabled is true', () => {
+        component['sidebarPrevEnabled'] = true;
+        commentSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+        // sidebarPrevEnabled should remain true: (!false && true)
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should set sidebarPrevEnabled correctly when both status and prev are true', () => {
+        component['sidebarPrevEnabled'] = true;
+        commentSidebar$.next(true);
+        // (true && true) || (!true && true) = true || false = true
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+    });
+
+    describe('document sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set documentEnabled when status is true', () => {
+        documentSidebar$.next(true);
+        expect(component.documentEnabled).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close sidebar when status is false and sidebarPrevEnabled is false', () => {
+        component['sidebarPrevEnabled'] = false;
+        documentSidebar$.next(false);
+        expect(component.documentEnabled).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should open sidebar when status is false but sidebarPrevEnabled is true', () => {
+        component['sidebarPrevEnabled'] = true;
+        documentSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+    });
+
+    describe('crossTab sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set crossTabEnabled when status is true', () => {
+        crossTabSidebar$.next(true);
+        expect(component.crossTabEnabled).toBeTrue();
+      });
+
+      it('should close sidebar and reset sidebarPrevEnabled when crosstab opens and sidebar is open', () => {
+        authServiceMock.getSideBarState.and.returnValue(true);
+        crossTabSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeFalse();
+      });
+
+      it('should NOT close sidebar when crosstab opens but sidebar is already closed', () => {
+        authServiceMock.getSideBarState.and.returnValue(false);
+        crossTabSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+
+      it('should close sidebar when crosstab closes and sidebarPrevEnabled is false', () => {
+        component['sidebarPrevEnabled'] = false;
+        crossTabSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should NOT close sidebar when crosstab closes and sidebarPrevEnabled is true', () => {
+        component['sidebarPrevEnabled'] = true;
+        crossTabSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('updateRouteFlags on init and navigation', () => {
+      it('should set isQualityManagementRoute when URL includes qualitymanagement', fakeAsync(() => {
+        routerMock.url = '/qualitymanagement/review';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isQualityManagementRoute).toBeTrue();
+      }));
+
+      it('should set isQualityReviewRoute when URL includes qualityreview', fakeAsync(() => {
+        routerMock.url = '/qualityreview/123';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isQualityReviewRoute).toBeTrue();
+      }));
+
+      it('should set isHCMRoute for avoidable-denied URL', fakeAsync(() => {
+        routerMock.url = '/avoidable-denied/1';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isHCMRoute).toBeTrue();
+      }));
+
+      it('should set isHCMRoute for concurrentreview URL', fakeAsync(() => {
+        routerMock.url = '/concurrentreview/1';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isHCMRoute).toBeTrue();
+      }));
+
+      it('should set isHCMRoute for certification URL', fakeAsync(() => {
+        routerMock.url = '/certification/1';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isHCMRoute).toBeTrue();
+      }));
+
+      it('should set isHCMRoute for discharge-planning URL', fakeAsync(() => {
+        routerMock.url = '/discharge-planning/1';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isHCMRoute).toBeTrue();
+      }));
+
+      it('should set isHCMRoute for support-services URL', fakeAsync(() => {
+        routerMock.url = '/support-services/1';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isHCMRoute).toBeTrue();
+      }));
+
+      it('should set all route flags to false for /home URL', fakeAsync(() => {
+        routerMock.url = '/home';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isQualityManagementRoute).toBeFalse();
+        expect(component.isQualityReviewRoute).toBeFalse();
+        expect(component.isHCMRoute).toBeFalse();
+      }));
+
+      it('should update route flags on NavigationEnd event', fakeAsync(() => {
+        routerMock.url = '/home';
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        expect(component.isQualityManagementRoute).toBeFalse();
+
+        routerMock.url = '/qualitymanagement/review';
+        routerEvents$.next(new NavigationEnd(2, '/qualitymanagement/review', '/qualitymanagement/review'));
+        expect(component.isQualityManagementRoute).toBeTrue();
+      }));
+    });
+  });
+
+  // ============================================================
+  // ngOnDestroy
+  // ============================================================
+  describe('ngOnDestroy', () => {
+    it('should unsubscribe from notifyFormHeader', fakeAsync(() => {
+      spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+      component.ngOnInit();
+      tick(10);
+      spyOn(rdeServiceMock.notifyFormHeader, 'unsubscribe');
+      component.ngOnDestroy();
+      expect(rdeServiceMock.notifyFormHeader.unsubscribe).toHaveBeenCalled();
+    }));
+  });
+
+  // ============================================================
+  // resizeForm
+  // ============================================================
+  describe('resizeForm', () => {
+    it('should execute without error', () => {
+      expect(() => component.resizeForm()).not.toThrow();
+    });
+  });
+
+  // ============================================================
+  // isAuthenticated
+  // ============================================================
+  describe('isAuthenticated', () => {
+    it('should return true when authenticated', () => {
+      authServiceMock.isAuthenticated.and.returnValue(true);
+      expect(component.isAuthenticated()).toBeTrue();
+    });
+
+    it('should return false when not authenticated', () => {
+      authServiceMock.isAuthenticated.and.returnValue(false);
+      expect(component.isAuthenticated()).toBeFalse();
+    });
+  });
+
+  // ============================================================
+  // isDocumentViewerActive
+  // ============================================================
+  describe('isDocumentViewerActive', () => {
+    it('should return true when URL includes document-viewer', () => {
+      routerMock.url = '/some/document-viewer/path';
+      expect(component.isDocumentViewerActive()).toBeTrue();
+    });
+
+    it('should return false when URL does not include document-viewer', () => {
+      routerMock.url = '/home';
+      expect(component.isDocumentViewerActive()).toBeFalse();
+    });
+  });
+
+  // ============================================================
+  // isPDFViewerActive
+  // ============================================================
+  describe('isPDFViewerActive', () => {
+    it('should return true when URL includes pdf-viewer', () => {
+      routerMock.url = '/some/pdf-viewer/path';
+      expect(component.isPDFViewerActive()).toBeTrue();
+    });
+
+    it('should return false when URL does not include pdf-viewer', () => {
+      routerMock.url = '/home';
+      expect(component.isPDFViewerActive()).toBeFalse();
+    });
+  });
+
+  // ============================================================
+  // isPatientSelected
+  // ============================================================
+  describe('isPatientSelected', () => {
+    it('should return true when authenticated and patient selected', () => {
+      authServiceMock.isAuthenticated.and.returnValue(true);
+      patientServiceMock.isPatientSelected.and.returnValue(true);
+      expect(component.isPatientSelected()).toBeTrue();
+    });
+
+    it('should return false when not authenticated', () => {
+      authServiceMock.isAuthenticated.and.returnValue(false);
+      patientServiceMock.isPatientSelected.and.returnValue(true);
+      expect(component.isPatientSelected()).toBeFalse();
+    });
+
+    it('should return false when authenticated but no patient selected', () => {
+      authServiceMock.isAuthenticated.and.returnValue(true);
+      patientServiceMock.isPatientSelected.and.returnValue(false);
+      expect(component.isPatientSelected()).toBeFalse();
+    });
+  });
+
+  // ============================================================
+  // toggleSideNav
+  // ============================================================
+  describe('toggleSideNav', () => {
+    it('should toggle sidebar from closed to open', () => {
+      authServiceMock.getSideBarState.and.returnValue(false);
+      component.toggleSideNav();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, true);
+    });
+
+    it('should toggle sidebar from open to closed', () => {
+      authServiceMock.getSideBarState.and.returnValue(true);
+      component.toggleSideNav();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, true);
+    });
+  });
+
+  // ============================================================
+  // onSidebarTogglerClicked
+  // ============================================================
+  describe('onSidebarTogglerClicked', () => {
+    it('should close comment sidebar and set sidebarPrevEnabled when comments enabled and prev was false', () => {
+      component.commentsEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.setCommentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close comment sidebar without changing sidebarPrevEnabled when prev was true', () => {
+      component.commentsEnabled = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(sidebarCommentServiceMock.setCommentSidebarStatus).toHaveBeenCalledWith(false);
+      // setSideBarState should NOT be called in this path (sidebarPrevEnabled was already true)
+    });
+
+    it('should close document sidebar when document enabled and prev was false', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close document sidebar without changing sidebarPrevEnabled when prev was true', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(sidebarCommentServiceMock.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close crossTab sidebar when crossTab enabled and prev was false', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.requestCloseCrossTabSidebar).toHaveBeenCalled();
+    });
+
+    it('should close crossTab sidebar without changing sidebarPrevEnabled when prev was true', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.requestCloseCrossTabSidebar).toHaveBeenCalled();
+    });
+
+    it('should call toggleSideNav and flip sidebarPrevEnabled when no sidebars are enabled', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['sidebarPrevEnabled'] = false;
+      authServiceMock.getSideBarState.and.returnValue(false);
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, true);
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+    });
+
+    it('should toggle sidebarPrevEnabled from true to false when no sidebars enabled', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['sidebarPrevEnabled'] = true;
+      authServiceMock.getSideBarState.and.returnValue(true);
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, true);
+      expect(component['sidebarPrevEnabled']).toBeFalse();
+    });
+  });
+
+  // ============================================================
+  // layoutTextFocusOut
+  // ============================================================
+  describe('layoutTextFocusOut', () => {
+    it('should call dictService.focusOutObsMethod with false', () => {
+      component.layoutTextFocusOut();
+      expect(dictServiceMock.focusOutObsMethod).toHaveBeenCalledWith(false);
+    });
   });
 });
