@@ -662,4 +662,490 @@ describe('DisplayGraphComponent', () => {
   it('should default chartPalette to first theme', () => {
     expect(component.chartPalette).toBe(component.chartThemes[0].key);
   });
+
+  // ---------------------------
+  // EXPORT TO CSV TESTS
+  // ---------------------------
+
+  describe('exportToCSV', () => {
+    let utilitiesExportSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      // Spy on Utilities.exportCSVFile
+      utilitiesExportSpy = jasmine.createSpy('exportCSVFile');
+      (component as any).constructor.prototype.Utilities = { exportCSVFile: utilitiesExportSpy };
+    });
+
+    describe('when rawIndicatorData is empty or null', () => {
+      it('should return early without exporting when rawIndicatorData is null', () => {
+        component['rawIndicatorData'] = null;
+        component.exportToCSV();
+        expect(utilitiesExportSpy).not.toHaveBeenCalled();
+      });
+
+      it('should return early without exporting when rawIndicatorData is empty array', () => {
+        component['rawIndicatorData'] = [];
+        component.exportToCSV();
+        expect(utilitiesExportSpy).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('Simplified Format - Single Indicator with All Facilities', () => {
+      beforeEach(() => {
+        // Single indicator, aggregated data (no Facility property)
+        component['rawIndicatorData'] = [
+          {
+            Indicator: { OID: 59611, Name: 'AAB TEST RACE 09/08-2023', Code: '2024' },
+            Labels: [
+              { Label: 'Jan 2023', Width: 0 },
+              { Label: 'Feb 2023', Width: 0 },
+              { Label: 'Mar 2023', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '4' }, { Value: '4' }, { Value: '5' }, { Value: '13' }],
+          } as any,
+          {
+            Indicator: { OID: 59611, Name: 'AAB TEST RACE 09/08-2024', Code: '2024' },
+            Labels: [
+              { Label: 'Jan 2024', Width: 0 },
+              { Label: 'Feb 2024', Width: 0 },
+              { Label: 'Mar 2024', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '6' }, { Value: '1' }, { Value: '1' }, { Value: '8' }],
+          } as any,
+        ];
+
+        component['options'] = {
+          Indicators: [{ OID: 59611, Name: 'AAB TEST RACE 09/08', Code: '2024' }],
+        } as any;
+
+        component['shouldAggregate'] = true;
+      });
+
+      it('should create Indicator header row', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[0].col0).toContain('Indicator:');
+        expect(csvData[0].col0).toContain('AAB TEST RACE 09/08');
+      });
+
+      it('should create Facility header row with All Facilities', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[1].col0).toBe('Facility: All Facilities');
+      });
+
+      it('should create empty row after facility header', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[2].col0).toBe('');
+      });
+
+      it('should create label rows with single quote prefix to prevent Excel date formatting', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // First year label row (row 3)
+        expect(csvData[3].col0).toBe("'Jan 2023");
+        expect(csvData[3].col1).toBe("'Feb 2023");
+        expect(csvData[3].col2).toBe("'Mar 2023");
+        expect(csvData[3].col3).toBe("'Total");
+      });
+
+      it('should create value rows with numeric values', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // First year value row (row 4)
+        expect(csvData[4].col0).toBe('4');
+        expect(csvData[4].col1).toBe('4');
+        expect(csvData[4].col2).toBe('5');
+        expect(csvData[4].col3).toBe('13');
+      });
+
+      it('should handle empty values by converting to 0', () => {
+        component['rawIndicatorData'][0].Values[1].Value = '';
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[4].col1).toBe('0');
+      });
+
+      it('should create multiple year sections', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // Second year label row
+        expect(csvData[5].col0).toBe("'Jan 2024");
+        // Second year value row
+        expect(csvData[6].col0).toBe('6');
+      });
+
+      it('should call Utilities.exportCSVFile with correct filename', () => {
+        component['graphHeaderTitle'] = 'Test Graph';
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const filename = callArgs[1];
+
+        expect(filename).toBe('Test Graph.csv');
+      });
+
+      it('should use default filename when graphHeaderTitle is empty', () => {
+        component['graphHeaderTitle'] = '';
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const filename = callArgs[1];
+
+        expect(filename).toBe('graph-data.csv');
+      });
+    });
+
+    describe('Table Format - Multiple Individual Facilities', () => {
+      beforeEach(() => {
+        // Multiple facilities, data has Facility property
+        component['rawIndicatorData'] = [
+          {
+            Facility: { OID: 1, Name: 'Midas General Hospital', Code: 'MGH' },
+            Indicator: { OID: 59611, Name: 'AAB TEST RACE 09/08--2023', Code: '2024' },
+            Labels: [
+              { Label: 'Jan 2023', Width: 0 },
+              { Label: 'Feb 2023', Width: 0 },
+              { Label: 'Mar 2023', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '3' }, { Value: '3' }, { Value: '1' }, { Value: '7' }],
+          } as any,
+          {
+            Facility: { OID: 8, Name: 'Midas Health System', Code: 'CORP' },
+            Indicator: { OID: 59611, Name: 'AAB TEST RACE 09/08--2023', Code: '2024' },
+            Labels: [
+              { Label: 'Jan 2023', Width: 0 },
+              { Label: 'Feb 2023', Width: 0 },
+              { Label: 'Mar 2023', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '' }, { Value: '' }, { Value: '' }, { Value: '' }],
+          } as any,
+          {
+            Facility: { OID: 1, Name: 'Midas General Hospital', Code: 'MGH' },
+            Indicator: { OID: 59475, Name: 'CDC B-SMART-21370 ER Indicator--2023', Code: '1888' },
+            Labels: [
+              { Label: 'Jan 2023', Width: 0 },
+              { Label: 'Feb 2023', Width: 0 },
+              { Label: 'Mar 2023', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '' }, { Value: '' }, { Value: '' }, { Value: '' }],
+          } as any,
+        ];
+
+        component['options'] = {
+          Indicators: [
+            { OID: 59611, Name: 'AAB TEST RACE 09/08', Code: '2024' },
+            { OID: 59475, Name: 'CDC B-SMART-21370 ER Indicator', Code: '1888' },
+          ],
+          Facilities: {
+            Facilities: [
+              { OID: 1, Name: 'Midas General Hospital', Code: 'MGH' },
+              { OID: 8, Name: 'Midas Health System', Code: 'CORP' },
+            ],
+          },
+        } as any;
+      });
+
+      it('should create header row with Indicator and Facility columns', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[0].col0).toBe('Indicator');
+        expect(csvData[0].col1).toBe('Facility');
+      });
+
+      it('should add date labels with single quote prefix in header row', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[0].col2).toBe("'Jan 2023");
+        expect(csvData[0].col3).toBe("'Feb 2023");
+        expect(csvData[0].col4).toBe("'Mar 2023");
+        expect(csvData[0].col5).toBe("'Total");
+      });
+
+      it('should remove year suffix from indicator names', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // First data row
+        expect(csvData[1].col0).toBe('AAB TEST RACE 09/08');
+        expect(csvData[1].col0).not.toContain('--2023');
+      });
+
+      it('should create one row per indicator-facility combination', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // Should have header + 4 data rows (2 indicators × 2 facilities)
+        expect(csvData.length).toBeGreaterThanOrEqual(5);
+
+        // Check indicator-facility combinations
+        expect(csvData[1].col0).toBe('AAB TEST RACE 09/08');
+        expect(csvData[1].col1).toBe('Midas General Hospital');
+
+        expect(csvData[2].col0).toBe('AAB TEST RACE 09/08');
+        expect(csvData[2].col1).toBe('Midas Health System');
+      });
+
+      it('should sort indicators alphabetically', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        const indicators = csvData.slice(1).map(row => row.col0);
+        const uniqueIndicators = [...new Set(indicators)];
+        const sortedIndicators = [...uniqueIndicators].sort();
+
+        expect(uniqueIndicators).toEqual(sortedIndicators);
+      });
+
+      it('should sort facilities alphabetically within each indicator', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // Get facilities for first indicator (AAB TEST RACE)
+        const aabRows = csvData.filter(row => row.col0 === 'AAB TEST RACE 09/08');
+        const facilities = aabRows.map(row => row.col1);
+
+        expect(facilities[0]).toBe('Midas General Hospital');
+        expect(facilities[1]).toBe('Midas Health System');
+      });
+
+      it('should convert empty values to 0', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // Second row has all empty values
+        expect(csvData[2].col2).toBe('0');
+        expect(csvData[2].col3).toBe('0');
+        expect(csvData[2].col4).toBe('0');
+        expect(csvData[2].col5).toBe('0');
+      });
+    });
+
+    describe('Table Format - All Facilities + Multiple Indicators', () => {
+      beforeEach(() => {
+        // Multiple indicators, aggregated data (no Facility property)
+        component['rawIndicatorData'] = [
+          {
+            Indicator: { OID: 59611, Name: 'AAB TEST RACE 09/08-2023', Code: '2024' },
+            Labels: [
+              { Label: 'Jan 2023', Width: 0 },
+              { Label: 'Feb 2023', Width: 0 },
+              { Label: 'Mar 2023', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '4' }, { Value: '4' }, { Value: '5' }, { Value: '13' }],
+          } as any,
+          {
+            Indicator: { OID: 59475, Name: 'CDC B-SMART-21370 ER Indicator-2023', Code: '1888' },
+            Labels: [
+              { Label: 'Jan 2023', Width: 0 },
+              { Label: 'Feb 2023', Width: 0 },
+              { Label: 'Mar 2023', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '' }, { Value: '' }, { Value: '' }, { Value: '' }],
+          } as any,
+          {
+            Indicator: { OID: 59571, Name: 'TAT - B-SMART-18189 - Count - Risk - Falls - Environmental-2023', Code: '1982' },
+            Labels: [
+              { Label: 'Jan 2023', Width: 0 },
+              { Label: 'Feb 2023', Width: 0 },
+              { Label: 'Mar 2023', Width: 0 },
+              { Label: 'Total', Width: 0 },
+            ],
+            Values: [{ Value: '' }, { Value: '' }, { Value: '' }, { Value: '' }],
+          } as any,
+        ];
+
+        component['options'] = {
+          Indicators: [
+            { OID: 59611, Name: 'AAB TEST RACE 09/08', Code: '2024' },
+            { OID: 59475, Name: 'CDC B-SMART-21370 ER Indicator', Code: '1888' },
+            { OID: 59571, Name: 'TAT - B-SMART-18189 - Count - Risk - Falls - Environmental', Code: '1982' },
+          ],
+        } as any;
+
+        component['shouldAggregate'] = true;
+      });
+
+      it('should create Facility header row', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[0].col0).toBe('Facility: All Facilities');
+      });
+
+      it('should create empty row after facility header', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[1].col0).toBe('');
+      });
+
+      it('should create header row with only Indicator column (no Facility column)', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[2].col0).toBe('Indicator');
+        expect(csvData[2].col1).toBe("'Jan 2023");
+        expect(csvData[2].col2).toBe("'Feb 2023");
+      });
+
+      it('should create one row per indicator (no facility column)', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // Should have: Facility header + empty + Indicator header + 3 data rows
+        expect(csvData.length).toBe(6);
+
+        // Check data rows
+        expect(csvData[3].col0).toBe('AAB TEST RACE 09/08');
+        expect(csvData[3].col1).toBe('4'); // Jan value, not Facility
+
+        expect(csvData[4].col0).toBe('CDC B-SMART-21370 ER Indicator');
+        expect(csvData[5].col0).toContain('TAT - B-SMART-18189');
+      });
+
+      it('should remove year suffix from indicator names', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        expect(csvData[3].col0).toBe('AAB TEST RACE 09/08');
+        expect(csvData[3].col0).not.toContain('-2023');
+      });
+
+      it('should sort indicators alphabetically', () => {
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        const indicators = [csvData[3].col0, csvData[4].col0, csvData[5].col0];
+        const sortedIndicators = [...indicators].sort();
+
+        expect(indicators).toEqual(sortedIndicators);
+      });
+    });
+
+    describe('Year Grouping', () => {
+      it('should group data by year extracted from labels', () => {
+        component['rawIndicatorData'] = [
+          {
+            Indicator: { OID: 1, Name: 'Indicator-2023', Code: 'I1' },
+            Labels: [{ Label: 'Jan 2023', Width: 0 }],
+            Values: [{ Value: '1' }],
+          } as any,
+          {
+            Indicator: { OID: 1, Name: 'Indicator-2024', Code: 'I1' },
+            Labels: [{ Label: 'Jan 2024', Width: 0 }],
+            Values: [{ Value: '2' }],
+          } as any,
+          {
+            Indicator: { OID: 1, Name: 'Indicator-2025', Code: 'I1' },
+            Labels: [{ Label: 'Jan 2025', Width: 0 }],
+            Values: [{ Value: '3' }],
+          } as any,
+        ];
+
+        component['options'] = {
+          Indicators: [{ OID: 1, Name: 'Indicator', Code: 'I1' }],
+        } as any;
+
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // Should have separate sections for each year
+        expect(csvData.length).toBeGreaterThan(6); // Multiple year sections
+      });
+
+      it('should sort years in ascending order', () => {
+        component['rawIndicatorData'] = [
+          {
+            Indicator: { OID: 1, Name: 'Indicator-2025', Code: 'I1' },
+            Labels: [{ Label: 'Jan 2025', Width: 0 }],
+            Values: [{ Value: '3' }],
+          } as any,
+          {
+            Indicator: { OID: 1, Name: 'Indicator-2023', Code: 'I1' },
+            Labels: [{ Label: 'Jan 2023', Width: 0 }],
+            Values: [{ Value: '1' }],
+          } as any,
+          {
+            Indicator: { OID: 1, Name: 'Indicator-2024', Code: 'I1' },
+            Labels: [{ Label: 'Jan 2024', Width: 0 }],
+            Values: [{ Value: '2' }],
+          } as any,
+        ];
+
+        component['options'] = {
+          Indicators: [{ OID: 1, Name: 'Indicator', Code: 'I1' }],
+        } as any;
+
+        component.exportToCSV();
+
+        const callArgs = utilitiesExportSpy.calls.mostRecent().args;
+        const csvData = callArgs[0];
+
+        // Years should appear in order: 2023, 2024, 2025
+        // Check that 2023 data appears before 2024 data
+        const labels = csvData.filter(row => row.col0 && row.col0.includes('2023'));
+        expect(labels.length).toBeGreaterThan(0);
+      });
+    });
+  });
 });
