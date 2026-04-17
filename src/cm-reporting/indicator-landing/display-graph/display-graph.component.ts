@@ -42,10 +42,10 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-display-graph',
@@ -2145,7 +2145,7 @@ export class DisplayGraphComponent
           const sortedIndicators = yearData
             .map(item => ({
               name: item.Indicator?.Name?.replace(/-\d{4}$/, '') || '',
-              item: item
+              item
             }))
             .sort((a, b) => a.name.localeCompare(b.name));
 

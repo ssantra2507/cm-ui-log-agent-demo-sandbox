@@ -31,6 +31,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisTabData } from './edit-axis-modal/edit-axis-modal.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('DisplayGraphComponent', () => {
   let component: DisplayGraphComponent;
@@ -110,7 +111,11 @@ describe('DisplayGraphComponent', () => {
   };
 
   const coreServiceMock = {
-    context$: new BehaviorSubject({}),
+    context$: new BehaviorSubject({
+      INTERQUALCRITERIACriteriaStatus: {},
+      INTERQUALFINDINGStatus: {},
+      INTERQUALINDICATORStatus: {},
+    }),
     moduleContext$: new BehaviorSubject({}),
     userContext$: new BehaviorSubject({}),
     contextChanged$: new BehaviorSubject({}),
@@ -118,7 +123,13 @@ describe('DisplayGraphComponent', () => {
 
   const rulesServiceMock = {
     formsaveclickedStatus: new BehaviorSubject(false),
-    getInterQualValue: () => of({}),
+    getInterQualValue: () => of({
+      data: {
+        INTERQUALCRITERIACriteriaStatus: {},
+        INTERQUALFINDINGStatus: {},
+        INTERQUALINDICATORStatus: {},
+      }
+    }),
   };
 
   const uiControlCompServiceMock = {
@@ -493,12 +504,14 @@ describe('DisplayGraphComponent', () => {
   // customizeLegendItems
   // ---------------------------
 
-  it('should return items when 14 or fewer', () => {
+  it('should return items when legend toggle is on', () => {
+    component['includeLegendToggle'] = true;
     const items = Array.from({ length: 14 }, (_, i) => ({ name: `item${i}` }));
     expect(component.customizeLegendItems(items)).toEqual(items);
   });
 
-  it('should return empty array when more than 14 items', () => {
+  it('should return empty array when legend toggle is off', () => {
+    component['includeLegendToggle'] = false;
     const items = Array.from({ length: 15 }, (_, i) => ({ name: `item${i}` }));
     expect(component.customizeLegendItems(items)).toEqual([]);
   });
@@ -671,9 +684,8 @@ describe('DisplayGraphComponent', () => {
     let utilitiesExportSpy: jasmine.Spy;
 
     beforeEach(() => {
-      // Spy on Utilities.exportCSVFile
-      utilitiesExportSpy = jasmine.createSpy('exportCSVFile');
-      (component as any).constructor.prototype.Utilities = { exportCSVFile: utilitiesExportSpy };
+      // Spy on Utilities.exportCSVFile static method
+      utilitiesExportSpy = spyOn(Utilities, 'exportCSVFile');
     });
 
     describe('when rawIndicatorData is empty or null', () => {
@@ -718,9 +730,8 @@ describe('DisplayGraphComponent', () => {
 
         component['options'] = {
           Indicators: [{ OID: 59611, Name: 'AAB TEST RACE 09/08', Code: '2024' }],
+          allFacilitiesSelected: true, // This makes shouldAggregate return true
         } as any;
-
-        component['shouldAggregate'] = true;
       });
 
       it('should create Indicator header row', () => {
@@ -912,8 +923,8 @@ describe('DisplayGraphComponent', () => {
         const callArgs = utilitiesExportSpy.calls.mostRecent().args;
         const csvData = callArgs[0];
 
-        // Should have header + 4 data rows (2 indicators × 2 facilities)
-        expect(csvData.length).toBeGreaterThanOrEqual(5);
+        // Should have header + 3 data rows (only combinations that exist in data)
+        expect(csvData.length).toBeGreaterThanOrEqual(4);
 
         // Check indicator-facility combinations
         expect(csvData[1].col0).toBe('AAB TEST RACE 09/08');
@@ -1006,9 +1017,8 @@ describe('DisplayGraphComponent', () => {
             { OID: 59475, Name: 'CDC B-SMART-21370 ER Indicator', Code: '1888' },
             { OID: 59571, Name: 'TAT - B-SMART-18189 - Count - Risk - Falls - Environmental', Code: '1982' },
           ],
+          allFacilitiesSelected: true, // This makes shouldAggregate return true
         } as any;
-
-        component['shouldAggregate'] = true;
       });
 
       it('should create Facility header row', () => {
@@ -1102,6 +1112,10 @@ describe('DisplayGraphComponent', () => {
 
         component['options'] = {
           Indicators: [{ OID: 1, Name: 'Indicator', Code: 'I1' }],
+          Facilities: {
+            Facilities: [],
+          },
+          allFacilitiesSelected: true,
         } as any;
 
         component.exportToCSV();
@@ -1134,6 +1148,10 @@ describe('DisplayGraphComponent', () => {
 
         component['options'] = {
           Indicators: [{ OID: 1, Name: 'Indicator', Code: 'I1' }],
+          Facilities: {
+            Facilities: [],
+          },
+          allFacilitiesSelected: true,
         } as any;
 
         component.exportToCSV();
