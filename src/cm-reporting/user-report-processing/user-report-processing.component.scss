@@ -94,6 +94,12 @@
       margin-bottom: 1rem;
     }
 
+    // Required marker red color
+    formly-wrapper-form-field .form-label span[aria-hidden="true"] {
+      color: var(--alloy-alias-color-status-critical-strong);
+    }
+
+
     // Date range fields side-by-side
     .formly-field-datepicker {
       padding-left: 0.5rem;

@@ -424,8 +424,8 @@ export class UserReportProcessComponent
     // Remove old criteria controls
     this.removeSelectionCriteriaControls();
 
-    // Add new controls based on fields
-    this.selectionCriteriaFields.forEach(field => {
+    // Add new controls based on fields (including nested fieldGroup children)
+    const addControl = (field: FormlyFieldConfig) => {
       if (field.key) {
         const isRequired = field.props?.required || field.templateOptions?.required;
         criteriaGroup?.addControl(
@@ -433,7 +433,12 @@ export class UserReportProcessComponent
           this.fb.control(null, isRequired ? [Validators.required] : [])
         );
       }
-    });
+      if (field.fieldGroup?.length) {
+        field.fieldGroup.forEach(child => addControl(child));
+      }
+    };
+
+    this.selectionCriteriaFields.forEach(field => addControl(field));
   }
 
   private removeSelectionCriteriaControls(): void {
