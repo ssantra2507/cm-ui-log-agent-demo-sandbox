@@ -56,20 +56,13 @@
                 <tr>
                   <th class="indicator-col position-relative" pSortableColumn="indicator">Indicator</th>
                   @if (showFacilityColumn) {
-                  <th class="facility-col position-relative" pSortableColumn="facility">
+                  <th class="facility-col position-relative">
                     Facility
-                    <i
-                      class="si-sm float-end"
-                      [ngClass]="{
-                        'si-arrow-up-down': sortField !== 'facility' || sortOrder === null,
-                        'si-arrow-up': sortField === 'facility' && sortOrder === 1,
-                        'si-arrow-down': sortField === 'facility' && sortOrder === -1
-                      }"
-                    ></i>
                   </th>
                   } @for (col of columns; track col.Label) {
-                  <th class="value-col position-relative" [pSortableColumn]="col.Label">
+                  <th class="value-col position-relative" [pSortableColumn]="col.Label === 'Period Total' ? undefined : col.Label">
                     {{ col.Label }}
+                    @if (col.Label !== 'Period Total') {
                     <i
                       class="si-sm float-end"
                       [ngClass]="{
@@ -78,6 +71,7 @@
                         'si-arrow-down': sortField === col.Label && sortOrder === -1
                       }"
                     ></i>
+                    }
                   </th>
                   }
                 </tr>
