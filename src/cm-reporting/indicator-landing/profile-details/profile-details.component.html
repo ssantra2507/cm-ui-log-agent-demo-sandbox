@@ -27,12 +27,11 @@
                 (dropdownValueChanged)="onDropdownSelect($event.detail)"
               ></cm-staticdropdown>
             </div>
-            @if (isProviderType && viewContext.defaultService) {
+            @if (isProviderType) {
             <div class="dropdown-group ps-3 pe-3">
               <label class="pb-1 ControlLabel">Default service:</label>
               <span class="checkboxlabel">{{ viewContext.defaultService }}</span>
             </div>
-            } @if (isProviderType && viewContext.defaultSpecialty) {
             <div class="dropdown-group ps-3">
               <label class="pb-1 ControlLabel">Default specialty:</label>
               <span class="checkboxlabel">{{ viewContext.defaultSpecialty }}</span>
@@ -86,7 +85,11 @@
 
               <!-- Body -->
               <ng-template pTemplate="body" let-row>
-                @if (row.isSubHeading) {
+                @if (row.isSpacer) {
+                <tr class="spacer-row">
+                  <td [attr.colspan]="columns.length + (showFacilityColumn ? 2 : 1)">&nbsp;</td>
+                </tr>
+                } @else if (row.isSubHeading) {
                 <tr class="subheading-row">
                   <td [attr.colspan]="columns.length + (showFacilityColumn ? 2 : 1)" class="subheading-cell">
                     <strong>{{ row.indicator }}</strong>
@@ -110,12 +113,8 @@
                     "
                   >
                     <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
-                      <span
-                        class="indicator-name"
-                        [tooltip]="row.indicator"
-                        container="body"
-                        [adaptivePosition]="false"
-                        >{{ row.indicator }}</span
+                      <span class="indicator-name"
+                        >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip></span
                       >
                       @if (row.hasMenu) {
                       <sympl-quick-menu
@@ -127,7 +126,7 @@
                     </div>
                   </td>
                   } @if (showFacilityColumn) {
-                  <td class="facility-col" [title]="row.facility">{{ row.facility }}</td>
+                  <td class="facility-col">{{ row.facility }}<sympl-tooltip [text]="row.facility"></sympl-tooltip></td>
                   } @for (col of columns; track col.Label) {
                   <td class="value-col">{{ row.values[col.Label] }}</td>
                   }

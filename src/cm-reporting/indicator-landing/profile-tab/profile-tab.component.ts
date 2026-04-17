@@ -364,6 +364,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
               }
             }
           }
+          this.cdr.detectChanges();
         },
         error: (err) => {
           console.error('Something went wrong while validating the profile.', err);

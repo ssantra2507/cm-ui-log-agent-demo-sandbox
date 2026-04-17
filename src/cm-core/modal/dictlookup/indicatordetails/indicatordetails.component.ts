@@ -91,6 +91,7 @@ export class IndicatordetailsComponent implements OnInit, OnDestroy {
     this.dashboardServiceApi.getIndicatorGraph(this.oid, 'body', true).subscribe((res) => {
       const response = res as unknown as IndicatorGraphResponse;
       this.indicatorDetails = response;
+      this.code = response?.Code || this.code;
       this.indicatorQualifyingDetails = response?.QualifyingConditions ?? [];
       this.IndicatorRestrictionsArr = response?.IndicatorRestrictions ?? [];
 

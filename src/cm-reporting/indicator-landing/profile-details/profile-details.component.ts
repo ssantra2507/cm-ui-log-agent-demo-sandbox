@@ -42,6 +42,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { IndicatordetailsComponent } from 'src/cm-core/modal/dictlookup/indicatordetails/indicatordetails.component';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -279,8 +280,21 @@ export class ProfileDetailsComponent
     indicators.forEach((ind: SmarTrackCompileIndicator) => {
       const indicatorName = ind.LabelText || ind.Indicator?.Name || '';
 
-      // Skip blank/spacer entries from the API
+      // Empty line from API → render as a single blank spacer row (no consecutive spacers)
       if (!indicatorName.trim() && !ind.SubHeading) {
+        const lastRow = this.rows[this.rows.length - 1];
+        if (!lastRow || !lastRow.isSpacer) {
+          this.rows.push({
+            indicator: '',
+            isSubHeading: false,
+            isSpacer: true,
+            hasMenu: false,
+            isCrossTabChild: false,
+            isFirstInGroup: false,
+            groupRowSpan: 0,
+            values: {},
+          });
+        }
         return;
       }
 
@@ -385,7 +399,24 @@ export class ProfileDetailsComponent
     const key = event?.detail;
     if (key === 'ViewGraph') {
       this.viewGraphForIndicator(row);
+    } else if (key === 'IndicatorDetails') {
+      this.openIndicatorDetails(row);
     }
+  }
+
+  private openIndicatorDetails(row: ProfileTableRow): void {
+    if (!row.indicatorOID) return;
+
+    const modalOptions = Utilities.getModalOptions<IndicatordetailsComponent>(
+      {
+        indicatorName: row.indicator,
+        code: row.indicatorCode || '',
+        oid: row.indicatorOID,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.modalService.show(IndicatordetailsComponent, modalOptions);
   }
 
   private viewGraphForIndicator(row: ProfileTableRow): void {
@@ -400,6 +431,8 @@ export class ProfileDetailsComponent
       StartDate: this.payload.StartDate,
       EndDate: this.payload.EndDate,
       NoofComparisonPeriods: this.payload.NoofComparisonPeriods,
+      ProfileType: this.payload.ProfileType,
+      allFacilitiesSelected: this.payload.Facilities?.AllFacilities,
     };
 
     const pillParams: PillParameter = {

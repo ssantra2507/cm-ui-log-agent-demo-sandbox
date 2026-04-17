@@ -1,6 +1,6 @@
 .page-wrapper {
   padding: 8px;
-  background: #f5f7fb;
+  background: var(--alloy-alias-color-background-subtle, #f5f7fb);
 }
 
 .form-indicator {
@@ -31,9 +31,9 @@
   max-width: 280px;
   font-size: 0.8125rem;
   padding: 4px 8px;
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
   border-radius: 4px;
-  background: #fff;
+  background: var(--alloy-alias-color-background-light, #fff);
   height: 32px;
 }
 
@@ -46,11 +46,9 @@
 }
 
 .default-label {
-  color: #5a6370;
-  font-weight: 500;
+  color: var(--alloy-alias-color-text-subtle, #5a6370);
+  font-weight: var(--alloy-alias-type-supportlabelmd-weight, 500);
 }
-
-
 
 .toolbar-section {
   display: flex;
@@ -81,10 +79,11 @@
     width: 100%;
   }
 
-  /* ── Header — inherit global alloy table styles, only override spacing ── */
+  /* Sticky header within the scroll container */
   .p-datatable-scrollable-table > .p-datatable-thead {
     position: sticky !important;
     top: 0 !important;
+    z-index: 1;
   }
 
   .p-datatable-thead > tr > th {
@@ -101,7 +100,7 @@
   .p-datatable-tbody > tr {
     border-width: 0 0 1px 0;
     border-style: solid;
-    border-color: #e9ecf2;
+    border-color: var(--alloy-comp-color-table-border-default, #e9ecf2);
   }
 
   /* ── Body cells ── */
@@ -113,7 +112,7 @@
 
   /* ── Row hover ── */
   .p-datatable-tbody > tr:hover:not(.subheading-row) {
-    background: #f5f8fc;
+    background: var(--alloy-comp-color-table-background-light, #f5f8fc);
   }
 }
 
@@ -123,6 +122,12 @@
 .profile-table .indicator-col {
   min-width: 280px;
   width: 25%;
+}
+
+/* Facility column */
+.profile-table .facility-col {
+  min-width: 150px;
+  max-width: 200px;
 }
 
 /* Rowspan indicator cells align to top */
@@ -151,11 +156,16 @@
 /* ── Section sub-heading rows ("Risk summary", "Patient relations summary") ── */
 .profile-table .subheading-row td,
 .profile-table .subheading-row .subheading-cell {
-  background: #dce8ed !important;
-  color: #1a2e3e;
+  background: var(--alloy-alias-color-background-secondary-subtle, #dce8ed) !important;
+  color: var(--alloy-alias-color-text-strong, #1a2e3e);
   font-size: 0.8125rem;
   padding: 8px 12px !important;
-  border-bottom: 1px solid #c0c7cf;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+}
+
+/* ── Spacer / empty rows from backend ── */
+.profile-table .spacer-row td {
+  border-bottom: none;
 }
 
 /* ── Child / indented rows ── */
