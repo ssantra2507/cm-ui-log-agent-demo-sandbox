@@ -89,7 +89,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   currentPage: number = 1;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
-  @ViewChild(GridComponent) private gridComponent: GridComponent;
+  @ViewChild(GridComponent) public gridComponent: GridComponent;
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   lastValidCurrentIndex: number = -1;

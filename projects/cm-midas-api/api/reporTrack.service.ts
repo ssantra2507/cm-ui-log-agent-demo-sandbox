@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { GetReportRequest } from '../model/getReportRequest';
+import { ReporTrackDataSourceField } from '../model/reporTrackDataSourceField';
 import { ReporTrackReport } from '../model/reporTrackReport';
 import { UserReportDefn } from '../model/userReportDefn';
 import { UserReportProc } from '../model/userReportProc';
@@ -197,6 +198,57 @@ export class ReporTrackService {
 
         return this.httpClient.request<UserReportProc>('get',`${this.basePath}/api/ReporTrack/userprocessingreports`,
             {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param FullyQualifiedFieldName 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reporTrackDataSourceFieldGet(FullyQualifiedFieldName?: string, observe?: 'body', reportProgress?: boolean): Observable<ReporTrackDataSourceField>;
+    public reporTrackDataSourceFieldGet(FullyQualifiedFieldName?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReporTrackDataSourceField>>;
+    public reporTrackDataSourceFieldGet(FullyQualifiedFieldName?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReporTrackDataSourceField>>;
+    public reporTrackDataSourceFieldGet(FullyQualifiedFieldName?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (FullyQualifiedFieldName !== undefined && FullyQualifiedFieldName !== null) {
+            queryParameters = queryParameters.set('FullyQualifiedFieldName', <any>FullyQualifiedFieldName);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ReporTrackDataSourceField>('get',`${this.basePath}/SelectionCriteria/DictionaryGet`,
+            {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
