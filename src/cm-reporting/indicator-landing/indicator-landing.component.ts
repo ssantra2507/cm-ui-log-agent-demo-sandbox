@@ -644,63 +644,68 @@ export class IndicatorLandingComponent
           map((typeResult) => ({ indicators, facilitiesPayload, ...typeResult }))
         )
       )
-    ).subscribe((result) => {
-      const { indicators, typeItems, providerDefaults, defaultService, defaultSpecialty } = result;
+    ).subscribe({
+      next: (result) => {
+        const { indicators, typeItems, providerDefaults, defaultService, defaultSpecialty } = result;
 
-      if (typeItems === null) {
-        const typeLabel = this.profileTypeMap[profileType]?.toLowerCase() || profileType.toLowerCase();
-        this.toastService.genericToast(
-          'No data to display',
-          `There is no ${typeLabel} data to display for the selected criteria.`,
-          'warning'
-        );
-        return;
-      }
+        if (typeItems === null) {
+          const typeLabel = this.profileTypeMap[profileType]?.toLowerCase() || profileType.toLowerCase();
+          this.toastService.genericToast(
+            'No data to display',
+            `There is no ${typeLabel} data to display for the selected criteria.`,
+            'warning'
+          );
+          return;
+        }
 
-      const payload: SmarTrackCompileInput = {
-        StartDate: profile.startMonth,
-        EndDate: profile.endMonth,
-        Trend: profile.trend,
-        ByFiscalYear: profile.referenceByFiscalYear,
-        NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
-        ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
-        Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
-        Facilities: facilitiesPayload,
-        Indicators: indicators,
-        CrossTabs: crossTabs,
-        CurrentTypeOID: 0,
-        PrintServiceComparison: false,
-        PrintSpecialtyComparison: false,
-      };
+        const payload: SmarTrackCompileInput = {
+          StartDate: profile.startMonth,
+          EndDate: profile.endMonth,
+          Trend: profile.trend,
+          ByFiscalYear: profile.referenceByFiscalYear,
+          NoofComparisonPeriods: profile.numberOfComparisonYears || 0,
+          ProfileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+          Profile: { OID: profileOID, Name: profile.profile?.Name, Code: profile.profile?.Code },
+          Facilities: facilitiesPayload,
+          Indicators: indicators,
+          CrossTabs: crossTabs,
+          CurrentTypeOID: 0,
+          PrintServiceComparison: false,
+          PrintSpecialtyComparison: false,
+        };
 
-      const dropdownItems = typeItems?.length ? typeItems : this.extractDropdownItemsFromForm(profileType, profile);
-      const dropdownLabelMap: Record<string, string> = {
-        Service: 'Service', Specialty: 'Specialty', Provider: 'Provider', 'Provider Group': 'Provider group',
-      };
+        const dropdownItems = typeItems?.length ? typeItems : this.extractDropdownItemsFromForm(profileType, profile);
+        const dropdownLabelMap: Record<string, string> = {
+          Service: 'Service', Specialty: 'Specialty', Provider: 'Provider', 'Provider Group': 'Provider group',
+        };
 
-      const viewContext: ProfileViewContext = {
-        profileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
-        dropdownItems,
-        dropdownLabel: dropdownLabelMap[profileType] || '',
-        providerDefaults,
-        defaultService,
-        defaultSpecialty,
-      };
+        const viewContext: ProfileViewContext = {
+          profileType: this.profileTypeMap[profileType] || SmarTrackCompileProfileType.Total,
+          dropdownItems,
+          dropdownLabel: dropdownLabelMap[profileType] || '',
+          providerDefaults,
+          defaultService,
+          defaultSpecialty,
+        };
 
-      if (viewContext.dropdownItems.length > 0) {
-        payload.CurrentTypeOID = viewContext.dropdownItems[0].OID;
-      }
+        if (viewContext.dropdownItems.length > 0) {
+          payload.CurrentTypeOID = viewContext.dropdownItems[0].OID;
+        }
 
-      const pillParams: PillParameter = {
-        Name: 'Profile',
-        Description: profile.profile?.Name || '',
-        Route: `/reporting/display-profile/${this.functionCode}`,
-        componentKey: 'INDICATOR_PROFILE',
-      };
+        const pillParams: PillParameter = {
+          Name: 'Profile',
+          Description: profile.profile?.Name || '',
+          Route: `/reporting/display-profile/${this.functionCode}`,
+          componentKey: 'INDICATOR_PROFILE',
+        };
 
-      this.saveDataToSessionStorage();
-      this.getOrInitializePill(pillParams);
-      this.router.navigate([pillParams.Route], { state: { navParams: { payload, viewContext } } });
+        this.saveDataToSessionStorage();
+        this.getOrInitializePill(pillParams);
+        this.router.navigate([pillParams.Route], { state: { navParams: { payload, viewContext } } });
+      },
+      error: () => {
+        this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
+      },
     });
   }
 

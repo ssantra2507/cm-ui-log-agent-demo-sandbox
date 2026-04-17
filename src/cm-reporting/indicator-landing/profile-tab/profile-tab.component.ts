@@ -304,7 +304,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (!shouldPreserveData) {
-      this.crossTabsData$.subscribe((res) => {
+      this.subSink.sink = this.crossTabsData$.subscribe((res) => {
         const count = res?.CrossTabs?.length ?? 0;
         this.hasCrossTabVariables = count > 0;
         if (this.selectedProfile === 'Total') {

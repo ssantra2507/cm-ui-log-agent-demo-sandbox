@@ -232,6 +232,7 @@ export class ProfileDetailsComponent
         this.cd.markForCheck();
       },
       error: () => {
+        this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
         this.spinner.hide();
         this.cd.markForCheck();
       },
