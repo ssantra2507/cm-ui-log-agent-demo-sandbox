@@ -536,9 +536,11 @@ export class DocumentlistUtilityComponent
           if (this.documentListComponent) {
             this.documentListComponent.sortField = '';
             this.documentListComponent.sortOrder = 1;
-            // Also reset grid component's sort
+            // eslint-disable-next-line @typescript-eslint/dot-notation
             if (this.documentListComponent['gridComponent']) {
+              // eslint-disable-next-line @typescript-eslint/dot-notation
               this.documentListComponent['gridComponent'].sortField = '';
+              // eslint-disable-next-line @typescript-eslint/dot-notation
               this.documentListComponent['gridComponent'].sortOrder = 1;
             }
           }
@@ -759,6 +761,8 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     if (this.documentListComponent) {
       this.documentListComponent.sortField = '';
       this.documentListComponent.sortOrder = 1;
+      // Access private gridComponent property using bracket notation
+      // eslint-disable-next-line @typescript-eslint/dot-notation
       const gridComponent = this.documentListComponent['gridComponent'];
       if (gridComponent) {
         gridComponent.sortField = '';
