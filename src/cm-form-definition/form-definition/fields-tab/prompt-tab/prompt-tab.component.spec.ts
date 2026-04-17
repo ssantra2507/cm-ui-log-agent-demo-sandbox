@@ -10,8 +10,27 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 
 import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { ToastrModule } from 'ngx-toastr';
+
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
 
 describe('PromptTabComponent', () => {
   let component: PromptTabComponent;
@@ -22,22 +41,32 @@ describe('PromptTabComponent', () => {
   let formDefinitionService: FormDefinitionService;
   let fieldTabService: FieldTabService;
 
+  const alignmentResponse = {
+    Results: {
+      Dict: [
+        { OID: '1', DisplayValue: 'CENTER', Code: 'C', Description: 'CENTER' },
+        { OID: '2', DisplayValue: 'LEFT', Code: 'L', Description: 'LEFT' },
+        { OID: '3', DisplayValue: 'RIGHT', Code: 'R', Description: 'RIGHT' },
+      ],
+    },
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [PromptTabComponent],
-      imports: [HttpClientTestingModule],
+      imports: [HttpClientTestingModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot()],
       providers: [
         BsModalService,
         ChangeDetectorRef,
         CMValidators,
-
         FormDefinitionService,
         FieldTabService,
         RDEService,
-
         CoreService,
         FocusService,
         AuthService,
+        Idle,
+        { provide: IdleExpiry, useClass: MockExpiry },
       ],
     }).compileComponents();
   });
@@ -50,62 +79,43 @@ describe('PromptTabComponent', () => {
     formDefinitionService = TestBed.inject(FormDefinitionService);
     fieldTabService = TestBed.inject(FieldTabService);
 
+    // Prevent real HTTP call during ngAfterViewInit -> getDropDownList
+    spyOn(formDefinitionService, 'getDropdownlist').and.returnValue(of(alignmentResponse));
+
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    if (component) {
+      component.ngOnDestroy();
+    }
+    if (fixture) {
+      fixture.destroy();
+    }
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
   it('should call ngOnInit', () => {
-    let aligment = {
-      WorkID: 1272804,
-      PageSize: 500,
-      PageCount: 1,
-      NumResults: 3,
-      CurrentPage: 1,
-      PageItemStart: 1,
-      PageItemEnd: 3,
-      PreviousExists: false,
-      NextExists: false,
-      Results: {
-        Dict: [
-          {
-            OID: '1',
-            DisplayValue: 'CENTER',
-            Code: 'C',
-            Description: 'CENTER',
-          },
-          {
-            OID: '2',
-            DisplayValue: 'LEFT',
-            Code: 'L',
-            Description: 'LEFT',
-          },
-          {
-            OID: '3',
-            DisplayValue: 'RIGHT',
-            Code: 'R',
-            Description: 'RIGHT',
-          },
-        ],
-      },
-      ColumnHeaders: ['Code', 'Description'],
-      ColumnWidths: [75, 9999],
-      Title: 'Rded Align',
-    };
-
-    const goToFormSpy = spyOn(formDefinitionService, 'getDropdownlist').and.callFake(() => of(aligment));
-
+    const spyPromptDisabled = spyOn(component, 'promptDisabled');
     component.ngOnInit();
-
-    expect(goToFormSpy).toHaveBeenCalled();
+    expect(spyPromptDisabled).toHaveBeenCalled();
   });
+
+  it('should call getDropDownList and populate position', () => {
+    // getDropdownlist was already called during fixture.detectChanges via ngAfterViewInit
+    expect(formDefinitionService.getDropdownlist).toHaveBeenCalled();
+    expect(component.position.length).toBe(4); // 1 empty + 3 from response
+  });
+
   it('should call checkSpelling', () => {
     spyOn(Utilities, 'refreshKeyotiControls');
-    //component.spellCheckerInit = true;
     component.checkSpelling();
     expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
   });
+
   it('should call promptAlignmentChange', () => {
     let fieldsTab = new FormArray([
       new FormGroup({
@@ -116,15 +126,16 @@ describe('PromptTabComponent', () => {
         }),
       }),
     ]);
-    //component.spellCheckerInit = true;
     component.promptAlignmentChange(fieldsTab);
     expect(component.promptAlignmentChange).toBeTruthy();
   });
+
   it('should update charCounter correctly', () => {
     const eventValue = '10';
     component.updateCharCount(eventValue);
     expect(component.charCounter).toBe(eventValue);
   });
+
   it('should update validationError', () => {
     const selectedField = new FormGroup({
       PromptID: new FormControl('test'),
@@ -133,39 +144,50 @@ describe('PromptTabComponent', () => {
     const errorMessage = Utilities.validationError(selectedField, '');
     expect(errorMessage).toBe('');
   });
+
   it('should update call dissable', () => {
-    var event = {
-      type: 'change',
-      target: {
-        checked: true,
-      },
-      stopPropagation: function () {},
-    };
-    component.promptDisabled(event);
+    component.definitionGridData = new FormGroup({
+      PromptAlignment: new FormGroup({
+        Name: new FormControl('LEFT'),
+      }),
+      DataEntryPrompt: new FormControl('prompt'),
+      PromptID: new FormControl('123'),
+      Criteria: new FormControl('test'),
+      ResponseValidation: new FormGroup({
+        Name: new FormControl('TEXT'),
+      }),
+    });
+    component.promptDisabled(true);
 
-    expect(component.promptDisabled).toBeTruthy();
+    expect(component.definitionGridData.get('PromptAlignment')?.get('Name')?.value).toBe('');
+    expect(component.definitionGridData.get('DataEntryPrompt')?.value).toBe('');
+    expect(component.definitionGridData.get('PromptID')?.value).toBe('');
   });
+
   it('should update enable', () => {
-    var event = {
-      type: 'change',
-      target: {
-        checked: false,
-      },
-      stopPropagation: function () {},
-    };
-    component.promptDisabled(event);
+    component.definitionGridData = new FormGroup({
+      PromptAlignment: new FormGroup({
+        Name: new FormControl({ value: '', disabled: true }),
+      }),
+      DataEntryPrompt: new FormControl({ value: '', disabled: true }),
+      PromptID: new FormControl({ value: '', disabled: true }),
+    });
+    component.promptDisabled(false);
 
-    expect(component.promptDisabled).toBeTruthy();
+    expect(component.definitionGridData.get('PromptAlignment')?.get('Name')?.enabled).toBeTrue();
+    expect(component.definitionGridData.get('DataEntryPrompt')?.enabled).toBeTrue();
+    expect(component.definitionGridData.get('PromptID')?.enabled).toBeTrue();
   });
+
   it('should update checkFieldsToShow', () => {
-    (component.definitionGridData = new FormGroup({
+    component.definitionGridData = new FormGroup({
       ResponseValidation: new FormGroup({
         Name: new FormControl('GRID'),
         OID: new FormControl(''),
         Code: new FormControl(''),
       }),
-    })),
-      component.checkFieldsToShow();
+    });
+    component.checkFieldsToShow();
 
     expect(component.checkFieldsToShow).toBeTruthy();
   });

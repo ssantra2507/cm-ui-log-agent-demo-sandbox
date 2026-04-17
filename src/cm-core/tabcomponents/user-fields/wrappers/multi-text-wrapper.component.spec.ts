@@ -42,7 +42,9 @@ describe('MultiTextWrapperComponent', () => {
         { provide: DomSanitizer, useValue: mockSanitizer },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      .overrideComponent(MultiTextWrapperComponent, { set: { template: '<div></div>' } })
+      .compileComponents();
 
     fixture = TestBed.createComponent(MultiTextWrapperComponent);
     component = fixture.componentInstance;
@@ -54,6 +56,7 @@ describe('MultiTextWrapperComponent', () => {
       templateOptions: {
         label: 'Test Multi-Text',
         required: false,
+        helpText: '',
       },
       data: {
         fieldID: 'testField',
@@ -149,9 +152,11 @@ describe('MultiTextWrapperComponent', () => {
     expect(width).toBe('280px');
   });
 
-  xit('should get tooltip placement from rulesService', () => {
+  it('should get tooltip placement from rulesService', () => {
     mockRulesService.getTooltipPlacement.and.returnValue('top');
     component.field.templateOptions.helpText = '';
+    (component.field as any).props = { ...component.field.templateOptions };
+    (component as any).tooltipPosition = undefined;
     const placement = component.getTooltipPlacement();
     expect(placement).toBe('top');
     expect(mockRulesService.getTooltipPlacement).toHaveBeenCalledWith('testField');
@@ -160,13 +165,17 @@ describe('MultiTextWrapperComponent', () => {
   it('should return right placement when helpText is provided', () => {
     mockRulesService.getTooltipPlacement.and.returnValue('top');
     component.field.templateOptions.helpText = 'Help text';
+    (component.field as any).props = { ...component.field.templateOptions };
+    (component as any).tooltipPosition = undefined;
     const placement = component.getTooltipPlacement();
     expect(placement).toBe('right');
   });
 
-  xit('should cache tooltip position', () => {
+  it('should cache tooltip position', () => {
     mockRulesService.getTooltipPlacement.and.returnValue('top');
     component.field.templateOptions.helpText = '';
+    (component.field as any).props = { ...component.field.templateOptions };
+    (component as any).tooltipPosition = undefined;
 
     const placement1 = component.getTooltipPlacement();
     const placement2 = component.getTooltipPlacement();
@@ -190,8 +199,9 @@ describe('MultiTextWrapperComponent', () => {
     expect(component.isFieldDisabled).toBeTruthy();
   });
 
-  xit('should check if field is disabled from templateOptions', () => {
+  it('should check if field is disabled from templateOptions', () => {
     component.field.templateOptions.disabled = true;
+    (component.field as any).props = { ...component.field.templateOptions, disabled: true };
     expect(component.isFieldDisabled).toBeTruthy();
   });
 
@@ -209,5 +219,159 @@ describe('MultiTextWrapperComponent', () => {
     (component.field as any).data.fieldType = 'TextSingle';
     component.ngOnInit();
     expect(component.showErrMsgForTextMultiple()).toBeFalsy();
+  });
+
+  describe('hasValidationError observable (line 198)', () => {
+    it('should emit true when TextMultiple field has required error and validationDisplayStatus is true', (done) => {
+      component.ngOnInit();
+      component.fieldData.fieldType = 'TextMultiple';
+      component.fieldData.isDisplayValidation = false;
+      component.field.formControl.setErrors({ required: true });
+      (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(true);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeTrue();
+        done();
+      });
+    });
+
+    it('should emit false when showErrMsgForTextMultiple returns false', (done) => {
+      (component.field as any).data.fieldType = 'TextSingle';
+      component.ngOnInit();
+      component.field.formControl.setErrors({ required: true });
+      (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(true);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeFalse();
+        done();
+      });
+    });
+
+    it('should emit true when field has value and isDisplayValidation is true with validationDisplayStatus false', (done) => {
+      component.ngOnInit();
+      component.fieldData.fieldType = 'TextMultiple';
+      component.fieldData.isDisplayValidation = true;
+      component.field.formControl.setValue(['some value']);
+      component.field.formControl.setErrors({ required: true });
+      (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(false);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeTrue();
+        done();
+      });
+    });
+  });
+
+  describe('isSelectControl', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+    });
+
+    it('should return false when field is in grid', () => {
+      component.fieldData.inGrid = true;
+      component.fieldData.fieldType = component.baseFieldTypes.SelectSingleFromLookup;
+      expect(component.isSelectControl()).toBeFalse();
+    });
+
+    it('should return true for SelectSingleFromLookup', () => {
+      component.fieldData.inGrid = false;
+      component.fieldData.fieldType = component.baseFieldTypes.SelectSingleFromLookup;
+      expect(component.isSelectControl()).toBeTrue();
+    });
+
+    it('should return true for SelectMultipleFromLookup', () => {
+      component.fieldData.inGrid = false;
+      component.fieldData.fieldType = component.baseFieldTypes.SelectMultipleFromLookup;
+      expect(component.isSelectControl()).toBeTrue();
+    });
+
+    it('should return true for SelectSingleFromList', () => {
+      component.fieldData.inGrid = false;
+      component.fieldData.fieldType = component.baseFieldTypes.SelectSingleFromList;
+      expect(component.isSelectControl()).toBeTrue();
+    });
+
+    it('should return true for SelectMultipleFromList', () => {
+      component.fieldData.inGrid = false;
+      component.fieldData.fieldType = component.baseFieldTypes.SelectMultipleFromList;
+      expect(component.isSelectControl()).toBeTrue();
+    });
+
+    it('should return false for non-select field type', () => {
+      component.fieldData.inGrid = false;
+      component.fieldData.fieldType = component.baseFieldTypes.TextSingle;
+      expect(component.isSelectControl()).toBeFalse();
+    });
+  });
+
+  describe('isFieldDisabled', () => {
+    it('should return false when field is not disabled and not in model disabled map', () => {
+      component.field.templateOptions.disabled = false;
+      (component.field as any).props = { ...component.field.templateOptions, disabled: false };
+      (mockRulesService.context as any).theModel.isDisabled = new Map();
+      expect(component.isFieldDisabled).toBeFalse();
+    });
+
+    it('should handle null context gracefully', () => {
+      component.field.templateOptions.disabled = false;
+      (component.field as any).props = { ...component.field.templateOptions, disabled: false };
+      (mockRulesService as any).context = null;
+      expect(component.isFieldDisabled).toBeFalsy();
+    });
+  });
+
+  describe('hasValidationError observable - realtime validation branches', () => {
+    it('should emit true when hasRealTimeValidation is true and field has required error', (done) => {
+      component.ngOnInit();
+      // Override fieldType to one that has realtime validation, but spy on showErrMsgForTextMultiple to return true
+      spyOn(component, 'showErrMsgForTextMultiple').and.returnValue(true);
+      component.fieldData.fieldType = 'TextSingle';
+      component.field.formControl.setErrors({ required: true });
+      (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(true);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeTrue();
+        done();
+      });
+    });
+
+    it('should emit true when hasRealTimeValidation is true and formControl has hasError', (done) => {
+      component.ngOnInit();
+      spyOn(component, 'showErrMsgForTextMultiple').and.returnValue(true);
+      component.fieldData.fieldType = 'TextSingle';
+      // Set a non-required error and ensure hasError is truthy
+      component.field.formControl.setErrors({ minlength: true });
+      (component.field.formControl as any).hasError = true;
+      (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(true);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeTrue();
+        done();
+      });
+    });
+
+    it('should emit false when hasRealTimeValidation is true but no required error and no hasError', (done) => {
+      component.ngOnInit();
+      spyOn(component, 'showErrMsgForTextMultiple').and.returnValue(true);
+      component.fieldData.fieldType = 'TextSingle';
+      // No errors at all, and hasError is falsy
+      component.field.formControl.setErrors(null);
+      (component.field.formControl as any).hasError = false;
+      (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(true);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeFalse();
+        done();
+      });
+    });
+  });
+
+  describe('ngOnInit - promptWidth with Column', () => {
+    it('should not set default promptWidth when Column is non-zero', () => {
+      (component.field as any).data.promptWidth = undefined;
+      (component.field as any).data.field.Column = 1;
+      component.ngOnInit();
+      expect(component.fieldData.promptWidth).toBeUndefined();
+    });
+
+    it('should not override existing promptWidth', () => {
+      (component.field as any).data.promptWidth = 'col-6';
+      component.ngOnInit();
+      expect(component.fieldData.promptWidth).toBe('col-6');
+    });
   });
 });

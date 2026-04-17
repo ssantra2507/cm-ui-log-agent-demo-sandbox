@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { IndicatorLandingComponent } from './indicator-landing.component';
 import { ReactiveFormsModule, FormBuilder, FormArray, FormControl } from '@angular/forms';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
 
 import {
@@ -24,7 +24,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { ToastrService } from 'ngx-toastr';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -93,6 +93,7 @@ describe('IndicatorLandingComponent', () => {
 
 
   beforeEach(() => {
+    routerMock.navigate.calls.reset();
     spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
       if (key === 'MidasUser') return JSON.stringify({ SessionID: '123' });
       return null;
@@ -216,7 +217,11 @@ describe('IndicatorLandingComponent', () => {
             setCrossTabSidebarStatus: jasmine.createSpy('setCrossTabSidebarStatus'),
             crossTabDetails: new BehaviorSubject(null),
             setCrossTabDetails: jasmine.createSpy('setCrossTabDetails'),
-            getCrossTabDetails: () => of(null)
+            getCrossTabDetails: () => of(null),
+            crossTabCloseRequest$: new Subject<void>(),
+            crossTabCheckedCount: signal(0),
+            showCrossTabSidebar: new BehaviorSubject(false),
+            requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
           }
         },
         { provide: BsModalService, useValue: {} },
@@ -772,6 +777,585 @@ describe('IndicatorLandingComponent', () => {
 
   it('should default ProfileTab profileType to Total', () => {
     expect(component.theForm.get('ProfileTab.profileType')?.value).toBe('Total');
+  });
+
+  // ─── getSiteParameters ────────────────────────────────────────────────────
+
+  describe('getSiteParameters', () => {
+    it('should not call apiCoreService when already loaded', () => {
+      const getSiteParamSpy = jasmine.createSpy('getSiteParameter').and.returnValue(of(''));
+      component['apiCoreService'] = { getSiteParameter: getSiteParamSpy } as any;
+      component['siteParametersLoaded'] = true;
+
+      component.getSiteParameters();
+
+      expect(getSiteParamSpy).not.toHaveBeenCalled();
+    });
+
+    it('should set spHasValue true when site parameter has a non-empty value', () => {
+      component['siteParametersLoaded'] = false;
+      component['apiCoreService'] = { getSiteParameter: () => of('January') } as any;
+
+      component.getSiteParameters();
+
+      expect(component.spHasValue).toBeTrue();
+    });
+
+    it('should set spHasValue false when site parameter is empty', () => {
+      component['siteParametersLoaded'] = false;
+      component['apiCoreService'] = { getSiteParameter: () => of('') } as any;
+
+      component.getSiteParameters();
+
+      expect(component.spHasValue).toBeFalse();
+    });
+
+    it('should apply fiscal year rule after loading', () => {
+      component['siteParametersLoaded'] = false;
+      component.spHasValue = false;
+      component['apiCoreService'] = { getSiteParameter: () => of('January') } as any;
+      component.theForm.get('GraphTab.trend')?.setValue('Quarterly');
+
+      component.getSiteParameters();
+
+      expect(component.theForm.get('GraphTab.referenceByFiscalYear')?.enabled).toBeTrue();
+    });
+  });
+
+  // ─── closeForm ────────────────────────────────────────────────────────────
+
+  describe('closeForm', () => {
+    it('should set pageCleanup and navigate to return route', () => {
+      spyOn(component as any, 'purgeSelf');
+      spyOn(component as any, 'getReturnRoute').and.returnValue('/home');
+      routerMock.navigate.calls.reset();
+
+      component.closeForm();
+
+      expect(component['pageCleanup']).toBeTrue();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/home']);
+    });
+  });
+
+  // ─── ngOnDestroy ──────────────────────────────────────────────────────────
+
+  describe('ngOnDestroy cleanup', () => {
+    it('should call sidebarService cleanup when pageCleanup is true', () => {
+      const sidebarService = TestBed.inject(SidebarCommentsService) as any;
+      component['pageCleanup'] = true;
+      (sidebarService.setCrossTabDetails as jasmine.Spy).calls.reset();
+      (sidebarService.setCrossTabSidebarStatus as jasmine.Spy).calls.reset();
+
+      fixture.destroy();
+
+      expect(sidebarService.setCrossTabDetails).toHaveBeenCalledWith(null);
+      expect(sidebarService.setCrossTabSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not call sidebarService cleanup when pageCleanup is false', () => {
+      const sidebarService = TestBed.inject(SidebarCommentsService) as any;
+      component['pageCleanup'] = false;
+      (sidebarService.setCrossTabDetails as jasmine.Spy).calls.reset();
+
+      fixture.destroy();
+
+      expect(sidebarService.setCrossTabDetails).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── loadHelpDocument ─────────────────────────────────────────────────────
+
+  describe('loadHelpDocument', () => {
+    let helpSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      helpSpy = jasmine.createSpy('loadHelpDocument');
+      component['helpService'] = { loadHelpDocument: helpSpy } as any;
+    });
+
+    it('should load Indicators document for GraphTab', () => {
+      component.activeTab = 'GraphTab';
+      component.loadHelpDocument();
+      expect(helpSpy).toHaveBeenCalledWith('Indicators');
+    });
+
+    it('should load Indicators_Profile document for ProfileTab', () => {
+      component.activeTab = 'ProfileTab';
+      component.loadHelpDocument();
+      expect(helpSpy).toHaveBeenCalledWith('Indicators_Profile');
+    });
+
+    it('should load empty string for ManualEntryTab', () => {
+      component.activeTab = 'ManualEntryTab';
+      component.loadHelpDocument();
+      expect(helpSpy).toHaveBeenCalledWith('');
+    });
+  });
+
+  // ─── fetchItemCount ───────────────────────────────────────────────────────
+
+  describe('fetchItemCount', () => {
+    it('should resolve with count from dictionary service', async () => {
+      component['dictionaryService'] = {
+        getDictionary: () => of({ Results: { Dict: [1, 2, 3] } })
+      } as any;
+
+      const count = await component.fetchItemCount('GraphTab', 'facility');
+      expect(count).toBe(3);
+    });
+
+    it('should return cached count when already counting', async () => {
+      component['isCountingMap'].GraphTab.facility = true;
+      component.allCountCacheMap.GraphTab.facility = 7;
+
+      const count = await component.fetchItemCount('GraphTab', 'facility');
+      expect(count).toBe(7);
+    });
+
+    it('should reject on dictionary service error', async () => {
+      component['dictionaryService'] = {
+        getDictionary: () => throwError(() => new Error('Service error'))
+      } as any;
+      component['isCountingMap'].GraphTab.facility = false;
+
+      await expectAsync(component.fetchItemCount('GraphTab', 'facility')).toBeRejected();
+    });
+  });
+
+  // ─── onViewGraph – valid form paths ──────────────────────────────────────
+
+  describe('onViewGraph - valid form paths', () => {
+    beforeEach(() => {
+      routerMock.navigate.calls.reset();
+      const graphTab = component.theForm.get('GraphTab');
+      graphTab?.get('startMonth')?.setValue('01/2024');
+      graphTab?.get('endMonth')?.setValue('12/2024');
+      const indicators = graphTab?.get('indicators') as FormArray;
+      indicators.at(0).patchValue({ SmarTrackRules: { OID: 1, Name: 'Ind 1', Code: 'I1' } });
+      const facilities = graphTab?.get('facilities') as FormArray;
+      facilities.at(0).patchValue({ facility: { OID: 10, Name: 'Fac A', Code: 'FA' } });
+    });
+
+    it('should navigate when GraphTab is valid with selected facilities', () => {
+      component.onViewGraph();
+      expect(routerMock.navigate).toHaveBeenCalled();
+    });
+
+    it('should navigate when selectAll is checked and dict returns facilities', () => {
+      component.theForm.get('GraphTab')?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+      component['dictionaryService'] = {
+        getDictionary: () => of({ Results: { Dict: [{ OID: 10, Code: 'FA', Description: 'Fac A' }] } })
+      } as any;
+
+      component.onViewGraph();
+      expect(routerMock.navigate).toHaveBeenCalled();
+    });
+
+    it('should not navigate when selectAll dict returns empty', () => {
+      component.theForm.get('GraphTab')?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+      component['dictionaryService'] = {
+        getDictionary: () => of({ Results: { Dict: [] } })
+      } as any;
+      spyOn(component as any, 'openMessage');
+
+      component.onViewGraph();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── onProfileTypeChange – save/restore per type ─────────────────────────
+
+  describe('onProfileTypeChange - save and restore', () => {
+    it('should save Service checkbox when leaving Service', () => {
+      component.theForm.get('ProfileTab')?.get('selectAllServicesCheckBox')?.setValue(true);
+      component.onProfileTypeChange({ previousType: 'Service', newType: 'Specialty' });
+      expect(component['profileTypeStorage'].Service.selectAllServicesCheckBox).toBeTrue();
+    });
+
+    it('should save Specialty checkbox when leaving Specialty', () => {
+      component.theForm.get('ProfileTab')?.get('selectAllSpecialitiesCheckBox')?.setValue(true);
+      component.onProfileTypeChange({ previousType: 'Specialty', newType: 'Service' });
+      expect(component['profileTypeStorage'].Specialty.selectAllSpecialitiesCheckBox).toBeTrue();
+    });
+
+    it('should save Provider checkboxes when leaving Provider', () => {
+      component.theForm.get('ProfileTab')?.get('includeAllProvidersCheckBox')?.setValue(true);
+      component.onProfileTypeChange({ previousType: 'Provider', newType: 'Total' });
+      expect(component['profileTypeStorage'].Provider.includeAllProvidersCheckBox).toBeTrue();
+    });
+
+    it('should save Provider Group checkbox when leaving Provider Group', () => {
+      component.theForm.get('ProfileTab')?.get('selectAllProviderGroupsCheckBox')?.setValue(true);
+      component.onProfileTypeChange({ previousType: 'Provider Group', newType: 'Total' });
+      expect(component['profileTypeStorage']['Provider Group'].selectAllProviderGroupsCheckBox).toBeTrue();
+    });
+
+    it('should restore Service checkbox when switching to Service', () => {
+      component['profileTypeStorage'].Service.selectAllServicesCheckBox = true;
+      component.onProfileTypeChange({ previousType: 'Specialty', newType: 'Service' });
+      expect(component.theForm.get('ProfileTab')?.get('selectAllServicesCheckBox')?.value).toBeTrue();
+    });
+
+    it('should restore Specialty checkbox when switching to Specialty', () => {
+      component['profileTypeStorage'].Specialty.selectAllSpecialitiesCheckBox = true;
+      component.onProfileTypeChange({ previousType: 'Service', newType: 'Specialty' });
+      expect(component.theForm.get('ProfileTab')?.get('selectAllSpecialitiesCheckBox')?.value).toBeTrue();
+    });
+
+    it('should restore Provider checkbox when switching to Provider', () => {
+      component['profileTypeStorage'].Provider.includeAllProvidersCheckBox = true;
+      component['profileTypeStorage'].Provider.selectAllServicesCheckBox = true;
+      component.onProfileTypeChange({ previousType: 'Service', newType: 'Provider' });
+      expect(component.theForm.get('ProfileTab')?.get('includeAllProvidersCheckBox')?.value).toBeTrue();
+    });
+
+    it('should restore Provider Group checkbox when switching to Provider Group', () => {
+      component['profileTypeStorage']['Provider Group'].selectAllProviderGroupsCheckBox = true;
+      component.onProfileTypeChange({ previousType: 'Service', newType: 'Provider Group' });
+      expect(component.theForm.get('ProfileTab')?.get('selectAllProviderGroupsCheckBox')?.value).toBeTrue();
+    });
+
+    it('should restore multiSelectData.Services for Service type', () => {
+      component['profileTypeStorage'].Service.services = [{ OID: 1 }] as any;
+      component.onProfileTypeChange({ previousType: 'Provider', newType: 'Service' });
+      expect(component.multiSelectData.Services.length).toBe(1);
+    });
+
+    it('should restore multiSelectData.specialties for Specialty type', () => {
+      component['profileTypeStorage'].Specialty.specialty = [{ OID: 5 }] as any;
+      component.onProfileTypeChange({ previousType: 'Service', newType: 'Specialty' });
+      expect(component.multiSelectData.specialties.length).toBe(1);
+    });
+
+    it('should restore multiSelectData for Provider type', () => {
+      component['profileTypeStorage'].Provider.provider = [{ OID: 3 }] as any;
+      component.onProfileTypeChange({ previousType: 'Service', newType: 'Provider' });
+      expect(component.multiSelectData.provider.length).toBe(1);
+    });
+  });
+
+  // ─── assignDataFromStorage ────────────────────────────────────────────────
+
+  describe('assignDataFromStorage', () => {
+    it('should return early when theData is null', () => {
+      expect(() => component['assignDataFromStorage']({ theData: null } as any)).not.toThrow();
+    });
+
+    it('should restore graphData trend and submittedIGForm', () => {
+      component['assignDataFromStorage']({
+        theData: {
+          graphData: {
+            startMonth: '01/2024', endMonth: '12/2024',
+            trend: 'Quarterly', numberOfComparisonYears: '',
+            indicators: [], facilities: [],
+            selectAllFacilitiesCheckBox: false,
+            submittedIGForm: true
+          }
+        }
+      } as any);
+
+      expect(component.theForm.get('GraphTab.trend')?.value).toBe('Quarterly');
+      expect(component.submittedIGForm).toBeTrue();
+    });
+
+    it('should set disableAllFacilityCheck true when mbSingleFacility is true', () => {
+      component['assignDataFromStorage']({
+        theData: {},
+        restrictionData: { mbSingleFacility: true, mbHasSecurityForAllFacilities: false }
+      } as any);
+      expect(component.disableAllFacilityCheck).toBeTrue();
+    });
+
+    it('should set disableAllFacilityCheck true when no security for all facilities', () => {
+      component['assignDataFromStorage']({
+        theData: {},
+        restrictionData: { mbSingleFacility: false, mbHasSecurityForAllFacilities: false }
+      } as any);
+      expect(component.disableAllFacilityCheck).toBeTrue();
+    });
+
+    it('should set disableAllFacilityCheck false when has security', () => {
+      component['assignDataFromStorage']({
+        theData: {},
+        restrictionData: { mbSingleFacility: false, mbHasSecurityForAllFacilities: true }
+      } as any);
+      expect(component.disableAllFacilityCheck).toBeFalse();
+    });
+
+    it('should restore spHasValue and siteParametersLoaded', () => {
+      component['assignDataFromStorage']({
+        theData: {},
+        spHasValue: true,
+        siteParametersLoaded: true
+      } as any);
+      expect(component.spHasValue).toBeTrue();
+      expect(component['siteParametersLoaded']).toBeTrue();
+    });
+
+    it('should restore profileData submittedIPForm', () => {
+      component['assignDataFromStorage']({
+        theData: {
+          profileData: {
+            startMonth: '', endMonth: '', trend: 'Monthly',
+            numberOfComparisonYears: '', referenceByFiscalYear: false,
+            profileType: 'Total', profile: '',
+            includeAllProvidersCheckBox: false,
+            selectAllSpecialitiesCheckBox: false,
+            selectAllServicesCheckBox: false,
+            selectAllProviderGroupsCheckBox: false,
+            selectAllFacilitiesCheckBox: false,
+            facilities: [], provider: [], specialty: [], services: [], providerGroups: [],
+            submittedIPForm: true
+          }
+        }
+      } as any);
+      expect(component.submittedIPForm).toBeTrue();
+    });
+
+    it('should update footer description for GraphTab activeTab', () => {
+      spyOn(component as any, 'updateMyFooter');
+      component['assignDataFromStorage']({
+        theData: {},
+        activeTab: 'GraphTab'
+      } as any);
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({ description: 'Graph' });
+    });
+
+    it('should update footer description for ProfileTab activeTab', () => {
+      spyOn(component as any, 'updateMyFooter');
+      component['assignDataFromStorage']({
+        theData: {},
+        activeTab: 'ProfileTab'
+      } as any);
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({ description: 'Profile' });
+    });
+  });
+
+  // ─── indicatorsMaintSingleFac ─────────────────────────────────────────────
+
+  describe('indicatorsMaintSingleFac', () => {
+    it('should return early when facilityRestrictionsLoaded is true', () => {
+      component['facilityRestrictionsLoaded'] = true;
+      const spy = jasmine.createSpy('indicatorsMaintainedForSingleFacility');
+      component['indicatorService'] = { indicatorsMaintainedForSingleFacility: spy } as any;
+
+      component['indicatorsMaintSingleFac']();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should set mbSingleFacility and disableAllFacilityCheck when single facility', () => {
+      component['facilityRestrictionsLoaded'] = false;
+      component['indicatorService'] = {
+        indicatorsMaintainedForSingleFacility: () => of(true)
+      } as any;
+
+      component['indicatorsMaintSingleFac']();
+
+      expect(component.restrictionData.mbSingleFacility).toBeTrue();
+      expect(component.disableAllFacilityCheck).toBeTrue();
+    });
+
+    it('should set mbHasSecurityForAllFacilities when security check returns true', () => {
+      component['facilityRestrictionsLoaded'] = false;
+      component['indicatorService'] = {
+        indicatorsMaintainedForSingleFacility: () => of(false)
+      } as any;
+      component['coreService'] = {
+        userHasSecurityForFacility: () => of(true)
+      } as any;
+
+      component['indicatorsMaintSingleFac']();
+
+      expect(component.restrictionData.mbHasSecurityForAllFacilities).toBeTrue();
+      expect(component.disableAllFacilityCheck).toBeFalse();
+    });
+
+    it('should set disableAllFacilityCheck true when no security for all facilities', () => {
+      component['facilityRestrictionsLoaded'] = false;
+      component['indicatorService'] = {
+        indicatorsMaintainedForSingleFacility: () => of(false)
+      } as any;
+      component['coreService'] = {
+        userHasSecurityForFacility: () => of(false)
+      } as any;
+
+      component['indicatorsMaintSingleFac']();
+
+      expect(component.disableAllFacilityCheck).toBeTrue();
+    });
+  });
+
+  // ─── dictionaryRequiredValidator – ProfileTab bypass ─────────────────────
+
+  describe('dictionaryRequiredValidator - ProfileTab bypass', () => {
+    it('should return null when selectAllFacilitiesCheckBox is checked', () => {
+      component.theForm.get('ProfileTab')?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+      const validator = component.dictionaryRequiredValidator('facility');
+      const result = validator(component.theForm.get('ProfileTab')?.get('facilities') as any);
+      expect(result).toBeNull();
+    });
+
+    it('should return null for specialty when profileType is Provider', () => {
+      component.theForm.get('ProfileTab')?.get('profileType')?.setValue('Provider');
+      const validator = component.dictionaryRequiredValidator('specialty');
+      const result = validator(component.theForm.get('ProfileTab')?.get('specialty') as any);
+      expect(result).toBeNull();
+    });
+
+    it('should return null for service when profileType is Provider', () => {
+      component.theForm.get('ProfileTab')?.get('profileType')?.setValue('Provider');
+      const validator = component.dictionaryRequiredValidator('service');
+      const result = validator(component.theForm.get('ProfileTab')?.get('services') as any);
+      expect(result).toBeNull();
+    });
+
+    it('should return null when includeAllProvidersCheckBox is checked', () => {
+      component.theForm.get('ProfileTab')?.get('includeAllProvidersCheckBox')?.setValue(true);
+      const validator = component.dictionaryRequiredValidator('provider');
+      const result = validator(component.theForm.get('ProfileTab')?.get('provider') as any);
+      expect(result).toBeNull();
+    });
+  });
+
+  // ─── selectedTabWithInfo – SmartMenu ─────────────────────────────────────
+
+  describe('selectedTabWithInfo - SmartMenu integration', () => {
+    it('should call SmartMenuUpdateCount when switching to Profile and not yet updated', () => {
+      const smartMenuSpy = jasmine.createSpy('smartMenuUpdateCount').and.returnValue(of(5));
+      component['indicatorService'] = { smartMenuUpdateCount: smartMenuSpy } as any;
+      component.isSmartMenuCountUpdated = false;
+
+      component.selectedTabWithInfo({ detail: { name: 'Profile' } });
+
+      expect(smartMenuSpy).toHaveBeenCalledWith('RIND');
+      expect(component.isSmartMenuCountUpdated).toBeTrue();
+      expect(component.iSmartBtnCount).toBe(5);
+    });
+
+    it('should not call SmartMenuUpdateCount when already updated', () => {
+      const smartMenuSpy = jasmine.createSpy('smartMenuUpdateCount');
+      component['indicatorService'] = { smartMenuUpdateCount: smartMenuSpy } as any;
+      component.isSmartMenuCountUpdated = true;
+
+      component.selectedTabWithInfo({ detail: { name: 'Profile' } });
+
+      expect(smartMenuSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── onSelectAllToggle – cached count ────────────────────────────────────
+
+  describe('onSelectAllToggle - cached count path', () => {
+    it('should use cached count without fetching from service', () => {
+      component.allCountCacheMap.GraphTab.facility = 25;
+
+      component.onSelectAllToggle({ checked: true, tab: 'GraphTab', type: 'facility' });
+
+      const placeholder = component.placeholderSubjectMap.GraphTab.facility?.getValue();
+      expect(placeholder).toContain('25');
+    });
+
+    it('should clear placeholder when unchecked', () => {
+      component.placeholderSubjectMap.GraphTab.facility?.next('All facilities selected (10)');
+
+      component.onSelectAllToggle({ checked: false, tab: 'GraphTab', type: 'facility' });
+
+      expect(component.placeholderSubjectMap.GraphTab.facility?.getValue()).toBe('');
+    });
+  });
+
+  // ─── saveForm (no-op) ─────────────────────────────────────────────────────
+
+  describe('saveForm', () => {
+    it('should execute without throwing', () => {
+      expect(() => component.saveForm()).not.toThrow();
+    });
+  });
+
+  // ─── getIndicatorTabAccess ────────────────────────────────────────────────
+
+  describe('getIndicatorTabAccess', () => {
+    it('should return true when auth value is >= 0', () => {
+      expect(component['getIndicatorTabAccess']('GIND')).toBeTrue();
+    });
+
+    it('should return false when auth value is negative', () => {
+      component['commonPropertiesService'] = {
+        getMidasUser: () => ({ AuthFunctionsObj: { GIND: -1 } }),
+        getModuleCPTCopyrightNotice: () => of('')
+      } as any;
+      expect(component['getIndicatorTabAccess']('GIND')).toBeFalse();
+    });
+  });
+
+  // ─── getDataToStore / buildDataForStore ───────────────────────────────────
+
+  describe('getDataToStore', () => {
+    it('should return storage entity with expected shape', () => {
+      const stored = component['getDataToStore']();
+      expect(stored.activeTab).toBeDefined();
+      expect(stored.theData).toBeDefined();
+      expect(stored.restrictionData).toBeDefined();
+    });
+
+    it('should include spHasValue in stored data', () => {
+      component.spHasValue = true;
+      const stored = component['getDataToStore']();
+      expect(stored.spHasValue).toBeTrue();
+    });
+  });
+
+  // ─── getTabReferences ─────────────────────────────────────────────────────
+
+  describe('getTabReferences', () => {
+    it('should return ByField and ByTab maps', () => {
+      const refs = component['getTabReferences']();
+      expect(refs.ByField).toBeDefined();
+      expect(refs.ByTab).toBeDefined();
+      expect(refs.ByField['GraphTab.startMonth']).toBe('graph');
+    });
+  });
+
+  // ─── onSelectAllToggle – all DictItemTypes ────────────────────────────────
+
+  describe('onSelectAllToggle - all types', () => {
+    const types: Array<'provider' | 'specialty' | 'service' | 'providerGroup'> = [
+      'provider', 'specialty', 'service', 'providerGroup'
+    ];
+
+    types.forEach((type) => {
+      it(`should disable ProfileTab.${type} lookup when checked`, () => {
+        component.onSelectAllToggle({ checked: true, tab: 'ProfileTab', type });
+        expect(component.disableLookupMap.ProfileTab[type]).toBeTrue();
+      });
+
+      it(`should enable ProfileTab.${type} lookup when unchecked`, () => {
+        component.disableLookupMap.ProfileTab[type] = true;
+        component.onSelectAllToggle({ checked: false, tab: 'ProfileTab', type });
+        expect(component.disableLookupMap.ProfileTab[type]).toBeFalse();
+      });
+    });
+  });
+
+  // ─── applyFiscalYearRule via onTrendChange ────────────────────────────────
+
+  describe('applyFiscalYearRule - ProfileTab', () => {
+    it('should disable referenceByFiscalYear on ProfileTab for Period trend', () => {
+      component.onTrendChange({ tab: 'ProfileTab', value: 'Period' });
+      expect(component.theForm.get('ProfileTab.referenceByFiscalYear')?.disabled).toBeTrue();
+    });
+
+    it('should disable referenceByFiscalYear on ProfileTab for Monthly trend', () => {
+      component.onTrendChange({ tab: 'ProfileTab', value: 'Monthly' });
+      expect(component.theForm.get('ProfileTab.referenceByFiscalYear')?.disabled).toBeTrue();
+    });
+
+    it('should enable referenceByFiscalYear on ProfileTab when spHasValue and Quarterly', () => {
+      component.spHasValue = true;
+      component.onTrendChange({ tab: 'ProfileTab', value: 'Quarterly' });
+      expect(component.theForm.get('ProfileTab.referenceByFiscalYear')?.enabled).toBeTrue();
+    });
   });
 
 });

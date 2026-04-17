@@ -89,7 +89,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   currentPage: number = 1;
   public subSink = new SubSink();
   @ViewChild('documentComment') private documentComment: CommentComponent;
-  @ViewChild(GridComponent) private gridComponent: GridComponent;
+  @ViewChild(GridComponent) public gridComponent: GridComponent;
   public tableParam: pTableParameters;
   currentIndex: number = -1;
   lastValidCurrentIndex: number = -1;
@@ -336,7 +336,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       if (response) {
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
-        this.sortOrder = undefined;
         if (forAddDocumentToList) {
           this.countOfList();
           this.coreService.countOfDocument.set(true);

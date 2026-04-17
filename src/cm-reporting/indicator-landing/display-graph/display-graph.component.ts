@@ -11,6 +11,7 @@ import {
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store';
 import {
+  CoreService as ApiCoreService,
   DashboardService as DashboardServiceAPI,
   DictTerm,
   MidasFunctions,
@@ -27,8 +28,8 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { chartThemes } from 'src/cm-dashboard/cm-dashboard';
 import { CommonModule } from '@angular/common';
-import { lastValueFrom } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { lastValueFrom, of } from 'rxjs';
+import { map, tap, catchError } from 'rxjs/operators';
 
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -71,6 +72,7 @@ export class DisplayGraphComponent
   implements OnInit
 {
   showGraphDropdown = false;
+  showDetailsPopup = false;
   private rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
 
@@ -131,6 +133,11 @@ export class DisplayGraphComponent
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
   graphPayload: SmarTrackCompile;
+  detailStartDate = '';
+  detailEndDate = '';
+  detailTrend = '';
+  detailIndicators = '';
+  detailFacilities = '';
 
   private cachedDataSource: DataSource | null = null;
 
@@ -149,6 +156,9 @@ export class DisplayGraphComponent
   // Store restored chartType from storage to apply after graphPayload is loaded
   private restoredChartType?: string;
   private pendingSpinnerHide = false;
+
+  // Fiscal year start month from site parameter (default: 7 = July)
+  private fiscalYearStartMonth: number = 7;
 
   // Map to store unique colors for each indicator-facility combination (used in chart)
   // Key format: 'indicatorOID-facilityOID'
@@ -239,7 +249,8 @@ export class DisplayGraphComponent
     protected modalRef: BsModalRef,
     private elementRef: ElementRef,
     protected dashboardService: DashboardService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private apiCoreService: ApiCoreService
   ) {
     super(
       authenticationService,
@@ -265,6 +276,7 @@ export class DisplayGraphComponent
     );
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
+      this.updateDetailProperties(payload);
     });
   }
 
@@ -273,6 +285,15 @@ export class DisplayGraphComponent
     const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
     if (sideMenu && !sideMenu.contains(event.target)) {
       this.closeAllDropdowns();
+    }
+    const detailsBtn = this.elementRef.nativeElement.querySelector('.details-trigger');
+    const detailsPopup = this.elementRef.nativeElement.querySelector('.details-popup');
+    if (
+      this.showDetailsPopup &&
+      detailsBtn && !detailsBtn.contains(event.target) &&
+      detailsPopup && !detailsPopup.contains(event.target)
+    ) {
+      this.showDetailsPopup = false;
     }
   }
 
@@ -289,7 +310,31 @@ export class DisplayGraphComponent
     this.initializeAxisConfiguration();
     // Restore from storage (this will also initialize legend toggle from payload if not in storage)
     this.restoreFromStorageIfExists();
-    this.getData();
+
+    // Fetch fiscal year start month from site parameter before loading data
+    this.fetchFiscalYearStartMonth();
+  }
+
+  private fetchFiscalYearStartMonth(): void {
+    this.subSink.sink = this.apiCoreService
+      ?.getSiteParameter('IND-FISCAL YEAR START MONTH')
+      .pipe(
+        catchError(() => {
+          // If API call fails, use default value (7 = July)
+          return of('');
+        })
+      )
+      .subscribe((response) => {
+        const sp = (response ?? '').toString().trim();
+        if (sp.length > 0) {
+          const month = parseInt(sp, 10);
+          if (!isNaN(month) && month >= 1 && month <= 12) {
+            this.fiscalYearStartMonth = month;
+          }
+        }
+        // Load graph data after fiscal year start month is set (or uses default 7)
+        this.getData();
+      });
   }
 
   private initializeAxisConfiguration(): void {
@@ -1181,9 +1226,29 @@ export class DisplayGraphComponent
   /**
    * Check if we should aggregate facility data (when ALL facilities checkbox is explicitly selected)
    * This is true only when user clicks the "Select all facilities" checkbox, not when manually selecting multiple facilities
+   * Also returns true when there are no facilities in the data (e.g., multi-year comparisons without facility breakdown)
    */
   public get shouldAggregate(): boolean {
-    return this.options?.allFacilitiesSelected === true;
+    // Aggregate if explicitly selected OR if facilities array is empty/missing
+    const hasFacilities = this.facilities && this.facilities.length > 0;
+    return this.options?.allFacilitiesSelected === true || !hasFacilities;
+  }
+
+  /**
+   * Extract fiscal year from indicator name
+   * Indicator names have format: "Name-YYYY-YYYY" (e.g., "AAB TEST RACE 09/08-2018-2019")
+   * @param indicatorName - Full indicator name
+   * @returns Fiscal year start (e.g., "2018") or empty string if not found
+   */
+  private extractFiscalYearFromIndicatorName(indicatorName: string): string {
+    // Match pattern: -YYYY-YYYY (fiscal year range) or -YYYY (single year for same-year date ranges)
+    const rangeMatch = indicatorName.match(/-(\d{4})-\d{4}$/);
+    if (rangeMatch) {
+      return rangeMatch[1]; // Fiscal year start from range
+    }
+
+    const singleYearMatch = indicatorName.match(/-(\d{4})$/);
+    return singleYearMatch ? singleYearMatch[1] : '';
   }
 
   /**
@@ -1199,6 +1264,12 @@ export class DisplayGraphComponent
     const shouldAggregate = this.shouldAggregate;
 
     for (let indicatorData of results) {
+      // When ByFiscalYear is checked, extract fiscal year from indicator name ONCE
+      // This ensures all periods for the same indicator use the same fiscal year
+      const fiscalYearFromName = this.options?.ByFiscalYear
+        ? this.extractFiscalYearFromIndicatorName(indicatorData.Indicator?.Name || '')
+        : '';
+
       indicatorData.Values.map((v, ind) => {
         if (indicatorData.Labels[ind].Label !== 'Total') {
           const fullLabel = indicatorData.Labels[ind].Label;
@@ -1221,6 +1292,7 @@ export class DisplayGraphComponent
               calendarYear = parts[0];
             } else if (parts.length === 2) {
               // Monthly: "Jun 2020" or Quarterly: "Q1 2020"
+              // Also handles: "Jul-Mar 2026(FY)" when ByFiscalYear is checked
               periodLabel = parts[0];
               calendarYear = parts[1];
             } else if (parts.length >= 3) {
@@ -1229,36 +1301,136 @@ export class DisplayGraphComponent
               calendarYear = parts[parts.length - 1]; // Last part is the year
             }
 
+            // Strip "(FY)" suffix if present (when ByFiscalYear is checked)
+            calendarYear = calendarYear.replace(/\(FY\)$/i, '');
+
             const monthOnly = periodLabel;
 
-            // For Annually trend, calculate fiscal year based on the period
-            // For split fiscal years (e.g., "Apr-Dec 2023" and "Jan-Mar 2024"), both parts
-            // should belong to the same fiscal year (2023-2024)
+            // For Annually trend with full-year labels (API returns just the year, e.g. "2020"),
+            // group all comparison years under a shared x-axis label derived from the date range
+            // so bars appear grouped (e.g., "Jan-Dec") instead of one separate bar per year.
+            const xAxisKey =
+              this.options?.Trend === 'Annually' && parts.length === 1
+                ? this.getAnnualPeriodLabel()
+                : monthOnly;
+
+            // Adjust calendar year for periods that span across calendar years or for ByFiscalYear quirks
+            // E.g., "Jul-Mar 2026" means July 2025 to March 2026, so we need year 2025 for calculation
+            let adjustedCalendarYear = calendarYear;
+
+            // Handle month-range periods (e.g., "Apr-Dec", "Jan-Mar") for all trends with ByFiscalYear
+            if (periodLabel.includes('-') && this.options?.ByFiscalYear) {
+              const months = periodLabel.split('-');
+              if (months.length === 2) {
+                const monthMap: Record<string, number> = {
+                  Jan: 1,
+                  Feb: 2,
+                  Mar: 3,
+                  Apr: 4,
+                  May: 5,
+                  Jun: 6,
+                  Jul: 7,
+                  Aug: 8,
+                  Sep: 9,
+                  Oct: 10,
+                  Nov: 11,
+                  Dec: 12,
+                };
+                const firstMonth = monthMap[months[0]];
+                const lastMonth = monthMap[months[1]];
+
+                // Get fiscal year start month
+                // When ByFiscalYear is checked, use site parameter value
+                // Otherwise, derive from StartDate
+                let fiscalStartMonth = 7; // Default to July
+                if (this.options?.ByFiscalYear) {
+                  fiscalStartMonth = this.fiscalYearStartMonth;
+                } else if (this.options?.StartDate) {
+                  const startDateStr = this.options.StartDate;
+                  const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
+                  if (monthMatch) {
+                    fiscalStartMonth = parseInt(monthMatch[1], 10);
+                  }
+                }
+
+                // If first month > last month, the period crosses calendar year boundary
+                // E.g., "Jul-Mar" (7 > 3) means it spans two years
+                if (firstMonth && lastMonth && firstMonth > lastMonth) {
+                  // The year in the label represents the END year, so subtract 1 to get START year
+                  adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                }
+                // For Quarterly trends with ByFiscalYear, backend uses year+1 for Q2 and Q3
+                // Q2 starts at fiscalStartMonth + 3, Q3 starts at fiscalStartMonth + 6
+                else if (this.options?.Trend === 'Quarterly' && firstMonth) {
+                  const q2StartMonth = ((fiscalStartMonth + 2) % 12) + 1; // +3 months from fiscal start
+                  const q3StartMonth = ((fiscalStartMonth + 5) % 12) + 1; // +6 months from fiscal start
+
+                  if (firstMonth === q2StartMonth || firstMonth === q3StartMonth) {
+                    // Backend uses year+1 for Q2 and Q3, so subtract 1 to get correct year
+                    adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                  }
+                }
+                // For Semiannually trends with ByFiscalYear, backend uses year+1 for the middle period
+                // E.g., for FY starting in April: "Jul-Dec" period gets year+1 from backend
+                // The middle period starts at fiscalStartMonth + 3
+                else if (this.options?.Trend === 'Semiannually' && firstMonth) {
+                  const middlePeriodStartMonth = ((fiscalStartMonth + 2) % 12) + 1; // +3 months from fiscal start
+
+                  if (firstMonth === middlePeriodStartMonth) {
+                    // Backend uses year+1 for this middle period, so subtract 1 to get correct year
+                    adjustedCalendarYear = String(parseInt(calendarYear, 10) - 1);
+                  }
+                }
+              }
+            }
+
+            // Determine fiscal year to use for grouping
             let fiscalYearStart: string;
-            if (this.options?.Trend === 'Annually') {
-              // Parse the period to determine which months it represents
-              // "Apr-Dec" means first part of fiscal year
-              // "Jan-Mar" means second part of fiscal year (should use previous year)
-              fiscalYearStart = calendarYear ? this.getFiscalYearStartFromMonthAndYear(monthOnly, calendarYear) : '';
+
+            // When ByFiscalYear is checked AND we have a fiscal year in the indicator name,
+            // use that instead of calculating from the label
+            if (this.options?.ByFiscalYear && fiscalYearFromName) {
+              fiscalYearStart = fiscalYearFromName;
             } else {
-              // For other trends, calculate fiscal year based on the period
-              fiscalYearStart = calendarYear ? this.getFiscalYearStartFromMonthAndYear(monthOnly, calendarYear) : '';
+              // Calculate fiscal year from the period label (legacy behavior)
+              if (this.options?.Trend === 'Annually') {
+                // For split fiscal years (e.g., "Apr-Dec 2023" and "Jan-Mar 2024"), both parts
+                // should belong to the same fiscal year (2023-2024)
+                fiscalYearStart = adjustedCalendarYear
+                  ? this.getFiscalYearStartFromMonthAndYear(
+                      monthOnly,
+                      adjustedCalendarYear,
+                      !!this.options?.ByFiscalYear
+                    )
+                  : '';
+              } else {
+                // For other trends, calculate fiscal year based on the period
+                fiscalYearStart = adjustedCalendarYear
+                  ? this.getFiscalYearStartFromMonthAndYear(
+                      monthOnly,
+                      adjustedCalendarYear,
+                      !!this.options?.ByFiscalYear
+                    )
+                  : '';
+              }
             }
 
             if (fiscalYearStart) {
               fiscalYearsSet.add(fiscalYearStart);
             }
 
-            let record = data.get(monthOnly);
+            let record = data.get(xAxisKey);
             if (!record) {
-              record = { label: monthOnly };
-              data.set(monthOnly, record);
+              record = { label: xAxisKey };
+              data.set(xAxisKey, record);
             }
 
             // Use fiscal year start for series OID
-            const seriesOid = shouldAggregate
-              ? this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart)
-              : this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
+            // Handle missing Facility property (use aggregated series OID as fallback)
+            const seriesOid =
+              shouldAggregate || !indicatorData.Facility
+                ? this.getSeriesOidAggregated(indicatorData.Indicator, fiscalYearStart)
+                : this.getSeriesOidWithYear(indicatorData.Indicator, indicatorData.Facility, fiscalYearStart);
 
             // Parse value safely
             const numericValue = parseFloat(v.Value) || 0;
@@ -1278,9 +1450,11 @@ export class DisplayGraphComponent
               data.set(fullLabel, record);
             }
 
-            const seriesOid = shouldAggregate
-              ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
-              : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
+            // Handle missing Facility property (use aggregated series OID as fallback)
+            const seriesOid =
+              shouldAggregate || !indicatorData.Facility
+                ? this.getSeriesOidAggregated(indicatorData.Indicator, '')
+                : this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
 
             // Parse value safely
             const numericValue = parseFloat(v.Value) || 0;
@@ -1289,16 +1463,6 @@ export class DisplayGraphComponent
             if (shouldAggregate) {
               const previousValue = record[seriesOid] || 0;
               record[seriesOid] = previousValue + numericValue;
-
-              // // Debug logging for aggregations
-              // if (numericValue > 0) {
-              //   const facilityName = indicatorData.Facility?.Name || 'Unknown Facility';
-              //   console.log(
-              //     `[Agg] ${indicatorData.Indicator.Name.substring(0, 30)} | ${fullLabel} | ${facilityName}: ${
-              //       previousValue > 0 ? previousValue + ' + ' : ''
-              //     }${numericValue} = ${record[seriesOid]}`
-              //   );
-              // }
             } else {
               record[seriesOid] = numericValue;
             }
@@ -1309,12 +1473,12 @@ export class DisplayGraphComponent
     this.graphYears = Array.from(fiscalYearsSet).sort();
 
     // Limit to the most recent N fiscal years based on NoofComparisonPeriods
-    // For Quarterly/Semiannual trends, skip slicing because early periods (Q1, Q2) can create
+    // For Quarterly/Semiannual trends WITHOUT ByFiscalYear, skip slicing because early periods (Q1, Q2) can create
     // an extra fiscal year at the beginning that we need to keep
+    // When ByFiscalYear is checked, always slice to remove the extra year
     // For Monthly and Annually trends, slice normally since Annually now uses calendar years directly
-    const isQuarterlyOrSemiannual =
-      this.options?.Trend === 'Quarterly' || this.options?.Trend === 'Semiannually';
-    const shouldSlice = !isQuarterlyOrSemiannual;
+    const isQuarterlyOrSemiannual = this.options?.Trend === 'Quarterly' || this.options?.Trend === 'Semiannually';
+    const shouldSlice = !isQuarterlyOrSemiannual || this.options?.ByFiscalYear;
 
     if (shouldSlice && this.options?.NoofComparisonPeriods && +this.options.NoofComparisonPeriods > 0) {
       const numYears = +this.options.NoofComparisonPeriods + 1; // Add 1 to include current year
@@ -1337,15 +1501,61 @@ export class DisplayGraphComponent
   }
 
   /**
+   * Derive a shared x-axis period label from the graph's start/end month options.
+   * Used for Annually trend when the API returns just the year (e.g. "2020") so that
+   * all comparison-year bars group under a single label (e.g. "Jan-Dec") instead of
+   * each year appearing as its own x-axis entry.
+   */
+  private getAnnualPeriodLabel(): string {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    if (this.options?.StartDate && this.options?.EndDate) {
+      let startMonth: number | undefined;
+      let endMonth: number | undefined;
+
+      const startStr = this.options.StartDate;
+      const endStr = this.options.EndDate;
+
+      if (startStr.includes('/')) {
+        startMonth = parseInt(startStr.split('/')[0], 10);
+      } else {
+        const d = new Date(startStr);
+        if (!isNaN(d.getTime())) startMonth = d.getMonth() + 1;
+      }
+
+      if (endStr.includes('/')) {
+        endMonth = parseInt(endStr.split('/')[0], 10);
+      } else {
+        const d = new Date(endStr);
+        if (!isNaN(d.getTime())) endMonth = d.getMonth() + 1;
+      }
+
+      if (startMonth >= 1 && startMonth <= 12 && endMonth >= 1 && endMonth <= 12) {
+        return `${monthNames[startMonth - 1]}-${monthNames[endMonth - 1]}`;
+      }
+    }
+
+    return 'Annual';
+  }
+
+  /**
    * Get fiscal year start year from period label and calendar year
    * @param periodLabel - Period label (e.g., "Jan", "Jun", "Q1", "Quarter 1", "First Half", "2020")
    * @param calendarYear - Calendar year as string
    * @returns Fiscal year start year as string
    */
-  private getFiscalYearStartFromMonthAndYear(periodLabel: string, calendarYear: string): string {
-    // Get fiscal year start month from StartDate (default to June = 6)
-    let fiscalStartMonth = 6;
-    if (this.options?.StartDate) {
+  private getFiscalYearStartFromMonthAndYear(
+    periodLabel: string,
+    calendarYear: string,
+    byFiscalYear: boolean = false
+  ): string {
+    // Get fiscal year start month
+    // When byFiscalYear is true, use site parameter value
+    // Otherwise, derive from StartDate
+    let fiscalStartMonth = 7; // Default to July
+    if (byFiscalYear) {
+      fiscalStartMonth = this.fiscalYearStartMonth;
+    } else if (this.options?.StartDate) {
       const startDateStr = this.options.StartDate;
       const monthMatch = startDateStr.match(/^(\d{1,2})[\/\-]/) || startDateStr.match(/\-(\d{2})\-/);
       if (monthMatch) {
@@ -1393,10 +1603,18 @@ export class DisplayGraphComponent
     };
 
     // Map semiannual periods to their starting month
-    const semiannualMap: Record<string, number> = {
-      'First Half': 1,
-      'Second Half': 7,
-    };
+    // For calendar year: First Half = Jan (1), Second Half = Jul (7)
+    // For fiscal year: First Half = fiscal start month, Second Half = fiscal start month + 6
+    const semiannualMap: Record<string, number> =
+      byFiscalYear && this.options?.Trend === 'Semiannually'
+        ? {
+            'First Half': fiscalStartMonth,
+            'Second Half': ((fiscalStartMonth + 5) % 12) + 1, // +6 months from fiscal start
+          }
+        : {
+            'First Half': 1,
+            'Second Half': 7,
+          };
 
     const year = parseInt(calendarYear, 10);
 
@@ -1505,12 +1723,58 @@ export class DisplayGraphComponent
 
   /**
    * Calculate fiscal year range based on calendar year
-   * @param calendarYear - Calendar year
-   * @returns Fiscal year range (e.g., "2024-2025")
+   * @param calendarYear - Calendar year (fiscal year start year)
+   * @returns Fiscal year range (e.g., "2024-2025") or single year (e.g., "2024") if selected date range is within same calendar year
    */
   private calculateFiscalYearRange(calendarYear: number): string {
-    // For comparison years, the year represents the fiscal year start
-    // Format as fiscal year range: 2024 → 2024-2025
+    // Check if the selected date range is within a single calendar year
+    if (this.options?.StartDate && this.options?.EndDate) {
+      try {
+        // Parse start and end dates
+        let startDate: Date;
+        let endDate: Date;
+
+        // Handle different date formats (MM/DD/YYYY or YYYY-MM-DD)
+        const startStr = this.options.StartDate;
+        const endStr = this.options.EndDate;
+
+        if (startStr.includes('/')) {
+          const startParts = startStr.split('/');
+          const endParts = endStr.split('/');
+
+          if (startParts.length === 2) {
+            // MM/YYYY format
+            const [startMonth, startYr] = startParts.map(Number);
+            startDate = new Date(startYr, startMonth - 1, 1);
+            const [endMonth, endYr] = endParts.map(Number);
+            endDate = new Date(endYr, endMonth - 1, 1);
+          } else {
+            // MM/DD/YYYY format
+            const [startMonth, startDay, startYr] = startParts.map(Number);
+            startDate = new Date(startYr, startMonth - 1, startDay);
+            const [endMonth, endDay, endYr] = endParts.map(Number);
+            endDate = new Date(endYr, endMonth - 1, endDay);
+          }
+        } else {
+          // Assume ISO format
+          startDate = new Date(startStr);
+          endDate = new Date(endStr);
+        }
+
+        const dateStartYear = startDate.getFullYear();
+        const dateEndYear = endDate.getFullYear();
+
+        // If both dates are in the same calendar year, show only single year for all comparison years
+        // Example: if date range is 1/2024 to 12/2024, show "2021", "2022", "2023", "2024" instead of "2021-2022", etc.
+        if (dateStartYear === dateEndYear) {
+          return `${calendarYear}`;
+        }
+      } catch (_e) {
+        // If date parsing fails, fall through to default behavior
+      }
+    }
+
+    // Default: show fiscal year range (e.g., "2024-2025")
     return `${calendarYear}-${calendarYear + 1}`;
   }
 
@@ -1651,6 +1915,21 @@ export class DisplayGraphComponent
 
   closePaletteDropdown(): void {
     this.showPaletteDropdown = false;
+  }
+
+  toggleDetailsPopup(): void {
+    this.showDetailsPopup = !this.showDetailsPopup;
+  }
+
+  private updateDetailProperties(payload: SmarTrackCompile): void {
+    this.detailStartDate = payload?.StartDate ?? '';
+    this.detailEndDate = payload?.EndDate ?? '';
+    this.detailTrend = payload?.Trend ?? '';
+    this.detailIndicators = payload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
+    const fac = payload?.Facilities;
+    this.detailFacilities = fac?.AllFacilities
+      ? 'All facilities'
+      : fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
   }
 
   applyTheme(paletteName: string): void {
