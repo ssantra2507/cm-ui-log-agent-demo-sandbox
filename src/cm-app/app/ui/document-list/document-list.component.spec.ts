@@ -517,11 +517,11 @@ describe('DocumentListComponent', () => {
       expect(component.countOfList).not.toHaveBeenCalled();
     });
 
-    it('should set sortOrder to undefined after response', () => {
+    it('should preserve sortOrder after response when explicitly set', () => {
       mockDocumentService.documentGenerateList.and.returnValue(of({ Items: [], PageCount: 1 }));
       component.sortOrder = 1;
       component.generateListOfDocuments();
-      expect(component.sortOrder).toBeUndefined();
+      expect(component.sortOrder).toBe(1);
     });
 
     it('should handle savedData with invalidDocumentOID', fakeAsync(() => {

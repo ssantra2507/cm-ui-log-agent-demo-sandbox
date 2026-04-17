@@ -336,7 +336,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       if (response) {
         this.tableParam.currentPage = this.currentPage;
         this.createFormArrayFromItems(response.Items);
-        this.sortOrder = undefined;
         if (forAddDocumentToList) {
           this.countOfList();
           this.coreService.countOfDocument.set(true);
