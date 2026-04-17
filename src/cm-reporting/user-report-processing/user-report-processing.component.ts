@@ -194,16 +194,15 @@ export class UserReportProcessComponent
         next: (definition) => {
           this.spinner.hide();
 
+          // Always set ReportType from the type info API response
+          const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
+          this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
+
           if (definition) {
             this.currentReportDefinition = definition;
             this.loadSelectionCriteria(definition);
-
-            // Use ReportType from API, with fallback to default
-            const reportTypeName = this.currentReportTypeInfo?.ReportType || 'ReportTrack Document';
-            this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
           } else {
             this.clearSelectionCriteria();
-            this.currentReportTypeInfo = null;
           }
         },
       });
