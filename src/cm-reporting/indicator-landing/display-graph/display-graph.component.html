@@ -3,7 +3,42 @@
   <div class="flex-grow-1 d-flex flex-column">
     <div class="container-fluid no-padding alloybody form-background pe-custom">
       <div class="d-flex flex-column pt-4 pb-1">
-        <div class="form-header page-title">Graph</div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="form-header page-title">Graph</div>
+          <div class="details-btn-wrapper">
+            <span class="details-trigger" [class.details-trigger--active]="showDetailsPopup" (click)="toggleDetailsPopup()">
+              <sympl-icon name="si-info-square" size="sm"></sympl-icon>
+              Details
+            </span>
+            @if (showDetailsPopup) {
+            <div class="details-popup">
+              <div class="details-popup__arrow"></div>
+              <div class="details-popup__row">
+                <div class="details-popup__item">
+                  <span class="details-popup__label">Start month</span>
+                  <span class="details-popup__value">{{ detailStartDate }}</span>
+                </div>
+                <div class="details-popup__item">
+                  <span class="details-popup__label">End month</span>
+                  <span class="details-popup__value">{{ detailEndDate }}</span>
+                </div>
+                <div class="details-popup__item">
+                  <span class="details-popup__label">Trend</span>
+                  <span class="details-popup__value">{{ detailTrend }}</span>
+                </div>
+              </div>
+              <div class="details-popup__section">
+                <span class="details-popup__label">Indicators</span>
+                <span class="details-popup__value details-popup__value--clamp-3">{{ detailIndicators }}</span>
+              </div>
+              <div class="details-popup__section">
+                <span class="details-popup__label">Facilities</span>
+                <span class="details-popup__value details-popup__value--clamp-2">{{ detailFacilities }}</span>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
       </div>
       <div class="row">
         <div class="col-md-12">
