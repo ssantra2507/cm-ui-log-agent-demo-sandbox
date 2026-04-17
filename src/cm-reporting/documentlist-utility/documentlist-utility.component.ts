@@ -536,12 +536,9 @@ export class DocumentlistUtilityComponent
           if (this.documentListComponent) {
             this.documentListComponent.sortField = '';
             this.documentListComponent.sortOrder = 1;
-            // eslint-disable-next-line @typescript-eslint/dot-notation
-            if (this.documentListComponent['gridComponent']) {
-              // eslint-disable-next-line @typescript-eslint/dot-notation
-              this.documentListComponent['gridComponent'].sortField = '';
-              // eslint-disable-next-line @typescript-eslint/dot-notation
-              this.documentListComponent['gridComponent'].sortOrder = 1;
+            if (this.documentListComponent.gridComponent) {
+              this.documentListComponent.gridComponent.sortField = '';
+              this.documentListComponent.gridComponent.sortOrder = 1;
             }
           }
         }
