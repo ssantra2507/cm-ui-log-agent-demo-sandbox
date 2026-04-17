@@ -133,6 +133,11 @@ export class DisplayGraphComponent
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
   graphPayload: SmarTrackCompile;
+  detailStartDate = '';
+  detailEndDate = '';
+  detailTrend = '';
+  detailIndicators = '';
+  detailFacilities = '';
 
   private cachedDataSource: DataSource | null = null;
 
@@ -271,6 +276,7 @@ export class DisplayGraphComponent
     );
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
+      this.updateDetailProperties(payload);
     });
   }
 
@@ -1915,26 +1921,15 @@ export class DisplayGraphComponent
     this.showDetailsPopup = !this.showDetailsPopup;
   }
 
-  get detailStartDate(): string {
-    return this.graphPayload?.StartDate ?? '';
-  }
-
-  get detailEndDate(): string {
-    return this.graphPayload?.EndDate ?? '';
-  }
-
-  get detailTrend(): string {
-    return this.graphPayload?.Trend ?? '';
-  }
-
-  get detailIndicators(): string {
-    return this.graphPayload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
-  }
-
-  get detailFacilities(): string {
-    const fac = this.graphPayload?.Facilities;
-    if (fac?.AllFacilities) return 'All facilities';
-    return fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+  private updateDetailProperties(payload: SmarTrackCompile): void {
+    this.detailStartDate = payload?.StartDate ?? '';
+    this.detailEndDate = payload?.EndDate ?? '';
+    this.detailTrend = payload?.Trend ?? '';
+    this.detailIndicators = payload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
+    const fac = payload?.Facilities;
+    this.detailFacilities = fac?.AllFacilities
+      ? 'All facilities'
+      : fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
   }
 
   applyTheme(paletteName: string): void {

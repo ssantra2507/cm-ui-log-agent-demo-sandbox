@@ -5823,4 +5823,132 @@ describe('DisplayGraphComponent', () => {
       expect(() => component['buildDataForPolarChart'](mockData)).toThrow();
     });
   });
+
+  describe('updateDetailProperties', () => {
+    it('should set all detail properties from a full payload', () => {
+      component['updateDetailProperties'](mockPayload);
+
+      expect(component.detailStartDate).toBe('01/2025');
+      expect(component.detailEndDate).toBe('12/2025');
+      expect(component.detailTrend).toBe('Monthly');
+      expect(component.detailIndicators).toBe('Indicator A, Indicator B');
+      expect(component.detailFacilities).toBe('Facility X, Facility Y');
+    });
+
+    it('should set "All facilities" when AllFacilities is true', () => {
+      const payload = {
+        ...mockPayload,
+        Facilities: { AllFacilities: true, Facilities: [] },
+      } as unknown as SmarTrackCompile;
+
+      component['updateDetailProperties'](payload);
+
+      expect(component.detailFacilities).toBe('All facilities');
+    });
+
+    it('should handle null payload gracefully', () => {
+      component['updateDetailProperties'](null);
+
+      expect(component.detailStartDate).toBe('');
+      expect(component.detailEndDate).toBe('');
+      expect(component.detailTrend).toBe('');
+      expect(component.detailIndicators).toBe('');
+      expect(component.detailFacilities).toBe('');
+    });
+
+    it('should handle undefined payload gracefully', () => {
+      component['updateDetailProperties'](undefined);
+
+      expect(component.detailStartDate).toBe('');
+      expect(component.detailEndDate).toBe('');
+      expect(component.detailTrend).toBe('');
+      expect(component.detailIndicators).toBe('');
+      expect(component.detailFacilities).toBe('');
+    });
+
+    it('should handle payload with empty Indicators array', () => {
+      const payload = {
+        ...mockPayload,
+        Indicators: [],
+      } as unknown as SmarTrackCompile;
+
+      component['updateDetailProperties'](payload);
+
+      expect(component.detailIndicators).toBe('');
+    });
+
+    it('should handle payload with single indicator', () => {
+      const payload = {
+        ...mockPayload,
+        Indicators: [{ OID: 1, Name: 'Only One', Code: 'OO' }],
+      } as unknown as SmarTrackCompile;
+
+      component['updateDetailProperties'](payload);
+
+      expect(component.detailIndicators).toBe('Only One');
+    });
+
+    it('should handle payload with single facility', () => {
+      const payload = {
+        ...mockPayload,
+        Facilities: {
+          AllFacilities: false,
+          Facilities: [{ OID: 10, Name: 'Solo Facility', Code: 'SF' }],
+        },
+      } as unknown as SmarTrackCompile;
+
+      component['updateDetailProperties'](payload);
+
+      expect(component.detailFacilities).toBe('Solo Facility');
+    });
+
+    it('should handle payload with empty Facilities array', () => {
+      const payload = {
+        ...mockPayload,
+        Facilities: { AllFacilities: false, Facilities: [] },
+      } as unknown as SmarTrackCompile;
+
+      component['updateDetailProperties'](payload);
+
+      expect(component.detailFacilities).toBe('');
+    });
+
+    it('should handle payload with null Facilities', () => {
+      const payload = {
+        ...mockPayload,
+        Facilities: null,
+      } as unknown as SmarTrackCompile;
+
+      component['updateDetailProperties'](payload);
+
+      expect(component.detailFacilities).toBe('');
+    });
+
+    it('should handle payload with missing optional fields', () => {
+      const payload = {} as unknown as SmarTrackCompile;
+
+      component['updateDetailProperties'](payload);
+
+      expect(component.detailStartDate).toBe('');
+      expect(component.detailEndDate).toBe('');
+      expect(component.detailTrend).toBe('');
+      expect(component.detailIndicators).toBe('');
+      expect(component.detailFacilities).toBe('');
+    });
+
+    it('should be called when graphPayload$ emits', () => {
+      const spy = spyOn<any>(component, 'updateDetailProperties').and.callThrough();
+      const newPayload = {
+        ...mockPayload,
+        StartDate: '03/2026',
+        EndDate: '09/2026',
+      } as unknown as SmarTrackCompile;
+
+      graphPayload$.next(newPayload);
+
+      expect(spy).toHaveBeenCalledWith(newPayload);
+      expect(component.detailStartDate).toBe('03/2026');
+      expect(component.detailEndDate).toBe('09/2026');
+    });
+  });
 });
