@@ -9,10 +9,11 @@ import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { SortableModule } from 'ngx-bootstrap/sortable';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { ToastrModule, ToastrService } from 'ngx-toastr';
+import { ToastrModule } from 'ngx-toastr';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { AuthenticationService, FavoritesService, ReportService } from 'src/cm-services/public-api';
-import { of, throwError } from 'rxjs';
+import { AuthenticationService, DictionaryService, FavoritesService } from 'src/cm-services/public-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { of } from 'rxjs';
 import { FavoritelookupComponent } from './favoritelookup.component';
 import * as testData from '../../../test-data/variables';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -21,17 +22,17 @@ import {
   AuthService as ApiAuthService,
   HomeService as ApiHomeService,
   HelpService as ApiHelpService,
-  MidasFunctions,
 } from 'projects/cm-midas-api';
 
 describe('FavoriteLookupComponent', () => {
   let favoriteLookupRef: BsModalRef;
   let favoriteService: FavoritesService;
   let authenticationService: AuthenticationService;
-  let reportService: ReportService;
-  let toastr: ToastrService;
   let component: FavoritelookupComponent;
   let fixture: ComponentFixture<FavoritelookupComponent>;
+  let dictionaryService: DictionaryService;
+  let helpService: HelpService;
+  let commonPropertiesService: CommonPropertiesService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [FavoritelookupComponent],
@@ -73,8 +74,9 @@ describe('FavoriteLookupComponent', () => {
     favoriteLookupRef = TestBed.inject(BsModalRef);
     favoriteService = TestBed.inject(FavoritesService);
     authenticationService = TestBed.inject(AuthenticationService);
-    reportService = TestBed.inject(ReportService);
-    toastr = TestBed.inject(ToastrService);
+    dictionaryService = TestBed.inject(DictionaryService);
+    helpService = TestBed.inject(HelpService);
+    commonPropertiesService = TestBed.inject(CommonPropertiesService);
     fixture.detectChanges();
   });
 
@@ -106,26 +108,10 @@ describe('FavoriteLookupComponent', () => {
   });
 
   describe(`primaryChange`, () => {
-    xit(`should not show the tertiary favorite if showSecondary is not an empty string`, () => {
-      // Arrange
-      component.showSecondary = 'test';
-      component.secondaryFavorite = null;
-      // component.tertiaryFavorite = null;
-      // component.showTertiary = false;
-
-      // Act
-      component.primaryChange();
-
-      // Assert
-      // expect(component.showTertiary).toEqual(false);
-    });
-
     it(`should set the secondary favorite title to Report Name`, () => {
       // Arrange
       component.showSecondary = '';
       component.secondaryFavorite = null;
-      // component.tertiaryFavorite = null;
-      // component.showTertiary = false;
       component.primaryFavorite = {
         OID: 0,
         Name: 'Standard Reports',
@@ -142,8 +128,6 @@ describe('FavoriteLookupComponent', () => {
       // Arrange
       component.showSecondary = '';
       component.secondaryFavorite = null;
-      // component.tertiaryFavorite = null;
-      // component.showTertiary = false;
       component.primaryFavorite = {
         OID: 0,
         Name: 'User Report Processing',
@@ -160,8 +144,6 @@ describe('FavoriteLookupComponent', () => {
       // Arrange
       component.showSecondary = '';
       component.secondaryFavorite = null;
-      // component.tertiaryFavorite = null;
-      // component.showTertiary = false;
       component.primaryFavorite = {
         OID: 0,
         Name: 'Focus',
@@ -176,32 +158,6 @@ describe('FavoriteLookupComponent', () => {
   });
 
   describe(`evaluateSecondaryLookup`, () => {
-    xit(`should get standard reports`, () => {
-      // Arrange
-      component.primaryFavorite = {
-        OID: 0,
-        Name: 'Standard Reports',
-      };
-      // const getStandardReportsSpy = spyOn(component, 'getStandardReports').and.callThrough();
-      // Act
-      component.evaluateSecondaryLookup();
-      // Assert
-      // expect(getStandardReportsSpy).toHaveBeenCalled();
-    });
-
-    xit(`should get user reports`, () => {
-      // Arrange
-      component.primaryFavorite = {
-        OID: 0,
-        Name: 'User Report Processing',
-      };
-      // const getUserReportsSpy = spyOn(component, 'getUserReports').and.callThrough();
-      // Act
-      component.evaluateSecondaryLookup();
-      // Assert
-      // expect(getUserReportsSpy).toHaveBeenCalled();
-    });
-
     it(`should get focus reports`, () => {
       // Arrange
       component.primaryFavorite = {
@@ -278,35 +234,6 @@ describe('FavoriteLookupComponent', () => {
       component.setFocusFilter('Focus Entry - Organization');
       // Assert
       expect(component.focusFilter).toEqual('ORG^' + component.midasUser.OID);
-    });
-  });
-
-  xdescribe(`secondaryChange`, () => {
-    it(`should not show tertiary `, () => {
-      // Arrange
-      component.showSecondary = '';
-      component.secondaryFavorite = null;
-      // component.showTertiary = true;
-
-      // Act
-      // component.secondaryChange();
-
-      // Assert
-      // expect(component.showTertiary).toEqual(false);
-    });
-
-    it(`should get standard report detail`, () => {
-      // Arrange
-      component.showSecondary = 'test';
-      component.secondaryFavorite = { OID: 1, Name: 'test' };
-      // component.showTertiary = true;
-      // const getStandardReportDetailSpy = spyOn(component, 'getStandardReportDetail').and.callThrough();
-
-      // Act
-      // component.secondaryChange();
-
-      // Assert
-      // expect(getStandardReportDetailSpy).toHaveBeenCalled();
     });
   });
 
@@ -402,8 +329,6 @@ describe('FavoriteLookupComponent', () => {
       component.primaryFavorite = { OID: 1, Name: 'test' };
       component.secondaryFavorite = { OID: 1, Name: 'test' };
       component.showSecondary = 'test';
-      // component.tertiaryFavorite = { OID: 1, Name: 'test' };
-      // component.showTertiary = true;
 
       // Act
       component.clearSearchTerms();
@@ -412,68 +337,6 @@ describe('FavoriteLookupComponent', () => {
       expect(component.primaryFavorite).toEqual(null);
       expect(component.secondaryFavorite).toEqual(null);
       expect(component.showSecondary).toEqual('');
-      // expect(component.tertiaryFavorite).toEqual(null);
-      // expect(component.showTertiary).toEqual(false);
-    });
-  });
-
-  describe(`getStandardReports`, () => {
-    it(`should get standard reports`, () => {
-      // Arrange
-      const testReports = {
-        Reports: [{ OID: 1, Name: 'test' }],
-        resultString: 'test',
-      };
-      // spyOn(reportService, 'getStandardReports').and.returnValue(of(testReports));
-
-      // Act
-      // component.getStandardReports();
-
-      // Assert
-      expect(component.secondaryLookupData).not.toEqual({});
-    });
-  });
-
-  describe(`getUserReports`, () => {
-    it(`should get user reports`, () => {
-      // Arrange
-      const testReports = { Reports: [{ Report: {} }], resultString: 'test' };
-      // spyOn(reportService, 'getUserReports').and.returnValue(of(testReports));
-
-      // Act
-      // component.getUserReports();
-
-      // Assert
-      expect(component.secondaryLookupData).not.toEqual({});
-    });
-  });
-
-  xdescribe(`getStandardReportDetail`, () => {
-    it(`should get standard report detail`, () => {
-      // Arrange
-      component.secondaryFavorite = { OID: 1, Name: 'test' };
-      const testReports = { SubTypes: [{}] };
-      // spyOn(reportService, 'getStandardReportDetail').and.returnValue(of(testReports));
-
-      // Act
-      // component.getStandardReportDetail();
-
-      // Assert
-      // expect(component.tertiaryLookupData).not.toEqual({});
-      // expect(component.showTertiary).toEqual(true);
-    });
-
-    it(`should handle absent SubTypes`, () => {
-      // Arrange
-      component.secondaryFavorite = { OID: 1, Name: 'test' };
-      const testReports = {};
-      // spyOn(reportService, 'getStandardReportDetail').and.returnValue(of(testReports));
-
-      // Act
-      // component.getStandardReportDetail();
-
-      // Assert
-      // expect(component.showTertiary).toEqual(false);
     });
   });
 
@@ -503,11 +366,10 @@ describe('FavoriteLookupComponent', () => {
         expect(component.canAddSelectedFavorite()).toEqual(false);
       });
 
-      it(`should handle primary fav, no secondary fav, no tertiary fav & selectedFavorites`, () => {
+      it(`should handle primary fav, no secondary fav & selectedFavorites`, () => {
         // Arrange
         component.primaryFavorite = { OID: 1, Name: 'test' };
         component.secondaryFavorite = { OID: 0, Name: '', Code: '' };
-        // component.tertiaryFavorite = { OID: 0, Name: '', Code: '' };
         component.selectedFavorites = [{ Focus: { OID: 1, Name: 'test' } }];
         component.selectedFavoriteKeys = ['1|0|0'];
         spyOn(component, 'favoriteHasValue').and.returnValue(true);
@@ -819,11 +681,6 @@ describe('FavoriteLookupComponent', () => {
           Name: 'Secondary Favorite',
           Code: '2',
         };
-        // component.tertiaryFavorite = {
-        //   OID: 3,
-        //   Name: 'Tertiary Favorite',
-        //   Code: '3',
-        // };
         component.selectedFavorites = [];
       });
 
@@ -956,7 +813,7 @@ describe('FavoriteLookupComponent', () => {
         expect(component.selectedFavorites.length).toEqual(1);
       });
 
-      it(`should handle null tertiaryFavorite `, () => {
+      it(`should handle null secondaryFavorite for non-focus function`, () => {
         // Arrange
         component.primaryFavorite = {
           OID: 1,
@@ -964,22 +821,13 @@ describe('FavoriteLookupComponent', () => {
           Code: '1',
         };
         component.secondaryFavorite = null;
-        // component.tertiaryFavorite = null;
-        const expectedResult = [
-          {
-            ButtonText: 'Focus Entry',
-            FunctionCode: '1',
-            FunctionMenuText: 'Focus Entry',
-            FunctionOID: 1,
-            SubreportOID: 0,
-          },
-        ];
 
         // Act
         component.addFavorite();
 
         // Assert
         expect(component.selectedFavorites.length).toEqual(1);
+        expect(component.selectedFavorites[0].ButtonText).toEqual('Focus Entry');
       });
     });
   });
@@ -989,11 +837,501 @@ describe('FavoriteLookupComponent', () => {
       it(`null secondaryFavorite`, () => {
         // Arrange
         component.secondaryFavorite = null;
-        // component.tertiaryFavorite = null;
 
         // Assert
         expect(component.getSecondaryText('test')).toEqual('');
       });
+
+      it(`should append secondary favorite name to text`, () => {
+        // Arrange
+        component.secondaryFavorite = { OID: 1, Name: 'My Report' };
+
+        // Assert
+        expect(component.getSecondaryText('REPORT - ')).toEqual('REPORT - My Report');
+      });
+
+      it(`should append secondary favorite name with empty prefix`, () => {
+        // Arrange
+        component.secondaryFavorite = { OID: 1, Name: 'Focus Study' };
+
+        // Assert
+        expect(component.getSecondaryText('')).toEqual('Focus Study');
+      });
+    });
+  });
+
+  describe('INITIAL STATE', () => {
+    it('should have default property values', () => {
+      expect(component.primaryFavoriteTitle).toEqual('Add Favorite');
+      expect(component.showSecondary).toEqual('');
+      expect(component.focusFilter).toEqual('');
+      expect(component.initialItemState).toEqual({ OID: 0, Name: '', Code: '' });
+      expect(component.emptyItemListMessage).toContain('Select and Add to your Favorites');
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('should initialize user and favorites when Favorites exist with Items', () => {
+      // Arrange
+      const mockItems = [{ ButtonText: 'test', FunctionOID: 1, FunctionMenuText: 'test' }];
+      const mockUser = {
+        ...testData.midasUser,
+        Favorites: {
+          Items: mockItems,
+          WorklistRule: '',
+          Facility: { OID: 1, Name: 'test' },
+        },
+      };
+      spyOn(authenticationService, 'getUser').and.returnValue(mockUser);
+      spyOn(dictionaryService, 'updateFavoriteList').and.returnValue(mockItems);
+
+      // Act
+      component.ngOnInit();
+
+      // Assert
+      expect(component.midasUser).toEqual(mockUser);
+      expect(component.cmFunctions).toBeTruthy();
+      expect(component.selectedFavoriteKeys).toBeDefined();
+      expect(dictionaryService.updateFavoriteList).toHaveBeenCalledWith(mockItems, 'FunctionCode', 'ButtonText');
+    });
+
+    it('should initialize with empty arrays when Favorites is null', () => {
+      // Arrange
+      const mockUser = { ...testData.midasUser, Favorites: null };
+      spyOn(authenticationService, 'getUser').and.returnValue(mockUser);
+
+      // Act
+      component.ngOnInit();
+
+      // Assert
+      expect(component.midasUser).toEqual(mockUser);
+      expect(component.selectedFavoriteKeys).toEqual([]);
+    });
+
+    it('should default selectedFavorites to empty array when Items is null after update', () => {
+      // Arrange
+      const mockUser = {
+        ...testData.midasUser,
+        Favorites: { Items: [{ ButtonText: 'x', FunctionOID: 1 }], WorklistRule: '', Facility: { OID: 1, Name: 'test' } },
+      };
+      spyOn(authenticationService, 'getUser').and.returnValue(mockUser);
+      spyOn(dictionaryService, 'updateFavoriteList').and.returnValue(null);
+
+      // Act
+      component.ngOnInit();
+
+      // Assert
+      expect(component.selectedFavorites).toEqual([]);
+    });
+  });
+
+  describe('enableSaveButton', () => {
+    it('should return true when items changed and isTouched is true', () => {
+      spyOn(component, 'itemsChanged').and.returnValue(true);
+      expect(component.enableSaveButton(true)).toBeTrue();
+    });
+
+    it('should return false when items changed but isTouched is false', () => {
+      spyOn(component, 'itemsChanged').and.returnValue(true);
+      expect(component.enableSaveButton(false)).toBeFalse();
+    });
+
+    it('should return false when items not changed and isTouched is true', () => {
+      spyOn(component, 'itemsChanged').and.returnValue(false);
+      expect(component.enableSaveButton(true)).toBeFalse();
+    });
+
+    it('should return false when items not changed and isTouched is false', () => {
+      spyOn(component, 'itemsChanged').and.returnValue(false);
+      expect(component.enableSaveButton(false)).toBeFalse();
+    });
+  });
+
+  describe('primaryChange - additional branches', () => {
+    it('should set secondaryFavorite to null when showSecondary is not empty', () => {
+      // Arrange
+      component.showSecondary = 'Focus';
+      component.secondaryFavorite = { OID: 1, Name: 'test' };
+      component.primaryFavorite = { OID: 1, Name: 'Some Function', Code: 'TEST' };
+
+      // Act
+      component.primaryChange();
+
+      // Assert - secondaryFavorite was reset to null because showSecondary !== ''
+      // then evaluateSecondaryLookup sets showSecondary to '' for non-focus
+      expect(component.showSecondary).toEqual('');
+    });
+
+    it('should set showSecondary to empty string when primaryFavorite is falsy', () => {
+      // Arrange
+      component.primaryFavorite = null;
+      component.showSecondary = 'Focus';
+
+      // Act
+      component.primaryChange();
+
+      // Assert
+      expect(component.showSecondary).toEqual('');
+    });
+  });
+
+  describe('getSecondTitle', () => {
+    it('should return empty string when primaryFavorite is null', () => {
+      component.primaryFavorite = null;
+      expect(component.getSecondTitle()).toEqual('');
+    });
+
+    it('should return empty string when name does not match any condition', () => {
+      component.primaryFavorite = { OID: 1, Name: 'Some Other Function' };
+      expect(component.getSecondTitle()).toEqual('');
+    });
+
+    it('should return Report Name for Standard Reports variant', () => {
+      component.primaryFavorite = { OID: 1, Name: 'Standard Reports - Monthly' };
+      expect(component.getSecondTitle()).toEqual('Report Name');
+    });
+
+    it('should return Report Name for User Report Processing', () => {
+      component.primaryFavorite = { OID: 1, Name: 'User Report Processing' };
+      expect(component.getSecondTitle()).toEqual('Report Name');
+    });
+
+    it('should return Focus Name for Focus entries', () => {
+      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Patient' };
+      expect(component.getSecondTitle()).toEqual('Focus Name');
+    });
+  });
+
+  describe('evaluateSecondaryLookup - non-focus primary', () => {
+    it('should set showSecondary to empty for non-focus primary', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'Some Function', Code: 'TEST' };
+      component.showSecondary = 'Focus';
+
+      // Act
+      component.evaluateSecondaryLookup();
+
+      // Assert
+      expect(component.showSecondary).toEqual('');
+    });
+  });
+
+  describe('setFocusFilter - default case', () => {
+    it('should set focusFilter to empty string for unknown focus name', () => {
+      component.setFocusFilter('Unknown Focus Name');
+      expect(component.focusFilter).toEqual('');
+    });
+  });
+
+  describe('itemsChanged', () => {
+    it('should return true when items existed and are different', () => {
+      // Arrange
+      spyOn(component, 'itemsExistedForUser').and.returnValue(true);
+      component.midasUser = {
+        ...testData.midasUser,
+        Favorites: { Items: [{ ButtonText: 'old', FunctionOID: 1 }], WorklistRule: '', Facility: { OID: 1, Name: 'test' } },
+      } as any;
+      component.selectedFavorites = [{ ButtonText: 'new', FunctionOID: 2 }];
+
+      // Assert
+      expect(component.itemsChanged()).toBeTrue();
+    });
+
+    it('should return false when items existed and are the same', () => {
+      // Arrange
+      const items = [{ ButtonText: 'test', FunctionOID: 1 }];
+      spyOn(component, 'itemsExistedForUser').and.returnValue(true);
+      component.midasUser = {
+        ...testData.midasUser,
+        Favorites: { Items: items, WorklistRule: '', Facility: { OID: 1, Name: 'test' } },
+      } as any;
+      component.selectedFavorites = items;
+
+      // Assert
+      expect(component.itemsChanged()).toBeFalse();
+    });
+
+    it('should return true when items did not exist but selectedFavorites is not empty', () => {
+      // Arrange
+      spyOn(component, 'itemsExistedForUser').and.returnValue(false);
+      component.selectedFavorites = [{ ButtonText: 'test', FunctionOID: 1 }];
+
+      // Assert
+      expect(component.itemsChanged()).toBeTrue();
+    });
+
+    it('should return false when items did not exist and selectedFavorites is empty', () => {
+      // Arrange
+      spyOn(component, 'itemsExistedForUser').and.returnValue(false);
+      component.selectedFavorites = [];
+
+      // Assert
+      expect(component.itemsChanged()).toBeFalse();
+    });
+  });
+
+  describe('save - no changes', () => {
+    it('should not call saveDataToDB when there are no changes', () => {
+      // Arrange
+      spyOn(component, 'itemsChanged').and.returnValue(false);
+      const saveDataToDBSpy = spyOn(component, 'saveDataToDB');
+
+      // Act
+      component.save();
+
+      // Assert
+      expect(saveDataToDBSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getFocusReports', () => {
+    it('should call setFocusFilter and initializeSecondary', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Patient Level' };
+      component.midasUser = testData.midasUser;
+      const setFocusFilterSpy = spyOn(component, 'setFocusFilter').and.callThrough();
+      const initializeSecondarySpy = spyOn(component, 'initializeSecondary').and.callThrough();
+
+      // Act
+      component.getFocusReports();
+
+      // Assert
+      expect(setFocusFilterSpy).toHaveBeenCalledWith('Focus Entry - Patient Level');
+      expect(initializeSecondarySpy).toHaveBeenCalledWith('Focus');
+    });
+  });
+
+  describe('initializeSecondary', () => {
+    it('should set showSecondary to Focus and initialize secondaryFavorite', () => {
+      // Act
+      component.initializeSecondary('Focus');
+
+      // Assert
+      expect(component.showSecondary).toEqual('Focus');
+      expect(component.secondaryFavorite).toEqual({ OID: 0, Name: '', Code: '' });
+    });
+
+    it('should set showSecondary to Reports', () => {
+      // Act
+      component.initializeSecondary('Reports');
+
+      // Assert
+      expect(component.showSecondary).toEqual('Reports');
+      expect(component.secondaryFavorite).toEqual(component.initialItemState);
+    });
+  });
+
+  describe('favoriteHasValue', () => {
+    it('should return false for null', () => {
+      expect(component.favoriteHasValue(null)).toBeFalse();
+    });
+
+    it('should return false for undefined', () => {
+      expect(component.favoriteHasValue(undefined)).toBeFalse();
+    });
+
+    it('should return false for initial item state', () => {
+      expect(component.favoriteHasValue({ OID: 0, Name: '', Code: '' })).toBeFalse();
+    });
+
+    it('should return true for valid favorite with OID and Name', () => {
+      expect(component.favoriteHasValue({ OID: 1, Name: 'test' })).toBeTrue();
+    });
+  });
+
+  describe('getItemKey - additional branches', () => {
+    it('should return only FunctionOID when no Focus or SubreportOID', () => {
+      const item = { ButtonText: 'test', FunctionOID: 5 };
+      expect(component.getItemKey(item as any)).toEqual('5');
+    });
+
+    it('should include Focus OID but not SubreportOID when only Focus exists', () => {
+      const item = { ButtonText: 'test', FunctionOID: 5, Focus: { OID: 3, Name: 'test' } };
+      expect(component.getItemKey(item as any)).toEqual('5|3');
+    });
+
+    it('should include SubreportOID but not Focus when only SubreportOID exists', () => {
+      const item = { ButtonText: 'test', FunctionOID: 5, SubreportOID: 7 };
+      expect(component.getItemKey(item as any)).toEqual('5|7');
+    });
+  });
+
+  describe('canAddSelectedFavorite - selectKey already exists', () => {
+    it('should return false when selectKey is already in selectedFavoriteKeys', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'test' };
+      component.secondaryFavorite = null;
+      component.selectedFavorites = [{ ButtonText: 'test', FunctionOID: 1 }];
+      component.selectedFavoriteKeys = ['1'];
+
+      // Assert
+      expect(component.canAddSelectedFavorite()).toBeFalse();
+    });
+
+    it('should return false when selectKey with secondary is already in selectedFavoriteKeys', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'test' };
+      component.secondaryFavorite = { OID: 2, Name: 'secondary' };
+      component.selectedFavorites = [{ ButtonText: 'test', FunctionOID: 1 }];
+      component.selectedFavoriteKeys = ['1|2'];
+
+      // Assert
+      expect(component.canAddSelectedFavorite()).toBeFalse();
+    });
+  });
+
+  describe('isMultiLineFavorite - null/undefined paths', () => {
+    it('should return undefined when item has no ButtonText', () => {
+      const item = { value: {} };
+      expect(component.isMultiLineFavorite(item)).toBeUndefined();
+    });
+
+    it('should return undefined when item is null', () => {
+      expect(component.isMultiLineFavorite(null)).toBeUndefined();
+    });
+
+    it('should return undefined when item.value is null', () => {
+      expect(component.isMultiLineFavorite({ value: null })).toBeUndefined();
+    });
+  });
+
+  describe('HowHigh - multiline supported', () => {
+    it('should return two-line when multiline and function is supported', () => {
+      // Arrange
+      const item = { value: { ButtonText: '~', FunctionCode: 'TEST' } };
+      spyOn(component, 'isMultiLineFavorite').and.returnValue(true);
+      spyOn(authenticationService, 'isFunctionSupported').and.returnValue(true);
+
+      // Assert
+      expect(component.HowHigh(item)).toEqual('two-line');
+    });
+  });
+
+  describe('getFavoriteText - null/undefined paths', () => {
+    it('should return empty string when item has no ButtonText', () => {
+      const item = { value: {} };
+      expect(component.getFavoriteText(item, 1)).toEqual('');
+    });
+
+    it('should return empty string when item is null', () => {
+      expect(component.getFavoriteText(null, 1)).toEqual('');
+    });
+
+    it('should return empty string when item.value is null', () => {
+      expect(component.getFavoriteText({ value: null }, 1)).toEqual('');
+    });
+  });
+
+  describe('addFavorite - focus function branches', () => {
+    beforeEach(() => {
+      component.selectedFavorites = [];
+      component.selectedFavoriteKeys = [];
+    });
+
+    it('should use getFocusText when focus function with no secondary favorite name', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Patient Level', Code: 'FPE' };
+      component.secondaryFavorite = null;
+      spyOn(favoriteService, 'isFocusFunction').and.returnValue(true);
+      spyOn(favoriteService, 'getFocusText').and.returnValue('Focus Study - Patient');
+
+      // Act
+      component.addFavorite();
+
+      // Assert
+      expect(component.selectedFavorites.length).toEqual(1);
+      expect(component.selectedFavorites[0].ButtonText).toEqual('Focus Study - Patient');
+      expect(favoriteService.getFocusText).toHaveBeenCalledWith('Focus Entry - Patient Level');
+    });
+
+    it('should use getSecondaryText with empty prefix for focus function with valid secondary', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'Focus Entry - Patient Level', Code: 'FPE' };
+      component.secondaryFavorite = { OID: 2, Name: 'My Focus Study' };
+      spyOn(favoriteService, 'isFocusFunction').and.returnValue(true);
+
+      // Act
+      component.addFavorite();
+
+      // Assert
+      expect(component.selectedFavorites.length).toEqual(1);
+      expect(component.selectedFavorites[0].ButtonText).toEqual('My Focus Study');
+      expect(component.selectedFavorites[0].Focus).toEqual({ Name: 'My Focus Study', OID: 2 });
+    });
+
+    it('should build correct selectedFavoriteKey with secondary favorite', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 5, Name: 'Standard Reports', Code: 'SR' };
+      component.secondaryFavorite = { OID: 10, Name: 'Monthly Report' };
+
+      // Act
+      component.addFavorite();
+
+      // Assert
+      expect(component.selectedFavoriteKeys).toContain('5|10');
+    });
+
+    it('should not add Focus object when secondaryFavorite has no OID', () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'Dashboard', Code: 'DASH' };
+      component.secondaryFavorite = null;
+
+      // Act
+      component.addFavorite();
+
+      // Assert
+      expect(component.selectedFavorites[0].Focus).toBeUndefined();
+    });
+  });
+
+  describe('removeItem - item not found in list', () => {
+    it('should not remove any items when key does not match', () => {
+      // Arrange
+      const existingItem = { ButtonText: 'existing', FunctionOID: 2 };
+      const itemToRemove = { ButtonText: 'other', FunctionOID: 99 };
+      component.selectedFavorites = [existingItem];
+      component.selectedFavoriteKeys = ['2'];
+
+      // Act
+      component.removeItem(itemToRemove);
+
+      // Assert
+      expect(component.selectedFavorites.length).toEqual(1);
+    });
+  });
+
+  describe('loadHelpDocument', () => {
+    it('should call helpService.loadHelpDocument with correct parameter', () => {
+      // Arrange
+      const loadHelpSpy = spyOn(helpService, 'loadHelpDocument');
+
+      // Act
+      component.loadHelpDocument();
+
+      // Assert
+      expect(loadHelpSpy).toHaveBeenCalledWith('ManageFavorites_ManageFunctions');
+    });
+  });
+
+  describe('saveDataToDB - verifies side effects', () => {
+    it('should update midasUser favorites, call setMidasUser, and close modal', () => {
+      // Arrange
+      const testFavorites = {
+        Items: [{ ButtonText: 'saved', FunctionOID: 1 }],
+        WorklistRule: '',
+        Facility: { OID: 1, Name: 'Test' },
+      };
+      spyOn(favoriteService, 'userFavoritesSet').and.returnValue(of(testFavorites));
+      const setMidasUserSpy = spyOn(commonPropertiesService, 'setMidasUser');
+      const closeSpy = spyOn(component, 'close');
+
+      // Act
+      component.saveDataToDB([]);
+
+      // Assert
+      expect(component.midasUser.Favorites).toEqual(testFavorites);
+      expect(setMidasUserSpy).toHaveBeenCalledWith(component.midasUser);
+      expect(closeSpy).toHaveBeenCalled();
     });
   });
 });

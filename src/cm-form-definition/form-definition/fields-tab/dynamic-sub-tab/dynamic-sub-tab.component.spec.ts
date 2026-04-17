@@ -1,160 +1,354 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import * as focusCriteriaDefnCriteriaMock from '../../../../cm-mock/focusCriteriaDefnCriteriaMock';
+import { ChangeDetectorRef, NO_ERRORS_SCHEMA } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
-
 import { DynamicSubTabComponent } from './dynamic-sub-tab.component';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { ChangeDetectorRef, SimpleChanges } from '@angular/core';
-import { FormBuilder } from '@angular/forms';
 
 describe('DynamicSubTabComponent', () => {
   let component: DynamicSubTabComponent;
   let fixture: ComponentFixture<DynamicSubTabComponent>;
-  let modalService: BsModalService;
+
+  const createMockModel = () => ({
+    SubcritDisplayOrder: 'Default Dictionary',
+    MidicDictionary: { Name: 'Test Dictionary', OID: 1, Code: 'TD' },
+    DictTermsToUse: 'All',
+    Criteria: 'Test Criteria',
+    SubCriteria: [],
+    RadioGroups: [],
+    TextValidation: { Name: 'Text Validation', OID: 1, Code: 'TV' },
+    NumericValidation: { Name: 'Numeric Validation', OID: 2, Code: 'NV' },
+    DefaultAreaCode: '555',
+    SecureComments: true,
+    ComputedFields: [{ Field: 'Field1', Weight: 10 }],
+    LineColor: { Name: 'Red', OID: 1, Code: 'R' },
+    LineWidth: { Name: '2px', OID: 1, Code: '2' },
+    LineAlignment: { Name: 'Center', OID: 1, Code: 'C' },
+    HTMLCode: '<div>Test</div>',
+    StartDateField: { Name: 'StartDate', OID: 1, Code: 'SD' },
+    EndDateField: { Name: 'EndDate', OID: 2, Code: 'ED' },
+    StartTimeField: { Name: 'StartTime', OID: 3, Code: 'ST' },
+    EndTimeField: { Name: 'EndTime', OID: 4, Code: 'ET' },
+    StartCombinedDateTimeField: { Name: 'StartDateTime', OID: 5, Code: 'SDT' },
+    EndCombinedDateTimeField: { Name: 'EndDateTime', OID: 6, Code: 'EDT' },
+    ImageFile: 'test.png',
+    CategoricalSourceField: { Name: 'Category', OID: 1, Code: 'CAT' },
+    CategoricalFields: [{ LowValue: '1', HighValue: '10', CodedValue: '5', DisplayValue: 'Five' }],
+    Font: { Name: 'Arial', OID: 1, Code: 'AR' },
+    FontStyle: { Name: 'Bold', OID: 1, Code: 'B' },
+    FontSize: { Name: '12pt', OID: 1, Code: '12' },
+    LabelColor: { Name: 'Blue', OID: 1, Code: 'BL' },
+    PatientExplorerDisplayField: true,
+    PatientExplorerColHeader: 'Test Header',
+  });
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DynamicSubTabComponent],
-      providers: [BsModalService, PositioningService, ChangeDetectorRef, FormBuilder, ComponentLoaderFactory],
+      imports: [ReactiveFormsModule],
+      providers: [
+        BsModalService,
+        PositioningService,
+        ChangeDetectorRef,
+        FormBuilder,
+        ComponentLoaderFactory,
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  });
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(DynamicSubTabComponent);
     component = fixture.componentInstance;
-    modalService = TestBed.inject(BsModalService);
-    fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => {
+    fixture.destroy();
   });
 
-  describe(`ngOnInit`, () => {
-    it(`should Initialize Page Tracking`, () => {
-      component.theModel = {
-        AddValidationResponseType: '',
-        Active: true,
-        AgeRange: '',
-        CategoricalSourceField: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        CategoricalSourceFieldID: '',
-        Criteria: 'XYZ',
-        CriteriaCode: 'TX01',
-        CriteriaInstructions: '',
-        DictionaryNumber: 'None',
-        DataEntryPrompt: '',
-        DefaultAreaCode: '',
-        DDFieldIdentifier: '',
-        DDFieldLFN: '',
-        DictionaryEntryCriteria: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        DictLUFilter: '',
-        DictTermsToUse: 'None',
-        Display: '',
-        DisplayOrder: '3',
-        SubcritDisplayOrder: 'None',
-        StartCombinedFieldID: '',
-        EndCombinedFieldID: '',
-        StartDateFieldID: '',
-        EndDateFieldID: '',
-        StartTimeFieldID: '',
-        EndTimeFieldID: '',
-        FieldHeight: '',
-        FieldID: 3,
-        FieldValidation: '',
-        FieldWidth: '210',
-        GroupID: '',
-        HideInStandardReports: false,
-        HTMLCode: '',
-        ImageFile: '',
-        LayoutColumn: '',
-        LayoutRow: '',
-        LocationToStore: '19015||103',
-        Mandatory: false,
-        MaxFieldLength: '',
-        Module: '',
-        NumericValidation: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        PatientExplorerColHeader: '',
-        PatientExplorerDisplayField: false,
-        PromptAlignment: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        PromptID: '',
-        PromptIsBlank: false,
-        PromptWidth: '',
-        ProcessFocusLkupColHeader: '',
-        ProcessFocusLookUpField: false,
-        ProviderType: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        Readonly: false,
-        ResponseValidation: {
-          OID: 4,
-          Name: 'TEXT',
-          Code: 'TX',
-        },
-        Saved: true,
-        SecureComments: false,
-        Sex: '',
-        SystemField: false,
-        TabName: '',
-        TextValidation: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        DictionaryNo: 0,
-        DisplayOnGrid: false,
-      };
+  describe('Component Initialization', () => {
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should initialize theForm with default values', () => {
+      expect(component.theForm).toBeDefined();
+      expect(component.theForm.get('dictionary')).toBeDefined();
+      expect(component.theForm.get('areaCode')).toBeDefined();
+    });
+
+    it('should have correct column definitions', () => {
+      expect(component.tRadioButtonColumns.length).toBe(4);
+      expect(component.tcomputedColumns.length).toBe(2);
+      expect(component.tcategoricalColumns.length).toBe(4);
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('should call mapModel with theModel', () => {
+      const mockModel = createMockModel();
+      component.theModel = mockModel;
       component.subTab = 'Text';
+      spyOn(component, 'mapModel');
+
       component.ngOnInit();
+
+      expect(component.mapModel).toHaveBeenCalledWith(mockModel);
     });
   });
 
-  xdescribe(`buildSelectTypeModel`, () => {
-    it(`should show/hide required fields when response type is Text`, () => {
-      // Arrange
-      const data = focusCriteriaDefnCriteriaMock.mockTestName;
+  describe('mapModel', () => {
+    it('should call buildSelectTypeModel when subTab is Single/Multi-Select', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Single/Multi-Select';
+      spyOn(component, 'buildSelectTypeModel');
 
-      // Act
-      component.buildSelectTypeModel(data);
+      component.mapModel(mockModel);
 
-      // Assert
-      expect(component.selectedDisplay).toEqual(data.SubcritDisplayOrder);
-      expect(component.dictionary).toEqual(data.MidicDictionary.Name);
-      expect(component.theForm.value.dictionary).toEqual('FOCUS-SUBCRITERIA');
-      expect(component.termsModel).toEqual(data.DictTermsToUse);
-      expect(component.selectColumns).toEqual([ 'Subcriteria - tttt' ]);
-      expect(component.selectSubCriteria).toEqual(data.SubCriteria);
+      expect(component.buildSelectTypeModel).toHaveBeenCalledWith(mockModel);
+    });
+
+    it('should call buildRadioModel when subTab is Radio Group', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Radio Group';
+      spyOn(component, 'buildRadioModel');
+
+      component.mapModel(mockModel);
+
+      expect(component.buildRadioModel).toHaveBeenCalledWith(mockModel);
+    });
+
+    it('should handle Text subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Text';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('dictionary').value).toBe('Text Validation');
+    });
+
+    it('should handle Numeric subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Numeric';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('dictionary').value).toBe('Numeric Validation');
+    });
+
+    it('should handle Comments subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Comments';
+
+      component.mapModel(mockModel);
+
+      expect(component.termsModel).toBe(true);
+    });
+
+    it('should handle Computed subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Computed';
+
+      component.mapModel(mockModel);
+
+      expect(component.tComputedDataModel).toEqual(mockModel.ComputedFields);
+    });
+
+    it('should handle Line subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Line';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('lineColor').value).toBe('Red');
+    });
+
+    it('should handle HTML subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'HTML';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('fieldHTMLCode').value).toBe('<div>Test</div>');
+    });
+
+    it('should handle Elapsed Days subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Elapsed Days';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('startDate').value).toBe('StartDate');
+      expect(component.theForm.get('endDate').value).toBe('EndDate');
+    });
+
+    it('should handle Elapsed Time subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Elapsed Time';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('startTime').value).toBe('StartTime');
+      expect(component.theForm.get('endTime').value).toBe('EndTime');
+    });
+
+    it('should handle Elapsed Combo subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Elapsed Combo';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('startDateTime').value).toBe('StartDateTime');
+      expect(component.theForm.get('endDateTime').value).toBe('EndDateTime');
+    });
+
+    it('should handle Image subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Image';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('imagePath').value).toBe('test.png');
+    });
+
+    it('should handle Categorical subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Categorical';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('categoricalField').value).toBe('Category');
+      expect(component.tcategoricalData).toEqual(mockModel.CategoricalFields);
+    });
+
+    it('should handle Label subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Label';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('font').value).toBe('Arial');
+      expect(component.theForm.get('fontStyle').value).toBe('Bold');
+    });
+
+    it('should handle Explorer subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Explorer';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('displayField').value).toBe(true);
+      expect(component.theForm.get('columnHeader').value).toBe('Test Header');
+    });
+
+    it('should handle Lookup subTab', () => {
+      const mockModel = createMockModel();
+      component.subTab = 'Lookup';
+
+      component.mapModel(mockModel);
+
+      expect(component.theForm.get('lookupField').value).toBe(true);
+      expect(component.theForm.get('columnHeader').value).toBe('Test Header');
     });
   });
 
-  describe(`buildSelectTypeModel`, () => {
-    it(`should show/hide required fields when response type is Text`, () => {
-      // Arrange
-      const data = focusCriteriaDefnCriteriaMock.mockTestName;
+  describe('buildSelectTypeModel', () => {
+    it('should set properties correctly', () => {
+      const mockData = createMockModel();
 
-      // Act
-      component.buildRadioModel(data);
+      component.buildSelectTypeModel(mockData);
 
-      // Assert
-      expect(component.selectSubCriteria).toEqual(data.RadioGroups);
+      expect(component.selectedDisplay).toBe('Default Dictionary');
+      expect(component.dictionary).toBe('Test Dictionary');
+      expect(component.theForm.get('dictionary').value).toBe('Test Dictionary');
+      expect(component.termsModel).toBe('All');
+      expect(component.selectColumns.length).toBe(1);
+      expect(component.selectColumns[0].name).toBe('Subcriteria - Test Criteria');
+      expect(component.selectSubCriteria).toEqual([]);
+    });
+
+    it('should handle null data', () => {
+      component.buildSelectTypeModel(null);
+
+      expect(component.selectedDisplay).toBeUndefined();
+    });
+
+    it('should handle data without MidicDictionary', () => {
+      const mockData = { ...createMockModel(), MidicDictionary: null };
+
+      component.buildSelectTypeModel(mockData);
+
+      expect(component.dictionary).toBeUndefined();
+    });
+  });
+
+  describe('buildRadioModel', () => {
+    it('should set selectSubCriteria from RadioGroups', () => {
+      const mockData = { RadioGroups: [{ label: 'Option 1', value: '1' }] };
+
+      component.buildRadioModel(mockData);
+
+      expect(component.selectSubCriteria).toEqual(mockData.RadioGroups);
+    });
+
+    it('should handle empty RadioGroups', () => {
+      const mockData = { RadioGroups: [] };
+
+      component.buildRadioModel(mockData);
+
+      expect(component.selectSubCriteria).toEqual([]);
+    });
+
+    it('should handle data without RadioGroups', () => {
+      component.buildRadioModel({});
+
+      expect(component.selectSubCriteria).toBeUndefined();
+    });
+  });
+
+  describe('Form Integration', () => {
+    it('should have all required form controls', () => {
+      const controls = [
+        'dictionary', 'areaCode', 'lineColor', 'lineWidth', 'lineAlignment',
+        'fieldHTMLCode', 'startDate', 'endDate', 'startTime', 'endTime',
+        'startDateTime', 'endDateTime', 'imagePath', 'categoricalField',
+        'displayField', 'lookupField', 'columnHeader', 'font', 'fontStyle',
+        'fontSize', 'labelColor'
+      ];
+
+      controls.forEach(control => {
+        expect(component.theForm.get(control)).toBeDefined();
+      });
+    });
+
+    it('should initialize form controls with empty values', () => {
+      expect(component.theForm.get('dictionary').value).toBe('');
+      expect(component.theForm.get('areaCode').value).toBe('');
+    });
+  });
+
+  describe('toggleForms', () => {
+    it('should be defined', () => {
+      expect(component.toggleForms).toBeDefined();
+      expect(typeof component.toggleForms).toBe('function');
+    });
+
+    it('should execute without errors', () => {
+      expect(() => component.toggleForms()).not.toThrow();
+    });
+  });
+
+  describe('Input Properties', () => {
+    it('should accept theModel input', () => {
+      const mockModel = createMockModel();
+      component.theModel = mockModel;
+
+      expect(component.theModel).toBe(mockModel);
+    });
+
+    it('should accept subTab input', () => {
+      component.subTab = 'Text';
+
+      expect(component.subTab).toBe('Text');
     });
   });
 });

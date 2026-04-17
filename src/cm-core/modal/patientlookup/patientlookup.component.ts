@@ -1365,6 +1365,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.inquiryFunctionCode = this.entryFunctionCode === 'NAV' ? 'NAV' : this.inquiryFunctionCode;
         if (curentPatient) {
           const patientDetails = this.cleanPatientResults(response[0]);
+
+          if (!patientDetails?.Patients || !this.results?.Patients) {
+            this.searchStatusMessage = 'No results found.';
+            return;
+          }
+
           const patientMap = new Map();
           let selectedPatientEncounter = null;
 
@@ -1381,6 +1387,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
         } else {
           this.results = this.cleanPatientResults(response[0]);
+          if (!this.results?.Patients) {
+            this.searchStatusMessage = 'No results found.';
+            return;
+          }
           this.selectedPatient = this.results.Patients[0];
         }
         this.hasSetCurrentPatient = true;
@@ -1514,6 +1524,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         }
 
         const patientDetails = this.cleanPatientResults(response[0]);
+
+        if (!patientDetails?.Patients || !this.results?.Patients) {
+          this.searchStatusMessage = 'No results found.';
+          return;
+        }
+
         const patientMap = new Map();
         let selectedPatientEncounter = null;
 
@@ -1529,9 +1545,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
         });
         this.selectedPatient = this.results.Patients[selectedPatientEncounter.ID];
-        if (!this.results.Patients) {
-          this.searchStatusMessage = 'No results found.';
-        }
       },
       (err) => {
         this.searchStatusMessage = 'Error encountered while searching.';

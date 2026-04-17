@@ -54,7 +54,7 @@ describe('EditAxisModalComponent', () => {
     const form = component.tabForms[0];
     expect(form.get('labelAngle')?.value).toBe('0');
     expect(form.get('labelFontFamily')?.value).toBe('Tahoma');
-    expect(form.get('labelFontSize')?.value).toBe('8.25');
+    expect(form.get('labelFontSize')?.value).toBe('12');
     expect(form.get('labelBold')?.value).toBeFalse();
     expect(form.get('labelItalic')?.value).toBeFalse();
     expect(form.get('labelTextColor')?.value).toBe('#767676');

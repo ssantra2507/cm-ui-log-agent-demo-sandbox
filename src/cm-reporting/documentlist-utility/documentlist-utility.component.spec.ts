@@ -25,6 +25,8 @@ import { MenuService } from 'src/cm-services/core/menu.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackService } from 'projects/cm-midas-api';
+import { ReportService as ReportingReportService } from 'src/cm-services/reporting/report.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 
 const mockAuthService = {
@@ -116,6 +118,10 @@ mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { Name: 'Test
 mockDocumentViewerService.documentGroupGet.and.returnValue(of({ DocumentList: [] }));
 const mockEncounterService = jasmine.createSpyObj('EncounterService', ['getEncounter', 'clearEncounter']);
 mockEncounterService.getEncounter.and.returnValue(of({}));
+const mockReporTrackService = jasmine.createSpyObj('ReporTrackService', ['getUserProccessingReports', 'apiReporTrackCompilePost']);
+mockReporTrackService.getUserProccessingReports.and.returnValue(of({ Reports: [] }));
+const mockReportingReportService = jasmine.createSpyObj('ReportingReportService', ['getReportDefinition', 'getReportList']);
+mockReportingReportService.getReportList.and.returnValue(of({ Reports: [] }));
 
 describe('DocumentlistUtilityComponent', () => {
   let component: DocumentlistUtilityComponent;
@@ -174,6 +180,8 @@ describe('DocumentlistUtilityComponent', () => {
         { provide: FavoritesService, useValue: mockFavoritesService },
         { provide: DocumentViewerService, useValue: mockDocumentViewerService },
         { provide: EncounterService, useValue: mockEncounterService },
+        { provide: ReporTrackService, useValue: mockReporTrackService },
+        { provide: ReportingReportService, useValue: mockReportingReportService },
         FormBuilder,
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -683,6 +691,181 @@ describe('DocumentlistUtilityComponent', () => {
       expect(component.submittedInvalid).toBe(false);
     });
 
+    it('should reset sort state in document list and grid components', () => {
+      const mockGridComponent = { sortField: 'SentDate', sortOrder: -1 };
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        gridComponent: mockGridComponent,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+      spyOnProperty(component, 'hasInvalidCharacter', 'get').and.returnValue(false);
+      mockOpenItemsService.getItemProp.and.returnValue(false);
+
+      component.resetForm();
+
+      expect(component.documentListComponent.sortField).toBe('');
+      expect(component.documentListComponent.sortOrder).toBe(1);
+      expect(mockGridComponent.sortField).toBe('');
+      expect(mockGridComponent.sortOrder).toBe(1);
+    });
+
+    it('should not throw error when gridComponent is undefined', () => {
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        gridComponent: undefined,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+      spyOnProperty(component, 'hasInvalidCharacter', 'get').and.returnValue(false);
+      mockOpenItemsService.getItemProp.and.returnValue(false);
+
+      expect(() => component.resetForm()).not.toThrow();
+    });
+  });
+
+  describe('proceedWithSearch - sort reset functionality', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      component.storageKey = 'testStorageKey';
+      spyOn(component, 'sendGridPayloadToDocumentList').and.returnValue(Promise.resolve());
+      spyOn(component, 'countOfListDocumentGroup').and.returnValue(Promise.resolve());
+      spyOn(component, 'onClosePillRemoveDocDetails');
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue('{}');
+    });
+
+    it('should reset sort state in document list and grid when fromStorage is false', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      const mockGridComponent = { sortField: 'SentDate', sortOrder: -1 };
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        gridComponent: mockGridComponent,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      // Act
+      await component.submitToSearch(false);
+
+      // Assert
+      expect(component.documentListComponent.sortField).toBe('');
+      expect(component.documentListComponent.sortOrder).toBe(1);
+      expect(mockGridComponent.sortField).toBe('');
+      expect(mockGridComponent.sortOrder).toBe(1);
+    });
+
+    it('should not reset sort state when fromStorage is true', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      // Act
+      await component.submitToSearch(true);
+
+      // Assert
+      expect(component.documentListComponent.sortField).toBe('DocumentName');
+      expect(component.documentListComponent.sortOrder).toBe(-1);
+    });
+
+    it('should not throw error when documentListComponent is undefined during search', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      // Store original value and set to undefined
+      const originalDocListComponent = component.documentListComponent;
+      component.documentListComponent = undefined;
+
+      // Act & Assert
+      try {
+        await expectAsync(component.submitToSearch(false)).toBeResolved();
+      } finally {
+        // Restore for cleanup
+        component.documentListComponent = originalDocListComponent;
+      }
+    });
+
+    it('should reset sort before calling sendGridPayloadToDocumentList', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      let sortFieldWhenCalled: string;
+      let sortOrderWhenCalled: number;
+
+      component.documentListComponent = {
+        sortField: 'SentDate',
+        sortOrder: -1,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      (component.sendGridPayloadToDocumentList as jasmine.Spy).and.callFake(() => {
+        sortFieldWhenCalled = component.documentListComponent.sortField;
+        sortOrderWhenCalled = component.documentListComponent.sortOrder;
+        return Promise.resolve();
+      });
+
+      // Act
+      await component.submitToSearch(false);
+
+      // Assert
+      expect(sortFieldWhenCalled).toBe('');
+      expect(sortOrderWhenCalled).toBe(1);
+    });
+
+    it('should call onClosePillRemoveDocDetails before resetting sort', async () => {
+      // Arrange
+      const patientValue = { Name: 'Test Patient', OID: 123, Code: '' };
+      component.theForm.patchValue({
+        patientName: patientValue,
+        generatedFrom: '01/01/2026',
+        generatedTo: '02/25/2026',
+      });
+      spyOnProperty(component.theForm, 'invalid', 'get').and.returnValue(false);
+
+      component.documentListComponent = {
+        sortField: 'DocumentName',
+        sortOrder: -1,
+        storeCurrentPageData: jasmine.createSpy('storeCurrentPageData'),
+      } as any;
+
+      // Act
+      await component.submitToSearch(false);
+
+      // Assert
+      expect(component.onClosePillRemoveDocDetails).toHaveBeenCalledWith(component.storageKey);
+      expect(component.documentListComponent.sortField).toBe('');
+      expect(component.documentListComponent.sortOrder).toBe(1);
+    });
   });
 
   describe('saveForm', () => {
@@ -1810,7 +1993,7 @@ describe('DocumentlistUtilityComponent', () => {
       component.submitToSearch();
 
       expect(showUnsavedSpy).toHaveBeenCalledWith(
-        'Would you like to save your changes before performing a new search?',
+        'Data has been changed in the current document list.<br>Do you wish to save the changes?',
         jasmine.any(Function)
       );
       expect(proceedWithSearchSpy).not.toHaveBeenCalled();

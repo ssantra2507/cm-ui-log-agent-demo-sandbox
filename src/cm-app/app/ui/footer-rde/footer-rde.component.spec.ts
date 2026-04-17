@@ -1,89 +1,155 @@
-import { ComponentFixture, fakeAsync, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA, EventEmitter } from '@angular/core';
 import { FooterRdeComponent } from './footer-rde.component';
-import { RouterTestingModule } from '@angular/router/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { NO_ERRORS_SCHEMA, Directive, Injectable } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { Keepalive } from '@ng-idle/keepalive';
-import { Router } from '@angular/router';
-import * as testData from '../../test-data/variables';
-import { BrowserDynamicTestingModule } from '@angular/platform-browser-dynamic/testing';
-import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
-import { ToastrModule } from 'ngx-toastr';
-import { Idle, IdleExpiry } from '@ng-idle/core';
-import {
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  PatientService as ApiPatientService,
-  RDEService as ApiRDEService,
-} from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
-
-@Injectable()
-class MockExpiry extends IdleExpiry {
-  public lastDate: Date;
-  public mockNow: Date;
-
-  last(value?: Date): Date {
-    if (value !== void 0) {
-      this.lastDate = value;
-    }
-
-    return this.lastDate;
-  }
-
-  now(): Date {
-    return this.mockNow || new Date();
-  }
-}
+import { BehaviorSubject } from 'rxjs';
 
 describe('FooterRdeComponent', () => {
-  let router: Router;
-  let authenticationService: AuthenticationService;
   let component: FooterRdeComponent;
   let fixture: ComponentFixture<FooterRdeComponent>;
+
+  const mockAuthService = {
+    Config: {
+      DBServerName: 'TestServer',
+      DBServerNameSpace: 'TestNamespace',
+      AppVersion: '11.3.0',
+    },
+    isAppModeFOCUSRDE: jasmine.createSpy('isAppModeFOCUSRDE').and.returnValue(false),
+    isAppModeRDE: jasmine.createSpy('isAppModeRDE').and.returnValue(false),
+    logout: jasmine.createSpy('logout'),
+  };
+
+  const mockRdeService = {
+    launchForm: new EventEmitter(),
+    closeForm: new EventEmitter(),
+    saveForm: new EventEmitter(),
+    toggleFormComplete: new EventEmitter(),
+    submitForm: new EventEmitter(),
+    cancelForm: new EventEmitter(),
+    isReady: new BehaviorSubject<boolean>(true),
+    formEntry: false,
+    selectedPatient: null,
+    timeoutExpired: false,
+    hideFormCompleteToggle: false,
+    displayCloseFormModal: true,
+    formPreviewMode: false,
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [FooterRdeComponent],
-      imports: [
-        RouterTestingModule,
-        HttpClientTestingModule,
-        ModalModule.forRoot(),
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
+      providers: [
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: RdeService, useValue: mockRdeService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [
-        BsModalRef,
-        BsModalService,
-        AuthenticationService,
-        Keepalive,
-        Idle,
-        { provide: IdleExpiry, useClass: MockExpiry },
-        ApiCoreService,
-        ApiAuthService,
-        ApiPatientService,
-        ApiRDEService,
-        RdeService,
-      ],
-    })
-      //.overrideModule(BrowserDynamicTestingModule, { set: { entryComponents: [] } })
-      .compileComponents();
-  });
+    }).compileComponents();
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(FooterRdeComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
+
+    // Reset emitters
+    mockRdeService.launchForm = new EventEmitter();
+    mockRdeService.closeForm = new EventEmitter();
+    mockRdeService.saveForm = new EventEmitter();
+    mockRdeService.toggleFormComplete = new EventEmitter();
+    mockRdeService.submitForm = new EventEmitter();
+    mockRdeService.cancelForm = new EventEmitter();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  describe('INITIAL STATE', () => {
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should set server from Config.DBServerName', () => {
+      expect(component.server).toBe('TestServer');
+    });
+
+    it('should set namespace from Config.DBServerNameSpace', () => {
+      expect(component.namespace).toBe('TestNamespace');
+    });
+
+    it('should set version from Config.AppVersion', () => {
+      expect(component.version).toBe('11.3.0');
+    });
+
+    it('should initialize symplFooterlinks with contact link', () => {
+      expect(component.symplFooterlinks).toEqual([
+        { key: 'contact', text: 'Contact Us' },
+      ]);
+    });
+  });
+
+  describe('launchForm', () => {
+    it('should emit rdeService.launchForm event', () => {
+      spyOn(mockRdeService.launchForm, 'emit');
+      component.launchForm();
+      expect(mockRdeService.launchForm.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('closeForm', () => {
+    it('should emit rdeService.closeForm event', () => {
+      spyOn(mockRdeService.closeForm, 'emit');
+      component.closeForm();
+      expect(mockRdeService.closeForm.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('saveForm', () => {
+    it('should emit rdeService.saveForm event', () => {
+      spyOn(mockRdeService.saveForm, 'emit');
+      component.saveForm();
+      expect(mockRdeService.saveForm.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('toggleFormComplete', () => {
+    it('should emit rdeService.toggleFormComplete event', () => {
+      spyOn(mockRdeService.toggleFormComplete, 'emit');
+      component.toggleFormComplete();
+      expect(mockRdeService.toggleFormComplete.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('submitForm', () => {
+    it('should emit rdeService.submitForm event', () => {
+      spyOn(mockRdeService.submitForm, 'emit');
+      component.submitForm();
+      expect(mockRdeService.submitForm.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('cancelForm', () => {
+    it('should emit rdeService.cancelForm event', () => {
+      spyOn(mockRdeService.cancelForm, 'emit');
+      component.cancelForm();
+      expect(mockRdeService.cancelForm.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('footerLinkClicked', () => {
+    let windowOpenSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      windowOpenSpy = spyOn(window, 'open');
+    });
+
+    it('should open customer-support URL when detail is contact', () => {
+      component.footerLinkClicked({ detail: 'contact' });
+      expect(windowOpenSpy).toHaveBeenCalledWith('http://www.symplr.com/customer-support', '_blank');
+    });
+
+    it('should open base URL when detail is not contact', () => {
+      component.footerLinkClicked({ detail: 'other' });
+      expect(windowOpenSpy).toHaveBeenCalledWith('http://www.symplr.com', '_blank');
+    });
+
+    it('should open base URL when detail is undefined', () => {
+      component.footerLinkClicked({});
+      expect(windowOpenSpy).toHaveBeenCalledWith('http://www.symplr.com', '_blank');
+    });
   });
 });

@@ -23,7 +23,7 @@ export class ParameterProcessorService {
   private buildFieldConfig(param: ReporTrackReportParameter): ExtendedFormlyFieldConfig {
     const baseConfig: ExtendedFormlyFieldConfig = {
       key: param.OID?.toString() || param.DisplayName,
-      className: 'col-12',
+      className: 'col-12 mb-3 d-block',
       props: {
         label: param.DisplayName,
         required: param.Mandatory,
@@ -53,15 +53,19 @@ export class ParameterProcessorService {
       return this.buildTextRangeField(config, param);
     }
 
-    // Dictionary Lookup (InList/NotInList with SpecialLookup)
-    if ((operator === 'InList' || operator === 'NotInList') && param.SpecialLookup) {
-      return this.buildDictionaryField(config, param);
-    }
 
     // List Selection (InList/NotInList with PredicateValues)
     if ((operator === 'InList' || operator === 'NotInList') && param.PredicateValues?.length) {
       return this.buildSelectField(config, param);
     }
+
+    // Dictionary Lookup (InList/NotInList with DataSourceFields)
+    // TODO: Once ReporTrackDataSourceFieldGet API is merged, pass the last entry of
+    // param.DataSourceFields to the API to resolve LookupDictionary and map to DictionaryEnum
+    if ((operator === 'InList' || operator === 'NotInList') && param.DataSourceFields?.length > 1) {
+      return this.buildDictionaryField(config, param);
+    }
+
 
     // All other comparison operators - 1 text field
     // EqualTo, NotEqualTo, GreaterThan, NotGreaterThan, LessThan, NotLessThan, IsLike, IsNotLike
@@ -69,7 +73,7 @@ export class ParameterProcessorService {
   }
 
   private buildTextRangeField(
-    _config: ExtendedFormlyFieldConfig,
+    config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
     // Use unique keys for each text field at the top level
@@ -78,6 +82,7 @@ export class ParameterProcessorService {
     const startTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
       type: 'cm-formly-text',
+      wrappers: ['form-field'],
       className: 'col-md-6',
       data: {
         fieldID: `${paramKey}_start`,
@@ -88,14 +93,14 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: 'Start',
+        label: `${param.DisplayName} - Start`,
         type: 'text',
         placeholder: `Enter start value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: 'Start',
+        label: `${param.DisplayName} - Start`,
         type: 'text',
         placeholder: `Enter start value of ${param.DisplayName}`,
         required: param.Mandatory,
@@ -106,6 +111,7 @@ export class ParameterProcessorService {
     const endTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_end`,
       type: 'cm-formly-text',
+      wrappers: ['form-field'],
       className: 'col-md-6',
       data: {
         fieldID: `${paramKey}_end`,
@@ -116,14 +122,14 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: 'End',
+        label: `${param.DisplayName} - End`,
         type: 'text',
         placeholder: `Enter end value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: 'End',
+        label: `${param.DisplayName} - End`,
         type: 'text',
         placeholder: `Enter end value of ${param.DisplayName}`,
         required: param.Mandatory,
@@ -133,6 +139,7 @@ export class ParameterProcessorService {
 
     // Field group without a key - children are at top level of form model
     return {
+      className: 'col-12 d-block',
       fieldGroup: [startTextField, endTextField],
       fieldGroupClassName: 'row',
     };
@@ -142,15 +149,23 @@ export class ParameterProcessorService {
     config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
-    // Use custom dictionary type (will be created)
     config.type = 'cm-formly-dictionary';
+    config.wrappers = ['form-field'];
+
+    // Remove "..." from display name (e.g. "Encounter... Patient Name" → "Encounter Patient Name")
+    const label = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
+
     config.props = {
       ...config.props,
+      label,
+      required: true,
       dictionary: param.SpecialLookup,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
     };
     config.templateOptions = {
       ...config.templateOptions,
+      label,
+      required: true,
       dictionary: param.SpecialLookup,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
     };
@@ -162,6 +177,7 @@ export class ParameterProcessorService {
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
     config.type = 'cm-formly-select';
+    config.wrappers = ['form-field'];
 
     // Initialize data property for formly components expecting FieldData structure
     config.data = {
@@ -196,6 +212,7 @@ export class ParameterProcessorService {
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
     config.type = 'cm-formly-text';
+    config.wrappers = ['form-field'];
 
     // Initialize data property for formly components expecting FieldData structure
     config.data = {
@@ -211,11 +228,13 @@ export class ParameterProcessorService {
       ...config.props,
       type: 'text',
       placeholder: `Enter ${param.DisplayName}`,
+      label: param.DisplayName,
     };
     config.templateOptions = {
       ...config.templateOptions,
       type: 'text',
       placeholder: `Enter ${param.DisplayName}`,
+      label: param.DisplayName,
     };
     return config;
   }

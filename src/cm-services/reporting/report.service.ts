@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { delay, Observable, of } from 'rxjs';
-import { ReporTrackReport, ReportList, ReportListItem } from 'projects/cm-midas-api';
-import mockReportList from './mock-report-list.json';
+import { delay, map, Observable, of, catchError } from 'rxjs';
+import { ReporTrackReport, ReportList, ReportListItem, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
 
 // Extended interface for mock data that includes Code property
 interface ReportListItemWithCode extends ReportListItem {
@@ -17,7 +16,10 @@ interface ReportListWithCode extends Omit<ReportList, 'Reports'> {
   providedIn: 'root'
 })
 export class ReportService {
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private reporTrackService: ReporTrackService
+  ) {}
   useMockData = true; // Set to false to use real API
   getReportDefinition(reportOID: string): Observable<ReporTrackReport> {
     if (this.useMockData) {
@@ -27,10 +29,46 @@ export class ReportService {
   }
 
   getReportList(): Observable<ReportListWithCode> {
-    if (this.useMockData) {
-      return of(mockReportList as ReportListWithCode).pipe(delay(500));
+    // Use the real API endpoint
+    return this.reporTrackService.getUserProccessingReports().pipe(
+      map((response) => {
+        // Transform UserReportProc response to ReportListWithCode format
+        const reports: ReportListItemWithCode[] = response.Reports?.map((item) => ({
+          OID: item.Report?.OID,
+          Name: item.Report?.Name,
+          Code: item.Report?.Code,
+        })) || [];
+
+        return {
+          Reports: reports
+        };
+      })
+    );
+  }
+
+  /**
+   * Fetches report type definition from API
+   * @param reportOID - Report OID as string (from dropdown key)
+   * @returns Observable<UserReportDefn | null> with report type information
+   */
+  getReportTypeDefinition(reportOID: string): Observable<UserReportDefn | null> {
+    // Convert string OID to number for API call
+    const numericOID = parseInt(reportOID, 10);
+
+    // Validate conversion - API requires numeric parameter
+    if (isNaN(numericOID)) {
+      console.warn(`Invalid report OID: ${reportOID}`);
+      return of(null);
     }
-    return this.http.get<ReportList>('/api/reports/list');
+
+    // Call userReportDefnGet API endpoint
+    return this.reporTrackService.userReportDefnGet(numericOID).pipe(
+      map((response) => response), // Direct return, no transformation needed
+      catchError((error) => {
+        console.error('Failed to fetch report type definition:', error);
+        return of(null); // Return null for graceful degradation
+      })
+    );
   }
 
   private getMockReportDefinition(reportOID: string): ReporTrackReport {

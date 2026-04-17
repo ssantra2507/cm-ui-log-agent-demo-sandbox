@@ -36,6 +36,9 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 describe('DisplayGraphComponent', () => {
   let component: DisplayGraphComponent;
   let fixture: ComponentFixture<DisplayGraphComponent>;
+  let apiCoreServiceMock: any;
+  let patientServiceMock: any;
+  let ngxSpinnerServiceMock: any;
 
   const mockPayload = {
     Indicators: [
@@ -104,12 +107,6 @@ describe('DisplayGraphComponent', () => {
     getIndicatorGraphData: jasmine.createSpy('getIndicatorGraphData').and.returnValue(of([])),
   };
 
-  const spinnerMock = {
-    show: jasmine.createSpy('show'),
-    hide: jasmine.createSpy('hide'),
-    getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})),
-  };
-
   const coreServiceMock = {
     context$: new BehaviorSubject({
       INTERQUALCRITERIACriteriaStatus: {},
@@ -144,6 +141,21 @@ describe('DisplayGraphComponent', () => {
   });
 
   beforeEach(async () => {
+    // Initialize mock services
+    apiCoreServiceMock = {
+      getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('7')),
+    };
+
+    patientServiceMock = {
+      clearPatient: jasmine.createSpy('clearPatient'),
+    };
+
+    ngxSpinnerServiceMock = {
+      show: jasmine.createSpy('show'),
+      hide: jasmine.createSpy('hide'),
+      getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})),
+    };
+
     await TestBed.configureTestingModule({
       imports: [DisplayGraphComponent, ReactiveFormsModule, FormsModule],
       providers: [
@@ -151,7 +163,7 @@ describe('DisplayGraphComponent', () => {
         { provide: Router, useValue: routerMock },
         { provide: ActivatedRoute, useValue: activatedRouteMock },
         { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1 }), isUserLoggedIn: () => false } },
-        { provide: PatientService, useValue: { clearPatient: () => {} } },
+        { provide: PatientService, useValue: patientServiceMock },
         { provide: OpenitemsService, useValue: openItemsServiceMock },
         { provide: LockingService, useValue: {} },
         {
@@ -189,8 +201,8 @@ describe('DisplayGraphComponent', () => {
         { provide: HelpService, useValue: {} },
         { provide: BsModalService, useValue: {} },
         { provide: BsModalRef, useValue: {} },
-        { provide: NgxSpinnerService, useValue: spinnerMock },
-        { provide: ApiCoreService, useValue: { getSiteParameter: () => of({}) } },
+        { provide: NgxSpinnerService, useValue: ngxSpinnerServiceMock },
+        { provide: ApiCoreService, useValue: apiCoreServiceMock },
         { provide: DocumentService, useValue: { getDocuments: () => of([]) } },
         { provide: DocumentListService, useValue: { getDocumentList: () => of([]) } },
         { provide: DictionaryService, useValue: { getDictionary: () => of({ Results: { Dict: [] } }) } },
@@ -499,7 +511,6 @@ describe('DisplayGraphComponent', () => {
     expect(component['timeLineAxisData'].labelStaggered).toBeTrue();
   });
 
-
   // ---------------------------
   // customizeLegendItems
   // ---------------------------
@@ -521,15 +532,23 @@ describe('DisplayGraphComponent', () => {
   // ---------------------------
 
   it('should set small margins when window width < 900', () => {
-    spyOnProperty(window, 'innerWidth').and.returnValue(800);
+    const original = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
     component.onResize();
     expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
+    if (original) {
+      Object.defineProperty(window, 'innerWidth', original);
+    }
   });
 
   it('should set default margins when window width >= 900', () => {
-    spyOnProperty(window, 'innerWidth').and.returnValue(1200);
+    const original = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
     component.onResize();
     expect(component['chartMargin']).toEqual({ left: 10, right: 10, top: 10, bottom: 10 });
+    if (original) {
+      Object.defineProperty(window, 'innerWidth', original);
+    }
   });
 
   // ---------------------------
