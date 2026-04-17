@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
@@ -82,6 +83,7 @@ export class UserReportProcessComponent
   // Report type information fetched from API
   private currentReportTypeInfo: UserReportDefn | null = null;
   private reportTrackService = inject(ReporTrackService);
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     authenticationService: AuthenticationService,
@@ -393,20 +395,30 @@ export class UserReportProcessComponent
     const parameters = reportDef.Parameters?.filter(param=> !!param.PromptForValues) || [];
 
     // Check if there are any promptable parameters
-    this.showSelectionCriteria = this.parameterProcessor.hasVisibleParameters(parameters);
-
-    if (this.showSelectionCriteria) {
-      // Process parameters into formly field config
-      this.selectionCriteriaFields = this.parameterProcessor.processParameters(parameters);
-
-      // Reset model
-      this.selectionCriteriaModel = {};
-
-      // Add dynamic form controls to reactive form
-      this.addSelectionCriteriaControls();
-    } else {
+    if (!this.parameterProcessor.hasVisibleParameters(parameters)) {
       this.clearSelectionCriteria();
+      return;
     }
+
+    // Process parameters into formly field config (async for dictionary API resolution)
+    this.parameterProcessor.processParameters(parameters).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: (fields) => {
+        this.showSelectionCriteria = true;
+        this.selectionCriteriaFields = fields;
+
+        // Reset model
+        this.selectionCriteriaModel = {};
+
+        // Add dynamic form controls to reactive form
+        this.addSelectionCriteriaControls();
+      },
+      error: (error) => {
+        console.error('Failed to process selection criteria:', error);
+        this.clearSelectionCriteria();
+      }
+    });
   }
 
   private clearSelectionCriteria(): void {

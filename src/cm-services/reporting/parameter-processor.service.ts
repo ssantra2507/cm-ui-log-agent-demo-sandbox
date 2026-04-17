@@ -1,26 +1,81 @@
-import { Injectable } from '@angular/core';
-import { ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { Injectable, inject } from '@angular/core';
+import { Observable, of, forkJoin } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
+import { ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ParameterProcessorService {
+  private reportTrackService = inject(ReporTrackService);
 
-  /**
-   * Convert ReporTrackReportParameter[] to FormlyFieldConfig[]
-   */
-  processParameters(parameters: ReporTrackReportParameter[]): ExtendedFormlyFieldConfig[] {
-    if (!parameters || parameters.length === 0) {
-      return [];
+  /** Reverse map: DictionaryEnum value → key name (e.g. 'Facility_501' → 'Facilities') */
+  private readonly dictionaryValueToKey: Map<string, string>;
+
+  constructor() {
+    this.dictionaryValueToKey = new Map<string, string>();
+    for (const key of Object.keys(DictionaryEnum)) {
+      this.dictionaryValueToKey.set(DictionaryEnum[key], key);
     }
-
-    return parameters
-      .filter(p => p.ParameterType !== 'ParameterGroup')
-      .map(param => this.buildFieldConfig(param));
   }
 
-  private buildFieldConfig(param: ReporTrackReportParameter): ExtendedFormlyFieldConfig {
+  /**
+   * Convert ReporTrackReportParameter[] to FormlyFieldConfig[].
+   * For dictionary fields, calls the API to resolve the dictionary name.
+   */
+  processParameters(parameters: ReporTrackReportParameter[]): Observable<ExtendedFormlyFieldConfig[]> {
+    if (!parameters || parameters.length === 0) {
+      return of([] as ExtendedFormlyFieldConfig[]);
+    }
+
+    const filtered = parameters.filter(p => p.ParameterType !== 'ParameterGroup');
+
+    // Identify dictionary params that need API resolution
+    const dictionaryParams = filtered.filter(p => this.isDictionaryParam(p));
+
+    if (dictionaryParams.length === 0) {
+      return of(filtered.map(param => this.buildFieldConfig(param)));
+    }
+
+    // Build API calls for each dictionary param in parallel
+    const apiCalls: Record<string, Observable<string>> = {};
+    for (const param of dictionaryParams) {
+      const lastField = param.DataSourceFields[param.DataSourceFields.length - 1];
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      apiCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(lastField).pipe(
+        map(result => {
+          const lookupDictionary = result?.LookupDictionary;
+          if (lookupDictionary) {
+            return this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary;
+          }
+          return '';
+        }),
+        catchError(() => of(''))
+      );
+    }
+
+    return forkJoin(apiCalls).pipe(
+      map(resolvedDictionaries => {
+        return filtered.map(param => {
+          const paramKey = param.OID?.toString() || param.DisplayName;
+          if (this.isDictionaryParam(param) && resolvedDictionaries[paramKey]) {
+            return this.buildFieldConfig(param, resolvedDictionaries[paramKey]);
+          }
+          return this.buildFieldConfig(param);
+        });
+      })
+    );
+  }
+
+  private isDictionaryParam(param: ReporTrackReportParameter): boolean {
+    return (param.Operator === 'InList' || param.Operator === 'NotInList')
+      && param.DataSourceFields?.length > 1
+      && !param.PredicateValues?.length;
+  }
+
+  private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string): ExtendedFormlyFieldConfig {
     const baseConfig: ExtendedFormlyFieldConfig = {
       key: param.OID?.toString() || param.DisplayName,
       className: 'col-12 mb-3 d-block',
@@ -39,12 +94,13 @@ export class ParameterProcessorService {
     };
 
     // Determine field type based on operator and lookup configuration
-    return this.applyFieldType(baseConfig, param);
+    return this.applyFieldType(baseConfig, param, resolvedDictionary);
   }
 
   private applyFieldType(
     config: ExtendedFormlyFieldConfig,
-    param: ReporTrackReportParameter
+    param: ReporTrackReportParameter,
+    resolvedDictionary?: string
   ): ExtendedFormlyFieldConfig {
     const operator = param.Operator;
 
@@ -60,10 +116,8 @@ export class ParameterProcessorService {
     }
 
     // Dictionary Lookup (InList/NotInList with DataSourceFields)
-    // TODO: Once ReporTrackDataSourceFieldGet API is merged, pass the last entry of
-    // param.DataSourceFields to the API to resolve LookupDictionary and map to DictionaryEnum
     if ((operator === 'InList' || operator === 'NotInList') && param.DataSourceFields?.length > 1) {
-      return this.buildDictionaryField(config, param);
+      return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
 
@@ -95,14 +149,12 @@ export class ParameterProcessorService {
       props: {
         label: `${param.DisplayName} - Start`,
         type: 'text',
-        placeholder: `Enter start value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: `${param.DisplayName} - Start`,
         type: 'text',
-        placeholder: `Enter start value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
@@ -124,14 +176,12 @@ export class ParameterProcessorService {
       props: {
         label: `${param.DisplayName} - End`,
         type: 'text',
-        placeholder: `Enter end value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: `${param.DisplayName} - End`,
         type: 'text',
-        placeholder: `Enter end value of ${param.DisplayName}`,
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
@@ -147,26 +197,29 @@ export class ParameterProcessorService {
 
   private buildDictionaryField(
     config: ExtendedFormlyFieldConfig,
-    param: ReporTrackReportParameter
+    param: ReporTrackReportParameter,
+    resolvedDictionary?: string
   ): ExtendedFormlyFieldConfig {
     config.type = 'cm-formly-dictionary';
     config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block w-99';
 
     // Remove "..." from display name (e.g. "Encounter... Patient Name" → "Encounter Patient Name")
     const label = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
 
+    // Use resolved dictionary name from API, fallback to SpecialLookup
+    const dictionary = resolvedDictionary || param.SpecialLookup;
+
     config.props = {
       ...config.props,
       label,
-      required: true,
-      dictionary: param.SpecialLookup,
+      dictionary,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
     };
     config.templateOptions = {
       ...config.templateOptions,
       label,
-      required: true,
-      dictionary: param.SpecialLookup,
+      dictionary,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
     };
     return config;
@@ -227,13 +280,11 @@ export class ParameterProcessorService {
     config.props = {
       ...config.props,
       type: 'text',
-      placeholder: `Enter ${param.DisplayName}`,
       label: param.DisplayName,
     };
     config.templateOptions = {
       ...config.templateOptions,
       type: 'text',
-      placeholder: `Enter ${param.DisplayName}`,
       label: param.DisplayName,
     };
     return config;
