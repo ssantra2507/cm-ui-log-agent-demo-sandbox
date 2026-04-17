@@ -7,7 +7,7 @@ import { DeviceDetectorService } from 'ngx-device-detector';
 import { SystemInfo } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { environment } from '../../environments/environment';
-import * as packageJson from '../../../../package.json';
+import packageJson from '../../../../package.json';
 
 /** About component represents the Information about the CM Angular Application */
 @Component({
