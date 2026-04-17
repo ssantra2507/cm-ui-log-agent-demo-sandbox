@@ -194,16 +194,15 @@ export class UserReportProcessComponent
         next: (definition) => {
           this.spinner.hide();
 
+          // Always set ReportType from the type info API response
+          const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
+          this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
+
           if (definition) {
             this.currentReportDefinition = definition;
             this.loadSelectionCriteria(definition);
-
-            // Use ReportType from API, with fallback to default
-            const reportTypeName = this.currentReportTypeInfo?.ReportType || 'ReportTrack Document';
-            this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
           } else {
             this.clearSelectionCriteria();
-            this.currentReportTypeInfo = null;
           }
         },
       });
@@ -424,8 +423,8 @@ export class UserReportProcessComponent
     // Remove old criteria controls
     this.removeSelectionCriteriaControls();
 
-    // Add new controls based on fields
-    this.selectionCriteriaFields.forEach(field => {
+    // Add new controls based on fields (including nested fieldGroup children)
+    const addControl = (field: FormlyFieldConfig) => {
       if (field.key) {
         const isRequired = field.props?.required || field.templateOptions?.required;
         criteriaGroup?.addControl(
@@ -433,7 +432,12 @@ export class UserReportProcessComponent
           this.fb.control(null, isRequired ? [Validators.required] : [])
         );
       }
-    });
+      if (field.fieldGroup?.length) {
+        field.fieldGroup.forEach(child => addControl(child));
+      }
+    };
+
+    this.selectionCriteriaFields.forEach(field => addControl(field));
   }
 
   private removeSelectionCriteriaControls(): void {

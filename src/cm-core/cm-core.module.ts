@@ -61,6 +61,7 @@ import { FormlyCommentsComponent } from './tabcomponents/user-fields/templates/c
 import { CommonIconsComponent } from './tabcomponents/user-fields/templates/common-icons/common-icons.component';
 import { FormlyDateTimeComponent } from './tabcomponents/user-fields/templates/date-time/date-time.component';
 import { FormlyDateComponent } from './tabcomponents/user-fields/templates/date/date.component';
+import { FormlyDictionaryComponent } from './tabcomponents/user-fields/templates/dictionary/formly-dictionary.component';
 import { DatatableTypeComponent } from './tabcomponents/user-fields/templates/grid/grid-type.component';
 import { FormlyHtmlComponent } from './tabcomponents/user-fields/templates/html/formly-html.component';
 import { RadioGroupTemplateComponent } from './tabcomponents/user-fields/templates/radio-group/radio-group-template.component';
@@ -125,6 +126,7 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     RadioGroupTemplateComponent,
     FormlySelectComponent,
     FormlyDateComponent,
+    FormlyDictionaryComponent,
     FormlyTextComponent,
     FormlyMultitextComponent,
     FormlyHtmlComponent,
@@ -227,6 +229,7 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
           },
         },
         { name: 'cm-formly-text', component: FormlyTextComponent },
+        { name: 'cm-formly-dictionary', component: FormlyDictionaryComponent },
         { name: 'cm-formly-multitext', component: FormlyMultitextComponent },
         { name: 'cm-formly-html', component: FormlyHtmlComponent },
         { name: 'cm-formly-date-time', component: FormlyDateTimeComponent },
