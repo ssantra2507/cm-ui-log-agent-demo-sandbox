@@ -23,7 +23,7 @@ export class ParameterProcessorService {
   private buildFieldConfig(param: ReporTrackReportParameter): ExtendedFormlyFieldConfig {
     const baseConfig: ExtendedFormlyFieldConfig = {
       key: param.OID?.toString() || param.DisplayName,
-      className: 'col-12',
+      className: 'col-12 mb-3 d-block',
       props: {
         label: param.DisplayName,
         required: param.Mandatory,
@@ -69,7 +69,7 @@ export class ParameterProcessorService {
   }
 
   private buildTextRangeField(
-    _config: ExtendedFormlyFieldConfig,
+    config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
     // Use unique keys for each text field at the top level
@@ -133,6 +133,7 @@ export class ParameterProcessorService {
 
     // Field group without a key - children are at top level of form model
     return {
+      className: config.className,
       fieldGroup: [startTextField, endTextField],
       fieldGroupClassName: 'row',
     };
