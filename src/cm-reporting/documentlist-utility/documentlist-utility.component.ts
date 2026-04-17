@@ -536,10 +536,9 @@ export class DocumentlistUtilityComponent
           if (this.documentListComponent) {
             this.documentListComponent.sortField = '';
             this.documentListComponent.sortOrder = 1;
-            // Also reset grid component's sort
-            if (this.documentListComponent['gridComponent']) {
-              this.documentListComponent['gridComponent'].sortField = '';
-              this.documentListComponent['gridComponent'].sortOrder = 1;
+            if (this.documentListComponent.gridComponent) {
+              this.documentListComponent.gridComponent.sortField = '';
+              this.documentListComponent.gridComponent.sortOrder = 1;
             }
           }
         }
@@ -754,17 +753,6 @@ for future use : startDate: this.theForm.get('generatedFrom')?.value,
     this.theForm.markAsUntouched();
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     this.clickedReset = !event;
-
-    // Reset sort state in document list and grid components
-    if (this.documentListComponent) {
-      this.documentListComponent.sortField = '';
-      this.documentListComponent.sortOrder = 1;
-      const gridComponent = this.documentListComponent['gridComponent'];
-      if (gridComponent) {
-        gridComponent.sortField = '';
-        gridComponent.sortOrder = 1;
-      }
-    }
   }
 
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
