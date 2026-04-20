@@ -1,4 +1,4 @@
-import { Component, Input, CUSTOM_ELEMENTS_SCHEMA, HostListener, ElementRef, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, CUSTOM_ELEMENTS_SCHEMA, HostListener, ElementRef, signal } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormControl } from '@angular/forms';
@@ -18,19 +18,16 @@ export class ActionsGraphComponent {
   @Input() facilities: DictTerm[] = [];
   @Input() shouldAggregate: boolean = false;
   @Input() graphHeaderTitle: string = '';
-  showNotesTooltip = false;
+  showNotesTooltip = signal(false);
   exportNoteControl = new FormControl('');
 
-  constructor(private elementRef: ElementRef,private cdr: ChangeDetectorRef){
-
-  }
+  constructor(private elementRef: ElementRef){}
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-     const notesWrapper = this.elementRef.nativeElement.querySelector('.notes-tooltip-wrapper');
-    if (this.showNotesTooltip && notesWrapper && !notesWrapper.contains(event.target)) {
-      this.showNotesTooltip = false;
-      this.cdr.markForCheck();
+    const notesWrapper = this.elementRef.nativeElement.querySelector('.notes-tooltip-wrapper');
+    if (this.showNotesTooltip() && notesWrapper && !notesWrapper.contains(event.target)) {
+      this.showNotesTooltip.set(false);
     }
   }
 

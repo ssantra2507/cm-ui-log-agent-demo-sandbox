@@ -15,10 +15,10 @@
       icon="si-sticky-note"
       text="Notes"
       class="mirror-sympl-tools-menu"
-      (click)="showNotesTooltip = !showNotesTooltip"
+      (click)="showNotesTooltip.set(!showNotesTooltip())"
     >
     </sympl-tertiary-button>
-    @if (showNotesTooltip) {
+    @if (showNotesTooltip()) {
       <div class="notes-tooltip">
         <div class="notes-tooltip-arrow"></div>
         <div class="notes-tooltip-body">
