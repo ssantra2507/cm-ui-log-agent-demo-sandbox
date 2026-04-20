@@ -489,7 +489,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (this.cmFunction?.LookupOptions?.ReadOnly) {
           this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         }
-        this.cmFunction.LookupOptions.ReadOnly = this.cmFunction?.FunctionCode?.endsWith('I') ? true : false;
       }
       switch (this.cmFunction.FunctionCode) {
         case 'REG':
@@ -2319,6 +2318,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       // Handle facility restriction
       if ((isRestrictedFacility && this.formLevel !== 'Patient') || (!hasEntryAccess && hasInquiryAccess)) {
         this.cmFunction.FunctionCode = this.inquiryFunctionCode;
+        if (this.cmFunction.LookupOptions) {
+          this.cmFunction.LookupOptions.ReadOnly = true;
+        }
       }
 
       // Handle encounter security
