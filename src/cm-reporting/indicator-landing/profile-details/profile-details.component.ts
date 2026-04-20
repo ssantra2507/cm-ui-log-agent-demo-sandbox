@@ -1,10 +1,11 @@
-import { CommonModule } from '@angular/common';
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  inject,
   OnInit,
+  signal,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
@@ -25,7 +26,7 @@ import { TableModule } from 'primeng/table';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { IndicatorEntity } from 'src/cm-model/indicator';
+import { IndicatorEntity, ProfileTableRow } from 'src/cm-model/indicator';
 import { ProfileDetailsStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
@@ -47,32 +48,14 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 
-export interface ProfileTableRow {
-  indicatorOID?: number;
-  indicatorCode?: string;
-  indicator: string;
-  facility?: string;
-  isSubHeading: boolean;
-  isSpacer: boolean;
-  hasMenu: boolean;
-  isCrossTabChild: boolean;
-  isFirstInGroup: boolean;
-  groupRowSpan: number;
-  values: Record<string, string>;
-  color?: string;
-  fontStyle?: string;
-  fontSize?: string;
-}
-
 @Component({
   selector: 'cm-app-profile-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule, TableModule],
+  imports: [FormsModule, ReactiveFormsModule, CmCoreModule, NgxSpinnerModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './profile-details.component.html',
   styleUrl: './profile-details.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileDetailsComponent
   extends ModuleComponent<IndicatorEntity, ProfileDetailsStorageEntity>
@@ -80,27 +63,23 @@ export class ProfileDetailsComponent
 {
   protected title: string = 'Profile';
   functionCode: MidasFunctions;
-  profileTitle = '';
-  columns: SmarTrackCompileLabels[] = [];
-  rows: ProfileTableRow[] = [];
-  compileResults: SmarTrackCompileCompileResults;
-  private payload: SmarTrackCompileInput;
-  viewContext: ProfileViewContext;
-  selectedDropdownOID: number;
-  selectedDropdownKey: string = '';
-  dropdownOptions: { key: string; text: string }[] = [];
-  sortField: string = '';
-  sortOrder: number = null;
-  indicatorMenuItems = [
-    { text: 'Indicator inquiry', icon: 'si-info-square', key: 'IndicatorDetails' },
-    { text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' },
-  ];
-  selectedCell: { rowIndex: number; colLabel: string } | null = null;
-  private currentProfileOID: string;
 
-  /** Whether the current profile type shows a Facility column — only if data has facility values */
-  get showFacilityColumn(): boolean {
-    const type = this.viewContext?.profileType;
+  // Signal-based UI state
+  profileTitle = signal('');
+  columns = signal<SmarTrackCompileLabels[]>([]);
+  rows = signal<ProfileTableRow[]>([]);
+  viewContext = signal<ProfileViewContext>(null);
+  selectedDropdownOID = signal<number>(null);
+  selectedDropdownKey = signal('');
+  dropdownOptions = signal<{ key: string; text: string }[]>([]);
+  sortField = signal('');
+  sortOrder = signal<number>(null);
+  selectedCell = signal<{ rowIndex: number; colLabel: string } | null>(null);
+  dataLoaded = signal(false);
+
+  // Computed values (replace getters)
+  showFacilityColumn = computed(() => {
+    const type = this.viewContext()?.profileType;
     const isTypeWithFacility =
       type === SmarTrackCompileProfileType.Service ||
       type === SmarTrackCompileProfileType.Specialty ||
@@ -109,20 +88,31 @@ export class ProfileDetailsComponent
 
     if (!isTypeWithFacility) return false;
 
-    return this.rows.some((r) => !r.isSpacer && !r.isSubHeading && !!r.facility?.trim());
-  }
+    return this.rows().some((r) => !r.isSpacer && !r.isSubHeading && !!r.facility?.trim());
+  });
 
-  /** Whether the current profile type has a dropdown filter */
-  get showDropdown(): boolean {
+  showDropdown = computed(() => {
     return (
-      this.viewContext?.profileType !== SmarTrackCompileProfileType.Total && this.viewContext?.dropdownItems?.length > 0
+      this.viewContext()?.profileType !== SmarTrackCompileProfileType.Total &&
+      this.viewContext()?.dropdownItems?.length > 0
     );
-  }
+  });
 
-  /** Whether to show Provider-specific default service/specialty labels */
-  get isProviderType(): boolean {
-    return this.viewContext?.profileType === SmarTrackCompileProfileType.Provider;
-  }
+  isProviderType = computed(() => {
+    return this.viewContext()?.profileType === SmarTrackCompileProfileType.Provider;
+  });
+
+  // Non-template state (regular properties)
+  compileResults: SmarTrackCompileCompileResults;
+  private payload: SmarTrackCompileInput;
+  private currentProfileOID: string;
+  private indicatorService = inject(IndicatorProfileService);
+  private dashboardService = inject(DashboardService);
+
+  indicatorMenuItems = [
+    { text: 'Indicator inquiry', icon: 'si-info-square', key: 'IndicatorDetails' },
+    { text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' },
+  ];
 
   constructor(
     authenticationService: AuthenticationService,
@@ -143,9 +133,7 @@ export class ProfileDetailsComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    toastService: ToastNotificationService,
-    private indicatorService: IndicatorProfileService,
-    private dashboardService: DashboardService
+    toastService: ToastNotificationService
   ) {
     super(
       authenticationService,
@@ -174,7 +162,7 @@ export class ProfileDetailsComponent
       this.payload = navState.payload;
     }
     if (navState?.viewContext) {
-      this.viewContext = navState.viewContext;
+      this.viewContext.set(navState.viewContext);
     }
   }
 
@@ -195,7 +183,6 @@ export class ProfileDetailsComponent
         this.saveDataToSessionStorage();
         this.resetProfileState();
         this.initializeProfile();
-        this.cd.markForCheck();
       }
     });
   }
@@ -210,9 +197,9 @@ export class ProfileDetailsComponent
 
     // Build dropdown options and set initial selection
     this.buildDropdownOptions();
-    if (this.viewContext?.dropdownItems?.length > 0 && !this.selectedDropdownOID) {
-      this.selectedDropdownOID = this.viewContext.dropdownItems[0].OID;
-      this.selectedDropdownKey = String(this.selectedDropdownOID);
+    if (this.viewContext()?.dropdownItems?.length > 0 && !this.selectedDropdownOID()) {
+      this.selectedDropdownOID.set(this.viewContext().dropdownItems[0].OID);
+      this.selectedDropdownKey.set(String(this.selectedDropdownOID()));
     }
 
     if (!this.compileResults) {
@@ -227,17 +214,18 @@ export class ProfileDetailsComponent
 
   private resetProfileState(): void {
     this.compileResults = null;
-    this.profileTitle = '';
-    this.rows = [];
-    this.columns = [];
-    this.viewContext = null;
+    this.profileTitle.set('');
+    this.rows.set([]);
+    this.columns.set([]);
+    this.viewContext.set(null);
     this.payload = null;
-    this.selectedDropdownOID = null;
-    this.selectedDropdownKey = '';
-    this.dropdownOptions = [];
-    this.selectedCell = null;
-    this.sortField = '';
-    this.sortOrder = null;
+    this.selectedDropdownOID.set(null);
+    this.selectedDropdownKey.set('');
+    this.dropdownOptions.set([]);
+    this.selectedCell.set(null);
+    this.sortField.set('');
+    this.sortOrder.set(null);
+    this.dataLoaded.set(false);
   }
 
   protected initializePageTracking(): void {
@@ -266,13 +254,13 @@ export class ProfileDetailsComponent
         this.compileResults = results;
         this.buildTableData(results);
         this.saveDataToSessionStorage();
+        this.dataLoaded.set(true);
         this.spinner.hide();
-        this.cd.markForCheck();
       },
       error: () => {
         this.toastService.genericToast('Error', 'Failed to load profile data.', 'error');
+        this.dataLoaded.set(true);
         this.spinner.hide();
-        this.cd.markForCheck();
       },
     });
   }
@@ -281,18 +269,18 @@ export class ProfileDetailsComponent
     const oid = Number(selectedKey);
     if (!oid || !this.payload) return;
 
-    this.selectedDropdownOID = oid;
-    this.selectedDropdownKey = selectedKey;
+    this.selectedDropdownOID.set(oid);
+    this.selectedDropdownKey.set(selectedKey);
     this.payload = { ...this.payload, CurrentTypeOID: oid };
 
     // Update provider defaults when switching providers
-    const defaults = this.viewContext?.providerDefaults?.[oid];
+    const defaults = this.viewContext()?.providerDefaults?.[oid];
     if (defaults) {
-      this.viewContext = {
-        ...this.viewContext,
+      this.viewContext.update((ctx) => ({
+        ...ctx,
         defaultService: defaults.defaultService,
         defaultSpecialty: defaults.defaultSpecialty,
-      };
+      }));
     }
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -300,19 +288,22 @@ export class ProfileDetailsComponent
   }
 
   private buildDropdownOptions(): void {
-    this.dropdownOptions = (this.viewContext?.dropdownItems || []).map((item) => ({
-      key: String(item.OID),
-      text: item.Name,
-    }));
+    this.dropdownOptions.set(
+      (this.viewContext()?.dropdownItems || []).map((item) => ({
+        key: String(item.OID),
+        text: item.Name,
+      }))
+    );
   }
 
   private buildTableData(results: SmarTrackCompileCompileResults): void {
-    this.profileTitle = results?.ProfileTitle || '';
-    this.columns = (results?.Labels || []).map((col) =>
+    this.profileTitle.set(results?.ProfileTitle || '');
+    const newColumns = (results?.Labels || []).map((col) =>
       col.Label === 'Total' ? { ...col, Label: 'Period Total' } : col
     );
-    this.rows = [];
+    this.columns.set(newColumns);
 
+    const newRows: ProfileTableRow[] = [];
     const indicators = results?.IndicatorResults?.Indicators || [];
     const seenIndicatorOIDs = new Set<number>();
 
@@ -321,7 +312,7 @@ export class ProfileDetailsComponent
 
       // Empty line from API → render as a blank spacer row
       if (!indicatorName.trim() && !ind.SubHeading) {
-        this.rows.push({
+        newRows.push({
           indicator: '',
           isSubHeading: false,
           isSpacer: true,
@@ -336,7 +327,7 @@ export class ProfileDetailsComponent
 
       // ── Sub-heading row (e.g. "Risk summary") ─────────────────────────────
       if (ind.SubHeading) {
-        this.rows.push({
+        newRows.push({
           indicator: ind.SubHeading,
           isSubHeading: true,
           isSpacer: false,
@@ -351,7 +342,7 @@ export class ProfileDetailsComponent
       // ── Data row ──────────────────────────────────────────────────────────
       const values: Record<string, string> = {};
       (ind.Values || []).forEach((v, i) => {
-        const label = this.columns[i]?.Label;
+        const label = newColumns[i]?.Label;
         if (label) {
           values[label] = v?.Value || '';
         }
@@ -364,7 +355,7 @@ export class ProfileDetailsComponent
         seenIndicatorOIDs.add(indicatorOID);
       }
 
-      this.rows.push({
+      newRows.push({
         indicatorOID: indicatorOID || undefined,
         indicatorCode: ind.Indicator?.Code || undefined,
         indicator: isCrossTab ? indicatorName.trim() : indicatorName,
@@ -383,17 +374,18 @@ export class ProfileDetailsComponent
     });
 
     // Calculate groupRowSpan for indicator grouping when facility column is shown
-    this.calculateGroupRowSpans();
+    this.calculateGroupRowSpans(newRows);
+    this.rows.set(newRows);
   }
 
-  private calculateGroupRowSpans(): void {
-    for (let i = 0; i < this.rows.length; i++) {
-      const row = this.rows[i];
+  private calculateGroupRowSpans(rows: ProfileTableRow[]): void {
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
       if (!row.isFirstInGroup) continue;
 
       let span = 1;
-      for (let j = i + 1; j < this.rows.length; j++) {
-        const next = this.rows[j];
+      for (let j = i + 1; j < rows.length; j++) {
+        const next = rows[j];
         if (next.isSubHeading || next.isFirstInGroup) break;
         if (next.isCrossTabChild || (!next.isFirstInGroup && next.indicator === row.indicator)) {
           span++;
@@ -406,36 +398,39 @@ export class ProfileDetailsComponent
   }
 
   onSort(event: { field: string; order: number }): void {
-    this.sortField = event.field;
-    this.sortOrder = event.order;
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
 
-    this.rows.sort((a, b) => {
-      // Keep spacers/subheadings in place — don't sort them
-      if (a.isSubHeading || a.isSpacer || b.isSubHeading || b.isSpacer) return 0;
+    this.rows.update((currentRows): ProfileTableRow[] =>
+      [...currentRows].sort((a, b) => {
+        // Keep spacers/subheadings in place — don't sort them
+        if (a.isSubHeading || a.isSpacer || b.isSubHeading || b.isSpacer) return 0;
 
-      const valA =
-        event.field === 'indicator'
-          ? a.indicator
-          : (event.field === 'facility' ? a.facility : a.values[event.field]) || '';
-      const valB =
-        event.field === 'indicator'
-          ? b.indicator
-          : (event.field === 'facility' ? b.facility : b.values[event.field]) || '';
+        const valA =
+          event.field === 'indicator'
+            ? a.indicator
+            : (event.field === 'facility' ? a.facility : a.values[event.field]) || '';
+        const valB =
+          event.field === 'indicator'
+            ? b.indicator
+            : (event.field === 'facility' ? b.facility : b.values[event.field]) || '';
 
-      const numA = Number(valA);
-      const numB = Number(valB);
-      const isNumeric = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '';
+        const numA = Number(valA);
+        const numB = Number(valB);
+        const isNumeric = !isNaN(numA) && !isNaN(numB) && valA !== '' && valB !== '';
 
-      const result = isNumeric ? numA - numB : valA.localeCompare(valB);
-      return result * event.order;
-    });
+        const result = isNumeric ? numA - numB : valA.localeCompare(valB);
+        return result * event.order;
+      })
+    );
   }
 
   onCellClick(rowIndex: number, colLabel: string): void {
-    if (this.selectedCell?.rowIndex === rowIndex && this.selectedCell?.colLabel === colLabel) {
-      this.selectedCell = null;
+    const current = this.selectedCell();
+    if (current?.rowIndex === rowIndex && current?.colLabel === colLabel) {
+      this.selectedCell.set(null);
     } else {
-      this.selectedCell = { rowIndex, colLabel };
+      this.selectedCell.set({ rowIndex, colLabel });
     }
   }
 
@@ -492,42 +487,48 @@ export class ProfileDetailsComponent
   }
 
   exportToExcel(): void {
-    if (!this.rows.length || !this.columns.length) return;
+    const rows = this.rows();
+    const columns = this.columns();
+    if (!rows.length || !columns.length) return;
 
-    const exportData = this.rows
+    const exportData = rows
       .filter((r) => !r.isSubHeading && !r.isSpacer)
       .map((row) => {
         const obj: Record<string, string> = { Indicator: row.indicator };
-        if (this.showFacilityColumn) {
+        if (this.showFacilityColumn()) {
           obj.Facility = row.facility || '';
         }
-        this.columns.forEach((col) => {
+        columns.forEach((col) => {
           obj[col.Label] = row.values[col.Label] || '';
         });
         return obj;
       });
 
-    Utilities.exportCSVFile(exportData, this.profileTitle || 'Profile');
+    Utilities.exportCSVFile(exportData, this.profileTitle() || 'Profile');
   }
 
   copyAsText(): void {
-    if (!this.rows.length || !this.columns.length) return;
+    const rows = this.rows();
+    const columns = this.columns();
+    if (!rows.length || !columns.length) return;
 
     const headerParts = ['Indicator'];
-    if (this.showFacilityColumn) {
+    if (this.showFacilityColumn()) {
       headerParts.push('Facility');
     }
-    headerParts.push(...this.columns.map((c) => c.Label));
+    headerParts.push(...columns.map((c) => c.Label));
     const header = headerParts.join('\t');
 
-    const dataRows = this.rows
+    const dataRows = rows
       .filter((r) => !r.isSubHeading && !r.isSpacer)
       .map((row) => {
         const parts = [row.indicator];
-        if (this.showFacilityColumn) {
+        if (this.showFacilityColumn()) {
           parts.push(row.facility || '');
         }
-        parts.push(...this.columns.map((col) => row.values[col.Label] || ''));
+        columns.forEach((col) => {
+          parts.push(col.Label ? (row.values[col.Label] ?? '') : '');
+        });
         return parts.join('\t');
       });
 
@@ -542,11 +543,11 @@ export class ProfileDetailsComponent
 
   protected getDataToStore(): ProfileDetailsStorageEntity {
     return {
-      profileTitle: this.profileTitle,
+      profileTitle: this.profileTitle(),
       compileResults: this.compileResults,
       payload: this.payload,
-      viewContext: this.viewContext,
-      selectedDropdownOID: this.selectedDropdownOID,
+      viewContext: this.viewContext(),
+      selectedDropdownOID: this.selectedDropdownOID(),
     };
   }
 
@@ -560,21 +561,21 @@ export class ProfileDetailsComponent
   protected assignDataFromStorage(storedData: ProfileDetailsStorageEntity): void {
     if (!storedData) return;
     if (storedData.viewContext) {
-      this.viewContext = storedData.viewContext;
+      this.viewContext.set(storedData.viewContext);
     }
     if (storedData.selectedDropdownOID) {
-      this.selectedDropdownOID = storedData.selectedDropdownOID;
-      this.selectedDropdownKey = String(storedData.selectedDropdownOID);
+      this.selectedDropdownOID.set(storedData.selectedDropdownOID);
+      this.selectedDropdownKey.set(String(storedData.selectedDropdownOID));
     }
     this.buildDropdownOptions();
     if (storedData.compileResults) {
       this.compileResults = storedData.compileResults;
       this.buildTableData(this.compileResults);
+      this.dataLoaded.set(true);
     }
     if (storedData.payload) {
       this.payload = storedData.payload;
     }
-    this.cd.markForCheck();
   }
 
   public saveForm(): void {}

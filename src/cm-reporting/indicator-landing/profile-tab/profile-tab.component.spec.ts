@@ -11,6 +11,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 
 // Mock Services
@@ -25,6 +26,10 @@ const mockBsModalService = {
   show: jasmine.createSpy('show'),
   onHide: new Subject<void>(),
   onHidden: new Subject<void>(),
+};
+
+const mockToastService = {
+  genericToast: jasmine.createSpy('genericToast'),
 };
 
 describe('ProfileTabComponent', () => {
@@ -89,6 +94,7 @@ describe('ProfileTabComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: BsModalService, useValue: mockBsModalService },
         { provide: BsModalRef, useValue: {} },
+        { provide: ToastNotificationService, useValue: mockToastService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -699,13 +705,12 @@ describe('ProfileTabComponent', () => {
     });
 
     it('should handle profile check error', () => {
-      spyOn(console, 'error');
       const error = new Error('API Error');
       mockIndicatorService.smarTrackCompileProfileCheck.and.returnValue(throwError(() => error));
 
       component.profileChange(mockProfile);
 
-      expect(console.error).toHaveBeenCalledWith('Something went wrong while validating the profile.', error);
+      expect(mockToastService.genericToast).toHaveBeenCalledWith('Error', 'Something went wrong while validating the profile.', 'error');
     });
 
     it('should reset sidebar state when OID is 0', () => {

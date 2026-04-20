@@ -29,6 +29,7 @@ import { SubSink } from 'subsink';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 export interface FacilityDto {
   OID: number;
@@ -47,6 +48,7 @@ export interface FacilityDto {
   styleUrl: './profile-tab.component.scss',
 })
 export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
+  private toastService = inject(ToastNotificationService);
   public subSink = new SubSink();
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
@@ -367,7 +369,7 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
           this.cdr.detectChanges();
         },
         error: (err) => {
-          console.error('Something went wrong while validating the profile.', err);
+          this.toastService.genericToast('Error', 'Something went wrong while validating the profile.', 'error');
         },
       });
     }
