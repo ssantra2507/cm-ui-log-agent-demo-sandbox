@@ -15,8 +15,9 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { FileDictTerm } from 'projects/cm-midas-api';
 import { FileAttachment } from 'src/cm-model/core';
 import { FileService } from 'src/cm-services/core/file.service';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthenticationService,CoreService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
 import {
   validFileType,
@@ -28,6 +29,7 @@ import {
 
 /** Attach file component. */
 @Component({
+  standalone: false,
   selector: 'core-attachfile-modal',
   templateUrl: './attachfile.component.html',
   styleUrls: ['./attachfile.component.scss'],
@@ -86,10 +88,12 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     private modalService: BsModalService,
     private fileService: FileService,
     private authenticationService: AuthenticationService,
+    private coreService:CoreService,
     private toastr: ToastrService,
     private spinner: NgxSpinnerService,
     protected helpService: HelpService,
-    private domSanitizer: DomSanitizer
+    private domSanitizer: DomSanitizer,
+    protected toastService: ToastNotificationService
   ) {
     super();
   }
@@ -231,7 +235,6 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
           },
           (err) => {
             this.spinner.hide();
-            this.toastr.error('Upload failed.', null, { positionClass: 'toast-top-center' });
             console.log('Upload Error: ' + err);
           }
         );
@@ -483,6 +486,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
 
   /** Link newly attached files to episode */
   public save(): void {
+    this.coreService.fileDirty.next(true);
     let anyFiles = false;
     let anyDeleted = false;
     let newFiles: FileDictTerm[] = new Array();

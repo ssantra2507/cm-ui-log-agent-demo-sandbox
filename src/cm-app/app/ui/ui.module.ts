@@ -12,6 +12,7 @@ import { CollapseModule } from 'ngx-bootstrap/collapse';
 import { CmIntegrationModule } from 'src/cm-integration/cm-integration.module';
 import { MenubarModule } from 'primeng/menubar';
 import { MegaMenuModule } from 'primeng/megamenu';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { ProgressSpinnerComponent } from './progress-spinner/progress-spinner.component';
 import { CriticalErrorComponent } from './pages/criticalerror/criticalerror.component';
 import { FooterRdeComponent } from './footer-rde/footer-rde.component';
@@ -20,6 +21,7 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 import { LayoutComponent } from './layout/layout.component';
 import { HeaderComponent } from './header/header.component';
 import { FooterComponent } from './footer/footer.component';
+import { DocumentListComponent } from './document-list/document-list.component';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -34,6 +36,7 @@ import { FooterComponent } from './footer/footer.component';
     FooterRdeComponent,
   ],
   imports: [
+    ToastComponent,
     CommonModule,
     BrowserAnimationsModule,
     RouterModule,
@@ -48,6 +51,7 @@ import { FooterComponent } from './footer/footer.component';
     CmIntegrationModule,
     MenubarModule,
     MegaMenuModule,
+    DocumentListComponent,
   ],
   exports: [LayoutComponent],
 })

@@ -65,11 +65,12 @@ import { CareManagementFunctions } from 'src/cm-model/classes/care-management-fu
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { IndexDbService } from './service/index-db.service';
-
 @Component({
+  standalone: false,
   selector: 'cm-app-formdefinition',
   templateUrl: './form-definition.component.html',
   styleUrls: ['./form-definition.component.scss'],
@@ -202,6 +203,7 @@ export class FormDefinitionComponent
     public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef,
     public fieldTabService: FieldTabService,
+    protected toastService: ToastNotificationService,
     private indexDbService: IndexDbService,
     private location: Location
   ) {
@@ -222,7 +224,10 @@ export class FormDefinitionComponent
       fieldRulesService,
       loaderService,
       null,
-      spinner
+      spinner,
+      null,
+      null,
+      toastService
     );
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
@@ -242,7 +247,12 @@ export class FormDefinitionComponent
     }
   }
 
-  ngOnInit(): void {
+   ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.isDataLoaded = false;
     this.fieldTabService.formType = '';
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
@@ -668,7 +678,7 @@ export class FormDefinitionComponent
       if (this.formOID === 0) {
         this.rewriteURL(response.OID);
       }
-      this.toastr.success('Save Success!', 'Form Saved Successfully');
+      this.toastService.successToast();
     } else {
       this.formDefinitionService.formNameRef = '';
       this.afterSuccessfulSave();
@@ -967,6 +977,7 @@ export class FormDefinitionComponent
               this.formDefinitionService.enableEditInfo = storedData.enableEditInfo;
               this.screenMode = storedData.screenMode;
 
+              this.theForm?.get('previewScreen.reviewDate')?.setValue(storedData?.previewScreenDate);
               this.getFocusDefinitionType();
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
@@ -1477,6 +1488,7 @@ export class FormDefinitionComponent
         ? this.theForm?.getRawValue()?.authentication
         : this.authentication,
       preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
+      previewScreenDate: this.theForm.getRawValue()?.previewScreen?.reviewDate,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
       defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,

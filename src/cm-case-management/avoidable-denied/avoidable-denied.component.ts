@@ -4,10 +4,15 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -43,9 +48,12 @@ import {
   HCMAvoidDeniedDaysExtendedScreenTuple,
   HCMService,
   UserFormForm,
+  MidasFunctions,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
@@ -66,6 +74,7 @@ import {
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { getAvoidableTabReferences } from 'src/cm-model/hcm-model';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { customGridStateManagement } from '../cm-case-management';
 import { FooterComponent } from './footer/footer.component';
@@ -75,6 +84,7 @@ import { NotesTabComponent } from './notes-tab/notes-tab.component';
 import { ShippingTabComponent } from './shipping-tab/shipping-tab.component';
 import { PayerAttributionsTabComponent } from './payer-attributions-tab/payer-attributions-tab.component';
 import { EntriesComponent } from './entries/entries.component';
+import { CausesComponent } from './causes/causes.component';
 
 @Component({
   selector: 'cm-app-avoidable-denied',
@@ -92,6 +102,8 @@ import { EntriesComponent } from './entries/entries.component';
     PayerAttributionsTabComponent,
     EntriesComponent,
     SelectFirstInvalidDirective,
+    CausesComponent,
+    GenerateDocumentsComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
@@ -102,6 +114,16 @@ export class AvoidableDeniedComponent
   extends ModuleComponent<HCMAvoidDeniedDays, HCMAvoidableDeniedStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  documentGenerateSelected: string = null;
+  moduleInfo: ModuleInfo;
+  public valueData: ReporTrackDocumentListQuery;
+  public functionCodeDocumentList: MidasFunctions;
+  public documentLength: number = 0;
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  public documentSidebarEnabled: boolean = false;
+  public countEffect: EffectRef;
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
 
@@ -135,6 +157,9 @@ export class AvoidableDeniedComponent
   public isEntryInValidFlag: boolean = false;
 
   public avoiddeniedaccesslogID: number;
+  saveOnly: number;
+  lastDocumentStatus: boolean;
+  isInvalidDocSidebar: boolean;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -155,12 +180,14 @@ export class AvoidableDeniedComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    private sidebarCommentService: SidebarCommentsService,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
     private worklistService: WorklistService,
     private location: Location,
-    public cmcasemanagement: CmCaseManagementService
+    public cmcasemanagement: CmCaseManagementService,
+    protected toastService: ToastNotificationService,
+    public documentService: DocumentService,
+    public cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -181,9 +208,15 @@ export class AvoidableDeniedComponent
       rulesService,
       spinner,
       CMFunctionsTree.AvoidableDeniedDays,
-      helpService
+      helpService,
+      toastService
     );
-
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
     this.formName = 'Avoidable Denied Days';
     this.isTabDevice = isIOSDevice();
   }
@@ -194,22 +227,78 @@ export class AvoidableDeniedComponent
     this.getSecureComments();
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
     this.addNewEntry();
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    window.addEventListener('storage', this.storageListener);
   }
 
   ngAfterViewInit() {
+    // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       this.setActiveTab();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
       this.registerForSidebarComments();
-    }, 0);
+      this.registerForSidebarDocument();
+    }, 100);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
+    super.ngOnDestroy();
+    this.cmcasemanagement.expandedRowIndex = 0;
+
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    window.removeEventListener('storage', this.storageListener);
     this.refCustomGridState = this.cmcasemanagement.customGridState;
 
     super.ngOnDestroy();
@@ -220,8 +309,70 @@ export class AvoidableDeniedComponent
       Appeals: this.cmcasemanagement.expandStatus,
       ShippingInformation: this.cmcasemanagement.expandStatus,
       Entry: this.cmcasemanagement.expandStatus,
+      Causes: this.cmcasemanagement.expandStatus,
     };
   }
+
+  documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const avoidableCtrl = this.theForm?.get('AvoidableDaysComments');
+    if (
+      (this.sidebarEnabled && avoidableCtrl?.enabled && avoidableCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      return;
+    }
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  }
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+      this.cdRef.detectChanges();
+    });
+  }
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
 
   /* Form Model */
   protected getReactiveForm(): FormGroup {
@@ -238,7 +389,7 @@ export class AvoidableDeniedComponent
   private AvoidableDeniedDays(data?, index?) {
     return this.fb.group({
       isNew: [false],
-      FieldID: ['' || index],
+      FieldID: [index ?? ''],
       AuthorizationNo: ['', this.customValidators.noInvalidCacheCharacters()],
       AvoidableDeniedDays: ['', this.customValidators.noInvalidCacheCharacters()],
       CaseIDNo: ['', this.customValidators.noInvalidCacheCharacters()],
@@ -280,17 +431,9 @@ export class AvoidableDeniedComponent
       Appeals: data?.Appeals
         ? this.fb.array(data?.Appeals.map((Appeals, AppealsID) => this.Appeals(Appeals, AppealsID)))
         : this.fb.array([]),
-      DepartmentAttribution: data?.DepartmentAttribution
-        ? this.fb.array(data?.DepartmentAttribution.map((Depdata, DepID) => this.DepartmentAttribution(Depdata, DepID)))
-        : this.fb.array([]),
-      NonAttributedCauses: data?.NonAttributedCauses
-        ? this.fb.array(
-            data?.NonAttributedCauses.map((NonAttrdata, NonAttrID) => this.NonAttributedCauses(NonAttrdata, NonAttrID))
-          )
-        : this.fb.array([]),
-      PhysicianAttribution: data?.PhysicianAttribution
-        ? this.fb.array(data?.PhysicianAttribution.map((Phydata, PhyID) => this.PhysicianAttribution(Phydata, PhyID)))
-        : this.fb.array([]),
+      DepartmentAttribution: this.fb.array([]),
+      NonAttributedCauses: this.fb.array([]),
+      PhysicianAttribution: this.fb.array([]),
       ShippingInformation: data?.ShippingInformation
         ? this.fb.array(data?.ShippingInformation.map((Shipdata, ShipID) => this.ShippingInformation(Shipdata, ShipID)))
         : this.fb.array([]),
@@ -298,8 +441,135 @@ export class AvoidableDeniedComponent
         ? this.fb.array(data?.Files.map(() => this.createFileControl()))
         : this.fb.array([this.createFileControl()]),
       isExpanded: [false],
+      Causes:
+        data?.DepartmentAttribution || data?.PhysicianAttribution || data?.NonAttributedCauses
+          ? this.createCausesControl(data)
+          : this.fb.array([]),
     });
   }
+
+  private createCausesControl(data): FormArray {
+    let newFormArray = this.fb.array([]);
+    let index = 0;
+    if (data.PhysicianAttribution) {
+      data.PhysicianAttribution.forEach((physician) => {
+        index++;
+        const formGroup = this.Causes(physician, index, 'Physician');
+        newFormArray.push(formGroup);
+      });
+    }
+    if (data.DepartmentAttribution) {
+      data.DepartmentAttribution.forEach((department) => {
+        index++;
+        const formGroup = this.Causes(department, index, 'Department');
+        newFormArray.push(formGroup);
+      });
+    }
+
+    if (data.NonAttributedCauses) {
+      data.NonAttributedCauses.forEach((nonAttributedData) => {
+        index++;
+        const formGroup = this.Causes(nonAttributedData, index, 'NonAttributed');
+        newFormArray.push(formGroup);
+      });
+    }
+    return newFormArray;
+  }
+
+  private Causes(data, index?, causeType?) {
+    return this.fb.group(
+      {
+        FieldID: [index ?? ''],
+        causesType: [causeType ?? ''],
+        isNew: [data?.isNew ?? ''],
+        Physician: [{ value: data?.Physician || this.emptyDictEntry, disabled: causeType !== 'Physician' }],
+        PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
+        PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
+        NonAttributedCause: [
+          {
+            value: data?.NonAttributedCause || data.PhysicianCause || data.DepartmentCause || this.emptyDictEntry,
+            disabled: causeType !== 'NonAttributedCause',
+          },
+        ],
+        Department: [{ value: data.Department || this.emptyDictEntry, disabled: causeType !== 'Department' }],
+        DepartmentCause: [data.DepartmentCause || this.emptyDictEntry],
+        DepartmentDays: [data.DepartmentDays || '', this.customValidators.integer()],
+        NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
+        Days: [
+          data?.PhysicianDays || data?.DepartmentDays || data?.NonAttributedCauseDays || data?.Days || '',
+          this.customValidators.integer(),
+        ],
+      },
+      {
+        asyncValidators: [
+          this.customValidators?.mandatoryAsyncValidator('Physician', ['PhysicianDays']),
+          this.customValidators?.mandatoryAsyncValidator('Department', ['DepartmentDays']),
+          this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', ['NonAttributedCauseDays']),
+        ],
+      }
+    );
+  }
+
+  PhysicianAttribution(causesCtrl) {
+    return this.fb.group({
+      FieldID: [causesCtrl.get('FieldID')?.value],
+      isNew: [causesCtrl.get('isNew')?.value],
+      Physician: [causesCtrl.get('Physician')?.value],
+      PhysicianCause: [causesCtrl.get('NonAttributedCause')?.value],
+      PhysicianDays: [causesCtrl.get('PhysicianDays')?.value],
+    });
+  }
+  private DepartmentAttribution(causesCtrl): FormGroup {
+    return this.fb.group({
+      FieldID: [causesCtrl.get('FieldID')?.value],
+      isNew: [causesCtrl.get('isNew')?.value],
+      Department: [causesCtrl.get('Department')?.value],
+      DepartmentCause: [causesCtrl.get('NonAttributedCause')?.value],
+      DepartmentDays: [causesCtrl.get('DepartmentDays')?.value],
+    });
+  }
+  private NonAttributedCauses(causesCtrl): FormGroup {
+    return this.fb.group({
+      FieldID: [causesCtrl.get('FieldID')?.value],
+      isNew: [causesCtrl.get('isNew')?.value],
+      NonAttributedCause: [causesCtrl.get('NonAttributedCause')?.value],
+      NonAttributedCauseDays: [causesCtrl.get('NonAttributedCauseDays')?.value],
+    });
+  }
+
+  private buildCausesModel() {
+    const avoidableDeniedDays = this.theForm?.get('AvoidableDeniedDays') as FormArray;
+    avoidableDeniedDays.controls?.forEach((avoidCtrl: FormGroup) => {
+      if (avoidCtrl.get('Causes')) {
+        const causesCtrl = avoidCtrl?.get('Causes') as FormArray;
+        (avoidCtrl?.get('PhysicianAttribution') as FormArray)?.clear();
+        (avoidCtrl?.get('DepartmentAttribution') as FormArray)?.clear();
+        (avoidCtrl?.get('NonAttributedCauses') as FormArray)?.clear();
+        causesCtrl.controls.forEach((ctrl) => {
+          const formKey =
+            ctrl?.get('causesType')?.value === 'Physician'
+              ? 'PhysicianAttribution'
+              : ctrl?.get('causesType')?.value === 'Department'
+              ? 'DepartmentAttribution'
+              : 'NonAttributedCauses';
+          const formArray = avoidCtrl?.get(formKey) as UntypedFormArray;
+          formArray.push(this[formKey](ctrl));
+        });
+      }
+    });
+  }
+
+  private filterCausesData() {
+    const deleteKey = 'Causes';
+    if (this.theData.AvoidableDeniedDays?.length > 0) {
+      this.theData?.AvoidableDeniedDays?.forEach((formData) => {
+        if (formData[deleteKey]) {
+          delete formData[deleteKey];
+        }
+      });
+    }
+  }
+
   private AppealHistory(data?, index?): FormGroup {
     return this.fb.group({
       Comments: [data?.Comments || '', this.customValidators.noInvalidCacheCharacters()],
@@ -308,8 +578,8 @@ export class AvoidableDeniedComponent
   }
   private Appeals(data?, index?): FormGroup {
     return this.fb.group({
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
       AppealStatus: [data?.AppealStatus || '', this.customValidators.noInvalidCacheCharacters()],
       DateOfAppeal: [data?.DateOfAppeal || '', this.customValidators.dateSyntaxValidator()],
       AppealEnteredBy: [data?.AppealEnteredBy || this.emptyDictEntry],
@@ -317,55 +587,7 @@ export class AvoidableDeniedComponent
       AppealCommentsRef: [data?.AppealStatusComments ? Utilities.updateCommentValue(data?.AppealStatusComments) : ''],
     });
   }
-  private DepartmentAttribution(data?, index?): FormGroup {
-    return this.fb.group(
-      {
-        FieldID: ['' || index],
-        isNew: ['' || data?.isNew],
-        Department: [data?.Department || this.emptyDictEntry],
-        DepartmentCause: [data?.DepartmentCause || this.emptyDictEntry],
-        DepartmentDays: [data?.DepartmentDays || '', this.customValidators.integer()],
-      },
-      {
-        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Department', [
-          'DepartmentCause',
-          'DepartmentDays',
-        ]),
-      }
-    );
-  }
-  private NonAttributedCauses(data?, index?): FormGroup {
-    return this.fb.group(
-      {
-        FieldID: ['' || index],
-        isNew: ['' || data?.isNew],
-        NonAttributedCause: [data?.NonAttributedCause || this.emptyDictEntry],
-        NonAttributedCauseDays: [data?.NonAttributedCauseDays || '', this.customValidators.integer()],
-      },
-      {
-        asyncValidators: this.customValidators?.mandatoryAsyncValidator('NonAttributedCause', [
-          'NonAttributedCauseDays',
-        ]),
-      }
-    );
-  }
-  private PhysicianAttribution(data?, index?): FormGroup {
-    return this.fb.group(
-      {
-        FieldID: ['' || index],
-        isNew: ['' || data?.isNew],
-        Physician: [data?.Physician || this.emptyDictEntry],
-        PhysicianCause: [data?.PhysicianCause || this.emptyDictEntry],
-        PhysicianDays: [data?.PhysicianDays || '', this.customValidators.integer()],
-      },
-      {
-        asyncValidators: this.customValidators?.mandatoryAsyncValidator('Physician', [
-          'PhysicianCause',
-          'PhysicianDays',
-        ]),
-      }
-    );
-  }
+
   private createFileControl(data?): FormGroup {
     return this.fb.group({
       File: this.fb.group({
@@ -377,8 +599,8 @@ export class AvoidableDeniedComponent
   }
   private ShippingInformation(data?, index?) {
     return this.fb.group({
-      FieldID: ['' || index],
-      isNew: ['' || data?.isNew],
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
       Carrier: [data?.Carrier || this.emptyDictEntry],
       DateShipmentSent: [data?.DateShipmentSent || '', [this.customValidators?.dateSyntaxValidator()]],
       DateShipmentReceived: [data?.DateShipmentReceived || '', [this.customValidators?.dateSyntaxValidator()]],
@@ -430,6 +652,7 @@ export class AvoidableDeniedComponent
 
   public getDataToStore(): string | HCMAvoidableDeniedStorageEntity {
     this.buildDataForStore();
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -446,6 +669,9 @@ export class AvoidableDeniedComponent
       selectedTabIndex: this.selectedTabIndex,
       payersDataCount: this.payersDataCount,
       isNotEmptyForm: this.isNotEmptyForm,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
   private buildDataForStore() {
@@ -455,6 +681,7 @@ export class AvoidableDeniedComponent
     if (!this.theForm.value.hasOwnProperty('AvoidableDeniedDays')) {
       delete this.theData.AvoidableDeniedDays;
     }
+    this.buildCausesModel();
     const formValue = this.theForm.value;
     this.theData = { ...this.theData, ...formValue };
     this.cleanUpForm();
@@ -499,6 +726,11 @@ export class AvoidableDeniedComponent
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
     this.selectedTabIndex = storedData?.selectedTabIndex;
     this.payersDataCount = storedData?.payersDataCount;
+    this.documentSidebarEnabled = storedData?.documentSidebarState ?? true;
+    this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+    if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
     // below settimeout block temporary fix for concurrent review entry scroll issue
     setTimeout(() => {
       const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -520,9 +752,22 @@ export class AvoidableDeniedComponent
 
           this.theData = response?.Data;
           this.extScreenData = response.ExtScreenData;
+          this.moduleInfo = {
+            functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+            EncounterOID: String(this.encounterOID),
+            EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+            UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+            PageSize: 5,
+            PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+          };
           this.addAdditionalControls();
           this.selectedRow = this.getAvoidableDeniedDaysByIndex(0);
-          if (this.theData?.OID && this.theData?.OID !== undefined) this.assignFields(false);
+          if (this.theData?.OID && this.theData?.OID !== undefined) {
+            this.assignFields(false);
+          } else if (this.functionCode.endsWith('I')) {
+            this.theForm.patchValue(this.theData);
+            this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+          }
           if (this.theData?.AvoidableDaysComments) this.hasOldComments = true;
 
           if (this.theData?.EncounterDRG?.OID && this.theData?.EncounterDRG?.Name) {
@@ -569,23 +814,44 @@ export class AvoidableDeniedComponent
     this.selectedTabIndex = event?.detail.index + 1;
   }
 
-  private showWarningMessage() {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Empty row detected',
-        message: warningMessages.avoidNoTypeData,
-        icon: MessageIcon.warning,
-        responseButtons: [
-          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        ],
-      },
-      'message-dialog'
-    );
+  private showWarningMessage(isDaysWarning?) {
+    let modalOptions;
+    if (!isDaysWarning) {
+      modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Empty row detected',
+          message: warningMessages.avoidNoTypeData,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+    } else {
+      let daysMessage: string = 'The sum of attributed days does not equal the computed #Days for: <br>';
+      isDaysWarning?.forEach((data) => {
+        daysMessage = daysMessage + data + '<br>';
+      });
+      daysMessage = daysMessage + '<br>' + 'Would you like to save these as entered?';
+      modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: '',
+          message: daysMessage,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+    }
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
     const saveSub = saveWarningRef.onHide.subscribe(() => {
       saveSub.unsubscribe();
-      if (saveWarningRef?.content?.value === 'Ok') {
+      if (saveWarningRef?.content?.value === 'Ok' || saveWarningRef?.content?.value === 'Yes') {
         this.logUpdates();
         this.saveData();
       }
@@ -607,6 +873,34 @@ export class AvoidableDeniedComponent
     this.selectedRow = this.getAvoidableDeniedDaysByIndex(this.selectedRowIndex);
   }
 
+  checkTotalCausesDayValidation(): string[] {
+    const warningArray: string[] = [];
+    this.theData?.AvoidableDeniedDays?.forEach((avoidDeniedData) => {
+      if (avoidDeniedData?.AvoidableDeniedDays.toString() !== avoidDeniedData?.TotalPhysicianDays.toString()) {
+        warningArray.push(avoidDeniedData?.TypeOfDaysAD?.Name + '-' + avoidDeniedData?.DateOfADDaysBegin);
+      }
+    });
+    return warningArray;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+
   /** Save Form: Changes Status value to differentiate b/w Save&close and save&continue
    * @param saveAndClose - true or false
    */
@@ -614,9 +908,7 @@ export class AvoidableDeniedComponent
     this.saveAndCloseStatus = saveAndClose;
     this.saveClicked = true;
     this.closeEvent = 'Save';
-    if(this.theForm?.status !== 'INVALID' && this.child?.theForm?.status !== 'INVALID') {
-      this.isNewValueUpdate();
-    }
+    this.isNewValueUpdate();
     if (this.invalidTabAndFields?.clear) {
       this.invalidTabAndFields.clear();
     }
@@ -624,6 +916,9 @@ export class AvoidableDeniedComponent
     if (!this.theForm.value?.AvoidableDeniedDays) {
       delete this.theData.AvoidableDeniedDays;
     }
+
+    this.buildCausesModel();
+
     await this.waitForAsyncValidation();
     this.updateModelFromForm();
     this.saveCommentData();
@@ -637,13 +932,13 @@ export class AvoidableDeniedComponent
     // Trigger form validation, including async validators
     this.theForm.markAllAsTouched();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
-
     // Check form validity and proceed to save if valid
     if (
       this.theForm.valid &&
       (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
       !this.isLoading
     ) {
+      // Save document list data directly
       this.isEntryInValidFlag = false;
       if (!this.theData?.PatientOID && this.patientOID) {
         this.theData.PatientOID = this.patientOID;
@@ -652,6 +947,7 @@ export class AvoidableDeniedComponent
         this.theData.EncounterOID = this.encounterOID;
       }
 
+      let daysWarnings = this.checkTotalCausesDayValidation();
       if (this.theData?.AvoidableDeniedDays)
         this.theData.AvoidableDeniedDays = this.clearEmptyArrays(this.theData.AvoidableDeniedDays, [
           'isNew',
@@ -664,10 +960,16 @@ export class AvoidableDeniedComponent
         delete this.theData.AvoidableDeniedDays;
         this.showWarningMessage();
       } else {
-        this.logUpdates();
-        this.saveData();
+        if (daysWarnings.length > 0) {
+          this.showWarningMessage(daysWarnings);
+        } else {
+          this.logUpdates();
+          this.filterCausesData();
+          this.saveData(saveAndClose);
+        }
       }
     } else {
+      this.documentGenerateSelected = null;
       this.processInvalidSave(HCMAvoidableEntryGridTabs, false, this.getCurrentAvoidableForm, true);
       const { AvoidableDeniedDays, ...otherFields } = this.theForm.controls;
       this.processInvalidSave(HCMAvoidableDeniedTabs, true, otherFields);
@@ -675,23 +977,32 @@ export class AvoidableDeniedComponent
       if (this.isEntryInValidFlag) {
         this.isAccordionExpanded.Entries = true;
       } else if (!this.isTabValid('CommonFields')) this.isAccordionExpanded.CommonFields = true;
-      else if (!this.isTabValid('UserFields')) this.isAccordionExpanded.UserFieldsAccordion = true;
+      else if (
+        this.child?.theModel?.invalidGrids?.length ||
+        this.child?.theModel?.invalidMultiDictControls?.length ||
+        this.child?.theForm?.invalid ||
+        this.isTabValid('UserFields')
+      ) {
+        this.isAccordionExpanded.UserFieldsAccordion = true;
+      }
       this.focusInvalidField = true;
     }
     this.spinner?.hide();
   }
-  public isNewValueUpdate(){
-    this.avoidableDeniedDays?.controls.forEach((formControlValue:FormGroup) => {
+  public isNewValueUpdate() {
+    this.avoidableDeniedDays?.controls.forEach((formControlValue: FormGroup) => {
       formControlValue.get('isNew')?.setValue(false);
-      this.isNewValueChange(formControlValue,'NonAttributedCauses');
-      this.isNewValueChange(formControlValue,'DepartmentAttribution');
-      this.isNewValueChange(formControlValue,'PhysicianAttribution');
-      this.isNewValueChange(formControlValue,'ShippingInformation');
-      this.isNewValueChange(formControlValue,'Appeals');
+      this.isNewValueChange(formControlValue, 'NonAttributedCauses');
+      this.isNewValueChange(formControlValue, 'DepartmentAttribution');
+      this.isNewValueChange(formControlValue, 'PhysicianAttribution');
+      this.isNewValueChange(formControlValue, 'ShippingInformation');
+      this.isNewValueChange(formControlValue, 'Appeals');
     });
   }
-  public isNewValueChange(formControlValue,formName){
-    (formControlValue.get(formName) as FormArray).controls.forEach((each) => { (each as FormGroup).controls.isNew.setValue(false);});
+  public isNewValueChange(formControlValue, formName) {
+    (formControlValue.get(formName) as FormArray).controls.forEach((each) => {
+      (each as FormGroup).controls.isNew.setValue(false);
+    });
   }
   public waitForAsyncValidation(): Promise<void> {
     return new Promise((resolve) => {
@@ -718,28 +1029,74 @@ export class AvoidableDeniedComponent
     });
   }
 
-  public saveData() {
+  private updateFormIsNewStatus() {
+    const avoidableDeniedDays = this.theForm.get('AvoidableDeniedDays') as FormArray;
+    if (avoidableDeniedDays.controls?.length) {
+      avoidableDeniedDays.controls.forEach((avoidable) => {
+        const cuases = avoidable.get('Causes') as FormArray;
+        if (cuases.controls.length) {
+          cuases.controls.forEach((cause) => {
+            cause.get('isNew')?.setValue(false);
+          });
+        }
+      });
+    }
+  }
+
+  public saveData(saveAndClose?: boolean) {
+    this.saveOnly = !saveAndClose ? 1 : null;
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     this.subSink.sink = this.hcmApiService
-      ?.setHCMAvoidDenyDays({ Data: this.theData, ExtScreenData: this.extScreenData })
+      ?.setHCMAvoidDenyDays({
+        Data: this.theData,
+        ExtScreenData: this.extScreenData,
+        SaveOnly: this.saveOnly,
+      })
       .subscribe(
         (response) => {
           if (response !== -1) {
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
-            if (!this.saveAndCloseStatus) this.saveBtnDisabledStatus = true;
-            of({})
-              .pipe(delay(10), take(1))
-              .subscribe(() => {
-                this.submittedInvalid = false;
-                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                this.theForm?.markAsPristine();
-                this.child?.theForm.markAsPristine();
-              });
+            this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
+
+            if (!this.saveAndCloseStatus) {
+              this.saveBtnDisabledStatus = true;
+              of({})
+                .pipe(delay(10), take(1))
+                .subscribe(() => {
+                  this.submittedInvalid = false;
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.theForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
+                  this.updateFormIsNewStatus();
+                });
+            }
+            if (this.documentGenerateSelected !== null) {
+              this.accessLogApi(AccessLogAction.Modify, response);
+              if (this.documentGenerateSelected === 'singleDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+              } else if (this.documentGenerateSelected === 'groupDocument') {
+                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
+              }
+              this.documentGenerateSelected = null;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.theForm?.markAsPristine();
+              return;
+            }
+            this.onClosePillRemoveDocDetails(this.storageKey);
           } else {
-            this.toastr.error('Unable to save the form');
+            this.toastService.ErrorToast();
+            this.documentGenerateSelected = null;
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => {
+          this.toastService.ErrorToast();
+        }
       );
+  }
+
+  validateForm(event) {
+    this.documentGenerateSelected = event;
+    this.saveForm();
   }
 
   /**Accordion toggle Expand/Collapse Button */
@@ -760,11 +1117,19 @@ export class AvoidableDeniedComponent
   }
 
   toggleCommentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const avoidableCtrl = this.theForm?.get('AvoidableDaysComments');
     if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && this.theForm?.get('AvoidableDaysComments')?.valid) ||
-      this.isInquiryMode
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && avoidableCtrl?.enabled && avoidableCtrl?.invalid)
     ) {
+      return;
+    }
+    if (!this.sidebarEnabled || (this.sidebarEnabled && avoidableCtrl?.valid) || this.isInquiryMode) {
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -805,6 +1170,10 @@ export class AvoidableDeniedComponent
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments || !!this.theForm?.get('AvoidableDaysComments')?.value,
               label: 'Comments',
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
             });
           }
         })

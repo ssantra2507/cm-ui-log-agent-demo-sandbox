@@ -1,0 +1,103 @@
+@if (documentList) {
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+} @if (loading) {
+<app-loader
+  title="Compiling document"
+  subtitle="This may take some time. Please wait a while."
+  [progress]="progress"
+></app-loader>
+} @if (!loading && !error) {
+<div id="documentViewerScreen">
+  <div class="row">
+    <div class="col-md-12">
+      <div
+        class="container-fluid toolbar-spacing"
+        [ngClass]="
+          isComplianceEnabled && hasSecurityEnabled() && (hasDeletePermission() || hasCopyPermission())
+            ? 'form-top-bar-ipad'
+            : 'form-top-bar'
+        "
+      >
+        <div class="d-flex flex-wrap align-items-center">
+          <div class="toolbar-title-row">
+            <!-- Document Name -->
+            <span class="doc-name-text">{{ documentName }}</span>
+          </div>
+          <div class="d-flex flex-wrap align-items-center toolbar-controls-row">
+            <!-- Pagination -->
+            <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+              @if (paginator) {
+              <sympl-paginator
+                compact="true"
+                [current]="currentPage"
+                insert-text="Document"
+                (paginate)="onPageChange($event)"
+                page-size="1"
+                [total]="numOfDocuments"
+              ></sympl-paginator>
+              }
+            </div>
+            <!-- Buttons -->
+            <div class="d-flex align-items-center flex-wrap">
+              <cm-field-rules-icon></cm-field-rules-icon>
+              <sympl-tertiary-button
+                icon="si-file-search"
+                text="Details"
+                class="mirror-sympl-tools-menu"
+                (click)="getDocumentDetails()"
+              ></sympl-tertiary-button>
+              <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
+                <sympl-tertiary-button
+                  icon="si-file-down"
+                  text="Download"
+                  class="mirror-sympl-tools-menu"
+                  (click)="toggleDownloadDropdown($event)"
+                ></sympl-tertiary-button>
+                <div class="dropdown-menu dropdown-placement" [class.show]="showDownloadOptions">
+                  @if (showDownloadOptions) {
+                  <sympl-list-field
+                    [options]="downloadOptions"
+                    searchable="false"
+                    has-separator="true"
+                    (symplvalue)="onDownloadOptionSelected($event)"
+                  ></sympl-list-field>
+                  }
+                </div>
+              </div>
+              <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
+                @if (isDocTypeWordDocument ) {<sympl-tertiary-button
+                  icon="si-folder-open"
+                  text="Add documents to the document list"
+                  class="mirror-sympl-tools-menu"
+                  (click)="toggleDocumentListDropdown($event)"
+                ></sympl-tertiary-button
+                >}
+
+                <div class="dropdown-menu dropdown-width" [class.show]="showDocumentListOptions">
+                  @if (showDocumentListOptions) {
+                  <sympl-list-field
+                    [options]="documentListOptions"
+                    searchable="false"
+                    has-separator="true"
+                    (symplvalue)="onDocumentOptionSelected($event)"
+                  ></sympl-list-field>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-12">
+      <div>
+        <div class="frame-container">
+          <iframe id="iFrame" [src]="frameSource" class="frame" #devExpressIframe> </iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+}

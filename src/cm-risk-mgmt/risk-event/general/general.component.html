@@ -23,9 +23,11 @@
               [cmclass]="hasError(theForm.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('Facility'))" class="text-invalid">
+              @if (hasError(theForm.get('Facility'))) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('Facility'), 'Facility') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -45,9 +47,11 @@
               "
             ></cm-dictionary>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('EnteredBy')) && !btnCopytoQMClicked" class="text-invalid">
+              @if (hasError(theForm.get('EnteredBy')) && !btnCopytoQMClicked) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('EnteredBy'), 'Entered By') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -69,9 +73,11 @@
               [currentDateError]="validationError(theForm.get('DateReceived'), 'Date Received')"
             ></cm-date>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('DateReceived')) && !btnCopytoQMClicked" class="text-invalid">
+              @if (hasError(theForm.get('DateReceived')) && !btnCopytoQMClicked) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('DateReceived'), 'Date Received') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -103,9 +109,11 @@
               [currentDateError]="validationError(theForm.get('DateOfEvent'), 'Event Date')"
             ></cm-date>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('DateOfEvent'))" class="text-invalid">
+              @if (hasError(theForm.get('DateOfEvent'))) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('DateOfEvent'), 'Event Date') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -124,6 +132,7 @@
                   [readonly]="isInquiry"
                 ></cm-time>
                 <div class="form-row row validation-row ps-sm-2">
+                  @if (hasError(theForm.get('Time'))) {
                   <span
                     appLongPress
                     triggers=""
@@ -133,11 +142,11 @@
                     (hideTooltip)="timeValidation.hide()"
                     [tooltipAppendToBody]="true"
                     [isDisabled]="utils.isBsTooltipHidden"
-                    *ngIf="hasError(theForm.get('Time'))"
                     class="text-invalid validation-msg-truncate"
                   >
                     {{ validationError(theForm.get('Time'), 'Time') }}
                   </span>
+                  }
                 </div>
               </div>
             </div>
@@ -153,6 +162,7 @@
                   [readonly]="isInquiry"
                 ></cm-text>
                 <div class="form-row row validation-row pt-1 ps-2">
+                  @if (hasError(theForm.get('Shift'))) {
                   <span
                     appLongPress
                     triggers=""
@@ -162,11 +172,11 @@
                     (hideTooltip)="shiftValidation.hide()"
                     [tooltipAppendToBody]="true"
                     [isDisabled]="utils.isBsTooltipHidden"
-                    *ngIf="hasError(theForm.get('Shift'))"
                     class="text-invalid shift-error-truncate"
                   >
                     {{ validationError(theForm.get('Shift'), 'Shift') }}
                   </span>
+                  }
                 </div>
               </div>
             </div>
@@ -182,14 +192,21 @@
             <cm-text
               formControlName="EventNo"
               maxlength="22"
-              [cmclass]="hasError(theForm.get('EventNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [cmclass]="
+                hasError(theForm.get('EventNo')) && !EventNoValidation ? 'form-icon-field-invalid' : 'form-icon-field'
+              "
+              (onblur)="theForm.get('EventNo').setValue(theForm.get('EventNo').value?.toUpperCase())"
               [readonly]="isInquiry"
             ></cm-text>
+            @if(!EventNoValidation){
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('EventNo'))" class="text-invalid">
+              @if (hasError(theForm.get('EventNo'))) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('EventNo'), 'Event No.') }}
               </span>
+              }
             </div>
+            }
           </div>
         </div>
       </div>
@@ -222,9 +239,11 @@
               "
             ></cm-dictionary>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('Location')) && !btnCopytoQMClicked" class="text-invalid">
+              @if (hasError(theForm.get('Location')) && !btnCopytoQMClicked) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('Location'), 'Location') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -242,9 +261,11 @@
               [readonly]="isInquiry"
             ></cm-text>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="theForm.get('Room').hasError('invalidCacheCharacters')" class="text-invalid">{{
+              @if (theForm.get('Room').hasError('invalidCacheCharacters')) {
+              <span class="text-invalid">{{
                 'Cannot contain ' + theForm.get('Room').errors['invalidCacheCharacters']
               }}</span>
+              }
             </div>
           </div>
         </div>
@@ -263,9 +284,11 @@
               (changed)="onEventTypeChange($event)"
             ></cm-dictionary>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('Type'))" class="text-invalid">
+              @if (hasError(theForm.get('Type'))) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('Type'), 'Event Type') }}
               </span>
+              }
             </div>
           </div>
         </div>
@@ -285,9 +308,11 @@
         <div class="form-row row validation-row pt-1 ps-sm-2">
           <div class="ml-auto col-lg-8 ps-2">
             <!-- <span *ngIf="theForm.get('Quantity').hasError('pattern')" class="text-invalid">Enter a number.</span> -->
-            <span *ngIf="hasError(theForm.get('Quantity'))" class="text-invalid">
+            @if (hasError(theForm.get('Quantity'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('Quantity'), 'Quantity') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -304,16 +329,16 @@
               [filterParameter]="this.riskEventTypeClass"
               fgName="RiskParameters"
               [templateItem]="this.riskParameterTemplate"
-              [parentArray]="this.theModel.RiskParameters"
+              [parentArray]="this.theModel?.RiskParameters"
               (changed)="onUIControlValueChange('RiskParameters', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>
         <div class="row validation-row pt-1">
           <div class="ml-auto col-lg-8 ps-lg-2 ps-sm-3">
-            <span *ngIf="theForm.get('RiskParameters').hasError('duplicates')" class="text-invalid"
-              >Duplicate entries found.</span
-            >
+            @if (theForm.get('RiskParameters').hasError('duplicates')) {
+            <span class="text-invalid">Duplicate entries found.</span>
+            }
           </div>
         </div>
       </div>
@@ -387,9 +412,11 @@
               [currentDateError]="validationError(theForm.get('DateClosed'), 'Date Closed')"
             ></cm-date>
             <div class="row validation-row pt-1 ps-sm-3">
-              <span *ngIf="hasError(theForm.get('DateClosed'))" class="text-invalid">
+              @if (hasError(theForm.get('DateClosed'))) {
+              <span class="text-invalid">
                 {{ validationError(theForm.get('DateClosed'), 'Date Closed') }}
               </span>
+              }
             </div>
           </div>
         </div>

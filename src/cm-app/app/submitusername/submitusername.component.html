@@ -1,0 +1,65 @@
+<form [formGroup]="userNameForm">
+  <div class="container-fluid form-section modal-width">
+    <div class="row mx-0 pt-2">
+      <div class="col-9 p-0 text-center padding-header">
+        <div class="p-0 modal-header">Midas</div>
+        <div class="p-0 modal-header">
+          {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
+        </div>
+        <div class="p-0 heading-xs modal-header">Forgot password</div>
+      </div>
+      <div class="padding-right col-3 text-end">
+        <sympl-icon name="si-help-circle" size="md" aria-label="Help" (click)="loadHelpDocument()"></sympl-icon>
+        <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+      </div>
+    </div>
+    <div class="row pt-4">
+      <div class="col form-icon-wrapper">
+        <div class="px-2" [(appSelectFirstInvalid)]="selectInvalidField">
+          <cm-text
+            (input)="editUsername()"
+            (changed)="editUsername()"
+            formControlName="userName"
+            placeholder="Username"
+            autofocus="autofocus"
+            [cmclass]="userNameForm?.get('userName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+        </div>
+        @if (userNameForm?.get('userName')?.invalid) {
+        <span class="d-block hasTexError text-invalid px-2">{{ validationError(userNameForm?.get('userName')) }}</span>
+        }
+      </div>
+      @if(validUsername){
+      <div class="pt-1 px-4 text-valid">
+        An email with a link to reset your password has been sent. If you do not receive it, please contact your system
+        administrator.
+      </div>
+      }@if(invalidUsername){
+      <div class="pt-1 px-4 text-invalid">
+        Your account may be expired, locked, or missing an email address. Please verify that you have entered the
+        correct username, and then contact your system administrator to add an email or reset your password.
+      </div>
+      }
+    </div>
+    <div class="row pt-3 pb-3">
+      <div class="col d-flex justify-content-center">
+        @if(!validUsername){
+        <sympl-primary-button
+          type="button"
+          text="Reset password"
+          class="m-2 text-nowrap button-pad float-end"
+          (click)="triggerResetPasswordMail()"
+          [disabled]="invalidUsername"
+        ></sympl-primary-button>
+        } @else {
+        <sympl-primary-button
+          type="button"
+          text="Close"
+          class="m-2 text-nowrap button-pad float-end"
+          (click)="close()"
+        ></sympl-primary-button>
+        }
+      </div>
+    </div>
+  </div>
+</form>

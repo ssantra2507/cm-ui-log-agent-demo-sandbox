@@ -20,10 +20,14 @@
       <cm-app-header
         [isInquiry]="isInquiryMode"
         [disableFields]="disableFieldsOnCompleteStatus"
+        [moduleInfo]="moduleInfo"
         (getEpisode)="getEpisode($event)"
+        (isFormValid)="checkFormValidity($event)"
         [theForm]="theForm"
+        [documentLength]="documentLength"
+        (documentListToastEmitter)="documentListToast()"
       ></cm-app-header>
-      <div class="container-fluid no-padding alloybody form-background">
+      <div class="container-fluid no-padding alloybody form-background form-adjust">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
           <div class="pt-4 pb-2 px-3">
             <div class="accordion-header justify-space-between">
@@ -120,21 +124,13 @@
                   ></cm-app-general-tab>
                   }
                 </sympl-tab>
-                <sympl-tab
-                  name="Referral"
-                  disabled="false"
-                  [icon]="isTabValid('Referral') ? '' : 'si-alert-triangle'"
-                  selected="false"
-                >
-                  @if(theData){
-                  <cm-app-concurrent-referral
-                    [disableFields]="disableFieldsOnCompleteStatus"
-                    [referralForm]="theForm"
-                  ></cm-app-concurrent-referral>
-                  }
+                <sympl-tab name="Referral" disabled="false" [icon]="isTabValid('Referral') ? '' : 'si-alert-triangle'"
+                  selected="false">
+                  <cm-app-concurrent-referral [disableFields]="disableFieldsOnCompleteStatus"
+                    [referralForm]="theForm" (formValueChange)="formValueChange($event)"></cm-app-concurrent-referral>
                 </sympl-tab>
+                @if (this.showInterQualMRSTab) {
                 <sympl-tab
-                  *ngIf="this.showInterQualMRSTab"
                   name="InterQual"
                   disabled="false"
                   [icon]="isTabValid('InterQualMRS') ? '' : 'si-alert-triangle'"
@@ -151,8 +147,8 @@
                   ></cm-app-interqualMRS-tab>
                   }
                 </sympl-tab>
+                } @if (this.showMCGTab) {
                 <sympl-tab
-                  *ngIf="this.showMCGTab"
                   name="MCG"
                   disabled="false"
                   [icon]="isTabValid('MCG') ? '' : 'si-alert-triangle'"
@@ -170,7 +166,7 @@
                   ></cm-mcg-tab>
                   }
                 </sympl-tab>
-                @if(episodeExtScreenData){
+                }
                 <sympl-tab
                   name="Review user fields"
                   disabled="false"
@@ -189,7 +185,6 @@
                   ></cm-tab-user-fields>
                   }
                 </sympl-tab>
-                }
               </sympl-tabs>
               <div class="status-border">
                 @if (theData) {<cm-app-status
@@ -205,8 +200,6 @@
             </div>
           </div>
         </div>
-
-        @if(seriesExtScreenData){
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
@@ -267,8 +260,6 @@
             </div>
           </div>
         </div>
-        }
-
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
           <div class="pt-4 pb-2 px-3">
             <div
@@ -297,7 +288,7 @@
   </div>
   <cm-app-footer
     (concurrentSaveCallback)="saveForm($event)"
-    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog); onClosePillFromCancel(this.storageKey)"
     [isInquiry]="isInquiryMode"
     [disabledStatus]="saveBtnDisabledStatus"
   ></cm-app-footer>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit } from '@angular/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -14,16 +14,17 @@ interface fieldObject {
  * component declarator for the Formly radio group input
  */
 @Component({
+  standalone: false,
   selector: 'formly-field-radio',
   template: `
-    <div class="col" *ngIf="to.options | formlySelectOptions : field | async; let list">
+    @if (to.options | formlySelectOptions : field | async; as list) {
+    <div class="col">
       <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col pe-0 d-flex flex-wrap">
           <div class="dynamicRadioControl">
-            <div
-              class="eachRadioControlfield"
-              *ngFor="let option of to.options | formlySelectOptions : field | async; trackBy: uniqueIdentifer"
-            >
+            @for ( option of to.options | formlySelectOptions : field | async; track uniqueIdentifer(i, option); let i =
+            $index) {
+            <div class="mirror-sympl-radio-group">
               <input
                 class="p-2"
                 type="radio"
@@ -33,22 +34,26 @@ interface fieldObject {
                 [value]="option.value"
                 [(ngModel)]="selectedValue"
                 (ngModelChange)="onChange()"
+                [ngClass]="getFormlyRadioCss(this.rulesService.validationDisplayStatus$ | async, i)"
               />
               <label class="pt-0">{{ option?.label }}</label>
             </div>
+            }
           </div>
-          <div *ngIf="!fieldData.inGrid" class="mt-1" style="display: inline-block;">
+          @if (!fieldData.inGrid) {
+          <div style="display: inline-block;">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
+          }
         </div>
       </div>
     </div>
+    }
   `,
   styles: [
     `
       .dynamicRadioControl {
         display: flex;
-        align-items: center;
         gap: 1rem;
         white-space: normal;
       }
@@ -65,11 +70,14 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
 
   /** uid of radio group template component. Assigned to Date.now */
   uid: number;
+  /** Debounce timer to prevent rapid recursion */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private changeTimeout: any;
 
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    */
-  constructor(public rulesService: RulesService) {
+  constructor(public rulesService: RulesService, private elemRef: ElementRef) {
     super();
   }
 
@@ -121,5 +129,35 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
   }
   public uniqueIdentifer(option: fieldObject) {
     return option?.label;
+  }
+
+  public onChange(): void {
+    if (this.fieldData?.onChange) {
+      // Clear existing timeout to debounce rapid changes
+      if (this.changeTimeout) {
+        clearTimeout(this.changeTimeout);
+      }
+
+      // Set a short delay to allow the rule to execute but prevent infinite loops
+      this.changeTimeout = setTimeout(() => {
+        this.fieldData.onChange(this.field.key);
+        this.changeTimeout = null;
+      }, 10);
+    }
+  }
+
+  protected getFormlyRadioCss(ruleServiceCheck: boolean, index: number): string {
+    let cssStyleRadio = '';
+    let checkRadioGroupMandatory = this.field?.data?.field?.Mandatory;
+    if (ruleServiceCheck && checkRadioGroupMandatory) {
+      if (
+        (this.formControl?.value?.length === 0 || !this.formControl?.value) &&
+        this.formControl?.status === 'INVALID' &&
+        index === 0
+      ) {
+        cssStyleRadio = 'radio-invalid form-icon-field-invalid';
+      }
+    }
+    return cssStyleRadio;
   }
 }

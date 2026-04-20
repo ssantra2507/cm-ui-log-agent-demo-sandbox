@@ -16,7 +16,6 @@ export enum RiskEventTabs {
   Attribution,
   Referrals,
   NonPatient,
-  Comments,
   UserFields,
 }
 
@@ -79,7 +78,6 @@ export function GetRiskEventTabReference() {
       // Outcomes Tab
       Outcomes: RiskEventTabs.Outcomes,
       Treatment: RiskEventTabs.Outcomes,
-      Comment: RiskEventTabs.Comments,
       // Attribution Tab
       Interventions: RiskEventTabs.Outcomes,
       Departments: RiskEventTabs.Attribution,
@@ -87,11 +85,10 @@ export function GetRiskEventTabReference() {
       AttributionPhysicians: RiskEventTabs.Attribution,
       // Referrals Tab
       Referrals: RiskEventTabs.Referrals,
-      // Comments Tab
-      _Abstract: RiskEventTabs.Comments,
       // NonPatient Tab
       NonPTID: RiskEventTabs.NonPatient,
       NonPTName: RiskEventTabs.NonPatient,
+      NonPTDOB: RiskEventTabs.NonPatient,
       NonPTHomePhone: RiskEventTabs.NonPatient,
       NonPTOccupation: RiskEventTabs.NonPatient,
       NonPTSex: RiskEventTabs.NonPatient,
@@ -138,6 +135,7 @@ export function GetRiskEventTabReference() {
   };
 }
 export interface RiskEventStorageEntity extends PillEntity {
+  documentSidebarState: boolean;
   functionCode: MidasFunctions;
   isInquiryMode: boolean;
   encounterOID: number;
@@ -156,4 +154,16 @@ export interface RiskEventStorageEntity extends PillEntity {
   isReferralsDependentFieldExpanded: boolean;
   btnCopytoQMClicked: boolean;
   qmEventFromRiskCreated: boolean;
+  isDataSentToComplaince: boolean;
+  dataSentToComplainceToastMessage: string;
+  hideSendtoCompliance: boolean;
+  UserfieldsClicked: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+  isCopyToQmDisabled?: boolean;
+  isDeletePermission: boolean;
+  isInvalidDocSidebar?: boolean;
+  documentLength?: number;
+  handleInlineOnSave?: boolean;
 }

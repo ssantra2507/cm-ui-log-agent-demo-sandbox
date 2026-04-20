@@ -12,7 +12,7 @@ import {
 
 import { NgxSpinnerService } from 'ngx-spinner';
 import { Subscription, finalize } from 'rxjs';
-import { CommonModule, DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { HCMService, MCGIntegrationService, Patient } from 'projects/cm-midas-api';
 import { MCGIntegrationInfo } from 'projects/cm-midas-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -25,7 +25,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
   templateUrl: './mcgreview.component.html',
   styleUrls: ['./mcgreview.component.scss'],
   encapsulation: ViewEncapsulation.None,
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
 })
@@ -54,7 +54,7 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.spinner.show();
     this.getMCGIntegrationInfoSub = this.mcgIntegrationService
       .getMCGIntegrationInfo(this.encounterID, this.patientID, this.userName, this.appVersion)
       .pipe(
@@ -83,7 +83,7 @@ export class MCGReviewComponent implements OnInit, OnDestroy {
 
     if (event.data === 'MCG workflow complete') {
       this.exitClicked.emit({
-        episodeId: this.mcgIntegrationInfo.EpisodeId,
+        episodeId: this.mcgIntegrationInfo?.EpisodeId,
       });
     }
   }

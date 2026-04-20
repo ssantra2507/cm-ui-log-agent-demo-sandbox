@@ -34,8 +34,8 @@
             "
             formArrayName="Referrals"
           >
+            @for (item of this.getControls(theForm, 'Referrals'); track item; let i = $index) {
             <div
-              *ngFor="let item of this.getControls(theForm, 'Referrals'); let i = index"
               class="form-row row border-alloy-subtle border-top-0 border-start-0 border-end-0"
               [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
               formGroupName="{{ i }}"
@@ -135,6 +135,7 @@
                     type="button"
                     class="pt-1"
                     container="body"
+                    aria-label="Open Attachments Modal"
                     (focus)="setGridCurrentRow(i)"
                     (click)="
                       AttachFile(
@@ -155,6 +156,7 @@
                 <sympl-icon
                   id="referralMenu{{ i }}"
                   name="si-more-horizontal"
+                  class="multi-select-menu action-button-dropdown"
                   [disabled]="isInquiry || disableReferralsForm"
                   data-bs-toggle="dropdown"
                   aria-haspopup="true"
@@ -195,8 +197,7 @@
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="isClipboardEmpty('referral') ? 'dropdown-item-disabled' : ''"
-                    (click)="gridPasteItem(i, item, 'referral', referralTemplate, 'DefaultGridReferralName')
-                  "
+                    (click)="gridPasteItem(i, item, 'referral', referralTemplate, 'DefaultGridReferralName')"
                   >
                     <sympl-icon name="si-clipboard-paste" size="sm"
                       ><sympl-tooltip [text]="isClipboardEmpty('referral') ? '' : 'Paste Row'"></sympl-tooltip
@@ -215,10 +216,12 @@
                 </ul>
               </div>
             </div>
+            }
           </div>
         </div>
 
-        <div *ngIf="referralsGridLength > intialNumofRows" class="cm-view-more-background">
+        @if (referralsGridLength > intialNumofRows) {
+        <div class="cm-view-more-background">
           <div class="btn-view-more-less-container">
             <sympl-tertiary-button
               type="button"
@@ -228,21 +231,17 @@
             ></sympl-tertiary-button>
           </div>
         </div>
+        }
         <div class="row validation-row mb-3">
           <div class="col text-invalid">&nbsp;{{ referralErrorMessage }}</div>
         </div>
       </div>
     </div>
     <div formArrayName="Referrals">
-      <div
-        *ngFor="let item of this.getControls(theForm, 'Referrals'); let childi = index"
-        formGroupName="{{ childi }}"
-        [hidden]="childi !== this.currentRow"
-      >
-        <div
-          class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3"
-          *ngIf="isReferralsDependentFieldExpanded; else collapsed"
-        >
+      @for (item of this.getControls(theForm, 'Referrals'); track item; let childi = $index) {
+      <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow">
+        @if (isReferralsDependentFieldExpanded) {
+        <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
           <div #referralDetailsgrid>
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
               <sympl-icon name="si-chevron-down si-sm me-1" class="cm-twisty-backgroundcolor"></sympl-icon>
@@ -286,7 +285,8 @@
               </div>
             </div>
           </div>
-          <div #referralDetailsgrid *ngIf="childi === this.currentRow">
+          @if (childi === this.currentRow) {
+          <div #referralDetailsgrid>
             <div class="row py-2 pe-1 mb-lg-2">
               <div class="col-sm-3">
                 <div class="row">
@@ -304,9 +304,11 @@
                           : 'form-icon-field-invalid'
                       "
                     ></cm-date>
-                    <div *ngIf="hasError(item.get('DateResponseExpected'))" class="text-invalid pt-1">
+                    @if (hasError(item.get('DateResponseExpected'))) {
+                    <div class="text-invalid pt-1">
                       {{ validationError(item.get('DateResponseExpected'), 'Resp. Exp.') }}
                     </div>
+                    }
                   </div>
                 </div>
               </div>
@@ -326,9 +328,11 @@
                           : 'form-icon-field-invalid'
                       "
                     ></cm-date>
-                    <div *ngIf="hasError(item.get('DateResponseReceived'))" class="text-invalid pt-1">
+                    @if (hasError(item.get('DateResponseReceived'))) {
+                    <div class="text-invalid pt-1">
                       {{ validationError(item.get('DateResponseReceived'), 'Resp. Rec.') }}
                     </div>
+                    }
                   </div>
                 </div>
               </div>
@@ -363,7 +367,7 @@
                   lookuptitle="Actions"
                   fgName="Actions"
                   [templateItem]="this.actionTemplate"
-                  [parentArray]="theModel.Referrals && theModel.Referrals[childi]?.Actions"
+                  [parentArray]="theModel?.Referrals && theModel.Referrals[childi]?.Actions"
                   [disabled]="!hasValue(currentFormGroup) || isInquiry || disableReferralsForm"
                   (changed)="onUIControlValueChange('Actions', $event)"
                 ></cm-dictionarymultr>
@@ -373,29 +377,33 @@
               <div class="col-sm-3">
                 <div class="row">
                   <div class="col-lg-8 col-md-12 text-invalid ms-auto ps-sm-3 ps-lg-2">
-                    <div *ngIf="DuplicateActionValidationError(childi)" class="text-invalid">
-                      Duplicate entries found.
-                    </div>
+                    @if (DuplicateActionValidationError(childi)) {
+                    <div class="text-invalid">Duplicate entries found.</div>
+                    }
                   </div>
                 </div>
               </div>
             </div>
           </div>
+          }
         </div>
-        <ng-template #collapsed>
-          <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isReferralsDependentFieldExpanded)" class="cm-twisty-icon">
-              <span #collapseTitle class="mr-4">
-                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
-                <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
-              </span>
-              <span #firstFieldText>
-                <label class="cm-contains-label" *ngIf="getReasonFieldData()">Contains data</label>
-              </span>
+        } @else {
+        <div (click)="toggleExpandCollapseBtn()">
+          <span [ngClass]="getDependentGridClass(isReferralsDependentFieldExpanded)" class="cm-twisty-icon">
+            <span #collapseTitle class="mr-4">
+              <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
+              <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
-          </div>
-        </ng-template>
+            <span #firstFieldText>
+              @if (getReasonFieldData()) {
+              <label class="cm-contains-label pt-0">Contains data</label>
+              }
+            </span>
+          </span>
+        </div>
+        }
       </div>
+      }
     </div>
   </form>
 </div>

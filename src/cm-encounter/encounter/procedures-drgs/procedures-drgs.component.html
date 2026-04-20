@@ -31,8 +31,8 @@
         "
         formArrayName="Procedures"
       >
+        @for (item of this.getControls(theForm, 'Procedures'); track item; let i = $index) {
         <div
-          *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
           class="form-row row p-0 m-0"
           [ngClass]="
             i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
@@ -137,9 +137,11 @@
             </ul>
           </div>
         </div>
+        }
       </div>
 
-      <div *ngIf="procedureGridLength > defaultNoOfRows" class="cm-view-more-background">
+      @if (procedureGridLength > defaultNoOfRows) {
+      <div class="cm-view-more-background">
         <div class="btn-view-more-less-container">
           <sympl-tertiary-button
             type="button"
@@ -149,6 +151,7 @@
           ></sympl-tertiary-button>
         </div>
       </div>
+      }
 
       <div class="row validation-row mb-3">
         <div class="col text-invalid">
@@ -156,17 +159,12 @@
         </div>
       </div>
       <div formArrayName="Procedures">
-        <div
-          *ngFor="let item of this.getControls(theForm, 'Procedures'); let childi = index"
-          formGroupName="{{ childi }}"
-          [hidden]="childi !== this.currentRow"
-        >
-          <div *ngIf="isProceduresDependentGridExpanded; else collapsed" class="pb-1">
-            <div
-              #proceduresgrid
-              *ngIf="childi === this.currentRow"
-              class="border-rounded details-container mt-2 mx-1 px-3"
-            >
+        @for (item of this.getControls(theForm, 'Procedures'); track item; let childi = $index) {
+        <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow">
+          @if (isProceduresDependentGridExpanded) {
+          <div class="pb-1">
+            @if (childi === this.currentRow) {
+            <div #proceduresgrid class="border-rounded details-container mt-2 mx-1 px-3">
               <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
                 <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
@@ -176,36 +174,41 @@
                   <label>CPT Modifier</label>
                 </div>
                 <div class="col-10 form-icon-wrapper multiline-frame" [formGroup]="item">
+                  @if (!isLoading && theModel && theModel.Procedures) {
                   <cm-dictionarymultr
-                    *ngIf="!isLoading && theModel && theModel.Procedures"
                     dictionary="CPTMODIFIER"
                     fgName="CPTModifierDetails"
                     [templateItem]="cptModifiersTemplate"
-                    [parentArray]="theModel.Procedures[childi]?.CPTModifierDetails"
+                    [parentArray]="theModel?.Procedures[childi]?.CPTModifierDetails"
                     [disabled]="!hasValue(item) || isInquiry"
                     [displayFields]="['Code', 'Name']"
                     [displayBoth]="true"
                     [loadfromform]="true"
                     (changed)="onUIControlValueChange('CPTModifierDetails', $event)"
                   ></cm-dictionarymultr>
+                  }
                 </div>
               </div>
             </div>
+            }
           </div>
-          <ng-template #collapsed>
-            <div (click)="toggleExpandCollapseBtn()">
-              <span [ngClass]="getDependentGridClass(isProceduresDependentGridExpanded)" class="cm-twisty-icon">
-                <span #collapseTitle class="mr-4">
-                  <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
-                  <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
-                </span>
-                <span #firstFieldText>
-                  <label class="cm-contains-label" *ngIf="getCptModifierFieldData()">Contains data</label>
-                </span>
+          } @else {
+          <div (click)="toggleExpandCollapseBtn()">
+            <span [ngClass]="getDependentGridClass(isProceduresDependentGridExpanded)" class="cm-twisty-icon">
+              <span #collapseTitle class="mr-4">
+                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
+                <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
               </span>
-            </div>
-          </ng-template>
+              <span #firstFieldText>
+                @if (getCptModifierFieldData()) {
+                <label class="cm-contains-label">Contains data</label>
+                }
+              </span>
+            </span>
+          </div>
+          }
         </div>
+        }
       </div>
     </div>
 
@@ -217,7 +220,7 @@
           [disabled]="isInquiry"
           fgName="APC"
           [templateItem]="APCTemplate"
-          [parentArray]="theModel.APC"
+          [parentArray]="theModel?.APC"
           [displayFields]="['Code', 'Name']"
           (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
           (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
@@ -227,7 +230,9 @@
     </div>
     <div class="form-row row validation-row">
       <div class="col-lg-10 ms-auto mb-2">
-        <span *ngIf="isInvalid('APC')" class="text-invalid">Duplicate entries found.</span>
+        @if (isInvalid('APC')) {
+        <span class="text-invalid">Duplicate entries found.</span>
+        }
       </div>
     </div>
 
@@ -246,7 +251,9 @@
     </div>
     <div class="form-row row validation-row">
       <div class="col-lg-10 ms-auto mb-2">
-        <span *ngIf="isInvalid('DRG')" class="text-invalid">{{ validationError(theForm.get('DRG'), 'DRG') }}</span>
+        @if (isInvalid('DRG')) {
+        <span class="text-invalid">{{ validationError(theForm.get('DRG'), 'DRG') }}</span>
+        }
       </div>
     </div>
 
@@ -273,10 +280,11 @@
               formControlName="Charge"
               currency="true"
               [cmclass]="isInvalid('Charge') ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [showMaxLengthError]="false"
             ></cm-text>
-            <span *ngIf="isInvalid('Charge')" class="text-invalid mt-1">{{
-              validationError(theForm.get('Charge'), 'Charge')
-            }}</span>
+            @if (isInvalid('Charge')) {
+            <span class="text-invalid mt-1">{{ validationError(theForm.get('Charge'), 'Charge') }}</span>
+            }
           </div>
         </div>
       </div>
@@ -294,9 +302,9 @@
         </div>
         <div class="form-row row validation-row">
           <div class="col-lg-8 ms-auto pe-lg-4 ps-md-2">
-            <span *ngIf="isInvalid('DateOfFollowUp')" class="text-invalid">{{
-              validationError(theForm.get('DateOfFollowUp'), 'Start Date')
-            }}</span>
+            @if (isInvalid('DateOfFollowUp')) {
+            <span class="text-invalid">{{ validationError(theForm.get('DateOfFollowUp'), 'Start Date') }}</span>
+            }
           </div>
         </div>
       </div>

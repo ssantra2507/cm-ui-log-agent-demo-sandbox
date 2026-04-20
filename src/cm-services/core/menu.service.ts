@@ -1,20 +1,22 @@
 import { Injectable } from '@angular/core';
-import * as JQuery from 'jquery';
+import $ from 'jquery';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MegaMenuItem, MenuItem } from 'primeng/api';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
+import { AuthService, FunctionListItem } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { MidasUser } from 'src/cm-model/public-api';
+import { ToastNotificationService } from './toast-notification.service';
+import { SessionStorageService } from './session-storage.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -35,6 +37,9 @@ export class MenuService {
   private megaMenuSMArray: CMFunction[] = [];
 
   private bsModalRef: BsModalRef;
+  midasUser: MidasUser;
+  signonurl: string;
+  disableMenu: boolean;
 
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
@@ -48,7 +53,10 @@ export class MenuService {
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
     private encounterService: EncounterService,
-    private helpservice:HelpService
+    private helpservice: HelpService,
+    protected toastService: ToastNotificationService,
+    private authService: AuthService,
+    private sessionStorage: SessionStorageService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -76,63 +84,62 @@ export class MenuService {
     }
     if (this.megaMenuArray.length > 0) {
       let mnuArray = new Array<CMFunction>();
+      const sectionMap = new Map<number, CMFunction[]>();
+
+      for (const fn of this.megaMenuArray) {
+        const section = fn.columnSection;
+
+        let functions = sectionMap.get(section);
+        if (!functions) {
+          functions = [];
+          sectionMap.set(section, functions);
+        }
+
+        functions.push(fn);
+      }
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
-      for (const [index, cmFunction] of this.megaMenuArray.entries()) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      for (const [columnSection, functions] of sectionMap) {
         const columns = new Array<MenuItem>();
         const rows = new Array<MenuItem>();
-        const i = { items: [] } as MenuItem;
-        // Create Header Row
-        i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
-        // Loop cmFunction SubMenus to set remaining row items
-        // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
-        // The below lines of code required for Focus Entry/Inquiry access because for Focus
-        // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
-        for (const sub of cmFunction.SubMenus) {
-          if (sub?.FunctionCode === MidasFunctions.ANGFE || sub?.FunctionCode === MidasFunctions.ANGFI) {
-            const focEntry = mnuArray.find((itm) => itm.DisplayName === sub?.DisplayName);
-            if (!focEntry || focEntry === undefined) {
+
+        for (const cmFunction of functions) {
+          const i: MenuItem = { items: [] };
+          // Create Header Row
+          i.items.push({
+            label: cmFunction.DisplayName,
+            icon: cmFunction.icon,
+          });
+          // Loop cmFunction SubMenus to set remaining row items
+          // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
+          // The below lines of code required for Focus Entry/Inquiry access because for Focus
+          // we have the Function Codes ANGFE for all Focus types and ANGFI for inquiry and we need only one Menu Link. Security for the selected focus will be addressed in FocusLookup component
+          for (const sub of cmFunction.SubMenus) {
+            // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
+            const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
+            if (editItem) {
               mnuArray.push(sub);
               i.items.push(this.buildMenuItem(sub, true));
-            }
-          }
-          // check if user has both Entry and Inquiry access then add Entry Level Submenu only as Inquiry is not needed Ref:US#627831
-          const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
-          if (editItem) {
-            mnuArray.push(sub);
-            i.items.push(this.buildMenuItem(sub, true));
-          } else {
-            // If not Entry/Edit function, then check if Inquiry function
-            const viewItem = this.cmFunctions?.viewFunctions.find((viewFunc) => viewFunc === sub?.FunctionCode);
-            if (viewItem) {
-              // check if the Display Names match for both the Entries.
-              const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
-              if (!viewEntry || viewEntry === undefined) {
-                // entry item/menu  do not exist meaning User has only Inquiry access
-                i.items.push(this.buildMenuItem(sub, true));
+            } else {
+              // If not Entry/Edit function, then check if Inquiry function
+              const viewItem = this.cmFunctions?.viewFunctions.find((viewFunc) => viewFunc === sub?.FunctionCode);
+              if (viewItem) {
+                // check if the Display Names match for both the Entries.
+                const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
+                if (!viewEntry || viewEntry === undefined) {
+                  // entry item/menu  do not exist meaning User has only Inquiry access
+                  i.items.push(this.buildMenuItem(sub, true));
+                }
               }
             }
           }
+          // Push Items into MenuItem[] rows array
+          rows.push(i);
         }
-        // Push Items into MenuItem[] rows array
-        rows.push(i);
         // Push MenuItem[] rows array into MenuItem[] columns array
-        columns.push(rows[0]);
+        columns.push(...rows);
         // Push MenuItem[] columns array into MegaMenuItem[] array
-        //  Some columns allow for two module sections (e.g. QM and CM)
-        //  Use comparisons between coupled modules to determine positioning in column, if applicable
-        if (
-          cmFunction.DisplayName === 'Case Management' &&
-          this.megaMenuArray[index - 1]?.DisplayName === 'Quality Management'
-        ) {
-          megaMenuItems[0].items[index - 1].push(rows[0]);
-        } else if (
-          cmFunction.DisplayName === 'Focus Study' &&
-          this.megaMenuArray[index - 1]?.DisplayName === 'Data Vision'
-        ) {
-          megaMenuItems[0].items[index - 1].push(rows[0]);
-        } else {
-          megaMenuItems[0].items.push(columns);
-        }
+        megaMenuItems[0].items.push(columns);
       }
     }
     return megaMenuItems;
@@ -151,11 +158,11 @@ export class MenuService {
         items: [],
       },
     ];
-
-    // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuSMArray.length === 0) {
       megaMenuItems = [];
     }
+
+    // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuSMArray.length > 0) {
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
       for (const cmFunction of this.megaMenuSMArray) {
@@ -190,6 +197,18 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.megaMenuArray);
     this.traverseCMFunctionForAccess(this.megaMenuSMArray);
+    for (const menu of this.megaMenuArray) {
+      if (menu.FunctionCode === 'QAE') {
+        for (const subMenu of menu.SubMenus) {
+          if (subMenu.FunctionCode === 'QAR') {
+            this.helpservice.getQualityMngtEntry(true);
+            break;
+          } else {
+            this.helpservice.getQualityMngtEntry(false);
+          }
+        }
+      }
+    }
   }
 
   /** traverseCMFunctionForAccess goes through the CMFunction array and checks the user account for access and removes menu items that are not allowed
@@ -206,7 +225,7 @@ export class MenuService {
           delete jsonArray[i].SubMenus;
         }
       }
-      // If user does not have access to function...
+      // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
@@ -216,8 +235,9 @@ export class MenuService {
           true
         )
       ) {
-        // Remove this entry from the array and subtract 1 from i to avoid skipping an entry
+        // And sub-menu is empty altogether...
         if (!jsonArray[i].SubMenus) {
+          // Remove primary menu entry from the array and subtract 1 from i to avoid skipping an entry
           jsonArray.splice(i, 1);
           i--;
         }
@@ -267,7 +287,7 @@ export class MenuService {
               if (this[item.ClickAction]) {
                 this[item.ClickAction](item, event);
               } else {
-                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+                this.toastService.genericToast(`${item.ClickAction} is not a valid function.`, '', 'warning');
               }
             }
           }
@@ -296,7 +316,7 @@ export class MenuService {
         event.stopPropagation();
       }
       //adding active class to the submenu to prevent hide of sub-subMenu
-      let subMenu$: Element = JQuery(event.originalEvent.currentTarget).closest('li').get(0);
+      let subMenu$: Element = $(event.originalEvent.currentTarget).closest('li').get(0);
       setTimeout(() => {
         if (!subMenu$.classList.contains('p-menuitem-active')) {
           subMenu$.classList.add('p-menuitem-active');
@@ -330,38 +350,20 @@ export class MenuService {
       },
       'patient-lookup-modal'
     );
-    this.modalService.show(PatientlookupComponent, modalOptions);
-    let functionCode
-    this.helpservice.routeNo?.subscribe((res)=>{
-      functionCode= res;
-    });
-    // eslint-disable-next-line @typescript-eslint/dot-notation
-    if(cmFunction.FunctionCode === 'EE' &&  window['shouldRunSpellcheck'] === true && functionCode === 'FEE' ){
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      window['shouldRunSpellcheck'] =false;
-    }
+    this.openLookUp(modalOptions, cmFunction);
   }
 
-  /** opens the patient lookup modal
-   * @param cmFunction is the Care Management Functions object to use.
-   * @param event is the handler to the lookup event.
-   */
-  public openFocusLookup(cmFunction: CMFunction, event): void {
-    if (event) {
-      if (event.originalEvent) {
-        event.originalEvent.preventDefault();
-      } else {
-        event.preventDefault();
-      }
+  openLookUp(modalOptions, cmFunction) {
+    this.modalService.show(PatientlookupComponent, modalOptions);
+    let functionCode;
+    this.helpservice.routeNo?.subscribe((res) => {
+      functionCode = res;
+    });
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    if (cmFunction.FunctionCode === 'EE' && window['shouldRunSpellcheck'] === true && functionCode === 'FEE') {
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      window['shouldRunSpellcheck'] = false;
     }
-    const modalOptions = Utilities.getModalOptions<FocuslookupComponent>(
-      {
-        uiFunctionCode: cmFunction.FunctionCode,
-        cmFunction,
-      },
-      'focus-lookup-modal'
-    );
-    this.modalService.show(FocuslookupComponent, modalOptions);
   }
 
   /** opens the form definition lookup modal
@@ -408,12 +410,13 @@ export class MenuService {
     return false;
   }
 
-  /** opens System Management modules directly (no modal lookup)
+  /** opens modules directly using Default Route of module and Function Code only (no modal lookup)
    * @param cmFunction is the Care Management Functions object to use.
    */
-  public openSysMgmtFunction(cmFunction: CMFunction): void {
+  public openDefaultRouteFunction(cmFunction: CMFunction): void {
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,

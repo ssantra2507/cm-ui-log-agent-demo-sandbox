@@ -14,7 +14,10 @@ export class AuthenticationGuard implements CanActivate {
    * @param router is the router being used in the application
    * @param authenticationService is the authentication service used to check for the active authentication state
    */
-  constructor(public router: Router, private authenticationService: AuthenticationService) {}
+  constructor(
+    public router: Router,
+    private authenticationService: AuthenticationService
+  ) {}
 
   /** Login of authentication guard */
   login = '/login';
@@ -46,6 +49,14 @@ export class AuthenticationGuard implements CanActivate {
       // Focus (Unauthenticated) pre-logs guest user in - do not authenticate with current user
       if (this.authenticationService?.getUser() && this.authenticationService?.getUser()?.Code !== 'FOCUSRDE') {
         const route = this.authenticationService?.authenticateWithCurrentUser();
+        if (state?.url?.toLowerCase().includes('/document-viewer')) {
+          this.router.navigate([state.url]);
+          return true;
+        }
+        if (state?.url?.toLowerCase().includes('/pdf-viewer')) {
+          this.router.navigate([state.url]);
+          return true;
+        }
         if (route) {
           this.router.navigate([route]);
           return true;
@@ -64,7 +75,7 @@ export class AuthenticationGuard implements CanActivate {
         ) {
           return this.authenticationService?.loginAsGuest(state.url);
         } else {
-          this.router.navigate([this.login], { queryParams: { returnUrl: state.url } });
+          this.authenticationService?.loginAsSSOUser(state?.url);
         }
         return false;
       }

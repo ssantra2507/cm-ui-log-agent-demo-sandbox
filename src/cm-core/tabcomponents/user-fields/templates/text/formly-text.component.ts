@@ -1,11 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Formly text field component delaration */
 @Component({
+  standalone: false,
   selector: 'formly-field-custom-text',
   template: `
     <div class="col">
@@ -22,8 +24,10 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [attr.grid-field-name]="fieldID"
             [attr.grid-name]="gridName"
             [type]="to.type"
+            [placeholder]="to.placeholder"
             (onblur)="onChange()"
             (cleared)="onChange()"
+            (changed)="onChange()"
             [maxlength]="
               gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
                 ? 60
@@ -34,17 +38,18 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
-          <span
-            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
-            class="text-invalid"
-            [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
-          >
+          @if ( formControl?.invalid && !this.fieldData?.inGrid && formControl?.touched &&
+          !formControl?.errors?.required && !(clikedsaveForm && rulesService.validationDisplayStatus$.value) ) {
+          <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>
+          }
         </div>
-        <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 ps-3">
+        @if (!fieldData.inGrid && shouldShowIcons()) {
+        <div class="col-3 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
+        }
       </div>
     </div>
   `,
@@ -55,7 +60,6 @@ import { FormlyBaseComponent } from '../formly-base.component';
       }
       .not-required {
         padding-top: 8px;
-        padding-left: 8px;
       }
     `,
   ],
@@ -70,8 +74,12 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   clikedsaveForm: boolean = false;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
+   * @param fieldRulesService is the instance of Field Rules Service
    */
-  constructor(public rulesService: RulesService) {
+  constructor(
+    public rulesService: RulesService,
+    public fieldRulesService: FieldRulesService
+  ) {
     super();
   }
   /** OnInit  */
@@ -94,5 +102,15 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.gridName);
     }
+  }
+
+  /** Checks if any icon should be displayed */
+  public shouldShowIcons(): boolean {
+    const hasHelpText = !this.field?.data?.inGrid && this.to && !this.to.label && !!this.to?.helpText;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const hasLegacyHelpText = !this.field?.data && !!(this.field as any)?.HelpText;
+    let showRuleIcon = false;
+    this.fieldRulesService.showRules$.subscribe((show) => showRuleIcon = show);
+    return hasHelpText || hasLegacyHelpText ||showRuleIcon;
   }
 }

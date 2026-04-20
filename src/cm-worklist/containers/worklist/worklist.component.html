@@ -7,6 +7,7 @@
       icon="si-edit"
       class="ms-1 my-auto w-auto ps-0"
       size="sm"
+      aria-label="Worklist Options"
       (click)="openWorklistOptions(false, false, this.isDirty)"
     ></sympl-icon-button>
     <div class="col form-group my-auto p-0">
@@ -245,6 +246,7 @@
               {{ getFormattedPatientName(worklist) }}
             </span>
             <div
+              *ngIf="colitem.ColumnType !== SmarTrackWorklistColumnType.Notes"
               appLongPress
               triggers=""
               [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true)"
@@ -349,6 +351,7 @@
                 [isDisabled]="utils.isBsTooltipHidden"
                 [tooltipAppendToBody]="true"
                 [style.max-width.px]="colitem.Width - 10"
+                [allowClick]="true"
               >
                 {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
               </span>
@@ -366,9 +369,10 @@
               [tooltipAppendToBody]="true"
               (click)="headerClick($event, i, colitem.ColumnType)"
               [style.width.px]="colitem?.Width"
+              [allowClick]="true"
             >
               <span class="worklist-item-text" id="ColumnType{{ i }}" [style.maxwidth.px]="colitem.Width - 35">
-                <!--{{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType) }}-->
+                <!-- {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }} -->
               </span>
             </span>
 
@@ -376,6 +380,7 @@
               <sympl-icon
                 id="extra-menu-button{{ i }}"
                 name="si-more-horizontal"
+                class="multi-select-menu action-button-dropdown"
                 size="sm"
                 class="pr-4"
                 (click)="menuButtonClick()"
@@ -428,16 +433,24 @@
                 name="1date{{ i }}"
                 (changed)="reviewDateCheck('1', i, $event)"
                 appDateSyntaxValidator
-                [disabled]="
-                  this.disableControl(i) ||
-                  worklist.Status.OID === 1 ||
-                  this.worklistService.isHCM(this.activeRulesObject[this.worklists[i].RuleOID])
-                "
+                [disabled]="this.disableControl(i) || worklist.Status.OID === 1"
                 [currentDateError]="reviewDateErrorText[i]"
               ></cm-date>
               <span *ngIf="reviewDateErrorText[i] !== ''" class="text-invalid">
                 {{ reviewDateErrorText[i] }}
               </span>
+            </div>
+            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Notes" class="input-group-custom">
+              <cm-text
+                [(ngModel)]="worklist.Notes"
+                name="notes{{ i }}"
+                [disabled]="this.disableControl(i)"
+                (keydown)="blockKeys(i, $event)"
+                (paste)="onPaste(i, $event)"
+                (drop)="onDrop(i, $event)"
+                class="w-100"
+                [maxlength]="240"
+              ></cm-text>
             </div>
             <div
               [hidden]="

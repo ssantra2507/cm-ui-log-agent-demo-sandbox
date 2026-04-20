@@ -1,0 +1,262 @@
+<form [formGroup]="theForm">
+  <div class="general-container">
+    <div class="sub-heading pb-3 pt-3">Sociodemographic information</div>
+    <div class="sub-heading-ex">Sexuality and identity</div>
+    <div class="d-flex">
+      <div class="col-3 form-icon-wrapper staticdropdown mr-3">
+        <label class="pb-1">Sex (assigned at birth)</label>
+        <cm-staticdropdown
+          [Isdisabled]="isInquiry ? true : null"
+          [optionList]="genderOptionList"
+          [value]="theForm?.get('SDOHSex')?.value"
+          (dropdownValueChanged)="updatedValue($event, 'SDOHSex', true)"
+        ></cm-staticdropdown>
+      </div>
+      @if(SDOHSex){
+      <div class="col-3 form-icon-wrapper">
+        <label class="pb-1"> Sex (Other) </label>
+        <cm-text
+          formControlName="SDOHSexOther"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('SDOHSexOther')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-text>
+        @if( hasError(theForm.get('SDOHSexOther')) ){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('SDOHSexOther'))
+        }}</span>
+        }
+      </div>
+      }
+    </div>
+    <div class="d-flex pt-3">
+      <div class="col-3 form-icon-wrapper mr-3">
+        <label class="pb-1">Gender identity</label>
+        <cm-dictionary
+          dictionary="SDOHGender431"
+          container="body"
+          fieldLabelText="Gender identity"
+          lookuptitle="SDOH Gender"
+          [readonly]="isInquiry"
+          formControlName="SDOHGenderIdentity"
+          (changed)="updatedValue($event, 'SDOHGenderIdentity')"
+        ></cm-dictionary>
+      </div>
+      @if(SDOHGenderIdentity){
+      <div class="col-3 form-icon-wrapper">
+        <label class="pb-1">Gender identity (Other)</label>
+        <cm-text
+          formControlName="SDOHGenderIdentityOther"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('SDOHGenderIdentityOther')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-text>
+        @if( hasError(theForm.get('SDOHGenderIdentityOther')) ){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('SDOHGenderIdentityOther'))
+        }}</span>
+        }
+      </div>
+      }
+    </div>
+    <div class="d-flex pt-3">
+      <div class="col-3 form-icon-wrapper mr-3">
+        <label class="pb-1">Sexual orientation</label>
+        <cm-dictionary
+          dictionary="SDOHSexualOrient433"
+          container="body"
+          fieldLabelText="Sexual orientation"
+          lookuptitle="SDOH Sexual Orientation"
+          [readonly]="isInquiry"
+          formControlName="SDOHSexualOrientation"
+          (changed)="updatedValue($event, 'SDOHSexualOrientation')"
+        ></cm-dictionary>
+      </div>
+      @if(SDOHSexualOrientation){
+      <div class="col-3 form-icon-wrapper">
+        <label class="pb-1">Sexual orientation (Other)</label>
+        <cm-text
+          formControlName="SDOHSexualOrientationOther"
+          [readonly]="isInquiry"
+          [cmclass]="
+            hasError(theForm.get('SDOHSexualOrientationOther')) ? 'form-icon-field-invalid' : 'form-icon-field'
+          "
+        ></cm-text>
+        @if(hasError(theForm.get('SDOHSexualOrientationOther'))){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('SDOHSexualOrientationOther'))
+        }}</span>
+        }
+      </div>
+      }
+    </div>
+    <div class="sub-heading-ex mt-3">Language</div>
+    <div class="d-flex">
+      <div class="col-3 form-icon-wrapper mr-3">
+        <label class="pb-1">English language proficiency</label>
+        <cm-dictionary
+          dictionary="SDOHEnglishProf430"
+          container="body"
+          fieldLabelText="English language proficiency"
+          lookuptitle="SDOH English Language Proficiency"
+          [readonly]="isInquiry"
+          formControlName="SDOHEnglishProficiency"
+        ></cm-dictionary>
+      </div>
+      <div class="col-3 form-icon-wrapper">
+        <label class="pb-1">Primary language, if other</label>
+        <cm-dictionary
+          dictionary="Languages191"
+          container="body"
+          fieldLabelText="Primary language"
+          lookuptitle="SDOH Primary Language"
+          [readonly]="isInquiry"
+          formControlName="SDOHPrimaryLanguage"
+        ></cm-dictionary>
+      </div>
+    </div>
+    <div class="sub-heading-ex mt-3 mb-3">Races and ethnicity</div>
+    <div class="d-flex">
+      <div class="col-12">
+        @if(theModel){
+        <cm-race-ethnicity
+          [theForm]="theForm?.get('SDOHRaceEthnicityGroups')"
+          [theModel]="theModel"
+          [isInquiry]="isInquiry"
+          [tableInfo]="tableData"
+          [customGridState]="customGridState"
+          [multiSelect]="multiSelect"
+        ></cm-race-ethnicity>
+        }
+      </div>
+    </div>
+    <div class="sub-heading-ex mt-3">Additional information</div>
+    <div class="d-flex">
+      <div class="col-3 mr-3 form-icon-wrapper">
+        <label class="pb-1">Geography (Rurality)</label>
+        <cm-dictionary
+          dictionary="SDOHGeography432"
+          container="body"
+          fieldLabelText="Geography (Rurality)"
+          lookuptitle="SDOH Geography (Rurality)"
+          [readonly]="isInquiry"
+          formControlName="SDOHGeography"
+        ></cm-dictionary>
+      </div>
+      <div class="col-3 mb-3">
+        <div class="multiDict_height">
+          <div class="form-icon-wrapper multiline-frame multi-height multi-margin border-alloy-subtle">
+            <label class="pb-1">Disability</label>
+            <cm-dictionarymultr
+              dictionary="SDOHDisability429"
+              [disabled]="isInquiry"
+              [parentArray]="this.theModel?.SDOHDisabilities"
+              fieldLabelText="Disability"
+              lookuptitle="SDOH Disability"
+              [templateItem]="{ Disability: [''], DisabilityName: '' }"
+              fgName="SDOHDisabilities"
+            >
+            </cm-dictionarymultr>
+          </div>
+          @if( theForm?.get('SDOHDisabilities' )?.invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('SDOHDisabilities'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+    <hr />
+    <div class="sub-heading pb-3">Social determinants of health</div>
+    @if(theModel){
+    <cm-app-grid
+      [isInquiry]="isInquiry"
+      [theForm]="theForm?.get('SDOHTerms')"
+      [tableInfo]="tableData"
+      [pTableParam]="tableParam"
+      [enableAddBtn]="true"
+      [expandedRowTemplateRef]="SDOHTerms"
+      (selectedRowIndex)="getSelectedRowIndex($event)"
+      [enableSearch]="'true'"
+      [expandedRowIndex]="customGridState.SDOHTerms"
+      (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'SDOHTerms')"
+    ></cm-app-grid>
+    }
+  </div>
+</form>
+<ng-template #SDOHTerms let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-10 form-icon-wrapper">
+          <label>SDOH term</label>
+          <cm-dictionary
+            dictionary="SDOHTerm438"
+            container="body"
+            [readonly]="isInquiry"
+            fieldLabelText="SDOH term"
+            lookuptitle="SDOH Term"
+            autofocus="autofocus"
+            formControlName="Term"
+            (changed)="getClassAndGroup()"
+            [cmclass]="grid?.get('Term')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [id]="'cm_' + tableData[0]?.formControl + index"
+          ></cm-dictionary>
+
+          @if (grid?.get('Term')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Term')) }}</span>
+          }
+        </div>
+        <div class="form-group col-2 form-icon-wrapper">
+          <label>Date entered</label>
+          <cm-date
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get('SDOHTermDate')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            formControlName="SDOHTermDate"
+            (changed)="validateTerms()"
+          ></cm-date>
+          @if (grid?.get('SDOHTermDate')?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SDOHTermDate')) }}</span>
+          }
+        </div>
+      </div>
+      <div class="row mb-1">
+        <div class="form-group col-6 form-icon-wrapper hide-icon">
+          <label>SDOH group</label>
+          @if(grid?.get('SDOHGroupName').value===null || grid?.get('SDOHGroupName').value===''){
+          <div class="icon-dot">
+            {{ '--' }}
+          </div>
+          } @else{
+          <cm-text formControlName="SDOHGroupName" [readonly]="true" class="hide-border no-padding-0"></cm-text>
+          }
+        </div>
+
+        <div class="form-group col-6 form-icon-wrapper hide-icon">
+          <label>SDOH class</label>
+          @if(grid?.get('SDOHClassName').value===null || grid?.get('SDOHClassName').value===''){
+          <div class="icon-dot">
+            {{ '--' }}
+          </div>
+          } @else{
+          <cm-text formControlName="SDOHClassName" [readonly]="true" class="hide-border no-padding-0"></cm-text>
+          }
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group form-icon-wrapper">
+          <label>Notes</label>
+          <cm-comment
+            [disabled]="isInquiry"
+            formControlName="Notes"
+            [viewonly]="isInquiry"
+            (changed)="validateTerms()"
+            (onchange)="checkSpelling()"
+            (onblur)="validateTerms()"
+            (focusout)="validateTerms()"
+          ></cm-comment>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

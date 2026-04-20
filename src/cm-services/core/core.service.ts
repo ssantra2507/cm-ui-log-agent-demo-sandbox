@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import _remove from 'lodash/remove';
 import {
@@ -18,23 +18,43 @@ import {
   UserFormGetParams,
   SecureCommentInfo,
   CommentTemplateFunction,
+  ReporTrackDocumentListItem,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
-import { Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
-
 /** Injectable declarator */
 @Injectable({
   providedIn: 'root',
 })
 /** Core Service declarator */
 export class CoreService {
+  // Set common codes
+  public setCommonCodes(functionCode: MidasFunctions, episodeOID: number, patientOID: number, encounterOID: number) {
+    this.functionCode = functionCode;
+    this.episodeOID = episodeOID;
+    this.patientOID = patientOID;
+    this.encounterOID = encounterOID;
+  }
+  // Get common codes
+  public getCommonCodes() {
+    return {
+      functionCode: this.functionCode,
+      episodeOID: this.episodeOID,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+    };
+  }
+
   /** The model on user fields */
   private theModel: UserFieldsModel;
-
+  private functionCode: MidasFunctions;
+  private episodeOID: number;
+  private patientOID: number;
+  private encounterOID: number;
   private static parametersCache = new Map<string, string>();
 
   /** Constructor for current instance */
@@ -55,6 +75,34 @@ export class CoreService {
       );
     }
   }
+
+  public countOfDocument = signal<boolean>(null);
+
+  public listOfDocument = signal<boolean>(null);
+
+  public fileDirty = new BehaviorSubject<Boolean>(false);
+
+  public focusFunctionCode = new BehaviorSubject<string>(null);
+
+
+  /** Delete Uploaded File
+   * @param itemOID File ID
+   * @returns Delete result
+   */
+  public documentListDelete(itemOID: number) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentListDelete(itemOID);
+  }
+
+  /** Save Document List
+   * @param itemOID File ID
+   * @returns Save result
+   */
+  public documentCMDocListSet(item: ReporTrackDocumentListItem) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.documentCMDocListSet(item);
+  }
+  public closePill = new BehaviorSubject<boolean>(null);
 
   /** loadPayerRequirement retrieves payer requirements.
    * @param patientOID is the database OID for the patient
@@ -325,7 +373,8 @@ export class CoreService {
           });
         });
 
-        for (let i = 0; i < array.length; i++) {
+        const gridRowCount = Math.max(array.length - 1, 1);
+        for (let i = 0; i < gridRowCount; i++) {
           // const fields = Object.keys(array[i]);
           fields.forEach((fieldID) => {
             const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
@@ -361,10 +410,70 @@ export class CoreService {
     _remove(data, (field) => {
       return field.FieldID === fieldID;
     });
-    for (let i = 0; i < array.length; i++) {
+    for (let i = 0; i < array?.length; i++) {
       const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
       this.buildField(theField, data, fieldID, theForm, fieldTypes, i, null, true);
     }
+  }
+
+  /**
+   * Builds text multiple data - creates separate rows for each value
+   * @param array of field values to iterate through
+   * @param data data to build
+   * @param fieldTypes fieldtypes
+   * @param fieldID the field ID
+   */
+  private buildTextMultipleData(
+    array: unknown[],
+    data: UserFormFieldData[],
+    fieldTypes: UserFormField[],
+    fieldID: string
+  ): void {
+    // Remove all existing entries for this field
+    _remove(data, (field) => {
+      return field.FieldID === fieldID;
+    });
+
+    // Extract string values from array
+    const values = array
+      .map((item) => {
+        if (typeof item === 'string') {
+          return item;
+        }
+        if (typeof item === 'object' && item !== null) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const obj = item as any;
+          // Try common field names: value, then any other string property
+          if (obj.value !== undefined && typeof obj.value === 'string') {
+            return obj.value as string;
+          }
+          // Find first string property
+          for (const key in obj) {
+            if (obj.hasOwnProperty(key)) {
+              const val = obj[key];
+              if (typeof val === 'string') {
+                return val;
+              }
+            }
+          }
+        }
+        return null;
+      })
+      .filter((val) => val && val.trim().length > 0);
+
+    // Create a separate entry for each value with incrementing RowID
+    values.forEach((value, index) => {
+      const newItem = {
+        DisplayValue: value,
+        LogicalValue: '',
+        FieldID: fieldID,
+        ParentRowID: 0,
+        RowID: index,
+        OID: 0,
+        ApplicationVariableOID: 0,
+      };
+      data.push(newItem);
+    });
   }
 
   /**
@@ -431,15 +540,10 @@ export class CoreService {
           }
           break;
         case BaseFieldTypes.Categorical:
-          if (this.theModel.categoricalFields.has(fieldID)) {
-            theField.DisplayValue = this.theModel.categoricalFields.get(fieldID).label;
-            if (this.theModel.categoricalFields.get(fieldID).value) {
-              theField.LogicalValue = this.theModel.categoricalFields.get(fieldID).value as string;
-            } else {
-              theField.DisplayValue = '';
-              theField.LogicalValue = '';
-            }
-          }
+          /// Bug 982860 (2/24/2025, TLB) 'theModel.categoricalFields' has the wrong data within.
+          ///   Updating 'theField' data results in setting incorrect data in openItem.
+          ///   Testing multiple scenarios found 'theField' data is already accurate for Categorical Fields
+          ///   Removing un-necessary code and updating the similar logic in below 'else' statement.
           break;
         case BaseFieldTypes.SelectMultipleFromLookup:
           if (!fromMultiSelect) {
@@ -489,6 +593,19 @@ export class CoreService {
           theField.ApplicationVariableOID = 0;
           break;
         }
+        case BaseFieldTypes.TextMultiple:
+          // Create separate rows for each value (similar to SelectMultipleFromLookup)
+          if (Array.isArray(baseForm.value)) {
+            this.buildTextMultipleData(baseForm.value, data, fieldTypes, fieldID);
+          } else {
+            theField.DisplayValue = baseForm.value || '';
+            theField.LogicalValue = '';
+            theField.ParentRowID = 0;
+            theField.RowID = 0;
+            theField.OID = 0;
+            theField.ApplicationVariableOID = 0;
+          }
+          break;
         default:
           theField.DisplayValue = baseForm.value;
           // theField.LogicalValue = baseForm.value;
@@ -543,15 +660,9 @@ export class CoreService {
 
             break;
           case BaseFieldTypes.Categorical:
-            if (this.theModel.categoricalFields.get(fieldID)?.label) {
-              newDisplayValue = this.theModel.categoricalFields.get(fieldID).label;
-              if (this.theModel.categoricalFields.get(fieldID).value) {
-                newLogicalValue = this.theModel.categoricalFields.get(fieldID).value;
-              } else {
-                newDisplayValue = '';
-                newLogicalValue = '';
-              }
-            }
+            /// Bug 982860 (2/24/2025, TLB) 'theModel.categoricalFields' has the wrong data within.
+            ///   (See notes in above 'if' statement)
+            ///   Testing multiple scenarios found the case statement is not executed for Categorical Fields (removing)
             break;
           case BaseFieldTypes.RadioGroup:
             if (baseForm.value || baseForm.value === 0) {
@@ -581,8 +692,16 @@ export class CoreService {
               }
             }
             break;
+          case BaseFieldTypes.TextMultiple:
+            // Create separate rows for each value
+            if (Array.isArray(baseForm?.value)) {
+              this.buildTextMultipleData(baseForm.value, data, fieldTypes, fieldID);
+            } else {
+              newDisplayValue = baseForm?.value || '';
+            }
+            break;
           default:
-            newDisplayValue = baseForm.value;
+            newDisplayValue = baseForm?.value;
             break;
         }
 

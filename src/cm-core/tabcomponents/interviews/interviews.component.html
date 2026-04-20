@@ -32,8 +32,8 @@
         "
         formArrayName="Interviews"
       >
+        @for (item of this.getControls(theForm, 'Interviews'); track trackByFn($index, item); let i = $index) {
         <div
-          *ngFor="let item of this.getControls(theForm, 'Interviews'); let i = index; trackBy: trackByFn"
           class="row m-0 border-top-0 border-start-0 border-end-0 border-alloy-subtle"
           [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           formGroupName="{{ i }}"
@@ -84,7 +84,6 @@
               class="w-100"
             ></cm-text>
           </div>
-
           <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
             <cm-dictionarylocal
               name="LocationOfInterview"
@@ -93,7 +92,7 @@
               [readonly]="isInquiry || disableInterviewsForm"
               (click)="setGridCurrentRow(i)"
               (changed)="errorCheck(item, interviewTemplate)"
-              (cleared)="errorCheck(item,interviewTemplate)"
+              (cleared)="errorCheck(item, interviewTemplate)"
               container="body"
               class="w-100"
               fieldLabelText="Location"
@@ -107,6 +106,7 @@
                 type="button"
                 class="pt-1"
                 container="body"
+                aria-label="Open Attachments Modal"
                 (click)="setGridCurrentRow(i)"
                 (click)="
                   AttachFile(
@@ -133,7 +133,7 @@
               aria-haspopup="true"
               aria-expanded="false"
               (click)="setGridCurrentRow(i)"
-              ></sympl-icon>
+            ></sympl-icon>
             <ul
               class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
               container="body"
@@ -168,9 +168,8 @@
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('interview') ? 'dropdown-item-disabled' : ''"
-                (click)="
-                gridPasteItem(i, item, 'interview', interviewTemplate, 'DefaultGridInterviewName');
-              "              >
+                (click)="gridPasteItem(i, item, 'interview', interviewTemplate, 'DefaultGridInterviewName')"
+              >
                 <sympl-icon name="si-clipboard-paste" size="sm"
                   ><sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip
                 ></sympl-icon>
@@ -187,10 +186,12 @@
             </ul>
           </div>
         </div>
+        }
       </div>
     </div>
 
-    <div *ngIf="interviewsGridLength > intialNumofRows" class="cm-view-more-background">
+    @if (interviewsGridLength > intialNumofRows) {
+    <div class="cm-view-more-background">
       <div class="btn-view-more-less-container ipad-container-position">
         <sympl-tertiary-button
           type="button"
@@ -200,16 +201,15 @@
         ></sympl-tertiary-button>
       </div>
     </div>
+    }
     <div class="row validation-row mb-3">
       <div class="col text-invalid">&nbsp;{{ interviewErrorMessage }}</div>
     </div>
     <div formArrayName="Interviews">
-      <div
-        *ngFor="let item of this.getControls(theForm, 'Interviews'); let childi = index"
-        formGroupName="{{ childi }}"
-        [hidden]="childi !== this.currentRow"
-      >
-        <div *ngIf="isInterviewsDependentFieldExpanded; else collapsed">
+      @for (item of this.getControls(theForm, 'Interviews'); track item; let childi = $index) {
+      <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow">
+        @if (isInterviewsDependentFieldExpanded) {
+        <div>
           <div #interviewNotes class="border-alloy-subtle border-rounded bg-white mt-2 mx-1 px-3 mb-1">
             <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
               <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
@@ -232,20 +232,23 @@
             </div>
           </div>
         </div>
-        <ng-template #collapsed>
-          <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isInterviewsDependentFieldExpanded)" class="cm-twisty-icon">
-              <span #collapseTitle class="mr-4">
-                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
-                <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
-              </span>
-              <span #firstFieldText>
-                <label class="cm-contains-label" *ngIf="getInterviewNotesFieldData()">Contains data</label>
-              </span>
+        } @else {
+        <div (click)="toggleExpandCollapseBtn()">
+          <span [ngClass]="getDependentGridClass(isInterviewsDependentFieldExpanded)" class="cm-twisty-icon">
+            <span #collapseTitle class="mr-4">
+              <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
+              <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
-          </div>
-        </ng-template>
+            <span #firstFieldText>
+              @if (getInterviewNotesFieldData()) {
+              <label class="cm-contains-label">Contains data</label>
+              }
+            </span>
+          </span>
+        </div>
+        }
       </div>
+      }
     </div>
   </form>
 </div>

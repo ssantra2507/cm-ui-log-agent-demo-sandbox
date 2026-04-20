@@ -1,0 +1,446 @@
+<sympl-modal #modal lang="en" draggable="false" closable header="Graph Axis properties">
+  <storybook-slot-placeholder slot="content">
+    <sympl-tabs
+      has-separator="false"
+      has-extended-separator="false"
+      (selectedTabWithInfo)="selectedTabWithInfo($event)"
+    >
+      @for (tab of tabs; track tab.key; let i = $index) {
+
+      <sympl-tab [name]="tab.name" [selected]="i === 0">
+        <div class="axis-container" [formGroup]="tabForms[i]">
+          <!-- LEFT COLUMN -->
+          <div class="axis-left">
+            <!-- TITLE PROPERTIES -->
+            <div class="property-header">Title Properties:</div>
+            <div class="property-card">
+              <!-- Title Texts -->
+              <div formArrayName="titles">
+                @for (title of tabForms[i].get('titles').controls; track title; let t = $index) {
+                <div [formGroupName]="t">
+                  <sympl-text-field
+                    [label]="'Title ' + (t + 1)"
+                    placeholder="Enter title"
+                    [value]="tabForms[i].get('titles')['controls'][t].get('text')?.value"
+                    (symplvalue)="updateTitleFormValue(i, t, 'text', $event.detail)"
+                    (click)="setTitleDesc('text', t)"
+                  >
+                  </sympl-text-field>
+                </div>
+                }
+              </div>
+
+              <!-- Shared Format -->
+              <sympl-dropdown
+                label="Alignment"
+                [options]="alignmentOptions"
+                [value]="tabForms[i].get('titles')['controls'][0].get('alignment')?.value"
+                (symplvalue)="updateAllTitlesFormat(i, 'alignment', $event.detail)"
+                (click)="setTitleDesc('alignment')"
+              >
+              </sympl-dropdown>
+
+              <div class="row" (click)="setTitleDesc('textColor')">
+                <label class="sympl-label__text mb-1">Text Color</label>
+                <div class="col-3">
+                  <input
+                    type="color"
+                    [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
+                    (input)="updateAllTitlesFormat(i, 'textColor', $any($event.target).value)"
+                    class="color-selector"
+                    [class.color-invalid]="tabForms[i].get('titles')['controls'][0].get('textColor')?.invalid"
+                  />
+                </div>
+                <div class="col-9">
+                  <sympl-text-field
+                    placeholder="#767676"
+                    [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
+                    (symplvalue)="updateAllTitlesFormat(i, 'textColor', $event.detail)"
+                    [errorMessage]="
+                      tabForms[i].get('titles')['controls'][0].get('textColor')?.invalid
+                        ? 'Must be a valid hex color (e.g. #FF0000).'
+                        : ''
+                    "
+                  >
+                  </sympl-text-field>
+                </div>
+              </div>
+
+              <sympl-dropdown
+                class="mt-2"
+                label="Font Family"
+                [options]="fontFamilyOptions"
+                [value]="tabForms[i].get('titles')['controls'][0].get('fontFamily')?.value"
+                (symplvalue)="updateAllTitlesFormat(i, 'fontFamily', $event.detail)"
+                (click)="setTitleDesc('fontFamily')"
+              >
+              </sympl-dropdown>
+
+              <label class="sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
+                <label (click)="setTitleDesc('bold')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('bold')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'bold', $any($event.target).checked)"
+                  />
+                  Bold
+                </label>
+                <label (click)="setTitleDesc('italic')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('italic')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'italic', $any($event.target).checked)"
+                  />
+                  Italic
+                </label>
+                <label (click)="setTitleDesc('underline')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('underline')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'underline', $any($event.target).checked)"
+                  />
+                  Underline
+                </label>
+                <label (click)="setTitleDesc('strikeout')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('titles')['controls'][0].get('strikeout')?.value"
+                    (change)="updateAllTitlesCheckbox(i, 'strikeout', $any($event.target).checked)"
+                  />
+                  Strikeout
+                </label>
+              </div>
+
+              <sympl-text-field
+                label="Font Size (px)"
+                placeholder="8"
+                class="mt-2"
+                [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
+                (symplvalue)="updateAllTitlesFormat(i, 'fontSize', $event.detail)"
+                (click)="setTitleDesc('fontSize')"
+                [errorMessage]="
+                  tabForms[i].get('titles')['controls'][0].get('fontSize')?.invalid
+                    ? 'Must be a number between 6 and 40.'
+                    : ''
+                "
+              >
+              </sympl-text-field>
+            </div>
+
+            <!-- TITLE DESCRIPTION -->
+            <div class="property-description">
+              <div class="desc-title">{{ titleDesc.title }}</div>
+              <div class="desc-text">
+                {{ titleDesc.text }}
+              </div>
+            </div>
+
+            <!-- LABEL PROPERTIES -->
+            @if (i === 0) {
+            <div class="property-header">Label Properties:</div>
+            <div class="property-card">
+              <sympl-dropdown
+                label="Angle"
+                [options]="angleOptions"
+                [value]="tabForms[i].get('labelAngle')?.value"
+                (symplvalue)="updateFormValue(i, 'labelAngle', $event.detail)"
+                (click)="setLabelDesc('angle')"
+              >
+              </sympl-dropdown>
+
+              <sympl-dropdown
+                label="Font Family"
+                [options]="fontFamilyOptions"
+                [value]="tabForms[i].get('labelFontFamily')?.value"
+                (symplvalue)="updateFormValue(i, 'labelFontFamily', $event.detail)"
+                (click)="setLabelDesc('fontFamily')"
+              >
+              </sympl-dropdown>
+
+              <label class="sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
+                <label (click)="setLabelDesc('bold')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelBold')?.value"
+                    (change)="updateCheckboxValue(i, 'labelBold', $any($event.target).checked)"
+                  />
+                  Bold
+                </label>
+                <label (click)="setLabelDesc('italic')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelItalic')?.value"
+                    (change)="updateCheckboxValue(i, 'labelItalic', $any($event.target).checked)"
+                  />
+                  Italic
+                </label>
+                <label (click)="setLabelDesc('underline')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelUnderline')?.value"
+                    (change)="updateCheckboxValue(i, 'labelUnderline', $any($event.target).checked)"
+                  />
+                  Underline
+                </label>
+                <label (click)="setLabelDesc('strikeout')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelStrikeout')?.value"
+                    (change)="updateCheckboxValue(i, 'labelStrikeout', $any($event.target).checked)"
+                  />
+                  Strikeout
+                </label>
+              </div>
+
+              <sympl-text-field
+                label="Font Size (px)"
+                placeholder="8"
+                [value]="tabForms[i].get('labelFontSize')?.value"
+                (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
+                (click)="setLabelDesc('fontSize')"
+                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
+              >
+              </sympl-text-field>
+
+              <div class="row" (click)="setLabelDesc('textColor')">
+                <label class="sympl-label__text mb-1">Text Color</label>
+                <div class="col-3">
+                  <input
+                    type="color"
+                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
+                    class="color-selector"
+                    [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
+                  />
+                </div>
+                <div class="col-9">
+                  <sympl-text-field
+                    placeholder="#767676"
+                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    (symplvalue)="updateFormValue(i, 'labelTextColor', $event.detail)"
+                    [errorMessage]="
+                      tabForms[i].get('labelTextColor')?.invalid
+                        ? 'Must be a valid hex color (e.g. #FF0000).'
+                        : ''
+                    "
+                  >
+                  </sympl-text-field>
+                </div>
+              </div>
+            </div>
+
+            <div class="property-description">
+              <div class="desc-title">{{ labelDesc.title }}</div>
+              <div class="desc-text">
+                {{ labelDesc.text }}
+              </div>
+            </div>
+            }
+          </div>
+
+          <!-- RIGHT COLUMN: Scale/Format for Value Axis, Label Properties for Time Line Axis -->
+          @if (i === 0) {
+          <div class="axis-right">
+            <!-- SCALE FORMAT -->
+            <div class="property-header">Scale/Format Properties:</div>
+            <div class="property-card">
+              <!-- Automatic Scaling -->
+              <div class="checkbox-field" (click)="setScaleDesc('automaticScaling')">
+                <input
+                  type="checkbox"
+                  [checked]="tabForms[i].get('automaticScaling')?.value"
+                  (change)="updateCheckboxValue(i, 'automaticScaling', $any($event.target).checked)"
+                />
+                <label>Automatic Scaling</label>
+              </div>
+
+              <sympl-text-field
+                label="Minimum"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleMinimum')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleMinimum', $event.detail)"
+                (click)="setScaleDesc('minimum')"
+                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [errorMessage]="tabForms[i].get('scaleMinimum')?.invalid ? 'Must be a valid number.' : ''"
+              >
+              </sympl-text-field>
+
+              <sympl-text-field
+                label="Maximum"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleMaximum')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleMaximum', $event.detail)"
+                (click)="setScaleDesc('maximum')"
+                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [errorMessage]="tabForms[i].get('scaleMaximum')?.invalid ? 'Must be a valid number.' : ''"
+              >
+              </sympl-text-field>
+
+              <sympl-text-field
+                label="Step"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleTickInterval')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleTickInterval', $event.detail)"
+                (click)="setScaleDesc('step')"
+                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [errorMessage]="tabForms[i].get('scaleTickInterval')?.invalid ? 'Must be a valid number.' : ''"
+              >
+              </sympl-text-field>
+
+              <sympl-text-field
+                label="Decimals"
+                placeholder="0"
+                [value]="tabForms[i].get('scaleDecimals')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleDecimals', $event.detail)"
+                (click)="setScaleDesc('decimals')"
+                [errorMessage]="tabForms[i].get('scaleDecimals')?.invalid ? 'Must be a valid number (0-10).' : ''"
+              >
+              </sympl-text-field>
+
+              <sympl-dropdown
+                label="Format"
+                [options]="formatOptions"
+                [value]="tabForms[i].get('scaleFormat')?.value"
+                (symplvalue)="updateFormValue(i, 'scaleFormat', $event.detail)"
+                (click)="setScaleDesc('format')"
+              >
+              </sympl-dropdown>
+            </div>
+
+            <!-- SCALE DESCRIPTION -->
+            <div class="property-description">
+              <div class="desc-title">{{ scaleDesc.title }}</div>
+              <div class="desc-text">
+                {{ scaleDesc.text }}
+              </div>
+            </div>
+          </div>
+          } @if (i === 1) {
+          <div class="axis-right">
+            <!-- LABEL PROPERTIES (Time Line Axis) -->
+            <div class="property-header">Label Properties:</div>
+            <div class="property-card">
+              <sympl-dropdown
+                label="Angle"
+                [options]="angleOptions"
+                [value]="tabForms[i].get('labelAngle')?.value"
+                (symplvalue)="updateFormValue(i, 'labelAngle', $event.detail)"
+                (click)="setLabelDesc('angle')"
+              >
+              </sympl-dropdown>
+
+              <div class="checkbox-field" (click)="setLabelDesc('staggered')">
+                <input
+                  type="checkbox"
+                  [checked]="tabForms[i].get('labelStaggered')?.value"
+                  [disabled]="isStaggeredDisabled(i)"
+                  (change)="updateCheckboxValue(i, 'labelStaggered', $any($event.target).checked)"
+                />
+                <label [class.disabled]="isStaggeredDisabled(i)">Staggered</label>
+              </div>
+
+              <sympl-dropdown
+                label="Font Family"
+                [options]="fontFamilyOptions"
+                [value]="tabForms[i].get('labelFontFamily')?.value"
+                (symplvalue)="updateFormValue(i, 'labelFontFamily', $event.detail)"
+                (click)="setLabelDesc('fontFamily')"
+              >
+              </sympl-dropdown>
+
+              <label class="sympl-label__text">Font Style</label>
+              <div class="checkbox-group">
+                <label (click)="setLabelDesc('bold')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelBold')?.value"
+                    (change)="updateCheckboxValue(i, 'labelBold', $any($event.target).checked)"
+                  />
+                  Bold
+                </label>
+                <label (click)="setLabelDesc('italic')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelItalic')?.value"
+                    (change)="updateCheckboxValue(i, 'labelItalic', $any($event.target).checked)"
+                  />
+                  Italic
+                </label>
+                <label (click)="setLabelDesc('underline')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelUnderline')?.value"
+                    (change)="updateCheckboxValue(i, 'labelUnderline', $any($event.target).checked)"
+                  />
+                  Underline
+                </label>
+                <label (click)="setLabelDesc('strikeout')">
+                  <input
+                    type="checkbox"
+                    [checked]="tabForms[i].get('labelStrikeout')?.value"
+                    (change)="updateCheckboxValue(i, 'labelStrikeout', $any($event.target).checked)"
+                  />
+                  Strikeout
+                </label>
+              </div>
+
+              <sympl-text-field
+                label="Font Size (px)"
+                placeholder="8"
+                [value]="tabForms[i].get('labelFontSize')?.value"
+                (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
+                (click)="setLabelDesc('fontSize')"
+                [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
+              >
+              </sympl-text-field>
+
+              <div class="row" (click)="setLabelDesc('textColor')">
+                <label class="sympl-label__text mb-1">Text Color</label>
+                <div class="col-3">
+                  <input
+                    type="color"
+                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
+                    class="color-selector"
+                    [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
+                  />
+                </div>
+                <div class="col-9">
+                  <sympl-text-field
+                    placeholder="#767676"
+                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    (symplvalue)="updateFormValue(i, 'labelTextColor', $event.detail)"
+                    [errorMessage]="
+                      tabForms[i].get('labelTextColor')?.invalid
+                        ? 'Must be a valid hex color (e.g. #FF0000).'
+                        : ''
+                    "
+                  >
+                  </sympl-text-field>
+                </div>
+              </div>
+            </div>
+
+            <div class="property-description">
+              <div class="desc-title">{{ labelDesc.title }}</div>
+              <div class="desc-text">
+                {{ labelDesc.text }}
+              </div>
+            </div>
+          </div>
+          }
+        </div>
+      </sympl-tab>
+      }
+    </sympl-tabs>
+  </storybook-slot-placeholder>
+
+  <storybook-slot-placeholder slot="footer" class="float-end">
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="onCancel()"> </sympl-secondary-button>
+
+    <sympl-primary-button text="Save Changes" [disabled]="!areAllFormsValid || !isAnyFormDirty" (click)="onSave()">
+    </sympl-primary-button>
+  </storybook-slot-placeholder>
+</sympl-modal>

@@ -1,0 +1,142 @@
+<div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
+  <div class="d-flex flex-column pb-1">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="form-header page-title">Reports</div>
+      <sympl-tertiary-button
+        icon="si-help-circle"
+        text="Help"
+        class="mirror-sympl-tools-menu -mx-1 help-action"
+        aria-label="Open Help Document"
+        (click)="loadHelpDocument()"
+      >
+      </sympl-tertiary-button>
+    </div>
+  </div>
+  <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
+    <!-- Tabs -->
+    <div class="px-3">
+      <div class="tabs-with-help">
+        <form
+          [formGroup]="userReportForm"
+          (ngSubmit)="compileReport()"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          class="container-fluid py-3"
+        >
+          <sympl-tabs has-separator="false" has-extended-separator="false" class="hydrated">
+            <sympl-tab name="User reports" formGroupName="ReportCreteria" icon="si-file-bar-chart-2" [selected]="true">
+              <div class="row g-3">
+                <div class="col-lg-9 col-md-9">
+                  <sympl-dropdown lang="en" [label]="'Choose a report'" required [value]="userReportForm?.get('ReportCreteria.report')?.value"
+                      [options]="reportList" (symplvalue)="onOutputChange($event.detail,'report')">
+                  </sympl-dropdown>
+                </div>
+                <ng-container *ngIf="userReportForm.get('ReportCreteria.report')?.value">
+                  <div class="col-lg-3 col-md-3 d-flex align-items-end">
+                    <div class="row d-flex w-100 align-items-center">
+                      <div class="col-lg-6 col-md-6 custom-form-control">
+                        <span><b>Type: </b>{{userReportForm.get('ReportCreteria.reportType')?.value}}</span>
+                      </div>
+                      @if(userReportForm.get('ReportCreteria.reportType')?.value) {
+                        <div class="col-lg-4 col-md-4 mt-auto">
+                          <sympl-secondary-button type="button" size="xs" icon="si-file-search_v4" text="Report details"
+                            class="text-nowrap" (click)="openDocumentDetail()">
+                          </sympl-secondary-button>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                  <!-- Dynamic Selection Criteria Section -->
+                  @if(showSelectionCriteria) {
+                    <div class="col-lg-12 col-md-12">
+                      <hr class="form-separator">
+                    </div>
+                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+
+                    <!-- Dynamic Formly Form -->
+                    <div class="col-lg-12 col-md-12">
+                      <formly-form
+                        [form]="userReportForm.get('ReportCreteria')"
+                        [fields]="selectionCriteriaFields"
+                        [model]="selectionCriteriaModel">
+                      </formly-form>
+                    </div>
+                  }
+                  <div class="col-lg-12 col-md-12">
+                    <hr class="form-separator">
+                  </div>
+                  <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
+                  <div class="col-lg-12 col-md-12">
+                    <sympl-dropdown lang="en" [label]="'Select the output'" required [value]="userReportForm?.get('ReportCreteria.output')?.value"
+                        [options]="outputList" (symplvalue)="onOutputChange($event.detail,'output')">
+                    </sympl-dropdown>
+                  </div>
+                  @if(showDelimiterOptions) {
+                    <div class="col-lg-12 col-md-12 delimiter-section">
+                      <sympl-radio-group
+                        [label]="'Delimiter'"
+                        required
+                        [options]="delimiterOptions"
+                        inline="false"
+                        [value]="userReportForm?.get('ReportCreteria.delimiter')?.value"
+                        (symplvalue)="onDelimiterChange($event)"
+                        class="vertical-radio-group">
+                      </sympl-radio-group>
+                    </div>
+                    @if(showCustomDelimiter) {
+                      <div class="col-lg-3 col-md-3">
+                        <input
+                          type="text"
+                          formControlName="customDelimiter"
+                          class="form-control"
+                          maxlength="5"
+                          placeholder="Enter custom delimiter"/>
+                        @if(userReportForm.get('ReportCreteria.customDelimiter')?.invalid &&
+                            userReportForm.get('ReportCreteria.customDelimiter')?.touched) {
+                          <span class="text-danger small">Custom delimiter is required</span>
+                        }
+                      </div>
+                    }
+                  }
+                  <div class="col-lg-12 col-md-12">
+                    <hr class="form-separator">
+                  </div>
+                </ng-container>
+              </div>  
+            </sympl-tab>
+          </sympl-tabs>           
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (save) -->
+  <div class="container-fluid lower-button-bar bottom-buttons global-actions">
+    <div class="row">
+      <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+        <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+      </div>
+      <div class="col">
+        <div class="row">
+          <div class="col-md-12 lower-btn-row form-lower-button-row px-0">
+            <div class="button-section float-end lower-btn-section padding-right mr-6">
+              <sympl-primary-button
+                type="button"
+                text="Compile"
+                class="text-nowrap button-pad float-end"
+                (click)="compileReport()"
+              ></sympl-primary-button>
+              <sympl-tertiary-button
+                type="button"
+                text="Clear"
+                class="text-nowrap button-pad float-end"
+                (click)="cleanUpForm()"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

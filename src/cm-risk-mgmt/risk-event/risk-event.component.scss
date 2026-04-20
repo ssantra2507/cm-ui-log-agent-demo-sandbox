@@ -1,5 +1,4 @@
 @media (max-width: 992px) {
-
   ::ng-deep .nav-link {
     padding-left: 5px !important;
     padding-right: 5px !important;
@@ -8,5 +7,111 @@
   ::ng-deep .midastab-invalid > a > span:nth-child(1) {
     display: inline-block;
     padding: 2px 0px 3px 0px;
+  }
+}
+.header-info,
+.sComp-toast-msg-container {
+  display: flex;
+  align-items: center;
+}
+.header-info {
+  gap: calc(1rem - 3px); // additional 3px coming from simpl badge icon
+}
+.sComp-toast-msg {
+  margin-left: 0.25rem;
+}
+.document-sidebar-active {
+  position: relative;
+  top: -0.625rem;
+  width: 102%;
+}
+@media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) {
+  .form-top-bar-ipad {
+    height: auto;
+  }
+  .risk-footer {
+    bottom: 0;
+    padding-right: 0;
+    margin-bottom: -12px;
+    .form-lower-button-row {
+      --bs-gutter-x: 0;
+    }
+  }
+}
+
+@media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .risk-footer {
+    margin-bottom: -12px;
+  }
+}
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) {
+  .form-top-bar-ipad {
+    height: 74px;
+  }
+}
+@media only screen and (device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .risk-footer {
+    margin-bottom: -6px;
+  }
+}
+::ng-deep .toast-title {
+  font-weight: 700 !important;
+}
+//---- Remove this code after adding comment button ------
+@media only screen and (max-device-width: 992px) and (-webkit-min-device-pixel-ratio: 2) {
+  .risk-footer {
+    bottom: 2.3rem !important;
+  }
+}
+@media only screen and (device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .risk-footer {
+    margin-bottom: 0 !important;
+  }
+}
+// ------- Remove this code after adding comment button ------
+
+.global-actions {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+.buttonPosition {
+  bottom: 2.38rem;
+}
+
+.lower-btn-row {
+  padding-right: 1.9rem;
+}
+
+.bottom-buttons {
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.form-section-nonmodal,
+.form-section-nonmodal-expanded {
+  overflow-y: auto;
+  min-height: 0;
+  padding-bottom: 2rem;
+}
+.form-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+::ng-deep tabset {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .lower-btn-row {
+    padding-right: 0rem !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .lower-btn-row {
+    padding-right: 1.5rem !important;
   }
 }

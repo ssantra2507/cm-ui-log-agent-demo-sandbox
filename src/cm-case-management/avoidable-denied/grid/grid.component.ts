@@ -1,5 +1,6 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
+  OnInit,
   AfterViewInit,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -8,14 +9,18 @@ import {
   HostListener,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   Renderer2,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
+  HostBinding,
 } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import {
   AbstractControl,
+  FormArray,
   FormGroup,
   UntypedFormArray,
   UntypedFormBuilder,
@@ -24,7 +29,7 @@ import {
 } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/public_api';
-import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
   MessageButtonType,
@@ -36,6 +41,8 @@ import { debounceTime, delay, of } from 'rxjs';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -43,12 +50,12 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   selector: 'cm-app-grid',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CmCoreModule, CommonModule, NgTemplateOutlet],
+  imports: [CmCoreModule, CommonModule, NgTemplateOutlet, TooltipModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './grid.component.html',
   styleUrl: './grid.component.scss',
 })
-export class GridComponent implements AfterViewInit, OnChanges {
+export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
@@ -58,14 +65,28 @@ export class GridComponent implements AfterViewInit, OnChanges {
   @Input() expandedRowIndex: { ID; Status };
   @Input() isInquiry: boolean;
   @Input() entrySelectedRow;
+  @Input() requiredExpandRowValidation: boolean = false;
+  @Input() enableSearch: boolean = false;
+  @Input() sortFieldDocument: string;
+  @Input() sortOrderDocument: number;
+  @Input() fromUtility: boolean=false;
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
   @Output() collapseAttempted = new EventEmitter<void>();
+  @Output() newRowAdded = new EventEmitter<void>();
   @ViewChild('customGrid') customGrid: Table;
   visible = true;
+  public tooltipVar: boolean;
   @Output() trackingLinkData = new EventEmitter<{ trackingNumber: string; CarrierCode: number; control; index }>();
-
+  @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
+  @Output() sortChange = new EventEmitter<SortEvent>();
+  @HostBinding('class.isFromDocUtility') get isStyleGrid() {
+    return this.fromUtility;
+  }
+  public isIpadAir: boolean = false;
+  public isQualityManagementRoute: boolean = false;
+  public isQualityReviewRoute: boolean = false;
   isExpanded = false;
   isTabDevice: boolean;
   selectedRow: number = -1;
@@ -75,15 +96,42 @@ export class GridComponent implements AfterViewInit, OnChanges {
   tableHeight: string = 'none';
   private subSink = new SubSink();
   private attachModalRef: BsModalRef;
+  formArray$;
+  totalRows = 0;
   isSuTable;
+  pageEvent: SymplPaginationEvent;
+  currentPage: number;
+  pageSize: number;
+  // Custom sorting icon variables
+  sortField: string = '';
+  sortOrder: number = 1;
+  PaginateFieldSort: string;
+  isPortrait: boolean;
   constructor(
     public elementRef: ElementRef,
     public caseManagementService: CmCaseManagementService,
     private renderer: Renderer2,
     protected modalService: BsModalService,
-    protected fb: UntypedFormBuilder
+    protected fb: UntypedFormBuilder,
+    private router: Router
   ) {
     this.isTabDevice = isIOSDevice();
+  }
+  ngOnInit() {
+    this.updateRouteFlags();
+    this.setDefaultMenuItems();
+
+    this.subSink.add(
+      this.router.events.subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.updateRouteFlags();
+        }
+      })
+    );
+  }
+  private updateRouteFlags(): void {
+    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    this.isQualityReviewRoute = this.router.url.includes('qualityreview');
   }
 
   @HostListener('document:mouseup')
@@ -94,48 +142,121 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
   ngAfterViewInit() {
     this.tableHeight = this.pTableParam.tableHeight;
-  }
-
-  ngOnChanges() {
     of({})
       .pipe(delay(100))
       .subscribe(() => {
         this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
         this.selectedRow = this.expandedRowIndex?.ID;
       });
+    this.theForm?.valueChanges?.subscribe((formContols) => {
+      if (this.enableSearch && this.totalRows !== formContols.length) {
+        this.totalRows = formContols.length;
+        this.triggerSearch(this.pTableParam.searchData.searchValue);
+      }
+    });
+  }
+
+  ngOnChanges() {
+    if (this.pTableParam?.documentList && this.theForm?.valid) {
+      this.tableHeight = this.pTableParam.tableHeight;
+    }
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        this.formArray$ = this.formArray;
+        this.totalRows = this.formArray?.length;
+        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+        this.selectedRow = this.expandedRowIndex?.ID;
+        if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
+          this.triggerSearch(this.pTableParam?.searchData?.searchValue);
+        }
+      });
+  }
+
+  ngOnDestroy() {
+    this.subSink.unsubscribe();
+  }
+
+  searchValue(formGroup, searchVal) {
+    return this.tableInfo.some((tableCol) => {
+      const formValue = formGroup.get(tableCol?.formControl).value;
+      return (
+        tableCol.isSearchable &&
+        (typeof formValue === 'object'
+          ? (formValue?.Name?.toLowerCase()?.includes(searchVal?.toLowerCase()) as boolean)
+          : (formValue?.toLowerCase()?.includes(searchVal?.toLowerCase()) as boolean))
+      );
+    });
+  }
+  get formArray() {
+    return (this.theForm as unknown as FormArray)?.controls;
+  }
+
+  isEmptyRow(formGroup) {
+    return this.tableInfo.some((tableCol) => {
+      const formValue = formGroup.get(tableCol?.formControl).value;
+      return tableCol.isSearchable && (typeof formValue === 'object' ? formValue?.Name === '' : formValue === '');
+    });
+  }
+
+  triggerSearch(searchText) {
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        this.formArray$ = this.formArray.filter(
+          (formGroup) =>
+            (formGroup.get('isNew').value !== true && this.isEmptyRow(formGroup)) ||
+            this.searchValue(formGroup, searchText)
+        );
+        this.pTableParam.searchData.searchValue = searchText;
+      });
+  }
+
+  getSelectedGrid(index) {
+    const selectGrid = this.customGrid?.value.filter((formCtrl) => formCtrl.get('FieldID')?.value === index);
+    return (selectGrid.length > 0 && this.enableSearch ? selectGrid[0] : this.customGrid?.value[index]) as unknown;
   }
 
   public rowExpand(index: number, isRowExpanded: boolean = false, status: boolean = true) {
+    let expandRowIndex = index;
+    if (this.enableSearch && index !== -1) {
+      expandRowIndex = this.customGrid.value[index]?.get('FieldID').value;
+    }
+    // if requiredExpandRowValidation is enabled, validating the expanded row.
+    if (this.requiredExpandRowValidation && !isRowExpanded) {
+      let selectedGrid = this.theForm as unknown as UntypedFormArray;
+      const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
+      if (this.triggerExpandRowValidation(originalFormGroup)) return;
+    }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
-      this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      this.entrySelectedRow = this.theForm?.controls[index];
+      this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
+      this.entrySelectedRow = this.getSelectedRow(expandRowIndex);
     } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
-      this.customGrid?.toggleRow(this.customGrid?.value[index]);
-      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+      this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
 
       this.entrySelectedRow = this.pTableParam.SelectionRequired
-        ? this.theForm?.controls[index]
+        ? this.getSelectedRow(expandRowIndex)
         : (this.entrySelectedRow = []);
 
       this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
       this.selectedRow = index;
-    } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0) {
-      const isExpanded = this.customGrid?.isRowExpanded(this.customGrid?.value[index]);
+    } else if (isRowExpanded && this.tableInfo?.length > 0 && index >= 0 && this.customGrid?.value) {
+      const isExpanded = this.customGrid?.isRowExpanded(this.getSelectedGrid(expandRowIndex));
       if (isExpanded !== status) {
-        this.customGrid?.toggleRow(this.customGrid?.value[index]);
+        this.customGrid?.toggleRow(this.customGrid.value[index]);
       }
       this.entrySelectedRow = this.pTableParam.SelectionRequired
-        ? this.theForm?.controls[index]
+        ? this.getSelectedRow(expandRowIndex)
         : (this.entrySelectedRow = []);
-
-      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + index + ` input`, index);
+      this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
-      if (this.theForm.invalid) {
+      if (this.theForm?.invalid) {
         this.entrySelectedRow = [];
         setTimeout(() => {
           this.collapseAttempted.emit();
-          this.entrySelectedRow = this.theForm?.controls[this.selectedRow];
+          this.entrySelectedRow = this.getSelectedRow(this.selectedRow);
         }, 10);
       }
     }
@@ -143,15 +264,27 @@ export class GridComponent implements AfterViewInit, OnChanges {
     this.selectedRowIndex.emit(index);
   }
 
+  getSelectedRow(fieldID) {
+    const theForm = this.theForm as unknown as UntypedFormArray;
+    const selectedRow = theForm.controls.filter((formCtrl) => formCtrl?.get('FieldID')?.value === fieldID);
+    return selectedRow.length > 0 && this.enableSearch ? selectedRow[0] : this.theForm.controls[fieldID];
+  }
+
   public scrollToTop() {
-    of({})
-      .pipe(delay(this.isTabDevice ? 500 : 50))
-      .subscribe(() => {
-        const InputField = this.elementRef?.nativeElement?.querySelector(`.expandedBackground`);
-        if (InputField !== null) {
+    requestAnimationFrame(() => {
+      const documentNameHeader = this.elementRef?.nativeElement?.querySelector('.document-name-header');
+      const InputField =
+        this.selectedRow === 0 || (this.isTabDevice && this.pTableParam?.documentLength && this.pTableParam?.isPortrait)
+          ? this.elementRef?.nativeElement?.querySelector(`#${this.pTableParam?.id}`)
+          : documentNameHeader || this.elementRef?.nativeElement?.querySelector('.expandedBackground');
+      if (InputField !== null) {
+        if (!this.pTableParam.expandViewGrid) {
           (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'start' });
+        } else {
+          (InputField as HTMLElement).scrollIntoView({ behavior: 'instant', block: 'center' });
         }
-      });
+      }
+    });
   }
 
   public isAnObject(val: object | string | number): boolean {
@@ -160,7 +293,12 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
   public closeRowExpansion(index: number): void {
     if (this.customGrid?.value?.length > 0) {
-      this.customGrid?.toggleRow(this.customGrid?.value[index]);
+      if (this.requiredExpandRowValidation) {
+        let selectedGrid = this.theForm as unknown as UntypedFormArray;
+        const originalFormGroup = selectedGrid.at(index) as UntypedFormGroup;
+        if (this.triggerExpandRowValidation(originalFormGroup)) return;
+      }
+      this.customGrid?.toggleRow(this.customGrid.value[index]);
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
@@ -170,7 +308,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public onRowExpand(state) {
-    if (state) {
+    if (state && !this.pTableParam.expandViewGrid) {
       this.tableHeight = 'none';
     } else {
       this.tableHeight = this.pTableParam.tableHeight;
@@ -179,12 +317,17 @@ export class GridComponent implements AfterViewInit, OnChanges {
   }
 
   public addNewRow(pTableId: string) {
-    const gridLength = this.theForm?.controls?.length as unknown as number;
+    const gridLength = this.enableSearch
+      ? this.customGrid.value.length
+      : (this.theForm?.controls?.length as unknown as number);
     const length = this.getFieldID();
     this.caseManagementService.setNewRow({ length, pTableId });
     setTimeout(() => {
       this.rowExpand(gridLength);
+      this.theForm?.markAsTouched();
+      this.theForm?.markAsDirty();
     }, 150);
+    this.newRowAdded.emit();
   }
 
   handleExpand(event) {
@@ -221,15 +364,41 @@ export class GridComponent implements AfterViewInit, OnChanges {
       });
   }
 
-  customSort(event: SortEvent) {
+  customSort(event?: SortEvent) {
+    if (event) {
+      this.sortField = event.field;
+      this.sortOrder = event.order;
+    }
+
+    // For paginated grids, emit sort event to parent component
+    if (this.pTableParam?.pagination) {
+      const sortEvents: SortEvent = {
+        field: this.sortField,
+        order: this.sortOrder,
+      };
+      this.sortChange.emit(sortEvents);
+      return;
+    }
+
+    // For non-paginated grids, handle sorting locally
     let selectedFieldID = this.entrySelectedRow?.value?.FieldID;
+    const sortEvent: SortEvent =
+      event ||
+      ({
+        field: this.PaginateFieldSort,
+        order: this.sortOrder,
+      } as SortEvent);
+
     const sortedObject = Utilities.customSort(
-      event,
+      sortEvent,
       this.theForm?.controls,
       this.pTableParam?.headerConfigSort
     ) as unknown;
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
-    const sortedIndex = selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
+
+    const sortedIndex = this.enableSearch
+      ? this.customGrid.value.findIndex((value) => value.value?.FieldID === selectedFieldID)
+      : selectedGrid?.controls?.findIndex((value) => value.value?.FieldID === selectedFieldID);
     this.getExpandedRowIndexFromStore.emit({ ID: sortedIndex, Status: this.isExpanded });
     return sortedObject;
   }
@@ -286,9 +455,25 @@ export class GridComponent implements AfterViewInit, OnChanges {
     }
   }
 
+  triggerExpandRowValidation(selectedRowGrid): boolean {
+    let isRestrictDuplicate = false;
+    updateFormValidity(selectedRowGrid);
+    Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
+      if (selectedRowGrid?.controls[formKey]?.invalid) {
+        selectedRowGrid?.controls[formKey]?.setErrors({ required: true });
+        isRestrictDuplicate = true;
+      }
+    });
+    return isRestrictDuplicate;
+  }
+
   duplicateRow(rowIndex: number) {
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
+
+    if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
+      return;
+    }
 
     this.isSuTable = true;
     this.subSink.sink = of({})
@@ -297,6 +482,7 @@ export class GridComponent implements AfterViewInit, OnChanges {
         this.entrySelectedRow = this.pTableParam.SelectionRequired
           ? this.theForm?.controls[rowIndex]
           : (this.entrySelectedRow = []);
+        this.setDefaultMenuItems();
       });
 
     // Clone the original form group, including the group-level validator
@@ -323,15 +509,20 @@ export class GridComponent implements AfterViewInit, OnChanges {
         }
       }
     }
+
     // Insert the cloned form group into the form array
     selectedGrid.insert(rowIndex + 1, clonedFormGroup);
 
     // Set specific values for the cloned row
-    clonedFormGroup.get('FieldID')?.setValue(this.getFieldID());
+    const newFieldId = this.getFieldID();
+    clonedFormGroup.get('FieldID')?.setValue(newFieldId);
     clonedFormGroup.get('isNew')?.setValue(true);
 
     // Expand the new row if needed
     this.rowExpand(rowIndex + 1);
+    this.theForm?.markAsTouched();
+    this.theForm?.markAsDirty();
+    this.theForm?.updateValueAndValidity();
   }
 
   duplicatedFormArray(control: AbstractControl): AbstractControl {
@@ -374,24 +565,40 @@ export class GridComponent implements AfterViewInit, OnChanges {
 
     let deletedRow = rowIndex;
     let removeData = this.modalService?.onHide?.subscribe(() => {
+      this.setDefaultMenuItems();
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.customGrid?.value?.length > 0 && isContextClick) {
           this.customGrid.toggleRow(this.customGrid.value[rowIndex]);
         }
         let form = this.theForm as unknown as UntypedFormArray;
-        form.removeAt(rowIndex);
+        if (!this.enableSearch) {
+          form.removeAt(rowIndex);
+        } else {
+          let formGrid = this.customGrid.value;
+          const removeItem = formGrid.splice(rowIndex, 1);
+          if (removeItem.length > 0) {
+            const findIndex = form.controls.findIndex(
+              (formGroup) => formGroup.get('FieldID')?.value === removeItem[0].get('FieldID')?.value
+            );
+            if (findIndex !== -1) form.removeAt(findIndex);
+          }
+        }
         this.selectedRow = -1;
         deletedRow = rowIndex === 0 ? 0 : rowIndex - 1;
         this.getDeletedRow.emit(rowIndex);
 
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
+        this.theForm?.updateValueAndValidity();
       }
-      if (this.pTableParam.SelectionRequired) {
+      if (this.pTableParam.SelectionRequired && !this.theForm?.controls[deletedRow]?.invalid) {
         this.entrySelectedRow = this.pTableParam.SelectionRequired
           ? this.theForm?.controls[deletedRow]
           : (this.entrySelectedRow = []);
-        this.getExpandedRowIndexFromStore.emit({ ID: deletedRow, Status: false });
+        this.getExpandedRowIndexFromStore.emit({
+          ID: this.expandedRowIndex?.ID,
+          Status: responseTypeChangeModelRef.content?.value === 'OK' ? false : this.expandedRowIndex?.Status,
+        });
       }
     });
     event?.stopPropagation();
@@ -455,5 +662,17 @@ export class GridComponent implements AfterViewInit, OnChanges {
       this.modalService,
       []
     );
+  }
+  protected disableTooltip(selector: string | HTMLElement) {
+    let cm_TooltipElement =
+      typeof selector === 'string' ? this.elementRef?.nativeElement?.querySelector(selector) : selector;
+    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+  }
+  onPageChange(event?: CustomEvent<SymplPaginationEvent>): void {
+    this.pageEvent = event.detail;
+    this.pageSize = this.pageEvent.pageSize;
+    this.currentPage = this.pageEvent.page;
+    this.sortOrder = 1;
+    this.pageChange.emit({ page: this.currentPage, pageSize: this.pageSize });
   }
 }

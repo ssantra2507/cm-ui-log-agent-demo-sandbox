@@ -1,84 +1,86 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<form
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="ipad-form-mb position-relative"
->
-  <div
-    class="d-flex flex-column pt-4 pb-1 scrollbar"
-    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
-  >
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
-      <cm-app-header [isInquiry]="isInquiryMode" [theForm]="theForm"></cm-app-header>
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+  class="ipad-form-mb position-relative">
+  <div class="d-flex flex-column pt-4 pb-1 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [(appSelectFirstInvalid)]="focusInvalidInEntry"
+      [ngClass]="isTabDevice ? 'px-3' : 'px-7'">
+      <cm-app-header [isDirty]="isDirty" [listReviews]="listReviews" [theData]="theData" [theForm]="theForm"
+        [moduleInfo]="moduleInfo" [isInquiry]="isInquiryMode" [disableFields]="disableFieldsOnCompleteStatus"
+        [formIdentifier]="formIdentifier" [messageRef]="messageRef" [disablelist]="disableStatus"
+        (loadEpisode)="loadEpisode($event)" (isFormValid)="checkFormValidity($event)" [theForm]="theForm"
+        [documentLength]="documentLength" (documentListToastEmitter)="documentListToast()"
+        [documentSidebarEnabled]="documentSidebarEnabled"></cm-app-header>
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
-          <div class="pt-4 pb-2 px-3">
-            <div class="accordion-header justify-space-between">
-              <div
-                class="w-100"
-                (click)="toggleExpandCollapseBtn('detailsAccordion')"
+          <div class="pt-3 pb-3 px-3">
+            <div class="accordion-header my-0 justify-space-between">
+              <div class="my-0 accordion-title" (click)="toggleExpandCollapseBtn('detailsAccordion')"
                 (keyup.enter)="toggleExpandCollapseBtn('detailsAccordion')"
-                (keyup.space)="toggleExpandCollapseBtn('detailsAccordion')"
-                tabindex="0"
-              >
-                <span>
+                (keyup.space)="toggleExpandCollapseBtn('detailsAccordion')" tabindex="0">
+                <span class="accordion-icon">
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
-                  <sympl-icon
-                    name="si-chevron-down si-md"
-                    [hidden]="isAccordionExpanded?.detailsAccordion"
-                  ></sympl-icon>
+                  <sympl-icon name="si-chevron-down si-md"
+                    [hidden]="isAccordionExpanded?.detailsAccordion"></sympl-icon>
                 </span>
                 <span class="modal-title pl-1">Details </span>
               </div>
-              <span class="w-100 justify-content-end">
-                <sympl-icon-button
-                  icon="si-paperclip"
-                  text="Attachments"
-                  [text]="'Attachments (' + CountFiles() + ')'"
-                  (click)="AttachFiles()"
-                  class="mirror-sympl-tools-menu m-1"
-                  aria-label="Open Attachments modal"
-                >
+              <div class="align-support">
+                <sympl-icon name="si-party-popper" [hidden]="!(status === 'New')" size="sm"
+                  class="pl-1 pb-2"></sympl-icon>
+                <sympl-icon name="si-check-circle" [hidden]="!(status === 'Completed')"
+                  [ngClass]="status === 'Completed' && !edit && !isInquiryMode ? 'pt-2' : ''" size="sm"
+                  class="pl-1"></sympl-icon>
+                <sympl-icon name="si-circle-dashed" [hidden]="!(status === 'Incomplete')" size="sm"
+                  class="pl-1"></sympl-icon>
+                <span class="position-relative">
+                  <span class="pl-1 subhead-small">{{ status | uppercase }}</span>
+                  @if (status === 'Completed' && edit && !isInquiryMode) {
+                  <span class="ms-3 body-sm">This review is currently being edited.</span>
+                  } @if (isInquiryMode && !this.readOnlyUser) {
+                  <span class="ms-3 body-sm">This review is currently being edited. </span>
+                  }@if (status === 'Completed' && !edit && !isInquiryMode ) {
+                  <sympl-secondary-button text="Edit" (click)="editReview()" class="editButton">
+                  </sympl-secondary-button>
+                  <span class="ms-2 text-center body-sm">This review is in read-only mode.</span>
+                  }
+                </span>
+              </div>
+
+              <span class="w-100 my-0 justify-content-end">
+                <sympl-icon-button icon="si-paperclip" text="Attachments" [text]="'Attachments (' + CountFiles() + ')'"
+                  (click)="AttachFiles()" class="mirror-sympl-tools-menu m-1 mt-0" aria-label="Open Attachments modal">
                 </sympl-icon-button>
 
-                <sympl-icon-button
-                  id="sidebarCommentBtn"
-                  icon="si-message-square"
-                  text="Comments"
-                  size="sm"
-                  type="button"
-                  class="mirror-sympl-tools-menu"
-                  disabled="false"
-                  aria-label="Open Review Comments panel"
-                  (click)="toggleCommentSidebar()"
-                ></sympl-icon-button>
+                <sympl-icon-button id="sidebarCommentBtn" icon="si-message-square" text="Comments" size="sm"
+                  type="button" class="mirror-sympl-tools-menu mt-0 button_alignment" disabled="false"
+                  aria-label="Open Review Comments panel" (click)="toggleCommentSidebar()"></sympl-icon-button>
               </span>
             </div>
-            <div class="accordion-content" [hidden]="!isAccordionExpanded?.detailsAccordion">
-              <sympl-tabs has-separator="false" active-index="0" has-extended-separator="false" #cmAlloyTabs>
-                <sympl-tab name="General" disabled="false" icon="" selected="false">
+            <div class="accordion-content pt-3" [hidden]="!isAccordionExpanded?.detailsAccordion">
+              <sympl-tabs has-separator="false" has-extended-separator="false" #cmAlloyTabs
+                (selectedTabWithInfo)="selectedTabWithInfo($event)">
+                <sympl-tab name="General" disabled="false" [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+                  selected="false" [selected]="selectedTabIndex === 1">
                   @if(theData){
-                  <cm-app-general-tab
-                    [theForm]="theForm"
-                    [theModel]="theData"
-                    [multiSelect]="multiSelectData"
-                    [isInquiry]="isInquiryMode"
-                    [reviewDate]="reviewDate"
-                    [formStatus]="status"
-                  ></cm-app-general-tab>
+                  <cm-app-general-tab [theForm]="theForm" [theModel]="theData" [multiSelect]="multiSelectData"
+                    [isInquiry]="isInquiryMode" [disableFields]="disableFieldsOnCompleteStatus"
+                    [disableExtFields]="disableExtFields" [reviewDate]="reviewDate" [formStatus]="status"
+                    [isTabDevice]="isTabDevice" [isTabSelected]="selectedTabIndex === 1"
+                    (deleteServiceEntry)="deleteSupportServiceEntry($event)"
+                    (getCheckboxSelected)="getCheckboxSelected($event)" [submittedInvalid]="submittedInvalid"
+                    [certPayer]="payerCertification" [isStorageData]="storageData"></cm-app-general-tab>
                   }
                 </sympl-tab>
-                <sympl-tab name="Support user fields" disabled="false" icon="" selected="false">
+                <sympl-tab name="Episode user fields" disabled="false"
+                  [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'" selected="false"
+                  [selected]="selectedTabIndex === 2">
                   @if(episodeExtScreenData?.RootField){
-                  <cm-tab-user-fields
-                    [formRawData]="episodeExtScreenData"
-                    [deferRenderUntilSelected]="true"
+                  <cm-tab-user-fields [formRawData]="episodeExtScreenData"
+                    [isInquiry]="isInquiryMode || disableFieldsOnCompleteStatus" [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'Support Services User Fields'"
-                    #episodeUserFieldsTab
-                  ></cm-tab-user-fields>
+                    [userFieldsID]="'episodeSupportUserFields'" #episodeUserFieldsTab [isFormDirty]="isDirty"
+                    [isTabSelected]="selectedTabIndex === 2"></cm-tab-user-fields>
                   }
                 </sympl-tab>
               </sympl-tabs>
@@ -86,47 +88,33 @@
           </div>
         </div>
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-3">
-          <div class="pt-4 pb-2 px-3">
-            <div
-              class="accordion-header"
-              (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
+          <div class="p-3">
+            <div class="accordion-header my-0" (click)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
               (keyup.enter)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
-              (keyup.space)="toggleExpandCollapseBtn('seriesDetailsAccordion')"
-              tabindex="0"
-            >
+              (keyup.space)="toggleExpandCollapseBtn('seriesDetailsAccordion')" tabindex="0">
               <span>
-                <sympl-icon
-                  name="si-chevron-up si-md"
-                  [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"
-                ></sympl-icon>
-                <sympl-icon
-                  name="si-chevron-down si-md"
-                  [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
-                ></sympl-icon>
+                <sympl-icon name="si-chevron-up si-md align-middle"
+                  [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"></sympl-icon>
+                <sympl-icon name="si-chevron-down si-md align-middle"
+                  [hidden]="isAccordionExpanded?.seriesDetailsAccordion"></sympl-icon>
               </span>
-              <span class="pl-1 modal-title">Series details</span>
+              <span class="pl-1 modal-title">Series user fields</span>
+              @if (issubtabUserFieldTabInvalid) {
+              <span class="align-top pl-1 pt-1">
+                <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+              </span>
+              }
             </div>
             <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.seriesDetailsAccordion">
-              <sympl-accordion
-                multiple="false"
-                show-collapse-all="false"
-                show-expand-all="false"
-                [expandedIndex]="symplrAccordionState"
-                (expand)="expandAccordion($event)"
-                (collapse)="collapseAccordion($event)"
-                #accordionOrSubTab
-              >
-                <sympl-accordion-item header="Series user fields">
-                  @if(episodeExtScreenData?.RootField){
-                  <cm-tab-user-fields
-                    [formRawData]="episodeExtScreenData"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'Series User Fields'"
-                    [userFieldsID]="'seriesUserFields'"
-                    #seriesUserFieldsTab
-                  ></cm-tab-user-fields>
-                  }
-                </sympl-accordion-item>
+              <sympl-accordion multiple="false" show-collapse-all="false" show-expand-all="false"
+                [expandedIndex]="symplrAccordionState" (expand)="expandAccordion($event)"
+                (collapse)="collapseAccordion($event)" #accordionOrSubTab>
+                @if(seriesExtScreenData?.RootField){
+                <cm-tab-user-fields [formRawData]="seriesExtScreenData"
+                  [isInquiry]="isInquiryMode || disableFieldsOnCompleteStatus" [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'Series User Fields'" [userFieldsID]="'seriesUserFields'"
+                  #seriesUserFieldsTab></cm-tab-user-fields>
+                }
               </sympl-accordion>
             </div>
           </div>
@@ -134,10 +122,7 @@
       </div>
     </div>
   </div>
-  <cm-app-footer
-    (saveCallback)="saveForm($event)"
-    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
-    [isInquiry]="isInquiryMode"
-    [disabledStatus]="saveBtnDisabledStatus"
-  ></cm-app-footer>
+  <cm-app-footer (saveCallback)="saveForm($event)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog);onClosePillFromCancel(this.storageKey)"
+    [isInquiry]="isInquiryMode" [disabledStatus]="saveBtnDisabledStatus"></cm-app-footer>
 </form>

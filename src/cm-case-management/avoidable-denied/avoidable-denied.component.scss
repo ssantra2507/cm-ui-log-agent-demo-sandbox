@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .accordion-header {
   top: -0.5rem;
@@ -39,14 +39,6 @@
   min-height: 18.5rem;
 }
 
-.patientdetails-expanded {
-  height: calc(100dvh - 19.65rem);
-}
-
-.patientdetails-collapsed {
-  height: calc(100dvh - 13.9rem);
-}
-
 .line-divider {
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
   margin-top: 0.625rem;
@@ -66,11 +58,6 @@
 }
 .required.asterisk-text:before {
   margin-left: 0 !important;
-}
-p-sortIcon {
-  float: right;
-  width: 1.125rem;
-  height: 1.125rem;
 }
 .letter-spacing {
   letter-spacing: 0.1px;
@@ -103,5 +90,16 @@ p-sortIcon {
         right: -0.8rem;
       }
     }
+  }
+}
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .form-adjust {
+    margin-top: 1.6rem;
+  }
+}
+
+@media only screen and (max-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) {
+  .form-adjust {
+    margin-top: 1.6rem;
   }
 }

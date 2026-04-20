@@ -1,21 +1,44 @@
 import { Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
+import { of, Subject } from 'rxjs';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from './navigation';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { UIUXLockStatus } from 'projects/cm-midas-api';
+import { MessageIcon } from '../modal/message/message.component';
+import { FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 
 describe('Navigation', () => {
-  let testNavigation: Navigation;
-  let toastService: ToastrService;
-  let router: Router;
-  let authService: AuthenticationService;
-  let modalService: BsModalService;
-  let openItemsService: OpenitemsService;
-  let lockingService: LockingService;
-  let encounterService: EncounterService;
+  let navigation: Navigation;
+  let toastr: jasmine.SpyObj<ToastrService>;
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
+  let router: jasmine.SpyObj<Router>;
+  let authService: jasmine.SpyObj<AuthenticationService>;
+  let modalService: jasmine.SpyObj<BsModalService>;
+  let openItemsService: jasmine.SpyObj<OpenitemsService>;
+  let lockingService: jasmine.SpyObj<LockingService>;
+  let encounterService: jasmine.SpyObj<EncounterService>;
 
   beforeEach(() => {
-    testNavigation = new Navigation(
+    toastr = jasmine.createSpyObj('ToastrService', ['clear']);
+    toastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    router = jasmine.createSpyObj('Router', ['navigate']);
+    authService = jasmine.createSpyObj('AuthenticationService', ['isFunctionSupported']);
+    modalService = jasmine.createSpyObj('BsModalService', ['show'], {
+      onHidden: new Subject<void>(),
+      onHide: new Subject<void>(),
+    });
+    openItemsService = jasmine.createSpyObj('OpenitemsService', ['getItemByProp']);
+    lockingService = jasmine.createSpyObj('LockingService', [
+      'lockCheck',
+      'getFocusLockedTitle',
+      'getFocusLockedMessage',
+    ]);
+    encounterService = jasmine.createSpyObj('EncounterService', ['isDischargeTypeOutpatient']);
+
+    navigation = new Navigation(
+      toastr,
       toastService,
       router,
       authService,
@@ -27,6 +50,549 @@ describe('Navigation', () => {
   });
 
   it('should create an instance', () => {
-    expect(testNavigation).toBeTruthy();
+    expect(navigation).toBeTruthy();
+  });
+
+  it('should initialize cmFunctions', () => {
+    expect(navigation.cmFunctions).toBeTruthy();
+  });
+
+  describe('close', () => {
+    it('should hide modalRef and clear toastr', () => {
+      const mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
+      (navigation as any).modalRef = mockModalRef;
+      navigation.close();
+      expect(mockModalRef.hide).toHaveBeenCalled();
+      expect(toastr.clear).toHaveBeenCalled();
+    });
+
+    it('should clear toastr even without modalRef', () => {
+      (navigation as any).modalRef = null;
+      navigation.close();
+      expect(toastr.clear).toHaveBeenCalled();
+    });
+  });
+
+  describe('showDischargeIsOutpatient', () => {
+    it('should open message with outpatient warning', () => {
+      spyOn(navigation, 'openMessage');
+      navigation.showDischargeIsOutpatient();
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Outpatient Record',
+        'You cannot use the Discharge function with an outpatient encounter type.',
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+  });
+
+  describe('showFormIsLockedMessage', () => {
+    it('should open message with form locked info', () => {
+      spyOn(navigation, 'openMessage');
+      const lockStatus: UIUXLockStatus = { Result: 'Form is locked by another user', UserName: 'TestUser' };
+      navigation.showFormIsLockedMessage(lockStatus);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Form is Locked',
+        lockStatus.Result,
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+  });
+
+  describe('openMessage', () => {
+    it('should show modal and subscribe to onHidden', () => {
+      const mockContent = { formclosed: false, value: '' };
+      const mockRef = { content: mockContent } as BsModalRef;
+      modalService.show.and.returnValue(mockRef);
+
+      navigation.openMessage('Title', 'Message', MessageIcon.info, []);
+      expect(modalService.show).toHaveBeenCalled();
+      expect(navigation.messageRef).toBe(mockRef);
+    });
+
+    it('should renavigate with inquiry code when user selects oaro', () => {
+      const onHiddenSubject = new Subject<void>();
+      Object.defineProperty(modalService, 'onHidden', { get: () => onHiddenSubject });
+
+      const mockContent = { formclosed: true, value: 'oaro' };
+      const mockRef = { content: mockContent } as unknown as BsModalRef;
+      modalService.show.and.returnValue(mockRef);
+
+      navigation.functioncode = 'RE';
+      navigation.openMessage('Title', 'Message', MessageIcon.warning, []);
+
+      // The getViewFromEdit for RE should return RI
+      spyOn(navigation.cmFunctions, 'getViewFromEdit').and.returnValue('RI');
+
+      // Trigger onHidden
+      onHiddenSubject.next();
+
+      expect(navigation.cmFunctions.getViewFromEdit).toHaveBeenCalledWith('RE');
+      expect(navigation.functioncode).toBe('RI');
+    });
+
+    it('should show toast when getViewFromEdit returns null (desktop only)', () => {
+      const onHiddenSubject = new Subject<void>();
+      Object.defineProperty(modalService, 'onHidden', { get: () => onHiddenSubject });
+
+      const mockContent = { formclosed: true, value: 'oaro' };
+      const mockRef = { content: mockContent } as unknown as BsModalRef;
+      modalService.show.and.returnValue(mockRef);
+
+      navigation.functioncode = 'RE';
+      navigation.openMessage('Title', 'Message', MessageIcon.warning, []);
+
+      spyOn(navigation.cmFunctions, 'getViewFromEdit').and.returnValue(null);
+
+      onHiddenSubject.next();
+
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Available in desktop application only',
+        '',
+        'warning'
+      );
+    });
+
+    it('should do nothing when modal is not closed (formclosed is false)', () => {
+      const onHiddenSubject = new Subject<void>();
+      Object.defineProperty(modalService, 'onHidden', { get: () => onHiddenSubject });
+
+      const mockContent = { formclosed: false, value: '' };
+      const mockRef = { content: mockContent } as unknown as BsModalRef;
+      modalService.show.and.returnValue(mockRef);
+
+      navigation.functioncode = 'RE';
+      navigation.openMessage('Title', 'Message', MessageIcon.warning, []);
+
+      spyOn(navigation.cmFunctions, 'getViewFromEdit');
+      onHiddenSubject.next();
+
+      expect(navigation.cmFunctions.getViewFromEdit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('navigate', () => {
+    it('should set all properties and call renavigate', () => {
+      const messageRef = {} as BsModalRef;
+      const modalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
+
+      // Mock the internal renavigate so it doesn't execute full logic
+      spyOn<any>(navigation, 'renavigate');
+
+      navigation.navigate('RE', 100, 200, 300, 'Smith,John', messageRef, modalRef, { test: true }, 50);
+
+      expect(navigation.functioncode).toBe('RE');
+      expect(navigation.patientOID).toBe(100);
+      expect(navigation.encounterOID).toBe(200);
+      expect(navigation.episodeOID).toBe(300);
+      expect(navigation.nonpatientName).toBe('Smith,John');
+      expect(navigation.navParams).toEqual({ test: true });
+      expect(navigation.formOID).toBe(50);
+      expect((navigation as any).renavigate).toHaveBeenCalled();
+    });
+
+    it('should default encounterOID to 0 when null', () => {
+      spyOn<any>(navigation, 'renavigate');
+      navigation.navigate('RE', 100, null, 300, 'name', {} as BsModalRef);
+      expect(navigation.encounterOID).toBe(0);
+    });
+
+    it('should default nonpatientName to "0" when null', () => {
+      spyOn<any>(navigation, 'renavigate');
+      navigation.navigate('RE', 100, 200, 300, null, {} as BsModalRef);
+      expect(navigation.nonpatientName).toBe('0');
+    });
+
+    it('should default navParams to empty object when null', () => {
+      spyOn<any>(navigation, 'renavigate');
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(navigation.navParams).toEqual({});
+    });
+
+    it('should default formOID to 0 when null', () => {
+      spyOn<any>(navigation, 'renavigate');
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(navigation.formOID).toBe(0);
+    });
+
+    it('should not set modalRef when not provided', () => {
+      spyOn<any>(navigation, 'renavigate');
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect((navigation as any).modalRef).toBeUndefined();
+    });
+  });
+
+  describe('renavigate', () => {
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+    });
+
+    it('should navigate to existing open pill route when pill is found', () => {
+      openItemsService.getItemByProp.and.returnValue({ route: '/existing-route' } as any);
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalledWith(['/existing-route']);
+    });
+
+    it('should call close when navigating to existing pill', () => {
+      openItemsService.getItemByProp.and.returnValue({ route: '/existing-route' } as any);
+      spyOn(navigation, 'close');
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(navigation.close).toHaveBeenCalled();
+    });
+
+    it('should show toast when function is not supported and globref is not null', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(false);
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Available in desktop application only', '', 'warning'
+      );
+    });
+
+    it('should navigate directly when function code ends with I (inquiry)', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      navigation.navigate('RI', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should check lock for edit functions', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+    });
+
+    it('should navigate when lock check returns Not Locked', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show locked message when lock check returns Locked', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Locked', UserName: 'John' } as UIUXLockStatus));
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('John'),
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+
+    it('should show form locked message when lock check returns other result', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Form is locked by someone' } as UIUXLockStatus));
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+    });
+
+    it('should check discharge outpatient for Discharge Edit function code', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      encounterService.isDischargeTypeOutpatient.and.returnValue(of(false));
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('DC', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(encounterService.isDischargeTypeOutpatient).toHaveBeenCalledWith(200);
+    });
+
+    it('should show outpatient message when discharge is outpatient', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      encounterService.isDischargeTypeOutpatient.and.returnValue(of(true));
+      spyOn(navigation, 'showDischargeIsOutpatient');
+      navigation.navigate('DC', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(navigation.showDischargeIsOutpatient).toHaveBeenCalled();
+    });
+
+    it('should proceed to routeToPage when discharge is not outpatient', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      encounterService.isDischargeTypeOutpatient.and.returnValue(of(false));
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('DC', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+    });
+
+    it('should use encounterOID as lockCheckID for Encounter feature level', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // EE = Encounter Edit, FeatureLevel = Encounter
+      navigation.navigate('EE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(
+        jasmine.any(String), 200, null, jasmine.any(Number)
+      );
+    });
+
+    it('should use patientOID as lockCheckID for Patient feature level', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // REG = Registration Edit, FeatureLevel = Patient
+      navigation.navigate('REG', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(
+        jasmine.any(String), 100, null, jasmine.any(Number)
+      );
+    });
+
+    it('should handle MIDUR globref (ConcurrentReview) using encounterOID', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // URE = Concurrent Review Edit, globref MIDUR
+      navigation.navigate('URE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+    });
+  });
+
+  describe('routeToPage - MIDFOC (Focus) branch', () => {
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+      openItemsService.getItemByProp.and.returnValue(null);
+    });
+
+    it('should navigate when focus initResponse LockID is not 0', () => {
+      const navParams = {
+        initResponse: { LockID: 20116, EpisodeOID: 500 },
+      };
+      navigation.navigate('FEE', 100, 200, 300, 'name', {} as BsModalRef, undefined, navParams, 50);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show close-only message when focus is locked and EpisodeOID is 0', () => {
+      lockingService.getFocusLockedTitle.and.returnValue('Locked Title');
+      lockingService.getFocusLockedMessage.and.returnValue('Locked Message');
+      const mockRef = { content: { formclosed: false, value: '' } } as unknown as BsModalRef;
+      modalService.show.and.returnValue(mockRef);
+
+      const navParams = {
+        initResponse: { LockID: 0, LockMessage: 'Record locked by user', EpisodeOID: 0 },
+      };
+      navigation.navigate('FEE', 100, 200, 300, 'name', {} as BsModalRef, undefined, navParams, 50);
+      expect(modalService.show).toHaveBeenCalled();
+      expect(lockingService.getFocusLockedMessage).toHaveBeenCalled();
+    });
+
+    it('should show read-only option when focus is locked and EpisodeOID is not 0', () => {
+      lockingService.getFocusLockedTitle.and.returnValue('Locked Title');
+      const mockRef = { content: { formclosed: false, value: '' } } as unknown as BsModalRef;
+      modalService.show.and.returnValue(mockRef);
+
+      const navParams = {
+        initResponse: { LockID: 0, LockMessage: 'Record locked by user', EpisodeOID: 500 },
+      };
+      navigation.navigate('FEE', 100, 200, 300, 'name', {} as BsModalRef, undefined, navParams, 50);
+      expect(modalService.show).toHaveBeenCalled();
+    });
+
+    it('should not navigate when focus initResponse is undefined', () => {
+      const navParams = {};
+      navigation.navigate('FEE', 100, 200, 300, 'name', {} as BsModalRef, undefined, navParams, 50);
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('showRecordIsLockedMessage', () => {
+    it('should show record locked message with Open as Read-Only button', () => {
+      spyOn(navigation, 'openMessage');
+      const lockStatus = { Result: 'Locked', UserName: 'TestUser' } as UIUXLockStatus;
+      (navigation as any).showRecordIsLockedMessage(lockStatus);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('TestUser'),
+        MessageIcon.warning,
+        jasmine.arrayContaining([
+          jasmine.objectContaining({ text: 'Cancel' }),
+          jasmine.objectContaining({ text: 'Open as Read-Only' }),
+        ])
+      );
+    });
+
+    it('should show different message for new episode status', () => {
+      spyOn(navigation, 'openMessage');
+      const lockStatus = { Result: 'Locked', UserName: 'TestUser' } as UIUXLockStatus;
+      (navigation as any).showRecordIsLockedMessage(lockStatus, true);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('cannot be entered'),
+        MessageIcon.warning,
+        jasmine.arrayContaining([jasmine.objectContaining({ text: 'Cancel' })])
+      );
+    });
+  });
+
+  describe('navigate - Discharge View function code', () => {
+    it('should check outpatient for Discharge View code', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      encounterService.isDischargeTypeOutpatient.and.returnValue(of(true));
+      spyOn(navigation, 'showDischargeIsOutpatient');
+      navigation.navigate('DI', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(encounterService.isDischargeTypeOutpatient).toHaveBeenCalled();
+    });
+  });
+
+  describe('navigate - Episode level with episodeOID fallback', () => {
+    it('should use episodeOID or encounterOID for default Episode level', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // RE = PatientRisk Edit, Episode level with MIDRSK globref (not MIDMR/MIDPFC/MIDUR/MURSE)
+      navigation.navigate('RE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+    });
+
+    it('should fallback to encounterOID when episodeOID is 0', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('RE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+    });
+  });
+
+  describe('navigate - NAV function code', () => {
+    it('should not show desktop-only toast for NAV function code', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(false);
+      // NAV should bypass the "not supported" check
+      navigation.navigate('NAV', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(toastService.genericToast).not.toHaveBeenCalledWith(
+        'Available in desktop application only', '', 'warning'
+      );
+    });
+  });
+
+  describe('routeToPage - inquiry function code ending with I and no checkLock', () => {
+    it('should navigate directly and close for inquiry codes', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      spyOn(navigation, 'close');
+      // EI = Encounter Inquiry, functionCode ends with 'I'
+      navigation.navigate('EI', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+      expect(navigation.close).toHaveBeenCalled();
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('navigate - MURSE globref', () => {
+    it('should use encounterOID for MURSE global reference', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // URSE = Support Services Edit, globref MURSE
+      navigation.navigate('URSE', 100, 200, 300, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+    });
+  });
+
+  describe('showRecordIsLockedMessage - default episodeStatus', () => {
+    it('should include Open as Read-Only button when episodeStatus is false by default', () => {
+      spyOn(navigation, 'openMessage');
+      const lockStatus = { Result: 'Locked', UserName: 'User1' } as UIUXLockStatus;
+      (navigation as any).showRecordIsLockedMessage(lockStatus);
+      const callArgs = (navigation.openMessage as jasmine.Spy).calls.mostRecent().args;
+      const buttons = callArgs[3];
+      expect(buttons.length).toBe(2);
+      expect(buttons[1].text).toBe('Open as Read-Only');
+    });
+  });
+
+  describe('openMessage - user closes without oaro', () => {
+    it('should do nothing when formclosed is true but value is not oaro', () => {
+      const onHiddenSubject = new Subject<void>();
+      Object.defineProperty(modalService, 'onHidden', { get: () => onHiddenSubject, configurable: true });
+
+      const mockContent = { formclosed: true, value: 'Cancel' };
+      const mockRef = { content: mockContent } as unknown as BsModalRef;
+      modalService.show.and.returnValue(mockRef);
+
+      navigation.functioncode = 'RE';
+      navigation.openMessage('Title', 'Message', MessageIcon.warning, []);
+
+      spyOn(navigation.cmFunctions, 'getViewFromEdit');
+      onHiddenSubject.next();
+
+      expect(navigation.cmFunctions.getViewFromEdit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('renavigate - System FeatureLevel', () => {
+    it('should set lockCheckID to 1 for System level functions', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // CSA = ReviewCriteriaAssignment, FeatureLevel = System
+      navigation.navigate('CSA', 0, 0, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(
+        jasmine.any(String), 1, null, jasmine.any(Number)
+      );
+    });
+  });
+
+  describe('renavigate - MIDMR globref', () => {
+    it('should use episodeOID as lockCheckID for MIDMR globref', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'TESTMR',
+        IDView: 'TESTMRI',
+        FeatureLevel: FeatureLevel.Episode,
+        DefaultRoute: '/test',
+        GlobalReference: ['MIDMR'],
+        MidFMNumber: 50,
+        GetPillKey: jasmine.createSpy().and.returnValue('TESTMR|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/test', 'TESTMR', 100, 200]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('TESTMR' as any, 100, 200, 300, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(
+        'MIDMR', 300, null, 50
+      );
+    });
+
+    it('should set routeparams[3] to episodeOID in routeToPage for MIDMR globref', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'TESTMR',
+        IDView: 'TESTMRI',
+        FeatureLevel: FeatureLevel.Episode,
+        DefaultRoute: '/test',
+        GlobalReference: ['MIDMR'],
+        MidFMNumber: 50,
+        GetPillKey: jasmine.createSpy().and.returnValue('TESTMR|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/test', 'TESTMR', 100, 200]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('TESTMR' as any, 100, 200, 300, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+      const navArgs = router.navigate.calls.mostRecent().args[0];
+      expect(navArgs[3]).toEqual(300);
+    });
+  });
+
+  describe('renavigate - MIDPFC globref', () => {
+    it('should use formOID as lockCheckID for MIDPFC globref', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'TESTPFC',
+        IDView: 'TESTPFCI',
+        FeatureLevel: FeatureLevel.Episode,
+        DefaultRoute: '/test',
+        GlobalReference: ['MIDPFC'],
+        MidFMNumber: 0,
+        GetPillKey: jasmine.createSpy().and.returnValue('TESTPFC|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/test', 'TESTPFC', 100, 200]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('TESTPFC' as any, 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, 999);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(
+        'MIDPFC', 999, null, 0
+      );
+    });
   });
 });

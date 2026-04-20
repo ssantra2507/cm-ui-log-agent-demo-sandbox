@@ -17,11 +17,11 @@
         </div>
         <div class="row validation-row">
           <div
-            class="ml-lg-auto ms-sm-3 pt-0 col-sm-12 col-lg-7 py-0 ps-lg-1 ps-sm-0 pe-0 cm-validation-date form-icon-wrapper"
+            class="ml-lg-auto ml-auto pt-0 col-sm-12 col-lg-7 py-0 ps-sm-0 pe-0 cm-validation-date form-icon-wrapper"
           >
-            <span *ngIf="isInvalid('EndDate')" class="text-invalid">{{
-              validationError(theForm.get('EndDate'), 'Start Date')
-            }}</span>
+            @if (isInvalid('EndDate')) {
+            <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'Start Date') }}</span>
+            }
           </div>
         </div>
       </div>
@@ -41,9 +41,11 @@
         </div>
         <div class="row validation-row">
           <div class="ml-auto pe-3 ps-lg-0 col-lg-6 col-md-12 form-icon-wrapper">
-            <span *ngIf="hasError(theForm.get('EndTime'))" class="text-invalid">
+            @if (hasError(theForm.get('EndTime'))) {
+            <span class="text-invalid">
               {{ validationError(theForm.get('EndTime'), 'Discharge Time') }}
             </span>
+            }
           </div>
         </div>
       </div>
@@ -109,8 +111,8 @@
           formArrayName="Diagnoses"
           class="over-flow-x-hidden g-container-style border-view"
         >
+          @for (item of this.getControls(theForm, 'Diagnoses'); track item; let i = $index) {
           <div
-            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
             class="form-row row p-0 pe-2 m-0"
             [ngClass]="
               i === currentRow && !isInquiry
@@ -207,7 +209,6 @@
                     <sympl-tooltip text="Insert Row"></sympl-tooltip>
                   </sympl-icon>
                 </li>
-
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
@@ -226,7 +227,6 @@
                     ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
                   ></sympl-icon>
                 </li>
-
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="isClipboardEmpty('diagnosis') ? 'dropdown-item-disabled' : ''"
@@ -236,7 +236,6 @@
                     ><sympl-tooltip [text]="isClipboardEmpty('diagnosis') ? '' : 'Paste Row'"></sympl-tooltip
                   ></sympl-icon>
                 </li>
-
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
@@ -249,8 +248,10 @@
               </ul>
             </div>
           </div>
+          }
         </div>
-        <div *ngIf="diagnosesGridLength > intialNumofRows" class="cm-view-more-background">
+        @if (diagnosesGridLength > intialNumofRows) {
+        <div class="cm-view-more-background">
           <div class="btn-view-more-less-container">
             <sympl-tertiary-button
               type="button"
@@ -260,6 +261,7 @@
             ></sympl-tertiary-button>
           </div>
         </div>
+        }
       </div>
     </div>
     <div class="row validation-row px-0 m-0">
@@ -276,7 +278,7 @@
               [disabled]="isInquiry"
               fgName="APC"
               [templateItem]="APCTemplate"
-              [parentArray]="theModel.APC"
+              [parentArray]="theModel?.APC"
               [displayFields]="['Code', 'Name']"
               (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
               (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
@@ -285,8 +287,11 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="ml-auto col-lg-10 col-md-12 p-0 ps-lg-3 ps-md-4">
-            <span *ngIf="isInvalid('APC')" class="text-invalid">Duplicate entries found.</span>
+          <div class="col-lg-2 col-md-12"></div>
+          <div class="col-lg-10 col-md-12">
+            @if (isInvalid('APC')) {
+            <span class="text-invalid">Duplicate entries found.</span>
+            }
           </div>
         </div>
       </div>
@@ -308,10 +313,11 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="ml-lg-auto ps-3 ms-md-1 col-lg-10 col-md-12">
-            <span *ngIf="isInvalid('DRG')" class="text-invalid text-wrap">{{
-              validationError(theForm.get('DRG'), 'DRG')
-            }}</span>
+          <div class="col-lg-2 col-md-12"></div>
+          <div class="align-validation col-lg-10 col-md-12">
+            @if (isInvalid('DRG')) {
+            <span class="text-invalid text-wrap">{{ validationError(theForm.get('DRG'), 'DRG') }}</span>
+            }
           </div>
         </div>
       </div>

@@ -1,11 +1,29 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column">
+<div
+  class="d-flex flex-column scrollbar fill-available"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+          <div class="button-section float-end ipad-button-section d-flex">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+            >
+            </cm-app-generate-documents>
+            @if(enableDocumentList){
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+            >
+            </sympl-tertiary-button>
+            }
             <cm-field-rules-icon></cm-field-rules-icon>
             <sympl-tertiary-button
               icon="si-paperclip"
@@ -14,13 +32,22 @@
               class="mirror-sympl-tools-menu"
             >
             </sympl-tertiary-button>
+            @if (hasDeletePermission()) {
             <sympl-tertiary-button
               icon="si-trash-2"
               text="Delete"
               class="mirror-sympl-tools-menu"
-              *ngIf="hasDeletePermission()"
               (click)="deleteEntry()"
               [hidden]="isInquiryMode"
+            >
+            </sympl-tertiary-button>
+            }
+            <sympl-tertiary-button
+              icon="si-message-square"
+              [text]="'Comments'"
+              (click)="toggleCommentSidebar()"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
@@ -37,7 +64,7 @@
     <!-- main form pane -->
     <div
       #mainform
-      class="container-fluid no-padding alloybody form-background patient-relations-form ipad-container-padding"
+      class="container-fluid no-padding fill-available alloybody form-background patient-relations-form ipad-container-padding"
     >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -180,45 +207,24 @@
               </div>
             </tab>
             <tab
-              heading="Comments"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-comments
-                  [theForm]="patientRelationsForm"
-                  [secureOverride]="secureOverride"
-                  [secureAbstract]="secureAbstract"
-                  [disableCommentsForm]="disableCommentsForm"
-                  [isInquiryMode]="isInquiryMode || disableCommentsForm"
-                ></cm-tab-comments>
-              </div>
-            </tab>
-            @if(extScreenData){
-            <tab
               heading="User Fields"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
-              "
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || this.isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
               <div
                 class="container-fluid userfields-tab-overflow"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
+                @if (extScreenData?.RootField) {
                 <cm-tab-user-fields
-                  *ngIf="extScreenData?.RootField"
                   [formRawData]="extScreenData"
                   [isInquiry]="isInquiryMode || disableUserFieldsForm"
                   [deferRenderUntilSelected]="true"
                   [tabIsSelected]="activeTabHeading === 'User Fields'"
                 ></cm-tab-user-fields>
+                }
               </div>
             </tab>
-            }
           </tabset>
         </div>
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -227,31 +233,41 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid bottom-buttons lower-button-bar global-actions">
   <div class="row">
-    <div class="col-md-12 lower-btn-row form-lower-button-row">
-      <div class="button-section float-end lower-btn-section">
+    <div class="col-md-12 lower-btn-row form-lower-button-row row bottom-buttons">
+      <div class="button-section float-end lower-btn-section padding-right">
         <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'PRI'"
+          (click)="saveForm(true); onClosePillFromCancel(this.storageKey)"
+        ></sympl-primary-button>
+        <sympl-secondary-button
           type="button"
           text="Save"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
-          (click)="saveForm()"
-          [disabled]="isLoading || saveClicked"
-        ></sympl-primary-button>
-        <sympl-secondary-button
+          (click)="saveForm(false)"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'PRI'"
-          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
-        ></sympl-secondary-button>
+          (click)="
+            cancelForm(patientRelationsForm, patientRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
+          "
+        ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
           class="text-nowrap button-pad float-end"
-          [hidden]="functionCode !== 'PRI'"
-          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
+          [hidden]="functionCode !== 'PRI' || !isInquiryMode"
+          (click)="
+            cancelForm(patientRelationsForm, patientRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
+          "
         ></sympl-secondary-button>
       </div>
     </div>

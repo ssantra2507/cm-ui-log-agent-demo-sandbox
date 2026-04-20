@@ -5,6 +5,7 @@ import { PatientLUResults } from 'src/cm-model/patient';
 
 /** Component for handling the encounter search view */
 @Component({
+  standalone: false,
   selector: 'lib-rde-encounter-component',
   templateUrl: './rde-encounter-component.component.html',
   styleUrls: ['./rde-encounter-component.component.scss'],
@@ -50,20 +51,5 @@ export class RdeEncounterComponentComponent implements OnInit {
       this.encounterList = searchResults.Patients;
     }
     this.loading = false;
-  }
-
-  /** Setting scroll height for encounter table as per device width */
-  public setScrollHeight(): string {
-    const deviceWidth = window.innerWidth;
-    const deviceHeight = window.innerHeight;
-    if (deviceWidth >= 1200 && deviceWidth < 1500) {
-      return '110px';
-    } else if (deviceWidth > 1500 && deviceWidth < 2000 && deviceHeight > 1000) {
-      return '250px';
-    } else if (deviceWidth > 768 && deviceHeight < 1000) {
-      return '299px';
-    } else {
-      return '520px';
-    }
   }
 }

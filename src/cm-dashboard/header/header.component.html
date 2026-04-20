@@ -1,0 +1,31 @@
+<div class="container-fluid form-top-bar">
+  <div class="col-md-12">
+    <span class="page-title mt-1 mb-0">Dashboard Management</span>
+    <span class="mx-3 float-end">
+      <sympl-secondary-button
+        id="addDashboardButton"
+        icon="si-plus"
+        text="Add new dashboard"
+        (click)="addDashboard()"
+        aria-label="Add new dashboard"
+      >
+      </sympl-secondary-button>
+    </span>
+    <span class="float-end" style="padding: 0.25rem">
+      <sympl-number-badge
+        badge-status="info"
+        size="sm"
+        [number]="this.dashboardService.totalDashboards"
+      ></sympl-number-badge>
+    </span>
+    <span class="float-end">
+      <sympl-tools-menu
+        class="ms-2"
+        aria-label="Dashboards"
+        aria-labelledby="Dashboards"
+        (selected)="toolsMenuSelected($event)"
+        [items]="items"
+      ></sympl-tools-menu>
+    </span>
+  </div>
+</div>

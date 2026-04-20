@@ -19,6 +19,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 
 /** component declarator for the change password control. */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-changepassword',
   templateUrl: './changepassword.component.html',

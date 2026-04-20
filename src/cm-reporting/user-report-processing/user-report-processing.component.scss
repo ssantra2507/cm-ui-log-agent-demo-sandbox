@@ -1,0 +1,136 @@
+.form-background{
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: auto;
+  max-height: 90%;
+  padding: 1.5rem 3.5rem 0;
+}
+::ng-deep .sympl-input-field:read-only:not(:disabled){
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+}
+
+.sub-tittle{
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+// Details button alignment
+.align-self-end {
+  padding-bottom: 0.25rem;
+}
+
+// Delimiter section
+.delimiter-section {
+  margin-top: 1rem;
+}
+
+:host ::ng-deep .vertical-radio-group .sympl-radio {
+  margin-bottom: 12px;
+  border: none !important;
+  align-items: end;
+}
+
+:host ::ng-deep .vertical-radio-group .sympl-radio:hover {
+  background: none !important;
+}
+
+// Custom delimiter section
+.custom-delimiter-section {
+  margin-top: 0.75rem;
+  margin-left: 1.5rem;
+}
+
+.custom-delimiter-section .form-control {
+  max-width: 300px;
+}
+
+// Form separator
+.form-separator {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-color: var(--alloy-alias-color-border-subtle, #c0c7cf);
+  opacity: 1;
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+}
+
+.form-area form {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+// Selection Criteria Section
+.selection-criteria-section {
+  padding: 1rem 0;
+}
+
+// Formly field styling
+:host ::ng-deep {
+  formly-form {
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .formly-field {
+      margin-bottom: 0.5rem;
+    }
+
+    .row.formly-field {
+      margin-bottom: 1rem;
+    }
+
+    // Required marker red color
+    formly-wrapper-form-field .form-label span[aria-hidden="true"] {
+      color: var(--alloy-alias-color-status-critical-strong);
+    }
+
+
+    // Date range fields side-by-side
+    .formly-field-datepicker {
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+    }
+  }
+}
+
+// Help link styling
+.help-link {
+  display: flex;
+  align-items: center;
+  color: var(--alloy-alias-color-text-link, #0066cc);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  transition: color 0.2s ease;
+
+  i {
+    font-size: 18px;
+  }
+
+  &:hover {
+    color: var(--alloy-alias-color-text-link-hover, #004999);
+    text-decoration: underline;
+  }
+
+  &:focus {
+    outline: 2px solid var(--alloy-alias-color-border-focus, #0066cc);
+    outline-offset: 2px;
+  }
+}

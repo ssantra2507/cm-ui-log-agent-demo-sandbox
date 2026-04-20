@@ -2,27 +2,42 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler, Injectable, Injector } from '@angular/core';
 import { from } from 'linq-to-typescript';
-import { HomeService } from 'projects/cm-midas-api';
+import { CoreService, HomeService } from 'projects/cm-midas-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import * as StackTrace from 'stacktrace-js';
 import { ToastrService } from 'ngx-toastr';
-import { ClipboardService } from 'ngx-clipboard';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CoreService as CommonService } from 'src/cm-services/core/core.service';
+import { ErrorLoggingService } from 'src/cm-services/core/errorLogging.service';
 
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {
   private authenticationService: AuthenticationService;
   private toaster: ToastrService;
+  private errorLoggingService: ErrorLoggingService;
 
-  constructor(private injector: Injector, private clipboard: ClipboardService) {
+
+  constructor(
+    private injector: Injector,
+    private coreService: CoreService,
+    private ToastNotification: ToastNotificationService,
+    private commonService: CommonService
+  ) {
     setTimeout(() => (this.authenticationService = this.injector.get(AuthenticationService)));
     setTimeout(() => (this.toaster = this.injector.get(ToastrService)));
+    setTimeout(() => (this.errorLoggingService = this.injector.get(ErrorLoggingService)));
   }
 
   handleError(error): void {
+    if (!error) {
+      return;
+    }
     if (error.promise && error.rejection) {
       // Promise rejection wrapped by zone.js
       error = error.rejection;
     }
+
+    this.errorLoggingService.logErrorToBE(error);
 
     GlobalErrorHandler.logError(error, true);
 
@@ -60,31 +75,22 @@ export class GlobalErrorHandler implements ErrorHandler {
   }
 
   private showErrorToast(error: HttpErrorResponse) {
-    this.toaster.clear();
     if ((error as any).error?.Error) {
-      this.toaster
-        .error(
-          `${(error as any).error?.Error} ${
-            error.url
-          }<br/><br/><br/><center>Click to copy details to clipboard</center>`,
-          'Server Error',
-          {
-            enableHtml: true,
-            disableTimeOut: true,
-          }
-        )
-        .onTap.subscribe(() => this.clipboard.copy(JSON.stringify(error)));
+      this.ToastNotification.genericToast(
+        'Server Error',
+        `${(error as any).error?.Error} ${error.url}`,
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
     } else {
-      this.toaster
-        .error(
-          `${error.statusText} ${error.url}<br/><center>Click to copy details to clipboard<center/>`,
-          'Server Error',
-          {
-            enableHtml: true,
-            disableTimeOut: true,
-          }
-        )
-        .onTap.subscribe(() => this.clipboard.copy(JSON.stringify(error)));
+      this.ToastNotification.genericToast(
+        'Server Error',
+        `${error.statusText} ${error.url}`,
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
     }
   }
 

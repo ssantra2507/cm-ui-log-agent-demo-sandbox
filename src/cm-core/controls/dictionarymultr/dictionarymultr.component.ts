@@ -1,4 +1,12 @@
-import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  ChangeDetectorRef,
+  HostBinding,
+  Input,
+  OnChanges,
+  AfterViewInit,
+  OnDestroy,
+} from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -15,12 +23,14 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
+import { Observable } from 'rxjs';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
 
 /** component declaration for the dictionary multr control */
 @Component({
+  standalone: false,
   selector: 'cm-dictionarymultr',
   viewProviders: [
     {
@@ -38,7 +48,9 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
  * we believe that this is the best implementation for this control.  Once a form has a multiple dictionary on it we consider it
  * somewhat complex so forcing the reactive model on those forms will be considered a best practice.
  */
-export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit, OnDestroy {
+export class DictionaryMultRComponent
+  extends CommonDictionaryComponent
+  implements OnChanges, AfterViewInit, OnDestroy {
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -51,6 +63,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   @Input() public enableAddToDictionary: boolean = false;
 
   @Input() public applyInvalidClass: boolean = false;
+
+  @Input() placeholder$?: Observable<string>;
 
   expandForItem = -1;
 
@@ -105,7 +119,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   }
 
   /** Load From Form is used if the intention is to NOT use the ParentArray, this is in the case of dependent grids. */
-  @HostBinding('attr.loadfromform') private _loadFromForm = false;
+  @HostBinding('attr.loadfromform') protected _loadFromForm = false;
 
   /** loadfromform setter */
   @Input()
@@ -171,12 +185,17 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   ngOnChanges(changes: { [property: string]: any }) {
     if (changes.parentArray) {
       this.buildControl();
+    } else if (changes.parentArray === undefined || changes.parentArray === '') {
+      this.duplicateValue = [];
     }
   }
 
   ngAfterViewInit() {
     this.subSink.sink = this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
-      if (fieldName === this.dictDisplayValue) this.cdRef.detectChanges();
+      if (fieldName === this.dictDisplayValue) {
+        this.changed.emit(this.fa.value);
+        this.cdRef.detectChanges();
+      }
     });
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
   }
@@ -621,6 +640,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         filter,
         filterParameter,
         addToDictionary: this.enableAddToDictionary,
+        functionCode: this.functionCode,
       },
       'dictionary-lookup-modal',
       false
@@ -691,15 +711,15 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     const dupObject = {};
     this.duplicateValue = [];
     // Fill Name (used for typeahead) with name from Object
-    for (let i = 0; i < this.fa.length; i++) {
+    for (let i = 0; i < this.fa?.length; i++) {
       if (
-        this.fa.value[i][this.dictKeyValue]?.OID !== undefined &&
-        dupObject[this.fa.value[i][this.dictKeyValue]?.OID] !== undefined
+        this.fa?.value?.[i]?.[this.dictKeyValue]?.OID !== undefined &&
+        dupObject?.[this.fa?.value?.[i]?.[this.dictKeyValue]?.OID] !== undefined
       ) {
         this.duplicateValue[i] = 1;
         this.duplicateValue[dupObject[this.fa.value[i][this.dictKeyValue]?.OID]] = 1;
       } else {
-        dupObject[this.fa.value[i][this.dictKeyValue]?.OID] = i;
+        dupObject[this.fa?.value?.[i]?.[this.dictKeyValue]?.OID] = i;
       }
     }
   }

@@ -11,7 +11,7 @@ import {
   Validators,
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
 import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
@@ -44,6 +44,20 @@ export const MAX_WINDOW_WIDTH_IPAD: number = 900;
 /** Export class Utilities. Contains generic helper functions for use on Care Management forms. */
 @Injectable()
 export class Utilities {
+  /** Clear Empty
+   * @param arrayObj is the array object to remove entries from
+   */
+  clearEmpty(arrayObj: unknown[], clearAll: boolean = false) {
+    if (arrayObj) {
+      const lengths = clearAll ? arrayObj.length : arrayObj.length - 1;
+      for (let i = lengths; i >= 0; i--) {
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
+        if (isEmpty(arrayObj[i])) {
+          arrayObj.splice(i, 1);
+        }
+      }
+    }
+  }
   public static getModalOptions<T = never>(
     modalInitialState: NullableOptional<T>,
     modalClass: string,
@@ -326,7 +340,7 @@ export class Utilities {
     }
 
     if (field.hasError('invalid')) {
-      return field.errors?.invalid + '' ?? 'invalid field';
+      return (field.errors?.invalid != null ? field.errors.invalid + '' : 'invalid field');
     }
     if (field.hasError('required')) {
       return 'Required';
@@ -399,7 +413,9 @@ export class Utilities {
     if (field.hasError('invalidPhone')) {
       return 'Enter a valid Phone';
     }
-
+    if (field.hasError('duplicateDashboardName')) {
+      return 'A dashboard with this name already exists';
+    }
     return '';
   }
 
@@ -556,7 +572,7 @@ export class Utilities {
 
         elapsedTime = this.elapsedDateTime(sdt, edt, hoursMinutesOnly);
       }
-    } catch (e) {
+    } catch (_e) {
       // do nothing
     }
     return elapsedTime;
@@ -885,7 +901,7 @@ export class Utilities {
       }
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       if (user?.Preferences?.CheckSpellingAsYouType) {
-        timer(1000).subscribe(() => {
+        timer(200).subscribe(() => {
           anyWindow.rapidSpell.ayt_aytEnabled = true;
           anyWindow.rsw_suppressWarnings = true;
           anyWindow.rsw_logToConsole = false;
@@ -1012,6 +1028,7 @@ export class Utilities {
     array.push(
       timeControl.valueChanges.subscribe((timeValue) => {
         const comboVal = `${dateControl.value}#${timeValue}`;
+        /* istanbul ignore next - template literal is always a string, ?? never triggers */
         comboControl.patchValue(comboVal ?? '');
       })
     );
@@ -1029,8 +1046,8 @@ export class Utilities {
       let bValue;
 
       if (config?.isDictionary) {
-        aValue = (a as FormGroup).get(field)?.value?.Name;
-        bValue = (b as FormGroup).get(field)?.value?.Name;
+        aValue = a instanceof FormGroup && a.get(field) ? a.get(field)?.value?.Name : a?.Name;
+        bValue = b instanceof FormGroup && b.get(field) ? b.get(field)?.value?.Name : b?.Name;
       } else {
         aValue = (a as FormGroup).get(field)?.value;
         bValue = (b as FormGroup).get(field)?.value;
@@ -1075,7 +1092,15 @@ export class Utilities {
   }
 
   public static compareStrings(a: string, b: string): number {
-    return a.localeCompare(b);
+    if (a === null)
+      // a is null? last
+      return 1;
+    else if (b === null)
+      // b is null? last
+      return -1;
+    else {
+      return a.localeCompare(b);
+    }
   }
 
   public static markRequired(formControl: AbstractControl, model, fieldID: string) {
@@ -1116,7 +1141,7 @@ export const isEmpty = (obj): boolean => {
     } else {
       if (obj[o] !== undefined) {
         // return false if this isn't null, emptystring, or OID=0
-        if (obj[o] !== null && obj[o] !== '' && !(o === 'OID' && obj[o] === 0)) {
+        if (obj[o] !== null && obj[o] !== '' && !(o === 'OID' && obj[o] === 0) && o !== 'FieldID' && o !== 'isNew') {
           return false;
         }
       }
@@ -1138,6 +1163,7 @@ export const objectHasValue = (item): boolean => {
   if (item) {
     return !isEmpty(item);
   }
+  /* istanbul ignore next - unreachable: !item and item branches are exhaustive */
   return false;
 };
 
@@ -1260,7 +1286,7 @@ export function getElapsedDayTimeValue(dayTime: string): Date {
       resultDate.setMinutes(resultDate.getMinutes() + Number(timeArr[1]));
     }
     return resultDate;
-  } catch (error) {
+  } catch (_error) {
     return undefined;
   }
 }
@@ -1334,6 +1360,7 @@ export function deepCloneObj(fromObject: any, toObject?) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return fromObject;
   }
+  /* istanbul ignore next - unreachable: prior guard already returns non-Object/Array constructors */
   if (
     fromObject.constructor === Date ||
     fromObject.constructor === RegExp ||

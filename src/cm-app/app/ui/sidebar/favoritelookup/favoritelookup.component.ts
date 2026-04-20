@@ -11,6 +11,7 @@ import { AuthenticationService, DictionaryService, FavoritesService } from 'src/
 
 /** Component declarator for the Manage Favorites Component */
 @Component({
+  standalone: false,
   selector: 'app-favoritelookup',
   templateUrl: './favoritelookup.component.html',
   styleUrls: ['./favoritelookup.component.scss'],
@@ -78,9 +79,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     // Instantiate key tracking array
     this.selectedFavoriteKeys = [];
     if (this.midasUser?.Favorites) {
-      /**Remove concurrentreview Inquiry and ConcurrentReview History option from Favorites list
-       * Update button text from 'Concurrent Review Entry' to 'Concurrent Review'
-       */
+      /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
       this.midasUser.Favorites.Items = this.dictionaryService.updateFavoriteList(
         this.midasUser.Favorites.Items,
         'FunctionCode',
@@ -130,10 +129,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   /** evaluateSecondaryLookup - Called when a value is present for the primaryFavorite. */
   evaluateSecondaryLookup() {
     if (this.primaryFavorite) {
-      if (
-        this.primaryFavorite.Name.startsWith('Focus Entry') ||
-        this.primaryFavorite.Name.startsWith('Focus Inquiry')
-      ) {
+      if (this.favoriteService.isFocusFunction(this.primaryFavorite.Code)) {
         this.getFocusReports();
       } else {
         this.showSecondary = '';
@@ -287,21 +283,15 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
    */
   blockSelectedFavoriteGroups() {
     let returnValue = false;
-    // define groups
-    const group1: string[] = ['Focus Entry - Patient Level', 'Focus Entry - Encounter Level', 'Focus Entry - Process'];
-    const group2: string[] = ['Focus Inquiry - Patient', 'Focus Inquiry - Process'];
     // Only required to check selected favorites that have no secondary favorite
     if (!this.favoriteHasValue(this.secondaryFavorite)) {
+      // Get translated Generic Focus name
+      const newFavoriteName = this.favoriteService.getFocusText(this.primaryFavorite.Name);
       // Loop selected favorite list
       for (const selectedFavorite of this.selectedFavorites) {
         const selectedFavoriteName = selectedFavorite.ButtonText;
-        // group 1: block if both selected favorite list item and currently selected favorite are in group
-        if (group1.indexOf(selectedFavoriteName) >= 0 && group1.indexOf(this.primaryFavorite.Name) >= 0) {
-          returnValue = true;
-        }
-        // group 2: block if both selected favorite list item and currently selected favorite are in group
-        if (group2.indexOf(selectedFavoriteName) >= 0 && group2.indexOf(this.primaryFavorite.Name) >= 0) {
-          returnValue = true;
+        if (selectedFavoriteName === newFavoriteName) {
+          return true;
         }
       }
     }
@@ -329,15 +319,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   isGenericFocus(item): boolean {
     let result = false;
     if (!item?.value?.Focus) {
-      const FunctionCode = item.value.FunctionCode;
-      result =
-        FunctionCode === 'FEE' ||
-        FunctionCode === 'FPE' ||
-        FunctionCode === 'FPRE' ||
-        FunctionCode === 'FCI' ||
-        FunctionCode === 'FPRI'
-          ? true
-          : false;
+      result = this.favoriteService.isFocusFunction(item.value.FunctionCode);
     }
     return result;
   }
@@ -351,13 +333,9 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     if (this.isMultiLineFavorite(item)) {
       classname = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
         ? 'triple-line'
-        : this.isGenericFocus(item)
-        ? 'triple-line'
         : 'double-line';
     } else {
       classname = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
-        ? 'double-line'
-        : this.isGenericFocus(item)
         ? 'double-line'
         : 'single-line';
     }
@@ -371,11 +349,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   HowHigh(item): string {
     let height = 'two-line';
     if (this.isMultiLineFavorite(item)) {
-      height = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
-        ? 'three-line'
-        : this.isGenericFocus(item)
-        ? 'three-line'
-        : 'two-line';
+      height = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode) ? 'three-line' : 'two-line';
     }
     return height;
   }
@@ -390,10 +364,15 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     if (item?.value?.ButtonText) {
       returnString = item.value.ButtonText as string;
       const returnStringArray = returnString.split('~');
-      const focusName = this.favoriteService.getFocusText(item.value);
+      const focusName = this.favoriteService.getFocusName(item.value);
       if (returnStringArray.length >= line) {
         returnString = returnStringArray[line - 1].replace('\\/', '/');
-        returnString = this.favoriteService.getFavoriteText(returnString, item.value.FunctionCode, focusName);
+        // Do not rename Focus Entries with associated Focus Name
+        if (!focusName) {
+          return returnString;
+        } else {
+          returnString = this.favoriteService.getFavoriteText(returnString, item.value.FunctionCode, focusName);
+        }
       } else {
         returnString = '';
       }
@@ -463,10 +442,12 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     ) {
       buttonText = this.getSecondaryText('User Report - ');
     } else if (
-      (this.primaryFavorite.Name.startsWith('Focus Entry') || this.primaryFavorite.Name.startsWith('Focus Inquiry')) &&
+      this.favoriteService.isFocusFunction(this.primaryFavorite.Code) &&
       this.favoriteHasValue(this.secondaryFavorite)
     ) {
       buttonText = this.getSecondaryText('');
+    } else if (this.favoriteService.isFocusFunction(this.primaryFavorite.Code) && !this.secondaryFavorite?.Name) {
+      buttonText = this.favoriteService.getFocusText(this.primaryFavorite.Name);
     } else {
       buttonText = this.primaryFavorite.Name;
     }

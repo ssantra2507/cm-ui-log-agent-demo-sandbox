@@ -1,14 +1,16 @@
-<div class="container-fluid position-absolute bottom-buttons global-actions">
+<div class="container-fluid position-absolute bottom-buttons global-actions py-2">
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
-    <div class="float-end lower-btn-section mt-4 padding-right">
+    <div class="float-end lower-btn-section padding-right">
       @if (!isInquiry) {
-      <sympl-primary-button
-        type="button"
+
+      <sympl-split-button
         text="Save & close"
-        class="text-nowrap button-pad float-end"
-        (click)="saveForm(true)"
+        class="text-nowrap float-end"
+        (selected)="getSelectedItem($event)"
+        (defaultButtonClick)="saveForm(true)"
+        [menuOptions]="menuOptions"
         [disabled]="disabledStatus"
-      ></sympl-primary-button>
+      ></sympl-split-button>
       <sympl-secondary-button
         type="button"
         text="Save"
@@ -16,13 +18,21 @@
         (click)="saveForm(false)"
         [disabled]="disabledStatus"
       ></sympl-secondary-button>
-      }
+
       <sympl-tertiary-button
         type="button"
         text="Cancel"
         class="text-nowrap button-pad float-end"
         (click)="cancelForm()"
       ></sympl-tertiary-button>
+      } @if (isInquiry) {
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap float-end"
+        (click)="cancelForm()"
+      ></sympl-secondary-button>
+      }
     </div>
   </div>
 </div>

@@ -8,6 +8,7 @@ import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-componen
 
 /** component declaration for the Witnesses Component */
 @Component({
+  standalone: false,
   selector: 'cm-tab-witnesses',
   templateUrl: './witnesses.component.html',
   styleUrls: ['./witnesses.component.scss'],
@@ -51,7 +52,6 @@ export class WitnessesComponent extends UiFaControlComponent {
    * @return boolean indicating whether or not there is an error.
    */
   getOtherWitnessError(errorName: string): boolean {
-    this.theForm.updateValueAndValidity();
     const fa = this.theForm.get('OtherWitnesses') as UntypedFormArray;
     this.theForm.setControl('OtherWitnesses', fa);
     if (fa.hasError(errorName)) {

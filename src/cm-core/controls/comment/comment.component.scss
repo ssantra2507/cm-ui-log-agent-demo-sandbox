@@ -1,6 +1,6 @@
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 textarea {
   height: 80px;
@@ -127,6 +127,10 @@ iframe {
   max-height: 25vh;
 }
 
+.old-comments-sidebar-without-template {
+  max-height: 20vh;
+}
+
 .secure-header {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
   white-space: normal;
@@ -196,7 +200,12 @@ iframe {
 }
 .sidebar-is-open .full-height-comments {
   max-height: calc(100dvh - 241px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    max-height: calc(100dvh - 257px);
-  }
+}
+
+.cust-mt {
+  margin-top: 0.25rem !important;
+}
+
+.old-comments-sidebar-without-template {
+  max-height: 20vh;
 }

@@ -43,7 +43,7 @@
     <div class="row row-header">
       <span style="padding-left: 0px"
         >Worklist Columns
-        <sympl-icon name="si-info-outline" size="sm" class="pl-1"
+        <sympl-icon name="si-info-square" size="sm" class="clickable pl-1"
           ><sympl-tooltip
             text="Use the lookup to add fields. Once added, reorder them by dragging and dropping.
                   Drag the freeze line to change the point at which the columns on the left stay in place.
@@ -72,46 +72,36 @@
                 class="border-right-0 text-center py-0"
                 [ngClass]="rowData.ColumnType === SmarTrackWorklistColumnType.None ? 'super-slim freeze-point' : 'slim'"
               >
-                <i
-                  *ngIf="rowData.ColumnType !== SmarTrackWorklistColumnType.Patient"
-                  class="fa fa-grip-vertical pointer text-lightgrey font-size-10-px"
-                  pReorderableRowHandle
-                ></i>
+                @if (rowData.ColumnType !== SmarTrackWorklistColumnType.Patient) {
+                <i class="fa fa-grip-vertical pointer text-lightgrey font-size-10-px" pReorderableRowHandle></i>
+                }
               </td>
               <td
                 class="border-right-0 border-left-0 px-2 py-2"
                 [ngClass]="rowData.ColumnType === SmarTrackWorklistColumnType.None ? 'super-slim freeze-point' : 'slim'"
               >
-                <span
-                  *ngIf="rowData.ColumnType !== SmarTrackWorklistColumnType.Patient"
-                  pReorderableRowHandle
-                  class="pointer row-content"
-                  >{{ rowData.Title }}</span
-                >
-                <span *ngIf="rowData.ColumnType === SmarTrackWorklistColumnType.Patient" class="worklist-col-header">{{
-                  rowData.Title
-                }}</span>
+                @if (rowData.ColumnType !== SmarTrackWorklistColumnType.Patient) {
+                <span pReorderableRowHandle class="pointer row-content">{{ rowData.Title }}</span>
+                } @if (rowData.ColumnType === SmarTrackWorklistColumnType.Patient) {
+                <span class="worklist-col-header">{{ rowData.Title }}</span>
+                }
               </td>
               <td
                 class="border-left-0 py-0 text-center"
                 [style.width.px]="30"
                 [ngClass]="rowData.ColumnType === SmarTrackWorklistColumnType.None ? 'super-slim freeze-point' : 'slim'"
               >
+                @if ( [ SmarTrackWorklistColumnType.Patient, SmarTrackWorklistColumnType.AdmitStatus,
+                SmarTrackWorklistColumnType.NextReview, SmarTrackWorklistColumnType.None ].indexOf(rowData.ColumnType) <
+                0 ) {
                 <sympl-icon
-                  *ngIf="
-                    [
-                      SmarTrackWorklistColumnType.Patient,
-                      SmarTrackWorklistColumnType.AdmitStatus,
-                      SmarTrackWorklistColumnType.NextReview,
-                      SmarTrackWorklistColumnType.None
-                    ].indexOf(rowData.ColumnType) < 0
-                  "
                   name="si-x"
                   size="sm"
                   class="close-card"
                   aria-hidden="true"
                   (click)="removeColumn(rowData)"
                 ></sympl-icon>
+                }
               </td>
             </tr>
           </ng-template>
@@ -130,7 +120,8 @@
         ></sympl-primary-button>
       </div>
     </div>
-    <div class="row mt-4" *ngIf="this.columnSettings">
+    @if (this.columnSettings) {
+    <div class="row mt-4">
       <div class="col">
         <!-- sort by area -->
         <div class="row row-header"><div class="col">Sort By</div></div>
@@ -146,9 +137,9 @@
               [tooltip]="sort0.SortBy"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
-              <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
-                {{ col?.Title }}</ng-option
-              >
+              @for (col of this.columnSettings?.Columns; track identify($index, col)) {
+              <ng-option [value]="col?.ColumnType"> {{ col?.Title }}</ng-option>
+              }
             </ng-select>
           </div>
           <div class="col-5">
@@ -176,9 +167,9 @@
               [tooltip]="sort1.SortBy"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
-              <ng-option *ngFor="let col of this.columnSettings?.Columns; trackBy: identify" [value]="col?.ColumnType">
-                {{ col?.Title }}</ng-option
-              >
+              @for (col of this.columnSettings?.Columns; track identify($index, col)) {
+              <ng-option [value]="col?.ColumnType"> {{ col?.Title }}</ng-option>
+              }
             </ng-select>
           </div>
           <div class="col-5">
@@ -206,11 +197,9 @@
               [tooltip]="sort2.SortBy"
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
-              <ng-option
-                *ngFor="let col of this.columnSettings?.Columns; trackBy: identify"
-                [value]="col?.ColumnType"
-                >{{ col?.Title }}</ng-option
-              >
+              @for (col of this.columnSettings?.Columns; track identify($index, col)) {
+              <ng-option [value]="col?.ColumnType">{{ col?.Title }}</ng-option>
+              }
             </ng-select>
           </div>
           <div class="col-5">
@@ -228,11 +217,12 @@
         </div>
       </div>
     </div>
+    }
   </div>
 
   <div class="mt-3 row-header">
     <span>Preview</span>
-    <sympl-icon name="si-info-outline" size="sm" class="pl-1"
+    <sympl-icon name="si-info-square" size="sm" class="clickable pl-1"
       ><sympl-tooltip
         text="Column widths can also be adjusted by moving the divider line. The freeze line will display on the Worklist,
                   but is unavailable for the preview."
@@ -253,46 +243,45 @@
     >
       <ng-template pTemplate="header" let-columns>
         <tr class="worklist-table-header-row d-flex pt-0 pb-1">
-          <ng-container *ngFor="let col of selectedColumns">
-            <th
-              *ngIf="col.ColumnType === SmarTrackWorklistColumnType.Patient"
-              class="p-1 pt-0 p-unfrozen-header"
-              pResizableColumn
-              [style.width.px]="col.Width"
-              [ngClass]="'worklist-table-header'"
-              name="hd"
-              [style.height.px]="40"
-              [style.display]="
-                col.ColumnType === SmarTrackWorklistColumnType.Patient ? 'flex !important' : 'none !important'
-              "
-            >
-              <span class="nowrap">
-                {{ col.Title }}
-              </span>
-            </th>
-            <th
-              *ngIf="col.ColumnType !== SmarTrackWorklistColumnType.Patient"
-              class="p-1 pt-0 p-unfrozen-header th-title-style"
-              pResizableColumn
-              [style.width.px]="col.Width"
-              [ngClass]="'worklist-table-header worklist-col-header'"
-              name="hd"
-              [style.height.px]="40"
-              [style.display]="
-                col.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'
-              "
-            >
-              <span class="nowrap">
-                {{ col.Title }}
-              </span>
-            </th>
-          </ng-container>
+          @for (col of selectedColumns; track col) { @if (col.ColumnType === SmarTrackWorklistColumnType.Patient) {
+          <th
+            class="p-1 pt-0 p-unfrozen-header"
+            pResizableColumn
+            [style.width.px]="col.Width"
+            [ngClass]="'worklist-table-header'"
+            name="hd"
+            [style.height.px]="40"
+            [style.display]="
+              col.ColumnType === SmarTrackWorklistColumnType.Patient ? 'flex !important' : 'none !important'
+            "
+          >
+            <span class="nowrap">
+              {{ col.Title }}
+            </span>
+          </th>
+          } @if (col.ColumnType !== SmarTrackWorklistColumnType.Patient) {
+          <th
+            class="p-1 pt-0 p-unfrozen-header th-title-style"
+            pResizableColumn
+            [style.width.px]="col.Width"
+            [ngClass]="'worklist-table-header worklist-col-header'"
+            name="hd"
+            [style.height.px]="40"
+            [style.display]="
+              col.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'
+            "
+          >
+            <span class="nowrap">
+              {{ col.Title }}
+            </span>
+          </th>
+          } }
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-columns let-i="rowIndex">
         <tr class="d-flex">
+          @for (colitem of selectedColumns; track colitem) {
           <td
-            *ngFor="let colitem of selectedColumns"
             [style.width.px]="colitem.Width"
             [style.display]="
               colitem.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'
@@ -300,6 +289,7 @@
           >
             &nbsp;
           </td>
+          }
         </tr>
       </ng-template>
     </p-table>

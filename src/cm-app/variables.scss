@@ -1,14 +1,14 @@
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 
-$alloy-body-background: symplr-tools.get-semantic-slot('body.background');
-$alloy-header-background: symplr-tools.get-semantic-slot('body.header.background');
-$alloy-header-alt-background: symplr-tools.get-semantic-slot('body.header.altbackground');
-$alloy-header-alt-background-pressed: symplr-tools.get-semantic-slot('body.header.altbackground--pressed');
-$alloy-panel-background: symplr-tools.get-semantic-slot('card.background');
-$alloy-panel-text: symplr-tools.get-semantic-slot('card.text');
-$alloy-dark-icon-color: symplr-tools.get-semantic-slot('body.header.background');
-$alloy-light-icon-color: symplr-tools.get-semantic-slot('body.header.icon');
-$alloy-header-text: symplr-tools.get-semantic-slot('body.header.text');
+$alloy-body-background: var(--alloy-alias-color-background-default);
+$alloy-header-background: var(--alloy-alias-color-background-strong);
+$alloy-header-alt-background: var(--alloy-alias-color-background-alt-strong);
+$alloy-header-alt-background-pressed: var(--alloy-alias-color-background-alt-dark);
+$alloy-panel-background: var(--alloy-alias-color-background-light);
+$alloy-panel-text: var(--alloy-alias-color-text-default);
+$alloy-dark-icon-color: var(--alloy-alias-color-background-strong);
+$alloy-light-icon-color: var(--alloy-alias-color-graphic-light);
+$alloy-header-text: var(--alloy-alias-color-text-light);
 
 // Colors
 $conduentblue: #0047ba;

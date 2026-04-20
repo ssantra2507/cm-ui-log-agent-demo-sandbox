@@ -1,7 +1,26 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
+
+.pt-info-popover {
+  transform: translate3d(90px, 675px, 0px) !important;
+  border-radius: 1px;
+
+  .arrow {
+    left: 2% !important;
+    margin-left: 0px !important;
+  }
+
+  .arrow:after {
+    top: 2px;
+    border-color: var(--bs-body-bg) transparent;
+  }
+}
+
+sympl-icon .si-info-square::before {
+  background-color: var(--alloy-alias-color-text-primary-default);
+}
 
 .sub-heading {
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
@@ -44,4 +63,73 @@
   min-height: 10.4rem;
   max-height: 10.4rem;
   height: max-content;
+}
+
+.pr-checkbox {
+  padding-top: 2.5rem !important;
+}
+
+.chklabel {
+  padding-top: 0rem !important;
+}
+
+.checkbox-label-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  line-height: 1rem !important;
+}
+
+.agency-container {
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.select-agency-container {
+  background-color: var(--alloy-alias-color-background-light);
+  height: 88%;
+  border-radius: 0.125rem !important;
+}
+
+.unhappy-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+}
+
+.selected-agency-seperator {
+  width: 1.5px;
+  height: 44px;
+
+  /* Alias/Border/subtle **/
+  background-color: var(--alloy-alias-color-background-subtle);
+}
+
+.selected-agency-label-layout {
+  height: 1.5rem !important;
+  /* Auto layout */
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0.5rem;
+  gap: 10px;
+
+  background: var(--alloy-alias-color-background-default);
+  border-radius: 0.25rem !important;
+}
+
+.flex-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.selected-agency-label-content {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+}
+
+.selected-agency-details-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-strong);
+}
+
+.label-wrap {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

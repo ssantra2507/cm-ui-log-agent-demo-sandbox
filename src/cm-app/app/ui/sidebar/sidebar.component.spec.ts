@@ -1,553 +1,1379 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
-import { RouterTestingModule } from '@angular/router/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { UntypedFormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { NO_ERRORS_SCHEMA, ElementRef } from '@angular/core';
+import { Router } from '@angular/router';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { BehaviorSubject, of, Subject, EMPTY } from 'rxjs';
+import { AuthenticationService, DictionaryService, FavoritesService, OpenitemsService, HomeService } from 'src/cm-services/public-api';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
-import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
-import * as testData from '../../test-data/variables';
-import { AuthenticationService } from 'src/cm-services/public-api';
-import { Directive } from '@angular/core';
-import { ToastrModule } from 'ngx-toastr';
-import { HttpClientModule } from '@angular/common/http';
-import {
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  HomeService as ApiHomeService,
-  HelpService as ApiHelpService,
-  EncounterService as ApiEncounterService,
-  MidasFunctions,
-  RDEService,
-  FocusService,
-  FunctionListItem,
-  Dictionary,
-  DictFilter,
-} from 'projects/cm-midas-api';
-import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
-import { CMValidators } from 'src/cm-core/classes/validators';
-import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
-import { By } from '@angular/platform-browser';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { of } from 'rxjs';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
+import { MidasUser, ReminderNote } from 'src/cm-model/user';
+import { Utilities, MAX_WINDOW_WIDTH_IPAD } from 'src/cm-core/classes/utilities';
 
-@Directive()
-class MockAuthenticationService extends AuthenticationService {
-  getUser() {
-    return testData.midasUser;
-  }
-}
+type UICMFunction = FunctionListItem & CMFunction;
 
 describe('SidebarComponent', () => {
-  let reminderNoteService: RemindernoteService;
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
-  let modalService: BsModalService;
-  let storeMock = {};
-  let localStorageSetSpy;
-  beforeEach(async () => {
-    TestBed.configureTestingModule({
-      declarations: [SidebarComponent, RemoteDataentryLookupComponent],
-      imports: [
-        RouterTestingModule,
-        HttpClientTestingModule,
-        NgIdleKeepaliveModule.forRoot(),
-        ModalModule.forRoot(),
-        TooltipModule.forRoot(),
-        FormsModule,
-        ReactiveFormsModule,
-        HttpClientModule,
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-      ],
-      providers: [
-        BsModalService,
-        {
-          provide: AuthenticationService,
-          useClass: MockAuthenticationService,
-        },
-        ApiCoreService,
-        ApiAuthService,
-        ApiHomeService,
-        ApiHelpService,
-        UntypedFormBuilder,
-        CMValidators,
-        ApiEncounterService,
-        RDEService,
-        FocusService,
-      ],
-    }).compileComponents();
-  });
 
-  beforeEach(() => {
+  // ── Mock services ──
+  const mockMidasUser: Partial<MidasUser> = {
+    OID: 1,
+    Name: 'test',
+    Favorites: {
+      Items: [
+        { ButtonText: 'Registration', FunctionCode: MidasFunctions.REG, FunctionOID: 1 },
+        { ButtonText: 'Worklist', FunctionCode: MidasFunctions.AUE, FunctionOID: 2 },
+      ],
+      WorklistRule: '',
+    },
+  };
+
+  const authServiceMock = {
+    getUser: jasmine.createSpy('getUser').and.returnValue(mockMidasUser),
+    isAppModeCM: jasmine.createSpy('isAppModeCM').and.returnValue(true),
+    isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
+  };
+
+  const reminderNoteServiceMock = {
+    getAllReminderNotes: jasmine.createSpy('getAllReminderNotes'),
+    areThereReminderNotes: jasmine.createSpy('areThereReminderNotes').and.returnValue(2),
+    reminderNotes: {
+      Notes: [
+        { OID: 1, UserOID: 1, Subject: 'Note1', Message: 'msg1', CreationDateTime: '', CreationDate: '01/01', CreationTime: '10:00', Select: false },
+        { OID: 2, UserOID: 1, Subject: 'Note2', Message: 'msg2', CreationDateTime: '', CreationDate: '01/02', CreationTime: '11:00', Select: true },
+      ],
+    },
+    deleteNoteDisabled: jasmine.createSpy('deleteNoteDisabled').and.returnValue(false),
+    reminderClick: jasmine.createSpy('reminderClick'),
+    deleteReminderNote: jasmine.createSpy('deleteReminderNote'),
+    deleteReminder: jasmine.createSpy('deleteReminder'),
+  };
+
+  const favoriteServiceMock = {
+    getFocusName: jasmine.createSpy('getFocusName').and.returnValue('FocusName'),
+    getFavoriteText: jasmine.createSpy('getFavoriteText').and.callFake((text, code, focus) => text),
+  };
+
+  const modalServiceMock = {
+    show: jasmine.createSpy('show').and.returnValue({ hide: jasmine.createSpy('hide') } as any),
+    onHidden: of(null),
+  };
+
+  const routerMock = {
+    navigate: jasmine.createSpy('navigate'),
+    navigateByUrl: jasmine.createSpy('navigateByUrl'),
+  };
+
+  const commonPropertiesMock = {
+    getShowFavorites: jasmine.createSpy('getShowFavorites').and.returnValue(true),
+    getShowReminderNotes: jasmine.createSpy('getShowReminderNotes').and.returnValue(true),
+  };
+
+  const menuServiceMock = {
+    checkFooterTabsItem: jasmine.createSpy('checkFooterTabsItem').and.returnValue(true),
+    openDefaultRouteFunction: jasmine.createSpy('openDefaultRouteFunction'),
+  };
+
+  const helpServiceMock = {
+    loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
+  };
+
+  const openitemsServiceMock = {};
+
+  const commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const commentDetailsSubject = new Subject<any>();
+  const documentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const documentDetailsSubject = new Subject<any>();
+  const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
+
+  const sidebarCommentsServiceMock = {
+    getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
+    setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
+    getCommentDetails: jasmine.createSpy('getCommentDetails').and.returnValue(commentDetailsSubject.asObservable()),
+    setCommentDetails: jasmine.createSpy('setCommentDetails'),
+    getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(documentSidebarStatusSubject.asObservable()),
+    setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
+    getDocumentDetails: jasmine.createSpy('getDocumentDetails').and.returnValue(documentDetailsSubject.asObservable()),
+    doclistComments: doclistCommentsSubject,
+    adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
+      hostElem: null, elemHeight: 100, elemWidth: 200,
+    }),
+  };
+
+  const customValidatorsMock = {
+    noInvalidCacheCharacters: jasmine.createSpy('noInvalidCacheCharacters').and.returnValue(() => null),
+  };
+
+  let rendererSpies: {
+    listen: jasmine.Spy;
+    setStyle: jasmine.Spy;
+    addClass: jasmine.Spy;
+    removeClass: jasmine.Spy;
+  };
+
+  const uiControlServiceMock = {
+    setTemplateParams: jasmine.createSpy('setTemplateParams'),
+  };
+
+  const dictionaryServiceMock = {
+    updateFavoriteList: jasmine.createSpy('updateFavoriteList').and.callFake((items) => items),
+  };
+
+  const holdLatestHomePageSubject = new BehaviorSubject<any>(null);
+  const holdLatestRSSFeedsSubject = new BehaviorSubject<string>('<div>Loading...</div>');
+
+  const homeServiceMock = {
+    holdLatestHomePage: holdLatestHomePageSubject,
+    holdLatestRSSFeeds: holdLatestRSSFeedsSubject,
+    activeIcon: '',
+    sidebarRSSFeedOn: false,
+    getWorkListLabel: jasmine.createSpy('getWorkListLabel').and.returnValue(''),
+    worklistButtonShown: jasmine.createSpy('worklistButtonShown').and.returnValue(false),
+  };
+
+  const dashboardSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const resetSidebarListSubject = new Subject<boolean>();
+
+  const dashboardServiceMock = {
+    getDashboardSidebarStatus: jasmine.createSpy('getDashboardSidebarStatus').and.returnValue(dashboardSidebarStatusSubject.asObservable()),
+    setDashboardSidebarStatus: jasmine.createSpy('setDashboardSidebarStatus'),
+    updateDashboardList: jasmine.createSpy('updateDashboardList'),
+    selectedDashboardOID: 5,
+    resetSidebarList$: resetSidebarListSubject.asObservable(),
+    dashboardList: [],
+    selectDashboard: jasmine.createSpy('selectDashboard'),
+  };
+
+  let mockDocBody: { querySelector: jasmine.Spy };
+
+  const mockElementRef = {
+    nativeElement: document.createElement('div'),
+  };
+
+  beforeEach(async () => {
+    // Reset spies
+    Object.values(authServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
+    Object.values(reminderNoteServiceMock).forEach(spy => {
+      if ((spy as any)?.calls) (spy as jasmine.Spy).calls.reset();
+    });
+    Object.values(favoriteServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
+    Object.values(modalServiceMock).forEach(spy => {
+      if ((spy as any)?.calls) (spy as jasmine.Spy).calls.reset();
+    });
+    Object.values(routerMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
+    // rendererSpies will be set up after fixture creation
+
+    authServiceMock.getUser.and.returnValue(mockMidasUser);
+    authServiceMock.isAppModeCM.and.returnValue(true);
+    menuServiceMock.checkFooterTabsItem.and.returnValue(true);
+    commonPropertiesMock.getShowFavorites.and.returnValue(true);
+    commonPropertiesMock.getShowReminderNotes.and.returnValue(true);
+
+    await TestBed.configureTestingModule({
+      declarations: [SidebarComponent],
+      imports: [FormsModule, ReactiveFormsModule],
+      providers: [
+        { provide: AuthenticationService, useValue: authServiceMock },
+        { provide: FavoritesService, useValue: favoriteServiceMock },
+        { provide: BsModalService, useValue: modalServiceMock },
+        { provide: Router, useValue: routerMock },
+        { provide: RemindernoteService, useValue: reminderNoteServiceMock },
+        { provide: MenuService, useValue: menuServiceMock },
+        { provide: CommonPropertiesService, useValue: commonPropertiesMock },
+        { provide: HelpService, useValue: helpServiceMock },
+        { provide: OpenitemsService, useValue: openitemsServiceMock },
+        { provide: SidebarCommentsService, useValue: sidebarCommentsServiceMock },
+        { provide: CMValidators, useValue: customValidatorsMock },
+        { provide: ElementRef, useValue: mockElementRef },
+        { provide: UIControlComponentService, useValue: uiControlServiceMock },
+        { provide: DictionaryService, useValue: dictionaryServiceMock },
+        { provide: HomeService, useValue: homeServiceMock },
+        { provide: DashboardService, useValue: dashboardServiceMock },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(SidebarComponent);
     component = fixture.componentInstance;
-    reminderNoteService = TestBed.inject(RemindernoteService);
-    localStorageSetSpy = spyOn(localStorage, 'setItem').and.callFake((key: string, value: any) => {
-      storeMock[key] = value;
-    });
-    fixture.detectChanges();
-  });
 
-  it('Item Text', () => {
-    expect(component.getItemText({ ButtonText: '' })).toEqual('');
-    expect(component.getItemText({ ButtonText: 'Abc~Def' })).toEqual('Abc');
-    expect(component.getItemText({ ButtonText: 'AbcDef' })).toEqual('AbcDef');
-  });
+    // Spy on the component's actual renderer (Angular creates its own, not from providers)
+    const renderer = component['renderer'];
+    rendererSpies = {
+      listen: spyOn(renderer, 'listen').and.returnValue(() => {}),
+      setStyle: spyOn(renderer, 'setStyle'),
+      addClass: spyOn(renderer, 'addClass'),
+      removeClass: spyOn(renderer, 'removeClass'),
+    };
 
-  xit('Favorites Enabled', () => {
-    localStorageSetSpy('ShowFavorites', 'Y');
-    expect(component.FavoritesEnabled()).toBeTruthy();
-    localStorageSetSpy('ShowFavorites', '');
-    expect(component.FavoritesEnabled()).toBeTruthy();
-  });
-
-  xit('Reminders Enabled', () => {
-    localStorageSetSpy('ShowReminderNotes', 'Y');
-    expect(component.RemindersEnabled()).toBeTruthy();
-    localStorageSetSpy('ShowReminderNotes', '');
-    expect(component.RemindersEnabled()).toBeTruthy();
-  });
-
-  xit('Side Bar Enabled', () => {
-    localStorageSetSpy('ShowFavorites', 'Y');
-    localStorageSetSpy('ShowReminderNotes', 'Y');
-    // expect(component.SideBarEnabled()).toBeTruthy();
-    localStorageSetSpy('ShowFavorites', 'Y');
-    localStorageSetSpy('ShowReminderNotes', 'N');
-    // expect(component.SideBarEnabled()).toBeTruthy();
-    localStorageSetSpy('ShowFavorites', 'N');
-    localStorageSetSpy('ShowReminderNotes', 'Y');
-    // expect(component.SideBarEnabled()).toBeTruthy();
-  });
-
-  it('Has SubFields', () => {
-    expect(component.functionItemHasSubFields({ FunctionCode: 'REG' })).toBeFalsy();
-    expect(component.functionItemHasSubFields({ FunctionCode: 'SR' })).toBeTruthy();
-    expect(component.functionItemHasSubFields({ FunctionCode: 'FPRE' })).toBeFalsy();
+    // Replace the component's injected document with a mock to avoid affecting real DOM
+    mockDocBody = { querySelector: jasmine.createSpy('querySelector').and.returnValue(null) };
+    component['document'] = { body: mockDocBody } as any;
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`getUserFavoriteObject`, () => {
-    it(`should return object`, () => {
-      // Arrange
-      const midasItem = {
-        ButtonText: 'test',
-        FunctionCode: MidasFunctions.REG,
-      };
-      //Act
-      const obj = component.getUserFavoriteObject(midasItem);
-      // Assert
-      expect(obj).toBeDefined();
-    });
-  });
-
-  describe(`deleteReminderNote`, () => {
-    it(`should delete Reminder Note`, () => {
-      // Arrange
-      const deleteReminderNoteSpy = spyOn(reminderNoteService, 'deleteReminderNote').and.callThrough();
-
-      // Act
-      component.deleteReminderNote(1);
-
-      // Assert
-      expect(deleteReminderNoteSpy).toHaveBeenCalled();
-    });
-  });
-
-  describe(`getItemText`, () => {
-    it(`should get item text`, () => {
-      // Assert
-      expect(component.getItemText({ ButtonText: 'Abc~Def' })).toEqual('Abc');
-    });
-
-    it(`should return empty string`, () => {
-      // Assert
-      expect(component.getItemText(null)).toEqual('');
-    });
-  });
-
-  describe(`getFunctionItemSubFields`, () => {
-    it(`should get function item sub fields`, () => {
-      // Arrange
-      const functionItem = {
-        Focus: {
-          OID: 1,
-          Name: 'test~test',
-        },
-      };
-
-      // Act
-
-      // Assert
-      expect(component.getFunctionItemSubFields(functionItem)).toEqual(['test']);
-    });
-  });
-
-  xdescribe(`getRNState`, () => {
-    it(`should get RN state`, () => {
-      // Arrange
-      spyOn(component, 'getReminderNotes').and.returnValue({
-        Notes: [
-          {
-            CreationDateTime: 'test',
-            CreationDate: 'test',
-            CreationTime: 'test',
-            Message: 'test',
-            Subject: 'test',
-            OID: 1,
-            UserOID: 1,
-          },
-        ],
-      });
-
-      // Assert
-      expect(component.getRNState()).toEqual(false);
-    });
-
-    it(`should get RN state`, () => {
-      // Arrange
-      spyOn(component, 'getReminderNotes').and.returnValue({
-        Notes: [
-          {
-            CreationDateTime: 'test',
-            CreationDate: 'test',
-            CreationTime: 'test',
-            Message: 'test',
-            Subject: 'test',
-            OID: 1,
-            UserOID: 1,
-          },
-        ],
-      });
-
-      // Assert
-      expect(component.getRNState()).toEqual(false);
-    });
-
-    it(`should get RN state`, () => {
-      // Arrange
-      spyOn(component, 'getReminderNotes').and.returnValue({
-        Notes: [
-          {
-            CreationDateTime: 'test',
-            CreationDate: 'test',
-            CreationTime: 'test',
-            Message: 'test',
-            Subject: 'test',
-            OID: 1,
-            UserOID: 1,
-          },
-          {
-            CreationDateTime: 'test',
-            CreationDate: 'test',
-            CreationTime: 'test',
-            Message: 'test',
-            Subject: 'test',
-            OID: 1,
-            UserOID: 1,
-          },
-        ],
-      });
-
-      // Assert
-      expect(component.getRNState()).toEqual(false);
-    });
-
-    it('openProcessFocusLookup', () => {
-      type UICMFunction = FunctionListItem & CMFunction;
-      const service: MenuService = TestBed.inject(MenuService);
-      const openProcessFocusLookup = spyOn(component, 'openProcessFocusLookup').and.callThrough();
-      const showSpy = spyOn(modalService, 'show').and.callThrough();
-      const mockArgs: UICMFunction = {
-        ClickAction: 'openFocusLookup',
-        DisplayCode: 'ESD',
-        DisplayName: 'Open Process Focus Lookup',
-        FunctionCode: 'FPRE',
-        LookupOptions: { LookupTitle: 'Open Process Focus Lookup' },
-      };
-      component.openProcessFocusLookup(mockArgs);
-      expect(component.openProcessFocusLookup).toHaveBeenCalled();
-
-      // component.openProcessRemoteDataEntryLookup(args, event, null);
-      // component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
-      // // Assert
-      // expect(component.openFormDefinitionLookup).toHaveBeenCalled();
-      // expect(showSpy).toHaveBeenCalled();
-    });
-
-    it('call openFormDefinitionLookup method', () => {
-      spyOn(component, 'openFormDefinitionLookup').and.callThrough();
-      let event = jasmine.createSpyObj('e', ['preventDefault']);
-      var args: CMFunction = {
-        FunctionCode: MidasFunctions.RDEEHE,
-      };
-      const showSpy = spyOn(modalService, 'show').and.callThrough();
-      const modalOptions = {
-        initialState: {
-          title: 'test',
-          message: 'test',
-          icon: 'test',
-          cancelbuttontext: 'test',
-          cancelstyle: 'test',
-          responseButtons: [{ text: 'test', value: 'test' }],
-        },
-        animated: true,
-        keyboard: false,
-        backdrop: 'static' as 'static',
-        ignoreBackdropClick: true,
-        class: 'message-dialog',
-      };
-      // Act
-      component.openFormDefinitionLookup(args, event, null);
-      component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
-      // Assert
-      expect(component.openFormDefinitionLookup).toHaveBeenCalled();
-      expect(showSpy).toHaveBeenCalled();
-    });
-    it('call openRemoteDataEntryParameterLookup method', () => {
-      spyOn(component, 'openRemoteDataEntryParameterLookup').and.callThrough();
-      let event = jasmine.createSpyObj('e', ['preventDefault']);
-      var args: CMFunction = {
-        FunctionCode: MidasFunctions.RDEEHE,
-      };
-      const showSpy = spyOn(modalService, 'show').and.callThrough();
-      const modalOptions = {
-        initialState: {
-          title: 'test',
-          message: 'test',
-          icon: 'test',
-          cancelbuttontext: 'test',
-          cancelstyle: 'test',
-          responseButtons: [{ text: 'test', value: 'test' }],
-        },
-        animated: true,
-        keyboard: false,
-        backdrop: 'static' as 'static',
-        ignoreBackdropClick: true,
-        class: 'message-dialog',
-      };
-      // Act
-      component.openRemoteDataEntryParameterLookup(args, event, null);
-      component.bsModalRef = modalService.show(RdeParameterLookupComponent, modalOptions);
-      // Assert
-      expect(component.openRemoteDataEntryParameterLookup).toHaveBeenCalled();
-      expect(showSpy).toHaveBeenCalled();
-    });
-
-    // it('openProcessFocusLookup', () => {
-    //   type UICMFunction = FunctionListItem & CMFunction;
-    //   // const service: MenuService = TestBed.inject(MenuService);
-    //   const openProcessFocusLookup = spyOn(component, 'openProcessFocusLookup').and.callThrough();
-    //   const mockArgs: UICMFunction = {
-    //     ClickAction: 'openFocusLookup',
-    //     DisplayCode: 'ESD',
-    //     DisplayName: 'User Fields Definition',
-    //     FunctionCode: 'ESD',
-    //     LookupOptions: { LookupTitle: 'User Fields Definition' },
-    //   };
-    //   component.openProcessFocusLookup(mockArgs);
-    //   expect(openProcessFocusLookup).toHaveBeenCalled();
-    // });
-
-    it(`clickEventHandler - openFormDefinitionLookup`, () => {
-      spyOn(component, 'openFormDefinitionLookup').and.callThrough();
-      spyOn(component, 'clickEventHandler').and.callThrough();
-
-      let event = jasmine.createSpyObj('e', ['preventDefault']);
-      var args: CMFunction = {
-        FunctionCode: MidasFunctions.RDEEHE,
-      };
-      component.clickEventHandler('openFormDefinitionLookup', event, args);
-      expect(component.clickEventHandler).toHaveBeenCalled();
-      expect(component.openFormDefinitionLookup).toHaveBeenCalled();
-    });
-
-    it(`clickEventHandler - openPatientLookup`, () => {
-      //spyOn(component, 'openPatientLookup');
-      spyOn(component, 'clickEventHandler');
-
-      let event = jasmine.createSpyObj('e', ['preventDefault']);
-      var args: CMFunction = {
-        FunctionCode: MidasFunctions.RDEEHE,
-      };
-      component.clickEventHandler('openPatientLookup', event, args);
-      expect(component.clickEventHandler).toHaveBeenCalled();
-      //expect(component.openPatientLookup).toHaveBeenCalled();
-    });
-
-    it(`clickEventHandler - openFocusLookup`, () => {
-      spyOn(component, 'clickEventHandler');
-
-      let event = jasmine.createSpyObj('e', ['preventDefault']);
-      var args: CMFunction = {
-        FunctionCode: MidasFunctions.RDEEHE,
-      };
-      component.clickEventHandler('openFocusLookup', event, args);
-      expect(component.clickEventHandler).toHaveBeenCalled();
-    });
-
-    it(`clickEventHandler - routerLink`, () => {
-      spyOn(component, 'clickEventHandler');
-
-      let event = jasmine.createSpyObj('e', ['preventDefault']);
-      var args: CMFunction = {
-        FunctionCode: MidasFunctions.RDEEHE,
-      };
-      component.clickEventHandler('routerLink', event, args);
-      expect(component.clickEventHandler).toHaveBeenCalled();
-    });
-  });
-
-  describe('sideBarComponent Styles', () => {
-    const rgbCodeToHex = (rbgColorFormat) =>
-      `#${rbgColorFormat
-        .match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/)
-        .slice(1)
-        .map((n) => parseInt(n, 10).toString(16).padStart(2, '0'))
-        .join('')}`;
-    xit('.sidenav-section', () => {
-      const el = fixture?.debugElement?.query(By.css('.sidenav-section')).nativeElement;
-      const accessProperties = getComputedStyle(el);
-      const bgColor = rgbCodeToHex(accessProperties?.backgroundColor);
-      const border_color = rgbCodeToHex(accessProperties?.borderColor);
-      expect([bgColor, border_color, accessProperties?.borderWidth, accessProperties?.borderStyle]).toEqual([
-        '#ffffff',
-        '#c0c7cf',
-        '1px',
-        'solid',
-      ]);
-    });
-    xit('sidebar-item', () => {
-      const el = fixture?.debugElement?.query(By.css('.sidebar-item')).nativeElement;
-      const accessProperties = getComputedStyle(el);
-      const borderTopColor = rgbCodeToHex(accessProperties?.borderTopColor);
-      const borderBottomColor = rgbCodeToHex(accessProperties?.borderBottomColor);
-      expect([
-        borderTopColor,
-        borderBottomColor,
-        accessProperties?.borderTopWidth,
-        accessProperties?.borderBlockWidth,
-        accessProperties?.borderTopStyle,
-        accessProperties?.borderBottomStyle,
-      ]).toEqual(['#c0c7cf', '#c0c7cf', '1px', '1px', 'solid', 'solid']);
-    });
-    it('sidebar-item-header', () => {
-      const el = fixture?.debugElement?.query(By.css('.sidebar-item-header')).nativeElement;
-      const accessProperties = getComputedStyle(el);
-      const color = rgbCodeToHex(accessProperties?.color);
-      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize]).toEqual([
-        '#292e35',
-        'Lato',
-        '700',
-        '14px',
-      ]);
-    });
-    it('sidenav-item', () => {
-      const el = fixture?.debugElement?.query(By.css('.sidenav-item')).nativeElement;
-      const accessProperties = getComputedStyle(el);
-      const color = rgbCodeToHex(accessProperties?.color);
-      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize]).toEqual([
-        '#007b97',
-        'Lato',
-        '400',
-        '14px',
-      ]);
-    });
-    it('time-stamp', () => {
-      const el = fixture?.debugElement?.queryAll(By.css('.time-stamp'));
-      for (let i = 0; i < el?.length; i++) {
-        const accessProperties = getComputedStyle(el[i].nativeElement);
-        const color = rgbCodeToHex(accessProperties?.color);
-        expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize]).toEqual(
-          ['#5f6268', 'Lato', '400', '12px']
-        );
-      }
-    });
-  });
-
-  describe('sidebar comments', () => {
-    it('should close comments', () => {
-      component.closeComments();
-      expect(component.showComments).toBeFalse();
-    });
-
-    xit('register sidebar comments', () => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const UIService = fixture.debugElement.injector.get(UIControlComponentService);
-      const commentStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(true));
-      const commentDetailsSpy = spyOn(sideBarService, 'getCommentDetails').and.returnValue(
-        of({
-          showTemplateSelection: true,
-          isSecure: true,
-          templateOrigin: Dictionary?.HCMCommentsTemplates531,
-          filterTemplates: DictFilter?.HCMCommentTemplate,
-          templateFunction: 'test',
-          commentsData: '',
-          overrideSecure: true,
-          id: 'testComment',
-          inSidebar: true,
-        })
-      );
-      const UICompSpy = spyOn(UIService, 'setTemplateParams').and.callThrough();
-
-      component.ngOnInit();
-
-      expect(commentStatusSpy).toHaveBeenCalled();
-      expect(commentDetailsSpy).toHaveBeenCalled();
+  // ════════════════════════════════════════════
+  // INITIAL STATE
+  // ════════════════════════════════════════════
+  describe('INITIAL STATE', () => {
+    it('should have default property values', () => {
       expect(component.showComments).toBeTrue();
-      expect(component?.commentsDetails).toEqual({
-        showTemplateSelection: true,
-        isSecure: true,
-        templateOrigin: Dictionary?.HCMCommentsTemplates531,
-        filterTemplates: DictFilter?.HCMCommentTemplate,
-        templateFunction: 'test',
-        commentsData: '',
-        overrideSecure: true,
-        id: 'testComment',
-        inSidebar: true,
-      });
-      expect(UICompSpy).toHaveBeenCalled();
+      expect(component.showDashboards).toBeTrue();
+      expect(component.showDocument).toBeTrue();
+      expect(component.sidebarState).toBeFalse();
+      expect(component.takeChange).toBeTrue();
+      expect(component.spellCheckerInit).toBeFalse();
+      expect(component['isFavoritesCollapsed']).toBeFalse();
+      expect(component['isNotesCollapsed']).toBeFalse();
     });
 
-    it('skip register sidebar comments if status false', () => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const UIService = fixture.debugElement.injector.get(UIControlComponentService);
-      const commentStatusSpy = spyOn(sideBarService, 'getCommentSidebarStatus').and.returnValue(of(false));
-      const commentDetailsSpy = spyOn(sideBarService, 'getCommentDetails').and.callThrough();
-      const UICompSpy = spyOn(UIService, 'setTemplateParams').and.callThrough();
+    it('should have dashboardSortByList with 4 options', () => {
+      expect(component.dashboardSortByList.length).toBe(4);
+      expect(component.dashboardSortByList[0].key).toBe('nameAZ');
+      expect(component.dashboardSortByList[3].key).toBe('oidAZ');
+    });
 
+    it('should have @Output sidebarTogglerClicked', () => {
+      expect(component.sidebarTogglerClicked).toBeDefined();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // ngOnInit
+  // ════════════════════════════════════════════
+  describe('ngOnInit', () => {
+    it('should set midasUser and call getAllReminderNotes when user exists and isAppModeCM', () => {
       component.ngOnInit();
-
-      expect(commentStatusSpy).toHaveBeenCalled();
-      expect(commentDetailsSpy).not.toHaveBeenCalled();
-      expect(component.showComments).toBeFalse();
-      expect(component?.commentsDetails).toBeFalsy();
-      expect(UICompSpy).not.toHaveBeenCalled();
+      expect(authServiceMock.getUser).toHaveBeenCalled();
+      expect(authServiceMock.isAppModeCM).toHaveBeenCalled();
+      expect(reminderNoteServiceMock.getAllReminderNotes).toHaveBeenCalled();
     });
 
-    it('should update comments on change and has valid string', () => {
-      const sideBarService = fixture.debugElement.injector.get(SidebarCommentsService);
-      const commentStatusSpy = spyOn(sideBarService, 'setCommentDetails').and.callThrough();
-      const spellCheckSpy = spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => null);
+    it('should NOT call getAllReminderNotes when midasUser is null', () => {
+      authServiceMock.getUser.and.returnValue(null);
+      reminderNoteServiceMock.getAllReminderNotes.calls.reset();
+      component.ngOnInit();
+      expect(reminderNoteServiceMock.getAllReminderNotes).not.toHaveBeenCalled();
+    });
 
-      component?.commentValueChange('abc');
+    it('should NOT call getAllReminderNotes when isAppModeCM is false', () => {
+      authServiceMock.isAppModeCM.and.returnValue(false);
+      reminderNoteServiceMock.getAllReminderNotes.calls.reset();
+      component.ngOnInit();
+      expect(reminderNoteServiceMock.getAllReminderNotes).not.toHaveBeenCalled();
+    });
 
-      expect(commentStatusSpy).toHaveBeenCalled();
+    it('should set editReminderNotes to false', () => {
+      component.ngOnInit();
+      expect(component['editReminderNotes']).toBeFalse();
+    });
+
+    it('should create CareManagementFunctions instance', () => {
+      component.ngOnInit();
+      expect(component.cmFunctions).toBeInstanceOf(CareManagementFunctions);
+    });
+
+    it('should register resize listener', () => {
+      component.ngOnInit();
+      expect(rendererSpies.listen).toHaveBeenCalledWith(window, 'resize', jasmine.any(Function));
+    });
+
+    it('should subscribe to holdLatestHomePage', () => {
+      component.ngOnInit();
+      holdLatestHomePageSubject.next({ MessageBoardMessages: { Messages: [] } } as any);
+      expect(component.homePageUpdate).toEqual({ MessageBoardMessages: { Messages: [] } } as any);
+    });
+
+    it('should subscribe to holdLatestRSSFeeds', () => {
+      component.ngOnInit();
+      holdLatestRSSFeedsSubject.next('<div>Test Feed</div>');
+      let value: string;
+      component.accessRSSList.subscribe(v => value = v);
+      expect(value).toBe('<div>Test Feed</div>');
+    });
+
+    it('should subscribe to doclistComments', () => {
+      component.ngOnInit();
+      doclistCommentsSubject.next(true);
+      expect(component.docCommentValid).toBeTrue();
+    });
+
+    it('should subscribe to resetSidebarList$ and reset selectedKey on true', fakeAsync(() => {
+      component.ngOnInit();
+      component.listRefDashboards = { nativeElement: { selectedKey: null } } as any;
+      resetSidebarListSubject.next(true);
+      tick(200);
+      expect(component.listRefDashboards.nativeElement.selectedKey).toBe(5);
+    }));
+  });
+
+  // ════════════════════════════════════════════
+  // adjustCommentHeight
+  // ════════════════════════════════════════════
+  describe('adjustCommentHeight', () => {
+    it('should set styles when hostElem is truthy', () => {
+      const mockElem = document.createElement('div');
+      component.elemDetails = { hostElem: mockElem, elemHeight: 150, elemWidth: 300 };
+      component.adjustCommentHeight();
+      expect(rendererSpies.setStyle).toHaveBeenCalledWith(mockElem, 'top', '150px');
+      expect(rendererSpies.setStyle).toHaveBeenCalledWith(mockElem, 'width', '300px');
+      expect(rendererSpies.setStyle).toHaveBeenCalledWith(mockElem, 'opacity', 1);
+    });
+
+    it('should NOT set styles when hostElem is falsy', () => {
+      rendererSpies.setStyle.calls.reset();
+      component.elemDetails = { hostElem: null, elemHeight: 100, elemWidth: 200 };
+      component.adjustCommentHeight();
+      expect(rendererSpies.setStyle).not.toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // ngAfterContentInit
+  // ════════════════════════════════════════════
+  describe('ngAfterContentInit', () => {
+    it('should call getUserFavorites', () => {
+      spyOn(component, 'getUserFavorites');
+      component.ngAfterContentInit();
+      expect(component.getUserFavorites).toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // ngOnDestroy
+  // ════════════════════════════════════════════
+  describe('ngOnDestroy', () => {
+    it('should hide bsModalRef if it exists', () => {
+      const mockRef = { hide: jasmine.createSpy('hide') } as any;
+      component.bsModalRef = mockRef;
+      component.ngOnDestroy();
+      expect(mockRef.hide).toHaveBeenCalled();
+    });
+
+    it('should NOT throw when bsModalRef is falsy', () => {
+      component.bsModalRef = null;
+      expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+
+    it('should unsubscribe finishedSubscriber if it exists', () => {
+      const mockSub = { unsubscribe: jasmine.createSpy('unsubscribe') } as any;
+      component['finishedSubscriber'] = mockSub;
+      component.ngOnDestroy();
+      expect(mockSub.unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should NOT throw when finishedSubscriber is falsy', () => {
+      component['finishedSubscriber'] = null;
+      expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+
+    it('should call subSink.unsubscribe', () => {
+      spyOn(component['subSink'], 'unsubscribe');
+      component.ngOnDestroy();
+      expect(component['subSink'].unsubscribe).toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // functionItemHasSubFields
+  // ════════════════════════════════════════════
+  describe('functionItemHasSubFields', () => {
+    it('should return true for FunctionCode SR', () => {
+      expect(component.functionItemHasSubFields({ FunctionCode: 'SR' })).toBeTrue();
+    });
+
+    it('should return false for any other FunctionCode (default case)', () => {
+      expect(component.functionItemHasSubFields({ FunctionCode: 'REG' })).toBeFalse();
+      expect(component.functionItemHasSubFields({ FunctionCode: 'FPRE' })).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // getItemText
+  // ════════════════════════════════════════════
+  describe('getItemText', () => {
+    it('should return first part before ~ when ButtonText has tilde', () => {
+      expect(component.getItemText({ ButtonText: 'Abc~Def' })).toBe('Abc');
+    });
+
+    it('should return full text when no tilde', () => {
+      expect(component.getItemText({ ButtonText: 'AbcDef' })).toBe('AbcDef');
+    });
+
+    it('should return empty string when ButtonText is empty', () => {
+      expect(component.getItemText({ ButtonText: '' })).toBe('');
+    });
+
+    it('should return empty string when functionItem is null', () => {
+      expect(component.getItemText(null)).toBe('');
+    });
+
+    it('should return empty string when functionItem is undefined', () => {
+      expect(component.getItemText(undefined)).toBe('');
+    });
+
+    it('should return empty string when ButtonText is undefined', () => {
+      expect(component.getItemText({ FunctionCode: 'REG' })).toBe('');
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // getFunctionItemSubFields
+  // ════════════════════════════════════════════
+  describe('getFunctionItemSubFields', () => {
+    it('should return subfields when Focus.Name has multiple tilde-separated values', () => {
+      const item = { Focus: { OID: 1, Name: 'Header~Sub1~Sub2' } };
+      expect(component.getFunctionItemSubFields(item)).toEqual(['Sub1', 'Sub2']);
+    });
+
+    it('should return null when Focus.Name has only one value (no subfields after shift)', () => {
+      const item = { Focus: { OID: 1, Name: 'HeaderOnly' } };
+      expect(component.getFunctionItemSubFields(item)).toBeNull();
+    });
+
+    it('should return null when Focus is undefined', () => {
+      const item = {} as FunctionListItem;
+      expect(component.getFunctionItemSubFields(item)).toBeNull();
+    });
+
+    it('should return null when Focus.Name is falsy', () => {
+      const item = { Focus: { OID: 1, Name: '' } };
+      expect(component.getFunctionItemSubFields(item)).toBeNull();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // toggleReminderNotesMode
+  // ════════════════════════════════════════════
+  describe('toggleReminderNotesMode', () => {
+    it('should toggle editReminderNotes from false to true', () => {
+      component['editReminderNotes'] = false;
+      component.toggleReminderNotesMode();
+      expect(component['editReminderNotes']).toBeTrue();
+    });
+
+    it('should toggle editReminderNotes from true to false', () => {
+      component['editReminderNotes'] = true;
+      component.toggleReminderNotesMode();
+      expect(component['editReminderNotes']).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // areThereReminderNotes
+  // ════════════════════════════════════════════
+  describe('areThereReminderNotes', () => {
+    it('should delegate to reminderNoteService', () => {
+      const result = component.areThereReminderNotes();
+      expect(reminderNoteServiceMock.areThereReminderNotes).toHaveBeenCalled();
+      expect(result).toBe(2);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // getReminderNotes
+  // ════════════════════════════════════════════
+  describe('getReminderNotes', () => {
+    it('should return reminderNotes from service', () => {
+      const result = component.getReminderNotes();
+      expect(result).toBe(reminderNoteServiceMock.reminderNotes as any);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // deleteNoteDisabled
+  // ════════════════════════════════════════════
+  describe('deleteNoteDisabled', () => {
+    it('should delegate to reminderNoteService', () => {
+      const result = component.deleteNoteDisabled();
+      expect(reminderNoteServiceMock.deleteNoteDisabled).toHaveBeenCalled();
+      expect(result).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // reminderClick
+  // ════════════════════════════════════════════
+  describe('reminderClick', () => {
+    it('should delegate to reminderNoteService.reminderClick', () => {
+      const event = new MouseEvent('click');
+      component.reminderClick(1, event);
+      expect(reminderNoteServiceMock.reminderClick).toHaveBeenCalledWith(1, event);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // openModal
+  // ════════════════════════════════════════════
+  describe('openModal', () => {
+    it('should show FavoritelookupComponent modal and subscribe to onHidden', () => {
+      spyOn(component, 'getUserFavorites');
+      component.openModal();
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(component.bsModalRef).toBeDefined();
+      // onHidden emits synchronously via of(null), so getUserFavorites should be called
+      expect(component.getUserFavorites).toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // FavoritesEnabled / RemindersEnabled
+  // ════════════════════════════════════════════
+  describe('FavoritesEnabled', () => {
+    it('should return true when commonProperties.getShowFavorites returns true', () => {
+      commonPropertiesMock.getShowFavorites.and.returnValue(true);
+      expect(component.FavoritesEnabled()).toBeTrue();
+    });
+
+    it('should return false when commonProperties.getShowFavorites returns false', () => {
+      commonPropertiesMock.getShowFavorites.and.returnValue(false);
+      expect(component.FavoritesEnabled()).toBeFalse();
+    });
+  });
+
+  describe('RemindersEnabled', () => {
+    it('should return true when commonProperties.getShowReminderNotes returns true', () => {
+      commonPropertiesMock.getShowReminderNotes.and.returnValue(true);
+      expect(component.RemindersEnabled()).toBeTrue();
+    });
+
+    it('should return false when commonProperties.getShowReminderNotes returns false', () => {
+      commonPropertiesMock.getShowReminderNotes.and.returnValue(false);
+      expect(component.RemindersEnabled()).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // checkFavoritesEnabled / checkRemindersEnabled
+  // ════════════════════════════════════════════
+  describe('checkFavoritesEnabled', () => {
+    it('should delegate to FavoritesEnabled', () => {
+      spyOn(component, 'FavoritesEnabled').and.returnValue(true);
+      expect(component.checkFavoritesEnabled()).toBeTrue();
+    });
+  });
+
+  describe('checkRemindersEnabled', () => {
+    it('should delegate to RemindersEnabled', () => {
+      spyOn(component, 'RemindersEnabled').and.returnValue(false);
+      expect(component.checkRemindersEnabled()).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // getUserFavorites
+  // ════════════════════════════════════════════
+  describe('getUserFavorites', () => {
+    beforeEach(() => {
+      component.cmFunctions = new CareManagementFunctions();
+    });
+
+    it('should populate favoriteList when midasUser has Favorites.Items', () => {
+      component['midasUser'] = mockMidasUser as any;
+      component.getUserFavorites();
+      expect(dictionaryServiceMock.updateFavoriteList).toHaveBeenCalled();
+      expect(component['favoriteList'].length).toBeGreaterThan(0);
+    });
+
+    it('should set favoriteList to empty when midasUser is null', () => {
+      component['midasUser'] = null;
+      component.getUserFavorites();
+      expect(component['favoriteList']).toEqual([]);
+    });
+
+    it('should set favoriteList to empty when Favorites is null', () => {
+      component['midasUser'] = { Favorites: null } as any;
+      component.getUserFavorites();
+      expect(component['favoriteList']).toEqual([]);
+    });
+
+    it('should set favoriteList to empty when cmFunctions is null', () => {
+      component.cmFunctions = null;
+      component['midasUser'] = mockMidasUser as any;
+      component.getUserFavorites();
+      expect(component['favoriteList']).toEqual([]);
+    });
+
+    it('should skip items where getUserFavoriteObject returns null', () => {
+      component['midasUser'] = mockMidasUser as any;
+      spyOn(component, 'getUserFavoriteObject').and.returnValue(null);
+      component.getUserFavorites();
+      expect(component['favoriteList']).toEqual([]);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // getUserFavoriteObject
+  // ════════════════════════════════════════════
+  describe('getUserFavoriteObject', () => {
+    beforeEach(() => {
+      component.cmFunctions = new CareManagementFunctions();
+      component['favoriteList'] = [];
+    });
+
+    it('should return a merged object for a valid item', () => {
+      const item: FunctionListItem = { ButtonText: 'Test Item', FunctionCode: MidasFunctions.REG };
+      const result = component.getUserFavoriteObject(item);
+      expect(result).toBeDefined();
+      expect(result.FunctionCode).toBe(MidasFunctions.REG);
+    });
+
+    it('should set Focus on obj when midasItem has Focus', () => {
+      const item: FunctionListItem = { ButtonText: 'Focus Item', FunctionCode: MidasFunctions.REG, Focus: { OID: 5, Name: 'MyFocus' } };
+      const result = component.getUserFavoriteObject(item);
+      expect(result.Focus).toEqual({ OID: 5, Name: 'MyFocus' });
+    });
+
+    it('should return null when item with same ButtonText already exists in favoriteList', () => {
+      const existingItem = { ButtonText: 'Duplicate', FunctionCode: MidasFunctions.REG } as UICMFunction;
+      component['favoriteList'] = [existingItem];
+      favoriteServiceMock.getFavoriteText.and.returnValue('Duplicate');
+      const item: FunctionListItem = { ButtonText: 'Duplicate', FunctionCode: MidasFunctions.REG };
+      const result = component.getUserFavoriteObject(item);
+      expect(result).toBeNull();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // deleteReminderNote
+  // ════════════════════════════════════════════
+  describe('deleteReminderNote', () => {
+    it('should delegate to reminderNoteService.deleteReminderNote', () => {
+      component.deleteReminderNote(5);
+      expect(reminderNoteServiceMock.deleteReminderNote).toHaveBeenCalledWith(5);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // deleteReminder
+  // ════════════════════════════════════════════
+  describe('deleteReminder', () => {
+    it('should delegate to reminderNoteService.deleteReminder', () => {
+      component.deleteReminder();
+      expect(reminderNoteServiceMock.deleteReminder).toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // AddEditReminderNote
+  // ════════════════════════════════════════════
+  describe('AddEditReminderNote', () => {
+    it('should navigate to new route when NoteIndex < 0', () => {
+      component['windowWidth'] = 1200;
+      component.AddEditReminderNote(-1);
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/remindernote/new/-1']);
+    });
+
+    it('should navigate to edit route when NoteIndex >= 0', () => {
+      component['windowWidth'] = 1200;
+      component.AddEditReminderNote(3);
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/remindernote/edit/3']);
+    });
+
+    it('should emit sidebarTogglerClicked(false) when windowWidth < MAX_WINDOW_WIDTH_IPAD', () => {
+      component['windowWidth'] = 800;
+      spyOn(component.sidebarTogglerClicked, 'emit');
+      component.AddEditReminderNote(-1);
+      expect(component.sidebarTogglerClicked.emit).toHaveBeenCalledWith(false);
+    });
+
+    it('should NOT emit sidebarTogglerClicked when windowWidth >= MAX_WINDOW_WIDTH_IPAD', () => {
+      component['windowWidth'] = 1200;
+      spyOn(component.sidebarTogglerClicked, 'emit');
+      component.AddEditReminderNote(-1);
+      expect(component.sidebarTogglerClicked.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // getNumberOfSections
+  // ════════════════════════════════════════════
+  describe('getNumberOfSections', () => {
+    it('should return 2 when both Favorites and Reminders are enabled', () => {
+      commonPropertiesMock.getShowFavorites.and.returnValue(true);
+      commonPropertiesMock.getShowReminderNotes.and.returnValue(true);
+      expect(component.getNumberOfSections()).toBe(2);
+    });
+
+    it('should return 1 when only Favorites is enabled', () => {
+      commonPropertiesMock.getShowFavorites.and.returnValue(true);
+      commonPropertiesMock.getShowReminderNotes.and.returnValue(false);
+      expect(component.getNumberOfSections()).toBe(1);
+    });
+
+    it('should return 1 when only Reminders is enabled', () => {
+      commonPropertiesMock.getShowFavorites.and.returnValue(false);
+      commonPropertiesMock.getShowReminderNotes.and.returnValue(true);
+      expect(component.getNumberOfSections()).toBe(1);
+    });
+
+    it('should return 0 when neither is enabled', () => {
+      commonPropertiesMock.getShowFavorites.and.returnValue(false);
+      commonPropertiesMock.getShowReminderNotes.and.returnValue(false);
+      expect(component.getNumberOfSections()).toBe(0);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // toggleFavorites / toggleNotes
+  // ════════════════════════════════════════════
+  describe('toggleFavorites', () => {
+    it('should toggle isFavoritesCollapsed', () => {
+      component['isFavoritesCollapsed'] = false;
+      component.toggleFavorites();
+      expect(component['isFavoritesCollapsed']).toBeTrue();
+      component.toggleFavorites();
+      expect(component['isFavoritesCollapsed']).toBeFalse();
+    });
+  });
+
+  describe('toggleNotes', () => {
+    it('should toggle isNotesCollapsed', () => {
+      component['isNotesCollapsed'] = false;
+      component.toggleNotes();
+      expect(component['isNotesCollapsed']).toBeTrue();
+      component.toggleNotes();
+      expect(component['isNotesCollapsed']).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // getRNState
+  // ════════════════════════════════════════════
+  describe('getRNState', () => {
+    it('should return null when getReminderNotes returns null', () => {
+      spyOn(component, 'getReminderNotes').and.returnValue(null);
+      expect(component.getRNState()).toBeNull();
+    });
+
+    it('should return true when all notes are selected', () => {
+      spyOn(component, 'getReminderNotes').and.returnValue({
+        Notes: [
+          { OID: 1, UserOID: 1, Subject: 'A', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: true },
+          { OID: 2, UserOID: 1, Subject: 'B', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: true },
+        ],
+      } as any);
+      expect(component.getRNState()).toBeTrue();
+    });
+
+    it('should return false when all notes are unselected', () => {
+      spyOn(component, 'getReminderNotes').and.returnValue({
+        Notes: [
+          { OID: 1, UserOID: 1, Subject: 'A', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: false },
+          { OID: 2, UserOID: 1, Subject: 'B', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: false },
+        ],
+      } as any);
+      expect(component.getRNState()).toBeFalse();
+    });
+
+    it('should return null when notes are mixed (some selected, some not)', () => {
+      spyOn(component, 'getReminderNotes').and.returnValue({
+        Notes: [
+          { OID: 1, UserOID: 1, Subject: 'A', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: true },
+          { OID: 2, UserOID: 1, Subject: 'B', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: false },
+        ],
+      } as any);
+      expect(component.getRNState()).toBeNull();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // toggleRNState
+  // ════════════════════════════════════════════
+  describe('toggleRNState', () => {
+    it('should set all notes Select to true when current state is false (all unselected)', () => {
+      const notes = [
+        { OID: 1, UserOID: 1, Subject: 'A', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: false },
+        { OID: 2, UserOID: 1, Subject: 'B', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: false },
+      ];
+      spyOn(component, 'getReminderNotes').and.returnValue({ Notes: notes } as any);
+      spyOn(component, 'getRNState').and.returnValue(false);
+      component.toggleRNState();
+      expect((notes[0] as ReminderNote).Select).toBeTrue();
+      expect((notes[1] as ReminderNote).Select).toBeTrue();
+    });
+
+    it('should set all notes Select to false when current state is true (all selected)', () => {
+      const notes = [
+        { OID: 1, UserOID: 1, Subject: 'A', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: true },
+        { OID: 2, UserOID: 1, Subject: 'B', Message: '', CreationDateTime: '', CreationDate: '', CreationTime: '', Select: true },
+      ];
+      spyOn(component, 'getReminderNotes').and.returnValue({ Notes: notes } as any);
+      spyOn(component, 'getRNState').and.returnValue(true);
+      component.toggleRNState();
+      expect((notes[0] as ReminderNote).Select).toBeFalse();
+      expect((notes[1] as ReminderNote).Select).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // clickEventHandler
+  // ════════════════════════════════════════════
+  describe('clickEventHandler', () => {
+    let event: any;
+    let mockArgs: UICMFunction;
+
+    beforeEach(() => {
+      event = jasmine.createSpyObj('event', ['preventDefault']);
+      mockArgs = {
+        FunctionCode: MidasFunctions.REG,
+        ClickAction: 'routerLink',
+        ActionArgs: ['/registration'],
+      } as any;
+      component['windowWidth'] = 1200;
+    });
+
+    it('should emit sidebarTogglerClicked(false) when windowWidth < MAX_WINDOW_WIDTH_IPAD', () => {
+      component['windowWidth'] = 800;
+      spyOn(component.sidebarTogglerClicked, 'emit');
+      component.clickEventHandler('routerLink', event, mockArgs);
+      expect(component.sidebarTogglerClicked.emit).toHaveBeenCalledWith(false);
+    });
+
+    it('should NOT process when isNewTabItem is false', () => {
+      menuServiceMock.checkFooterTabsItem.and.returnValue(false);
+      component.clickEventHandler('routerLink', event, mockArgs);
+      expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('should navigate via routerLink case', () => {
+      component.clickEventHandler('routerLink', event, mockArgs);
+      expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/registration');
+    });
+
+    it('should call openPatientLookup for openPatientLookup case', () => {
+      spyOn(component, 'openPatientLookup');
+      component.clickEventHandler('openPatientLookup', event, mockArgs);
+      expect(component.openPatientLookup).toHaveBeenCalledWith(mockArgs, event, null);
+    });
+
+    it('should call openPatientLookup with focus for openPatientLookup when Focus exists', () => {
+      mockArgs.Focus = { OID: 1, Name: 'test' };
+      spyOn(component, 'openPatientLookup');
+      component.clickEventHandler('openPatientLookup', event, mockArgs);
+      expect(component.openPatientLookup).toHaveBeenCalledWith(mockArgs, event, mockArgs.Focus);
+    });
+
+    describe('openFocusStudy case', () => {
+      it('should call openProcessFocusLookup when Focus exists and FunctionCode is FPRE', () => {
+        mockArgs.FunctionCode = 'FPRE' as any;
+        mockArgs.Focus = { OID: 1, Name: 'Focus' };
+        spyOn(component, 'openProcessFocusLookup');
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(component.openProcessFocusLookup).toHaveBeenCalledWith(mockArgs);
+      });
+
+      it('should call openProcessFocusLookup when Focus exists and FunctionCode is FPRI', () => {
+        mockArgs.FunctionCode = 'FPRI' as any;
+        mockArgs.Focus = { OID: 1, Name: 'Focus' };
+        spyOn(component, 'openProcessFocusLookup');
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(component.openProcessFocusLookup).toHaveBeenCalledWith(mockArgs);
+      });
+
+      it('should call openPatientLookup when Focus exists and FunctionCode is not FPRE/FPRI', () => {
+        mockArgs.FunctionCode = 'FEE' as any;
+        mockArgs.Focus = { OID: 1, Name: 'Focus' };
+        spyOn(component, 'openPatientLookup');
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(component.openPatientLookup).toHaveBeenCalledWith(mockArgs, event, mockArgs.Focus);
+      });
+
+      it('should set FunctionCode to ANGFE and call openDefaultRouteFunction when no Focus and code is FEE', () => {
+        mockArgs.FunctionCode = 'FEE' as any;
+        mockArgs.Focus = null;
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(mockArgs.FunctionCode).toBe('ANGFE' as any);
+        expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
+      });
+
+      it('should set FunctionCode to ANGFE when code is FPE', () => {
+        mockArgs.FunctionCode = 'FPE' as any;
+        mockArgs.Focus = null;
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(mockArgs.FunctionCode).toBe('ANGFE' as any);
+      });
+
+      it('should set FunctionCode to ANGFE when code is FPRE', () => {
+        mockArgs.FunctionCode = 'FPRE' as any;
+        mockArgs.Focus = null;
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(mockArgs.FunctionCode).toBe('ANGFE' as any);
+      });
+
+      it('should set FunctionCode to ANGFE when code is ANGFE', () => {
+        mockArgs.FunctionCode = 'ANGFE' as any;
+        mockArgs.Focus = null;
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(mockArgs.FunctionCode).toBe('ANGFE' as any);
+      });
+
+      it('should set FunctionCode to ANGFI for non-FEE/FPE/FPRE/ANGFE codes without Focus', () => {
+        mockArgs.FunctionCode = 'FIE' as any;
+        mockArgs.Focus = null;
+        component.clickEventHandler('openFocusStudy', event, mockArgs);
+        expect(mockArgs.FunctionCode).toBe('ANGFI' as any);
+        expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
+      });
+    });
+
+    it('should call openFormDefinitionLookup for openFormDefinitionLookup case', () => {
+      spyOn(component, 'openFormDefinitionLookup');
+      component.clickEventHandler('openFormDefinitionLookup', event, mockArgs);
+      expect(component.openFormDefinitionLookup).toHaveBeenCalledWith(mockArgs, event, null);
+    });
+
+    it('should call openUserFieldDefinitionLookup for openUserFieldDefinitionLookup case', () => {
+      spyOn(component, 'openUserFieldDefinitionLookup');
+      component.clickEventHandler('openUserFieldDefinitionLookup', event, mockArgs);
+      expect(component.openUserFieldDefinitionLookup).toHaveBeenCalledWith(mockArgs);
+    });
+
+    it('should call openRemoteDataEntryParameterLookup for openRemoteDataEntryParameterLookup case', () => {
+      spyOn(component, 'openRemoteDataEntryParameterLookup');
+      component.clickEventHandler('openRemoteDataEntryParameterLookup', event, mockArgs);
+      expect(component.openRemoteDataEntryParameterLookup).toHaveBeenCalledWith(mockArgs, event, null);
+    });
+
+    it('should call menuService.openDefaultRouteFunction for openDefaultRouteFunction case', () => {
+      component.clickEventHandler('openDefaultRouteFunction', event, mockArgs);
+      expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // openPatientLookup
+  // ════════════════════════════════════════════
+  describe('openPatientLookup', () => {
+    it('should preventDefault and show PatientlookupComponent modal', () => {
+      const event = jasmine.createSpyObj('event', ['preventDefault']);
+      const cmFunc: CMFunction = { FunctionCode: MidasFunctions.REG };
+      component.openPatientLookup(cmFunc, event);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(component.bsModalRef).toBeDefined();
+    });
+
+    it('should pass focus when provided', () => {
+      const event = jasmine.createSpyObj('event', ['preventDefault']);
+      const cmFunc: CMFunction = { FunctionCode: MidasFunctions.REG };
+      const focus = { OID: 1, Name: 'test' };
+      component.openPatientLookup(cmFunc, event, focus);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // openUserFieldDefinitionLookup
+  // ════════════════════════════════════════════
+  describe('openUserFieldDefinitionLookup', () => {
+    it('should show UserFieldsDefinitionComponent modal and return false', () => {
+      const args = { FunctionCode: 'ESD' } as UICMFunction;
+      const result = component.openUserFieldDefinitionLookup(args);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(component.bsModalRef).toBeDefined();
+      expect(result).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // openProcessFocusLookup
+  // ════════════════════════════════════════════
+  describe('openProcessFocusLookup', () => {
+    it('should show ProcesslookupComponent modal and return false', () => {
+      const args = { FunctionCode: 'FPRE', Focus: { OID: 1, Name: 'test' } } as UICMFunction;
+      const result = component.openProcessFocusLookup(args);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(component.bsModalRef).toBeDefined();
+      expect(result).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // openFormDefinitionLookup
+  // ════════════════════════════════════════════
+  describe('openFormDefinitionLookup', () => {
+    it('should preventDefault and show RemoteDataentryLookupComponent modal', () => {
+      const event = jasmine.createSpyObj('event', ['preventDefault']);
+      const cmFunc: CMFunction = { FunctionCode: MidasFunctions.RDEEHE };
+      const result = component.openFormDefinitionLookup(cmFunc, event);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(result).toBeFalse();
+    });
+
+    it('should pass remote param when provided', () => {
+      const event = jasmine.createSpyObj('event', ['preventDefault']);
+      const cmFunc: CMFunction = { FunctionCode: MidasFunctions.RDEEHE };
+      const remote = { OID: 1, Name: 'remote' };
+      component.openFormDefinitionLookup(cmFunc, event, remote);
+      expect(modalServiceMock.show).toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // openRemoteDataEntryParameterLookup
+  // ════════════════════════════════════════════
+  describe('openRemoteDataEntryParameterLookup', () => {
+    it('should preventDefault and show RdeParameterLookupComponent modal', () => {
+      const event = jasmine.createSpyObj('event', ['preventDefault']);
+      const cmFunc: CMFunction = { FunctionCode: MidasFunctions.RDEEHE };
+      const result = component.openRemoteDataEntryParameterLookup(cmFunc, event);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(result).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // loadHelpDocument
+  // ════════════════════════════════════════════
+  describe('loadHelpDocument', () => {
+    it('should call helpService.loadHelpDocument with correct key', () => {
+      component.loadHelpDocument();
+      expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith('ReminderNoteDefinition_ReminderNote');
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // closeSideBar
+  // ════════════════════════════════════════════
+  describe('closeSideBar', () => {
+    it('should remove side-bar-popout class and set sidebarState false when popout elem exists', fakeAsync(() => {
+      const popoutElem = document.createElement('div');
+      mockDocBody.querySelector.and.callFake((selector: string) => {
+        if (selector === '.side-bar-popout') return popoutElem;
+        return null;
+      });
+      component.sidebarState = true;
+      component.closeSideBar();
+      expect(rendererSpies.removeClass).toHaveBeenCalledWith(popoutElem, 'side-bar-popout');
+      expect(component.sidebarState).toBeFalse();
+      tick(200);
+      expect(sidebarCommentsServiceMock.adjustCommentSectionHeight).toHaveBeenCalled();
+    }));
+
+    it('should call setCommentSidebarStatus(false) when no popout, showComments true and form valid', () => {
+      mockDocBody.querySelector.and.returnValue(null);
+      component.showComments = true;
+      component.commentsForm.setValue('valid text');
+      component.showDocument = false;
+      component.closeSideBar();
+      expect(sidebarCommentsServiceMock.setCommentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should call setDocumentSidebarStatus(false) when no popout, showDocument true and docCommentValid is false', () => {
+      mockDocBody.querySelector.and.returnValue(null);
+      component.showComments = false;
+      component.showDocument = true;
+      component.docCommentValid = false;
+      component.closeSideBar();
+      expect(sidebarCommentsServiceMock.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should NOT call setDocumentSidebarStatus when docCommentValid is true', () => {
+      sidebarCommentsServiceMock.setDocumentSidebarStatus.calls.reset();
+      mockDocBody.querySelector.and.returnValue(null);
+      component.showComments = false;
+      component.showDocument = true;
+      component.docCommentValid = true;
+      component.closeSideBar();
+      expect(sidebarCommentsServiceMock.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call setCommentSidebarStatus when showComments is false', () => {
+      sidebarCommentsServiceMock.setCommentSidebarStatus.calls.reset();
+      mockDocBody.querySelector.and.returnValue(null);
+      component.showComments = false;
+      component.showDocument = false;
+      component.closeSideBar();
+      expect(sidebarCommentsServiceMock.setCommentSidebarStatus).not.toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // commentValueChange
+  // ════════════════════════════════════════════
+  describe('commentValueChange', () => {
+    it('should call setCommentDetails when event has value and no old comments', () => {
+      component.commentsDetails = { hasOldComments: false } as any;
+      component.spellCheckerInit = true;
+      component.commentValueChange('new comment');
+      expect(sidebarCommentsServiceMock.setCommentDetails).toHaveBeenCalledWith('new comment');
+    });
+
+    it('should call setCommentDetails when event has value and has old comments', () => {
+      component.commentsDetails = { hasOldComments: true } as any;
+      component.spellCheckerInit = true;
+      component.commentValueChange('updated comment');
+      expect(sidebarCommentsServiceMock.setCommentDetails).toHaveBeenCalledWith('updated comment');
+    });
+
+    it('should NOT call setCommentDetails when event is empty and hasOldComments is true', () => {
+      sidebarCommentsServiceMock.setCommentDetails.calls.reset();
+      component.commentsDetails = { hasOldComments: true } as any;
+      component.commentValueChange('');
+      expect(sidebarCommentsServiceMock.setCommentDetails).not.toHaveBeenCalled();
+    });
+
+    it('should initialize spellChecker on first call', () => {
+      const spellCheckSpy = spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => {});
+      component.spellCheckerInit = false;
+      component.commentsDetails = { hasOldComments: false } as any;
+      component.commentValueChange('text');
       expect(spellCheckSpy).toHaveBeenCalled();
-    })
-  })
+      expect(component.spellCheckerInit).toBeTrue();
+    });
+
+    it('should NOT re-initialize spellChecker when already initialized', () => {
+      const spellCheckSpy = spyOn(Utilities, 'refreshKeyotiControls');
+      component.spellCheckerInit = true;
+      component.commentsDetails = { hasOldComments: false } as any;
+      component.commentValueChange('text');
+      expect(spellCheckSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // registerSidebarComments
+  // ════════════════════════════════════════════
+  describe('registerSidebarComments', () => {
+    it('should set showComments to false when status is false', () => {
+      sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(of(false));
+      component.registerSidebarComments();
+      expect(component.showComments).toBeFalse();
+    });
+
+    it('should set showComments to true and process comment details when status is true', () => {
+      sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(of(true));
+      sidebarCommentsServiceMock.getCommentDetails.and.returnValue(of({
+        id: 'sidebarComment',
+        commentsData: 'test data',
+        showTemplateSelection: false,
+        isSecure: false,
+        templateOrigin: null,
+        filterTemplates: null,
+        templateFunction: '',
+        overrideSecure: false,
+        inSidebar: true,
+      }));
+      component.registerSidebarComments();
+      expect(component.showComments).toBeTrue();
+      expect(component.commentsDetails).toBeDefined();
+      expect(component.commentsDetails.id).toBe('sidebarComment');
+      expect(uiControlServiceMock.setTemplateParams).toHaveBeenCalled();
+    });
+
+    it('should NOT set commentsDetails when comment id is not sidebarComment', () => {
+      sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(of(true));
+      sidebarCommentsServiceMock.getCommentDetails.and.returnValue(of({
+        id: 'otherComment',
+        commentsData: 'other',
+      }));
+      component.commentsDetails = undefined;
+      component.registerSidebarComments();
+      expect(component.commentsDetails).toBeUndefined();
+    });
+
+    it('should remove sidebar-section-visible class when status is false and element exists', () => {
+      const mockElem = document.createElement('div');
+      mockDocBody.querySelector.and.callFake((selector: string) => {
+        if (selector === '.sidebar-section-visible') return mockElem;
+        return null;
+      });
+      sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(of(false));
+      component.registerSidebarComments();
+      expect(rendererSpies.removeClass).toHaveBeenCalledWith(mockElem, 'sidebar-section-visible');
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // registerSidebarDocument
+  // ════════════════════════════════════════════
+  describe('registerSidebarDocument', () => {
+    it('should set showDocument false when status is false', () => {
+      sidebarCommentsServiceMock.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.registerSidebarDocument();
+      expect(component.showDocument).toBeFalse();
+    });
+
+    it('should set documentDetails when status true and details id is sidebarDocument', () => {
+      sidebarCommentsServiceMock.getDocumentSidebarStatus.and.returnValue(of(true));
+      sidebarCommentsServiceMock.getDocumentDetails.and.returnValue(of({
+        id: 'sidebarDocument',
+        documentList: [],
+        patientOID: 1,
+        encounterOID: 2,
+      }));
+      component.registerSidebarDocument();
+      expect(component.showDocument).toBeTrue();
+      expect(component.documentDetails).toBeDefined();
+      expect(component.documentDetails.id).toBe('sidebarDocument');
+    });
+
+    it('should NOT set documentDetails when details id is not sidebarDocument', () => {
+      sidebarCommentsServiceMock.getDocumentSidebarStatus.and.returnValue(of(true));
+      sidebarCommentsServiceMock.getDocumentDetails.and.returnValue(of({
+        id: 'otherDocument',
+        documentList: [],
+      }));
+      component.documentDetails = undefined;
+      component.registerSidebarDocument();
+      expect(component.documentDetails).toBeUndefined();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // toggleSidebarVisibility
+  // ════════════════════════════════════════════
+  describe('toggleSidebarVisibility', () => {
+    it('should add sidebar-section-visible class when show is true and element found', () => {
+      const mockElem = document.createElement('div');
+      mockDocBody.querySelector.and.callFake((selector: string) => {
+        if (selector === '.layout-container-div') return mockElem;
+        return null;
+      });
+      component['toggleSidebarVisibility'](true);
+      expect(rendererSpies.addClass).toHaveBeenCalledWith(mockElem, 'sidebar-section-visible');
+    });
+
+    it('should remove sidebar-section-visible class when show is false and element found', () => {
+      const mockElem = document.createElement('div');
+      mockDocBody.querySelector.and.callFake((selector: string) => {
+        if (selector === '.sidebar-section-visible') return mockElem;
+        return null;
+      });
+      component['toggleSidebarVisibility'](false);
+      expect(rendererSpies.removeClass).toHaveBeenCalledWith(mockElem, 'sidebar-section-visible');
+    });
+
+    it('should do nothing when element is not found', () => {
+      rendererSpies.addClass.calls.reset();
+      rendererSpies.removeClass.calls.reset();
+      mockDocBody.querySelector.and.returnValue(null);
+      component['toggleSidebarVisibility'](true);
+      expect(rendererSpies.addClass).not.toHaveBeenCalled();
+      expect(rendererSpies.removeClass).not.toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // popOutCommentSection
+  // ════════════════════════════════════════════
+  describe('popOutCommentSection', () => {
+    it('should add side-bar-popout class, set sidebarState true, and adjust height', fakeAsync(() => {
+      const mockElem = document.createElement('div');
+      mockDocBody.querySelector.and.returnValue(mockElem);
+      component.popOutCommentSection();
+      expect(rendererSpies.addClass).toHaveBeenCalledWith(mockElem, 'side-bar-popout');
+      expect(component.sidebarState).toBeTrue();
+      tick(200);
+      expect(sidebarCommentsServiceMock.adjustCommentSectionHeight).toHaveBeenCalled();
+    }));
+  });
+
+  // ════════════════════════════════════════════
+  // registerSidebarDashboards
+  // ════════════════════════════════════════════
+  describe('registerSidebarDashboards', () => {
+    it('should set showDashboards based on status', () => {
+      dashboardServiceMock.getDashboardSidebarStatus.and.returnValue(of(true));
+      component.registerSidebarDashboards();
+      expect(component.showDashboards).toBeTrue();
+    });
+
+    it('should set showDashboards to false when status is false', () => {
+      dashboardServiceMock.getDashboardSidebarStatus.and.returnValue(of(false));
+      component.registerSidebarDashboards();
+      expect(component.showDashboards).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // closeDashboards
+  // ════════════════════════════════════════════
+  describe('closeDashboards', () => {
+    it('should call dashboardService.setDashboardSidebarStatus(false)', () => {
+      component.closeDashboards();
+      expect(dashboardServiceMock.setDashboardSidebarStatus).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // changeDashboardSortBy
+  // ════════════════════════════════════════════
+  describe('changeDashboardSortBy', () => {
+    it('should call updateDashboardList with name/asc for nameAZ', () => {
+      component.changeDashboardSortBy('nameAZ');
+      expect(dashboardServiceMock.updateDashboardList).toHaveBeenCalledWith('name', 'asc');
+    });
+
+    it('should call updateDashboardList with name/desc for nameZA', () => {
+      component.changeDashboardSortBy('nameZA');
+      expect(dashboardServiceMock.updateDashboardList).toHaveBeenCalledWith('name', 'desc');
+    });
+
+    it('should call updateDashboardList with oid/asc for oidAZ', () => {
+      component.changeDashboardSortBy('oidAZ');
+      expect(dashboardServiceMock.updateDashboardList).toHaveBeenCalledWith('oid', 'asc');
+    });
+
+    it('should call updateDashboardList with oid/desc for oidZA', () => {
+      component.changeDashboardSortBy('oidZA');
+      expect(dashboardServiceMock.updateDashboardList).toHaveBeenCalledWith('oid', 'desc');
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // setHomePageUpdate
+  // ════════════════════════════════════════════
+  describe('setHomePageUpdate', () => {
+    it('should set homePageUpdate property', () => {
+      const mockUpdate = { MessageBoardMessages: { Messages: [] } } as any;
+      component.setHomePageUpdate(mockUpdate);
+      expect(component.homePageUpdate).toBe(mockUpdate);
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // checkNotificationsEnabled
+  // ════════════════════════════════════════════
+  describe('checkNotificationsEnabled', () => {
+    it('should return true when activeIcon is Notifications', () => {
+      homeServiceMock.activeIcon = 'Notifications';
+      expect(component.checkNotificationsEnabled()).toBeTrue();
+    });
+
+    it('should return false when activeIcon is not Notifications', () => {
+      homeServiceMock.activeIcon = 'Other';
+      expect(component.checkNotificationsEnabled()).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // checkRSSFeedEnabled
+  // ════════════════════════════════════════════
+  describe('checkRSSFeedEnabled', () => {
+    it('should return true when sidebarRSSFeedOn is true', () => {
+      homeServiceMock.sidebarRSSFeedOn = true;
+      expect(component.checkRSSFeedEnabled()).toBeTrue();
+    });
+
+    it('should return false when sidebarRSSFeedOn is false', () => {
+      homeServiceMock.sidebarRSSFeedOn = false;
+      expect(component.checkRSSFeedEnabled()).toBeFalse();
+    });
+  });
 });

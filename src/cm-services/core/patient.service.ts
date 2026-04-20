@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import * as moment from 'moment';
+import moment from 'moment';
 import {
   MidasFunctions,
   PatDemographics,
@@ -12,7 +12,7 @@ import {
   RDEPatLUResults,
   RecentLUResults,
 } from 'projects/cm-midas-api';
-import { Patient } from 'src/cm-model/public-api';
+import { Patient, PatientLookupDetails } from 'src/cm-model/public-api';
 import { BehaviorSubject, Observable, Subject, Subscription } from 'rxjs';
 import { AuthenticationService } from './authentication.service';
 import { LocalStorageService } from './local-storage.service';
@@ -22,6 +22,8 @@ import { CommonPropertiesService } from './common-properties.service';
 @Injectable({
   providedIn: 'root',
 })
+
+
 
 /** Patient Service Class Definition.  This is used to access REST services for Patient related
  * pages such as the Patient Header and Patient Lookup screens.
@@ -52,15 +54,17 @@ export class PatientService {
   /** focusProces boolean to track if it is a Focus Process */
   public focusProcess = false;
   headerSectionValue: Subject<boolean> = new Subject();
-  public InquiryValue = new  BehaviorSubject<boolean>(null);
+  public InquiryValue = new BehaviorSubject<boolean>(null);
 
+public patientLookupDetails =
+new BehaviorSubject<PatientLookupDetails | null>(null);
   /** constructor method for the Patient Service
    * @param apiPatientService Patient Service
    * @param authenticationService Authentication Service
    * @param localStorage is the instance of LocalStorageService
    */
   constructor(
-    private apiPatientService: ApiPatientService,
+    public apiPatientService: ApiPatientService,
     private authenticationService: AuthenticationService,
     private localStorage: LocalStorageService,
     private commonProperties: CommonPropertiesService

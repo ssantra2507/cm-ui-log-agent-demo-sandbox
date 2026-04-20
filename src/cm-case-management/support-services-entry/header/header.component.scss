@@ -7,14 +7,26 @@
   display: flex;
 }
 
-.list-dropdown{
- position: absolute;
+.list-dropdown {
+  position: absolute;
   z-index: 1;
   right: auto;
-  top:2.688rem;
-  left: 13.625rem;
+  top: 2.688rem;
+  left: 11.625rem;
 }
 
-.title{
+.title {
   position: relative;
+}
+
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) {
+  .form-top-bar-ipad {
+    height: auto;
+  }
+}
+/* iPad Air 5 Portrait ONLY */
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .form-top-bar-ipad {
+    height: 60px;
+  }
 }

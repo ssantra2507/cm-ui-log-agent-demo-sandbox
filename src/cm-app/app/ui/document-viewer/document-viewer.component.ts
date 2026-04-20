@@ -1,0 +1,1278 @@
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  OnDestroy,
+  HostListener,
+  EventEmitter,
+  Output,
+  CUSTOM_ELEMENTS_SCHEMA,
+  Input,
+  ViewChild,
+  ElementRef,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { SubSink } from 'subsink';
+import { ActivatedRoute } from '@angular/router';
+import { GetDocumentRequest } from 'projects/cm-midas-api/model/getDocumentRequest';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import {
+  ReportType,
+  extReporTrackDocument,
+} from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
+import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
+import { Observable, forkJoin, Subscription, of, Subject, EMPTY } from 'rxjs';
+import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
+import { saveAs } from 'file-saver';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { GetAddDocToListRequest } from 'projects/cm-midas-api/model/getAddDocToListRequest';
+import { NotificationMessage } from 'src/cm-model/notification-message.model';
+import JSZip from 'jszip';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { LoaderComponent } from '../spinner/loader.component';
+import { UserpromptsComponent } from '../../userprompts/userprompts.component';
+
+@Component({
+  selector: 'cm-app-document-viewer',
+  templateUrl: './document-viewer.component.html',
+  styleUrl: './document-viewer.component.scss',
+  standalone: true,
+  imports: [CommonModule, NgxSpinnerModule, LoaderComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class DocumentViewerComponent implements OnInit, OnDestroy {
+  title = 'Document Viewer';
+  cancelSubscription: Subscription;
+  documentName: string = '';
+  isNewDocument: boolean = false;
+  showDownloadOptions = false;
+  showDocumentListOptions = false;
+  selectedOptionKey: number | null = null;
+  paginator = true;
+  @Input() isInquiry;
+  public isSingle;
+  @Output() getEpisode = new EventEmitter<{ key: number; icon: string; text: string }>();
+  files: string[];
+  messageRef: BsModalRef;
+
+  frameSource;
+  hasReloadedOnFailure: boolean;
+  fileIndex: number = 0;
+  iframeUrlDoc: string;
+  public bsModalRef: BsModalRef;
+
+  // Pagination fields
+  paging = {
+    BatchNumber: 1,
+    TotalBatches: 35,
+  };
+  private popupRef: BsModalRef;
+  loading: boolean = true;
+  public subSink = new SubSink();
+  numOfDocuments;
+  filePath: string;
+  decodedString: string;
+  public documentDetails: ReporTrackDocument;
+  jobID: string;
+  statusMessage: string;
+  error: boolean = false;
+  progress = 0;
+  currentPage = 1;
+  documentList = false;
+  documents = [];
+  DocsToAdd: number[];
+  docAddedList: number[] = [];
+  isTabDevice: boolean;
+  wasEdited: boolean = false;
+  editedPages = new Set<number>();
+  userId: string;
+  sessionID: string;
+  private destroy$ = new Subject<void>();
+  private lastProgress = new Map<string, number>();
+  private progressAnimationHandle: number | null = null;
+  public isDocTypeWordDocument: boolean = false;
+  type: string;
+  buttonsDisabled: boolean;
+  @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
+  functionCode: string | null;
+  downloadId: string | null;
+
+  constructor(
+    private cd: ChangeDetectorRef,
+    public sanitizer: DomSanitizer,
+    private environmentService: EnvironmentService,
+    private modalService: BsModalService,
+    private reportService: ReporTrackService,
+    private spinner: NgxSpinnerService,
+    private route: ActivatedRoute,
+    private documentViewerService: DocumentViewerService,
+    private documentReport: DocumentViewerService,
+    protected toastService: ToastNotificationService,
+    protected modalRef: BsModalRef,
+    private authenticationService: AuthenticationService,
+    protected reporTrackService: ReporTrackService,
+    private signalRService: SignalRNotificationService,
+    private envService: EnvironmentService
+  ) {
+    this.isTabDevice = isIOSDevice();
+    window.addEventListener('storage', this.storageListener);
+  }
+  openPrompt$<T>(prompts): Observable<T | null> {
+    return new Observable((observer) => {
+      const modalOptions = Utilities.getModalOptions<UserpromptsComponent>(
+        {
+          title: 'Insert Text',
+          prompts,
+          functionCode: this.functionCode,
+        },
+        'change-password-modal'
+      );
+      const bsModalRef = this.modalService.show(UserpromptsComponent, modalOptions);
+      bsModalRef.content?.save.subscribe((userPrompts) => {
+        observer.next(userPrompts);
+        observer.complete();
+        bsModalRef.hide();
+      });
+
+      bsModalRef.onHidden?.subscribe(() => {
+        observer.next(null);
+        observer.complete();
+      });
+    });
+  }
+  ngOnInit(): void {
+    this.loading = true;
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.loading = true;
+
+    // cleanup subscription on destroy
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      this.type = params.get('type');
+    });
+
+    if (this.isTabDevice && this.type === 'group') {
+      this.environmentService.ApiToken = localStorage.getItem('APiToken');
+    }
+
+    // cleanup subscription on destroy
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      this.isSingle = params.get('isSingle');
+      this.userId = params.get('userId');
+      this.sessionID = params.get('sessionID');
+      this.downloadId = params.get('downloadId');
+    });
+
+    const userId = parseInt(this.userId);
+    const sessionID = parseInt(this.sessionID);
+    let functionCode;
+    let patientOID;
+    let encounterOID;
+    let episodeOID;
+
+    this.route.queryParamMap
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap((params) => {
+          this.documentName = params.get('name');
+          functionCode = params.get('functionCode');
+          patientOID = params.get('patientOID');
+          encounterOID = params.get('encounterOID');
+          episodeOID = params.get('episodeOID');
+          this.functionCode = functionCode;
+          return this.documentReport
+            .getDocument({
+              Name: this.documentName,
+              InquiryMode: false,
+              IncludeReport: true,
+              ReportDisplayed: true,
+            })
+            .pipe(
+              catchError(() => {
+                this.loading = false;
+                this.error = true;
+                this.statusMessage = 'Failed to fetch document';
+                this.openMessage(
+                  '',
+                  this.statusMessage,
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
+                return of(null);
+              })
+            );
+        }),
+        switchMap((val: ReporTrackDocument | null) => {
+          if (val == null || val === undefined) {
+            this.loading = false;
+            this.error = true;
+            this.statusMessage = 'Failed to fetch document';
+            this.openMessage(
+              '',
+              this.statusMessage,
+              MessageIcon.error,
+              [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+              true
+            );
+            return EMPTY;
+          }
+          if (val?.Report?.ReportItems) {
+            let reportItems = val.Report?.ReportItems;
+            let promptItems = [];
+            if (val.Report.ReportStyle === 2) {
+              this.isDocTypeWordDocument = true;
+            }
+            reportItems.forEach((item) => {
+              if (!item.DisplayName) return;
+              if (item.DisplayName.includes('Prompt')) {
+                const match = item.DisplayName.match(/^Prompt\s*(\d+)\s*(.*)$/i);
+                if (match) {
+                  const matchedNumber = parseInt(match[1], 10);
+                  const label = match[2]?.trim() || null;
+                  promptItems[matchedNumber - 1] = label;
+                } else {
+                  promptItems.push(null);
+                }
+              }
+            });
+            if (promptItems.length > 0) {
+              return this.openPrompt$(promptItems).pipe(
+                map((userpromptItems: { [key: string]: string }) => [val, userpromptItems] as const)
+              );
+            } else {
+              return of([val, {} as { [key: string]: string }] as const);
+            }
+          } else {
+            return of([val, {} as { [key: string]: string }] as const);
+          }
+        }),
+        switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) =>
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          this.documentViewerService.workerStatus().pipe(
+            switchMap((status) => {
+              if (!status?.isWorkerRunning) {
+                this.loading = false;
+                this.error = true;
+                this.spinner.hide();
+
+                this.openMessage(
+                  '',
+                  'Service is currently unavailable. Please try again later or contact your admin if the issue persists.',
+                  MessageIcon.error,
+                  [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                  true
+                );
+
+                return of(null);
+              }
+
+              return of([val, promptItems] as const);
+            })
+          )
+        ),
+
+        switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) => {
+          if (val.Report.Message === '') {
+            let userPrompts = promptItems;
+            this.statusMessage = 'Report generation started...';
+            return this.reporTrackService
+              .apiReporTrackCompilePost({
+                FileName: this.documentName,
+                Report: val,
+                functionCode,
+                patientOID,
+                encounterOID,
+                episodeOID,
+                sessionID,
+                userPrompts,
+                UserName: this.authenticationService.getUser()?.Name || '',
+              })
+              .pipe(
+                catchError(() => {
+                  this.error = true;
+                  this.statusMessage = 'Failed to compile documents';
+                  this.openMessage(
+                    '',
+                    this.statusMessage,
+                    MessageIcon.error,
+                    [
+                      {
+                        text: 'OK',
+                        value: 'OK',
+                        buttonType: MessageButtonType.secondary,
+                        action: MessageAction.close,
+                      },
+                    ],
+                    true
+                  );
+                  this.loading = false;
+                  this.spinner.hide();
+                  return of(null);
+                })
+              );
+          } else {
+            this.loading = false;
+            this.error = true;
+            this.openMessage(
+              val.Report.Name,
+              val.Report.Message,
+              MessageIcon.error,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              true
+            );
+          }
+          return of(null);
+        })
+      )
+      .subscribe((jobId) => {
+        if (jobId) {
+          this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
+          this.jobID = jobId;
+
+          // Join SignalR group for this jobId
+          //this.signalRService.joinGroup(this.jobID);
+
+          // Listen for SignalR notifications
+          this.signalRService.notifications$.pipe(takeUntil(this.destroy$)).subscribe((notif: NotificationMessage) => {
+            if (notif) {
+              const prevPercent = this.lastProgress.get(this.jobID) ?? 0;
+              const incomingPercent = Number(notif.percent) || 0;
+
+              // Update percentage
+              this.percentageProgressUpdate(this.progress, incomingPercent);
+              this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
+
+              if (notif.status === 'Completed') {
+                this.statusMessage = 'Report generation completed! Loading document...';
+                // progress update to 100%
+                this.percentageProgressUpdate(this.progress, 100, 600);
+
+                setTimeout(() => {
+                  this.reportService
+                    .apiReporTrackGetreportrackdocumentUserIdJobIdGet(userId.toString(), this.jobID)
+                    .pipe(
+                      catchError(() => {
+                        this.error = true;
+                        this.statusMessage = 'Failed to load generated documents';
+                        this.openMessage(
+                          '',
+                          this.statusMessage,
+                          MessageIcon.error,
+                          [
+                            {
+                              text: 'OK',
+                              value: 'OK',
+                              buttonType: MessageButtonType.secondary,
+                              action: MessageAction.close,
+                            },
+                          ],
+                          true
+                        );
+                        this.loading = false;
+                        this.spinner.hide();
+                        return of(null);
+                      })
+                    )
+                    .subscribe((response) => {
+                      this.files = response;
+                      this.filePath = this.files[0];
+                      this.numOfDocuments = response?.length;
+                      if (response && response.length > 0) {
+                        if (!this.isDocTypeWordDocument) {
+                          this.loading = false;
+                          this.spinner.hide();
+                          this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
+                            saveAs(blob, `${this.documentName}.docx`);
+                            if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
+                              const channel = new BroadcastChannel(this.downloadId);
+                              channel.postMessage('success');
+                              channel.close();
+                            }
+                            window.close();
+                          });
+                        } else {
+                          this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
+                          this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+                          this.statusMessage = 'Report loaded successfully';
+                        }
+                      } else {
+                        this.error = true;
+                        this.statusMessage = 'No documents generated';
+                        this.openMessage(
+                          '',
+                          this.statusMessage,
+                          MessageIcon.error,
+                          [
+                            {
+                              text: 'OK',
+                              value: 'OK',
+                              buttonType: MessageButtonType.secondary,
+                              action: MessageAction.close,
+                            },
+                          ],
+                          true
+                        );
+                      }
+                      this.loading = false;
+                      this.spinner.hide();
+                    });
+                }, 1000);
+              }
+
+              if (notif.type === 0 && notif.status === 'Error') {
+                if (
+                  notif.message === 'Compilaton stopped.There is some issue with the report.' ||
+                  notif.message === 'FileStreamData not found.' ||
+                  notif.message.includes('Compile Query')
+                ) {
+                  if (!this.hasReloadedOnFailure) {
+                    this.hasReloadedOnFailure = true;
+                    setTimeout(() => {
+                      window.location.reload();
+                    }, 1000);
+                  }
+                } else {
+                  this.statusMessage = `Report generation failed: ${notif.message}`;
+                  this.openMessage(
+                    '',
+                    notif.message,
+                    MessageIcon.error,
+                    [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+                    true
+                  );
+                  this.error = true;
+                  this.loading = false;
+                  this.spinner.hide();
+                }
+                this.cd.detectChanges();
+              }
+            }
+            this.cd.detectChanges();
+          });
+        }
+      });
+
+    document.body.classList.add('no-fixed-header-padding');
+
+    window.addEventListener('blur', () => {
+      this.showDownloadOptions = false;
+      this.showDocumentListOptions = false;
+      this.cd.detectChanges();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    window.removeEventListener('storage', this.storageListener);
+    this.destroy$.complete();
+    if (this.progressAnimationHandle) {
+      cancelAnimationFrame(this.progressAnimationHandle);
+      this.progressAnimationHandle = null;
+    }
+  }
+
+  stopEventPropagation(event: Event): void {
+    event.stopPropagation();
+  }
+
+  private resetPaginator(): void {
+    this.paginator = false;
+    this.cd.detectChanges();
+    this.paginator = true;
+  }
+
+  async onPageChange(event) {
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      this.currentPage = event.detail.previous.page;
+      this.resetPaginator();
+      return;
+    }
+    const page = event.detail.page - 1;
+    this.currentPage = event.detail.page;
+    this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
+    this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.filePath = this.files[page];
+  }
+  loadDocumentName(): void {
+    this.documentName = 'Denial letter';
+  }
+
+  isComplianceEnabled = false;
+  hasSecurityEnabled(): boolean {
+    return true;
+  }
+  hasDeletePermission(): boolean {
+    return true;
+  }
+  hasCopyPermission(): boolean {
+    return false;
+  }
+
+  viewDetails() {}
+
+  // Download Options
+  downloadOptions = [
+    { key: 0, icon: 'si-file-down', text: 'Download current document' },
+    { key: 1, icon: 'si-file-check', text: 'Download selected documents' },
+    { key: 2, icon: 'si-file-stack', text: 'Download all documents' },
+  ];
+  // Add Document to Document List Options
+  documentListOptions = [
+    { key: 0, icon: 'si-file', text: 'Add current document to the document list' },
+    { key: 1, icon: 'si-file-plus-2', text: 'Add selected documents to the document list' },
+    { key: 2, icon: 'si-file-stack', text: 'Add all documents to the document list' },
+  ];
+
+  toggleDownloadDropdown(event: MouseEvent) {
+    event.stopPropagation();
+    this.showDownloadOptions = !this.showDownloadOptions;
+    if (this.showDownloadOptions) {
+      this.showDocumentListOptions = false;
+    }
+    this.cd.detectChanges();
+  }
+
+  toggleDocumentListDropdown(event: MouseEvent) {
+    if (!this.buttonsDisabled) {
+      event.stopPropagation();
+      this.showDocumentListOptions = !this.showDocumentListOptions;
+      if (this.showDocumentListOptions) {
+        this.showDownloadOptions = false;
+      }
+      this.cd.detectChanges();
+    } else {
+      this.toastService.ErrorToast(
+        'Session Expired. You will not be able to view the document details or add documents to the document list.'
+      );
+    }
+  }
+
+  async onDownloadOptionSelected(event) {
+    if (event.detail === 0) {
+      this.downloadCurrentDocx();
+    } else if (event.detail === 2) {
+      this.downloadAllDocx();
+    } else if (event.detail === 1) {
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        this.showDownloadOptions = false;
+        return;
+      }
+      this.openDocumentListPopup('Select documents to download', 'Download selected documents', 'download');
+    }
+    this.showDownloadOptions = false;
+  }
+
+  async onDocumentOptionSelected(event) {
+    this.showDocumentListOptions = false;
+    if (event.detail === 1) {
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
+      const hasEditedDocs = this.editedPages.size > 0;
+      if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
+        const message = 'All documents have already been added to the Document List';
+        this.openMessage(
+          message,
+          '',
+          MessageIcon.error,
+          [
+            {
+              text: 'OK',
+              value: 'OK',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+          ],
+          false
+        );
+      } else {
+        this.openDocumentListPopup(
+          `Select Documents to send to document List - ${this.documentName} `,
+          'Add selected documents',
+          'add'
+        );
+      }
+    } else if (event.detail === 0) {
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
+      if (this.docAddedList.includes(this.currentPage) && !this.wasEdited) {
+        const message = 'Current document has already been added to the Document List';
+        this.openMessage(
+          message,
+          '',
+          MessageIcon.error,
+          [
+            {
+              text: 'OK',
+              value: 'OK',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+          ],
+          false
+        );
+      } else {
+        this.addCurrentDocumentToList();
+      }
+    } else {
+      const success = await this.saveAndSyncDocument();
+      if (!success) {
+        return;
+      }
+      const hasEditedDocs = this.editedPages.size > 0;
+      if (this.docAddedList.length === this.files.length && !hasEditedDocs) {
+        const message = 'All documents have already been added to the Document List';
+        this.openMessage(
+          message,
+          '',
+          MessageIcon.error,
+          [
+            {
+              text: 'OK',
+              value: 'OK',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+          ],
+          false
+        );
+      } else {
+        if (!(await this.saveAndSyncDocument())) {
+          return;
+        }
+        this.addAllDocumentToList();
+      }
+    }
+  }
+  addNumberToArray(numberToAdd) {
+    numberToAdd.forEach((doc) => {
+      if (!this.docAddedList.includes(doc)) {
+        this.docAddedList.push(doc);
+      }
+    });
+  }
+
+  addCurrentDocumentToList() {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Add this item to the Document List',
+        message: '',
+        icon: MessageIcon.info,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+      closePillSubscription.unsubscribe();
+      if (saveWarningRef.content.value === 'Yes') {
+        this.documentList = true;
+        const request: GetAddDocToListRequest = {
+          SelectedOption: 1,
+          FilePath: this.filePath,
+          TotalPages: this.numOfDocuments,
+          CurrentPage: this.currentPage,
+          JobID: this.jobID,
+          DocsToAdd: [],
+        };
+        this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
+          if (response.length > 0 && response[0] !== -1) {
+            this.documentList = false;
+            const message = 'Item  has been added to the Document List';
+            this.openMessage(
+              message,
+              '',
+              MessageIcon.success,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              false
+            );
+            localStorage.setItem('doc-updated', Date.now().toString());
+            this.addNumberToArray([this.currentPage]);
+            this.editedPages.delete(this.currentPage);
+            this.wasEdited = false;
+          } else {
+            this.documentList = false;
+            const message = 'Item already added to document list';
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+            this.openMessage(
+              message,
+              '',
+              MessageIcon.warning,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              false
+            );
+          }
+        });
+      }
+    });
+  }
+
+  async downloadCurrentDocx() {
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
+    this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
+      saveAs(blob, `${this.documentName}.docx`);
+    });
+  }
+
+  openDocumentListPopup(title: string, buttonText: string, action: string) {
+    this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
+      // STEP 1: Add IDs to response
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      this.documents = response.map((doc, index) => ({
+        ...doc,
+        id: index + 1,
+      }));
+
+      // STEP 2: Filter documents not in docAddedList
+      const filteredDocuments = this.documents.filter((d) => {
+        const alreadyAdded = this.docAddedList.includes(d.id);
+        const wasEdited = this.editedPages.has(d.id);
+        return !alreadyAdded || wasEdited;
+      });
+
+      // OPEN POPUP WITH FILTERED DOCUMENTS
+      this.popupRef = this.modalService.show(DocumentListPopupComponent, {
+        class: 'document-list-modal',
+        backdrop: true,
+        keyboard: true,
+        initialState: {
+          modalData: {
+            popupTitle: title,
+            actionBtnText: buttonText,
+            documents: action === 'add' ? filteredDocuments : this.documents, // Use filtered list
+            docAddedList: this.docAddedList,
+            action,
+          },
+        },
+      });
+
+      // EVENT WHEN USER SUBMITS SELECTED DOCUMENTS
+      this.popupRef.content.submitClicked.subscribe((selectedRows: number[]) => {
+        this.DocsToAdd = selectedRows;
+
+        if (action === 'add') {
+          this.addSelectedDocumentToList();
+        } else {
+          if (this.isTabDevice) {
+            this.downloadZip();
+          } else {
+            this.downloadMultipleDocsSequential(this.DocsToAdd, 'select');
+          }
+        }
+      });
+    });
+  }
+  saveEditedDocument() {
+    const iframe: HTMLIFrameElement = this.iFrame?.nativeElement;
+    if (iframe) iframe.contentWindow?.postMessage({ command: 'saveDocument' }, '*');
+  }
+  waitForEditedDocumentSave(): Promise<boolean> {
+    return new Promise((resolve) => {
+      let resolved = false;
+      const handler = (event: MessageEvent) => {
+        if (event.data?.command === 'richEditSaveData') {
+          resolved = true;
+          const { base64, format, encodedPath } = event.data.data;
+          this.subSink.sink = this.documentViewerService
+            .apiDocumentViewerExportPostForm(base64, format, encodedPath)
+            .subscribe((res) => {
+              if (!res?.success) {
+                this.toastService.ErrorToast(
+                  'Something went wrong',
+                  'The temporary folder for storing reporting files is either not specified or lacks read/write permissions. Please reach out to your system administrator.'
+                );
+                window.removeEventListener('message', handler);
+                resolve(false);
+              } else {
+                if (res?.isEdited) {
+                  this.editedPages.add(this.currentPage);
+                  this.wasEdited = true;
+                  this.docAddedList = this.docAddedList.filter((id) => id !== this.currentPage);
+                } else {
+                  this.wasEdited = false;
+                }
+                window.removeEventListener('message', handler);
+                resolve(true);
+              }
+            });
+        }
+      };
+      window.addEventListener('message', handler);
+      //resolving promise when user didn't edit the document
+      setTimeout(() => {
+        if (!resolved) {
+          window.removeEventListener('message', handler);
+          resolve(true);
+        }
+      }, 500);
+    });
+  }
+
+  async downloadAllDocx() {
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
+    if (this.isTabDevice) {
+      this.downloadAllZip();
+    } else {
+      this.downloadMultipleDocsSequential(this.files, 'all');
+    }
+  }
+
+  downloadAllZip() {
+    this.spinner.show();
+
+    const requests = this.files.map((filePath) => {
+      return this.getDocBlob(filePath); // MUST return Observable<Blob>
+    });
+
+    this.createZip(requests);
+  }
+
+  downloadZip() {
+    this.spinner.show();
+
+    const requests = this.DocsToAdd.map((docNumber) => {
+      const fileNumber = docNumber - 1;
+      const filePath = this.files[fileNumber];
+
+      return this.getDocBlob(filePath); // MUST return Observable<Blob>
+    });
+    this.createZip(requests);
+  }
+
+  createZip(requests) {
+    forkJoin(requests).subscribe(
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises
+      async (blobs: Blob[]) => {
+        const zip = new JSZip();
+
+        blobs.forEach((blob, index) => {
+          // OPTION 1 → Create file name using documentName
+          const internalFileName = `${this.documentName}_${index + 1}.docx`;
+
+          // Add to ZIP
+          zip.file(internalFileName, blob);
+        });
+
+        // Create ZIP
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+        // Download ZIP → documentName.zip
+        saveAs(zipBlob, `${this.documentName}.zip`);
+
+        this.spinner.hide();
+      }
+    );
+  }
+  // eslint-disable-next-line  @typescript-eslint/no-explicit-any
+  getDocBlob(filePath: string): Observable<any> {
+    return this.documentViewerService.downloadDocumentViewer(filePath);
+  }
+
+  // single document download
+  downloadSelectedDocx(filePath: string, fileName: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.documentViewerService.downloadDocumentViewer(filePath).subscribe({
+        next: (blob) => {
+          saveAs(blob, fileName);
+          resolve();
+        },
+        error: (err) => reject(err),
+      });
+    });
+  }
+
+  // sequential multiple downloads
+  async downloadMultipleDocsSequential(docAdd, mode) {
+    if (mode === 'select') {
+      for (let index = 0; index < docAdd.length; index++) {
+        const docNumber = docAdd[index];
+        const fileNumber = docNumber - 1;
+        const filePath = this.files[fileNumber];
+        const fileName = `${this.documentName}_${index + 1}.docx`;
+        await this.downloadSelectedDocx(filePath, fileName); // ✅ waits before next
+      }
+    } else {
+      for (let index = 0; index < docAdd.length; index++) {
+        const fileName = `${this.documentName}_${index + 1}.docx`;
+        await this.downloadSelectedDocx(docAdd[index], fileName); // ✅ waits before next
+      }
+    }
+  }
+
+  addSelectedDocumentToList() {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: `Add items to Document List`,
+        message: '',
+        icon: MessageIcon.info,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+      closePillSubscription.unsubscribe();
+      if (saveWarningRef.content.value === 'Yes') {
+        this.documentList = true;
+        const request: GetAddDocToListRequest = {
+          SelectedOption: 2,
+          FilePath: this.filePath,
+          TotalPages: this.numOfDocuments,
+          CurrentPage: this.currentPage,
+          JobID: this.jobID,
+          DocsToAdd: this.DocsToAdd,
+        };
+        this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
+          if (response.length > 0) {
+            const filtered = response.filter((num) => num !== -1);
+            const length = filtered.length;
+            if (length > 0) {
+              this.documentList = false;
+              const message =
+                length === 1
+                  ? `${length} item were added to the Document List`
+                  : `${length} items were added to the Document List`;
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.success,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+              localStorage.setItem('doc-updated', Date.now().toString());
+              this.addNumberToArray(this.DocsToAdd);
+              this.DocsToAdd.forEach((page) => this.editedPages.delete(page));
+              this.wasEdited = false;
+            } else {
+              this.documentList = false;
+              const message = 'All documents have already been added to the Document List';
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            }
+          } else {
+            this.documentList = false;
+            this.openMessage(
+              '',
+              'Error in adding documents to document list',
+              MessageIcon.success,
+              [
+                {
+                  text: 'OK',
+                  value: 'OK',
+                  buttonType: MessageButtonType.secondary,
+                  action: MessageAction.close,
+                },
+              ],
+              false
+            );
+          }
+        });
+      }
+    });
+  }
+
+  getDocumentDetails(): void {
+    this.showDownloadOptions = false;
+    this.showDocumentListOptions = false;
+    // This method is used to fetch document details data.
+    if (!this.buttonsDisabled) {
+      const documentRequest: GetDocumentRequest = {
+        Name: this.documentName,
+        InquiryMode: false,
+        IncludeReport: true,
+        ReportDisplayed: false,
+      };
+      this.subSink.sink = this.documentReport.getDocument(documentRequest).subscribe((document) => {
+        if (document) {
+          this.documentDetails = document; // Store the document details
+          this.loadDocDetail(this.documentDetails);
+        } else {
+          this.toastService.ErrorToast('No details found!');
+        }
+      });
+    } else {
+      this.toastService.ErrorToast(
+        'Session Expired. You will not be able to view the document details or add documents to the document list.'
+      );
+    }
+  }
+
+  public loadDocDetail(documentDetails: extReporTrackDocument): void {
+    documentDetails.ReportType = this.getReportTypeName(documentDetails.Report.ReportStyle);
+    const modalOptions = Utilities.getModalOptions<DocumentDetailsComponent>(
+      {
+        lookuptitle: 'Single Document List',
+        fieldLabelText: 'Document details',
+        data: documentDetails,
+        reportType: false,
+      },
+      'dictionary-lookup-modal document-details',
+      false
+    );
+
+    this.modalRef = this.modalService.show(DocumentDetailsComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
+  }
+
+  getReportTypeName(reportType: ReportType): string {
+    switch (reportType) {
+      case ReportType.Tabular:
+        return 'Tabular';
+      case ReportType.Worksheet:
+        return 'Work Sheet';
+      case ReportType.WordDocument:
+        return 'Word Document';
+      case ReportType.WordEnvelope:
+        return 'Word Envelope';
+      case ReportType.WordLabels:
+        return 'Word Label';
+      case ReportType.WordListing:
+        return 'Word Listing (Directory)';
+      default:
+        return 'Unknown';
+    }
+  }
+
+  openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    responsebuttons: ModalResponseButton[] = [],
+    error: boolean
+  ) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: responsebuttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.messageRef.onHide.subscribe(() => {
+      if (error) {
+        window.close();
+      }
+    });
+  }
+  addAllDocumentToList() {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Add items to Document List',
+        message: '',
+        icon: MessageIcon.info,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
+      closePillSubscription.unsubscribe();
+      if (saveWarningRef.content.value === 'Yes') {
+        this.documentList = true;
+        const request: GetAddDocToListRequest = {
+          SelectedOption: 3,
+          FilePath: this.filePath,
+          TotalPages: this.numOfDocuments,
+          CurrentPage: this.currentPage,
+          JobID: this.jobID,
+          DocsToAdd: [],
+        };
+        this.documentViewerService.addDocumentToDocList(request).subscribe((response) => {
+          if (response.length > 0) {
+            const filtered = response.filter((num) => num !== -1);
+            const length = filtered.length;
+            if (length > 0) {
+              this.documentList = false;
+              const message =
+                length === 1
+                  ? `${length} item was added to Document list`
+                  : `${length} items was added to Document list`;
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.success,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+              this.files.forEach((file, index) => {
+                this.addNumberToArray([index + 1]);
+              });
+              this.editedPages.clear();
+              this.wasEdited = false;
+              localStorage.setItem('doc-updated', Date.now().toString());
+            } else {
+              this.documentList = false;
+              const message = 'All documents have already been added to Document List';
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+            }
+          }
+        });
+      }
+    });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+    const clickedElement = target.closest('.download-group, .dropdown-menu, sympl-tertiary-button');
+    if (!clickedElement) {
+      this.showDownloadOptions = false;
+      this.showDocumentListOptions = false;
+      this.cd.detectChanges();
+    }
+  }
+
+  /** Percentage progress from(0-100). */
+  private percentageProgressUpdate(from: number, to: number, durationMs = 400) {
+    if (this.progressAnimationHandle) {
+      cancelAnimationFrame(this.progressAnimationHandle);
+      this.progressAnimationHandle = null;
+    }
+
+    // clamp
+    from = Math.max(0, Math.min(100, from ?? 0));
+    to = Math.max(0, Math.min(100, to ?? 0));
+
+    if (to === from) {
+      this.progress = to;
+      return;
+    }
+
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      // ease-out interpolation
+      const eased = 1 - Math.pow(1 - t, 3);
+      this.progress = Math.round(from + (to - from) * eased);
+      if (t < 1) {
+        this.progressAnimationHandle = requestAnimationFrame(step);
+      } else {
+        this.progressAnimationHandle = null;
+        this.progress = to;
+      }
+    };
+    this.progressAnimationHandle = requestAnimationFrame(step);
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-viewer-session') {
+      const loggedOutSessionID = parseInt(localStorage.getItem('LOGOUT_SESSION'));
+      const sessionID = parseInt(this.sessionID);
+      if (loggedOutSessionID === sessionID) {
+        this.buttonsDisabled = true;
+        this.environmentService.ApiToken = null;
+      }
+    }
+  };
+
+  /**
+   * Saves the current document and waits until export completes.
+   */
+  private async saveAndSyncDocument(): Promise<boolean> {
+    this.saveEditedDocument();
+    return await this.waitForEditedDocumentSave();
+  }
+}

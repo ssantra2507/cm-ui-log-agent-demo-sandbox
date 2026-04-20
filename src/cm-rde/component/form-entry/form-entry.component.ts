@@ -43,9 +43,11 @@ import { mergeMap, takeUntil } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Feature component for user-defined forms */
 @Component({
+  standalone: false,
   selector: 'lib-cm-app-rde-form-entry',
   templateUrl: './form-entry.component.html',
   styleUrls: ['./form-entry.component.css'],
@@ -150,17 +152,17 @@ export class FormEntryComponent
     this.unsubscribeFormStateParams$.complete();
   }
 
-  @HostListener('wheel', ['$event'])
+  @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend', ['$event'])
+  @HostListener('touchend')
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('window:orientationchange', ['$event'])
+  @HostListener('window:orientationchange')
   onOrientationChange() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -200,7 +202,8 @@ export class FormEntryComponent
     protected changeDetectorRef: ChangeDetectorRef,
     public modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    private typeAh: TypeaheadService
+    private typeAh: TypeaheadService,
+    protected toastService: ToastNotificationService
   ) {
     super();
     // app-footer-rde events
@@ -425,8 +428,28 @@ export class FormEntryComponent
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(false);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    //Trigger mandatory user fields validation before save
+    let rdeMandatoryError = false;
+    const formControls = this.child?.theForm?.controls;
+    const model = this.child?.theModel;
+    if (formControls && model?.isMandatory) {
+      Object.keys(formControls).forEach((fieldID) => {
+        const isMandatory = model.isMandatory.get(fieldID);
+        const isVisible = model.isVisible.get(fieldID);
 
-    if (this?.child?.theForm?.valid && userFieldRulesPassed) {
+        if (isMandatory && isVisible) {
+          const control = formControls[fieldID];
+          const value = control?.value;
+
+          if (value === null || value === undefined || value.toString().trim() === '') {
+            rdeMandatoryError = true;
+            control.setErrors({ required: true });
+            control.markAsTouched();
+          }
+        }
+      });
+    }
+    if (!rdeMandatoryError && this?.child?.theForm?.valid && userFieldRulesPassed) {
       updateFormValidity(this.child.theForm);
       this.extScreenData = this.child.userFieldsData();
       // EMR Linking Update for original source (US 294628, TLB)
@@ -437,6 +460,14 @@ export class FormEntryComponent
       this.subSink.sink = this.rdeService
         .postRDEUserForm(this.extScreenData, this.accessLogID)
         .subscribe((response) => {
+          if (!response?.Result?.Status && response?.Result?.Message?.includes('Duplicate Event No')) {
+            this.toastService.genericToast(
+              'Cannot Save Form',
+              'A record with this event number already exists.',
+              'error'
+            );
+            return;
+          }
           this.episodeOID = response.EpisodeOID;
           this.patientService.clearPatient();
           this.emrLinkingService.resetParameters();
@@ -454,11 +485,11 @@ export class FormEntryComponent
       // Invalid Form Message
       const invalidFieldCount = this.coreService.getInvalidControlNames(this.child.theForm).length;
       if (!invalidFieldCount) {
-        this.toastr.error('Unable to save the form');
+        this.toastService.ErrorToast();
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
     }
   }

@@ -5,6 +5,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { FileService } from 'src/cm-services/core/file.service';
 
 @Component({
+  standalone: false,
   selector: 'file-viewer',
   templateUrl: './fileviewer.component.html',
   styleUrls: ['./fileviewer.component.scss'],
@@ -45,7 +46,7 @@ export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
    */
 
   public openFileViewer(fileOID: number, fileExtn: string) {
-    this.previewURL = '';
+    this.previewURL = null;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.fileService.openFile(fileOID, fileExtn).subscribe((blob) => {
       if (this.docExtnType) {

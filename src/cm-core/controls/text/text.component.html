@@ -31,28 +31,23 @@
   />
 </div>
 
+@if (replaceSelect) {
 <button
-  *ngIf="replaceSelect; else ngbtnTemplate"
   type="button"
   class="bg-transparent border-1 fa fa-caret-down form-icon pr-10-px mt-n4"
   [disabled]="disabled"
   tabindex="-1"
 ></button>
-<ng-template #ngbtnTemplate
-  ><button
-    type="button"
-    class="fa fa-times form-icon mt-n4"
-    (click)="clear()"
-    (touchend)="clear()"
-    [disabled]="disabled"
-    [hidden]="this.value === null || this.value === '' || this.readonly"
-    tabindex="-1"
-  ></button>
-</ng-template>
-
-<span
-  *ngIf="this.maxlength < value?.length && value?.length > 0 && this.maxlength > 0 && showMaxLengthError ? value : ''"
-  class="text-invalid pt-1"
->
-  Cannot exceed {{ this.maxlength }} characters.</span
->
+} @else {
+<button
+  type="button"
+  class="fa fa-times form-icon mt-n4"
+  (click)="clear()"
+  (touchend)="clear()"
+  [disabled]="disabled"
+  [hidden]="this.value === null || this.value === '' || this.readonly"
+  tabindex="-1"
+></button>
+} @if (this.maxlength < value?.length && value?.length > 0 && this.maxlength > 0 && showMaxLengthError ? value : '') {
+<span class="text-invalid pt-1"> Cannot exceed {{ this.currency ? 10 : this.maxlength }} characters.</span>
+}

@@ -8,7 +8,7 @@ Install Node.js Version Manager, or 'nvm' (https://github.com/coreybutler/nvm-wi
 
 1. Run it in console with admin priviledges
 2. At command prompt, change directory to locally mapped install directory (e.g. cd c:\TFS\Angular\11.0\CMAngular)
-3. Next, run `nvm install 16.13.1` and `nvm use 16.13.1`
+3. Next, run `nvm install 20.10.0` and `nvm use 20.10.0`
 
 Alternatively, if you do not need to work with CM 11.0 you can download (https://nodejs.org/en/download/) and install Node 16 directly.
 
@@ -24,7 +24,7 @@ Note: If developing in 11.0 and 11.1 versions, you will need to switch between a
 2. Run following given version
 
 - For 11.0 - `nvm install 12.18.2` and `nvm use 12.18.2`
-- For 11.1 - `nvm install 16.13.1` and `nvm use 16.13.1`
+- For 11.1 - `nvm install 20.10.0` and `nvm use 20.10.0`
 
 Caution: Please make sure you have the Extensions Eslint anor Prettier Installed before coding in Angular. VS code will show as recommended Extensions when you are setting up the project. If you miss it by anhy chance, you can always check the Extensions and install as needed.
 
@@ -170,6 +170,36 @@ This step requires Java Runtime 8 or higher to be installed.
         FormLevel: 'Encounter',
         ReadOnly: true, //Inquiry
       },
+    },
+```
+
+Against each entry in functionList, there is a paramter "inDevelopmentStatus" which will be set to development if module is under development and should be set to QA if module is available for testing.
+When a function or module is ready for deployment to production, The paramter 'inDevelopmentStatus' should be removed from the concerned module entry. Only then, for production package(or in REG), when environmentType in webapi config file is set to production, the module will be visible in angular application.
+For example in below code, if support services should be available in QA, "inDevelopmentStatus" paramter to be set to QA and when it's ready for release, "inDevelopmentStatus" should be removed from object.
+
+```typescript
+ {
+      DisplayName: 'Support Services Entry',
+      FunctionCode: MidasFunctions.URSE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+     {
+      DisplayName: 'Support Services Inquiry',
+      FunctionCode: MidasFunctions.URSI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+      inDevelopmentStatus: EnvironmentType.QA,
     },
 ```
 
@@ -606,7 +636,14 @@ Argument list :
 3 - Header configuration
 
 ```typescript
+   export
+   // Custom sorting icon variables
+   sortField: string = '';
+   sortOrder: number = 1;
+
    customSort(event: SortEvent) {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
     return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig);
   }
 ```
@@ -618,15 +655,50 @@ Argument list :
     <ng-template pTemplate="header">
       <tr class="align-required">
         <th
-          class="border-gap date-width Expanded-width Expanded-width position-relative"
+          class="border-gap date-width position-relative"
           [ngClass]="MandatoryControls ? 'required' : ''"
           pSortableColumn="DateOfCertBegin"
         >
-          <p-sortIcon field="DateOfCertBegin"></p-sortIcon>
           Start date
+          <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'DateOfCertBegin' || sortOrder === null,
+                    'si-arrow-up': sortField === 'DateOfCertBegin' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'DateOfCertBegin' && sortOrder === -1
+                  }"
+                ></i>
           <span class="border-space-between"></span>
         </th>
       </tr>
     </ng-template>
   </p-table>
 ```
+
+## SelectFirstInvalidDirective
+
+## This directive, SelectFirstInvalidDirective, is designed to automatically focus on the first invalid form field within a form when a condition is met. It can be particularly useful in forms where validation is crucial, helping users quickly identify and correct invalid inputs.
+
+# Usage
+
+# Add Directive to Your Component Template:
+
+Add the directive selector appSelectFirstInvalid to a form or container where form fields are located. This directive will monitor the form and focus on the first invalid field based on the class form-icon-field-invalid.
+
+Example:
+
+```html
+<form ([appSelectFirstInvalid])="isFormInvalid">
+  <!-- Your form controls go here -->
+</form>
+```
+
+## Input Properties:
+
+## appSelectFirstInvalid: A required boolean input. When set to true, the directive will search for the first invalid form field and focus on it. Once it completes the action, the directive emits a false value.
+
+## delay: An optional number input to introduce a delay (in milliseconds) before the directive focuses on the invalid field. Default is 0.
+
+## Output Properties:
+
+## appSelectFirstInvalidChange: An event emitter that emits false after the directive has focused on the first invalid field, allowing the parent component to reset the condition if needed.

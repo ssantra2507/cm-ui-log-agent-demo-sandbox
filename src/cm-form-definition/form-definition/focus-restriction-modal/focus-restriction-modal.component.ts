@@ -14,6 +14,7 @@ import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restrict
 import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.modal.const';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-focus-restriction-modal',
   templateUrl: './focus-restriction-modal.component.html',
   styleUrls: ['./focus-restriction-modal.component.scss'],
@@ -31,7 +32,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public noRecord: string;
   public selectedRowValue;
   public selectedField;
-  public selectedDropValue = DictDisplayFields.DefaultValue;
+  public selectedDropValue = DictDisplayFields.Description;
   public beginValue: string = '';
   public containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
@@ -149,8 +150,10 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     const searchQuery = this.buildSearchValue();
     if (event === 'Code') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
+    }else if(event === 'Description'){
+      this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
     }
-    else {
+     else {
       this.selectedDropValue = DictDisplayFields.DefaultValue;
       this.dictonaryLookServiceCall(searchQuery, DictDisplayFields.DefaultValue);
     }

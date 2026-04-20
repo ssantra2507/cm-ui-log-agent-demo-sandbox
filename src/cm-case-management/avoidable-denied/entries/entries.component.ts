@@ -63,7 +63,7 @@ export class EntriesComponent implements OnChanges, OnInit {
   ngOnInit(): void {
     this.initialConfig();
     this.dtSelectedRows = this.theForm.controls[this.selectedRowIndex];
-    // eslint-disable-next-line @typescript-eslint/quotes
+    // eslint-disable-next-line quotes
     this.subSink.sink = this.coreService?.getSiteParameter("HCM - CERT & A/D DAYS AS 'TO'?").subscribe((response) => {
       this.includeCertEndDate = response === 'N';
     });
@@ -170,7 +170,15 @@ export class EntriesComponent implements OnChanges, OnInit {
     this.deleteRow.emit(index);
   }
 
-  public validationError(field: AbstractControl): string | boolean {
+  public validationError(
+    field: AbstractControl,
+    fieldLabel: string = ''
+  ): string | boolean {
+    if (fieldLabel === 'DollarsAvoidableDenied') {
+      if (field?.errors?.maxlength?.actualLength > field?.errors?.maxlength?.requiredLength) {
+        field.setErrors(null);
+      }
+    }
     return Utilities.validationError(field);
   }
 

@@ -44,7 +44,7 @@
 @media only screen and (min-width: 820px) and (max-width: 1106px) {
   .custom-width {
     flex: 0 0 auto;
-    width: 75% !important;
+    width: 60% !important;
   }
 }
 
@@ -55,4 +55,62 @@
   .cm-focus:focus {
     border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
   }
+}
+.text-ellipsis {
+  max-width: 80px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+cm-app-grid.isFromDocUtility {
+  .text-wrap-document {
+    width: 100% !important;
+  }
+}
+.text-wrap-document {
+  width: 212px;
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.padding-adjust {
+  padding-top: 0.5rem !important;
+}
+
+//ipadAir- portrait
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .portraitDocUtility {
+    justify-content: end;
+    display: flex;
+    padding-right: 0px !important;
+    padding-left: 0px;
+    left: 20px;
+    position: relative;
+  }
+
+  .alignCloseButton {
+    flex: 0 0 auto  !important;
+    width: 33.33333333%;
+  }
+}
+//Ipad Air 5 - landscape
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .alignCloseButton {
+    flex: 0 0 auto;
+    width: 50%;
+  }
+
+  .forDocName {
+    flex: 1 0 0;
+  }
+}
+.alignCloseButton {
+  flex: 1 0 0;
+}
+
+.portraitDocUtility {
+  flex: 0 0 auto;
+  width: 33.33333333%;
+  position: relative;
+  right: 2px !important;
 }

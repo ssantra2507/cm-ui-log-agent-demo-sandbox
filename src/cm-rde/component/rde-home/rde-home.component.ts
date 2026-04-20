@@ -38,6 +38,7 @@ import { RdeEncounterComponentComponent } from '../rde-encounter-component/rde-e
 
 /** RDE Home Component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-app-rde-home',
   templateUrl: './rde-home.component.html',
@@ -107,6 +108,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public isIOSDevice = isIOSDevice;
   /** stores facility selected value */
   public facilityName = '';
+
+  /**For handling description data  */
+  public RDERiskDescription: string = '';
+  public RDEPatrelDescription: string = '';
+  isRiskCardSelected: boolean = false;
+  isPatientRelationsCardSelected: boolean = false;
 
   /**
    * Creates an instance of rde home component.
@@ -290,9 +297,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     });
 
-    this.subSink.sink =  this.coreService
-    .getSiteParameter('RDE WEB PATH')
-    .subscribe();
+    this.subSink.sink = this.coreService.getSiteParameter('RDE WEB PATH').subscribe();
 
     // Adds Risk forms to local array
     this.subSink.sink = this.rdeService.getFormList('RSK').subscribe(
@@ -350,7 +355,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       // update form type if only one module available
       if (this.rdeService.singleFormType) {
         this.rdeForm.controls.formType.setValue(this.rdeService.singleFormType);
-        if(!this.emrLinkingService.urlParameters.InternalID) {
+        if (!this.emrLinkingService.urlParameters.InternalID) {
           this.resetForm();
         }
       }
@@ -380,8 +385,43 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
       // Checks if form detailed were previously entered (e.g. canceling out of form entry screen)
       this.handlePersistedForm(stateObject);
+      this.RDERiskDescription = this.rdeService?.siteParameters?.RDERiskDescription
+        ? this.rdeService?.siteParameters?.RDERiskDescription
+        : 'Use Risk forms to log events such as patient falls, medication errors, violence, or risks to the hospital or personnel.';
+      this.RDEPatrelDescription = this.rdeService?.siteParameters?.RDEPatrelDescription
+        ? this.rdeService?.siteParameters?.RDEPatrelDescription
+        : // eslint-disable-next-line quotes
+          "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
+
+      this.isRiskCardSelected =
+        this.rdeService?.siteParameters?.RDERiskScreenActive && !this.rdeService?.siteParameters?.RDEPatRelScreenActive
+          ? true
+          : false;
+      this.isPatientRelationsCardSelected =
+        !this.rdeService?.siteParameters?.RDERiskScreenActive && this.rdeService?.siteParameters?.RDEPatRelScreenActive
+          ? true
+          : false;
     }, 1000);
     this.rdeService.isReady.next(true);
+  }
+
+  public getPlainTextFromHTML(html: string): string {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    return tempDiv.textContent || tempDiv.innerText || '';
+  }
+  get generalInstructionsText(): string {
+    const siteParams = this.rdeService.siteParameters;
+    const formType = this.rdeForm.get('formType')?.value;
+    let rawText = '';
+    if (formType === 'risk' || formType === 'pt-relation') {
+      rawText = this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
+    }
+    // Trim leading/trailing spaces and collapse multiple blank lines
+    return rawText
+      .trim()
+      .replace(/^\s*[\r\n]/gm, '')
+      .replace(/\n{2,}/g, '\n');
   }
 
   /** symplr Tools Menu Selection */
@@ -492,7 +532,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const mUser = this.authenticationService?.getUser();
     // If the user is non authenticated (RRDE and PRDE) then we need to call this loginRDEForm
     // Else we can skip this.
-    if(this.showFacilityLookup && (mUser?.Code === MidasAppMode.RRDE || mUser?.Code === MidasAppMode.PRDE)){
+    if (this.showFacilityLookup && (mUser?.Code === MidasAppMode.RRDE || mUser?.Code === MidasAppMode.PRDE)) {
       this.authenticationService?.loginRDEForm(formType);
     }
     // Associate Default Employee
@@ -580,7 +620,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const formType = this.rdeForm.controls.formType.value;
     this.formSelected(false);
     if (this.rdeListbox) {
-      this.rdeListbox._filterValue = null;
+      //removed _filterValue since it was a plain property earlier in primeNg version 15 and in version 17 it is a signal and since it is set to null, it was destroying the signal and for the nextr resetfilter line it was not able to access that signal/property and hence it was crashing while resetting the filter
+      // so resetfilter does the job
+      this.rdeListbox.resetFilter();
+      this.rdeListbox.writeValue(null);
     }
     // only reset form values if user has not launched directly from EMR or if Cancel button clicked
     if (!this.emrLinkingService.originalSource || this.cancelButtonClicked) {
@@ -742,7 +785,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       'message-dialog'
     );
 
-    this.subSink.sink = this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {
+    this.coreService.requestUserFormInit(initParams).pipe(take(1)).subscribe((initResponse) => {
       const lockMessage = initResponse.LockMessage;
       if (lockMessage) {
         const modalRef = this.modalService.show(MessageComponent, modalOptions);
@@ -817,5 +860,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     }
     return accessAllowed;
+  }
+
+  public setFormType(type: string) {
+    this.isRiskCardSelected = type === 'risk' ? true : false;
+    this.isPatientRelationsCardSelected = type === 'pt-relation' ? true : false;
+    this.rdeForm.controls.formType.setValue(type);
+    this.resetForm();
   }
 }

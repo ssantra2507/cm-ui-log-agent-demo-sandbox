@@ -16,16 +16,16 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Departments"
             [templateItem]="formMode === 'PatientRelations' ? departmentTemplatePR : departmentTemplate"
-            [parentArray]="this.theModel.Departments"
+            [parentArray]="this.theModel?.Departments"
             (changed)="onUIControlValueChange('Departments', $event)"
           ></cm-dictionarymultr>
         </div>
       </div>
       <div class="row validation-row">
         <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
-          <span *ngIf="theForm.get('Departments').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found</span
-          >
+          @if (theForm.get('Departments').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
         </div>
       </div>
     </div>
@@ -38,16 +38,16 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Employees"
             [templateItem]="formMode === 'PatientRelations' ? employeeTemplatePR : employeeTemplate"
-            [parentArray]="this.theModel.Employees"
+            [parentArray]="this.theModel?.Employees"
             (changed)="onUIControlValueChange('Employees', $event)"
           ></cm-dictionarymultr>
         </div>
       </div>
       <div class="row validation-row">
         <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
-          <span *ngIf="theForm.get('Employees').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found</span
-          >
+          @if (theForm.get('Employees').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
         </div>
       </div>
     </div>
@@ -56,44 +56,44 @@
     <div class="col-sm-6">
       <div class="form-row row mt-md-2">
         <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionPhysicians">Physician</label></div>
-        <div
-          class="col-lg-8 col-md-12 border-rounded multiline-frame"
-          *ngIf="formMode === 'RiskManagement'"
-        >
+        @if (formMode === 'RiskManagement') {
+        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
           <cm-dictionarymultr
             dictionary="Providers"
             [disabled]="isInquiry || disableAttributionForm"
             fgName="AttributionPhysicians"
             [templateItem]="physicianTemplate"
-            [parentArray]="theModel.AttributionPhysicians"
+            [parentArray]="theModel?.AttributionPhysicians"
             (changed)="onUIControlValueChange('AttributionPhysicians', $event)"
           ></cm-dictionarymultr>
         </div>
-        <div
-          class="col-lg-8 col-md-12 border-rounded multiline-frame"
-          *ngIf="formMode === 'PatientRelations'"
-        >
+        } @if (formMode === 'PatientRelations') {
+        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
           <cm-dictionarymultr
             dictionary="Providers"
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Physicians"
             [templateItem]="physicianTemplatePR"
-            [parentArray]="theModel.Physicians"
+            [parentArray]="theModel?.Physicians"
             (changed)="onUIControlValueChange('Physicians', $event)"
           ></cm-dictionarymultr>
         </div>
+        }
       </div>
       <div class="row validation-row">
-        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2" *ngIf="formMode === 'RiskManagement'">
-          <span *ngIf="theForm.get('AttributionPhysicians').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found
-          </span>
+        @if (formMode === 'RiskManagement') {
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
+          @if (theForm.get('AttributionPhysicians').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found </span>
+          }
         </div>
-        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2" *ngIf="formMode === 'PatientRelations'">
-          <span *ngIf="theForm.get('Physicians').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found</span
-          >
+        } @if (formMode === 'PatientRelations') {
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
+          @if (theForm.get('Physicians').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
         </div>
+        }
       </div>
     </div>
   </div>

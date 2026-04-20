@@ -20,7 +20,6 @@ export class WorklistColumns {
    */
   private ColumnLookup: WorklistColumnLookup[] = [
     {
-      // Avoidable Deny/Delays//
       ColumnType: SmarTrackWorklistColumnType.ADAppealDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URAD', 'URADI'],
@@ -79,6 +78,12 @@ export class WorklistColumns {
       IsPatientRow: true,
       AssociatedFunctions: [],
       [SmarTrackWorklistColumnType.AdmitStatus]: 'AdmitStatus',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.Notes,
+      IsPatientRow: true,
+      AssociatedFunctions: [],
+      [SmarTrackWorklistColumnType.Notes]: 'Notes',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.AttendingPhysician,
@@ -212,14 +217,12 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['CDIE', 'CDII'],
     },
-    // HCM Certification
     {
       ColumnType: SmarTrackWorklistColumnType.CEPayer,
       IsPatientRow: false,
       AssociatedFunctions: ['URC', 'URCI'],
       [SmarTrackWorklistColumnType.CEPayer]: 'CEPayer',
     },
-
     {
       ColumnType: SmarTrackWorklistColumnType.CEStatus,
       IsPatientRow: false,
@@ -232,8 +235,6 @@ export class WorklistColumns {
       AssociatedFunctions: ['URC', 'URCI'],
       [SmarTrackWorklistColumnType.CEType]: 'CeType',
     },
-    // HCM CDI
-    // will add the SmarTrackWorklistColumnType keys when we decide to implement in Angular//
     {
       ColumnType: SmarTrackWorklistColumnType.CMDept,
       IsPatientRow: false,
@@ -289,7 +290,6 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['CME', 'CMI'],
     },
-    // HCM Concurrent Review//
     {
       ColumnType: SmarTrackWorklistColumnType.CRCareDate,
       IsPatientRow: false,
@@ -312,7 +312,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.CRCWGLOS,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRCWGLOS]: 'CrCWGLOS',
+      [SmarTrackWorklistColumnType.CRCWGLOS]: 'CrCWGlos',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRDateTimeQual,
@@ -348,19 +348,19 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.CRGlCDay,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRGlCDay]: 'CrGlCDay',
+      [SmarTrackWorklistColumnType.CRGlCDay]: 'CrGlCday',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRGlDoc,
       IsPatientRow: false,
       AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRGlDoc]: 'CRGLDoc',
+      [SmarTrackWorklistColumnType.CRGlDoc]: 'CRGlDoc',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRCWGuidelineName,
       IsPatientRow: false,
       AssociatedFunctions: [],
-      [SmarTrackWorklistColumnType.CRCWGuidelineName]: 'CrCWGuidelineName',
+      [SmarTrackWorklistColumnType.CRCWGuidelineName]: 'CrGlName',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.CRGlStat,
@@ -536,13 +536,7 @@ export class WorklistColumns {
       [SmarTrackWorklistColumnType.CRReviewTime]: 'CrReviewTime',
     },
     {
-      ColumnType: SmarTrackWorklistColumnType.CRDateTimeQual,
-      IsPatientRow: false,
-      AssociatedFunctions: ['URE', 'URI'],
-      [SmarTrackWorklistColumnType.CRDateTimeQual]: 'CrDateTimeQual',
-    },
-    // Discharge Module
-    {
+      // Discharge Module
       ColumnType: SmarTrackWorklistColumnType.DCDisp,
       IsPatientRow: true,
       AssociatedFunctions: ['DC', 'DI'],
@@ -553,12 +547,6 @@ export class WorklistColumns {
       IsPatientRow: true,
       AssociatedFunctions: ['DC', 'DI'],
       [SmarTrackWorklistColumnType.DCDrg]: 'DCDrg',
-    },
-    {
-      ColumnType: SmarTrackWorklistColumnType.DCStDrg,
-      IsPatientRow: true,
-      AssociatedFunctions: ['DC', 'DI'],
-      [SmarTrackWorklistColumnType.DCStDrg]: 'DcStDrg',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DCPrinDx,
@@ -597,7 +585,7 @@ export class WorklistColumns {
       AssociatedFunctions: ['URDP', 'URDPI'],
       [SmarTrackWorklistColumnType.DPPlc]: 'DpPlc',
     },
-    // Drug Therapy  Module - Will add the SmarTrackWorklistColumnType key when this module is implemented
+    // Drug Therapy Module - Will add the SmarTrackWorklistColumnType key when this module is implemented
     {
       ColumnType: SmarTrackWorklistColumnType.DTDate,
       IsPatientRow: false,
@@ -823,7 +811,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.ERAdmDx,
       IsPatientRow: false,
       AssociatedFunctions: ['ERE', 'ERI'],
-      [SmarTrackWorklistColumnType.ERAdmDx]: 'ERAdmDx',
+      [SmarTrackWorklistColumnType.ERAdmDx]: 'ErAdmDx',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.ERDisp,
@@ -951,7 +939,7 @@ export class WorklistColumns {
       IsPatientRow: false,
       AssociatedFunctions: ['MICE', 'MICI'],
     },
-    // Neonatal Module  - Will add later
+    // Neonatal Module - Will add later
     {
       ColumnType: SmarTrackWorklistColumnType.NNApgar1,
       IsPatientRow: false,
@@ -1044,7 +1032,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.PrDisp,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETR', 'PITR'],
-      [SmarTrackWorklistColumnType.PrDisp]: 'PrDisp',
+      [SmarTrackWorklistColumnType.PrDisp]: 'PrDis',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrDpt,
@@ -1062,7 +1050,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.PrEvDt,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrEvDt]: 'PrEvDt,',
+      [SmarTrackWorklistColumnType.PrEvDt]: 'PrEvDt',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PRFac,
@@ -1080,7 +1068,7 @@ export class WorklistColumns {
       ColumnType: SmarTrackWorklistColumnType.PrIs,
       IsPatientRow: false,
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrFluDt]: 'PrIs',
+      [SmarTrackWorklistColumnType.PrIs]: 'PrIs',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.PrLoc,
@@ -1088,14 +1076,6 @@ export class WorklistColumns {
       AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
       [SmarTrackWorklistColumnType.PrLoc]: 'PrLoc',
     },
-
-    {
-      ColumnType: SmarTrackWorklistColumnType.PrRcDt,
-      IsPatientRow: false,
-      AssociatedFunctions: ['PRE', 'PRI', 'PETG', 'PITG'],
-      [SmarTrackWorklistColumnType.PrRcDt]: 'PrRcDt',
-    },
-
     {
       ColumnType: SmarTrackWorklistColumnType.PrNo,
       IsPatientRow: false,
@@ -1302,35 +1282,42 @@ export class WorklistColumns {
       AssociatedFunctions: [],
       [SmarTrackWorklistColumnType.Room]: 'Room',
     },
+    //SupportSevice
     {
       ColumnType: SmarTrackWorklistColumnType.SSAgen,
       IsPatientRow: false,
       AssociatedFunctions: ['URSE', 'URSI'],
+      [SmarTrackWorklistColumnType.SSAgen]: 'SsAgen',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SSAgenStatu,
       IsPatientRow: false,
       AssociatedFunctions: ['URSE', 'URSI'],
+      [SmarTrackWorklistColumnType.SSAgenStatu]: 'SSAgenStatu',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SSEnteredDate,
       IsPatientRow: false,
       AssociatedFunctions: ['URSE', 'URSI'],
+      [SmarTrackWorklistColumnType.SSEnteredDate]: 'SSEnteredDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SSRefStatu,
       IsPatientRow: false,
       AssociatedFunctions: ['URSE', 'URSI'],
+      [SmarTrackWorklistColumnType.SSRefStatu]: 'SSRefStatu',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SsSrv,
       IsPatientRow: false,
       AssociatedFunctions: ['URSE', 'URSI'],
+      [SmarTrackWorklistColumnType.SsSrv]: 'SsSrv',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SsType,
       IsPatientRow: false,
       AssociatedFunctions: ['URSE', 'URSI'],
+      [SmarTrackWorklistColumnType.SsType]: 'SsType',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.SuAnsTyp,
@@ -1430,11 +1417,12 @@ export class WorklistColumns {
       return '';
     }
     const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
-
     if (patientRow && items.IsPatientRow) {
       return data[items[columnType as string]] as string;
     }
-    if (!patientRow && !items.IsPatientRow) return data[items[columnType as string]] as string;
+    if (!patientRow && !items.IsPatientRow) {
+      return data[items[columnType as string]] as string;
+    }
   }
 
   /** code will filter out columns for which the user does not have security */

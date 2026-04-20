@@ -1,7 +1,7 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
 
 .sub-heading {
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
@@ -12,6 +12,9 @@
   padding-top: 0.375rem !important;
 }
 
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
 .multi-margin .multi-dict-item {
   margin-top: 0.063rem !important;
 }
@@ -20,4 +23,10 @@
   min-height: 10.4rem;
   max-height: 10.4rem;
   height: max-content;
+}
+
+@media only screen and (min-width: 768px) and (max-width: 992px) {
+  .adl-padding {
+    padding-right: 0rem !important;
+  }
 }

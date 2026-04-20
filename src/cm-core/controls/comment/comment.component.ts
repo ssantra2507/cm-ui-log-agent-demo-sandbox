@@ -19,8 +19,7 @@ import {
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { timer } from 'rxjs';
-import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
+import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray, FormControl } from '@angular/forms';
 import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import {
   BaseFieldTypes,
@@ -39,8 +38,8 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ActivatedRoute } from '@angular/router';
+import { EMPTY, timer } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
-
 export interface secureOldComment {
   Header: string;
   OriginalHeader: string;
@@ -51,6 +50,7 @@ export interface secureOldComment {
 
 /** component declaration for the dictionary common control */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-comment',
   providers: [
@@ -130,7 +130,7 @@ export class CommentComponent
   private charachtersCount: number;
   protected counter = signal(`0/${this.maxlen} characters`);
   private retrunVal: boolean = false;
-  @Input() nospell: boolean;
+  public maxValue: number;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -147,7 +147,7 @@ export class CommentComponent
   });
 
   /** fullheight allows for a custom care management class. */
-  @HostBinding('attr.fullheight') private _fullHeight = false;
+  @HostBinding('attr.fullheight') protected _fullHeight = false;
 
   /** fullheight allows for a custom care management class. */
   @Input()
@@ -163,6 +163,7 @@ export class CommentComponent
   }
 
   @Input() showCounter: boolean = true;
+  @Input() documentList: boolean = false;
 
   /** Defines if select template option should be available */
   showTemplateSelection: boolean = false;
@@ -180,10 +181,9 @@ export class CommentComponent
 
   /** Combined with OID of template, define for which template to fetch the data from */
   templateFunction: CommentTemplateFunction;
-  public maxValue: number;
 
   /**  Override indicates whether the end-user may modify older comments  */
-  @HostBinding('attr.override') private _override: boolean = null;
+  @HostBinding('attr.override') protected _override: boolean = null;
 
   /** Override indicates whether the end-user may modify older comments */
   @Input()
@@ -203,7 +203,7 @@ export class CommentComponent
   }
 
   /**  ViewOnly indicates whether the end-user may enter any data  */
-  @HostBinding('attr.viewonly') private _viewOnly: boolean = null;
+  @HostBinding('attr.viewonly') protected _viewOnly: boolean = null;
 
   /** ViewOnly indicates whether the end-user may enter any data */
   @Input()
@@ -226,7 +226,7 @@ export class CommentComponent
   }
 
   /**  Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled  */
-  @HostBinding('attr.inquire') private _inquire: boolean = null;
+  @HostBinding('attr.inquire') protected _inquire: boolean = null;
 
   /** Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled */
   @Input()
@@ -242,7 +242,7 @@ export class CommentComponent
   }
 
   /** Secure indicates whether the comments are secure */
-  @HostBinding('attr.secure') private _secure: boolean = null;
+  @HostBinding('attr.secure') protected _secure: boolean = null;
 
   /** Secure indicates whether the comments are secure */
   @Input()
@@ -266,6 +266,8 @@ export class CommentComponent
   @Input() public templateText = '';
 
   @Input() public placeHolder = '';
+
+  @Input() nospell: boolean;
 
   /** Flag for comment maintain state management */
   @Input() public IsCommentMaintainState = false;
@@ -307,8 +309,8 @@ export class CommentComponent
 
   //get reference of all the texarea
   @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
-  clickedsaveForm: boolean = false;
-  clickedcancelForm: boolean = false;
+  clikedsaveForm: boolean = false;
+  clikedcancelForm: boolean = false;
   /**
    * constructor for the comment control. Calls superclass constructor
    * @param fb - FormBuilder
@@ -341,7 +343,7 @@ export class CommentComponent
   }
 
   ngOnDestroy(): void {
-    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb.disconnect();
+    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb?.disconnect();
     this.subSink.unsubscribe();
   }
 
@@ -353,7 +355,12 @@ export class CommentComponent
     this.EncounterOID = this.route.snapshot.paramMap.get('EncounterOID');
     this.PatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.EpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
-
+    //For static comment section we need this on page load then rapid shell will be integrated with text area. otherwise static textarea will get issue.
+     this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
+        if (!skipForDeferedModule) {
+          Utilities.refreshKeyotiControls();
+        }
+      });
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
       .subscribe((tb) => {
@@ -367,10 +374,7 @@ export class CommentComponent
     this.subSink.sink = this.uiControlService
       ?.getTemplateParams()
       .pipe(
-        filter(
-          (data: CommentTemplateOptions) =>
-            !!(this.id === data?.id && data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates)
-        ),
+        filter((data: CommentTemplateOptions) => !!(this.id === data?.id)),
         mergeMap((data: CommentTemplateOptions) => {
           // To maintain comment component id purpose
           this.commentComponentID = data?.id;
@@ -380,7 +384,22 @@ export class CommentComponent
           this.filterTemplates = data?.filterTemplates;
           this.templateFunction = data?.templateFunction;
           this.showNewCommentLabel = data?.showNewCommentLabel ?? false;
-          return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+          this.EncounterOID = data?.encounterOID ?? this.EncounterOID;
+          this.FunctionCode = data?.functionCode ?? this.FunctionCode;
+          this.EpisodeOID = data?.episodeOID ?? this.EpisodeOID;
+          this.PatientOID = data?.patientOID ?? this.PatientOID;
+
+          if (data?.showTemplateSelection && data?.templateOrigin && data?.filterTemplates) {
+            return this.dictService?.getDictionary(this.templateOrigin, { Filter: this.filterTemplates });
+          } else {
+            setTimeout(() => {
+              this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+                this.elementRef?.nativeElement?.parentElement?.parentElement
+              );
+              this.adjustCommentHeight();
+            }, 10);
+            return EMPTY;
+          }
         })
       )
       .subscribe((dictRes: DictLookupResults) => {
@@ -396,19 +415,41 @@ export class CommentComponent
         this.adjustCommentHeight();
       });
     this.subSink.sink = this.rulesService?.formsaveclickedStatus?.subscribe((data) => {
-      this.clickedsaveForm = data;
-      if (this.clickedsaveForm) {
+      this.clikedsaveForm = data;
+      if (this.clikedsaveForm) {
+        // Clear session value once click saveform
         this.clearOldCommentSession();
       }
     });
-
     this.subSink.sink = this.rulesService?.formcancelclickedStatus?.subscribe((data) => {
-      this.clickedcancelForm = data;
-      if (this.clickedcancelForm) {
+      this.clikedcancelForm = data;
+      if (this.clikedcancelForm) {
         this.clearOldCommentSession();
       }
     });
     this.maximumCharacters(-1);
+  }
+
+  public onChanging() {
+    this.nospell = false;
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+       timer(700).subscribe(() => {
+        const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
+        const iframeDoc = iframe?.contentDocument || iframe?.contentWindow.document;
+        //Element which is content editable
+        const editable = iframeDoc.body;
+        editable?.focus();
+
+        const selection = iframeDoc?.getSelection();
+        const range = iframeDoc?.createRange();
+        range?.selectNodeContents(editable);
+        range?.collapse(false); // Move caret to the end
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      });
+    }
   }
 
   private clearOldCommentSession(): void {
@@ -429,37 +470,31 @@ export class CommentComponent
     if (this.commentComponentID === undefined) {
       oldcommentsessionname =
         'Old_Comment_' +
-          this.FunctionCode +
-          '_' +
-          (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
-          '_' +
-          (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-            ? ''
-            : this.EncounterOID) +
-          '_' +
-          (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
-          index !==
-          null && index !== undefined
-          ? '_' + index
-          : '';
+        this.FunctionCode +
+        '_' +
+        (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
+        '_' +
+        (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
+          ? ''
+          : this.EncounterOID) +
+        '_' +
+        (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
+        (index !== null && index !== undefined ? '_' + index : '');
     } else {
       oldcommentsessionname =
         'Old_' +
-          this.commentComponentID +
-          '_' +
-          this.FunctionCode +
-          '_' +
-          (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
-          '_' +
-          (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
-            ? ''
-            : this.EncounterOID) +
-          '_' +
-          (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
-          index !==
-          null && index !== undefined
-          ? '_' + index
-          : '';
+        this.commentComponentID +
+        '_' +
+        this.FunctionCode +
+        '_' +
+        (this.PatientOID === null || this.PatientOID === undefined || this.PatientOID === '' ? '' : this.PatientOID) +
+        '_' +
+        (this.EncounterOID === null || this.EncounterOID === undefined || this.EncounterOID === ''
+          ? ''
+          : this.EncounterOID) +
+        '_' +
+        (this.EpisodeOID === null || this.EpisodeOID === undefined || this.EpisodeOID === '' ? '' : this.EpisodeOID) +
+        (index !== null && index !== undefined ? '_' + index : '');
     }
     return oldcommentsessionname;
   }
@@ -495,7 +530,6 @@ export class CommentComponent
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
-
     if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
   }
 
@@ -540,16 +574,16 @@ export class CommentComponent
     }
 
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
-
-    this.commentForm.get('NewComment')?.setValue('');
-
+    const newCommentRef = this.commentForm?.get('NewComment') as FormControl;
+    if (this.firstTime === undefined) {
+      this.commentForm.get('NewComment')?.setValue('');
+    }
     if (!fullText || fullText === '') {
       oldcommentref.clear();
     }
     if (this.secure) {
-      /// For secure comments, 'NewComment' text box should always be blank unless special character present
       let newComment = '';
-      if (fullText?.charCodeAt(0) === 4) {
+      if (fullText?.charCodeAt(0) === 4 && !newCommentRef.value.startsWith('---')) {
         const lines = fullText?.split('\n');
         for (let ii = 1; ii < lines.length; ii++) {
           if (lines[ii].substring(0, 4) === '--- ') {
@@ -568,15 +602,15 @@ export class CommentComponent
         this.commentForm?.get('NewComment')?.setValue(newComment);
       }
 
-      if (fullText && fullText !== '') {
+      if (fullText && fullText !== '' && this.firstTime === undefined) {
         let header = '';
         let areaText = '';
         let count = -1;
-
-        this.firstTime = true;
-        this.headers = new Array();
-        this.comments = new Array();
-
+        if (this.firstTime === undefined) {
+          this.firstTime = true;
+          this.headers = new Array();
+          this.comments = new Array();
+        }
         oldcommentref.clear();
         if (fullText) {
           const lines = fullText.split('\n');
@@ -744,10 +778,12 @@ export class CommentComponent
     this.changed.emit(this.value);
     this.updateValues();
     Utilities.refreshKeyotiControls();
-    this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
-      this.elementRef?.nativeElement?.parentElement?.parentElement
-    );
-    this.adjustCommentHeight();
+    setTimeout(() => {
+      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+        this.elementRef?.nativeElement?.parentElement?.parentElement
+      );
+      this.adjustCommentHeight();
+    }, 10);
   }
 
   /** getDisplayText - Display text
@@ -757,7 +793,6 @@ export class CommentComponent
   protected getDisplayText(item): string {
     let text: string = item.controls.CommentText.value;
     text = text?.replace(/\n/g, '<br/>');
-
     return text;
   }
 
@@ -776,6 +811,10 @@ export class CommentComponent
         this.valueChange = true;
         newVal = newVal + String.fromCharCode(4) + this.authenticationService?.getSecureCommentsHeader();
         let newCommentValue = this.commentForm?.get('NewComment')?.value;
+        //fix for bug 1178165 , when use enters --- as starting char , it got disppear.
+        if (newCommentValue.startsWith('---')) {
+          newCommentValue = ' ' + newCommentValue;
+        }
         const lastNewlineIndex = newCommentValue?.lastIndexOf('\n');
         if (lastNewlineIndex !== -1 && lastNewlineIndex === newCommentValue.length - 1) {
           newCommentValue = newCommentValue.slice(0, -1);
@@ -800,6 +839,7 @@ export class CommentComponent
             hdr = hdr.split(' -')[0];
             // All secure comments should have a header unless saved previously in non-secure state
             // Update header so future saves will reflect security change
+
             if (hdr.trim() === '') {
               hdr = 'Prior comments (entered as unsecured)';
             }
@@ -912,7 +952,7 @@ export class CommentComponent
    * Emits key up event
    */
   public onKeyUp(formIndex: number = -1): void {
-    this.changed.emit();
+    this.changed.emit(this.value);
     // Timeout is necessary because the valid status of the commentForm is not updated quickly enough.
     setTimeout(() => {
       this.validated.emit(this.commentForm.valid);
@@ -920,21 +960,21 @@ export class CommentComponent
     this.onValueChange(formIndex);
   }
 
-  public onPaste(): void {
-    this.subSink.sink = timer(400).subscribe(() => this.maximumCharacters(-2));
+  public onPaste($event, seq): void {
+    this.subSink.sink = timer(400).subscribe(() => {
+      if (seq === -1) {
+        this.commentForm.get('NewComment').setValue($event?.target?.value);
+      } else {
+        const Oldref = this.commentForm?.get('OldComment') as FormArray;
+        Oldref?.controls[seq]?.get('CommentText')?.setValue($event?.target?.value);
+      }
+      this.maximumCharacters(-2);
+    });
   }
 
   public onInput() {
     this.maximumCharacters(-1);
     this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
-  }
-
-  public onChanging() {
-    this.nospell = false;
-    if (!this.spellCheckerInit) {
-      Utilities.refreshKeyotiControls();
-      this.spellCheckerInit = true;
-    }
   }
 
   /**
@@ -960,9 +1000,11 @@ export class CommentComponent
       ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
     ) {
       this.textOverflow = false;
+      ref?.controls[index]?.setErrors({ maxLength: true });
+      this.commentsCSS = 'form-icon-field-invalid';
+    } else {
       ref?.controls[index]?.setErrors({ maxLength: null });
-      const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
-      ref?.controls[index]?.get('CommentText')?.setValue(newComment);
+      this.commentsCSS = '';
     }
     this.cdRef.detectChanges();
   }
@@ -1016,10 +1058,12 @@ export class CommentComponent
 
   private adjustResize() {
     this.resizeOb = new ResizeObserver(() => {
-      this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
-        this.elementRef?.nativeElement?.parentElement?.parentElement
-      );
-      this.adjustCommentHeight();
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus?.adjustCommentSectionHeight(
+          this.elementRef?.nativeElement?.parentElement?.parentElement
+        );
+        this.adjustCommentHeight();
+      }, 10);
     });
     if (this.oldCommentsSection?.nativeElement) this.resizeOb.observe(this.oldCommentsSection.nativeElement);
   }

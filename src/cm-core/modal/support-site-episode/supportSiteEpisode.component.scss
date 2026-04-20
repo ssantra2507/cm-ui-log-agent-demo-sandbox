@@ -1,0 +1,26 @@
+.one-episode {
+  height: 40px;
+  vertical-align: top;
+}
+
+.episode-select__patient-name {
+  max-width: 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.episode-select__patient-info {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.min-h-250-px {
+  min-height: 250px !important;
+}

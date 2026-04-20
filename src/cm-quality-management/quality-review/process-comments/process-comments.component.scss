@@ -92,6 +92,12 @@
   .date-of-review-label {
     padding-left: 0;
   }
+  .date-of-review-label {
+    max-width: 12% !important;
+  }
+  .reviewer-label {
+    max-width: 18.5% !important;
+  }
   .date-of-review-control {
     padding-left: 0;
   }
@@ -157,5 +163,11 @@
   }
   .ipad-grid-mb {
     margin-bottom: 65px !important;
+  }
+}
+
+@media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
+  .date-review-file-section {
+    margin-top: 1rem !important;
   }
 }

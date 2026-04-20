@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { CommentTemplateOptions } from 'src/cm-core/classes/constant';
 
@@ -21,6 +21,17 @@ export class UIControlComponentService {
   public clearUIControlList() {
     this._UIControlList.clear();
   }
+   /** this subject indicates that UF are loaded in the tab
+     so basically we send true or false so that, when clicked on save
+     it loads conditionally if user doesnot goes to UF tab and doesn't defers through view port
+     or vice versa */
+  public saveOrTabDeferGeneric = new BehaviorSubject<boolean>(null);
+
+  //to indicate the UF is from Riskevent to render
+  public GenericUF = new BehaviorSubject<boolean>(null);
+
+  //signal to indicate form patch is completed
+  public formPatchCompleted = signal<boolean>(false);
 
   //subject which emit UIControlName whose value changes
   private UIControlValueChanges$ = new Subject<[string, unknown]>();

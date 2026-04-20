@@ -7,14 +7,19 @@
   display: flex;
 }
 
-.list-dropdown{
- position: absolute;
+.list-dropdown {
+  position: absolute;
   z-index: 1;
   right: auto;
-  top:2.688rem;
+  top: 2.688rem;
   left: 13.625rem;
 }
 
-.title{
+.title {
   position: relative;
+}
+@media only screen and (min-device-width: 1024px) and (-webkit-min-device-pixel-ratio: 2) {
+  .form-top-bar-ipad {
+    height: auto;
+  }
 }

@@ -1,9 +1,21 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  effect,
+  EffectRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import {
   AbstractControl,
   AsyncValidatorFn,
+  FormGroup,
   UntypedFormArray,
   UntypedFormBuilder,
   UntypedFormControl,
@@ -20,6 +32,8 @@ import {
   FileDictTerm,
   MidasFunctions,
   PatDemographics,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
   UserFormForm,
   UserFormGetParams,
 } from 'projects/cm-midas-api';
@@ -41,6 +55,7 @@ import { FocusStorageEntity } from 'src/cm-model/focus';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import {
   AccessLogService,
@@ -51,7 +66,12 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { MenuService } from 'src/cm-services/core/menu.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { MidasUser } from 'src/cm-model/user';
 
 type navParams = {
   initParams: UserFormGetParams;
@@ -61,6 +81,7 @@ type stateNavParams = { navParams: navParams };
 
 /** Component decorator for the FocusEntryComponent. */
 @Component({
+  standalone: false,
   selector: 'lib-focus-entry',
   templateUrl: './focus-entry.component.html',
   styleUrls: ['./focus-entry.component.scss'],
@@ -68,7 +89,16 @@ type stateNavParams = { navParams: navParams };
 })
 
 /** Export class for the focus entry component */
-export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStorageEntity> implements OnInit, DoCheck {
+export class FocusEntryComponent
+  extends ModuleComponent<UserFormForm, FocusStorageEntity>
+  implements OnInit, AfterViewInit, OnDestroy
+{
+  /**Generate Document button related  */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
+  moduleInfo: ModuleInfo;
+  documentGenerateSelectied: string = null;
+  /*end */
   /** Focus Entry Form */
   theForm = this.getDefaultFocusEntryForm();
   /** Form OID */
@@ -93,13 +123,29 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   lastEntryEpisodeOID = 0;
   /** modal reference for Load Last Values message */
   loadLastValuesRef: BsModalRef;
+  public sidebarEnabled: boolean = false;
+  documentList: FormGroup = this.fb.group({});
+  theDocumentData: ReporTrackDocumentListItem[] = [];
 
   /** Focus Form Completed Status */
   isCompletedStatus: boolean;
+  isNotEmptyForm: Boolean;
 
   isPatientType: boolean = true;
+  saveOnly: number = 0;
+  isFocusIDFocused: boolean = false;
 
   public focusFiles: FileDictTerm[];
+  private documentSidebarEnable: boolean;
+  documentLength: number = 0;
+  public valueData: ReporTrackDocumentListQuery;
+  countEffect: EffectRef;
+  functionCodeDocumentList: MidasFunctions;
+  storageKey: string;
+  docOID;
+  DocumentComment;
+  filesArray;
+  isInvalidDocSidebar: boolean;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -123,7 +169,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
    * @param utils is the common utility class
    */
   constructor(
-    protected authenticationService: AuthenticationService,
+    public authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
     protected router: Router,
@@ -143,8 +189,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
+    protected toastService: ToastNotificationService,
     private location: Location,
-    private menuservice:MenuService
+    private menuservice: MenuService,
+    private commonProperties: CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -163,13 +211,24 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       fieldRulesService,
       loaderService,
       null,
-      spinner
+      spinner,
+      null,
+      null,
+      toastService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      this.commonEffect();
+    });
   }
 
   /** Initialize current instance */
-  ngOnInit(): void {
+   ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
@@ -181,8 +240,28 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.functionCodeDocumentList = this.functionCode;
 
-    // Get focus information
+    this.functionCodeDocumentList = this.mapFunctionCodeToDocumentList(
+      this.functionCode,
+      this.functionCodeDocumentList,
+      this.encounterOID
+    );
+
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: this.formOID,
+    };
+    this.setValueData(this.valueData);
+    this.countOfList();
     const functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     if (!this.patient && this.patientOID !== 0) {
       // Make sure patient setting is valid by clearing existing patient.
@@ -200,7 +279,71 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       }
     );
     this.helpService.routeNo.next(this.route.snapshot.paramMap.get('FunctionCode'));
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.formOID}`;
   }
+
+  ngAfterViewInit() {
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
+    const docData = {formOID : this.formOID};
+    this.registerForSidebarDocument(docData);
+      this.generateModuleInfo();
+    }, 100);
+  }
+
+  get isOnlyInquiryAccess(): boolean {
+    const accessRights = this.checkFunctionAccess(this.functionCode);
+    if (accessRights.hasEntryAccess) {
+      return false;
+    }
+    return true;
+  }
+
+  public checkFunctionAccess(funcCode: MidasFunctions): {
+    hasEntryAccess: boolean;
+    hasInquiryAccess: boolean;
+  } {
+    if (!funcCode) {
+      return { hasEntryAccess: false, hasInquiryAccess: false };
+    }
+
+    const cmFunctions = this.authenticationService.cmFunctions;
+
+    // Determine entry and inquiry codes
+    const isInquiryCode = funcCode.endsWith('I');
+    let inquiryCode = isInquiryCode ? funcCode : cmFunctions.getViewFromEdit(funcCode);
+    let entryCode = isInquiryCode ? (cmFunctions.getEditFromView(funcCode) as MidasFunctions) : funcCode;
+
+    // Special handling for FCI
+    if (inquiryCode === 'FCI') {
+      entryCode = this.encounterOID ? 'FEE' : 'FPE';
+    }
+
+    const midasUser = sessionStorage.getItem('MidasUser')
+      ? (JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser)
+      : null;
+
+    const authFunctions = midasUser?.AuthFunctions ?? [];
+
+    return {
+      hasEntryAccess: authFunctions.some((f) => f?.FuncCode === entryCode),
+      hasInquiryAccess: authFunctions.some((f) => f?.FuncCode === inquiryCode),
+    };
+  }
+
+  ngOnDestroy(): void {
+    this.documentSidebarEnable = this.sidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
+    super.ngOnDestroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+  }
+
 
   /** processes change from Focus Date field */
   public onChangeDateOfFocus = () => {
@@ -272,12 +415,11 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     }
 
     if (!this.theData.RootField) {
-      this.toastr.error('Unable to load user fields in the form');
+      this.toastService.genericToast('Unable to load user fields in the form', '', 'error');
     }
 
-    if (!fromStorage) {
-      const accessLogAction = this.episodeOID ? AccessLogAction.Access : AccessLogAction.Create;
-      this.accessLogAdd(accessLogAction, this.accessLog, this.functionCode, this.theData);
+    if (!fromStorage && this.episodeOID) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
 
     this.finishLoading();
@@ -332,6 +474,12 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.displayLoadLastValues = storedData.displayLoadLastValues;
         this.lastEntryEpisodeOID = storedData.lastEntryEpisodeOID;
         this.AccessLogID = storedData.accessLogID;
+        this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+        this.documentLength = storedData.documentLength;
+        this.sidebarEnabled = storedData?.documentSidebarState ?? true;
+        if (this.isInvalidDocSidebar || this.sidebarEnabled) {
+          this.toggleDocumentSidebar();
+        }
         let desc = '';
         if (this.patient?.Info?.Name) {
           desc += this.patient.Info.Name.replace(',', ', ');
@@ -344,6 +492,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
             this.finishLoading();
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
+        this.generateModuleInfo();
       }
     } else {
       this.functionCode = parameters.FunctionCode;
@@ -369,10 +518,55 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+    this.coreService.closePill.next(true);
+  }
+
+  /** Track focus state of focusID field using focusin/focusout (these bubble unlike focus/blur) */
+  @HostListener('focusin', ['$event'])
+  onFocusIn(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = false;
+    }
+  }
+
+  @HostListener('focusout', ['$event'])
+  onFocusOut(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = true;
+    }
+  }
+
+  /** HostListener to handle blur + save scenario */
+  @HostListener('click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+
+    // Check if the click is NOT on the focusID field or its parent elements
+    const clickedOnFocusIDField = target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]');
+    const isClickApartFromFocusID = !clickedOnFocusIDField;
+
+    // If focusID was focused AND click is outside focusID field
+    if (this.isFocusIDFocused && isClickApartFromFocusID) {
+      // Uppercase the focusID value immediately
+      const focusIDControl = this.theForm.get('focusID');
+      if (focusIDControl && focusIDControl.value) {
+        const currentValue = focusIDControl.value;
+        const upperValue = currentValue.toUpperCase();
+
+        // Only update if the value actually changed to avoid unnecessary validation cycles
+        if (currentValue !== upperValue) {
+          // Set value with emitEvent: true to trigger async validation
+          focusIDControl.setValue(upperValue);
+        }
+      }
+    }
   }
 
   /** Save Focus Entry */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false) {
+    this.saveOnly = !saveAndClose ? 1 : 0;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
@@ -381,35 +575,81 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
+
     if ((!this.child.theForm.valid || !userFieldRulesPassed) && !this.child.theForm.disabled) {
       userFieldsValid = false;
     }
 
-    if (this.theForm.valid && userFieldsValid && !this.isLoading) {
+    if (this.theForm.valid && userFieldsValid && !this.isLoading && !hasDocumentCommentError) {
       this.submittedInvalid = false;
 
       // Build the focus event object. theData is now current
       this.BuildFocusEvent();
+      // Save document list data directly
+      this.sharedProcessSessionStorageData();
+      this.sharedDocumentListSave();
 
       // Now save the event
-      this.subSink.sink = this.focusService.saveFocusEntry(this.theData).subscribe(
+      this.subSink.sink = this.focusService.saveFocusEntry(this.theData, false, this.saveOnly).subscribe(
         (response) => {
           if (response) {
+            // audit logs
+            if (this.theData?.EpisodeOID === 0) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+              this.AccessLogSaved = true;
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+              this.AccessLogSaved = true;
+            }
             this.episodeOID = response;
             this.theData.EpisodeOID = response;
 
+            /** Generate document button click execution block */
+            if (this.documentGenerateSelectied !== null) {
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+
+              if (this.documentGenerateSelectied === 'singleDocument') {
+                this.generateDocumentsComponent.loadSingleDocument();
+              } else if (this.documentGenerateSelectied === 'groupDocument') {
+                this.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelectied = null;
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.loadTheData();
+              this.rewriteURL();
+              this.moduleInfo.EpisodeOID = this.episodeOID.toString();
+              this.cd.detectChanges();
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+              return;
+            }
+            /** End */
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
-            this.cleanupPage();
+            this.onClosePillRemoveDocDetails(this.storageKey);
+            this.toastService.successToast();
 
             // Set Focus Files
             this.setFocusFiles();
-
-            this.router.navigate([this.getReturnRoute()]);
+            if (saveAndClose) {
+              this.cleanupPage();
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.loadTheData();
+              this.rewriteURL();
+              this.theForm?.markAsPristine();
+              this.child?.theForm.markAsPristine();
+            }
           } else {
-            this.toastr.error('Unable to save the form');
+            this.toastService.ErrorToast();
           }
         },
         (err) => this.handleError(err, 'Unable to save the form')
@@ -420,13 +660,35 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.coreService.getInvalidControlNames(this.child.theForm).length +
         this.coreService.getInvalidControlNames(this.theForm).length;
       if (!invalidFieldCount) {
-        this.toastr.error('Unable to save the form');
+        this.toastService.ErrorToast();
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
+      this.documentGenerateSelectied = null; // reset document generation selection to null
     }
+  }
+
+  private rewriteURL() {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    let componentKey =
+      this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.formOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   protected getDataToStore() {
@@ -434,10 +696,11 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       // Get the User Fields Data
       this.theData = this.child.userFieldsData();
     }
-    this.focusID = this.theForm.get('focusID').value;
+    this.focusID = this.theForm.get('focusID').value?.toUpperCase() || '';
     this.focusDate = this.theForm.get('focusDate').value;
     this.focusCompleted = this.theForm.get('completed').value;
     this.focusFiles = this.theForm.get('Files').value;
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       functionCode: this.functionCode,
       encounterOID: this.encounterOID,
@@ -457,6 +720,9 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       lastEntryEpisodeOID: this.lastEntryEpisodeOID,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      documentSidebarState: this.documentSidebarEnable,
     };
   }
 
@@ -467,17 +733,13 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       this.theData = this.child.userFieldsData();
       this.coreService.cleanupSecureCommentsFrom(this.theData);
 
-      this.theData.FocusIDNumber = this.theForm.get('focusID').value;
+      this.theData.FocusIDNumber = this.theForm.get('focusID').value?.toUpperCase() || '';
       this.theData.DateOfFocus = this.theForm.get('focusDate').value;
       this.theData.Completed = this.theForm.get('completed').value;
     } else {
       this.handleCriticalError('load', { message: 'Focus Form failed to attach' });
     }
   }
-
-  /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
-   * @return Returns the default form
-   */
   protected getDefaultFocusEntryForm(): UntypedFormGroup {
     return this.fb.group({
       focusDate: new UntypedFormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),
@@ -489,6 +751,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       }),
       completed: new UntypedFormControl(false),
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+      documentList: this.fb.array([]),
     });
   }
 
@@ -555,7 +818,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         return this.focusService.deleteFocusProcessEntry(this.formOID, this.episodeOID).pipe(
           tap((deleteResp) => {
             if (deleteResp) {
-              this.toastr.success('Focus Process event deleted');
+              this.toastService.genericToast('Focus Process event deleted', '', 'success');
               this.cleanupPage();
               // audit logs
               this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.theData);
@@ -605,7 +868,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.subSink.sink = this.focusService.autoAssignFocusID(focusDate).subscribe(
           (response) => {
             if (response) {
-              this.focusID = response;
+              this.focusID = response.toUpperCase();
               this.theForm.get('focusID').setValue(this.focusID);
             }
             this.finishLoading();
@@ -637,8 +900,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       if (response) {
         this.theData = response;
         this.focusName = response.Name;
-        this.focusID = response.FocusIDNumber;
-        this.originalFocusID = response.FocusIDNumber;
+        this.focusID = response.FocusIDNumber?.toUpperCase() || '';
+        this.originalFocusID = response.FocusIDNumber?.toUpperCase() || '';
         this.focusDate = response.DateOfFocus;
         this.qualifyingCriteria = response.HelpText;
         this.focusCompleted = response.Completed;
@@ -654,6 +917,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         // Get Focus Files
         this.getFocusFiles();
         // assignFields and finishLoading is called in getFocusFiles
+        this.generateModuleInfo();
         this.cd.detectChanges();
       }
     } else {
@@ -690,11 +954,16 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
    */
   validateNoDuplicateFocusID(): AsyncValidatorFn {
     return (control: AbstractControl): Observable<ValidationErrors | null> => {
-      if (control.value === this.originalFocusID) {
+      // Normalize to uppercase for case-insensitive comparison
+      const normalizedValue = control.value?.toUpperCase() || '';
+      const normalizedOriginal = this.originalFocusID?.toUpperCase() || '';
+
+      if (normalizedValue === normalizedOriginal) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return of(null);
       } else {
-        return this.focusService.checkForDuplicateFocusID(control.value, this.formOID, this.episodeOID).pipe(
+        // Send uppercased value for case-insensitive duplicate check
+        return this.focusService.checkForDuplicateFocusID(normalizedValue, this.formOID, this.episodeOID).pipe(
           map((result) => {
             return result ? { duplicateID: true } : null;
           })
@@ -865,5 +1134,55 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');
         break;
     }
+  }
+
+
+  generateModuleInfo(): void {
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      FocusName: this.focusName,
+      FocusOID: this.formOID,
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+  }
+
+  /**
+   * Validates the form and emits the status to parent component
+   * @param event - The event emitted from child component
+   */
+  validateForm(event: string) {
+    this.documentGenerateSelectied = event;
+    this.saveForm();
+  }
+
+  private mapFunctionCodeToDocumentList(
+    functionCode: MidasFunctions,
+    currentDocList: MidasFunctions,
+    encounterOID: string | Number
+  ): MidasFunctions {
+    const isEditable = functionCode?.endsWith('I');
+    const isSupported = ['FPRI'].includes(this.functionCodeDocumentList);
+
+    let updatedDocList = currentDocList;
+
+    // Convert view → edit
+    if (isEditable && isSupported) {
+      updatedDocList = this.authenticationService.cmFunctions.getEditFromView(functionCode) as MidasFunctions;
+    }
+
+    // Apply special handling only after conversion
+    if (isEditable && updatedDocList === 'FCI') {
+      /**
+       * FEE - Encounter Focus Entry - Inquiry Mode -FCI
+       * FPE - Patient Focus Entry - Inquiry Mode -FCI
+       */
+      updatedDocList = encounterOID ? 'FEE' : 'FPE';
+    }
+
+    return updatedDocList;
   }
 }

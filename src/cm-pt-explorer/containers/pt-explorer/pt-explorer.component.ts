@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import * as moment from 'moment';
+import moment from 'moment';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { TreeNode } from 'primeng/api';
@@ -23,12 +23,12 @@ import {
   PatExplorerDetailsRecord,
   PatExplorerNode,
 } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
 import { GetDefaultAccessLog, MidasUser, Patient } from 'src/cm-model/public-api';
 import {
@@ -41,6 +41,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 interface PtExplorerCol {
   index?: number;
@@ -51,6 +52,7 @@ interface PtExplorerCol {
 
 /** component declarator for the patient explorer component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'pt-explorer',
   templateUrl: './pt-explorer.component.html',
@@ -75,7 +77,6 @@ export class PtExplorerComponent
   dataTree: TreeNode[];
   /** selected node is the node selected on click */
   selectedNode: TreeNode;
-  cmFunction: CMFunction;
   /** selected Encounter is the child node selected on click, holds the required params to get encounter details */
   selectedEncounter = {} as PtSelectedEncounter;
   /** patientOID is the variable for the Patient OID */
@@ -148,6 +149,11 @@ export class PtExplorerComponent
   // Patient Inquiry Security Message
   patientInquirySecurityMessage = '';
 
+  /** Care Management class for database references */
+  cmFunctions: CareManagementFunctions;
+
+  toastSubscribe: Subscription;
+
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -184,7 +190,8 @@ export class PtExplorerComponent
     private encounterService: EncounterService,
     private accessLogService: AccessLogService,
     protected helpService: HelpService,
-    protected coreService: CoreService
+    protected coreService: CoreService,
+    private toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
     this.subSink.sink = route.queryParams.subscribe((params) => (this.fromPatHeader = Boolean(params.fromPatHeader)));
@@ -192,6 +199,9 @@ export class PtExplorerComponent
     this.subSink.sink = route.queryParams.subscribe(
       (params) => (this.functioncode = params.functioncode as MidasFunctions)
     );
+
+    // Populate the cmFunctions property with the Care Management function list
+    this.cmFunctions = new CareManagementFunctions();
     this.subSink.sink = route.queryParams.subscribe((params) => (this.focusName = String(params.focusName)));
   }
 
@@ -207,6 +217,9 @@ export class PtExplorerComponent
     this.loading = true;
     this.formName = 'PatExplorer';
     this.functionName = 'Patient Explorer';
+    if (this.fromPatHeader) {
+      this.encounterOID = Number(this.route.snapshot.paramMap.get('encounterOID'));
+    }
     this.initializePageTracking();
 
     // Check if user has access to Patient Registration
@@ -226,6 +239,12 @@ export class PtExplorerComponent
     setTimeout(() => {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     }, 100); // RR audit logs are added once per patient
+    this.toastSubscribe = this.encounterService.newToastTrigger.subscribe((resp) => {
+      if (resp) {
+        this.toastService.genericToast('Warning!', 'Available in desktop application only', 'warning');
+        this.encounterService.newToastTrigger.next(false);
+      }
+    });
   }
 
   /**ngAfterViewChecked - called after view checked in angular life cycle
@@ -237,6 +256,8 @@ export class PtExplorerComponent
 
   /** Destroy current instance */
   ngOnDestroy() {
+    this.encounterService.newToastTrigger.next(null);
+    this.toastSubscribe?.unsubscribe();
     // Store data in session to restore when coming back to this page, unless logging out.
     if (this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
@@ -386,6 +407,45 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.ConcurrentReview.IDEdit ||
+                      this.functioncode === CMFunctionsTree.ConcurrentReview.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.Certification.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Certification.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+
+                  //Support Service
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.SupportServices.IDEdit ||
+                      this.functioncode === CMFunctionsTree.SupportServices.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
+                      this.functioncode === CMFunctionsTree.AvoidableDeniedDays.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+                  if (
+                    eachRecord.encounterOID === this.encounterOID &&
+                    (this.functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
+                      this.functioncode === CMFunctionsTree.DischargePlanning.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                 }
                 if (this.selectedEncounter) {
                   if (
@@ -443,6 +503,7 @@ export class PtExplorerComponent
               this.functioncode === CMFunctionsTree.FocusStudyPatient.IDView)
           ) {
             this.selectedNode = treeNode;
+            this.heighLightNodeSelection();
             this.getPtExplorerDetails(eachNode.PatientOID, eachNode.EncounterOID, eachNode.Level, eachNode.Global);
             this.isLegacyOnly = false;
           }
@@ -482,6 +543,7 @@ export class PtExplorerComponent
               ) {
                 this.selectedEncounter = eachChild;
                 this.selectedNode = childTreeNode;
+                this.heighLightNodeSelection();
                 setTimeout(() => {
                   this.getPtExplorerDetails(
                     eachChild.PatientOID,
@@ -524,6 +586,8 @@ export class PtExplorerComponent
                     )
                   ) {
                     this.selectedNode = grandChildTreeNode;
+                    this.heighLightNodeSelection();
+
                     setTimeout(() => {
                       this.getPtExplorerDetails(
                         this.patientOID,
@@ -551,6 +615,15 @@ export class PtExplorerComponent
     }
   }
 
+  heighLightNodeSelection() {
+    setTimeout(() => {
+      const classElement = document.querySelectorAll('.p-highlight');
+      if (classElement.length > 0) {
+        classElement[0].parentElement.style.backgroundColor = 'transparent';
+        classElement[0].setAttribute('style', 'background-color:var(--alloy-comp-color-table-background-light)');
+      }
+    });
+  }
   /** isSelectedGrandChild */
   isSelectedGrandChild(label, functioncode, encounterOID, grandChildEncounterOID) {
     if (encounterOID === grandChildEncounterOID) {
@@ -587,6 +660,35 @@ export class PtExplorerComponent
       ) {
         return true;
       } else if (
+        label === 'HCM Concurrent Review' &&
+        (functioncode === CMFunctionsTree.ConcurrentReview.IDEdit ||
+          functioncode === CMFunctionsTree.ConcurrentReview.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Certification' &&
+        (functioncode === CMFunctionsTree.Certification.IDEdit || functioncode === CMFunctionsTree.Certification.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Avoid Denied Days' &&
+        (functioncode === CMFunctionsTree.AvoidableDeniedDays.IDEdit ||
+          functioncode === CMFunctionsTree.AvoidableDeniedDays.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Disch Planning' &&
+        (functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
+          functioncode === CMFunctionsTree.DischargePlanning.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'HCM Support' &&
+        (functioncode === CMFunctionsTree.SupportServices.IDEdit ||
+          functioncode === CMFunctionsTree.SupportServices.IDView)
+      ) {
+        return true;
+      } else if (
         label.toLocaleLowerCase() === ('Focus ' + this.focusName).toLocaleLowerCase() &&
         (functioncode === CMFunctionsTree.FocusStudyEncounter.IDEdit ||
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)
@@ -620,7 +722,7 @@ export class PtExplorerComponent
    */
   buildColumns(columns: string[], widths?: number[]): PtExplorerCol[] {
     const cols: PtExplorerCol[] = [];
-    for (let i = 0; i < columns.length; i++) {
+    for (let i = 0; i < columns?.length; i++) {
       if (widths?.length === columns.length && widths[i] < 9999) {
         cols.push({ index: i, header: columns[i], field: columns[i], width: widths[i] * 100 });
       } else {
@@ -785,7 +887,7 @@ export class PtExplorerComponent
         this.selectedNode = storedData.SelectedNode;
         this.selectedHTMLElement = this.openItemsService.getStateObject(`${this.footerItemIndex}.selectedHTMLElement`);
         this.accessLogID = storedData.accessLogID;
-        // this.handleSelection(this.selectedNode)
+        this.heighLightNodeSelection();
         if (this.records) {
           if (this.selectedEncounter) {
             this.getPtExplorerDetails(
@@ -817,7 +919,8 @@ export class PtExplorerComponent
       functionCode: 'NAV',
       PatientName: this.patientName,
       PatientOID: this.patientOID,
-      EncounterOID: this.encounterOID,
+      EncounterOID:
+        this.encounterOID !== 0 ? this.encounterOID : Number(this.route.snapshot.paramMap.get('encounterOID')),
       Patient: this.patient,
       ColumnDefs: this.columnDefs,
       Records: this.records,
@@ -917,8 +1020,18 @@ export class PtExplorerComponent
     }
 
     if (this.functioncode) {
+      let navParam = {};
+      // For support service,  need to load selected entry from list.
+      let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functioncode);
+      if (moduleFunction?.FeatureLevel === FeatureLevel.Encounter) {
+        navParam = {
+          episodeOID: this.episodeOID,
+        };
+      }
+
       const nv = new Navigation(
         this.toastr,
+        this.toastService,
         this.router,
         this.authenticationService,
         this.modalService,
@@ -927,7 +1040,16 @@ export class PtExplorerComponent
         this.encounterService
       );
       this.preNavigate();
-      nv.navigate(this.functioncode, this.patientOID, this.encounterOID, this.episodeOID, null, this.messageRef);
+      nv.navigate(
+        this.functioncode,
+        this.patientOID,
+        this.encounterOID,
+        this.episodeOID,
+        null,
+        this.messageRef,
+        null,
+        navParam
+      );
     }
   }
 
@@ -1029,6 +1151,7 @@ export class PtExplorerComponent
           if (initResponse) {
             const nv = new Navigation(
               this.toastr,
+              this.toastService,
               this.router,
               this.authenticationService,
               this.modalService,
@@ -1053,7 +1176,7 @@ export class PtExplorerComponent
           }
         },
         () => {
-          this.toastr.error('Focus ID lookup failed');
+          this.toastService.ErrorToast('Focus ID lookup failed');
         }
       );
     }

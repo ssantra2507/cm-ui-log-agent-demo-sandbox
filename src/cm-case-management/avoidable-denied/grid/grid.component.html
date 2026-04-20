@@ -7,19 +7,38 @@
   class="min-w-100-per px-0 common-grid"
 >
   <div class="pt-2 col-lg-12">
-    <p>
-      <ng-content></ng-content>
-      <sympl-secondary-button
-        id="addBtn"
-        size="sm"
-        type="button"
-        [text]="pTableParam?.addText"
-        icon="si-plus"
-        class="add_icon pb-2 float-end"
-        (click)="addNewRow(pTableParam?.id)"
-        [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
-      ></sympl-secondary-button>
-    </p>
+    <div class="col-lg-12 p-0 m-0">
+      @if (enableSearch){
+      <div class="col-lg-3 col-sm-6 pb-2">
+        <sympl-search-box
+          autofocus="false"
+          disabled="false"
+          [label]="pTableParam?.searchData?.searchLabel"
+          max-results="null"
+          pre-filter=""
+          [placeholder]="pTableParam?.searchData?.searchPlaceholder"
+          search-icon="Search"
+          show-icon="true"
+          [value]="pTableParam?.searchData?.searchValue"
+          (symplvalue)="triggerSearch($event?.detail)"
+        ></sympl-search-box>
+      </div>
+      }
+      <p>
+        <ng-content></ng-content>
+        <sympl-secondary-button
+          id="addBtn"
+          size="sm"
+          type="button"
+          [text]="pTableParam?.addText"
+          icon="si-plus"
+          class="add_icon pb-2 float-end"
+          (click)="addNewRow(pTableParam?.id)"
+          [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
+          [hidden]="pTableParam?.actionsButton"
+        ></sympl-secondary-button>
+      </p>
+    </div>
 
     @if (visible) {
     <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id">
@@ -28,7 +47,7 @@
         [id]="pTableParam?.id"
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="tableHeight"
-        [value]="theForm?.controls"
+        [value]="formArray$"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
         #customGrid
@@ -55,8 +74,19 @@
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
             >
-              <p-sortIcon [field]="item?.formControl" [hidden]="!item?.tableHeader?.isSortEnabled"></p-sortIcon>
               {{ item?.tableHeader?.headerName }}
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down':
+                    (sortFieldDocument || sortField) !== item?.formControl || (sortOrderDocument || sortOrder) === null,
+                  'si-arrow-up':
+                    (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === 1,
+                  'si-arrow-down':
+                    (sortFieldDocument || sortField) === item?.formControl && (sortOrderDocument || sortOrder) === -1
+                }"
+                [hidden]="!item?.tableHeader?.isSortEnabled"
+              ></i>
               <span class="border-space-between"></span>
             </th>
             }
@@ -65,6 +95,7 @@
               pFrozenColumn
               alignFrozen="right"
               [frozen]="pTableParam?.actionsRowFrozen"
+              [hidden]="pTableParam?.actionsButton"
             >
               Actions
             </th>
@@ -103,6 +134,14 @@
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
+              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
+              [tooltip]="grid?.get(control?.formControl)?.value?.Name || grid?.get(control?.formControl)?.value"
+              [container]="pTableParam?.tooltipEnable ? 'body' : null"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [isDisabled]="tooltipVar"
+              #rowgridvalue
+              (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(rowgridvalue) : ''"
             >
               @if(control?.isFile){
               <sympl-icon-button
@@ -116,7 +155,7 @@
                 [ngClass]="CountFiles(grid) > 0 ? 'attacment-icon' : ''"
                 aria-label="Open Attachments Modal"
               ></sympl-icon-button>
-              } @else{ @if(isAnObject(grid?.get(control?.formControl).value) && control?.isHyperLink){
+              } @else{ @if(isAnObject(grid?.get(control?.formControl)?.value) && control?.isHyperLink){
               @if(grid?.get(control?.formControl)?.value?.Name !== ''){
               <a
                 (click)="
@@ -143,7 +182,25 @@
               ></a>
               } @else{
               <span>{{ '—' }}</span>
-              } } @else if(isAnObject(grid?.get(control?.formControl).value) && !control?.isHyperLink) {
+              } } @else if(isFormArray(grid?.get(control?.formArray)) && !control?.isHyperLink &&control?.isFormArray) {
+              @if(grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]['Name']===''){
+
+              {{ '—' }}}@else if
+              (grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]==='')
+              {
+              {{ '—' }}
+              } @else { @for (list of grid.get(control?.formArray).value ; track $index) { @if($index
+              !==grid.get(control?.formArray).value.length&&list[control?.formControl]){
+
+              {{ list[control?.formControl]?.Name }}
+              @if(control?.isMultyDictionary && $index <
+              (grid.get(control?.formArray).value.length-1)&&selectedRow===-1){
+              {{ ', &nbsp;' }}
+              }@else if (control?.isMultyDictionary && $index
+              <(grid.get(control?.formArray).value.length-2)&&selectedRow!==-1) { {{ ', &nbsp;' }}
+              } @else if(!control?.isMultyDictionary){
+              {{ ', &nbsp;' }}
+              } } }} } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
               {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
               } @else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
@@ -155,13 +212,14 @@
               pFrozenColumn
               alignFrozen="right"
               [frozen]="pTableParam?.actionsRowFrozen"
+              [hidden]="pTableParam?.actionsButton"
             >
               <sympl-quick-menu
                 [id]="'contextMenuSelector_' + pTableParam?.id + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index)"
-                (menuOpen)="toggleContext(index); setDefaultMenuItems()"
+                (menuOpen)="toggleContext(index)"
               ></sympl-quick-menu>
             </td>
           </tr>
@@ -175,7 +233,10 @@
                   class="row mx-0 mt-2"
                   (click)="expandedGrid?.valid ? closeRowExpansion(index) : collapseAttempted.emit()"
                 >
-                  <div class="ps-0 col d-flex">
+                  <div
+                    class="ps-0 d-flex"
+                    [ngClass]="pTableParam?.expandViewGrid && fromUtility ? 'alignCloseButton forDocName' : 'col'"
+                  >
                     @if(expandedGrid?.invalid){
                     <sympl-icon name="si-chevron-down" size="md" class="mr-1 d-flex align-items-center"></sympl-icon>
                     }@else {
@@ -189,27 +250,40 @@
                       (keydown.space)="$event.preventDefault(); closeRowExpansion(index)"
                     ></sympl-icon>
                     }
-                    <header class="padding-left-header heading-xsmall d-flex align-items-center">
-                      @if(expandedGrid?.get('isNew')?.value){
-                      {{ this.pTableParam?.addText }}
-                      }@else{
-                      {{ this.pTableParam?.editText }}
-                      }
+                    <header class="padding-left-header heading-xsmall d-flex align-items-center document-name-header">
+                      <span [ngClass]="pTableParam?.actionsButton ? 'text-wrap-document' : ''">
+                        @if(expandedGrid?.get('isNew')?.value){
+                        {{ this.pTableParam?.addText }}
+                        }@else{
+                        {{ this.pTableParam?.editText }}
+                        } @if(expandedGrid?.get('DocumentName')?.value) {
+                        {{ expandedGrid?.get('DocumentName')?.value }}
+                        }
+                      </span>
                     </header>
                   </div>
-                  <div class="col-md-6 text-end pe-3 custom-width">
+                  <div
+                    class="text-end pe-3 custom-width"
+                    [ngClass]="
+                      pTableParam?.tooltipEnable
+                        ? pTableParam?.expandViewGrid && fromUtility
+                          ? 'alignCloseButton portraitDocUtility'
+                          : 'col-4'
+                        : 'col-md-6'
+                    "
+                  >
                     <sympl-tertiary-button
                       icon="si-trash-2"
-                      aria-label="Delete"
                       text="Delete"
                       [disabled]="isInquiry"
+                      [hidden]="pTableParam?.actionsButton"
                       (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
                       icon="si-copy"
-                      aria-label="Duplicate"
                       text="Duplicate"
+                      [hidden]="pTableParam?.actionsButton"
                       (click)="duplicateRow(index)"
                       [disabled]="isInquiry || expandedGrid?.invalid"
                     >
@@ -226,7 +300,11 @@
                 </div>
                 <ng-container
                   [ngTemplateOutlet]="expandedRowTemplateRef"
-                  [ngTemplateOutletContext]="{ data: expandedGrid, row: index, expand: expanded }"
+                  [ngTemplateOutletContext]="{
+                    data: expandedGrid,
+                    row: index,
+                    expand: expanded
+                  }"
                 ></ng-container>
               </div>
             </td>
@@ -238,6 +316,18 @@
           </tr>
         </ng-template>
       </p-table>
+      @if(pTableParam?.pagination && pTableParam?.documentLength > 0) {
+      <sympl-paginator
+        [current]="pTableParam?.currentPage"
+        (paginate)="onPageChange($event)"
+        [pageSize]="pTableParam?.documentTotalCount"
+        [total]="pTableParam?.documentLength"
+        class="pt-2"
+        compact=""
+        [ngClass]="{ 'padding-adjust': isQualityManagementRoute || isQualityReviewRoute }"
+        [hidden]="!pTableParam?.pagination"
+      ></sympl-paginator>
+      }
     </div>
     }
   </div>

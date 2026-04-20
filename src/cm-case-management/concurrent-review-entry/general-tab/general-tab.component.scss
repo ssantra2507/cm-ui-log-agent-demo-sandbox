@@ -1,7 +1,7 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
 
 .sub-heading {
   @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
@@ -15,6 +15,10 @@
 }
 .custom-width-date {
   width: 14.3%;
+}
+
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
 }
 
 .warning-align {

@@ -11,7 +11,8 @@
 
 <div id="focusForm" class="focus-form">
   <form #searchForm="ngForm">
-    <div class="p-0 m-0" *ngIf="this.selectedPatientText">
+    @if (this.selectedPatientText) {
+    <div class="p-0 m-0">
       <div class="row mx-2">
         <div class="col p-1">Select {{ focusType }}Focus</div>
       </div>
@@ -21,6 +22,7 @@
         </div>
       </div>
     </div>
+    }
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
         <div class="col-form-label-span">Focus</div>
@@ -38,10 +40,8 @@
               autofocus="autofocus"
             ></cm-dictionary>
           </div>
-          <div
-            class="add-focus_definition-btn align-self-start ms-3"
-            *ngIf="cmFunction?.DisplayName === 'Focus Definition' && cmFunction?.FunctionCode === 'FD'"
-          >
+          @if (cmFunction?.DisplayName === 'Focus Definition' && cmFunction?.FunctionCode === 'FD') {
+          <div class="add-focus_definition-btn align-self-start ms-3">
             <sympl-secondary-button
               size="sm"
               type="button"
@@ -51,44 +51,48 @@
               (click)="newEpisode()"
             ></sympl-secondary-button>
           </div>
+          }
         </div>
       </div>
     </div>
-    <ng-container *ngIf="cmFunction?.DisplayName !== 'Focus Definition' && cmFunction?.FunctionCode !== 'FD'">
-      <div *ngIf="!this.selectedEncounter && !this.selectedPatient" class="row mx-2 mt-2 focus-row">
-        <div class="border-rounded border-alloy-default bg-white mt-2 mx-1 px-3 focus-id-box">
-          <span class="cm-feild-position px-2" [innerText]="'Or, Go Directly to Form'"></span>
-          <div class="col p-1 align-self-end">
-            <div class="col-form-label-span">Focus ID</div>
+    @if (cmFunction?.DisplayName !== 'Focus Definition' && cmFunction?.FunctionCode !== 'FD') { @if
+    (!this.selectedEncounter && !this.selectedPatient) {
+    <div class="row mx-2 mt-2 focus-row">
+      <div class="border-rounded border-alloy-default bg-white mt-2 mx-1 px-3 focus-id-box">
+        <span class="cm-feild-position px-2" [innerText]="'Go directly to form'"></span>
+        <div class="col p-1 align-self-end">
+          <div class="col-form-label-span">Focus ID</div>
+        </div>
+        <div class="row mx-2 mt-2">
+          <div class="col p-0 align-self-end">
+            <div class="form-icon-wrapper mt-2">
+              <cm-text
+                class="mr-1"
+                #focusidcontrol
+                [(ngModel)]="focusId"
+                name="focusId"
+                id="focusId"
+                ngDefaultControl
+                (keydown)="focusIdErrorMessage = ''"
+                (onfocus)="OnTextBoxEnter()"
+              ></cm-text>
+              @if (focusIdErrorMessage && focusId) {
+              <span class="id-not-found"> {{ focusIdErrorMessage }} </span>
+              }
+            </div>
           </div>
-          <div class="row mx-2 mt-2">
-            <div class="col p-0 align-self-end">
-              <div class="form-icon-wrapper mt-2">
-                <cm-text
-                  class="mr-1"
-                  #focusidcontrol
-                  [(ngModel)]="focusId"
-                  name="focusId"
-                  id="focusId"
-                  ngDefaultControl
-                  (keydown)="focusIdErrorMessage = ''"
-                  (onfocus)="OnTextBoxEnter()"
-                ></cm-text>
-                <span class="id-not-found" *ngIf="focusIdErrorMessage && focusId"> {{ focusIdErrorMessage }} </span>
-              </div>
-            </div>
-            <div class="col align-self-start">
-              <sympl-primary-button
-                type="button"
-                text="Go"
-                class="m-2"
-                (click)="findFocusForm()"
-                [disabled]="!focusId || goingToForm"
-              ></sympl-primary-button>
-            </div>
+          <div class="col align-self-start">
+            <sympl-primary-button
+              type="button"
+              text="Go"
+              class="m-2"
+              (click)="findFocusForm()"
+              [disabled]="!focusId || goingToForm"
+            ></sympl-primary-button>
           </div>
         </div>
       </div>
-    </ng-container>
+    </div>
+    } }
   </form>
 </div>

@@ -1,8 +1,12 @@
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 :host ::ng-deep p-listbox .p-listbox .p-listbox-header .p-listbox-filter-container {
   width: 100%;
+}
+
+.fixed {
+  position: fixed;
 }
 
 .right-arrow {
@@ -502,4 +506,159 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 .sympl-dropdown {
   border-radius: 0.313rem !important;
+}
+
+textarea {
+  resize: none;
+  border: .0625rem solid var(--alloy-alias-color-border-default);
+  border-radius: .375rem !important;
+  background-color: #f2f6fa;
+  text-align: left;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .generalInstructionsContainer
+  {
+    max-width: 100% !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .generalInstructionsContainer
+  {
+    max-width: 100% !important;
+  }
+}
+#generalInstructionsText {
+  text-align: left;
+  vertical-align: top;
+}
+.genInfoTitle {
+  font-family: var(--alloy-alias-type-supportlabelsm-font);
+  font-size: var(--alloy-alias-type-supportlabelsm-size);
+  line-height: var(--alloy-alias-type-supportlabelsm-height);
+  letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
+  font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+  color: var(--alloy-alias-color-text-strong) !important;
+  margin-right: .625rem;
+}
+.generalInstructionsContainer {
+  display: block;
+  position: relative;
+}
+.generalTextArea {
+  position: relative;
+  margin-left: 0;
+  overflow: hidden;
+}
+.customTextarea {
+  width: 100%;
+  font-family: var(--alloy-alias-type-bodymd-font);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  font-size: var(--alloy-alias-fontsize-default); 
+  min-height: 14dvh;
+  background-color: var(--alloy-alias-color-background-subtle); 
+  padding-left: .325rem;
+  overflow-y: auto;
+  resize: none;
+  outline: none;
+  border: none !important; 
+  &:focus {
+    border: none !important;
+    outline: none !important;
+  }
+  &::-webkit-scrollbar {
+    width: var(--alloy-alias-scrollbar-width, .375rem);
+  }
+  &::-webkit-scrollbar-track {
+    background-color: var(--alloy-alias-color-background-subtle, #f2f6fa);
+    border-radius: 0.625rem;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--alloy-alias-color-border-default, #ccc);
+    border-radius: 0.625rem;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--alloy-alias-color-border-hover, #999);
+  }
+}
+
+.riskcontainer .sympl-link:focus,
+.sympl-action-link:focus {
+  padding-top: 14px;
+}
+
+.card-clicked sympl-card .sympl-card-clickable {
+  background-color: var(--alloy-alias-color-background-primary-subtle);
+}
+
+.align-icon {
+  position: relative;
+  bottom: 5px;
+}
+
+.riskcontainer {
+  min-width: 31.5vw;
+  max-width: 31.5vw;
+}
+.container-width {
+  min-width: 31.5vw;
+  max-width: 31.5vw;
+}
+.list-dropdown-width {
+  width: 39.5% !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .riskcontainer,
+  .container-width {
+    min-width: 42.5vw;
+    max-width: 42.5vw;
+  }
+  .padding-ipad {
+    padding-left: 48px;
+  }
+  .list-dropdown-width {
+    width: 49% !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .riskcontainer,
+  .container-width {
+    min-width: 40.5vw;
+    max-width: 40.5vw;
+  }
+  .padding-ipad {
+    padding-left: 41px;
+  }
+  .list-dropdown-width {
+    width: 49.2% !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-ipad {
+    padding-left: 52px;
+  }
+  .list-dropdown-width {
+    width: 49.8% !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+  .padding-ipad {
+    padding-left: 38px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: landscape) {
+  .padding-ipad {
+    padding-left: 44px;
+  }
+  .list-dropdown-width {
+    width: 50.7% !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 991px) and (orientation: portrait) {
+  .list-dropdown-width {
+    width: 51% !important;
+  }
 }

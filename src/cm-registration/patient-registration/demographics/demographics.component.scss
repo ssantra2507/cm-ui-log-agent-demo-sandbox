@@ -32,6 +32,12 @@
   z-index: 2;
 }
 
+.race-frame {
+  width: 66%;
+  padding-right: calc(var(--bs-gutter-x) * 0.5) !important;
+  padding-left: calc(var(--bs-gutter-x) * 0.5) !important;
+}
+
 @media (min-width: 992px) {
   .pl-patient-id-numbers {
     padding-left: 10px !important;

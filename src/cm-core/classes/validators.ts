@@ -7,12 +7,14 @@ import {
   UntypedFormControl,
   UntypedFormGroup,
   ValidationErrors,
+  ValidatorFn,
 } from '@angular/forms';
-import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
-import * as moment from 'moment';
+import { FormlyFieldConfig } from '@ngx-formly/core';
+import moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { delay, map, Observable, of } from 'rxjs';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { hasValue, isEmpty } from './utilities';
 
 export type ValidationFnReturnType = (control: AbstractControl) => { [key: string]: string | boolean };
@@ -294,7 +296,7 @@ export class CMValidators {
     return (formGroup: AbstractControl): Observable<ValidationErrors | null> => {
       const control1 = formGroup?.get(errorField);
 
-      if (!control1) {
+      if (!control1 || control1.disabled) {
         return of(null);
       }
 
@@ -420,6 +422,38 @@ export class CMValidators {
     };
   }
 
+  monthYearSyntaxValidator(fieldDisplayName?: string) {
+    return (
+      control: AbstractControl
+    ): { invalidDate?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
+      if (!control?.value) {
+        return null;
+      }
+
+      let current = control?.value.toString().trim();
+
+      // Allow MM/YYYY with / . - space
+      if (!RegExp('^[0-9]{1,2}[/ .-]{1}[0-9]{4}$').test(current)) {
+        return { invalidDate: true, fieldDisplayName };
+      }
+
+      current = current.replace(/ /g, '/').replace(/-/g, '/').replace(/\./g, '/');
+
+      const [monthStr, yearStr] = current.split('/');
+      const month = +monthStr;
+      const year = +yearStr;
+
+      if (year >= 2700) {
+        return { yearTooHigh: true, fieldDisplayName };
+      }
+      if (month < 1 || month > 12 || year < 1800) {
+        return { invalidDate: true, fieldDisplayName };
+      }
+
+      return null;
+    };
+  }
+
   /** Date Syntax Validator
    * @returns a JSON object with the validation error ({dateSyntax: true}) or null
    */
@@ -508,7 +542,7 @@ export class CMValidators {
         if (year >= 2700) {
           ok = false;
           // errorMsg = 'Must be before 2700';
-          return { yearTooHigh: true, fieldDisplayName };
+          return { yearTooHigh: true };
         }
         if (ok) {
           if (day < 1 || day > max[month - 1]) {
@@ -574,36 +608,41 @@ export class CMValidators {
   userFieldsNoDuplicateValidator(keyValue: string) {
     // If multi select dictionary has duplicate entries it is invalid
     return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
-      let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
-      if (fieldValue && fieldValue.length > 0) {
-        let compare = ',';
-        let dFound = false;
-        let existingError = { ...field.formControl.errors };
-        //delete the duplicates error, to handle formcontrol.valid statement
-        delete existingError?.duplicates;
-        // eslint-disable-next-line @typescript-eslint/prefer-for-of
-        for (let i = 0; i < fieldValue.length; i++) {
-          if (fieldValue[i][keyValue]?.OID !== undefined) {
-            if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
-              dFound = true;
-              break;
-            } else {
-              compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
-            }
+      const result = this.checkDuplicateMultiSelectValue(control, field, keyValue);
+      return result;
+    };
+  }
+
+  checkDuplicateMultiSelectValue(control, field, keyValue) {
+    let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
+    if (fieldValue && fieldValue.length > 0) {
+      let compare = ',';
+      let dFound = false;
+      let existingError = { ...field.formControl.errors };
+      //delete the duplicates error, to handle formcontrol.valid statement
+      delete existingError?.duplicates;
+      // eslint-disable-next-line @typescript-eslint/prefer-for-of
+      for (let i = 0; i < fieldValue.length; i++) {
+        if (fieldValue[i][keyValue]?.OID !== undefined) {
+          if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
+            dFound = true;
+            break;
+          } else {
+            compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
           }
         }
-        if (dFound) {
-          field.formControl.setErrors({ ...existingError, duplicates: true });
-        } else {
-          if (existingError !== null && Object.keys(existingError)?.length)
-            field.formControl.setErrors({ ...existingError });
-          else field.formControl.setErrors(null);
-        }
-        return dFound ? { duplicates: true } : null;
-      } else {
-        return null;
       }
-    };
+      if (dFound) {
+        field.formControl.setErrors({ ...existingError, duplicates: true });
+      } else {
+        if (existingError !== null && Object.keys(existingError)?.length)
+          field.formControl.setErrors({ ...existingError });
+        else field.formControl.setErrors(null);
+      }
+      return dFound ? { duplicates: true } : null;
+    } else {
+      return null;
+    }
   }
 
   /** completeEntry Validator that checks to see if the control is populated based on other control.
@@ -1030,6 +1069,9 @@ export class CMValidators {
       if (control.value === '<Blocked>') {
         ok = true;
       }
+      if (RegExp('^[0-9]{9}$').test(current)) {
+        ok = true;
+      }
       if (RegExp('^[0-9]{3}-[0-9]{2}-[0-9]{4}$').test(current)) {
         ok = true;
       }
@@ -1315,7 +1357,7 @@ export class CMValidators {
   /** Currency Validator
    * @returns a JSON object with the validation error ({currency: true}) or null
    */
-  public currency(min?: number, max?: number): ValidationFnReturnType {
+  public currency(maxLength?: number, min?: number, max?: number): ValidationFnReturnType {
     return (control: AbstractControl): { currency: boolean; message?: string } | null => {
       if (this.isNullControlValue(control)) {
         return null;
@@ -1337,8 +1379,22 @@ export class CMValidators {
       if (control.value !== undefined && !RegExp('^-?[0-9]{1,3}(?:,?[0-9]{3})*.[0-9]{2}$').test(control.value)) {
         return { currency: true, message: 'Invalid currency format' };
       }
+      if (maxLength !== undefined) {
+        const valueWithoutDecimal = control.value.replace(/,/g, '').split('.')[0];
+        if (valueWithoutDecimal.length > maxLength) {
+          return { currency: true, message: `Cannot exceed ${maxLength} characters.` };
+        }
+      }
       // JT 20200317 if we get here, cool.  no errors in the integer validation.
       return null;
+    };
+  }
+
+  public decimalValidator(): ValidationFnReturnType {
+    return (control: AbstractControl) => {
+      const value = control.value;
+      const isValid = /^[0-9]*\.?[0-9]*$/.test(value);
+      return isValid ? null : { message: 'Enter a Positive Number' };
     };
   }
 
@@ -1584,5 +1640,102 @@ export class CMValidators {
       // JT 20200317 if we get here, cool.  no errors in the hex code validation.
       return null;
     };
+  }
+
+  /** Validator for duplicate dashboard name
+   * @param dashboardService is the Dashboard Service
+   */
+  noDuplicateDashboardName(dashboardService: DashboardService) {
+    return (control: AbstractControl): { duplicateDashboardName: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null || control.value === undefined) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      const selectedName = dashboardService.selectedDashboard.Name;
+      const result = dashboardService.dashboards.find((d) => d.Name === control.value);
+      // Get changing dashboard oid: null = Editing current dashboard, 0 = Adding new dashboard
+      const changingDasbhoardOid = dashboardService.changeDashboardOid?.getValue();
+      // Return duplicate dashboard name validation error if name is equal to an existing name in database AND NOT editing currently selected dashboard
+      return !result || (result?.Name === selectedName && changingDasbhoardOid === null)
+        ? null
+        : { duplicateDashboardName: true };
+    };
+  }
+
+  monthRangeValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+    const start = group.get('startMonth')?.value;
+    const end = group.get('endMonth')?.value;
+
+    if (!start || !end) {
+      return null;
+    }
+
+    // Expect MM/YYYY
+    const [sm, sy] = start.split('/').map(Number);
+    const [em, ey] = end.split('/').map(Number);
+
+    if (!sm || !sy || !em || !ey) {
+      return { invalidMonthFormat: true };
+    }
+
+    const startValue = sy * 12 + sm;
+    const endValue = ey * 12 + em;
+
+    return endValue < startValue ? { invalidMonthRange: true } : null;
+  };
+
+  maxTwelveMonthRangeWhenComparisonValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+    const startMonth = control.get('startMonth')?.value;
+    const endMonth = control.get('endMonth')?.value;
+    const profileTypeControl = control.get('profileType');
+    const comparisonYears = control.get('numberOfComparisonYears')?.value;
+
+    if (!startMonth || !endMonth) {
+      return null;
+    }
+
+    // Only validate when numberOfComparisonYears has a value (not empty/null)
+    if (comparisonYears == null || comparisonYears === '') {
+      return null;
+    }
+
+    // Only check profileType constraint if the form has that field (profile tab)
+    if (profileTypeControl && profileTypeControl.value !== 'Total') {
+      return null;
+    }
+
+    const startIndex = this.toMonthIndex(startMonth);
+    const endIndex = this.toMonthIndex(endMonth);
+
+    if (startIndex == null || endIndex == null) {
+      return null;
+    }
+
+    const totalMonths = endIndex - startIndex;
+
+    // Check if range is >= 12 months (inclusive)
+    // totalMonths is the difference, so we need to add 1 for inclusive count
+    if (totalMonths >= 12) {
+      return {
+        maxRangeExceededWithComparison: true,
+      };
+    }
+
+    return null;
+  };
+
+  toMonthIndex(value: string): number | null {
+    if (!value) return null;
+
+    const [month, year] = value.split('/').map(Number);
+
+    if (!month || !year) return null;
+
+    return year * 12 + (month - 1);
   }
 }

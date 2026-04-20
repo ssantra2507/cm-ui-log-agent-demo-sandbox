@@ -12,7 +12,6 @@ import {
   UserFormRuleAction,
   UserFormRuleCondition,
 } from 'projects/cm-midas-api';
-import { Subject } from 'rxjs';
 import { BehaviorSubject } from 'rxjs/internal/BehaviorSubject';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
@@ -71,7 +70,7 @@ export class FieldRulesService {
   readonly showRules$ = this.showRules.asObservable();
 
   /** User Field loaded */
-  private userFieldLoaded = new Subject<boolean>();
+  private userFieldLoaded = new BehaviorSubject<boolean>(null);
 
   /** UserFieldLoaded Observable */
   readonly userFieldLoaded$ = this.userFieldLoaded.asObservable();

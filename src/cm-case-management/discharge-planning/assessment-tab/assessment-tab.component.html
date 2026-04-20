@@ -1,19 +1,22 @@
 <form [formGroup]="theForm">
-  <div class="general-container">
-    <div class="d-flex">
-      <div class="pr-3 col-4">
+  <div class="general-container pt-3">
+    <span class="modal-title patientcare-header"> Patient details </span>
+    <div class="d-flex pt-3">
+      <div class="pr-3 col-lg-4 col-md-6 col-sm-6">
         <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">Case Worker</label>
+          <label class="pb-1 label-padding">Case worker</label>
           <cm-dictionarymultr
             dictionary="Employees"
             fgName="CaseWorkers"
-            [parentArray]="this.theModel.CaseWorkers"
+            [parentArray]="multiSelect.CaseWorkers"
             [templateItem]="{ CaseWorker: [''], CaseWorkerName: '' }"
             displayField="CaseWorkers"
             [disabled]="isInquiry"
-            fieldLabelText="Employees"
+            fieldLabelText="Case worker"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('CaseWorkers' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('CaseWorkers'))
@@ -21,19 +24,43 @@
           }
         </div>
       </div>
-      <div class="pr-3 col-4">
-        <div class="flex-fill pr-3 col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
-          <label class="pb-1 label-padding">ADL Limit</label>
+      <div class="col-lg-4 col-md-6 col-sm-6 form-icon-wrapper">
+        <label class="pb-1">Living status</label>
+        <cm-dictionary
+          dictionary="LivingStatus"
+          container="body"
+          fieldLabelText="Living status"
+          formControlName="LivingStatus"
+          [readonly]="isInquiry"
+        ></cm-dictionary>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap">
+      <div class="col-lg-4 col-md-6 col-sm-6 pr-3 form-icon-wrapper pt-3">
+        <label class="pb-1">Setting</label>
+        <cm-dictionary
+          dictionary="LivingSetting"
+          container="body"
+          fieldLabelText="Setting"
+          formControlName="LivingSetting"
+          [readonly]="isInquiry"
+        ></cm-dictionary>
+      </div>
+      <div class="col-lg-4 col-md-6 col-sm-6 pt-3 pl-0 adl-padding">
+        <div class="flex-fill col-12 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding">ADL limitations</label>
           <cm-dictionarymultr
             dictionary="ADLLimits"
             fgName="ADLLimits"
-            [parentArray]="this.theModel.ADLLimits"
+            [parentArray]="multiSelect.ADLLimits"
             [templateItem]="{ ADLLimits: [''], ADLLimitsName: '' }"
             displayField="ADLLimits"
             [disabled]="isInquiry"
-            fieldLabelText="ADL Limits"
+            fieldLabelText="ADL limitations"
           >
           </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
           @if( theForm?.get('ADLLimits' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(theForm?.get('ADLLimits'))
@@ -41,165 +68,189 @@
           }
         </div>
       </div>
-    </div>
-    <div class="pt-4">
-      <div class="d-flex">
-        <div class="col-4 pr-3 form-icon-wrapper">
-          <label class="pb-1">Living status</label>
-          <cm-dictionary
-            dictionary="LivingStatus"
-            container="body"
-            fieldLabelText="Living Status"
-            formControlName="LivingStatus"
-            [readonly]="isInquiry"
-          ></cm-dictionary>
-          <label class="pb-1">Setting</label>
-          <cm-dictionary
-            dictionary="LivingSetting"
-            container="body"
-            fieldLabelText="Living Setting"
-            formControlName="LivingSetting"
-            [readonly]="isInquiry"
-          ></cm-dictionary>
-        </div>
-        <div class="col-4 pr-3">
-          <div class="col-12 pr-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
-            <label class="pb-1 label-padding">DME</label>
-            <cm-dictionarymultr
-              dictionary="DME"
-              fgName="DME"
-              [parentArray]="this.theModel.DME"
-              [templateItem]="{ DME: [''], DMEName: '' }"
-              displayField="DME"
-              [disabled]="isInquiry"
-              fieldLabelText="DME"
-            >
-            </cm-dictionarymultr>
-            @if( theForm?.get('DME' ).invalid){
-            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-              validationError(theForm?.get('DME'))
-            }}</span>
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid-padding-bottom col-8 pt-4">
-      <div class="form-row row p-0 m-0 grid-table border-0">
-        <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-          <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-header-main text-center">
-            <label>Current Agencies</label>
-          </div>
-          <div class="form-row row ms-0 me-0 p-0">
-            <div class="col grid-header py-1">Agency</div>
-            <div class="col grid-header py-1">Type</div>
-            <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="border-alloy-subtle border-top-0 pb-2" formArrayName="CurrentAgency">
-        <div class="table-overflow">
-          <div
-            *ngFor="let item of this.getControls(theForm, 'CurrentAgency'); let i = index"
-            class="form-row row border-top-0 border-start-0 border-end-0"
-            formGroupName="{{ i }}"
-            id="CurrentAgencyGrid{{ i }}"
+      <div class="col-lg-4 ps-lg-3 col-md-12 col-sm-12 pt-3 ps-md-0 pe-md-0">
+        <div class="col-12 pl-3 mr-3 pt-0 multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding">DMEs in use</label>
+          <cm-dictionarymultr
+            dictionary="DurableMedicalEquip"
+            fgName="DME"
+            [parentArray]="multiSelect.DME"
+            [templateItem]="{ DME: [''], DMEName: '' }"
+            displayField="DME"
+            [disabled]="isInquiry"
+            fieldLabelText="DMEs in use"
           >
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-              <!-- can not set min-width on this due to IE rendering issues. -->
-              <cm-dictionarylocal
-                name="Agency"
-                formControlName="Agency"
-                [cmclass]="hasError(item.get('Agency')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                (onfocus)="setCurrentRow(i)"
-                (changed)="fillLastItem(item, currentAgencyTemplate)"
-                container="body"
-                class="w-100"
-                fieldLabelText="Agency"
-                [dictdata]="agencyDataDict"
-              ></cm-dictionarylocal>
-            </div>
-            <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
-              <cm-dictionarylocal
-                name="Type"
-                formControlName="Type"
-                [cmclass]="hasError(item.get('Type')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                (onfocus)="setCurrentRow(i)"
-                (changed)="fillLastItem(item, currentAgencyTemplate)"
-                container="body"
-                class="w-100"
-                fieldLabelText="Type"
-                [dictdata]="agencyTypeDataDict"
-              ></cm-dictionarylocal>
-            </div>
-            <div class="col-auto px-0 my-0 menu-button">
-              <sympl-icon
-                id="AgencyMenuPID{{ i }}"
-                name="si-more-horizontal"
-                class="action-button-dropdown"
-                [disabled]="isInquiry"
-                data-bs-toggle="dropdown"
-                aria-haspopup="true"
-                aria-expanded="false"
-                (focus)="this.setCurrentRow(i)"
-              ></sympl-icon>
-              <ul
-                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                container="body"
-                aria-labelledby="dropdownMenuButton"
-                [attr.aria-labelledby]="'menu' + i"
-              >
-                <li class="dropdown-header text-body">Row Actions</li>
-                <br />
-                <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, currentAgencyTemplate)">
-                  <sympl-icon name="si-plus" size="sm">
-                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
-                  </sympl-icon>
-                </li>
-
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="cutItem(i, item, 'Agency')"
-                >
-                  <sympl-icon name="si-scissors" size="sm"
-                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="copyItem(i, item, 'Agency')"
-                >
-                  <sympl-icon name="si-copy" size="sm"
-                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="isClipboardEmpty('Agency') ? 'dropdown-item-disabled' : ''"
-                  (click)="pasteItem(i, item, 'Agency', currentAgencyTemplate)"
-                >
-                  <sympl-icon name="si-clipboard-paste" size="sm"
-                    ><sympl-tooltip [text]="isClipboardEmpty('Agency') ? '' : 'Paste Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                  (click)="removeItem(i, item)"
-                >
-                  <sympl-icon name="si-trash-2" size="sm"
-                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
-                  ></sympl-icon>
-                </li>
-              </ul>
-            </div>
-          </div>
+          </cm-dictionarymultr>
+        </div>
+        <div class="col-md-12">
+          @if( theForm?.get('DME' ).invalid){
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(theForm?.get('DME'))
+          }}</span>
+          }
         </div>
       </div>
+    </div>
+
+    <div class="pt-4 pb-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Current agency </span>
+      </div>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('CurrentAgency')"
+        [tableInfo]="tableDataAgency"
+        [pTableParam]="tableParamAgency"
+        [expandedRowTemplateRef]="currentAgency"
+        [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.currentAgency"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'currentAgency')"
+      ></cm-app-grid>
+    </div>
+
+    <div class="line-divider"></div>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's dependents </span>
+      </div>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('DependentCare')"
+        [tableInfo]="tableDataDependentCare"
+        [pTableParam]="tableParamDependentCare"
+        [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.patientdependents"
+        [expandedRowTemplateRef]="dependentCare"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'patientdependents')"
+      ></cm-app-grid>
+    </div>
+
+    <div class="pt-4">
+      <div class="pb-3">
+        <span class="heading-xsmall-grid pr-3"> Patient's caretakers </span>
+      </div>
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="theForm.get('PatientCare')"
+        [tableInfo]="tableDataCaretaker"
+        [pTableParam]="tableParamCaretaker"
+        [enableAddBtn]="true"
+        [expandedRowIndex]="customGridState.patientcaretakers"
+        [expandedRowTemplateRef]="patientCaretaker"
+        (getExpandedRowIndexFromStore)="this.updateSelectedIndex($event, 'patientcaretakers')"
+      ></cm-app-grid>
     </div>
   </div>
 </form>
+
+<ng-template #currentAgency let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="pr-3 form-group col form-icon-wrapper">
+          <label>Agency</label>
+          <cm-dictionary
+            formControlName="Agency"
+            dictionary="Agency"
+            container="body"
+            fieldLabelText="Agency"
+            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataAgency[0]?.formControl + index"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col form-icon-wrapper">
+          <label>Type</label>
+          <cm-dictionary
+            formControlName="Type"
+            dictionary="ServiceType"
+            container="body"
+            fieldLabelText="Type"
+            [id]="'cm_' + tableDataAgency[1]?.formControl + index"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<ng-template #dependentCare let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group pr-3 col form-icon-wrapper">
+          <label>Dependents being cared for</label>
+          <cm-dictionary
+            formControlName="DependentCare"
+            dictionary="DependentCare"
+            container="body"
+            fieldLabelText="Dependents being cared for"
+            [id]="'cm_' + tableDataDependentCare[0]?.formControl + index"
+            [cmclass]="form - icon - field"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col-2 form-icon-wrapper">
+          <label>Hours</label>
+          <cm-text
+            formControlName="DependentCareHours"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            [id]="'cm_' + tableDataDependentCare[1]?.formControl + index"
+            [maxlength]="6"
+            [attr.tabindex]="0"
+            [cmclass]="grid?.get('DependentCareHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if( (grid?.get('DependentCareHours').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('DependentCareHours'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<ng-template #patientCaretaker let-grid="data" let-index="row" let-expanded="expand">
+  @if(grid){
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group pr-3 col form-icon-wrapper">
+          <label>Patient's caretakers</label>
+          <cm-dictionary
+            formControlName="PatientCare"
+            dictionary="PatientCare"
+            container="body"
+            fieldLabelText="Patient's caretakers"
+            [cmclass]="form - icon - field"
+            [id]="'cm_' + tableDataCaretaker[0]?.formControl + index"
+            [attr.tabindex]="0"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group pl-0 col-2 form-icon-wrapper">
+          <label>Frequency</label>
+          <cm-text
+            formControlName="Frequency"
+            [maxlength]="25"
+            [attr.tabindex]="0"
+            [id]="'cm_' + tableDataCaretaker[1]?.formControl + index"
+            [cmclass]="grid?.get('Frequency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if( (grid?.get('Frequency').invalid )){
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('Frequency'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

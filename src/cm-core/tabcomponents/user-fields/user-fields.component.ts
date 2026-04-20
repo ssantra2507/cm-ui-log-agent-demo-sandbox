@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  EffectRef,
   EventEmitter,
   Input,
   NgZone,
@@ -11,11 +12,13 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  effect,
 } from '@angular/core';
 import { SubSink } from 'subsink';
 import { Router } from '@angular/router';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
+import { RdeService } from 'src/cm-services/core/rde.service';
 import { from } from 'linq-to-typescript';
 import { FocusNumOrTextValidation, UserFormField, UserFormFieldData, UserFormForm } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
@@ -25,10 +28,10 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, filter, firstValueFrom } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription, timer } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
+import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
@@ -74,7 +77,6 @@ class TabFieldData {
 class GroupFieldData {
   className?: string;
   fieldGroupClassName: string;
-  hideExpression: string | formlyFunction;
   fieldGroup: FieldsGroupModel[];
   data: {
     fieldID: string;
@@ -90,6 +92,7 @@ class GroupFieldData {
 
 /** Component declaration. */
 @Component({
+  standalone: false,
   selector: 'cm-tab-user-fields',
   templateUrl: './user-fields.component.html',
   styleUrls: ['./user-fields.component.scss'],
@@ -166,7 +169,21 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
     this.rulesService.processRuleByConditionalID(fieldID);
   };
-
+  tabUFLoadedForModule: boolean;
+  subtabUFLoadedForRisk: Subscription;
+  subRiskUF: Subscription;
+  UFLoadedForModule: boolean;
+  hasRun = false;
+  hasRunonLoad = false;
+  UfLoaded: boolean;
+  enteredTab: boolean = true;
+  public patchCompleted: boolean;
+  private myEffect!: EffectRef;
+  private finishInitTriggered = false;
+  private UFloadedReady: boolean = false;
+  private timerSubscription: Subscription;
+  isfromOninitCheck: boolean;
+  triggeronLoad: boolean;
   constructor(
     public fb: UntypedFormBuilder,
     protected coreService: CoreService,
@@ -178,11 +195,23 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     private zone: NgZone,
     private router: Router,
     private uiControlService: UIControlComponentService,
-    public spinner: NgxSpinnerService = null
-  ) {}
+    public spinner: NgxSpinnerService = null,
+    public rdeService: RdeService
+  ) {
+    // React to formPatchCompleted signal changes
+    this.myEffect = effect(() => {
+      const newPatchCompleted = this.uiControlService.formPatchCompleted();
+      if (this.patchCompleted !== newPatchCompleted) {
+        this.patchCompleted = newPatchCompleted;
+        if (this.patchCompleted) {
+          this.checkAndTriggerFinishInit();
+        }
+      }
+    });
+  }
 
   /** Function to create user fields */
-  async getFields() {
+  async getFields(fromCheckAndTrigger: boolean = true) {
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
@@ -203,7 +232,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         }
       }
       await new Promise((resolve) => setTimeout(resolve, 10));
-      this.finishInit();
+      this.finishInit(fromCheckAndTrigger);
     } finally {
       this.isLoading = false;
       this.spinner.hide();
@@ -222,10 +251,35 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngOnInit() {
-    /**assigning values to variables on ngonchanges , while enabling and disabling form */
-    this.assignVariablesOnChange();
-    /**create fields,on first load of page and also while enabling and disabling the form*/
-    this.getFields();
+    // Use combineLatest to ensure both observables have initial values
+    this.subSink.sink = combineLatest([
+      this.uiControlService.GenericUF,
+      this.uiControlService.saveOrTabDeferGeneric,
+    ]).subscribe(([genericUF, tabDefer]) => {
+      if (genericUF) {
+        this.UFLoadedForModule = genericUF;
+      }
+      this.tabUFLoadedForModule = tabDefer;
+      // Set UfLoaded to true if tabUFLoadedForModule is not null or undefined
+      if (this.tabUFLoadedForModule !== null && this.tabUFLoadedForModule !== undefined) {
+        this.UfLoaded = true;
+      }
+      if (this.tabUFLoadedForModule && !this.UFloadedReady) {
+        this.finishInit(false);
+        this.UFloadedReady = true;
+      } else {
+        this.checkAndTriggerFinishInit(false);
+      }
+      this.cd.detectChanges();
+    });
+
+    // Only call these methods if finishInit was not triggered and genericUF is null/false
+    if (!this.finishInitTriggered && !this.UFLoadedForModule) {
+      /**assigning values to variables on ngonchanges , while enabling and disabling form */
+      this.assignVariablesOnChange();
+      /**create fields,on first load of page and also while enabling and disabling the form*/
+      this.getFields();
+    }
   }
 
   userFieldsTabSelected() {
@@ -241,17 +295,62 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
       }
+      if (
+        this.UfLoaded &&
+        this.tabUFLoadedForModule !== null &&
+        this.enteredTab &&
+        this.UFLoadedForModule &&
+        !this.UFloadedReady
+      ) {
+        this.finishInit(false);
+        this.enteredTab = false;
+      }
       this.cd.markForCheck();
     }
   }
 
-  private finishInit(): void {
+  private checkAndTriggerFinishInit(status: boolean = true): void {
+    status = this.UFLoadedForModule ? false : true;
+    if (
+      this.tabUFLoadedForModule !== false &&
+      this.enteredTab &&
+      (this.patchCompleted || !status) &&
+      this.UFLoadedForModule
+    ) {
+      this.finishInitTriggered = true;
+      this.timerSubscription = timer(500).subscribe(() => {
+        if (!this.UFloadedReady) {
+          this.finishInit(true);
+          // Call these methods after finishInit completes when genericUF is true
+          if (this.UFLoadedForModule) {
+            this.assignVariablesOnChange();
+            this.getFields(false);
+          }
+        }
+      });
+    }
+  }
+
+  private finishInit(isFromOnInit: boolean = false): void {
     this.establishContext();
     this.initModel();
     if (this.formRawData) {
       this.fieldRulesService.buildRulesDisplay(this.formRawData);
-      this.initForm(this.formRawData);
+      this.initForm(this.formRawData, false, isFromOnInit);
     }
+  }
+  /** marking as hasrun as flag as for defer render we are retriggering finishit
+      and won't effect other modules as it will run for the first time */
+
+  shouldRunRules(): boolean {
+    if (this.hasRun) return false;
+    this.hasRun = true;
+    return true;
+  }
+  shouldonLoad(): boolean {
+    if (this.hasRunonLoad) return false;
+    this.hasRunonLoad = true;
+    return true;
   }
 
   ngAfterViewInit() {
@@ -275,6 +374,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   ngOnDestroy(): void {
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
+    this.uiControlService.GenericUF.next(null);
+    this.uiControlService.saveOrTabDeferGeneric.next(null);
+    this.uiControlService.formPatchCompleted.set(false);
+    this.deferRenderUntilSelected = null;
+    this.myEffect?.destroy();
+    this.enteredTab = true;
+    this.timerSubscription?.unsubscribe();
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -304,8 +410,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
-    if (this.theModel.invalidMultiDictControls?.length) return false;
-    await this.rulesService.processOnSaveRules();
+    if (this.theModel?.invalidMultiDictControls?.length) return false;
+
+    // Only process on save rules if not during initialization
+    if (!this.isLoading) {
+      await this.rulesService.processOnSaveRules();
+    }
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
     this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
@@ -339,8 +449,30 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
         this.establishContext();
       }
-      this.rulesService.processRuleByAppVarID(appVarID);
+      if (this.isfromOninitCheck && this.triggerOnce()) {
+        this.processOnLoad();
+        this.isfromOninitCheck = false;
+      } else {
+        this.rulesService.processRuleByAppVarID(appVarID);
+      }
     }
+  }
+
+  processOnLoad() {
+    this.rulesService
+      .processOnLoadRules(this.isfromOninitCheck) // Pass isFromOnInit to indicate if this is from defer modules
+      .then(() => {
+        console.log('user fields rules trigger');
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  }
+
+  triggerOnce(): boolean {
+    if (this.triggeronLoad) return false;
+    this.triggeronLoad = true;
+    return true;
   }
 
   /** Inits model */
@@ -366,8 +498,27 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * Goes trough response object, parses and extracts field data
    * @returns outputFields, an array of objects formatted for ngx-formly.
    */
-  public initForm(rawData: UserFormForm, loadLastValueBtnClicked: boolean = false): void {
-    this.rulesService.getConditionalFields(rawData.Rules);
+  public initForm(
+    rawData: UserFormForm,
+    loadLastValueBtnClicked: boolean = false,
+    isFromOnInit: boolean = false
+  ): void {
+    // Only skip initialization when not from ngOnInit and tab is not selected
+    // This prevents unnecessary processing when the tab isn't visible
+    if (
+      !isFromOnInit &&
+      this.deferRenderUntilSelected &&
+      !this.tabIsSelected &&
+      !this.tabUFLoadedForModule &&
+      this.UFLoadedForModule
+    ) {
+      this.fieldRulesService.setUserFieldLoaded(false);
+      return;
+    }
+    if (this.shouldonLoad()) {
+      this.isfromOninitCheck = isFromOnInit;
+      this.rulesService.getConditionalFields(rawData.Rules);
+    }
     this.rulesService.setOnLoad(true);
     if (this.formRawData?.RootField?.Fields && this.formRawData?.RootField?.Fields?.length > 0) {
       //sorting the UserFormField to arrange it based on row and column
@@ -501,15 +652,22 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
           this.establishContext();
         }
-        this.rulesService
-          .processOnLoadRules()
-          .then(() => {
-            console.log('user fields loaded');
-            this.finishLoading();
-          })
-          .catch((error) => {
-            console.log(error);
-          });
+        // Only show warning popup if this is the first run (from ngOnInit)
+        if ((isFromOnInit || this.shouldRunRules()) && (!this.enteredTab || this.UFLoadedForModule === undefined)) {
+          this.rulesService.clearWarnings();
+          this.rulesService
+            .processOnLoadRules(isFromOnInit) // Pass isFromOnInit to indicate if this is from ngOnInit
+            .then(() => {
+              console.log('user fields loaded');
+              this.finishLoading();
+            })
+            .catch((error) => {
+              console.log(error);
+            });
+        } else {
+          // Skip warning popup for subsequent runs from ngOnChanges
+          this.finishLoading();
+        }
         this.userFieldsTabSelected();
       }, 500);
     });
@@ -656,10 +814,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.theForm.markAsPristine();
     this.isLoading = false;
     this.loaded.emit(true);
-
-    this.fieldRulesService.setUserFieldLoaded(true);
+    let status = this.patchCompleted ? false : true;
+    this.fieldRulesService.setUserFieldLoaded(status);
     if (!this.deferRenderUntilSelected) {
       this.cd.detectChanges();
+    }
+    if (this.enteredTab && this.isfromOninitCheck && this.patchCompleted) {
+      this.processOnLoad();
     }
   }
 
@@ -819,13 +980,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         } else if (fieldType === BaseFieldTypes.SelectSingleFromList) {
           if (Number(thisFieldData.LogicalValue) === 0) return null;
           return { label: thisFieldData.DisplayValue, value: thisFieldData.LogicalValue };
-        } else if (fieldType === BaseFieldTypes.SelectSingleFromLookup) {
+        } else if (
+          fieldType === BaseFieldTypes.SelectSingleFromLookup ||
+          fieldType === BaseFieldTypes.SelectMultipleFromLookup
+        ) {
           return { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue };
-        } else if (fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
-          return {
-            [`${field.FieldID}`]: { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue },
-            [`${field.FieldID}Name`]: thisFieldData.DisplayValue,
-          };
         } else {
           // this.theModel[field.FieldID] = thisFieldData.DisplayValue;
           return thisFieldData.DisplayValue;
@@ -952,10 +1111,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         fieldName: field.Name,
         field,
       },
-      hideExpression: this.isFormlyFieldHidden,
       expressionProperties: {
         'templateOptions.disabled': this.isFormlyFieldDisabled,
         'templateOptions.required': this.isFormlyFieldRequired,
+        // eslint-disable-next-line @typescript-eslint/no-shadow
+        className: (model, formState, field) => {
+          return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+        },
       },
       type: this.translateFieldType(field.Type),
       wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
@@ -1060,10 +1222,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               fieldName: field.Name,
               field,
             },
-            hideExpression: this.isFormlyFieldHidden,
             expressionProperties: {
               'templateOptions.disabled': this.isFormlyFieldDisabled,
               'templateOptions.required': this.isFormlyFieldRequired,
+              // eslint-disable-next-line @typescript-eslint/no-shadow
+              className: (model, formState, field) => {
+                return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+              },
             },
             type: this.translateFieldType(inGrid ? BaseFieldTypes.SelectSingleFromList : field.Type),
             wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
@@ -1116,6 +1281,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         : {
             'templateOptions.disabled': this.isFormlyFieldDisabled,
             'templateOptions.dictionaryRequired': this.isFormlyFieldRequired,
+            // eslint-disable-next-line @typescript-eslint/no-shadow
+            className: (model, formState, field) => {
+              return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+            },
           };
 
       return {
@@ -1131,7 +1300,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           fieldName: field.Name,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties,
         defaultValue: inGrid
           ? null
@@ -1181,9 +1349,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           fieldName: field.Name,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field),
@@ -1218,11 +1389,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isDisplayValidation: true,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': (model, formState, fld) =>
             this.isFormlyFieldDisabled(model, formState, fld) || (fld.data.isComputed as boolean),
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field),
@@ -1263,10 +1437,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isDisplayValidation: true,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': this.isFormlyFieldDisabled,
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field),
@@ -1310,10 +1487,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isInquiry: this.isInquiry,
           rulesDisplayData: field.rulesDisplayData,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': this.isFormlyFieldDisabled,
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : defaultValue,
@@ -1473,10 +1653,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           isDisplayValidation: !this.theModel.isSecureComments.get(field.FieldID),
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': this.isFormlyFieldDisabled,
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         type: this.translateFieldType(field.Type),
         defaultValue: inGrid ? null : this.getData(field) ?? '',
@@ -1526,11 +1709,14 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               : false,
           field,
         },
-        hideExpression: this.isFormlyFieldHidden,
         expressionProperties: {
           'templateOptions.disabled': (model, formState, fld) =>
             this.isFormlyFieldDisabled(model, formState, fld) || (fld.data.isComputed as boolean),
           'templateOptions.required': this.isFormlyFieldRequired,
+          // eslint-disable-next-line @typescript-eslint/no-shadow
+          className: (model, formState, field) => {
+            return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+          },
         },
         id: field.FieldID,
         type: this.translateFieldType(field.Type),
@@ -1720,6 +1906,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     switch (conduentType) {
       case BaseFieldTypes.Categorical:
         formType = 'cm-formly-text'; // categorical
+        break;
+
+      case BaseFieldTypes.TextMultiple:
+        formType = 'cm-formly-multitext'; // multi text
         break;
 
       case BaseFieldTypes.CheckBox:
@@ -2066,10 +2256,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         isInquiry: this.isInquiry,
         rulesDisplayData: srcGroupField.rulesDisplayData,
       },
-      hideExpression: this.isFormlyFieldHidden,
       expressionProperties: {
         'templateOptions.disabled': this.isFormlyFieldDisabled,
         'templateOptions.required': this.isFormlyFieldRequired,
+        className: (model, formState, field) => {
+          return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+        },
       },
       fieldGroup: [],
     };
@@ -2226,9 +2418,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
         onChange: this.ruleControlFields.get(srcGridField.FieldID) ? this.onChange : null,
         field: srcGridField,
       },
-      hideExpression: this.isFormlyFieldHidden,
       expressionProperties: {
         'templateOptions.disabled': this.isFormlyFieldDisabled,
+        className: (model, formState, field) => {
+          return this.isFormlyFieldHidden(model, formState, field) ? 'hidden-field' : '';
+        },
       },
       templateOptions: {
         columns: [],
@@ -2469,12 +2663,18 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   };
   /** Function to check if the FormlyGrid's member field is mandatory or required */
   private isFormlyGridFieldRequired: formlyFunction = (_model, _formState, field): boolean => {
-    return !hasValue(_model)
-      ? this.rulesService?.getGridFieldsState(
-          field.templateOptions.gridId,
-          field.templateOptions.rowIndex,
-          field.key as string
-        )?.mandatory
+    let isEmptyObject = true;
+    if (_model == null || _model === undefined) {
+      isEmptyObject = true;
+    } else {
+      Object.keys(_model).forEach((key) => {
+        if (_model[key] != null && _model[key] !== '' && _model[key] !== undefined) {
+          isEmptyObject = isEmptyObject && false;
+        }
+      });
+    }
+    return !isEmptyObject
+      ? this.rulesService?.getGridFieldsState(field.templateOptions.gridId, 0, field.key as string)?.mandatory
       : false;
   };
 
@@ -2493,12 +2693,19 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private isFormlyFieldDisabled: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fieldID = (field as any)?.data?.fieldID as string;
-    return (
-      (fieldID ?? field?.key) &&
-      (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
-        this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
-        this.isInquiry)
-    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fieldName = (field as any)?.data?.fieldName as string;
+    // Enable 'Event Date' for EMR Linking
+    if (this.rdeService.originalSource === 'EMR' && fieldName === 'Event Date') {
+      return false;
+    } else {
+      return (
+        (fieldID ?? field?.key) &&
+        (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
+          this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
+          this.isInquiry)
+      );
+    }
   };
 
   /**Function to check formly field is required */

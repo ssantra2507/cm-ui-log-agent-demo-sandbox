@@ -29,9 +29,15 @@ export class HomeService {
   private workListLabel = '';
   /** private worklist button shown accessible via getters and setters */
   private showWorklistButton = false;
-  /** object containing message panel updates on home page */
-  private homePageUpdates: HomePageUpdate = null;
   public holdLatestRSSFeeds = new BehaviorSubject('<div class="happytext">Loading...</div>');
+  public holdLatestHomePage = new BehaviorSubject(null);
+  /** Notifications Indicator */
+  public notificationIndicatorOn: boolean = false;
+  /** Active Header Icon - Defaults to Favorites if sidebar is active */
+  public activeIcon: string = this.authenticationService.getSideBarState() ? 'Favorites' : '';
+  /** Flag indicating whether RSS info should be displayed */
+  public showRSSFeed: boolean;
+  public sidebarRSSFeedOn: boolean = false;
 
   /** Constructor for current instance
    */
@@ -69,6 +75,13 @@ export class HomeService {
    */
   public getUserPreferences(): Observable<UserPreferences> {
     return this.apiHomeService.getPreferences();
+  }
+
+  /** Set User Preferences
+   * @param userPreferences is the midas user preference
+   */
+  public setUserPreferences(userPreferences: UserPreferences): Observable<boolean> {
+    return this.apiHomeService.setPreferences(userPreferences);
   }
 
   /** Save User Preferences
@@ -115,7 +128,7 @@ export class HomeService {
 
     const PrimaryFacility = midasUser.PrimaryFacility;
     const allPreferences = { ...midasUser.Preferences, PrimaryFacility };
-    this.updateWorkListLabel();
+    this.setHomePageDetails(midasUser.Preferences.DefaultReviewer);
 
     this.commonProperties.setMidasUser(midasUser);
 
@@ -195,8 +208,6 @@ export class HomeService {
     return this.workListLabel;
   }
 
-  public getWorkList = new BehaviorSubject(null);
-
   /** Method to get Worklist Button Shown
    * @return boolean determining whether or not to show the worklist button.
    */
@@ -204,32 +215,30 @@ export class HomeService {
     return this.showWorklistButton;
   }
 
-  /** Method to update Work List Label on home page
-   * This method calls the 'getHomePageUpdate' service call to get all updates for home page
+  /** Method to update service variables for Home and Menu services for syncing details across
+   *  Home Page, Header, and Side Bar components.
+   * @param DefaultReviewer is the user's default reviewer property
    */
-  updateWorkListLabel() {
-    this.workListLabel = '';
-    this.showWorklistButton = false;
-    const midasUser = this.authenticationService.getUser();
-    if (midasUser?.Preferences?.DefaultReviewer?.OID !== 0) {
-      // calls service to get reviewer's worklist entry details
-      this.workListLabel = 'Checking worklist entries...';
-      this.getWorkList.next(this.workListLabel);
-      this.getHomePageUpdates(midasUser.Preferences.DefaultReviewer.OID).subscribe((response) => {
-        this.homePageUpdates = response;
-        if (this.homePageUpdates?.HasWorklistEntries?.HasEntries) {
+  setHomePageDetails(DefaultReviewer: DictTerm) {
+    this.getHomePageUpdate(DefaultReviewer?.OID).subscribe((response) => {
+      // Update HomePage Observable
+      this.holdLatestHomePage.next(response);
+      // Update Menu Service Notification Indicator
+      this.setNotificationIndicator(response);
+      // Update Worklist Message Label and Button
+      this.workListLabel = '';
+      this.showWorklistButton = false;
+      if (response.HasWorklistEntries?.HasDefaultReviewer) {
+        if (response.HasWorklistEntries?.HasEntries) {
           this.workListLabel = 'You have worklist entries.';
-          this.getWorkList.next(this.workListLabel);
           this.showWorklistButton = true;
         } else {
           this.workListLabel = 'You do not have worklist entries.';
-          this.getWorkList.next(this.workListLabel);
         }
-      });
-    } else {
-      this.workListLabel = 'No default reviewer assigned.';
-      this.getWorkList.next(this.workListLabel);
-    }
+      } else {
+        this.workListLabel = 'No default reviewer assigned.';
+      }
+    });
   }
 
   /** Method to get homepage update
@@ -237,41 +246,13 @@ export class HomeService {
    * @param product - MidasPlusProduct - The Product to get updates for. Defaults to 'CareMgmt'
    * @return observable with homepage data
    */
-  private getHomePageUpdates(reviewerOID: number, product: MidasPlusProduct = 'CareMgmt'): Observable<HomePageUpdate> {
+  public getHomePageUpdate(
+    reviewerOID: number = 0,
+    product: MidasPlusProduct = 'CareMgmt'
+  ): Observable<HomePageUpdate> {
     return this.apiHomeService.getHomePage(reviewerOID, product);
   }
 
-  // /** getDashboards calls into the home service and retrieves the Dashboards for session user.
-  //  * @return UIUXDashboardList obervable (HTTP Get)
-  //  */
-  // public getDashboards(): Observable<UIUXDashboardList> {
-  //   return this.apiHomeService.getDashboards();
-  // }
-
-  // /** Save Dashboard
-  //  * @param UIUXDashboardsDashboard - The instance of dashboard object to save
-  //  * @return observable with success/fail value for DB deletion
-  //  */
-  // public setDashboard(dashboard: UIUXDashboardsDashboard): Observable<string> {
-  //   return this.apiHomeService.setDashboard(dashboard);
-  // }
-
-  // /** Rename Dashboard
-  //  * @param dashboardOID - number - The OID value of the dashboard to rename
-  //  * @param newTitle - string - The new title of the dashboard
-  //  * @return observable with success/fail value for DB deletion
-  //  */
-  // public renameDashboard(dashboardOID: number, newTitle: string): Observable<string> {
-  //   return this.apiHomeService.renameDashboard(dashboardOID, newTitle);
-  // }
-
-  // /** Delete Dashboard
-  //  * @param dashboardOID - number - The OID value of the dashboard to delete
-  //  * @return observable with success/fail value for DB deletion
-  //  */
-  // public deleteDashboard(dashboardOID: number): Observable<string> {
-  //   return this.apiHomeService.deleteDashboard(dashboardOID);
-  // }
   /** Save User Preferences
    * @param showFeed Flag indicating whether RSS feed should be displayed
    * @param rssFeed object containing URL for RSS feed
@@ -315,5 +296,30 @@ export class HomeService {
 
   updateLatestRSSFeeds(RSSFeeds) {
     this.holdLatestRSSFeeds.next(RSSFeeds);
+  }
+
+  /** Show RSS Feed in sidebar */
+  sidebarToggleRSSFeed() {
+    this.sidebarRSSFeedOn = !this.sidebarRSSFeedOn;
+    this.authenticationService.setSideBarState(this.sidebarRSSFeedOn, true);
+  }
+
+  updateLatestHomePage(HomePage) {
+    this.holdLatestHomePage.next(HomePage);
+  }
+
+  /** setNotificationIndicator sets notification indicator for highlighting notification icon in header
+   * @param HomePageUpdate object
+   */
+  public setNotificationIndicator(homePageUpdate: HomePageUpdate): void {
+    this.notificationIndicatorOn =
+      homePageUpdate?.HasWorklistEntries?.HasEntries || homePageUpdate?.MessageBoardMessages?.Messages?.length > 0
+        ? true
+        : false;
+  }
+
+  /** getNotificationIndicator gets notification indicator for highlighting notification icon in header */
+  public getNotificationIndicator(): boolean {
+    return this.notificationIndicatorOn;
   }
 }

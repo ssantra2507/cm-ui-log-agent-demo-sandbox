@@ -24,6 +24,7 @@ export enum MessageAction {
 
 /** component declaration for the message component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-message',
   templateUrl: './message.component.html',
@@ -91,7 +92,7 @@ export class MessageComponent implements OnInit, OnDestroy {
           this.timedOut = true;
           this.close();
         } else {
-          this.message = 'For security purposes you will be logged out in ' + elapsed.toString() + ' seconds.';
+          this.message = 'For security purposes you will be signed out in ' + elapsed.toString() + ' seconds.';
         }
       });
     }
@@ -142,7 +143,7 @@ export class MessageComponent implements OnInit, OnDestroy {
         break;
       }
       case MessageIcon.info: {
-        name = 'si-alert-square';
+        name = 'si-info-square';
         break;
       }
       case MessageIcon.warning: {

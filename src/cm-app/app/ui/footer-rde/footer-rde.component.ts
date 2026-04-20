@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
 
 /** component declaration for the footer */
 @Component({
+  standalone: false,
   selector: 'app-footer-rde',
   templateUrl: './footer-rde.component.html',
   styleUrls: [
@@ -19,6 +21,14 @@ export class FooterRdeComponent {
   namespace: string = this.authenticationService?.Config?.DBServerNameSpace;
   /** Version of CareManagement software */
   version: string = this.authenticationService?.Config?.AppVersion;
+
+  /** symplr Footer Links array */
+  public symplFooterlinks: ISymplFooterLink[] = [
+    {
+      key: 'contact',
+      text: 'Contact Us',
+    },
+  ];
 
   /** constructor for the Footer component (open items)
    * @param router is the router object for the application
@@ -56,5 +66,14 @@ export class FooterRdeComponent {
   /** Trigger Event Emitter to Cancel RDE Form */
   cancelForm() {
     this.rdeService.cancelForm.emit();
+  }
+
+  /** Handles footer link navigation */
+  footerLinkClicked(customEvent): void {
+    let url = 'http://www.symplr.com';
+    if (customEvent.detail === 'contact') {
+      url = url + '/customer-support';
+    }
+    window.open(url, '_blank');
   }
 }

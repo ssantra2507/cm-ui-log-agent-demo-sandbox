@@ -1,19 +1,34 @@
-import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  EffectRef,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
+import { MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
+import { CoreService } from 'src/cm-services/public-api';
+
+import { CareportLaunchComponent } from 'src/cm-case-management/careport-launch/careport-launch.component';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { DocumentService } from 'src/cm-services/core/document.service';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, OutSideClickDirective],
+  imports: [GenerateDocumentsComponent, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit {
   protected showReview = false;
   /** Inquiry mode (always false) */
   isInquiryMode = false;
@@ -21,17 +36,31 @@ export class HeaderComponent {
   * @param helpService is the instance of Help service
   /** Focus Entry Form */
   theForm: UntypedFormGroup = this.getDefaultForm();
+  functionCode: MidasFunctions = MidasFunctions.URC;
 
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
+  @Input() moduleInfo: ModuleInfo;
+  @Input() documentLength;
+  public valueData: ReporTrackDocumentListQuery;
 
   @Output() toggleSidebarEvent = new EventEmitter();
+  @Output() validateFormEmitter = new EventEmitter<string>();
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @Output() documentListToastEmitter = new EventEmitter<number>();
+  public countEffect: EffectRef;
+  @Input() encounterOID;
+  @Input() patientOID;
 
   constructor(
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    protected helpService: HelpService
+    protected helpService: HelpService,
+    protected documentService: DocumentService,
+    protected coreService: CoreService
   ) {}
+
+  ngOnInit(): void {}
 
   /** getDefaultForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
@@ -52,5 +81,12 @@ export class HeaderComponent {
 
   public emitSidebarChange() {
     this.toggleSidebarEvent.emit();
+  }
+
+  validateForm(event) {
+    this.validateFormEmitter.emit(event);
+  }
+  documentListToast() {
+    this.documentListToastEmitter.emit();
   }
 }

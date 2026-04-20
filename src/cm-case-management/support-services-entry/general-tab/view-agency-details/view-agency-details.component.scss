@@ -1,0 +1,88 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.modal-header {
+  font-size: 1.125rem !important;
+}
+
+.selected-agency-header {
+  @include typography-content('bodylgbold', --alloy-alias-color-text-strong);
+}
+
+.selected-agency-details-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-strong);
+  line-height: 0.875rem !important;
+}
+
+.agency-code {
+  gap: 0.5rem;
+}
+
+.contact-details-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  line-height: 0.875rem !important;
+}
+
+.secondary-header {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+}
+
+.contract-table-header {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+  @include border(--alloy-comp-color-table-border-light, '');
+  background-color: var(--alloy-comp-color-table-background-subtle);
+}
+
+.service-header {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+}
+
+.label-wrap {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewagency-container {
+  @include commonStyles(
+    background var(--alloy-alias-color-background-default),
+    font-family var(--alloy-alias-type-bodylg-font)
+  );
+}
+
+.viewagency-scroll {
+  overflow: auto;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.text-wrap {
+  overflow-wrap: break-word;
+}
+.bed-count {
+  padding-left: 0rem;
+}
+
+#viewSelectedAgencyModal {
+  @include padding-marginStyles(padding spaceVal('sm'));
+  .viewagency-Header {
+    @include commonStyles(display flex, align-items start, justify-content space-between);
+    .headerContent {
+      .mainTitle {
+        @include typography-content('bodyxlbold', --alloy-alias-color-text-strong);
+      }
+    }
+  }
+  .viewagency-MainContent {
+    @include padding-marginStyles(padding spaceVal('sm'));
+  }
+
+  .viewagency-Footer {
+    @include commonStyles(bottom 0%, left 0%, right 0%);
+    @include padding-marginStyles(margin 2.75rem 0rem 0rem);
+    .footerdiv {
+      @include commonStyles(display flex, align-items center, justify-content end, gap spaceVal('sm'));
+    }
+  }
+}

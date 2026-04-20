@@ -6,7 +6,6 @@ import { BrowserModule, Title } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive'; // this includes NgIdleModule but includes keepalive providers for easy wireup
 import { NgSelectModule } from '@ng-select/ng-select';
-import { GridsterModule } from 'angular-gridster2';
 import 'focus-within-polyfill';
 import { ModalModule, BsModalService } from 'ngx-bootstrap/modal';
 import { SortableModule } from 'ngx-bootstrap/sortable';
@@ -30,6 +29,8 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
+import { ToastComponent } from 'src/cm-core/toast/toast.component';
+import { DashboardComponent } from 'src/cm-dashboard/dashboard/dashboard.component';
 import { UiModule } from '../app/ui/ui.module';
 import { AboutComponent } from './about/about.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
@@ -42,6 +43,7 @@ import { LinkMidasToADComponent } from './link-midas-to-ad/link-midas-to-ad.comp
 import { LoginComponent } from './login/login.component';
 import { RdeLoginComponent } from './rde/component/rde-login/rde-login.component';
 import { SettingsComponent } from './settings/settings.component';
+import { UserpromptsComponent } from './userprompts/userprompts.component';
 
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
 export function getRuntimeEnvironment(environmentService: EnvironmentService) {
@@ -59,6 +61,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     HomeComponent,
     ChangepasswordComponent,
     SettingsComponent,
+    UserpromptsComponent,
     AboutComponent,
     AddReminderComponent,
     RdeLoginComponent,
@@ -67,7 +70,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
   ],
   imports: [
     BrowserModule,
-    GridsterModule,
     CmCoreModule,
     HttpClientModule,
     NgIdleKeepaliveModule.forRoot(),
@@ -99,6 +101,8 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     cmFormDefinitionModule,
     SymplBindingModule,
     SymplFormBindingModule,
+    ToastComponent,
+    DashboardComponent,
   ],
   providers: [
     { provide: APP_INITIALIZER, useFactory: getRuntimeEnvironment, deps: [EnvironmentService], multi: true },

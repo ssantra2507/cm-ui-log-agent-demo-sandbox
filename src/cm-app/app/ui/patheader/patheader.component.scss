@@ -1,6 +1,6 @@
 // Import Color Variables
-@import '../../../variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .patient-header-label {
   white-space: nowrap;
@@ -28,6 +28,10 @@
 
 .patientheader {
   background-color: var(--alloy-alias-color-background-light);
+}
+
+.nonpatientheader {
+  height: 50px;
 }
 
 .clip {
@@ -92,7 +96,7 @@ button[name='PE'] {
 }
 
 .pt-content {
-  @include typography-content('bodymd')
+  @include typography-content('bodymd');
 }
 
 .mw-30 {

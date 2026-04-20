@@ -1,52 +1,25 @@
 /* You can add global styles to this file, and also import other style files */
-$popover-arrow-outer-color: #000000;
+@use 'sass:meta';
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
 // Fonts
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
-// Import Color Variables
-@import 'src/cm-app/variables.scss';
-
 @import '@symplr-ux/alloy-theme/dist/fonts/lato.css';
 @import '@symplr-ux/alloy-icons/dist/icons.css';
-@import 'src/cm-app/commonmixins.scss';
 
-// Theme
-$theme-colors: (
-  'conduentblue': $conduentblue,
-  'muteblue': #526982,
-  'white': #ffffff,
-  'grey': $grey,
-  'mediumgrey': $mediumgrey,
-  'black': #000000,
-  'lightgrey': $lightgrey,
-  'lightgreen': #00b4a0,
-  'darkgreen': #00837b,
-  'blue': $blue,
-  'lavender': #663ab6,
-  'purple': #3c006e,
-  'lightblue': $conduentblue,
-  'yellow': #ffcc00,
-  'offwhite': $offwhite,
-  'greyback': $greyback,
-  'required': #ff8700,
-  'invalid': #c92500,
-  'primary': $conduentblue,
-  'activelink': $activeLink,
-  'whiteback': $whiteback,
-  'success': $success,
-  'warning': $warning,
-  'error': $error,
-  'info': $info,
-  'selected': $selected,
-  'orange': $orange,
-);
+/* DevExpress */
+@import 'devextreme/dist/css/dx.light.css';
+@import '@devexpress/analytics-core/dist/css/dx-analytics.common.css';
+@import '@devexpress/analytics-core/dist/css/dx-analytics.light.css';
+@import '@devexpress/analytics-core/dist/css/dx-querybuilder.css';
+@import 'devexpress-dashboard/dist/css/dx-dashboard.light.css';
 
-$input-border-color: $mediumgrey;
-
-// Bootstrap Styles
-@import 'node_modules/bootstrap/scss/bootstrap';
+// Bootstrap Styles (configured via _bootstrap-config.scss)
+@include meta.load-css('src/cm-app/bootstrap-config');
 
 // toastr styles
 @import 'node_modules/ngx-toastr/toastr.css';
@@ -55,6 +28,7 @@ $input-border-color: $mediumgrey;
 // for Phone, need to update to:  min-width:320px;
 html {
   height: 100%;
+  cursor: default;
 }
 body {
   min-width: 48rem;
@@ -66,6 +40,55 @@ body {
     background var(--alloy-alias-color-background-default),
     font-family var(--alloy-alias-type-bodylg-font)
   );
+}
+
+.document-list-modal .modal-content {
+  width: 55rem !important;
+  resize: none;
+  border: none;
+  left: -11.375rem;
+  border-radius: 0px 0px 0 / 0px 0px 0px;
+}
+
+/* set footer width depends on sidebar favorites*/
+
+body.sidebar-is-open .lower-button-bar {
+  width: 75%;
+  right: 25%;
+  left: 0;
+}
+
+body.sidebar-is-open cm-app-indicator-landing .lower-button-bar {
+  width: 100% !important;
+  right: 0;
+}
+
+/* set footer width depends on sidebar comments */
+body .sidebar-section-visible .lower-button-bar {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+}
+
+/* DocumentViewer Select Document list popup modal adjustment for iPad Air - portrait */
+@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .document-list-modal .modal-content {
+    width: calc(100% - -15rem) !important;
+    resize: none;
+    border: none;
+    left: -7.5rem;
+    border-radius: 0px 0px 0 / 0px 0px 0px;
+  }
+  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
+    position: relative;
+    top: 0.625rem;
+    left: -1.813rem;
+    width: calc(100% - -3.5rem) !important;
+  }
+}
+
+.hidden-field {
+  display: none;
 }
 
 @-ms-viewport {
@@ -671,22 +694,29 @@ sympl-accordion-item.hydrated.midastab-invalid > button > span {
   border: 0.063rem solid #e9edf0;
 }
 
-.theme-default .bs-datepicker-head {
+.theme-default .bs-datepicker-head,
+.theme-green .bs-datepicker-head {
   background-color: $alloy-header-background;
 }
 
 .theme-default .bs-datepicker-body table td span.selected,
 .theme-default .bs-datepicker-body table td.selected span,
 .theme-default .bs-datepicker-body table td span[class*='select-']:after,
-.theme-default .bs-datepicker-body table td[class*='select-'] span:after {
+.theme-default .bs-datepicker-body table td[class*='select-'] span:after,
+.theme-green .bs-datepicker-body table td span.selected,
+.theme-green .bs-datepicker-body table td.selected span,
+.theme-green .bs-datepicker-body table td span[class*='select-']:after,
+.theme-green .bs-datepicker-body table td[class*='select-'] span:after {
   background-color: $alloy-header-background;
 }
 
-.theme-default .bs-datepicker-body table td.week span {
+.theme-default .bs-datepicker-body table td.week span,
+.theme-green .bs-datepicker-body table td.week span {
   color: $alloy-header-background;
 }
 
-.theme-default .bs-datepicker-body table td.active-week span:hover {
+.theme-default .bs-datepicker-body table td.active-week span:hover,
+.theme-green .bs-datepicker-body table td.active-week span:hover {
   cursor: pointer;
   background-color: $alloy-header-background;
   color: #fff;
@@ -788,6 +818,15 @@ input::-ms-clear {
   white-space: pre-wrap;
 }
 
+.submit-username-dialog {
+  .modal-content {
+    width: 86% !important;
+    min-width: 86% !important;
+    resize: none !important;
+    border-radius: 0.625rem 0.625rem 0.625rem 0.625rem !important;
+  }
+}
+
 .text-invalid {
   @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
   display: inline-block;
@@ -821,35 +860,47 @@ input::-ms-clear {
 
 // form layout styles
 .main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 28.43rem);
+  height: calc(100dvh - 28.43rem);
 }
 
 .main-content-pt-header-expanded-without-patient-small {
-  height: calc(100vh - 31.56rem);
+  height: calc(100dvh - 31.56rem);
+}
+
+.fill-available {
+  height: -webkit-fill-available;
+}
+
+.patientdetails-expanded {
+  height: calc(100dvh - 17.4rem);
+}
+
+.patientdetails-collapsed {
+  height: calc(100dvh - 11.6rem);
 }
 
 .form-section-nonmodal {
-  height: calc(100vh - 20rem);
+  height: calc(100dvh - 20rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 25.725rem);
+  height: calc(100dvh - 25.725rem);
 }
 
 .form-section-nonmodal-collapsed {
-  height: calc(100vh - 18.75rem);
+  height: calc(100dvh - 18.75rem);
 }
 
 .form-section-nonmodal-expanded-patient {
-  height: calc(100vh - 22.375rem);
+  height: calc(100dvh - 22.375rem);
 }
 
 .form-section-nonmodal-expanded-encounter {
-  height: calc(100vh - 24.5rem);
+  height: calc(100dvh - 24.5rem);
 }
 
 .form-section-nonmodal-process {
-  height: calc(100vh - 19.25rem);
+  height: calc(100dvh - 19.25rem);
 }
 
 .form-section-admin {
@@ -862,34 +913,34 @@ input::-ms-clear {
 }
 
 // Pagination styling
-@import 'src/cm-core/styles/paging.scss';
+@include meta.load-css('src/cm-core/styles/paging');
 
 // Modals Styling
-@import 'src/cm-core/styles/modal.scss';
+@include meta.load-css('src/cm-core/styles/modal');
 
 // Controls styling
 @import 'src/cm-core/styles/controls.scss';
 
 // primeNg styling
-@import 'src/cm-core/styles/primeng.scss';
+@include meta.load-css('src/cm-core/styles/primeng');
 
 // Toast styling
-@import 'src/cm-core/styles/toast.scss';
+@include meta.load-css('src/cm-core/styles/toast');
 
 // Privacy Profile Styling
-@import 'src/cm-core/styles/privacy.scss';
+@include meta.load-css('src/cm-core/styles/privacy');
 
 // NGX-Bootstrap styling
-@import 'src/cm-core/styles/ngx-bootstrap-overrides.scss';
+@include meta.load-css('src/cm-core/styles/ngx-bootstrap-overrides');
 
 // Module Form Styles
-@import 'src/cm-core/styles/module-form.scss';
+@include meta.load-css('src/cm-core/styles/module-form');
 
 // ng-select Styles
-@import '~@ng-select/ng-select/themes/default.theme.css';
+@import 'node_modules/@ng-select/ng-select/themes/default.theme.css';
 
 //Alloy Styles
-@import 'src/cm-core/styles/alloy.scss';
+@include meta.load-css('src/cm-core/styles/alloy');
 
 @media (max-width: 1200px) {
   body.sidebar-is-open .pt-header-wrapper {
@@ -980,6 +1031,9 @@ input::-ms-clear {
 .cm-h-auto {
   height: auto !important;
   padding-bottom: 1.25rem;
+}
+.cm-h-91 {
+  height: 91% !important;
 }
 .cm-border-bottom {
   border-bottom: none !important;
@@ -1197,7 +1251,7 @@ body.sidebar-is-open .reviewer-dictionary {
   padding-top: 0.5rem;
 }
 .lower-button-bar {
-  position: sticky;
+  position: fixed;
   bottom: 2.38rem;
 }
 
@@ -1213,7 +1267,7 @@ body.sidebar-is-open .reviewer-dictionary {
     background: var(--alloy-alias-color-background-default);
   }
   .lower-button-bar {
-    position: sticky;
+    position: fixed;
     right: 0;
     bottom: 2.38rem;
     z-index: 900;
@@ -1229,6 +1283,7 @@ body.sidebar-is-open .reviewer-dictionary {
 .action-button-dropdown {
   line-height: 1.563rem;
   width: 1.563rem;
+  cursor: pointer;
 }
 
 .file-attachment-lh-25 {
@@ -1236,7 +1291,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 .card-area {
-  height: calc(100% - 3.3rem);
+  height: calc(100% - 6.3rem);
   width: 100%;
   padding-top: 1.563rem;
   padding-left: 3.25rem;
@@ -1522,12 +1577,27 @@ $typeahead-z: var(--typeahead-z);
   z-index: -99;
   opacity: 0;
 }
-
+.content-wrapper-sidebar-open > cm-registration .container-fluid .lower-btn-row {
+  padding-right: 0rem !important;
+}
+.content-wrapper-sidebar-open > cm-registration .container-fluid .padding-right {
+  padding-right: 2.42rem !important;
+}
 .counter-qualifying span {
   @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
-
-.color-table {
+.content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations.container-fluid .form-lower-button-row {
+  padding-right: 0rem !important;
+}
+.content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations .container-fluid .padding-right {
+  padding-right: 1rem !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-risk-mgmt-patient-relations .container-fluid .padding-right {
+    padding-right: 0.8rem !important;
+  }
+}
+cm-risk-mgmt-patient-relations .color-table {
   background-color: var(--alloy-comp-color-table-background-default);
 
   thead tr th {
@@ -1706,6 +1776,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .p-datatable-flex-scrollable {
   height: 85% !important;
 }
+.generateDocument .p-datatable-flex-scrollable {
+  height: 100% !important;
+}
 .default-text {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
@@ -1747,9 +1820,15 @@ tbody.p-element.p-datatable-tbody > tr {
 .pt-main-details {
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
 }
-.toggleLabel {
+
+// Some styling for <symple-toggle> is thrown off by nested components
+.mirror-sympl-toggle {
   .sympl-toggle-text {
     padding: 0rem 0rem 0rem 0;
+  }
+  .sympl-toggle-slider::before {
+    width: 0.875rem !important;
+    height: 0.875rem !important;
   }
 }
 
@@ -1788,4 +1867,116 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   letter-spacing: var(--alloy-alias-type-bodysm-spacing);
   font-weight: var(--alloy-alias-type-bodysm-weight);
   color: var(--alloy-alias-color-text-default) !important;
+}
+
+.left-container:has(cm-quality-management) + .side-bar {
+  height: 100% !important;
+}
+
+.subhead-small {
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong) !important;
+}
+
+.left-container:has(
+    cm-encounter-encounter,
+    lib-focus-entry,
+    app-risk-event,
+    cm-risk-mgmt-patient-relations,
+    cm-quality-management
+  )
+  + .side-bar {
+  .sidenav-section,
+  .sidenav-section-Document {
+    height: calc(100dvh - 33px);
+  }
+}
+
+.content-wrapper-sidebar-open > cm-quality-management > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+.content-wrapper-sidebar-open > cm-quality-review > .container-fluid > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+.generate-document,
+.document-details {
+  .modal-content {
+    border-radius: 0px;
+    height: auto;
+  }
+}
+.generate-document cm-text input {
+  height: 2.125rem;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .sidebar-is-open {
+    .lower-button-bar {
+      bottom: 2.2rem;
+    }
+  }
+}
+
+.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
+  .sidenav-section,
+  .sidenav-section-Document {
+    height: calc(100dvh - 2.1rem);
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-encounter-encounter > .container-fluid > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > lib-focus-entry > form > .container-fluid > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > lib-focus-entry > form > .container-fluid > .row > .lower-btn-row {
+    padding-right: 2rem !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+    padding-right: 0rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {
+  padding-right: 2.4rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-encounter-discharge > .container-fluid > .row > .col > .row > .lower-btn-row {
+    padding-right: 2.1rem !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
+    + .side-bar {
+    .sidenav-section,
+    .sidenav-section-Document {
+      height: calc(100dvh - 0.4rem);
+    }
+  }
 }

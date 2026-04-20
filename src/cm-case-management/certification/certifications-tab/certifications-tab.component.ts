@@ -22,7 +22,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Table } from 'primeng/table';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import * as moment from 'moment';
+import moment from 'moment';
 import { SortEvent } from 'primeng/api';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -77,6 +77,9 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   isResetRequired: boolean = false;
   isLargeScreen: boolean = true;
   public visibleCertifications: boolean = true;
+  // Custom sorting icon variables
+  sortField: string = '';
+  sortOrder: number = 1;
 
   constructor(
     private patientService: PatientService,
@@ -108,6 +111,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
         controls?.at(this.selectedRow)?.get('CertificationHistoryComments')?.setErrors(null);
       }
     });
+    this.setDefaultMenuItems();
     this.getTabInfo();
   }
 
@@ -217,7 +221,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
           this.setValidatorsForm(index);
         });
       });
-    // eslint-disable-next-line @typescript-eslint/quotes
+    // eslint-disable-next-line quotes
     this.subSink.sink = this.coreService?.getSiteParameter("HCM - CERT & A/D DAYS AS 'TO'?").subscribe((response) => {
       this.includeCertEndDate = response === 'N';
     });
@@ -328,6 +332,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   ];
 
   customSort(event: SortEvent) {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
     return Utilities.customSort(event, this.itemsFormArray?.controls, this.headerConfig) as unknown;
   }
   /**Method is used to check spelling */
@@ -443,6 +449,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       .pipe(delay(500))
       .subscribe(() => {
         this.selectedRows = [];
+        this.setDefaultMenuItems();
       });
     this.cloneRow.emit(index);
     this.setValidatorsForm(index + 1);
@@ -457,6 +464,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
     let removeData = this.modalService?.onHide?.subscribe(() => {
+      this.setDefaultMenuItems();
       if (this.modalServiceResponseCheck(responseTypeChangeModelRef, removeData)) {
         if (this.certificationTable?.value?.length > 0 && isContextClick) {
           this.certificationTable.toggleRow(this.certificationTable.value[rowIndex]);
@@ -501,7 +509,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
-        title: 'Delete certification',
+        title: 'Delete certification?',
         message: windowMessage,
         icon: MessageIcon?.warning,
         responseButtons: canButton

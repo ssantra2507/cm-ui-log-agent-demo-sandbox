@@ -1,102 +1,110 @@
-<ng-container *ngIf="this.rdeService.isReady | async">
-  <!-- Timeoout Screen -->
-  <div *ngIf="this.checkTimeout()" class="p-3">
-    <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
-  </div>
-  <!-- Main -->
-  <div *ngIf="!this.rdeService.timeoutExpired">
-    <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-      <!-- main form pane -->
-      <div class="container-fluid form-divide ipad-container-padding">
-        <div class="row justify-content-end mx-5">
-          <div class="d-flex flex-row-reverse align-items-end align-self-end">
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-paperclip"
-              [text]="'Attachments (' + CountFiles() + ')'"
-              (click)="AttachFiles()"
-              class="mirror-sympl-tools-menu"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-map"
-              (click)="OpenQualifyingCriteria()"
-              text="Qualifying Criteria"
-              type="button"
-              class="mirror-sympl-tools-menu"
-              *ngIf="this.qualifyingCriteria?.length > 0"
-            >
-            </sympl-tertiary-button>
-            <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
-          </div>
+@if (this.rdeService.isReady | async) {
+<!-- Timeoout Screen -->
+@if (this.checkTimeout()) {
+<div class="p-3">
+  <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
+</div>
+}
+<!-- Main -->
+@if (!this.rdeService.timeoutExpired) {
+<div>
+  <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <!-- main form pane -->
+    <div class="container-fluid form-divide ipad-container-padding">
+      <div class="row justify-content-end mx-5">
+        <div class="d-flex flex-row-reverse align-items-end align-self-end">
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
+          <sympl-tertiary-button
+            icon="si-paperclip"
+            [text]="'Attachments (' + CountFiles() + ')'"
+            (click)="AttachFiles()"
+            class="mirror-sympl-tools-menu"
+          >
+          </sympl-tertiary-button>
+          @if (this.qualifyingCriteria?.length > 0) {
+          <sympl-tertiary-button
+            icon="si-map"
+            (click)="OpenQualifyingCriteria()"
+            text="Qualifying Criteria"
+            type="button"
+            class="mirror-sympl-tools-menu"
+          >
+          </sympl-tertiary-button>
+          }
+          <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
         </div>
-        <div class="row focus-card">
-          <div class="col">
-            <div class="row pt-3 mx-3 focus-header">
-              <div class="col-4 page-title px-0 wb-bw">{{ focusName }}</div>
-              <div class="col-8">
-                <div class="row">
-                  <div class="col-2 focus-label required pt-1 mt-2">Date &nbsp;</div>
-                  <div class="col-4 form-icon-wrapper px-1">
-                    <cm-date
-                      formControlName="focusDate"
-                      [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                      [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
-                      (onblur)="focusIDAutoAssign()"
-                      ngDefaultControl
-                    ></cm-date>
-                    <span *ngIf="hasError(theForm.get('focusDate'))" class="text-invalid">{{
-                      validationError(theForm.get('focusDate'), 'Date')
-                    }}</span>
-                    <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
-                  </div>
-                  <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
-                  <div class="col-4 form-icon-wrapper px-1">
-                    <cm-text
-                      name="focusID"
-                      formControlName="focusID"
-                      [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                      ngDefaultControl
-                      maxlength="30"
-                      [disabled]="this.formSaved"
-                    ></cm-text>
-                    <span *ngIf="hasError(theForm.get('focusID'))" class="text-invalid">{{
-                      validationError(theForm.get('focusID'), 'Focus ID')
-                    }}</span>
-                    <span *ngIf="!hasError(theForm.get('focusID'))">&nbsp;</span>
-                  </div>
+      </div>
+      <div class="row focus-card">
+        <div class="col">
+          <div class="row pt-3 mx-3 focus-header">
+            <div class="col-4 page-title px-0 wb-bw">{{ focusName }}</div>
+            <div class="col-8">
+              <div class="row">
+                <div class="col-2 focus-label required pt-1 mt-2">Date &nbsp;</div>
+                <div class="col-4 form-icon-wrapper px-1">
+                  <cm-date
+                    formControlName="focusDate"
+                    [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
+                    (onblur)="focusIDAutoAssign()"
+                    ngDefaultControl
+                  ></cm-date>
+                  @if (hasError(theForm.get('focusDate'))) {
+                  <span class="text-invalid">{{ validationError(theForm.get('focusDate'), 'Date') }}</span>
+                  } @if (!hasError(theForm.get('focusDate'))) {
+                  <span>&nbsp;</span>
+                  }
+                </div>
+                <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
+                <div class="col-4 form-icon-wrapper px-1">
+                  <cm-text
+                    name="focusID"
+                    formControlName="focusID"
+                    [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    ngDefaultControl
+                    maxlength="30"
+                    [disabled]="this.formSaved"
+                  ></cm-text>
+                  @if (hasError(theForm.get('focusID'))) {
+                  <span class="text-invalid">{{ validationError(theForm.get('focusID'), 'Focus ID') }}</span>
+                  } @if (!hasError(theForm.get('focusID'))) {
+                  <span>&nbsp;</span>
+                  }
                 </div>
               </div>
             </div>
-            <div class="container-fluid focus-container">
-              <div
-                class="container-fluid mt-3 container-alignment userfields-tab-overflow"
-                [ngClass]="
-                  patientService.expanded
-                    ? theData?.PatientOID && !theData?.EncounterOID
-                      ? 'form-section-nonmodal-expanded-patient'
-                      : 'form-section-nonmodal-expanded-encounter'
-                    : 'form-section-nonmodal-collapsed'
-                "
-                [ngClass]="!theData?.PatientOID ? 'form-section-nonmodal-process' : 'form-section-nonmodal-collapsed'"
-              >
-                <cm-tab-user-fields
-                  *ngIf="theData?.RootField"
-                  [formRawData]="theData"
-                  (keydown)="this.rdeService.toggleTimeoutCheck()"
-                  (mousedown)="this.rdeService.toggleTimeoutCheck()"
-                ></cm-tab-user-fields>
-              </div>
+          </div>
+          <div class="container-fluid focus-container">
+            <div
+              class="container-fluid mt-3 container-alignment userfields-tab-overflow"
+              [ngClass]="
+                !theData?.PatientOID
+                  ? 'form-section-nonmodal-process'
+                  : patientService.expanded
+                  ? !theData?.EncounterOID
+                    ? 'form-section-nonmodal-expanded-patient'
+                    : 'form-section-nonmodal-expanded-encounter'
+                  : 'form-section-nonmodal-collapsed'
+              "
+            >
+              @if (theData?.RootField) {
+              <cm-tab-user-fields
+                [formRawData]="theData"
+                (keydown)="this.rdeService.toggleTimeoutCheck()"
+                (mousedown)="this.rdeService.toggleTimeoutCheck()"
+              ></cm-tab-user-fields>
+              }
             </div>
           </div>
         </div>
       </div>
-    </form>
-  </div>
-</ng-container>
+    </div>
+  </form>
+</div>
+} }

@@ -1,4 +1,5 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 textarea:disabled,
 textarea[readonly] {
@@ -303,12 +304,27 @@ div > .required-grid-control::before {
 .cm-listbox .p-listbox-item {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
   @include border(--alloy-comp-color-table-border-default, 'top');
-  padding-top: 12px !important;
-  padding-bottom: 12px !important;
+
   display: block !important;
+  padding: 0.25rem 1rem !important;
+  line-height: 1.125rem !important;
 
   &:first-child {
     border-top: 0;
+  }
+  &:last-child {
+    @include border(--alloy-comp-color-table-border-default, 'bottom');
+  }
+
+  .text-emphesis {
+    font-weight: 700;
+  }
+
+  .secondary-text {
+    color: var(--alloy-alias-color-text-midtone);
+    i {
+      font-style: normal;
+    }
   }
 }
 
@@ -316,12 +332,14 @@ div > .required-grid-control::before {
   max-height: 21.875rem;
   margin-top: 0.313rem;
   margin-bottom: -1.25rem;
+  padding-left: 0;
 }
 
 .cm-listbox .p-listbox-list {
   max-height: 21.875rem;
   margin-top: 0.313rem;
   margin-bottom: -1.25rem;
+  padding-left: 0;
 }
 
 /* Other Control Styles */
@@ -448,7 +466,6 @@ p-dropdown.ng-invalid.p-inputwrapper-focus {
 }
 
 .form-icon-field {
-  padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
   border-top-right-radius: 0.375rem !important;
   border-bottom-right-radius: 0.375rem !important;
 }
@@ -458,6 +475,18 @@ p-dropdown.ng-invalid.p-inputwrapper-focus {
   padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
   border-top-right-radius: 0.375rem !important;
   border-bottom-right-radius: 0.375rem !important;
+}
+
+.generate-document {
+  .form-icon-field {
+    border-radius: 0px !important;
+  }
+
+  .form-icon-field:focus,
+  .form-icon-field:active {
+    padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
+    border-radius: 0px !important;
+  }
 }
 
 .form-icon-field.doubleicon {
@@ -497,11 +526,27 @@ label {
   @extend .ControlLabel;
 }
 
-.select-field-invalid {
-  @include border(--alloy-alias-color-status-critical-strong, '');
+.ng-select {
+  border-radius: 0.485rem;
+  outline: none !important;
+  &.select-field-invalid > .ng-select-container {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+  }
+  &.select-field-invalid.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+  }
+  &.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+    border-color: var(--alloy-alias-color-border-secondary-strong);
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+  }
+}
 
+.select-field-invalid {
+  border-color: var(--alloy-alias-color-status-critical-strong);
+  border-radius: 0.485rem;
   &:focus {
-    @include border(--alloy-alias-color-status-critical-strong, '');
+    border-color: var(--alloy-alias-color-status-critical-strong);
     box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
   }
 }
@@ -854,16 +899,6 @@ select {
   padding-right: 0.625rem;
 }
 
-.ipad-icon-wrapper .form-icon.fa-times {
-  padding-right: 0.938rem !important;
-  top: 0.813rem;
-}
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .ipad-icon-wrapper .form-icon.fa-times {
-    top: 0.875rem !important;
-  }
-}
-
 .w-fit-content {
   width: fit-content;
 }
@@ -911,6 +946,7 @@ input[type='checkbox'] {
 input[type='checkbox']:hover {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
   box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
+  cursor: pointer;
 }
 input[type='checkbox']:focus {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-border-secondary-subtle);
@@ -971,6 +1007,7 @@ input[type='radio'] {
 input[type='radio']:hover {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
   box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
+  cursor: pointer;
 }
 input[type='radio']:focus {
   -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-border-secondary-subtle);
@@ -1013,21 +1050,32 @@ input[type='radio'][disabled]:checked {
   --webkit-appearance: none;
   border: 0.063rem solid var(--alloy-alias-color-border-default);
 }
-.eachRadioControlfield {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
+input[type='radio']:not(:checked).radio-invalid {
+  border-color: var(--alloy-alias-color-status-critical-strong);
+  &:focus {
+    box-shadow: 0 0 0 0.05rem var(--alloy-alias-color-status-critical-default);
+  }
 }
+
+.mirror-sympl-radio-group {
+  display: flex;
+  gap: 0.25rem;
+
+  label {
+    font-weight: normal;
+    font-size: 14px;
+  }
+}
+
 //ng-dropdown select styles
 .ng-select {
   .ng-select-container {
     @include typography-content(bodymd, --alloy-alias-color-text-default);
     background-color: var(--alloy-alias-color-background-light);
-    border-color: var(--alloy-alias-color-border-default) !important;
+    border-color: var(--alloy-alias-color-border-default);
     border: 0.063rem solid var(--alloy-alias-color-border-default);
     border-radius: 0.125rem;
     -webkit-box-sizing: border-box;
-    box-shadow: 0 1px #0000000f !important;
     box-sizing: border-box;
     width: 100%;
     display: flex;

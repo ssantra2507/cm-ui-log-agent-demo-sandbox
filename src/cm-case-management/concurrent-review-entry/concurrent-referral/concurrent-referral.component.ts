@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, Input, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -10,6 +10,7 @@ import { CommonModule } from '@angular/common';
 import { delay, filter, tap } from 'rxjs/operators';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SubSink } from 'subsink';
+import { Subscription } from 'rxjs';
 @Component({
   selector: 'cm-app-concurrent-referral',
   standalone: true,
@@ -18,14 +19,15 @@ import { SubSink } from 'subsink';
   imports: [CmCoreModule, CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class ConcurrentReferralComponent implements OnInit {
+export class ConcurrentReferralComponent implements OnInit, OnDestroy {
   @Input() referralForm: FormGroup;
   @Input() disableFields: boolean;
   @Input() isInquiry: boolean;
-
+  @Output() formValueChange = new EventEmitter<{ fieldname: string; value: string }>();
   private patientData;
   public reviewDateBeforeCareDate: boolean = false;
   public isPortrait: boolean = false;
+  DispositionSub: Subscription;
   public visibleReferral: boolean = true;
   protected subSink = new SubSink();
   constructor(
@@ -39,7 +41,29 @@ export class ConcurrentReferralComponent implements OnInit {
   ngOnInit() {
     this.setReferralCommentTemplate();
     this.capturePotrait();
+    let dispositionValue: string = '';
+    this.DispositionSub = this.referralForm?.get('HCMDisposition')?.valueChanges.subscribe((resp) => {
+      if (resp && this.referralForm.dirty && resp !== dispositionValue) {
+        dispositionValue = resp;
+        this.CalculateElapsedTime('Disposition');
+      }
+    });
+    this.loadForm('DispositionDate');
+    this.loadForm('DispositionTime');
     this.getTabInfo();
+  }
+
+  private loadForm(fieldName: string = ''): void {
+    let previousValue = this.referralForm.get(fieldName)?.value;
+    let field = '';
+    this.subSink.sink = this.referralForm.get(fieldName).valueChanges.subscribe((currValue) => {
+      if (currValue !== previousValue) {
+        field = fieldName === 'DispositionTime' ? 'HCMCONCURRENTREVIEWS:DispositionDate/Time' : fieldName;
+        currValue = this.referralForm.get('DispositionDate').value || this.referralForm.get('DispositionTime').value;
+        this.formValueChange.emit({ fieldname: field , value: currValue });
+        previousValue = currValue;
+      }
+    });
   }
 
   public checkSpelling(): void {
@@ -48,7 +72,7 @@ export class ConcurrentReferralComponent implements OnInit {
   public validationError(validate: AbstractControl): string | boolean {
     return Utilities.validationError(validate);
   }
-  public CalculateElapsedTime(): void {
+  public CalculateElapsedTime(field: string = ''): void {
     // eslint-disable-next-line @typescript-eslint/dot-notation
     this.referralForm?.controls['DispositionDate']?.updateValueAndValidity();
     // eslint-disable-next-line @typescript-eslint/dot-notation
@@ -60,14 +84,10 @@ export class ConcurrentReferralComponent implements OnInit {
 
     const paDate = this.referralForm?.get('DateToPA')?.value;
     const paTime = this.referralForm?.get('PATime')?.value;
-    const disDate = this.referralForm?.get('DispositionDate')?.value;
-    const disTime = this.referralForm?.get('DispositionTime')?.value;
-    const today = new Date();
-    const toTime = today.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
-    const DispositionTime = disTime ? disTime : toTime;
-    const DispositionDate = disDate ? disDate : today.toLocaleDateString();
-    const paCompainDateTime = `${paDate} ${paTime}`;
-    const disPosCombainDateTime = `${DispositionDate} ${DispositionTime}`;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    const dispoDate = this.referralForm?.get('DispositionDate')?.value;
+    const dispoTime = this.referralForm?.get('DispositionTime')?.value;
+    const dispositionField = this.referralForm?.get('HCMDisposition')?.value?.Name;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paDate
       ? this.checkReviewDate()
@@ -76,41 +96,38 @@ export class ConcurrentReferralComponent implements OnInit {
         this.setFieldData('ElapsedTimePAToDspositn', '0:00'));
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     paTime ? '' : this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+    if (!paDate || !paTime) {
+      this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+      this.setFieldData('PAToDispositionElapsedNumber', 0);
+      return;
+    }
 
-    if (paTime && paDate) {
-      const paDateTimeToCheck = this.parseDateTime(paCompainDateTime);
-      const dispoDateTimeToCheck = this.parseDateTime(disPosCombainDateTime);
-      if (paDateTimeToCheck > dispoDateTimeToCheck) {
-        this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-        this.setFieldData('PAToDispositionElapsedNumber', 0);
-      } else if (paDateTimeToCheck < dispoDateTimeToCheck) {
-        const paDateTime = paCompainDateTime.replace(' ', '#');
-        const setDispoTimeDate = disPosCombainDateTime.replace(' ', '#');
-        const elapsedDays = this.utilities?.elapsedDateTimeFromString(paDateTime, setDispoTimeDate, true);
-        this.setFieldData('ElapsedTimePAToDspositn', elapsedDays);
-        this.setFieldData('PAToDispositionElapsedNumber', parseInt(elapsedDays.split(':')[0]) ?? 0);
-      } else {
-        this.setFieldData('ElapsedTimePAToDspositn', '0:00');
-        this.setFieldData('PAToDispositionElapsedNumber', 0);
-      }
+    const paDateTime = this.combineDateAndTime(paDate, paTime);
+    const now = new Date();
+    const dispoDateTime = dispoDate && dispoTime ? this.combineDateAndTime(dispoDate, dispoTime) : now;
+
+    if (paDateTime > dispoDateTime) {
+      this.setFieldData('ElapsedTimePAToDspositn', '0:00');
+      this.setFieldData('PAToDispositionElapsedNumber', 0);
+    } else {
+      const diffMs = dispoDateTime.getTime() - paDateTime.getTime();
+      const totalMinutes = Math.floor(diffMs / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      const elapsedStr = `${hours}:${minutes.toString().padStart(2, '0')}`;
+      this.setFieldData('ElapsedTimePAToDspositn', elapsedStr);
+      this.setFieldData('PAToDispositionElapsedNumber', hours);
+    }
+
+    if (dispositionField && field === 'Disposition') {
+      const dateStr = now.toLocaleDateString();
+      const timeStr = now.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
+      this.setFieldData('DispositionDate', dateStr);
+      this.setFieldData('DispositionTime', timeStr);
     }
   }
-
-  private parseDateTime(dateTimeString) {
-    const [date, time, modifier] = dateTimeString.split(' ');
-    const [month, day, year] = date.split('/');
-    let [hours, minutes] = time.split(':');
-    const monthInt = parseInt(month, 10) - 1;
-    const dayInt = parseInt(day, 10);
-    const yearInt = parseInt(year, 10);
-    let hoursInt = parseInt(hours, 10);
-    const minutesInt = parseInt(minutes, 10);
-    if (modifier === 'PM' && hoursInt < 12) {
-      hoursInt += 12;
-    } else if (modifier === 'AM' && hoursInt === 12) {
-      hoursInt = 0;
-    }
-    return new Date(yearInt, monthInt, dayInt, hoursInt, minutesInt);
+  private combineDateAndTime(dateStr: string, timeStr: string): Date {
+    return new Date(`${dateStr} ${timeStr}`);
   }
   private setFieldData(fieldName, fieldValue) {
     this.referralForm?.get(fieldName)?.setValue(fieldValue);
@@ -125,9 +142,8 @@ export class ConcurrentReferralComponent implements OnInit {
       });
     }
   }
-  @HostListener('window:resize', ['$event'])
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onResize(event: Event) {
+  @HostListener('window:resize')
+  onResize() {
     this.capturePotrait();
   }
   private capturePotrait() {
@@ -162,5 +178,9 @@ export class ConcurrentReferralComponent implements OnInit {
         this.visibleReferral = true;
         this.setReferralCommentTemplate();
       });
+  }
+
+  ngOnDestroy(): void {
+    this.DispositionSub.unsubscribe();
   }
 }

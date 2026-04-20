@@ -1,0 +1,131 @@
+import { HttpClient } from '@angular/common/http';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
+import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { SubSink } from 'subsink';
+import { ModalResponseButton, Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { saveAs } from 'file-saver';
+import { catchError, of } from 'rxjs';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+
+@Component({
+  selector: 'cm-app-pdf-viewer',
+  standalone: true,
+  imports: [NgxExtendedPdfViewerModule, NgxSpinnerModule],
+  templateUrl: './pdf-viewer.component.html',
+  styleUrl: './pdf-viewer.component.scss',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
+})
+export class PdfViewerComponent implements OnInit {
+  pdfSrc;
+  fileId;
+  loading: boolean;
+  public subSink = new SubSink();
+  public numOfDocuments = 1;
+  public page = 1;
+  public pdfBlob;
+  public isTabDevice;
+  fileName: string;
+  messageRef: BsModalRef;
+
+  constructor(
+    private http: HttpClient,
+    private spinner: NgxSpinnerService,
+    private sanitizer: DomSanitizer,
+    private documentService: DocumentViewerService,
+    private route: ActivatedRoute,
+    private modalService: BsModalService
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
+  ngOnInit(): void {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.loading = true;
+    this.route.queryParamMap.subscribe((params) => {
+      this.fileId = params.get('id');
+      this.fileName = params.get('name');
+
+      if (this.fileId) {
+        this.subSink.sink = this.documentService
+          .getFileByOID(this.fileId)
+          .pipe(
+            catchError((error) => {
+              console.error('Error loading PDF:', error);
+              this.loading = false;
+              this.spinner.hide();
+              const message = 'API error:Failed to load pdf';
+              this.openMessage(
+                message,
+                '',
+                MessageIcon.error,
+                [
+                  {
+                    text: 'OK',
+                    value: 'OK',
+                    buttonType: MessageButtonType.secondary,
+                    action: MessageAction.close,
+                  },
+                ],
+                false
+              );
+              return of(null); // continue flow
+            })
+          )
+          .subscribe((blob: Blob) => {
+            if (blob) {
+              const blobUrl = URL.createObjectURL(blob);
+              this.pdfBlob = blob;
+              this.pdfSrc = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+              this.loading = false;
+              this.spinner.hide();
+            }
+          });
+      }
+    });
+  }
+  onPagesLoaded(event) {
+    this.numOfDocuments = event.pagesCount;
+  }
+
+  onPageChange(event) {
+    this.page = event.detail.page || 1;
+  }
+
+  downloadPdf() {
+    saveAs(this.pdfBlob, `${this.fileName}.pdf`);
+  }
+
+  openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    responsebuttons: ModalResponseButton[] = [],
+    error: boolean
+  ) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        responseButtons: responsebuttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.messageRef.onHide.subscribe(() => {
+      if (error) {
+        window.close();
+      }
+    });
+  }
+}

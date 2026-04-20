@@ -1,5 +1,6 @@
 import { EventEmitter, Injectable, Output } from '@angular/core';
 import { MidasFunctions, RiskManagement, RiskService, SecureCommentInfo, UserFormForm } from 'projects/cm-midas-api';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { NonPatientDeleteModules } from 'src/cm-model/patient-relations';
 import { RiskEvent } from 'src/cm-model/risk-event';
 
@@ -15,6 +16,24 @@ export class RiskEventService {
   @Output() notifyFromQM = new EventEmitter<boolean>();
   /** NotifyQMComments - Event Emitter to notify the Comments Component to copy the outcomes and Comments from Risk to QM Comments */
   @Output() notifyQMComments = new EventEmitter<boolean>();
+
+  qmEventFromRiskCreated = new BehaviorSubject<boolean>(false);
+
+  sendRiskToCompliance = new BehaviorSubject<boolean>(false);
+  getCopyRiskToCompliance(): Observable<boolean> {
+    return this.sendRiskToCompliance.asObservable();
+  }
+
+  setCopyRiskToCompliance(state: boolean): void {
+    this.sendRiskToCompliance.next(state);
+  }
+
+  setQmEventFromRiskCreated(state: boolean): void {
+    this.qmEventFromRiskCreated.next(state);
+  }
+  getQmEventFromRiskCreated(): Observable<boolean> {
+    return this.qmEventFromRiskCreated.asObservable();
+  }
 
   constructor(private apiRiskService: RiskService) {}
 
@@ -43,10 +62,11 @@ export class RiskEventService {
    *  serviceURL/episode/sessionID
    *  @param riskEvent is the riskEvent JSON object containing all data for the Risk Event to be saved.
    */
-  public saveRiskEvent(riskEvent: RiskManagement, extScreenData: UserFormForm) {
+  public saveRiskEvent(riskEvent: RiskManagement, extScreenData: UserFormForm, saveOnly: number) {
     return this.apiRiskService.setRiskManagement({
       Data: riskEvent,
       ExtScreenData: extScreenData,
+      SaveOnly:saveOnly
     });
   }
 

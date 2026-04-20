@@ -8,6 +8,7 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge severity */
 @Component({
+  standalone: false,
   selector: 'cm-encounter-discharge-severity',
   templateUrl: './severity.component.html',
   styleUrls: ['./severity.component.scss'],

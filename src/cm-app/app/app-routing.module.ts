@@ -6,7 +6,12 @@ import { LoginComponent } from 'src/cm-app/app/login/login.component';
 import { MCGHandleExitComponent } from 'src/cm-case-management/concurrent-review-entry/mcg/handle-exit.component';
 import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.component';
 import { PageNotFoundComponent } from './page-not-found.component';
-
+import { RedirectionComponent } from './resetpassword/redirection/redirection.component';
+import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassword.component';
+import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
+import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
+import { HomeComponent } from './home/home.component';
+import { AddReminderComponent } from './addreminder/addreminder.component';
 export const routes: Routes = [
   {
     path: '',
@@ -15,6 +20,14 @@ export const routes: Routes = [
   {
     path: 'login',
     component: LoginComponent,
+  },
+  {
+    path: 'Account/resetpassword/:Token',
+    component: RedirectionComponent,
+  },
+  {
+    path: 'Account/updatepassword',
+    component: ResetpasswordComponent,
   },
   {
     path: 'login/:AccessGUID',
@@ -35,6 +48,12 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'reporting',
+    loadChildren: () => import('src/cm-reporting/cm-reporting.routes').then((m) => m.REPORTS_ROUTES),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
   },
@@ -46,18 +65,23 @@ export const routes: Routes = [
   },
   {
     path: 'home',
-    loadComponent: () => import('src/cm-app/app/home/home.component').then((m) => m.HomeComponent),
+    component: HomeComponent,
     canActivate: [AuthenticationGuard],
   },
   {
     path: 'home/:AccessGUID',
-    loadComponent: () => import('src/cm-app/app/home/home.component').then((m) => m.HomeComponent),
+    component: HomeComponent,
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
   {
     path: 'worklist',
     loadChildren: () => import('src/cm-worklist/cm-worklist.module').then((m) => m.CmWorklistModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'dashboards',
+    loadChildren: () => import('src/cm-dashboard/cm-dashboard.module').then((m) => m.CmDashboardModule),
     canActivate: [AuthenticationGuard],
   },
   {
@@ -90,14 +114,14 @@ export const routes: Routes = [
   },
   {
     path: 'remindernote/:action/:NoteIndex',
-    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then((m) => m.AddReminderComponent),
+    component: AddReminderComponent,
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'remindernote/:OpenItemsIndex',
-    loadComponent: () => import('src/cm-app/app/addreminder/addreminder.component').then((m) => m.AddReminderComponent),
+    component: AddReminderComponent,
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -114,6 +138,14 @@ export const routes: Routes = [
     path: 'casemanagement',
     loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
     canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'document-viewer',
+    component: DocumentViewerComponent,
+  },
+  {
+    path: 'pdf-viewer',
+    component: PdfViewerComponent,
   },
   {
     path: 'casemanagement/concurrentreview/mcgexit',

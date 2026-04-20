@@ -30,8 +30,8 @@
           "
           formArrayName="Procedures"
         >
+          @for (item of this.getControls(theForm, 'Procedures'); track item; let i = $index) {
           <div
-            *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
             class="form-row row p-0 m-0"
             [ngClass]="
               i === currentRow && !isInquiry
@@ -149,10 +149,12 @@
               </ul>
             </div>
           </div>
+          }
         </div>
       </div>
 
-      <div *ngIf="procedureGridLength > intialNumofRows" class="cm-view-more-background">
+      @if (procedureGridLength > intialNumofRows) {
+      <div class="cm-view-more-background">
         <div class="btn-view-more-less-container">
           <sympl-tertiary-button
             type="button"
@@ -162,16 +164,15 @@
           ></sympl-tertiary-button>
         </div>
       </div>
+      }
       <div class="row validation-row mb-3 mx-0">
         <div class="col text-invalid">&nbsp;{{ procedureErrorMessage }}</div>
       </div>
       <div class="p-2" formArrayName="Procedures">
-        <div
-          *ngFor="let item of this.getControls(theForm, 'Procedures'); let childi = index"
-          formGroupName="{{ childi }}"
-          [hidden]="childi !== this.currentRow"
-        >
-          <div *ngIf="isProcedureDependentGridExpanded; else collapsed">
+        @for (item of this.getControls(theForm, 'Procedures'); track item; let childi = $index) {
+        <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow">
+          @if (isProcedureDependentGridExpanded) {
+          <div>
             <div #proceduresgrid class="border-rounded border-alloy-subtle mt-2 px-3">
               <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
                 <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
@@ -279,25 +280,24 @@
                       <label>CPT Modifier</label>
                     </div>
                     <div class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame" [formGroup]="item">
+                      @if (theModel && theModel.Procedures) {
                       <cm-dictionarymultr
-                        *ngIf="theModel && theModel.Procedures"
                         dictionary="CPTMODIFIER"
                         fgName="CPTModifierDetails"
                         [templateItem]="getCptModifiersTemplate()"
-                        [parentArray]="theModel.Procedures[childi]?.CPTModifierDetails"
+                        [parentArray]="theModel?.Procedures[childi]?.CPTModifierDetails"
                         [disabled]="!hasValue(item) || isInquiry"
                         [displayFields]="['Code', 'Name']"
                         [displayBoth]="true"
                         (changed)="onUIControlValueChange('CPTModifierDetails', $event)"
                       ></cm-dictionarymultr>
+                      }
                     </div>
                   </div>
                   <div class="row validation-row">
                     <div class="ml-auto me-lg-1 col-lg-10 col-md-12">
-                      <span
-                        *ngIf="hasError(this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails'))"
-                        class="text-invalid"
-                      >
+                      @if (hasError(this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails'))) {
+                      <span class="text-invalid">
                         {{
                           validationError(
                             this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails'),
@@ -305,26 +305,30 @@
                           )
                         }}
                       </span>
+                      }
                     </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-          <ng-template #collapsed>
-            <div (click)="toggleExpandCollapseBtn()">
-              <span [ngClass]="getDependentGridClass(isProcedureDependentGridExpanded)" class="cm-twisty-icon">
-                <span #collapseTitle class="mr-4">
-                  <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
-                  <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
-                </span>
-                <span #firtFieldLabel class="mr-3 cm-text-align">
-                  <label class="cm-contains-label" *ngIf="getAnesthesiologistFieldData()">Contains data</label>
-                </span>
+          } @else {
+          <div (click)="toggleExpandCollapseBtn()">
+            <span [ngClass]="getDependentGridClass(isProcedureDependentGridExpanded)" class="cm-twisty-icon">
+              <span #collapseTitle class="mr-4">
+                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
+                <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
               </span>
-            </div>
-          </ng-template>
+              <span #firtFieldLabel class="mr-3 cm-text-align">
+                @if (getAnesthesiologistFieldData()) {
+                <label class="cm-contains-label">Contains data</label>
+                }
+              </span>
+            </span>
+          </div>
+          }
         </div>
+        }
       </div>
     </div>
     <div class="ml-1 me-1 pe-2 ps-2">
@@ -338,7 +342,7 @@
             dictionary="Providers"
             fgName="Consultants"
             [templateItem]="consultantsTemplate"
-            [parentArray]="theModel.Consultants"
+            [parentArray]="theModel?.Consultants"
             [disabled]="isInquiry"
             (changed)="onUIControlValueChange('Consultants', $event)"
           ></cm-dictionarymultr>
@@ -347,7 +351,9 @@
       <div class="row validation-row">
         <div class="ml-auto col-lg-10 col-md-12 ps-1">
           <!-- <span class="text-invalid">This is Required Feild</span> -->
-          <span *ngIf="isInvalid('Consultants')" class="text-invalid">Duplicate entries found.</span>
+          @if (isInvalid('Consultants')) {
+          <span class="text-invalid">Duplicate entries found.</span>
+          }
         </div>
       </div>
     </div>

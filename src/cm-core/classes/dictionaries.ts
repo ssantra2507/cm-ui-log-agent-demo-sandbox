@@ -692,6 +692,24 @@ export enum DictionaryEnum {
   FocusDefnDateFields = 'FocusDefnDateFields',
   FocusDefnTimeFields = 'FocusDefnTimeFields',
   FocusDefnComboDateTimeFields = 'FocusDefnComboDateTimeFields',
+  // SDOH Dictionaries
+  SDOHGender431 = 'SDOHGender_431',
+  SDOHGeography432 = 'SDOHGeography_432',
+  SDOHSexualOrient433 = 'SDOHSexualOrient_433',
+  SDOHGroup434 = 'SDOHGroup_434',
+  SDOHRACE435 = 'SDOHRACE_435',
+  SDOHClass436 = 'SDOHClass_436',
+  SDOHRACEEthinicity437 = 'SDOHRACEEthinicity_437',
+  SDOHTerm438 = 'SDOHTerm_438',
+  SDOHEnglishProf430 = 'SDOHEnglishProf_430',
+  SDOHDisability429 = 'SDOHDisability_429',
+  Languages191 = 'Languages_191',
+  CareManagementDocuments = 'CareManagementDocuments',
+  ReporTrackGroups = 'ReporTrackGroups',
+  AllCareManagementDocuments = 'AllCareManagementDocuments',
+  ReporTrackGroupsByProduct ='ReporTrackGroupsByProduct',
+  CareManagementDocFunctions ='CareManagementDocFunctions',
+
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*

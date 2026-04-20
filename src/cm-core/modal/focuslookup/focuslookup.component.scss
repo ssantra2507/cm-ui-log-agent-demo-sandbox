@@ -1,5 +1,5 @@
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 .radio-line {
   padding-top: 12px;
 }
@@ -17,7 +17,6 @@
 .right {
   right: 0;
 }
-
 .dot {
   height: 5px;
   width: 5px;

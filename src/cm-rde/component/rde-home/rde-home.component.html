@@ -1,462 +1,519 @@
 <!-- These templates allow label tooltips to support white space and HTML encoding -->
 <ng-template #facilityTooltip>
-  <div [innerHtml]="formatInnerHTML(this.rdeService.siteParameters.RDEFacilityHelp)"></div
-></ng-template>
+  <div [innerHtml]="formatInnerHTML(this.rdeService.siteParameters.RDEFacilityHelp)"></div>
+</ng-template>
 <ng-template #eventDateTooltip>
-  <div [innerHtml]="formatInnerHTML(this.rdeService.siteParameters.RDEEventDateHelp)"></div
-></ng-template>
+  <div [innerHtml]="formatInnerHTML(this.rdeService.siteParameters.RDEEventDateHelp)"></div>
+</ng-template>
 <ng-template #affIndividualTooltip>
   <div [innerHtml]="formatInnerHTML(this.rdeService.siteParameters.RDEAffectedIndividualHelp)"></div>
 </ng-template>
 
-<ng-container *ngIf="this.rdeService.isReady | async">
-  <!-- Timeoout Screen -->
-  <div *ngIf="!this.checkAccess() && this.rdeService.isRdeAccessLoaded" class="p-3">
-    <lib-cm-rde-timeout></lib-cm-rde-timeout>
-  </div>
-
-  <!-- Main Form -->
-  <form
-    *ngIf="this.checkAccess()"
-    [formGroup]="rdeForm"
-    autocomplete="off"
-    autocorrect="off"
-    autocapitalize="off"
-    spellcheck="false"
-    class="ipad-form-mb"
-  >
-    <div class="container-fluid">
-      <div class="row rde-form-title mt-3 mx-2">
-        <div class="col-md-2"></div>
-        <div class="col-md-6 d-flex align-items-center text-start" [ngClass]="isIOSDevice() ? '' : 'ps-0'">
-          <span class="modal-subtitle" *ngIf="this.formTitle !== 'Form Selected '"> {{ formTitle }} &nbsp; </span>
-          <span *ngIf="this.formTitle === 'Form Selected '" class="Focus-Rde-Heading">{{ formTitle }} &nbsp;</span>
-          <span *ngIf="this.formTitle === 'Form Selected '" class="pt-name">
-            {{ this.rdeForm.controls.selectedForm.value?.Name }}
-          </span>
-        </div>
-        <div class="col-md-2 ipad-help-button custom-bottom-5-px" [ngClass]="isIOSDevice() ? '' : 'pe-0'">
-          <sympl-tertiary-button
-            [ngClass]="isIOSDevice() ? 'pe-3' : ''"
-            icon="si-help-circle"
-            text="Help"
-            class="float-end mirror-sympl-tools-menu"
-            (click)="loadHelpDocument()"
-          >
-          </sympl-tertiary-button>
-        </div>
+@if (this.rdeService.isReady | async) {
+<!-- Timeoout Screen -->
+@if (!this.checkAccess() && this.rdeService.isRdeAccessLoaded) {
+<div class="p-3">
+  <lib-cm-rde-timeout></lib-cm-rde-timeout>
+</div>
+}
+<!-- Main Form -->
+@if (this.checkAccess()) {
+<form
+  [formGroup]="rdeForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid">
+    <div class="row rde-form-title mt-3 mx-2">
+      <div class="col-md-2"></div>
+      <div class="col-md-6 d-flex align-items-center text-start" [ngClass]="isIOSDevice() ? '' : 'ps-0'">
+        @if (this.formTitle !== 'Form Selected ') {
+        <span class="modal-subtitle"> {{ formTitle }} &nbsp; </span>
+        } @if (this.formTitle === 'Form Selected ') {
+        <span class="Focus-Rde-Heading">{{ formTitle }} &nbsp;</span>
+        } @if (this.formTitle === 'Form Selected ') {
+        <span class="pt-name">
+          {{ this.rdeForm.controls.selectedForm.value?.Name }}
+        </span>
+        }
       </div>
-
-      <div class="row rde-horizontal-line ipad-rde-horizontal-line p-0">
-        <div class="col-md-2"></div>
-        <div class="col-md-8 custom-bottom-20-px">
-          <hr class="header-border-ipad border-alloy-default" />
-        </div>
+      <div class="col-md-2 ipad-help-button custom-bottom-5-px" [ngClass]="isIOSDevice() ? '' : 'pe-0'">
+        <sympl-tertiary-button
+          [ngClass]="isIOSDevice() ? 'pe-3' : ''"
+          icon="si-help-circle"
+          text="Help"
+          class="float-end mirror-sympl-tools-menu"
+          (click)="loadHelpDocument()"
+        >
+        </sympl-tertiary-button>
       </div>
-
-      <div class="bottom-container" [style.display]="!showPatientLookup ? 'block' : 'none'">
-        <div class="row rde-form-type-select p-0">
-          <div class="col-md-2"></div>
-          <!-- Single Form Type Display (if applicable) -->
-          <div *ngIf="this.rdeService?.singleFormType" class="col-md-7 pb-1">
-            {{ this.rdeService?.singleFormTypeDisplayText }}
-          </div>
-          <!-- Radio group -->
-          <div *ngIf="!this.rdeService?.singleFormType" class="col-md-7 text-start ps-3 d-flex mb-2">
-            <label class="eachRadioControlfield pr-4" for="typeRisk">
-              <input
-                type="radio"
-                name="formType"
-                id="typeRisk"
-                value="risk"
-                (change)="resetForm()"
-                formControlName="formType"
-              />
-              <span class="pl-2">Risk</span>
-            </label>
-
-            <label class="eachRadioControlfield" for="typePatRel">
-              <input
-                type="radio"
-                name="formType"
-                id="typePatRel"
-                value="pt-relation"
-                (change)="resetForm()"
-                formControlName="formType"
-              />
-              <span class="pl-2">Patient Relations</span>
-            </label>
-          </div>
-          <div class="col-md-1"></div>
-        </div>
-
-        <div class="sympl-grid" [ngClass]="isIOSDevice() === true ? '' : 'sympl-col-offset-2'">
-          <!-- Form Selection -->
-          <div
-            *ngIf="this.rdeForm?.controls?.formType?.value"
-            class="text-start"
-            [ngClass]="isIOSDevice() === true ? 'sympl-col-6 pl-5' : 'sympl-col-5'"
-          >
-            <p-listbox
-              #rdeListbox
-              [options]="forms"
-              formControlName="selectedForm"
-              name="selectedForm"
-              [multiple]="false"
-              [metaKeySelection]="true"
-              styleClass="cm-listbox rde-listbox"
-              [listStyle]="{}"
-              [filter]="true"
-              (onChange)="formSelected(true)"
+    </div>
+    <div class="row rde-horizontal-line ipad-rde-horizontal-line p-0">
+      <div class="col-md-2"></div>
+      <div class="col-md-8 custom-bottom-20-px">
+        <hr class="header-border-ipad border-alloy-default" />
+      </div>
+    </div>
+    <div class="bottom-container" [style.display]="!showPatientLookup ? 'block' : 'none'">
+      <div class="row rde-form-type-select p-0">
+        <div class="col-md-2"></div>
+        <!-- Cards -->
+        <div class="col-md-7 text-start ps-3 d-flex mb-2 pb-2">
+          @if (this.rdeService?.siteParameters?.RDERiskScreenActive) {
+          <div class="riskcontainer me-4" [ngClass]="isRiskCardSelected ? 'card-clicked' : ''">
+            <sympl-card
+              clickable="true"
+              (click)="setFormType('risk')"
+              full-width="true"
+              full-height="true"
+              aria-label="Select Risk form"
+              [ariaSelected]="isRiskCardSelected ? true : false"
             >
-              <ng-template let-form pTemplate="item">
-                <ng-template #tooltip>
-                  <div [innerHtml]="formatInnerHTML(form.value?.HelpText)"></div>
-                </ng-template>
-                <div>
-                  {{ form.label }}
-
-                  <sympl-icon
-                    *ngIf="form.value?.HelpText"
-                    name="si-info-outline"
+              <sympl-card-header>Risk</sympl-card-header>
+              <sympl-card-content [ngStyle]="RDERiskDescription?.length > 300 ? { 'overflow-y': 'auto' } : {}">
+                {{ RDERiskDescription }}
+              </sympl-card-content>
+              <sympl-card-actions aria-label="Select Risk form">
+                <sympl-card-action-link>
+                  @if(isRiskCardSelected){<sympl-icon name="si-check" size="sm" container="body"></sympl-icon
+                  ><span class="align-icon pl-1">Selected</span> }@else { Select }</sympl-card-action-link
+                >
+              </sympl-card-actions>
+            </sympl-card>
+          </div>
+          } @if (this.rdeService?.siteParameters?.RDEPatRelScreenActive) {
+          <div class="riskcontainer me-4" [ngClass]="isPatientRelationsCardSelected ? 'card-clicked' : ''">
+            <sympl-card
+              clickable="true"
+              (click)="setFormType('pt-relation')"
+              full-width="true"
+              full-height="true"
+              [ariaSelected]="isPatientRelationsCardSelected ? true : false"
+              aria-label="Select Patient Relations form"
+            >
+              <sympl-card-header>Patient Relations</sympl-card-header>
+              <sympl-card-content [ngStyle]="RDEPatrelDescription.length > 300 ? { 'overflow-y': 'auto' } : {}">
+                {{ RDEPatrelDescription }}
+              </sympl-card-content>
+              <sympl-card-actions aria-label="Select Patient Relations form">
+                <sympl-card-action-link>
+                  @if(isPatientRelationsCardSelected) {<sympl-icon
+                    name="si-check"
                     size="sm"
-                    class="pl-1"
-                    [tooltip]="tooltip"
                     container="body"
                   ></sympl-icon>
-                  <sympl-icon name="si-chevron-right" size="sm" class="float-end"></sympl-icon>
-                </div>
-              </ng-template>
-            </p-listbox>
+                  <span class="align-icon pl-1">Selected</span> }@else { Select }</sympl-card-action-link
+                >
+              </sympl-card-actions>
+            </sympl-card>
           </div>
-          <!-- Facility Lookup Screen -->
-          <div
-            class="sympl-col-5 text-start pl-4"
-            [ngClass]="{ 'd-block': showFacilityLookup, 'd-none': !showFacilityLookup }"
+          }
+        </div>
+      </div>
+      <div class="row rde-form-type-select p-0 pb-3">
+        <div class="col-md-2"></div>
+        <div class="col-md-7 d-flex">
+          @if(rdeForm.controls.formType.value === 'risk' ){
+          <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Risk form</div>
+          } @if(rdeForm.controls.formType.value === 'pt-relation' ){
+          <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Patient Relations form</div>
+          } @if(showFacilityLookup && rdeForm.controls.formType.value === 'risk' ){
+          <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">Enter the details of the selected Risk form</div>
+          } @if(showFacilityLookup && rdeForm.controls.formType.value === 'pt-relation' ){
+          <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">
+            Enter the details of the selected Patient Relations form
+          </div>
+          }
+        </div>
+      </div>
+      <div class="sympl-grid" [ngClass]="isIOSDevice() === true ? '' : 'sympl-col-offset-2'">
+        <!-- Form Selection -->
+        @if (this.rdeForm?.controls?.formType?.value) {
+        <div
+          class="text-start padding-ipad list-dropdown-width"
+          [ngClass]="isIOSDevice() === true ? 'sympl-col-6 pl-5' : 'sympl-col-5'"
+        >
+          <p-listbox
+            #rdeListbox
+            [options]="forms"
+            formControlName="selectedForm"
+            name="selectedForm"
+            [multiple]="false"
+            [metaKeySelection]="true"
+            styleClass="cm-listbox rde-listbox"
+            [listStyle]="{}"
+            optionLabel="label"
+            optionValue="value"
+            [filter]="true"
+            (onChange)="formSelected(true)"
           >
-            <div class="sympl-grid">
-              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4'">
-                <label for="Facility" class="ipad-label" data-placement="bottom"> Facility </label>
+            <ng-template let-form pTemplate="item">
+              <ng-template #tooltip>
+                <div [innerHtml]="formatInnerHTML(form.value?.HelpText)"></div>
+              </ng-template>
+              <div>
+                {{ form.label }}
+                @if (form.value?.HelpText) {
                 <sympl-icon
                   name="si-info-outline"
                   size="sm"
                   class="pl-1"
-                  [tooltip]="facilityTooltip"
+                  [tooltip]="tooltip"
                   container="body"
                 ></sympl-icon>
+                }
+                <sympl-icon name="si-chevron-right" size="sm" class="float-end"></sympl-icon>
               </div>
-              <div
-                *ngIf="facilityIsDictionary"
-                class="form-icon-wrapper facility-dropdown"
-                [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pt-2 w-100' : 'sympl-col-5'"
-                placement="top"
-              >
-                <cm-dictionary
-                  *ngIf="facilityIsDictionary"
-                  formControlName="Facility"
-                  dictionary="Facilities"
-                  [cmclass]="'form-icon-field'"
-                ></cm-dictionary>
-              </div>
-              <div
-                *ngIf="!facilityIsDictionary"
-                class="sympl-col-7 ps-2 ipad-col-md-12 form-icon-wrapper facility-dropdown"
-                appLongPress
-                #Name="bs-tooltip"
-                [tooltip]="facilityName ? facilityName : ''"
-                (longPress)="Name.show()"
-                (hideTooltip)="Name.hide()"
-                [isTextControl]="true"
-                [adaptivePosition]="false"
-                placement="top"
-              >
-                <ng-select
-                  *ngIf="!facilityIsDictionary"
-                  placeholder=" "
-                  [items]="parsedFacilities"
-                  bindLabel="Name"
-                  formControlName="Facility"
-                >
-                </ng-select>
-              </div>
-            </div>
-            <div class="sympl-grid mt-0">
-              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4'">
-                <label for="eventDate" class="ipad-event-date-label" data-placement="bottom"> Event Date </label>
-                <sympl-icon
-                  name="si-info-outline"
-                  size="sm"
-                  class="pl-1"
-                  [tooltip]="eventDateTooltip"
-                  container="body"
-                ></sympl-icon>
-              </div>
-              <div class="form-icon-wrapper sympl-col-7" [ngClass]="isIOSDevice() === true ? 'pt-0 w-100' : ''">
-                <cm-date formControlName="eventDate"></cm-date>
-
-                <div
-                  *ngIf="hasError(rdeForm?.controls?.eventDate) && rdeForm?.controls?.eventDate?.touched"
-                  class="text-invalid ipad-ml-3"
-                >
-                  {{ validationError(rdeForm?.controls?.eventDate, 'Event Date') }}
-                </div>
-              </div>
-            </div>
-            <div class="sympl-grid mt-0">
-              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4 pt-0'">
-                <label for="entryType" class="ipad-label" data-placement="bottom"> Affected Individual </label>
-                <sympl-icon
-                  name="si-info-outline"
-                  size="sm"
-                  class="pl-1"
-                  [tooltip]="affIndividualTooltip"
-                  container="body"
-                ></sympl-icon>
-              </div>
-              <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pt-0' : 'sympl-col-6'">
-                <div class="sympl-grid">
-                  <div class="sympl-col-12 pt-0">
-                    <label class="eachRadioControlfield" for="patientType">
-                      <input
-                        type="radio"
-                        name="entryType"
-                        id="patientType"
-                        value="patient"
-                        label="Patient"
-                        formControlName="entryType"
-                      />
-                      <span class="pl-2">Patient</span>
-                    </label>
-                  </div>
-                  <div class="sympl-col-12 pt-0">
-                    <label class="eachRadioControlfield me-3" for="nonpatientType">
-                      <input
-                        type="radio"
-                        name="entryType"
-                        id="nonpatientType"
-                        value="nonpatient"
-                        label="Non-Patient"
-                        formControlName="entryType"
-                      />
-                      <span class="pl-2">Non-Patient</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="form-row row ps-0">
-              <div *ngIf="!isIOSDevice()" class="col-md-4 btn-spacing"></div>
-              <div class="col-md-7">
-                <div class="row mt-2 ipad-margin-top mb-2">
-                  <div class="col lower-btn-section d-flex">
-                    <sympl-secondary-button
-                      type="button"
-                      text="Cancel"
-                      class="ms-0 me-2 text-nowrap button-pad float-end pe-2"
-                      (click)="cancelFormLookup()"
-                    ></sympl-secondary-button>
-                    <sympl-primary-button
-                      type="submit"
-                      text="{{ rdeForm?.controls?.entryType?.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
-                      class="mx-2 text-nowrap button-pad float-end"
-                      [disabled]="
-                        rdeForm?.controls?.Facility?.errors ||
-                        rdeForm?.controls?.eventDate?.errors ||
-                        !rdeForm?.controls?.entryType?.value
-                      "
-                      (click)="submitFormNavigation()"
-                    ></sympl-primary-button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+            </ng-template>
+          </p-listbox>
         </div>
-      </div>
-    </div>
-
-    <div [style.display]="showPatientLookup ? 'block' : 'none'" class="form-encounter-details">
-      <div class="first-row ipad-input-ml">
-        <div class="form-item item-facility lg-d">
-          <label for="FacilityName" class="search-label padd-top-label">Facility</label>
-          <div class="search-textbox ipad-facility-w col-xl-3 ps-0">
-            <cm-text formControlName="FacilityName" [readonly]="true"></cm-text>
-          </div>
-        </div>
-        <div class="form-item item-edate lg-d mt-10">
-          <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
-          <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
-            <cm-date formControlName="eventDateReadOnly" [readonly]="true"></cm-date>
-          </div>
-        </div>
-      </div>
-      <div class="second-row ipad-input-ml">
-        <div class="form-item lg-d">
-          <div class="search-label">
-            <label for="searchType" class="ipad-label-bottom">Search By</label>
-          </div>
-          <div class="radio-item radio-lg d-flex">
-            <label
-              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 d-flex align-items-center"
-              [ngClass]="{ 'radio-disable': blockLookupByName }"
-              for="nameSearchType"
-            >
-              <input
-                class="radio-input custom-width-0-px"
-                type="radio"
-                name="searchType"
-                id="nameSearchType"
-                value="nameSearch"
-                label="Name"
-                formControlName="searchType"
-                [attr.disabled]="blockLookupByName ? '' : null"
-              />
-              <span class="pl-2 search-label ipad-alignment">Name</span>
-            </label>
-            <label
-              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0 d-flex align-items-center"
-              [ngClass]="{ 'radio-disable': blockLookupByNumber }"
-              for="numberSearchType"
-            >
-              <input
-                class="radio-input custom-width-0-px"
-                type="radio"
-                name="searchType"
-                id="numberSearchType"
-                value="numberSearch"
-                label="Number"
-                formControlName="searchType"
-                [attr.disabled]="blockLookupByNumber ? '' : null"
-              />
-              <span class="pl-2 search-label ipad-alignment">Number</span>
-            </label>
-          </div>
-        </div>
-        <div class="search-input" *ngIf="rdeForm?.controls?.searchType?.value === 'nameSearch'">
-          <div class="form-item search-name lg-d mt-10">
-            <label
-              for="LastName"
-              [ngClass]="
-                lastNameMinLength > 0
-                  ? 'rde-required search-label ipad-label-bottom ipad-label-left'
-                  : 'search-label ipad-label-bottom'
-              "
-              >Last Name</label
-            >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-text formControlName="LastName"></cm-text>
+        }
+        <!-- Facility Lookup Screen -->
+        <div
+          class="sympl-col-5 text-start pl-4"
+          [ngClass]="{ 'd-block': showFacilityLookup, 'd-none': !showFacilityLookup }"
+        >
+          <div class="sympl-grid">
+            <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4'">
+              <label for="Facility" class="ipad-label" data-placement="bottom"> Facility </label>
+              <sympl-icon
+                name="si-info-outline"
+                size="sm"
+                class="clickable pl-1"
+                [tooltip]="facilityTooltip"
+                container="body"
+              ></sympl-icon>
             </div>
+            @if (facilityIsDictionary) {
             <div
-              *ngIf="rdeForm?.controls?.LastName?.errors?.required && rdeForm?.controls?.FirstName?.touched"
-              class="text-invalid pt-1 ipad-ml-1"
+              class="form-icon-wrapper facility-dropdown"
+              [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pt-2 w-100' : 'sympl-col-5'"
+              placement="top"
             >
-              Last Name is required.
-            </div>
-            <div *ngIf="rdeForm?.controls?.LastName?.errors?.minlength" class="text-invalid pt-1 ipad-ml-1">
-              Last Name must be at least {{ lastNameMinLength }} characters long.
-            </div>
-          </div>
-          <div class="form-item search-name lg-d mt-10">
-            <label
-              for="FirstName"
-              [ngClass]="
-                firstNameMinLength > 0
-                  ? 'rde-required search-label ipad-label-bottom ipad-label-left'
-                  : 'search-label ipad-label-bottom'
-              "
-              >First Name</label
-            >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-text formControlName="FirstName"></cm-text>
-            </div>
-            <div
-              *ngIf="rdeForm?.controls?.FirstName?.errors?.required && rdeForm?.controls?.LastName?.touched"
-              class="text-invalid pt-1 ipad-ml-1"
-            >
-              First Name is required.
-            </div>
-            <div *ngIf="rdeForm?.controls?.FirstName?.errors?.minlength" class="text-invalid pt-1 ipad-ml-3">
-              First Name must be at least {{ firstNameMinLength }} characters long.
-            </div>
-          </div>
-        </div>
-        <div class="search-input item-search" *ngIf="rdeForm?.controls?.searchType?.value === 'numberSearch'">
-          <div class="form-item search-number lg-d mt-10">
-            <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Number</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-              <cm-text formControlName="IDNumber"></cm-text>
-            </div>
-            <div
-              *ngIf="rdeForm?.controls?.IDNumber?.errors?.required && rdeForm?.controls?.IDNumber?.touched"
-              class="text-invalid pt-1 ipad-ml-1"
-            >
-              ID Number is required.
-            </div>
-          </div>
-
-          <div class="form-item search-number lg-d mt-10">
-            <label for="IDType" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Type</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
+              @if (facilityIsDictionary) {
               <cm-dictionary
-                formControlName="IDType"
-                dictionary="PatLookupIDType"
+                formControlName="Facility"
+                dictionary="Facilities"
                 [cmclass]="'form-icon-field'"
               ></cm-dictionary>
+              }
             </div>
+            } @if (!facilityIsDictionary) {
             <div
-              *ngIf="rdeForm?.controls?.IDType?.errors?.required && rdeForm?.controls?.IDNumber?.touched"
-              class="text-invalid pt-1 ipad-ml-1"
+              class="sympl-col-7 ps-2 ipad-col-md-12 form-icon-wrapper facility-dropdown"
+              appLongPress
+              #Name="bs-tooltip"
+              [tooltip]="facilityName ? facilityName : ''"
+              (longPress)="Name.show()"
+              (hideTooltip)="Name.hide()"
+              [isTextControl]="true"
+              [adaptivePosition]="false"
+              placement="top"
             >
-              ID Type is required.
+              @if (!facilityIsDictionary) {
+              <ng-select placeholder=" " [items]="parsedFacilities" bindLabel="Name" formControlName="Facility">
+              </ng-select>
+              }
+            </div>
+            }
+          </div>
+          <div class="sympl-grid mt-0">
+            <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4'">
+              <label for="eventDate" class="ipad-event-date-label" data-placement="bottom"> Event Date </label>
+              <sympl-icon
+                name="si-info-outline"
+                size="sm"
+                class="clickable pl-1"
+                [tooltip]="eventDateTooltip"
+                container="body"
+              ></sympl-icon>
+            </div>
+            <div class="form-icon-wrapper sympl-col-7" [ngClass]="isIOSDevice() === true ? 'pt-0 w-100' : ''">
+              <cm-date formControlName="eventDate"></cm-date>
+              @if (hasError(rdeForm?.controls?.eventDate) && rdeForm?.controls?.eventDate?.touched) {
+              <div class="text-invalid ipad-ml-3">
+                {{ validationError(rdeForm?.controls?.eventDate, 'Event Date') }}
+              </div>
+              }
+            </div>
+          </div>
+          <div class="sympl-grid mt-0">
+            <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4 pt-0'">
+              <label for="entryType" class="ipad-label" data-placement="bottom"> Affected Individual </label>
+              <sympl-icon
+                name="si-info-outline"
+                size="sm"
+                class="clickable pl-1"
+                [tooltip]="affIndividualTooltip"
+                container="body"
+              ></sympl-icon>
+            </div>
+            <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pb-0' : 'sympl-col-6'">
+              <div class="sympl-grid">
+                <div class="sympl-col-12 pt-0">
+                  <label class="eachRadioControlfield" for="patientType">
+                    <input
+                      type="radio"
+                      name="entryType"
+                      id="patientType"
+                      value="patient"
+                      label="Patient"
+                      formControlName="entryType"
+                    />
+                    <span class="pl-2">Patient</span>
+                  </label>
+                </div>
+                <div class="sympl-col-12 pt-0">
+                  <label class="eachRadioControlfield me-3" for="nonpatientType">
+                    <input
+                      type="radio"
+                      name="entryType"
+                      id="nonpatientType"
+                      value="nonpatient"
+                      label="Non-Patient"
+                      formControlName="entryType"
+                    />
+                    <span class="pl-2">Non-Patient</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- General Instructions Text Area Field -->
+          @if (generalInstructionsText) {
+          <div class="sympl-grid mt-0">
+            <div [ngClass]="isIOSDevice() === true ? 'sympl-col-12' : 'sympl-col-4 pt-0'">
+              <label class="ipad-label" data-placement="bottom">General Instructions</label>
+            </div>
+            <div [ngClass]="isIOSDevice() === true ? 'sympl-col-12 pt-0' : 'sympl-col-7'">
+              <div class="generalInstructionsContainer">
+                <div
+                  class="generalTextArea"
+                  style="border: 1px solid var(--alloy-alias-color-border-default); border-radius: 6px"
+                >
+                  <textarea
+                    id="generalInstructionsText"
+                    readonly
+                    [attr.maxLength]="32500"
+                    class="customTextarea"
+                    [value]="generalInstructionsText"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+          }
+          <div class="form-row row ps-0">
+            @if (!isIOSDevice()) {
+            <div class="col-md-4 btn-spacing"></div>
+            }
+            <div class="col-md-7">
+              <div class="row mt-2 ipad-margin-top mb-2">
+                <div class="col lower-btn-section d-flex">
+                  <sympl-secondary-button
+                    type="button"
+                    text="Cancel"
+                    class="ms-0 me-2 text-nowrap button-pad float-end pe-2"
+                    (click)="cancelFormLookup()"
+                  ></sympl-secondary-button>
+                  <sympl-primary-button
+                    type="submit"
+                    text="{{ rdeForm?.controls?.entryType?.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
+                    class="mx-2 text-nowrap button-pad float-end"
+                    [disabled]="
+                      rdeForm?.controls?.Facility?.errors ||
+                      rdeForm?.controls?.eventDate?.errors ||
+                      !rdeForm?.controls?.entryType?.value
+                    "
+                    (click)="submitFormNavigation()"
+                  ></sympl-primary-button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div class="third-row ipad-buttons-bottom-padd">
-        <div class="action-buttons ipad-search-wh">
-          <sympl-secondary-button
-            type="button"
-            text="Back"
-            class="my-2 ms-0 me-2 text-nowrap button-pad pe-2"
-            (click)="cancelPatientLookup()"
-          ></sympl-secondary-button>
-          <sympl-primary-button
-            type="submit"
-            text="Search"
-            class="m-2 text-nowrap button-pad ipad-next-button"
-            (click)="showPatientEncounterLookup()"
-            [disabled]="!rdeForm?.valid || !rdeForm?.value?.searchType"
-          ></sympl-primary-button>
-        </div>
-      </div>
-      <div class="form-row row ipad-form-mb" *ngIf="showEncounterTable">
-        <lib-rde-encounter-component
-          #encounterTable
-          [patientResults]="patientResults"
-          class="w-100"
-        ></lib-rde-encounter-component>
-        <div class="col"></div>
-        <div [ngClass]="isIOSDevice() ? 'col-11' : 'col-8'">
-          <div class="row mt-2 mb-2 mx-0">
-            <div class="col button-section lower-btn-section d-flex justify-content-end">
-              <sympl-secondary-button
-                type="button"
-                text="Back"
-                class="my-2 ms-0 me-2 text-nowrap button-pad pe-2"
-                (click)="cancelPatientLookup()"
-              ></sympl-secondary-button>
-              <sympl-primary-button
-                type="submit"
-                text="Launch Form"
-                class="m-2 me-0 text-nowrap button-pad ipad-next-button"
-                [disabled]="this.encounterTable === undefined || this.encounterTable?.selectedEncounter === null"
-                (click)="launchForm()"
-              ></sympl-primary-button>
-            </div>
-          </div>
-        </div>
-        <div class="col"></div>
       </div>
     </div>
-  </form>
-</ng-container>
+  </div>
+  <div [style.display]="showPatientLookup ? 'block' : 'none'" class="form-encounter-details">
+    <div class="first-row ipad-input-ml">
+      <div class="form-item item-facility lg-d">
+        <label for="FacilityName" class="search-label padd-top-label">Facility</label>
+        <div class="search-textbox ipad-facility-w col-xl-3 ps-0">
+          <cm-text formControlName="FacilityName" [readonly]="true"></cm-text>
+        </div>
+      </div>
+      <div class="form-item item-edate lg-d mt-10">
+        <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
+        <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
+          <cm-date formControlName="eventDateReadOnly" [readonly]="this.rdeService.originalSource === 'EMR'"></cm-date>
+        </div>
+      </div>
+    </div>
+    <div class="second-row ipad-input-ml">
+      <div class="form-item lg-d">
+        <div class="search-label">
+          <label for="searchType" class="ipad-label-bottom">Search By</label>
+        </div>
+        <div class="radio-item radio-lg d-flex">
+          <label
+            class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 d-flex align-items-center"
+            [ngClass]="{ 'radio-disable': blockLookupByName }"
+            for="nameSearchType"
+          >
+            <input
+              class="radio-input custom-width-0-px"
+              type="radio"
+              name="searchType"
+              id="nameSearchType"
+              value="nameSearch"
+              label="Name"
+              formControlName="searchType"
+              [attr.disabled]="blockLookupByName ? '' : null"
+            />
+            <span class="pl-2 search-label ipad-alignment">Name</span>
+          </label>
+          <label
+            class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0 d-flex align-items-center"
+            [ngClass]="{ 'radio-disable': blockLookupByNumber }"
+            for="numberSearchType"
+          >
+            <input
+              class="radio-input custom-width-0-px"
+              type="radio"
+              name="searchType"
+              id="numberSearchType"
+              value="numberSearch"
+              label="Number"
+              formControlName="searchType"
+              [attr.disabled]="blockLookupByNumber ? '' : null"
+            />
+            <span class="pl-2 search-label ipad-alignment">Number</span>
+          </label>
+        </div>
+      </div>
+      @if (rdeForm?.controls?.searchType?.value === 'nameSearch') {
+      <div class="search-input">
+        <div class="form-item search-name lg-d mt-10">
+          <label
+            for="LastName"
+            [ngClass]="
+              lastNameMinLength > 0
+                ? 'rde-required search-label ipad-label-bottom ipad-label-left'
+                : 'search-label ipad-label-bottom'
+            "
+            >Last Name</label
+          >
+          <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
+            <cm-text formControlName="LastName"></cm-text>
+          </div>
+          @if (rdeForm?.controls?.LastName?.errors?.required && rdeForm?.controls?.FirstName?.touched) {
+          <div class="text-invalid pt-1 ipad-ml-1">Last Name is required.</div>
+          } @if (rdeForm?.controls?.LastName?.errors?.minlength) {
+          <div class="text-invalid pt-1 ipad-ml-1">
+            Last Name must be at least {{ lastNameMinLength }} characters long.
+          </div>
+          }
+        </div>
+        <div class="form-item search-name lg-d mt-10">
+          <label
+            for="FirstName"
+            [ngClass]="
+              firstNameMinLength > 0
+                ? 'rde-required search-label ipad-label-bottom ipad-label-left'
+                : 'search-label ipad-label-bottom'
+            "
+            >First Name</label
+          >
+          <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
+            <cm-text formControlName="FirstName"></cm-text>
+          </div>
+          @if (rdeForm?.controls?.FirstName?.errors?.required && rdeForm?.controls?.LastName?.touched) {
+          <div class="text-invalid pt-1 ipad-ml-1">First Name is required.</div>
+          } @if (rdeForm?.controls?.FirstName?.errors?.minlength) {
+          <div class="text-invalid pt-1 ipad-ml-3">
+            First Name must be at least {{ firstNameMinLength }} characters long.
+          </div>
+          }
+        </div>
+      </div>
+      } @if (rdeForm?.controls?.searchType?.value === 'numberSearch') {
+      <div class="search-input item-search">
+        <div class="form-item search-number lg-d mt-10">
+          <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Number</label>
+          <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
+            <cm-text formControlName="IDNumber"></cm-text>
+          </div>
+          @if (rdeForm?.controls?.IDNumber?.errors?.required && rdeForm?.controls?.IDNumber?.touched) {
+          <div class="text-invalid pt-1 ipad-ml-1">ID Number is required.</div>
+          }
+        </div>
+        <div class="form-item search-number lg-d mt-10">
+          <label for="IDType" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Type</label>
+          <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
+            <cm-dictionary
+              formControlName="IDType"
+              dictionary="PatLookupIDType"
+              [cmclass]="'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+          @if (rdeForm?.controls?.IDType?.errors?.required && rdeForm?.controls?.IDNumber?.touched) {
+          <div class="text-invalid pt-1 ipad-ml-1">ID Type is required.</div>
+          }
+        </div>
+      </div>
+      }
+    </div>
+    <div class="third-row ipad-buttons-bottom-padd">
+      <div class="action-buttons ipad-search-wh">
+        <sympl-secondary-button
+          type="button"
+          text="Back"
+          class="my-2 ms-0 me-2 text-nowrap button-pad pe-2"
+          (click)="cancelPatientLookup()"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="submit"
+          text="Search"
+          class="m-2 text-nowrap button-pad ipad-next-button"
+          (click)="showPatientEncounterLookup()"
+          [disabled]="!rdeForm?.valid || !rdeForm?.value?.searchType"
+        ></sympl-primary-button>
+      </div>
+    </div>
+    @if (showEncounterTable) {
+    <div class="form-row row ipad-form-mb">
+      <lib-rde-encounter-component
+        #encounterTable
+        [patientResults]="patientResults"
+        class="w-100"
+      ></lib-rde-encounter-component>
+      <div class="col"></div>
+      <div [ngClass]="isIOSDevice() ? 'col-11' : 'col-8'">
+        <div class="row mt-2 mb-2 mx-0">
+          <div class="col button-section lower-btn-section d-flex justify-content-end">
+            <sympl-secondary-button
+              type="button"
+              text="Back"
+              class="my-2 ms-0 me-2 text-nowrap button-pad pe-2"
+              (click)="cancelPatientLookup()"
+            ></sympl-secondary-button>
+            <sympl-primary-button
+              type="submit"
+              text="Launch Form"
+              class="m-2 me-0 text-nowrap button-pad ipad-next-button"
+              [disabled]="this.encounterTable === undefined || this.encounterTable?.selectedEncounter === null"
+              (click)="launchForm()"
+            ></sympl-primary-button>
+          </div>
+        </div>
+      </div>
+      <div class="col"></div>
+    </div>
+    }
+  </div>
+</form>
+} }

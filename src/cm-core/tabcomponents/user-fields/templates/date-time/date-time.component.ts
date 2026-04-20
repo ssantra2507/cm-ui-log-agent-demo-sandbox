@@ -8,9 +8,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration for FormlyDateTimeComponent */
 @Component({
+  standalone: false,
   selector: 'user-fields-date-time',
   template: `
-    <div class="col" *ngIf="!isLoading">
+    @if (!isLoading) {
+    <div class="col">
       <div class="row flex-nowrap mx-0" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div
           class="col-6 form-icon-wrapper cmdatestyles ps-0"
@@ -58,11 +60,14 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
           </cm-time>
         </div>
-        <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 ps-3">
+        @if (!fieldData.inGrid) {
+        <div class="col-3 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
+        }
       </div>
     </div>
+    }
   `,
   styles: [
     `
@@ -149,6 +154,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       this.computeDateTimeValues(this.field.formControl);
     }
     this.isLoading = false;
+
     this.subSink.sink = this.rulesService.mandatoryStatusChange$
       .pipe(filter((fieldID) => fieldID === this.fieldID))
       .subscribe(() => {

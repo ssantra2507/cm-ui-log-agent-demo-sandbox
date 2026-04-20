@@ -23,6 +23,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { take } from 'rxjs/operators';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { Utilities } from '../../classes/utilities';
 
 /**
@@ -30,6 +31,7 @@ import { Utilities } from '../../classes/utilities';
  * a focus study.  This will allow bringing up module forms.
  */
 @Component({
+  standalone: false,
   selector: 'cm-core-openremotedataentry',
   templateUrl: './openremotedataentry.component.html',
   styleUrls: ['./openremotedataentry.component.scss'],
@@ -121,11 +123,13 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     private storageService: SessionStorageService,
     private rdeDefinitionService: FormDefinitionService,
     private formDefinitionService: FormDefinitionService,
-    private accessLogService: AccessLogService
+    private accessLogService: AccessLogService,
+    protected toastService: ToastNotificationService
   ) {
     super();
     this.nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authservice,
       this.modalService,
@@ -312,9 +316,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         }
       },
       () => {
-        this.toastr.warning('Something went wrong, please try after sometime.', '', {
-          positionClass: 'toast-top-center',
-        });
+        this.toastService.genericToast('Something went wrong, please try after sometime.', '', 'error');
       }
     );
   }

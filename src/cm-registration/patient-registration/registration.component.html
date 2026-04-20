@@ -1,12 +1,28 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column" container="body">
+<div class="d-flex flex-column fill-available" container="body">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid risk-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+          <div class="button-section float-end ipad-button-section d-flex">
             <cm-field-rules-icon></cm-field-rules-icon>
+
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="true"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [GenerateDocument]="!isInquiryMode"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -19,7 +35,7 @@
       </div>
     </div>
     <!-- main form pane -->
-    <div #mainform class="container-fluid no-padding alloybody form-background ipad-container-padding">
+    <div #mainform class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
@@ -186,28 +202,25 @@
                 </cm-rg-other-names>
               </div>
             </tab>
-            @if(extScreenData){
             <tab
               heading="User Fields"
-              (selectTab)="onTabSelect($event)"
-              [customClass]="
-                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
-              "
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || this.isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
               <div
                 class="container-fluid userfields-tab-overflow"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
+                @if (extScreenData?.RootField) {
                 <cm-tab-user-fields
-                  *ngIf="extScreenData?.RootField"
                   [formRawData]="extScreenData"
                   [isInquiry]="isInquiryMode"
                   [deferRenderUntilSelected]="true"
                   [tabIsSelected]="activeTabHeading === 'User Fields'"
                 ></cm-tab-user-fields>
+                }
               </div>
             </tab>
-            }
           </tabset>
         </div>
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -216,30 +229,38 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
-      <div class="button-section float-end lower-btn-section">
+      <div class="button-section float-end lower-btn-section padding-right">
         <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [hidden]="functionCode === 'REGI'"
+          (click)="saveForm(true)"
+          [disabled]="isLoading"
+        ></sympl-primary-button>
+        <sympl-secondary-button
           type="button"
           text="Save"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
           [disabled]="isLoading"
-          (click)="saveForm()"
-        ></sympl-primary-button>
-        <sympl-secondary-button
+          (click)="saveForm(false)"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
-        ></sympl-secondary-button>
+        ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
           class="text-nowrap button-pad float-end"
-          [hidden]="functionCode !== 'REGI'"
+          [hidden]="functionCode !== 'REGI' || !isInquiryMode"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
         ></sympl-secondary-button>
       </div>

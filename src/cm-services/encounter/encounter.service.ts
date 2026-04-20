@@ -7,7 +7,7 @@ import {
   DictItem,
   Int32BooleanTuple,
 } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 /** injectable declaration for the encounter service */
 @Injectable({
   providedIn: 'root',
@@ -19,6 +19,8 @@ export class EncounterService {
    * apiEncounterService - ApiEncounterService
    */
   constructor(private apiEncounterService: ApiEncounterService) {}
+
+  public newToastTrigger = new BehaviorSubject<boolean>(null);
 
   /** getEncounter retrieves the Encounter from the database to present to the user.
    * Builds GET request using parameters provided:
@@ -36,10 +38,11 @@ export class EncounterService {
    *  Builds POST request using the session ID pulled from session storage:
    *  @param encounter is the Encounter JSON object containing all data for the Encounter to be saved.
    */
-  public setEncounter(encounter): Observable<number> {
+  public setEncounter(encounter, saveOnly): Observable<number> {
     return this.apiEncounterService.setEncounter({
       Data: encounter,
       ExtScreenData: encounter.ExtScreen,
+      SaveOnly: saveOnly,
     });
   }
 
@@ -63,8 +66,8 @@ export class EncounterService {
   /** setDischarge takes a encounter object and sends it to the database to be saved.
    *  @param encounter is the Encounter JSON object containing all data for the Encounter to be saved.
    */
-  public setDischarge(encounter: Encounter): Observable<number> {
-    return this.apiEncounterService.setDischarge(encounter);
+  public setDischarge(encounter: Encounter, saveOnly: number = 0): Observable<number> {
+    return this.apiEncounterService.setDischarge(encounter, saveOnly);
   }
 
   /** isDischargeTypeOutpatient checks if encounter type is outpatient.

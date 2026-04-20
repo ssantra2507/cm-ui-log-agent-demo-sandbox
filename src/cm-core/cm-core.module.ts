@@ -61,6 +61,7 @@ import { FormlyCommentsComponent } from './tabcomponents/user-fields/templates/c
 import { CommonIconsComponent } from './tabcomponents/user-fields/templates/common-icons/common-icons.component';
 import { FormlyDateTimeComponent } from './tabcomponents/user-fields/templates/date-time/date-time.component';
 import { FormlyDateComponent } from './tabcomponents/user-fields/templates/date/date.component';
+import { FormlyDictionaryComponent } from './tabcomponents/user-fields/templates/dictionary/formly-dictionary.component';
 import { DatatableTypeComponent } from './tabcomponents/user-fields/templates/grid/grid-type.component';
 import { FormlyHtmlComponent } from './tabcomponents/user-fields/templates/html/formly-html.component';
 import { RadioGroupTemplateComponent } from './tabcomponents/user-fields/templates/radio-group/radio-group-template.component';
@@ -68,9 +69,11 @@ import { FormlySelectComponent } from './tabcomponents/user-fields/templates/sel
 import { FormlyTabTypeComponent } from './tabcomponents/user-fields/templates/tabs/formly-tabs.component';
 import { FormlyTextComponent } from './tabcomponents/user-fields/templates/text/formly-text.component';
 import { FormlyTimePickerComponent } from './tabcomponents/user-fields/templates/time-picker/formly-time-picker.component';
+import { FormlyMultitextComponent } from './tabcomponents/user-fields/templates/multitext/formly-multitext.component';
 import { UserFieldsComponent } from './tabcomponents/user-fields/user-fields.component';
 import { DateTimeWrapperComponent } from './tabcomponents/user-fields/wrappers/date-time-wrapper.component';
 import { HorizontalWrapperComponent } from './tabcomponents/user-fields/wrappers/horizontal-wrapper.component';
+import { MultiTextWrapperComponent } from './tabcomponents/user-fields/wrappers/multi-text-wrapper.component';
 import { WitnessesComponent } from './tabcomponents/witnesses/witnesses.component';
 import { SelectFromListComponent } from './tabcomponents/user-fields/templates/select-from-list/select-from-list.component';
 import { CMValidators } from './classes/validators';
@@ -84,6 +87,9 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
 import { NumericOnlyDirective } from './directives/numeric-only.directive';
 import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdown.component';
 import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionary/addToDictionary.component';
+import { SupportSiteEpisodeselectComponent } from './modal/support-site-episode/supportSiteEpisode.component';
+import { ToastComponent } from './toast/toast.component';
+import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/indicatordetails.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -116,10 +122,13 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
     UserFieldsComponent,
     HorizontalWrapperComponent,
     DateTimeWrapperComponent,
+    MultiTextWrapperComponent,
     RadioGroupTemplateComponent,
     FormlySelectComponent,
     FormlyDateComponent,
+    FormlyDictionaryComponent,
     FormlyTextComponent,
+    FormlyMultitextComponent,
     FormlyHtmlComponent,
     FormlyTimePickerComponent,
     FormlyCategoricalComponent,
@@ -150,6 +159,8 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
     NumericOnlyDirective,
     StaticdropdownComponent,
     AddToDictionaryModalComponent,
+    IndicatordetailsComponent,
+    SupportSiteEpisodeselectComponent,
   ],
   imports: [
     CommonModule,
@@ -173,7 +184,7 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
       // extras: { immutable: true },
       extras: {
         checkExpressionOn: 'changeDetectionCheck',
-        },
+      },
       validationMessages: [
         { name: 'required', message: 'This field is required' },
         { name: 'dateSyntax', message: 'Invalid date' },
@@ -218,6 +229,8 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
           },
         },
         { name: 'cm-formly-text', component: FormlyTextComponent },
+        { name: 'cm-formly-dictionary', component: FormlyDictionaryComponent },
+        { name: 'cm-formly-multitext', component: FormlyMultitextComponent },
         { name: 'cm-formly-html', component: FormlyHtmlComponent },
         { name: 'cm-formly-date-time', component: FormlyDateTimeComponent },
         { name: 'cm-formly-tab', component: FormlyTabTypeComponent },
@@ -231,6 +244,7 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
       wrappers: [
         { name: 'horizontal-field-wrapper', component: HorizontalWrapperComponent },
         { name: 'date-time-field-wrapper', component: DateTimeWrapperComponent },
+        { name: 'multi-text-wrapper', component: MultiTextWrapperComponent },
       ],
     }),
     FormlySelectModule,
@@ -238,6 +252,7 @@ import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionar
     NgxDatatableModule,
     NgxSpinnerModule,
     NgxExtendedPdfViewerModule,
+    ToastComponent,
   ],
   exports: [
     DictLookupComponent,

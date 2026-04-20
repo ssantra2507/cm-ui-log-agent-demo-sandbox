@@ -8,10 +8,12 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { filter } from 'rxjs';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
 @Component({
+  standalone: false,
   selector: 'app-user-fields-select',
   templateUrl: './formly-select.component.html',
   styleUrls: ['./formly-select.component.scss'],
@@ -50,7 +52,8 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     public rulesService: RulesService,
     public fieldRulesService: FieldRulesService,
     private rdeService: RdeService,
-    private cdRef: ChangeDetectorRef
+    private cdRef: ChangeDetectorRef,
+    protected customValidators: CMValidators
   ) {
     super();
   }
@@ -62,12 +65,19 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
 
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
-    if (this.model[this.fieldID]?.length) {
-      this.formControl.patchValue(this.model[this.fieldID]);
-    }
+
     // User Fields has the value for multi-selects in the defaultValue
-    else if (this.field.defaultValue?.length > 0) {
-      this.formControl.patchValue(this.field.defaultValue);
+    if (this.field.defaultValue?.length > 0) {
+      let valueArray = [];
+      // eslint-disable-next-line @typescript-eslint/prefer-for-of
+      for (let i = 0; i < this.field.defaultValue.length; i++) {
+        valueArray.push({});
+      }
+      for (let i = 0; i < this.field.defaultValue.length; i++) {
+        valueArray[i][this.fieldID] = this.field.defaultValue[i];
+        valueArray[i][this.fieldID + 'Name'] = this.field.defaultValue[i].Name;
+      }
+      this.formControl.patchValue(valueArray);
     }
 
     this.dictionaryKey = this.coreService.getDictKeyByValue(
@@ -153,8 +163,8 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     if (this.fieldData.fieldType === BaseFieldTypes.SelectMultipleFromLookup) {
       this.formControl.updateValueAndValidity();
     }
+    this.customValidators.checkDuplicateMultiSelectValue(this.formControl, this.field, this.field?.key.toString());
   }
-
   /**
    * Get the label text
    * @returns trimmed end : char from the label text

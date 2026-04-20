@@ -3,23 +3,24 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
+import { RegistrationComponent } from './patient-registration/registration.component';
 
 const routes: Routes = [
   {
     path: ':FunctionCode/:PatientOID',
-    loadComponent: () => import('./patient-registration/registration.component').then(m => m.RegistrationComponent),
+    component: RegistrationComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: ':FunctionCode/:PatientOID/:LockID',
-    loadComponent: () => import('./patient-registration/registration.component').then(m => m.RegistrationComponent),
+    component: RegistrationComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: '',
-    loadComponent: () => import('./patient-registration/registration.component').then(m => m.RegistrationComponent),
+    component: RegistrationComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },

@@ -134,6 +134,9 @@ export class RdeService {
     RDEWebPath: '',
     TimeoutRDEWebApp: 1200,
     TimeoutFocusStudyWebApp: 1200,
+    RDERiskDescription: '',
+    RDEPatrelDescription: '',
+    RDEGeneralInstructions: '',
   };
   /** mode for service (RDE or Focus (Unauthenticated)) */
   public appMode = '';
@@ -197,6 +200,7 @@ export class RdeService {
       this._isRdeAccessLoaded = true;
       if (formOptions) {
         this.siteParameters.FacilityIsDictionary = formOptions.FacilityIsDictionary;
+        this.siteParameters.RDEGeneralInstructions = formOptions.RDEGeneralInstructions;
         if (formOptions.EventDateHelpText) {
           this.siteParameters.RDEEventDateHelp = formOptions.EventDateHelpText;
         }
@@ -221,6 +225,8 @@ export class RdeService {
           this.singleFormType = 'pt-relation';
           this.singleFormTypeDisplayText = 'Patient Relations Events';
         }
+        this.siteParameters.RDERiskDescription = formOptions?.RDERiskDescription || '';
+        this.siteParameters.RDEPatrelDescription = formOptions?.RDEPatrelDescription || '';
       }
     });
     // individual site parameters (RDE)

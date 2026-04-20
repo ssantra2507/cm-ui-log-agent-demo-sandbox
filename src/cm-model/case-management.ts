@@ -5,8 +5,9 @@ import {
   HCMAvoidDeniedDays,
   HCMDischPlanning,
   HCMSupport,
+  HCMSupportHCMExtendSupportScreen,
 } from 'projects/cm-midas-api';
-import { customGridStateManagement } from 'src/cm-case-management/cm-case-management';
+import { customGridStateManagement, dischargeGridStateManagement } from 'src/cm-case-management/cm-case-management';
 import { Patient, PillEntity } from './public-api';
 
 export interface HCMConcurrentReviewStorageEntity extends PillEntity {
@@ -113,6 +114,9 @@ export interface HCMCertificationStorageEntity extends PillEntity {
   expandedRowIndex?: number;
   lastSelectedPayerIndex?: number;
   commentSidebarState?: boolean;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
+  documentLength?: number;
 }
 
 /** HCMCertificationTabs enum for validation checking and navigation */
@@ -139,6 +143,9 @@ export interface HCMAvoidableDeniedStorageEntity extends PillEntity {
   selectedTabIndex: number;
   payersDataCount: number;
   isNotEmptyForm: boolean;
+  isInvalidDocSidebar: boolean;
+  documentSidebarState: boolean;
+  documentLength: number;
 }
 
 /** HCMAvoidableDeniedTabs enum for validation checking and navigation */
@@ -150,7 +157,7 @@ export enum HCMAvoidableDeniedTabs {
   EntryGrid,
   Comments,
   CommonFields,
-  UserFields
+  UserFields,
 }
 
 export enum HCMAvoidableEntryGridTabs {
@@ -158,7 +165,11 @@ export enum HCMAvoidableEntryGridTabs {
   Shipping,
   Appeal,
   Notes,
-  EntryGrid
+  EntryGrid,
+}
+
+export interface sdohDataInfo {
+  searchValue: string;
 }
 
 export interface HCMDischargePlanningStorageEntity extends PillEntity {
@@ -167,15 +178,22 @@ export interface HCMDischargePlanningStorageEntity extends PillEntity {
   patient: Patient;
   accordionState?: {
     userFieldsAccordion?: boolean;
+    detailsAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  selectedTabIndex: number;
+  customGridState: dischargeGridStateManagement;
+  sdohDataInfo: sdohDataInfo;
+  documentLength?: number;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 /** HCMDischargePlanningTabs enum for validation checking and navigation */
 export enum HCMDischargePlanningTabs {
-  Assessment,
-  PatientCare,
+  PatientAssessment,
   DischargeInfo,
+  SDOH,
   Comments,
   UserFields,
 }
@@ -184,13 +202,23 @@ export interface HCMSupportServicesStorageEntity extends PillEntity {
   theData?: HCMSupport;
   seriesExtScreenData?: UserFormForm;
   episodeExtScreenData?: UserFormForm;
+  disableFieldsOnCompleteStatus?: boolean;
+  readOnlyUser?: boolean;
   patient?: Patient;
+  isInquiryMode?: boolean;
   patientOID?: number;
   accordionState?: {
     detailsAccordion?: boolean;
     seriesAccordion?: boolean;
     symplrAccordionState?: number[];
   };
+  extraUserfieldIds: string[];
+  selectedTabIndex?: number;
+  status?: string;
+  loadData?: HCMSupportHCMExtendSupportScreen;
+  edit?: boolean;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 /** HCMSupportServicesEventTabs enum for validation checking and navigation */

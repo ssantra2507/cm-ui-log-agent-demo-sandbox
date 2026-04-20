@@ -1,7 +1,7 @@
 <div class="container-fluid form-section text-wrap px-3 pt-3">
   <div class="row mx-0">
     <div class="col p-0 modal-header flex-grow-1" appDraggable>
-        {{ title }}
+      {{ title }}
     </div>
     <div class="col-2 p-0 modal-header text-end">
       <sympl-icon
@@ -19,9 +19,11 @@
   <div class="col p-0 ps-3 ControlLabel">
     {{ primaryFavoriteTitle }}
   </div>
-  <div *ngIf="this.showSecondary" class="col-6 pe-0 form-icon-wrapper ControlLabel">
+  @if (this.showSecondary) {
+  <div class="col-6 pe-0 form-icon-wrapper ControlLabel">
     {{ secondaryFavoriteTitle }}
   </div>
+  }
 </div>
 <form #favoriteLookupForm="ngForm" class="mx-3 h-100">
   <div class="row mx-0">
@@ -36,7 +38,8 @@
         [fieldLabelText]="primaryFavoriteTitle"
       ></cm-dictionary>
     </div>
-    <div *ngIf="this.showSecondary === 'Reports'" class="col-6 pe-0 form-icon-wrapper">
+    @if (this.showSecondary === 'Reports') {
+    <div class="col-6 pe-0 form-icon-wrapper">
       <cm-dictionarylocal
         [dictdata]="this.secondaryLookupData"
         name="secondaryFavorite"
@@ -46,7 +49,8 @@
         [fieldLabelText]="secondaryFavoriteTitle"
       ></cm-dictionarylocal>
     </div>
-    <div *ngIf="this.showSecondary === 'Focus'" class="col-6 pe-0 form-icon-wrapper">
+    } @if (this.showSecondary === 'Focus') {
+    <div class="col-6 pe-0 form-icon-wrapper">
       <cm-dictionary
         dictionary="FocusReports"
         filter="FocusLookup"
@@ -57,6 +61,7 @@
         [fieldLabelText]="secondaryFavoriteTitle"
       ></cm-dictionary>
     </div>
+    }
   </div>
   <div class="row mx-0">
     <div class="col mb-2 p-0">
@@ -73,7 +78,7 @@
     <div class="col ms-0 p-0 ControlLabel">Favorites</div>
   </div>
   <div class="row mx-0 h-100">
-    <div class="col favorite-box p-2 h-100 ">
+    <div class="col favorite-box p-2 h-100">
       <bs-sortable
         #sortable="ngModel"
         name="sortable"
@@ -109,38 +114,32 @@
 <ng-template #itemTemplate let-item="item" let-index="index">
   <div class="container-fluid card-af ps-0 pe-0" [ngClass]="HowHigh(item)">
     <div class="row m-0 ps-0 pe-0">
-      <div class="col-11" [ngClass]="HowManyLines(item)">
+      <div class="col pe-0 single-line text-end d-flex align-items-center">
+        <sympl-icon name="si-grip-vertical" size="sm" aria-hidden="true" (click)="removeItem(item.value)"></sympl-icon>
+      </div>
+      <div class="col-10 ps-0" [ngClass]="HowManyLines(item)">
         <div class="row">
           <div class="col">
             {{ this.getFavoriteText(item, 1) }}
           </div>
         </div>
-        <div *ngIf="this.isMultiLineFavorite(item)" class="row">
+        @if (this.isMultiLineFavorite(item)) {
+        <div class="row">
           <div class="col">
             {{ this.getFavoriteText(item, 2) }}
           </div>
         </div>
-        <div *ngIf="!this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)" class="row">
+        } @if (!this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)) {
+        <div class="row">
           <div class="col d-flex align-items-center">
             <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
             <i>Available to use in desktop application only.</i>
           </div>
         </div>
-        <div *ngIf="this.isGenericFocus(item)" class="row">
-          <div class="col d-flex align-items-center">
-            <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
-            <i>In Desktop app displays as '{{ item.value.FunctionMenuText }}'</i>
-          </div>
-        </div>
+        }
       </div>
-      <div class="col pe-0 single-line text-end d-flex align-items-center">
-        <sympl-icon
-          name="si-x"
-          size="sm"
-          class="close-card"
-          aria-hidden="true"
-          (click)="removeItem(item.value)"
-        ></sympl-icon>
+      <div class="col ps-0 single-line text-end d-grid align-items-center">
+        <sympl-icon name="si-x" size="sm" aria-hidden="true" (click)="removeItem(item.value)"></sympl-icon>
       </div>
     </div>
   </div>

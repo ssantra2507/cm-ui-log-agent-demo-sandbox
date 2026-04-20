@@ -27,8 +27,11 @@
             class="focus-restr-drop-down p-0"
             [clearable]="false"
             [searchable]="false"
+            [tooltip]="selectedDropValue"
           >
-            <ng-option *ngFor="let value of dropDownValues" [value]="value.option">{{ value.name }}</ng-option>
+            @for (value of dropDownValues; track value) {
+            <ng-option [value]="value.option">{{ value.name }}</ng-option>
+            }
           </ng-select>
         </div>
       </div>
@@ -50,18 +53,21 @@
           <tr [ngClass]="!securityCheck ? 'securityCheck' : ''">
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
+            @if (securityCheck) {
             <th
               class="text-center action-column"
               [ngClass]="isTabDevice || tableData.length <= 0 ? 'ipad-width' : 'desktop-width'"
-              *ngIf="securityCheck"
             >
               Actions
             </th>
+            }
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
           <tr [pSelectableRow]="tableValue" [ngClass]="!securityCheck ? 'securityCheck' : ''">
-            <td *ngIf="tableValue.Code">{{ tableValue.Code }}</td>
+            @if (tableValue.Code) {
+            <td>{{ tableValue.Code }}</td>
+            }
             <td
               #ResDict
               #Description="bs-tooltip"
@@ -83,14 +89,15 @@
               <div class="focus-restriction">{{ tableValue.Description }}</div>
             </td>
             <td class="text-center" [ngClass]="isTabDevice ? 'edit-btn' : ''">
+              @if (securityCheck) {
               <sympl-icon-button
-                *ngIf="securityCheck"
                 name="si-edit"
                 text="Edit"
                 class="Editbutton"
                 (click)="editDictionaryEntry(tableValue)"
               >
               </sympl-icon-button>
+              }
             </td>
           </tr>
         </ng-template>
@@ -111,7 +118,8 @@
         <div class="col-3 px-0 pt-3"></div>
         <div class="col-9 focus-text-right">
           <div class="row">
-            <div class="col-6 focus-text-right px-0 pt-3" *ngIf="securityCheck">
+            @if (securityCheck) {
+            <div class="col-6 focus-text-right px-0 pt-3">
               <sympl-tertiary-button
                 class="button-pad dictionary-button securityMargin"
                 [ngClass]="!securityCheck ? 'securityMargin' : 'securityMarginright'"
@@ -123,6 +131,7 @@
               >
               </sympl-tertiary-button>
             </div>
+            }
             <div [ngClass]="!securityCheck ? 'col-9' : 'col-3'" class="focus-text-right px-0 pt-3">
               <sympl-secondary-button
                 class="button-pad secondary securityMarginright"

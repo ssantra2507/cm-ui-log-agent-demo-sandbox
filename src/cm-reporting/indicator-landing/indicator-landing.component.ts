@@ -1,0 +1,1506 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  inject,
+  OnDestroy,
+  OnInit,
+  DoCheck,
+  AfterViewInit,
+  ViewChild,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormControl,
+  ReactiveFormsModule,
+  UntypedFormGroup,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AccessLogAction,
+  CoreService as ApiCoreService,
+  DictFilter,
+  Dictionary,
+  DictItem,
+  DictLookupParameters,
+  IndicatorProfileService,
+  MidasFunctions,
+} from 'projects/cm-midas-api/';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import {
+  AccessLogService,
+  AuthenticationService,
+  CoreService,
+  DictionaryService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { ToastrService } from 'ngx-toastr';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { BehaviorSubject, catchError, map, of, switchMap } from 'rxjs';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { IndicatorStorageEntity } from 'src/cm-model/indicatorStorageEntity';
+import { IndicatorEntity, PlaceholderSubjectMap, TabBooleanMap } from 'src/cm-model/indicator';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.component';
+import { ProfileTabComponent } from './profile-tab/profile-tab.component';
+import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
+
+type TabKey = 'GraphTab' | 'ProfileTab';
+type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
+
+@Component({
+  selector: 'cm-app-indicator-landing',
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    NgxSpinnerModule,
+    IndicatorGraphComponent,
+    ProfileTabComponent,
+    CrosstabSidebarComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './indicator-landing.component.html',
+  styleUrl: './indicator-landing.component.scss',
+})
+export class IndicatorLandingComponent
+  extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
+  implements OnInit, OnDestroy, DoCheck, AfterViewInit
+{
+  @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
+  @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
+
+  private indicatorService = inject(IndicatorProfileService);
+  public isSmartMenuCountUpdated = false;
+  public iSmartBtnCount = 0;
+  public disableAllFacilityCheck: boolean = false;
+  public restrictionData = {
+    mbSingleFacility: false,
+    mbHasSecurityForAllFacilities: false,
+  };
+
+  submittedIGForm = false;
+  submittedIPForm = false;
+  facilityList = [];
+  public multiSelectData = {
+    indicators: [],
+    graphFacilities: [],
+    facilities: [],
+    provider: [],
+    specialties: [],
+    Services: [],
+    providerGroups: [],
+  };
+  userOID: number;
+
+  /**
+   * Returns initial empty state for profile type storage
+   */
+  private getInitialProfileTypeStorage() {
+    return {
+      Service: {
+        services: [],
+        selectAllServicesCheckBox: false,
+        servicePlaceholder: '',
+        serviceDisabled: false,
+      },
+      Specialty: {
+        specialty: [],
+        selectAllSpecialitiesCheckBox: false,
+        specialtyPlaceholder: '',
+        specialtyDisabled: false,
+      },
+      Provider: {
+        provider: [],
+        services: [],
+        specialty: [],
+        includeAllProvidersCheckBox: false,
+        selectAllServicesCheckBox: false,
+        selectAllSpecialitiesCheckBox: false,
+        providerPlaceholder: '',
+        servicePlaceholder: '',
+        specialtyPlaceholder: '',
+        providerDisabled: false,
+        serviceDisabled: false,
+        specialtyDisabled: false,
+      },
+      'Provider Group': {
+        providerGroups: [],
+        selectAllProviderGroupsCheckBox: false,
+        providerGroupPlaceholder: '',
+        providerGroupDisabled: false,
+      },
+    };
+  }
+
+  // Local storage for profile type specific values
+  private profileTypeStorage = this.getInitialProfileTypeStorage();
+  facilityListLength: number = 0;
+  public addlParams: DictLookupParameters = {};
+
+  // Unified lookup disable state
+  disableLookupMap: TabBooleanMap = {
+    GraphTab: {
+      facility: false,
+    },
+    ProfileTab: {
+      facility: false,
+      provider: false,
+      specialty: false,
+      service: false,
+      providerGroup: false,
+    },
+  };
+  public lookupID: string | number;
+  public filterParameter: string = 'R';
+  public _functionCode: string = 'RIND';
+  public _filter = 'FacilitiesForUser';
+  public authservice = inject(AuthenticationService);
+  // Separate placeholders for each type
+  placeholderSubjectMap: PlaceholderSubjectMap = {
+    GraphTab: {
+      facility: new BehaviorSubject<string>(''),
+    },
+    ProfileTab: {
+      facility: new BehaviorSubject<string>(''),
+      provider: new BehaviorSubject<string>(''),
+      specialty: new BehaviorSubject<string>(''),
+      service: new BehaviorSubject<string>(''),
+      providerGroup: new BehaviorSubject<string>(''),
+    },
+  };
+
+  // Count cache for all types
+  allCountCacheMap: Record<TabKey, Partial<Record<DictItemType, number>>> = {
+    GraphTab: {},
+    ProfileTab: {},
+  };
+
+  // Counting flags for all types
+  private isCountingMap: TabBooleanMap = {
+    GraphTab: {
+      facility: false,
+    },
+    ProfileTab: {
+      facility: false,
+      provider: false,
+      specialty: false,
+      service: false,
+      providerGroup: false,
+    },
+  };
+
+  private readonly dictionaryKeyMap: Record<DictItemType, keyof typeof DictionaryEnum> = {
+    facility: 'Facilities',
+    provider: 'Providers',
+    specialty: 'Specialties',
+    service: 'Services',
+    providerGroup: 'ProviderGroups',
+  };
+  private facilities;
+  buildPayload: SmarTrackCompile;
+
+  /**
+   * Creates an empty form group for the specified type
+   */
+
+  private createEmptyFormGroup(type: 'indicator' | DictItemType): UntypedFormGroup {
+    const controlName = type === 'indicator' ? 'SmarTrackRules' : type;
+    const nameControl = type === 'indicator' ? 'SmarTrackRulesName' : `${type}Name`;
+
+    const emptyDictItem: DictItem = {
+      OID: undefined,
+      Name: '',
+      Code: '',
+      DictNum: undefined,
+    };
+
+    return new UntypedFormGroup({
+      [controlName]: new FormControl(emptyDictItem),
+      [nameControl]: new FormControl(''),
+    });
+  }
+
+  activeTab: TabKey | 'ManualEntryTab' = 'GraphTab';
+
+  title: string = 'Indicator';
+
+  public trendOptions: ISymplDropdownOption[] = [
+    { key: 'Monthly', text: 'Monthly' },
+    { key: 'Quarterly', text: 'Quarterly' },
+    { key: 'Semiannually', text: 'Semiannually' },
+    { key: 'Annually', text: 'Annually' },
+    { key: 'Period', text: 'Period' },
+  ];
+
+  spHasValue: boolean = false;
+  private siteParametersLoaded: boolean = false;
+  private facilityRestrictionsLoaded: boolean = false;
+  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
+
+  protected tabAccess = {
+    graphs: false,
+    profiles: false,
+    manualEntry: false,
+  };
+
+  public showCrossTabSidebar: boolean = false;
+
+  // Backward compatibility getters for template access
+  get disableFacilityLookup() {
+    return {
+      GraphTab: this.disableLookupMap.GraphTab?.facility ?? false,
+      ProfileTab: this.disableLookupMap.ProfileTab?.facility ?? false,
+    };
+  }
+
+  get disableProfileLookup() {
+    return {
+      ProfileFacility: this.disableLookupMap.ProfileTab?.facility ?? false,
+      ProfileProvider: this.disableLookupMap.ProfileTab?.provider ?? false,
+      ProfileSpecialty: this.disableLookupMap.ProfileTab?.specialty ?? false,
+      ProfileService: this.disableLookupMap.ProfileTab?.service ?? false,
+      ProfileProviderGroup: this.disableLookupMap.ProfileTab?.providerGroup ?? false,
+    };
+  }
+
+  constructor(
+    authenticationService: AuthenticationService,
+    private dashboardService: DashboardService,
+    private apiCoreService: ApiCoreService,
+    patientService: PatientService,
+    protected fb: FormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    protected toastService: ToastNotificationService,
+    private dictionaryService: DictionaryService,
+    protected commonPropertiesService: CommonPropertiesService,
+    private sidebarService: SidebarCommentsService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.SupportServices,
+      helpService,
+      toastService
+    );
+  }
+
+  ngOnInit(): void {
+    const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    this.functionCode = functionCode;
+    this.patientService.clearPatient();
+
+    this.theForm = this.getDefaultForm();
+    this.initializePageTracking({ FunctionCode: functionCode });
+
+    this.tabAccess.graphs = this.getIndicatorTabAccess('GIND');
+    this.tabAccess.profiles = this.getIndicatorTabAccess('RIND');
+    this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
+    this.setActiveTab();
+
+    // Subscribe to crosstab sidebar visibility
+    this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
+      this.showCrossTabSidebar = status;
+      this.cd.markForCheck();
+    });
+    this.restoreFromStorageIfExists();
+    this.indicatorsMaintSingleFac();
+    this.getSiteParameters();
+    this.userOID = this.authservice.getUser().OID;
+    let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
+    this.lookupID = responseType?.SessionID;
+
+    this.addlParams = {
+      UserOID: this.userOID,
+      LookupID: this.lookupID.toString(),
+      Filter: this._filter as DictFilter,
+      FunctionCode: this._functionCode as MidasFunctions,
+      FilterParameter: this.filterParameter,
+    };
+  }
+
+  protected getIndicatorTabAccess(funCode: string): boolean {
+    return this.commonPropertiesService.getMidasUser().AuthFunctionsObj[funCode] >= 0;
+  }
+
+  setActiveTab() {
+    if (this.tabAccess.graphs) {
+      this.activeTab = 'GraphTab';
+      this.updateMyFooter({ description: 'Graph' });
+    } else if (this.tabAccess.manualEntry) {
+      this.activeTab = 'ManualEntryTab';
+    } else if (this.tabAccess.profiles) {
+      this.activeTab = 'ProfileTab';
+      this.updateMyFooter({ description: 'Profile' });
+    } else {
+      this.activeTab = null;
+    }
+  }
+
+  selectedTabWithInfo(selected) {
+    const name = selected?.detail?.name?.toLowerCase();
+    switch (name) {
+      case 'graph':
+        this.activeTab = 'GraphTab';
+        this.updateMyFooter({ description: 'Graph' });
+        break;
+      case 'profile': {
+        this.activeTab = 'ProfileTab';
+        this.updateMyFooter({ description: 'Profile' });
+        if (!this.isSmartMenuCountUpdated) {
+          this.accessLog.Action = AccessLogAction.None;
+          this.accessLog.FunctionCode = 'RIND';
+          this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
+          this.SmartMenuUpdateCount('RIND');
+        }
+        break;
+      }
+      default:
+        this.activeTab = null;
+    }
+  }
+
+  getSiteParameters(): void {
+    if (this.siteParametersLoaded) {
+      return;
+    }
+    this.subSink.sink = this.apiCoreService?.getSiteParameter('IND-FISCAL YEAR START MONTH').subscribe((response) => {
+      const sp = (response ?? '').toString().trim();
+      this.spHasValue = sp.length > 0;
+
+      const graphTrend = this.theForm.get('GraphTab.trend')?.value;
+      const profileTrend = this.theForm.get('ProfileTab.trend')?.value;
+
+      this.applyFiscalYearRule(graphTrend, 'GraphTab');
+      this.applyFiscalYearRule(profileTrend, 'ProfileTab');
+      this.siteParametersLoaded = true;
+    });
+  }
+
+  onTrendChange(event: { tab: TabKey; value: string }): void {
+    const { tab, value } = event;
+    if (!tab) return;
+
+    const ctrl = this.theForm.get(`${tab}.trend`);
+    ctrl?.setValue(value);
+    this.applyFiscalYearRule(value, tab);
+  }
+
+  private applyFiscalYearRule(trendValue: string, tab: TabKey, emitEvent = true) {
+    const ctrl = this.theForm.get(`${tab}.referenceByFiscalYear`);
+    if (!ctrl) return;
+
+    const shouldDisable = !this.spHasValue || trendValue === 'Monthly' || trendValue === 'Period';
+
+    if (shouldDisable) {
+      ctrl.disable({ emitEvent });
+      ctrl.setValue(false, { emitEvent });
+    } else {
+      ctrl.enable({ emitEvent });
+    }
+  }
+
+  initializePageTracking(parameters) {
+    const route = this.router.url;
+    const pillParams = {
+      Name: this.title,
+      Description: '',
+      Route: route,
+      componentKey: parameters.FunctionCode + '|',
+    };
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      this.openItemsService.setItemRoute(this.footerItemIndex, route);
+    }
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.closeForm();
+      }
+    });
+  }
+  ngAfterViewInit(): void {
+    setTimeout(() => {
+      const stored = this.getStoredData?.();
+      const graphData = stored?.theData?.graphData;
+
+      if (!graphData) {
+        return;
+      }
+
+      // Validate  option keys
+      const validKeys = new Set(this.trendOptions.map((o) => o.key));
+      const restoredTrend = validKeys.has(graphData.trend) ? graphData.trend : 'Monthly';
+
+      const trendCtrl = this.theForm.get('GraphTab.trend');
+      if (trendCtrl && trendCtrl.value !== restoredTrend) {
+        trendCtrl.setValue(restoredTrend, { emitEvent: true });
+        // Keep FY toggle consistent with the restored trend
+        this.applyFiscalYearRule(restoredTrend, 'GraphTab', false);
+      }
+
+      // Ensure the UI paints the updated value
+      this.cd.detectChanges();
+    }, 0);
+  }
+  getDefaultForm(): UntypedFormGroup {
+    const graphTab = this.fb.group(
+      {
+        startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+        endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+        trend: ['Monthly'],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
+        referenceByFiscalYear: [{ value: false, disabled: false }],
+        selectAllFacilitiesCheckBox: [false],
+        indicators: this.fb.array(
+          [this.emptyDictEntry],
+          [
+            this.dictionaryRequiredValidator('SmarTrackRules'),
+            this.customValidators?.noDuplicateValidator('SmarTrackRules'),
+          ]
+        ),
+        facilities: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+        ),
+      },
+      {
+        validators: [
+          this.customValidators?.monthRangeValidator,
+          this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator,
+        ],
+      }
+    );
+
+    const profileTab = this.fb.group(
+      {
+        startMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('startMonth')]],
+        endMonth: ['', [Validators.required, this.customValidators.monthYearSyntaxValidator('endMonth')]],
+        trend: ['Monthly', [Validators.required]],
+        numberOfComparisonYears: ['', [Validators.min(1), Validators.max(9), Validators.pattern(/^[1-9]$/)]],
+        referenceByFiscalYear: [{ value: false, disabled: false }],
+
+        includeAllProvidersCheckBox: [false],
+        selectAllSpecialitiesCheckBox: [false],
+        selectAllServicesCheckBox: [false],
+        selectAllProviderGroupsCheckBox: [false],
+        selectAllFacilitiesCheckBox: [false],
+
+        profileType: ['Total', [Validators.required]],
+        profile: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+
+        facilities: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('facility'), this.customValidators?.noDuplicateValidator('facility')]
+        ),
+        provider: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('provider'), this.customValidators?.noDuplicateValidator('provider')]
+        ),
+        specialty: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('specialty'), this.customValidators?.noDuplicateValidator('specialty')]
+        ),
+        services: this.fb.array(
+          [this.emptyDictEntry],
+          [this.dictionaryRequiredValidator('service'), this.customValidators?.noDuplicateValidator('service')]
+        ),
+        providerGroups: this.fb.array(
+          [this.emptyDictEntry],
+          [
+            this.dictionaryRequiredValidator('providerGroup'),
+            this.customValidators?.noDuplicateValidator('providerGroup'),
+          ]
+        ),
+      },
+      {
+        validators: [
+          this.customValidators?.monthRangeValidator,
+          this.customValidators?.maxTwelveMonthRangeWhenComparisonValidator,
+        ],
+      }
+    );
+
+    return this.fb.group({
+      GraphTab: graphTab,
+      ProfileTab: profileTab,
+    });
+  }
+
+  viewProfile() {
+    this.submittedIPForm = true;
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.markAllAsTouched();
+    profileTab?.markAsDirty();
+
+    // Explicitly update validation for all FormArrays to ensure errors are evaluated
+    ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].forEach((arrayName) => {
+      const formArray = profileTab?.get(arrayName);
+      formArray?.markAsTouched();
+      formArray?.updateValueAndValidity({ emitEvent: false });
+    });
+
+    profileTab?.updateValueAndValidity({ emitEvent: false });
+
+    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
+      this.crosstabSidebarComponent.focusOnFirstError();
+      return;
+    }
+
+    if (profileTab?.invalid) {
+      return;
+    }
+  }
+
+  dictionaryRequiredValidator(dictKey: string) {
+    return (control: AbstractControl): ValidationErrors | null => {
+      // Get the parent form group (ProfileTab or GraphTab)
+      // The FormArray is a direct child of the tab group, so use control.parent
+      const parentForm = control.parent;
+
+      const isProfileTab = parentForm?.get('profileType') !== null;
+
+      if (isProfileTab && parentForm) {
+        const checkboxMap: Record<string, string> = {
+          facility: 'selectAllFacilitiesCheckBox',
+          provider: 'includeAllProvidersCheckBox',
+          specialty: 'selectAllSpecialitiesCheckBox',
+          service: 'selectAllServicesCheckBox',
+          providerGroup: 'selectAllProviderGroupsCheckBox',
+        };
+
+        const checkboxName = checkboxMap[dictKey];
+        if (checkboxName) {
+          const checkboxControl = parentForm.get(checkboxName);
+
+          // If the checkbox is checked, skip validation
+          if (checkboxControl?.value === true) {
+            return null;
+          }
+        }
+
+        if ((dictKey === 'specialty' || dictKey === 'service') && parentForm.get('profileType')?.value === 'Provider') {
+          return null;
+        }
+      }
+
+      const value = control.value;
+
+      if (!Array.isArray(value)) {
+        return { required: true };
+      }
+
+      const hasValidEntry = value.some((item) => item?.[dictKey]?.OID);
+
+      return hasValidEntry ? null : { required: true };
+    };
+  }
+
+  getTrendName(value?): string {
+    if (value) {
+      return typeof value === 'string' ? value : '';
+    }
+  }
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    const ByField: Record<string, string> = {
+      'GraphTab.startMonth': 'graph',
+      'GraphTab.endMonth': 'graph',
+      'GraphTab.trend': 'graph',
+      'GraphTab.numberOfComparisonYears': 'graph',
+      'GraphTab.referenceByFiscalYear': 'graph',
+      'GraphTab.indicator.id': 'graph',
+      'GraphTab.indicator.display': 'graph',
+      'GraphTab.indicator.type': 'graph',
+      'GraphTab.facility.id': 'graph',
+      'GraphTab.facility.display': 'graph',
+      'GraphTab.selectAllFacilitiesCheckBox': 'graph',
+    };
+
+    const ByTab: Record<string, string[]> = Object.entries(ByField).reduce((acc, [field, tab]) => {
+      (acc[tab] ??= []).push(field);
+      return acc;
+    }, {} as Record<string, string[]>);
+
+    return { ByField, ByTab };
+  }
+
+  /**
+   * Handles profile type changes to save and restore service/specialty/provider states
+   */
+  onProfileTypeChange(event: { previousType: string; newType: string }): void {
+    const { previousType, newType } = event;
+    const profileTab = this.theForm.get('ProfileTab') as UntypedFormGroup;
+    if (!profileTab) return;
+
+    // Save current state
+    const prevStorage = this.profileTypeStorage[previousType];
+    if (prevStorage) {
+      const getFormValue = (field: string): unknown[] =>
+        ((profileTab.get(field) as FormArray)?.value as unknown[]) || [];
+      const getCheckboxValue = (field: string): boolean => !!profileTab.get(field)?.value;
+      const getPlaceholder = (field: 'service' | 'specialty' | 'provider' | 'providerGroup'): string =>
+        this.placeholderSubjectMap.ProfileTab?.[field]?.getValue() || '';
+      const getDisabled = (field: 'service' | 'specialty' | 'provider' | 'providerGroup'): boolean =>
+        !!this.disableLookupMap.ProfileTab?.[field];
+
+      if (previousType === 'Service') {
+        Object.assign(prevStorage, {
+          services: getFormValue('services'),
+          selectAllServicesCheckBox: getCheckboxValue('selectAllServicesCheckBox'),
+          servicePlaceholder: getPlaceholder('service'),
+          serviceDisabled: getDisabled('service'),
+        });
+      } else if (previousType === 'Specialty') {
+        Object.assign(prevStorage, {
+          specialty: getFormValue('specialty'),
+          selectAllSpecialitiesCheckBox: getCheckboxValue('selectAllSpecialitiesCheckBox'),
+          specialtyPlaceholder: getPlaceholder('specialty'),
+          specialtyDisabled: getDisabled('specialty'),
+        });
+      } else if (previousType === 'Provider') {
+        Object.assign(prevStorage, {
+          provider: getFormValue('provider'),
+          services: getFormValue('services'),
+          specialty: getFormValue('specialty'),
+          includeAllProvidersCheckBox: getCheckboxValue('includeAllProvidersCheckBox'),
+          selectAllServicesCheckBox: getCheckboxValue('selectAllServicesCheckBox'),
+          selectAllSpecialitiesCheckBox: getCheckboxValue('selectAllSpecialitiesCheckBox'),
+          providerPlaceholder: getPlaceholder('provider'),
+          servicePlaceholder: getPlaceholder('service'),
+          specialtyPlaceholder: getPlaceholder('specialty'),
+          providerDisabled: getDisabled('provider'),
+          serviceDisabled: getDisabled('service'),
+          specialtyDisabled: getDisabled('specialty'),
+        });
+      } else if (previousType === 'Provider Group') {
+        Object.assign(prevStorage, {
+          providerGroups: getFormValue('providerGroups'),
+          selectAllProviderGroupsCheckBox: getCheckboxValue('selectAllProviderGroupsCheckBox'),
+          providerGroupPlaceholder: getPlaceholder('providerGroup'),
+          providerGroupDisabled: getDisabled('providerGroup'),
+        });
+      }
+    }
+
+    // Clear all fields
+    Object.assign(this.multiSelectData, { Services: [], specialties: [], provider: [], providerGroups: [] });
+    [
+      'selectAllServicesCheckBox',
+      'selectAllSpecialitiesCheckBox',
+      'includeAllProvidersCheckBox',
+      'selectAllProviderGroupsCheckBox',
+    ].forEach((ctrl) => profileTab.get(ctrl)?.setValue(false, { emitEvent: false }));
+    ['service', 'specialty', 'provider', 'providerGroup'].forEach((field) => {
+      this.placeholderSubjectMap.ProfileTab?.[field]?.next('');
+      this.disableLookupMap.ProfileTab[field] = false;
+    });
+
+    // Restore state
+    const newStorage = this.profileTypeStorage[newType];
+    if (newStorage) {
+      const setCheckbox = (field: string, value: boolean) =>
+        profileTab.get(field)?.setValue(value, { emitEvent: false });
+      const setPlaceholder = (field: 'service' | 'specialty' | 'provider' | 'providerGroup', value: string) =>
+        this.placeholderSubjectMap.ProfileTab?.[field]?.next(value);
+
+      if (newType === 'Service') {
+        if (newStorage.services?.length) {
+          this.multiSelectData.Services = newStorage.services;
+        }
+        setCheckbox('selectAllServicesCheckBox', newStorage.selectAllServicesCheckBox);
+        setPlaceholder('service', newStorage.servicePlaceholder);
+        this.disableLookupMap.ProfileTab.service = newStorage.serviceDisabled;
+      } else if (newType === 'Specialty') {
+        if (newStorage.specialty?.length) {
+          this.multiSelectData.specialties = newStorage.specialty;
+        }
+        setCheckbox('selectAllSpecialitiesCheckBox', newStorage.selectAllSpecialitiesCheckBox);
+        setPlaceholder('specialty', newStorage.specialtyPlaceholder);
+        this.disableLookupMap.ProfileTab.specialty = newStorage.specialtyDisabled;
+      } else if (newType === 'Provider') {
+        if (newStorage.provider?.length || newStorage.services?.length || newStorage.specialty?.length) {
+          Object.assign(this.multiSelectData, {
+            provider: newStorage.provider || [],
+            Services: newStorage.services || [],
+            specialties: newStorage.specialty || [],
+          });
+        }
+        setCheckbox('includeAllProvidersCheckBox', newStorage.includeAllProvidersCheckBox);
+        setCheckbox('selectAllServicesCheckBox', newStorage.selectAllServicesCheckBox);
+        setCheckbox('selectAllSpecialitiesCheckBox', newStorage.selectAllSpecialitiesCheckBox);
+        setPlaceholder('provider', newStorage.providerPlaceholder);
+        setPlaceholder('service', newStorage.servicePlaceholder);
+        setPlaceholder('specialty', newStorage.specialtyPlaceholder);
+        Object.assign(this.disableLookupMap.ProfileTab, {
+          provider: newStorage.providerDisabled,
+          service: newStorage.serviceDisabled,
+          specialty: newStorage.specialtyDisabled,
+        });
+      } else if (newType === 'Provider Group') {
+        if (newStorage.providerGroups?.length) {
+          this.multiSelectData.providerGroups = newStorage.providerGroups;
+        }
+        setCheckbox('selectAllProviderGroupsCheckBox', newStorage.selectAllProviderGroupsCheckBox);
+        setPlaceholder('providerGroup', newStorage.providerGroupPlaceholder);
+        this.disableLookupMap.ProfileTab.providerGroup = newStorage.providerGroupDisabled;
+      }
+    }
+    this.cd.markForCheck();
+  }
+
+  /**
+   * Toggles the "Select All" state for a lookup filter within a tab.
+   * Resets the corresponding FormArray, updates disable state, and manages placeholder text.
+   * Fetches and caches total item count when selecting all.
+   */
+  onSelectAllToggle = (event: { checked: boolean; tab: TabKey; type?: DictItemType }) => {
+    const { tab, checked, type = 'facility' } = event;
+
+    const config: Record<DictItemType, { formArray: string; label: string }> = {
+      facility: { formArray: 'facilities', label: 'facilities' },
+      provider: { formArray: 'provider', label: 'providers' },
+      specialty: { formArray: 'specialty', label: 'specialties' },
+      service: { formArray: 'services', label: 'services' },
+      providerGroup: { formArray: 'providerGroups', label: 'provider groups' },
+    };
+
+    const { formArray, label } = config[type];
+
+    const fa = this.theForm.get(`${tab}.${formArray}`) as FormArray;
+    const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
+
+    this.disableLookupMap[tab][type] = checked;
+
+    if (!placeholder$) return;
+
+    if (!checked) {
+      placeholder$.next('');
+      return;
+    }
+
+    this.resetFormArray(fa, type);
+    placeholder$.next(`Selecting all ${label}...`);
+
+    const cached = this.allCountCacheMap[tab][type];
+    if (cached !== undefined) {
+      placeholder$.next(`All ${label} selected (${cached})`);
+      return;
+    }
+
+    this.fetchItemCount(tab, type)
+      .then((count) => {
+        this.allCountCacheMap[tab][type] = count;
+        placeholder$.next(`All ${label} selected (${count})`);
+        this.saveDataToSessionStorage();
+      })
+      .catch(() => {
+        placeholder$.next(`All ${label} selected`);
+      });
+  };
+
+  /**
+   * Generic fetch count method for all types
+   * Fetches the count of items from the dictionary service and caches it
+   */
+  fetchItemCount(tab: TabKey, dictKey: DictItemType): Promise<number> {
+    if (this.isCountingMap[tab][dictKey]) {
+      return Promise.resolve(this.allCountCacheMap[tab][dictKey] ?? 0);
+    }
+
+    this.isCountingMap[tab][dictKey] = true;
+
+    const enumKey = this.dictionaryKeyMap[dictKey];
+
+    return new Promise<number>((resolve, reject) => {
+      let sub;
+      sub = this.dictionaryService
+        .getDictionary(DictionaryEnum[enumKey] as Dictionary, { ...this.addlParams }, false)
+        .subscribe({
+          next: (response) => {
+            const total = Number(response?.Results?.Dict?.length) || 0;
+            this.allCountCacheMap[tab][dictKey] = total;
+            resolve(total);
+          },
+          error: (err) => {
+            reject(err);
+          },
+          complete: () => {
+            this.isCountingMap[tab][dictKey] = false;
+            sub?.unsubscribe();
+          },
+        });
+
+      this.subSink.sink = sub;
+    });
+  }
+
+  // No-op: this form is not saved, so skip dirty state tracking from ModuleComponent
+  ngDoCheck(): void {}
+
+  closeForm(): void {
+    this.pageCleanup = true;
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  ngOnDestroy(): void {
+    // Complete all BehaviorSubjects to prevent memory leaks
+    this.placeholderSubjectMap.GraphTab?.facility?.complete();
+    this.placeholderSubjectMap.ProfileTab?.facility?.complete();
+    this.placeholderSubjectMap.ProfileTab?.provider?.complete();
+    this.placeholderSubjectMap.ProfileTab?.specialty?.complete();
+    this.placeholderSubjectMap.ProfileTab?.service?.complete();
+    this.placeholderSubjectMap.ProfileTab?.providerGroup?.complete();
+
+    // Only clear crosstab service data if explicitly closing (not navigating)
+    if (this.pageCleanup) {
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.sidebarService.setCrossTabSidebarStatus(false);
+    }
+
+    // Unsubscribe from all subscriptions
+    this.subSink.unsubscribe();
+    super.ngOnDestroy();
+  }
+
+  mapToDictItem(source: { OID: unknown; Name: unknown; Code: unknown }): DictItem {
+    return {
+      OID: Number(source.OID),
+      Name: String(source.Name),
+      Code: String(source.Code),
+    };
+  }
+
+  onViewGraph(): void {
+    const graphTab = this.theForm.get('GraphTab');
+    this.submittedIGForm = true;
+    graphTab?.markAllAsTouched();
+
+    // When selectAll is checked, temporarily disable facilities so validation skips it
+    const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
+    const facilitiesCtrl = graphTab?.get('facilities');
+    if (selectAllChecked) {
+      facilitiesCtrl?.disable({ emitEvent: false });
+    }
+
+    graphTab?.updateValueAndValidity({ emitEvent: false });
+
+    if (graphTab?.invalid) {
+      if (selectAllChecked) {
+        facilitiesCtrl?.enable({ emitEvent: false });
+      }
+      return;
+    }
+
+    if (selectAllChecked) {
+      facilitiesCtrl?.enable({ emitEvent: false });
+    }
+
+    const graph = this.theForm.get('GraphTab')?.getRawValue();
+
+    const indicators: DictItem[] = (graph.indicators ?? [])
+      .filter((r): r is { SmarTrackRules: DictItem } => !!r?.SmarTrackRules?.OID)
+      .map((r) => this.mapToDictItem(r.SmarTrackRules));
+
+    const facilitiesSelected: DictItem[] = (graph.facilities ?? [])
+      .filter((r): r is { facility: DictItem } => !!r?.facility?.OID)
+      .map((r) => this.mapToDictItem(r.facility));
+    /* eslint-disable @typescript-eslint/no-unsafe-return */
+    const facilities$ = graph.selectAllFacilitiesCheckBox
+      ? this.dictionaryService.getDictionary(DictionaryEnum.Facilities, { ...this.addlParams }, false).pipe(
+          map((response) => {
+            if (response.Results?.Dict.length === 0) {
+              this.openMessage(
+                '',
+                'No facilities are assigned to you. Please contact your system administrator',
+                MessageIcon.warning,
+                [{ text: 'Ok', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+              );
+              return [];
+            }
+            return response.Results.Dict.map((item) => ({
+              OID: item.OID,
+              Code: item.Code,
+              Name: item.Description,
+            }));
+          })
+        )
+      : of(facilitiesSelected);
+
+    facilities$.subscribe((facilities) => {
+      if (!facilities || facilities.length === 0) {
+        return;
+      }
+
+      const buildPayload = {
+        Indicators: indicators,
+        Facilities: graph.selectAllFacilitiesCheckBox
+          ? {
+              AllFacilities: true,
+            }
+          : {
+              AllFacilities: false,
+              Facilities: facilities,
+            },
+        Trend: graph.trend,
+        ByFiscalYear: graph.referenceByFiscalYear,
+        CurrentTypeOID: 0,
+        StartDate: graph.startMonth,
+        EndDate: graph.endMonth,
+        NoofComparisonPeriods: graph.numberOfComparisonYears,
+        ProfileType: 'Provider',
+        allFacilitiesSelected: graph.selectAllFacilitiesCheckBox,
+      } as SmarTrackCompile;
+      const pillParams: PillParameter = {
+        Name: 'Graph',
+        Description: indicators.length === 1 ? indicators[0].Name : '',
+        Route: `/reporting/display-graph/${this.functionCode}`,
+        componentKey: 'INDICATOR_GRAPH',
+      };
+      this.saveDataToSessionStorage();
+      this.getOrInitializePill(pillParams);
+      this.dashboardService.graphPayload$.next(buildPayload);
+      this.router.navigate([pillParams.Route]);
+    });
+  }
+
+  cleanUpForm(): void {
+    this.onReset();
+  }
+
+  /**
+   * Resets only the currently active tab (GraphTab or ProfileTab) to default values.
+   * ProfileTab resets profileType to 'Total'.
+   */
+  onReset(): void {
+    if (!this.activeTab || this.activeTab === 'ManualEntryTab') return;
+
+    const tabConfig = {
+      GraphTab: {
+        resetValues: {
+          startMonth: '',
+          endMonth: '',
+          trend: 'Monthly',
+          numberOfComparisonYears: '',
+          referenceByFiscalYear: false,
+          selectAllFacilitiesCheckBox: false,
+          indicators: [this.emptyDictEntry],
+          facilities: [this.emptyDictEntry],
+        },
+        formArrays: [
+          { path: 'indicators', type: 'indicator' as const },
+          { path: 'facilities', type: 'facility' as const },
+        ],
+        resetFlags: () => {
+          this.disableLookupMap.GraphTab = { facility: false };
+          this.submittedIGForm = false;
+        },
+      },
+      ProfileTab: {
+        resetValues: {
+          startMonth: '',
+          endMonth: '',
+          trend: 'Monthly',
+          numberOfComparisonYears: '',
+          referenceByFiscalYear: false,
+          includeAllProvidersCheckBox: false,
+          selectAllSpecialitiesCheckBox: false,
+          selectAllServicesCheckBox: false,
+          selectAllProviderGroupsCheckBox: false,
+          selectAllFacilitiesCheckBox: false,
+          profileType: 'Total',
+          profile: '',
+          facilities: [this.emptyDictEntry],
+          provider: [this.emptyDictEntry],
+          specialty: [this.emptyDictEntry],
+          services: [this.emptyDictEntry],
+          providerGroups: [this.emptyDictEntry],
+        },
+        formArrays: [
+          { path: 'facilities', type: 'facility' as const },
+          { path: 'provider', type: 'provider' as const },
+          { path: 'specialty', type: 'specialty' as const },
+          { path: 'services', type: 'service' as const },
+          { path: 'providerGroups', type: 'providerGroup' as const },
+        ],
+        resetFlags: () => {
+          this.disableLookupMap.ProfileTab = {
+            facility: false,
+            provider: false,
+            specialty: false,
+            service: false,
+            providerGroup: false,
+          };
+          this.submittedIPForm = false;
+          // Clear profile type storage
+          this.profileTypeStorage = this.getInitialProfileTypeStorage();
+          // Clear crosstab sidebar state
+          this.sidebarService.setCrossTabSidebarStatus(false);
+          this.sidebarService.setCrossTabDetails(null);
+          this.sidebarService.crossTabCheckedCount.set(0);
+          this.profileTabComponent?.resetCrosstabState();
+        },
+      },
+    };
+
+    const config = tabConfig[this.activeTab];
+    if (!config) return;
+
+    if (this.activeTab === 'ProfileTab' && !this.disableAllFacilityCheck) {
+      this.theForm.get(this.activeTab).get('selectAllFacilitiesCheckBox').enable();
+    }
+    this.theForm.get(this.activeTab)?.reset(config.resetValues, { emitEvent: false });
+
+    config.formArrays.forEach(({ path, type }) => {
+      this.resetFormArray(this.theForm.get(`${this.activeTab}.${path}`) as FormArray, type);
+    });
+
+    config.resetFlags();
+
+    // Clear multiSelectData
+    const clearFields =
+      this.activeTab === 'ProfileTab'
+        ? ['facilities', 'provider', 'specialties', 'Services', 'providerGroups']
+        : ['indicators', 'graphFacilities'];
+    clearFields.forEach((field) => (this.multiSelectData[field] = []));
+
+    // Clear placeholders
+    Object.values(this.placeholderSubjectMap[this.activeTab]).forEach((subj) => subj?.next(''));
+
+    const tab = this.theForm.get(this.activeTab);
+    tab?.markAsPristine();
+    tab?.markAsUntouched();
+
+    this.theForm.updateValueAndValidity({ emitEvent: true });
+    this.cd.markForCheck();
+  }
+
+  /**
+   * Resets a FormArray to contain a single empty entry
+   */
+  resetFormArray(fa: FormArray, type: 'indicator' | DictItemType): void {
+    if (!fa) return;
+
+    fa.clear();
+    fa.push(this.createEmptyFormGroup(type));
+
+    fa.markAsPristine();
+    fa.markAsUntouched();
+    fa.updateValueAndValidity({ emitEvent: false });
+  }
+
+  //changes for state management
+  private buildDataForStore(): void {
+    const graph = this.theForm.get('GraphTab')?.getRawValue();
+    const profile = this.theForm.get('ProfileTab')?.getRawValue();
+
+    // Get current crosstab data from the service
+    const crossTabDetails = this.sidebarService.crossTabDetails.getValue();
+
+    // Get crosstab component state if available
+    let crossTabComponentState: Record<string, unknown> | undefined;
+
+    // First, check if we already have saved componentState in theData (from previous navigation)
+    if (this.theData?.crossTabData?.componentState) {
+      crossTabComponentState = this.theData.crossTabData.componentState;
+    }
+
+    // If component is ready, get fresh state from it (this takes precedence)
+    if (this.crosstabSidebarComponent && this.crosstabSidebarComponent.isDataReady) {
+      crossTabComponentState = this.crosstabSidebarComponent.getStateForStorage();
+    }
+    // Otherwise, try to preserve from service if not already from theData
+    else if (!crossTabComponentState && crossTabDetails?.componentState) {
+      crossTabComponentState = crossTabDetails.componentState;
+    }
+
+    this.theData = {
+      graphData: {
+        startMonth: graph?.startMonth,
+        endMonth: graph?.endMonth,
+        trend: graph?.trend,
+        numberOfComparisonYears: graph?.numberOfComparisonYears,
+        referenceByFiscalYear: graph?.referenceByFiscalYear,
+        indicators: graph?.indicators ?? [],
+        facilities: graph?.facilities ?? [],
+        selectAllFacilitiesCheckBox: graph?.selectAllFacilitiesCheckBox,
+        facilitiesPlaceholder: this.placeholderSubjectMap.GraphTab?.facility?.getValue(),
+        facilitiesCountCache: this.allCountCacheMap.GraphTab?.facility,
+        submittedIGForm: this.submittedIGForm,
+      },
+      profileData: {
+        // Date and trend fields
+        startMonth: profile?.startMonth,
+        endMonth: profile?.endMonth,
+        trend: profile?.trend,
+        numberOfComparisonYears: profile?.numberOfComparisonYears,
+        referenceByFiscalYear: profile?.referenceByFiscalYear,
+
+        // Profile configuration
+        profileType: profile?.profileType,
+        profile: profile?.profile,
+
+        // Select all checkboxes
+        includeAllProvidersCheckBox: profile?.includeAllProvidersCheckBox,
+        selectAllSpecialitiesCheckBox: profile?.selectAllSpecialitiesCheckBox,
+        selectAllServicesCheckBox: profile?.selectAllServicesCheckBox,
+        selectAllProviderGroupsCheckBox: profile?.selectAllProviderGroupsCheckBox,
+        selectAllFacilitiesCheckBox: profile?.selectAllFacilitiesCheckBox,
+
+        // Dictionary arrays
+        facilities: profile?.facilities ?? [],
+        provider: profile?.provider ?? [],
+        specialty: profile?.specialty ?? [],
+        services: profile?.services ?? [],
+        providerGroups: profile?.providerGroups ?? [],
+
+        submittedIPForm: this.submittedIPForm,
+      },
+      crossTabData:
+        crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID
+          ? {
+              crossTabs: crossTabDetails?.crossTabs || this.theData?.crossTabData?.crossTabs || [],
+              profileOID: Number(crossTabDetails?.profileOID || this.theData?.crossTabData?.profileOID),
+              profileName: crossTabDetails?.profileName || this.theData?.crossTabData?.profileName,
+              checkedCount:
+                (crossTabComponentState?.checkedCount as number) ??
+                crossTabDetails?.checkedCount ??
+                this.theData?.crossTabData?.checkedCount,
+              formValues: crossTabDetails?.formValues || this.theData?.crossTabData?.formValues,
+              componentState: crossTabComponentState, // Add component state to storage
+            }
+          : undefined,
+      profileTypeStorage: {
+        Service: { ...this.profileTypeStorage.Service },
+        Specialty: { ...this.profileTypeStorage.Specialty },
+        Provider: { ...this.profileTypeStorage.Provider },
+        'Provider Group': { ...this.profileTypeStorage['Provider Group'] },
+      },
+    };
+  }
+
+  protected getDataToStore(): IndicatorStorageEntity {
+    this.buildDataForStore();
+    return {
+      functionCode: this.functionCode,
+      theData: this.theData,
+      restrictionData: {
+        mbSingleFacility: this.restrictionData.mbSingleFacility,
+        mbHasSecurityForAllFacilities: this.restrictionData.mbHasSecurityForAllFacilities,
+      },
+      activeTab: this.activeTab,
+      isSmartMenuCountUpdated: this.isSmartMenuCountUpdated,
+      spHasValue: this.spHasValue,
+      siteParametersLoaded: this.siteParametersLoaded,
+      facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
+    };
+  }
+
+  // Bypass ModuleComponent.getTheDataToStore() which appends fields irrelevant to this search form
+  protected getTheDataToStore(): IndicatorStorageEntity {
+    return this.getDataToStore();
+  }
+
+  private restoreFromStorageIfExists(): void {
+    const stored = this.getStoredData();
+    if (stored) {
+      this.assignDataFromStorage(stored);
+    }
+  }
+
+  protected assignDataFromStorage(storedData: IndicatorStorageEntity): void {
+    if (!storedData?.theData) return;
+
+    this.theData = storedData.theData;
+    this.activeTab = storedData.activeTab;
+    this.functionCode = storedData.functionCode;
+    this.isSmartMenuCountUpdated = storedData.isSmartMenuCountUpdated ?? false;
+
+    if (storedData.spHasValue !== undefined) {
+      this.spHasValue = storedData.spHasValue;
+      this.siteParametersLoaded = storedData.siteParametersLoaded ?? true;
+    }
+
+    if (storedData.facilityRestrictionsLoaded !== undefined) {
+      this.facilityRestrictionsLoaded = storedData.facilityRestrictionsLoaded;
+    }
+
+    // Recalculate disableAllFacilityCheck from stored restriction data
+    if (storedData.restrictionData) {
+      this.restrictionData = storedData.restrictionData;
+      if (this.restrictionData.mbSingleFacility) {
+        this.disableAllFacilityCheck = true;
+      } else {
+        this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
+      }
+    }
+
+    if (this.activeTab === 'GraphTab') {
+      this.updateMyFooter({ description: 'Graph' });
+    } else if (this.activeTab === 'ProfileTab') {
+      this.updateMyFooter({ description: 'Profile' });
+    }
+
+    const graphData = this.theData.graphData;
+    if (graphData) {
+      this.theForm.get('GraphTab')?.patchValue({ ...graphData }, { emitEvent: false });
+
+      Object.assign(this.multiSelectData, {
+        indicators: graphData.indicators,
+        graphFacilities: graphData.facilities,
+      });
+
+      if (graphData.facilitiesPlaceholder) {
+        this.placeholderSubjectMap.GraphTab?.facility?.next(graphData.facilitiesPlaceholder);
+      }
+
+      if (graphData.selectAllFacilitiesCheckBox) {
+        this.allCountCacheMap.GraphTab.facility = graphData.facilitiesCountCache ?? 0;
+        this.onSelectAllToggle({
+          checked: true,
+          tab: 'GraphTab',
+          type: 'facility',
+        });
+
+        this.disableLookupMap.GraphTab.facility = true;
+      }
+
+      this.submittedIGForm = graphData.submittedIGForm ?? false;
+    }
+
+    const profileData = this.theData.profileData;
+    if (profileData) {
+      this.theForm.get('ProfileTab')?.patchValue({ ...profileData }, { emitEvent: false });
+
+      Object.assign(this.multiSelectData, {
+        facilities: profileData.facilities,
+        provider: profileData.provider,
+        specialties: profileData.specialty,
+        Services: profileData.services,
+        providerGroups: profileData.providerGroups,
+      });
+
+      const currentProfileType = profileData.profileType;
+
+      const selectAllConfigs: Array<{
+        checkbox: boolean | undefined;
+        type: 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
+      }> = [
+        {
+          checkbox: profileData.selectAllFacilitiesCheckBox,
+          type: 'facility',
+        },
+        {
+          checkbox: profileData.includeAllProvidersCheckBox,
+          type: 'provider',
+        },
+        {
+          checkbox:
+            currentProfileType === 'Provider'
+              ? profileData.includeAllProvidersCheckBox
+              : profileData.selectAllSpecialitiesCheckBox,
+          type: 'specialty',
+        },
+        {
+          checkbox:
+            currentProfileType === 'Provider'
+              ? profileData.includeAllProvidersCheckBox
+              : profileData.selectAllServicesCheckBox,
+          type: 'service',
+        },
+        {
+          checkbox: profileData.selectAllProviderGroupsCheckBox,
+          type: 'providerGroup',
+        },
+      ];
+
+      selectAllConfigs.forEach((config) => {
+        if (config.checkbox) {
+          this.onSelectAllToggle({
+            checked: true,
+            tab: 'ProfileTab',
+            type: config.type,
+          });
+
+          this.disableLookupMap.ProfileTab[config.type] = true;
+        } else {
+          this.disableLookupMap.ProfileTab[config.type] = false;
+        }
+      });
+
+      this.submittedIPForm = profileData.submittedIPForm ?? false;
+    }
+
+    // Restore crosstab data if available (check for profileOID which indicates a profile was selected)
+    const crossTabData = this.theData.crossTabData;
+
+    if (crossTabData && crossTabData.profileOID) {
+      // Restore the crosstab details to the service
+      // The crosstab component will pick this up via its subscription and restore state
+      this.sidebarService.setCrossTabDetails({
+        crossTabs: crossTabData.crossTabs || [],
+        profileOID: Number(crossTabData.profileOID),
+        profileName: crossTabData.profileName,
+        checkedCount: crossTabData.checkedCount,
+        formValues: crossTabData.formValues,
+        componentState: crossTabData.componentState,
+      });
+
+      // Set the checked count from stored data (prefer componentState value if available)
+      const checkedCountToRestore = (crossTabData.componentState?.checkedCount as number) ?? crossTabData.checkedCount;
+      if (typeof checkedCountToRestore === 'number') {
+        this.sidebarService.crossTabCheckedCount.set(checkedCountToRestore);
+      }
+    }
+
+    // Restore profile type storage if available
+    if (this.theData.profileTypeStorage) {
+      Object.keys(this.profileTypeStorage).forEach((key) => {
+        this.profileTypeStorage[key] = { ...this.profileTypeStorage[key], ...this.theData.profileTypeStorage[key] };
+      });
+    }
+
+    this.cd.detectChanges();
+  }
+
+  public saveForm(): void {}
+
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument() {
+    const helperText =
+      this.activeTab === 'GraphTab' ? 'Indicators' : this.activeTab === 'ProfileTab' ? 'Indicators_Profile' : '';
+    this.helpService.loadHelpDocument(helperText);
+  }
+
+  /**
+     Update a user's SmartMenu count for a function.
+     <param name="FuncCode">Function code (e.g. "BBE")</param>
+     <returns>n/a</returns>
+  */
+
+  private SmartMenuUpdateCount(funCode: MidasFunctions): void {
+    this.subSink.sink = this.indicatorService.smartMenuUpdateCount(funCode).subscribe({
+      next: (res) => {
+        this.isSmartMenuCountUpdated = true;
+        this.iSmartBtnCount = res;
+      },
+      error: (err) => {
+        console.error('Error updating SmartMenu count:', err);
+      },
+    });
+  }
+
+  /**
+    Determine if indicators are maintained for a single facility, or if
+    there is only one facility defined. If true, disable the All facility select checkbox.
+    <returns>Boolean</returns>
+    Check and disable all facilities checkbox - indicatorsMaintainedForSingleFacility - when this return true
+    else enable all facilities checkbox if user has inquiry
+    security for all facilities
+   */
+
+  private indicatorsMaintSingleFac(): void {
+    if (this.facilityRestrictionsLoaded) {
+      return;
+    }
+
+    this.subSink.sink = this.indicatorService
+      .indicatorsMaintainedForSingleFacility()
+      .pipe(
+        switchMap((res) => {
+          if (res) {
+            this.onSelectAllToggle({
+              checked: true,
+              tab: 'ProfileTab',
+              type: 'facility',
+            });
+
+            return of({
+              value: res,
+              fromSecurityCheck: false,
+            });
+          }
+
+          return this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
+            map((securityResult) => ({
+              value: securityResult,
+              fromSecurityCheck: true,
+            }))
+          );
+        }),
+        catchError((err) => {
+          console.error('Error in facility check:', err);
+          return of({
+            value: false,
+            fromSecurityCheck: false,
+          });
+        })
+      )
+      .subscribe((result) => {
+        if (result.fromSecurityCheck) {
+          this.disableAllFacilityCheck = !result.value;
+          this.restrictionData.mbHasSecurityForAllFacilities = result.value;
+        } else {
+          this.restrictionData.mbSingleFacility = result.value;
+          this.disableAllFacilityCheck = result.value;
+        }
+        this.facilityRestrictionsLoaded = true;
+      });
+  }
+}

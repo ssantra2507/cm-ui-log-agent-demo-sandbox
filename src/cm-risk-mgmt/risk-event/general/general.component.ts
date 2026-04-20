@@ -10,6 +10,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 
 /** component declarator for the General tab on the Risk Events form */
 @Component({
+  standalone: false,
   selector: 'cm-risk-event-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
@@ -32,6 +33,8 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   @Input() btnCopytoQMClicked: boolean = false;
   /** Used to check event details loaded or not. */
   @Input() isEventDetailLoaded: boolean;
+  /** Validate event No only on after save of save and send to compliance scenario */
+  @Input() EventNoValidation: boolean;
 
   /** constructor method for general tab */
   constructor(

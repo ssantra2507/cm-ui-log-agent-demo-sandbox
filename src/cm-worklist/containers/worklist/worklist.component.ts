@@ -43,6 +43,9 @@ import {
   EpisodeLUResults,
   EpisodeLUResultsEpisode,
   FunctionLevel,
+  HCMService,
+  HCMSupport,
+  HCMSupportHCMExtendSupportScreen,
   MidasFunctions,
   PatLUParams,
   PatLUResultsEncounter,
@@ -75,6 +78,8 @@ import { iif, Observable, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { BatchPayload, WorklistStorageEntity } from 'src/cm-model/worklist';
 import { delay, filter, switchMap, take, takeWhile, tap } from 'rxjs/operators';
+import { SupportSiteEpisodeselectComponent } from 'src/cm-core/modal/support-site-episode/supportSiteEpisode.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReadmissionhistoryComponent } from '../readmissionhistory/readmissionhistory.component';
 import { SpecialinstructionsComponent } from '../specialinstructions/specialinstructions.component';
 import { WorklistConfigComponent } from '../worklist-config/worklist-config.component';
@@ -93,6 +98,7 @@ interface statusOptions {
 
 /** component declarator for the worklist component */
 @Component({
+  standalone: false,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-worklist',
   templateUrl: './worklist.component.html',
@@ -262,6 +268,9 @@ export class WorklistComponent
   private scrollElement;
   public headerExpanded: boolean;
 
+  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
+  isInquiryMode = false;
+
   /** handler to store data on refresh */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -305,7 +314,9 @@ export class WorklistComponent
     private spinner: NgxSpinnerService,
     private cdr: ChangeDetectorRef,
     private utils: Utilities,
-    private commonPropertiesService: CommonPropertiesService
+    private commonPropertiesService: CommonPropertiesService,
+    private hcmApiService: HCMService,
+    protected toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -662,9 +673,7 @@ export class WorklistComponent
       this.previousRow = 0;
       this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
       if (fromOptions) {
-        this.toastr.warning('No worklist information to display', '', {
-          positionClass: 'toast-top-center',
-        });
+        this.toastService.genericToast('No worklist information to display', '', 'warning');
       } else {
         this.worklistloaderror = 'No results found.';
       }
@@ -953,11 +962,12 @@ export class WorklistComponent
         if (
           columnType !== SmarTrackWorklistColumnType.AdmitStatus &&
           columnType !== SmarTrackWorklistColumnType.NextReview &&
+          columnType !== SmarTrackWorklistColumnType.Notes &&
           (this.currentRow === this.previousRow || headerClicked)
         ) {
           loadEpisode = true;
         }
-        let functionCode = this.getDefaultFunctionCode(this.worklists[index].RuleOID);
+        let functionCode = this.worklists[index].Rule as MidasFunctions;
         const viewFunc: MidasFunctions | string =
           this.authenticationService?.cmFunctions?.getViewFromEdit(functionCode);
         const edtFunc: MidasFunctions | string = this.authenticationService?.cmFunctions?.getEditFromView(functionCode);
@@ -984,8 +994,7 @@ export class WorklistComponent
 
         if (encounterOID) {
           // Cache Server Method UserHasSecurityForEncounter takes additional optional parameter 'pModuleType' as string with default value of ''
-          // and this value will be "1" for Smartrack Worklist functionality and "0" for Indicator drill down functionality (which will be used in future)
-          // When Cache Server method see the value assign the proper Security for Encounter from Worklist access
+          // and this value will be "1" for Smartrack Worklist functionaliry and "0" for Indicator drill down functionality (which will be used in future)
           this.subSink.sink = this.coreService
             .userHasSecurityForEncounter(wlFuncCode as MidasFunctions, encounterOID, '1')
             .subscribe((securityResponse) => {
@@ -1183,17 +1192,61 @@ export class WorklistComponent
             if (dbAccessReferenceArrayCondition) {
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
             } else {
-              this.getEpisodes(
-                pRule,
-                encounterOID,
-                patientOID,
-                userOID,
-                episodeOID,
-                nonPatientID,
-                nonPatientName,
-                focusDefn,
-                addlParams
-              );
+              // For support service, need to check support service entries.
+              if (pRule === MidasFunctions.URSE) {
+                if (episodeOID !== 0) {
+                  const navParam = {
+                    episodeOID,
+                  };
+                  this.loadFeature(patientOID, encounterOID, 0, focusDefn, pRule, null, navParam);
+                } else {
+                  this.subSink.sink = this.hcmApiService
+                    ?.getHCMSupport(encounterOID, episodeOID, false)
+                    .subscribe((epiresponse: HCMSupportHCMExtendSupportScreen) => {
+                      if (
+                        epiresponse?.Data?.PatientSupportServices &&
+                        epiresponse?.Data?.PatientSupportServices.length > 0
+                      ) {
+                        const tPayload: PatLUParams = {
+                          FunctionCode: this.functioncode,
+                          MaxToReturn: 100,
+                          PatientOID: patientOID,
+                          UserOID: userOID,
+                        };
+                        this.subSink.sink = this.patientService.lookUp(tPayload).subscribe((response) => {
+                          this.selectedPatient = response.Patients[0];
+                          if (encounterOID && this.selectedPatient?.Encounters) {
+                            this.selectedEncounter = this.selectedPatient?.Encounters.find(
+                              (data) => data.OID === encounterOID
+                            );
+                          }
+
+                          this.openSupportServiceEpisodes(
+                            pRule,
+                            epiresponse?.Data,
+                            patientOID,
+                            encounterOID,
+                            focusDefn
+                          );
+                        });
+                      } else {
+                        this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
+                      }
+                    });
+                }
+              } else {
+                this.getEpisodes(
+                  pRule,
+                  encounterOID,
+                  patientOID,
+                  userOID,
+                  episodeOID,
+                  nonPatientID,
+                  nonPatientName,
+                  focusDefn,
+                  addlParams
+                );
+              }
             }
           } else {
             this.openEncounterLookup(patientOID, pRule);
@@ -1257,6 +1310,33 @@ export class WorklistComponent
           }
         }
     }
+  }
+
+  openSupportServiceEpisodes(functioncode, episodeData: HCMSupport, patientOID, encounterOID, focusDefn) {
+    const modalOptions = Utilities.getModalOptions<SupportSiteEpisodeselectComponent>(
+      {
+        functionCode: functioncode,
+        episoderesult: episodeData?.PatientSupportServices,
+        patient: this.selectedPatient,
+        encounter: this.selectedEncounter,
+      },
+      'select-support-service-entry-modal'
+    );
+    this.episodeSelectRef = this.modalService.show(SupportSiteEpisodeselectComponent, modalOptions);
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      if (this.episodeSelectRef?.content?.formResult) {
+        this.lockingService.removeLock(episodeData.LockID);
+        if (this.episodeSelectRef?.content?.formResult === 'NEW') {
+          this.loadFeature(patientOID, encounterOID, 0, focusDefn, functioncode, null);
+        } else {
+          const navParam = {
+            episodeOID: this.episodeSelectRef?.content?.formResult?.OID,
+          };
+          this.loadFeature(patientOID, encounterOID, 0, focusDefn, functioncode, null, navParam);
+        }
+      }
+    });
   }
 
   /** openEncounterLookup is used to find an encounter using the patient lookup but suppressing most of the patient lookup controls.
@@ -1398,7 +1478,7 @@ export class WorklistComponent
         },
         (err) => {
           console.log(err);
-          this.toastr.warning('Unable to get episode information.');
+          this.toastService.genericToast('Unable to get episode information.', '', 'warning');
         }
       );
   }
@@ -1435,7 +1515,6 @@ export class WorklistComponent
       this.patientService.setNonPatient(this.worklists[index].PatientName, rule === 'FPRE' || rule === 'FPRI');
       updatePatientInfo = false;
     }
-
     if (updatePatientInfo) {
       return this.patientService.getPatDemo(patientOID, encounterOID).subscribe(
         (response) => {
@@ -1446,7 +1525,7 @@ export class WorklistComponent
         },
         (err) => {
           console.log(err);
-          this.toastr.error('Could Not Load Entry');
+          this.toastService.genericToast('Could Not Load Entry', '', 'error');
         }
       );
     } else if (loadEpisode && hasWorklistAccess) {
@@ -1768,6 +1847,7 @@ export class WorklistComponent
           if (this.worklistOptionsRef.content.saveParams === 1) {
             // Successfully saved the last worklist batch in the options modal.
             this.isDirty = false;
+            this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
           }
           // worklist results have been loaded into the content worklist.
           const result = this.worklistOptionsRef.content.worklistresult;
@@ -1931,6 +2011,7 @@ export class WorklistComponent
     this.markTraversal();
     const nv = new Navigation(
       this.toastr,
+      this.toastService,
       this.router,
       this.authenticationService,
       this.modalService,
@@ -2029,6 +2110,7 @@ export class WorklistComponent
       this.incomplete = storedData.incomplete;
       this.includecompleted = storedData.includecompleted;
       this.worklists = storedData.worklists;
+      this.worklists.forEach((wl) => (wl.Notes = wl.Notes === '#Null#' ? '' : wl.Notes)); // Handle special case where Notes is '#NULL#' string
       this.cols = storedData.cols;
       this.episodes = storedData.episodes;
       this.paging = storedData.paging;
@@ -2268,13 +2350,18 @@ export class WorklistComponent
    * @returns JSON object with batch payload
    */
   getBatchPayload(): BatchPayload {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    let worklistsclonecopy: SmarTrackWorklist[] = structuredClone(this.worklists);
+    worklistsclonecopy.forEach((worklist) => {
+      worklist.Notes = !worklist.Notes && worklist.WorklistChanged ? '#Null#' : worklist.Notes;
+    });
     return {
       BatchNumber: this.paging.BatchNumber,
       ColumnSettings: this.columnSettings,
       TotalBatches: this.paging.TotalBatches,
       TotalCases: this.paging.TotalCases,
       WorkID: this.paging.WorkID,
-      Worklists: this.worklists,
+      Worklists: worklistsclonecopy,
     };
   }
 
@@ -2284,19 +2371,11 @@ export class WorklistComponent
   saveToast(successful: boolean) {
     // Generic Config
     if (successful) {
-      // eslint-disable-next-line @typescript-eslint/quotes
-      this.toastr.success('Worklist saved for ' + this.selectedReviewer.Name, null, {
-        positionClass: 'toast-top-center',
-        timeOut: 3000,
-      });
+      this.toastService.genericToast('Worklist saved for ' + this.selectedReviewer.Name, '', 'success');
       // Set dirty state of footer pill
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     } else {
-      // eslint-disable-next-line @typescript-eslint/quotes
-      this.toastr.error('Worklist could not be saved for ' + this.selectedReviewer.Name, null, {
-        positionClass: 'toast-top-center',
-        timeOut: 3000,
-      });
+      this.toastService.genericToast('Worklist could not be saved for ' + this.selectedReviewer.Name, '', 'error');
     }
   }
 
@@ -2339,7 +2418,7 @@ export class WorklistComponent
           ? true
           : this.worklistService.checkRule(this.activeRulesObject[oid]);
       }
-    } catch (err) {
+    } catch (_err) {
       return false;
     }
     return false;
@@ -2417,5 +2496,40 @@ export class WorklistComponent
   }
   identify(data: statusOptions) {
     return data?.OID;
+  }
+
+  blockedKeys = ['~', '^', '\\']; // Only actual characters you want to block
+
+  blockKeys(index: number, event: KeyboardEvent) {
+    const key = event?.key;
+    const input = event?.target as HTMLInputElement;
+    const caretPos = input?.selectionStart ?? 0;
+    const text = input?.value;
+    if (this.blockedKeys.includes(event?.key)) {
+      event.preventDefault();
+    }
+
+    // Case 1: Backspace deleting a char - Case 2: Delete deleting a char - Case 3: Any new char enter
+    if ((key === 'Backspace' && caretPos >= 0) || (key === 'Delete' && caretPos < text.length) || key.length === 1) {
+      this.setisDirty(index);
+    }
+  }
+
+  onPaste(index: number, event: ClipboardEvent) {
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (/[~^\\]/.test(text)) {
+      event.preventDefault();
+    } else {
+      this.setisDirty(index);
+    }
+  }
+
+  onDrop(index: number, event: DragEvent) {
+    const text = event.dataTransfer?.getData('text') ?? '';
+    if (/[~^\\]/.test(text)) {
+      event.preventDefault();
+    } else {
+      this.setisDirty(index);
+    }
   }
 }

@@ -1,6 +1,6 @@
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .img-banner {
   min-height: 100px;
@@ -100,6 +100,10 @@ button.multi-select-menu:focus {
 .dropdown-item {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
   opacity: 1;
+  cursor: pointer;
+}
+
+.email-pointer {
   cursor: pointer;
 }
 

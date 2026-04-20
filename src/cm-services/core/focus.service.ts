@@ -22,8 +22,8 @@ export class FocusService {
   /** Finds the Focus ID
    * @param focusid The focus ID (e.g. 20-172) to search on
    */
-  public findFocusID(focusId: string, inquiryMode: boolean) {
-    return this.apiFocusService.focusLookupByIDAllTypes(focusId, inquiryMode);
+  public findFocusID(focusId: string, inquiryMode: boolean, Precheck: boolean = false) {
+    return this.apiFocusService.focusLookupByIDAllTypes(focusId, inquiryMode, Precheck);
   }
 
   /** Finds the Focus ID
@@ -57,8 +57,8 @@ export class FocusService {
    *  @param focusEntry is the focusEntry JSON object containing all data for the Focus Entry to be saved.
    *  @param updateOnly part of expected payload for save call. Defaults to 0.
    */
-  public saveFocusEntry(focusEntry: UserFormForm, updateOnly: boolean = false) {
-    return this.apiCoreService.saveUserForm(focusEntry, updateOnly);
+  public saveFocusEntry(focusEntry: UserFormForm, updateOnly: boolean = false, saveOnly: number = 0) {
+    return this.apiCoreService.saveUserForm(focusEntry, updateOnly, saveOnly);
   }
 
   /** getFocusFiles set the focus files.

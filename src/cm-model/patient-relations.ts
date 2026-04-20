@@ -15,7 +15,6 @@ export enum PatientRelationsTabs {
   Referrals,
   Interviews,
   NonPatient,
-  Comments,
   UserFields,
 }
 
@@ -96,6 +95,7 @@ export function GetPatientRelationsTabReference() {
       // NonPatient Tab
       NonPTName: PatientRelationsTabs.NonPatient,
       NonPTID: PatientRelationsTabs.NonPatient,
+      NonPTDOB: PatientRelationsTabs.NonPatient,
       NonPTHomePhone: PatientRelationsTabs.NonPatient,
       NonPTOccupation: PatientRelationsTabs.NonPatient,
       NonPTSex: PatientRelationsTabs.NonPatient,
@@ -108,8 +108,6 @@ export function GetPatientRelationsTabReference() {
       NonPTCellPhone: PatientRelationsTabs.NonPatient,
       // Interviews Tab
       Interviews: PatientRelationsTabs.Interviews,
-      // Comments Tab
-      _Abstract: PatientRelationsTabs.Comments,
     },
     ByTab: {
       General: [
@@ -139,7 +137,6 @@ export function GetPatientRelationsTabReference() {
       Referrals: ['Referrals'],
       NonPatient: ['NonPTName', 'NonPTID'],
       Interviews: ['Interviews'],
-      Comments: ['_Abstract'],
     },
   };
 }
@@ -163,4 +160,9 @@ export interface PatientRelationsStorageEntity extends PillEntity {
   interviewsTabBtnClicked: boolean;
   isReferralsDependentFieldExpanded: boolean;
   isInterviewsDependentFieldExpanded: boolean;
+  documentSidebarState?: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+  isInvalidDocSidebar?: boolean;
 }

@@ -4,13 +4,15 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  EffectRef,
   OnDestroy,
   OnInit,
   Output,
   ViewChild,
   ViewEncapsulation,
+  effect,
 } from '@angular/core';
-import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -51,13 +53,15 @@ import {
   MultipleDictLookupResults,
   UserFormForm,
   CoreService as ApiCoreService,
+  ReporTrackDocumentListQuery,
+  ReporTrackDocumentListItem,
 } from 'projects/cm-midas-api';
 import { HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
@@ -79,11 +83,16 @@ import {
   keysBindedWithModel,
 } from 'src/cm-model/hcm-model';
 import { Patient } from 'src/cm-model/patient';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FooterComponent } from '../concurrent-review-entry/footer/footer.component';
 import { HeaderComponent } from '../concurrent-review-entry/header/header.component';
 import { GeneralTabComponent } from '../concurrent-review-entry/general-tab/general-tab.component';
@@ -132,7 +141,13 @@ export class ConcurrentReviewEntryComponent
   implements OnInit, OnDestroy, AfterViewInit
 {
   @ViewChild('seriesUserFieldsTab') seriesUserFields: UserFieldsComponent;
+  /**Generate Document button related  */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   /** Container for the episode user fields form */
+  public documentGenerateSelectied: string = null;
+  public functionCodeDocumentList: MidasFunctions;
   public episodeExtScreenData: UserFormForm = {};
   public hcmNewSubscription;
   /** Container for the series user fields form */
@@ -211,16 +226,24 @@ export class ConcurrentReviewEntryComponent
   public isDOMReady = new BehaviorSubject<boolean>(false);
 
   public readOnlyUser: boolean = false;
-
+  public documentLength: number = 0;
+  public valueData: ReporTrackDocumentListQuery;
+  public countEffect: EffectRef;
+  public documentSidebarEnabled: boolean = false;
+  public theDocumentData: ReporTrackDocumentListItem[] = [];
+  moduleInfo: ModuleInfo;
   public concurrentaccesslogID: number;
-
   focusInvalidInEntry = false;
-
+  saveOnly: number;
+  public isInvalidDocSidebar: boolean = false;
+  public lastDocumentStatus: boolean = false;
+  public isDoclistOpen: boolean = false;
   constructor(
     authenticationService: AuthenticationService,
     private apiCoreService: ApiCoreService,
     private datePipe: DatePipe,
     patientService: PatientService,
+    private scriptLoader: ScriptLoaderService,
     fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
@@ -237,7 +260,8 @@ export class ConcurrentReviewEntryComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    private sidebarCommentService: SidebarCommentsService,
+    protected toastService: ToastNotificationService,
+    public cdRef: ChangeDetectorRef,
     private hcmApiService: HCMService,
     private worklistService: WorklistService,
     private location: Location,
@@ -264,11 +288,18 @@ export class ConcurrentReviewEntryComponent
       rulesService,
       spinner,
       CMFunctionsTree.ConcurrentReview,
-      helpService
+      helpService,
+      toastService
     );
-
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
     this.formName = 'Concurrent Review';
     this.isTabDevice = isIOSDevice();
+    this.rulesService.pageName.set('concurrent-review-entry');
   }
 
   public async ngOnInit() {
@@ -285,6 +316,36 @@ export class ConcurrentReviewEntryComponent
       }
       this.navigationPillsService.fromNewReview = false;
     }
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+
+    window.addEventListener('storage', this.storageListener);
 
     /* hide and show InterqualMRS and MCG Tabs based on Facility Criteria assignment*/
     this.subSink.sink = this.hcmApiService
@@ -303,13 +364,15 @@ export class ConcurrentReviewEntryComponent
 
   ngAfterViewInit() {
     setTimeout(() => {
+      this.registerForSidebarDocument();
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+    });
+    setTimeout(() => {
+      this.registerForSidebarComments();
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
       }
-      this.registerForSidebarComments();
-      this.subSink.sink = this.seriesUserFields?.theForm.valueChanges.pipe(take(1)).subscribe(() => {
-        this.theForm.markAsDirty();
-      });
+
       this.subSink.add(
         ...Utilities.setupAppVarComboWithSubscription(
           this.theForm.get('DateOfReview'),
@@ -338,8 +401,9 @@ export class ConcurrentReviewEntryComponent
     this.assignArrayTemplate('InterQualMRS', this.interQualMRSTemplate);
     this.assignArrayTemplate('MillimanGuidelines', this.millimanGuidelinesTemplate);
     this.assignArrayValueToTemplate('Files', this.Files);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    super.onAssignedField(fromStorage);
+    if ((this.status !== 'New' && (this.episodeOID !== 0 || this.episodeOID !== null)) || fromStorage) {
+      super.onAssignedField(fromStorage);
+    }
   }
 
   /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
@@ -390,7 +454,17 @@ export class ConcurrentReviewEntryComponent
           res[1] === 'Y' && facilityCriteria.InterQualMRS === 'Y' && facilityCriteria.InterQualTabOrderMRS > 0
             ? true
             : false;
+        if (this.showInterQualMRSTab) {
+          this.scriptLoader.loadScript('./assets/scripts/interqual-api.js', false, true);
+        }
       });
+  }
+
+  protected formValueChange(valueChanges){
+    const AppId = this.episodeExtScreenData.AppVars?.find(AppVar => AppVar?.Name?.replace(/\s+/g, '').includes(valueChanges?.fieldname))?.OID;
+    this.rulesService.updateAppVarIDDisplayNameValue(AppId,valueChanges?.value);
+    this.child.updateAppVarData(AppId,valueChanges?.value);
+    this.child?.establishContext();
   }
 
   protected loadTheData() {
@@ -466,21 +540,19 @@ export class ConcurrentReviewEntryComponent
             this.theForm.disable();
           }
         }
-        if (this.status !== 'New') {
-          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-          this.theForm?.markAsPristine();
-        }
         if (this.retriggerUF) {
           this.uiControlService?.setRetrigger('episodeUserFields');
-          this.uiControlService?.setRetrigger('seriesUserFields');
-
           this.retriggerUF = false;
         }
         // below settimeout block temporary fix for concurrent review entry scroll issue
         setTimeout(() => {
           const scrollContainer = document.getElementsByClassName('scrollbar')[0];
           scrollContainer.setAttribute('style', 'overflow-y:auto;');
-        }, 500);
+          if (this.status !== 'New') {
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+          }
+        }, 700);
       });
     this.patientData = this.patient;
   }
@@ -525,6 +597,12 @@ export class ConcurrentReviewEntryComponent
       this.setFormStatus();
       this.userFieldExtraKeys = storedData?.extraUserfieldIds;
       this.submittedInvalid = storedData?.submittedInvalid;
+      this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+      if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+        this.isDoclistOpen = true;
+      }
       // below settimeout block temporary fix for concurrent review entry scroll issue
       setTimeout(() => {
         const scrollContainer = document.getElementsByClassName('scrollbar')[0];
@@ -538,6 +616,7 @@ export class ConcurrentReviewEntryComponent
     if (this.theData?.ConcurrentReviews[0]) {
       this.theData.ConcurrentReviews[0].InterQualMRS = this.theForm?.get('InterQualMRS')?.value;
     }
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -563,6 +642,8 @@ export class ConcurrentReviewEntryComponent
       isDirty: this.theForm.dirty,
       extraUserfieldIds: this.userFieldExtraKeys,
       submittedInvalid: this.submittedInvalid,
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 
@@ -670,14 +751,20 @@ export class ConcurrentReviewEntryComponent
 
   private async saveConcurrentReviewData() {
     this.resetStatusControls(true);
+    this.saveOnly = this.closeEvent === 'Save' ? 1 : null;
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
       SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
       EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SaveOnly: this.saveOnly,
     };
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
+
+    // Save document list data directly
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
     if (userFieldRulesPassed) {
@@ -689,38 +776,25 @@ export class ConcurrentReviewEntryComponent
           this.accessLogApi(AccessLogAction.Modify);
         }
         this.subSink.sink = this.hcmApiService?.setHCMEntry(this.episodeOID, postReviewData).subscribe((res) => {
-          if (res?.OID) {
-            this.toastr?.success('Save Success!', 'Form Saved Successfully');
-            this.status = structuredClone(this.theForm?.get('Completed')?.value);
-            this.statusControl = this.status;
-            this.disableFieldsOnCompleteStatus = this.status === 'Complete';
-            this.saveBtnDisabledStatus = this.status === 'Complete';
-            this.episodeOID = res?.SubOID;
-            if (!this.isReviewHistroyEpisode) {
-              this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
-            }
-            this.edit = false;
+          /** Generate document button click execution block */
+          if (this.documentGenerateSelectied !== null) {
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
 
-            if (this.closeEvent === 'SaveClose') {
-              this.afterSuccessfulSave(true);
-            } else {
-              if (this.isReviewHistroyEpisode) {
-                this.isReviewHistroyEpisode = false;
-                this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
-                this.loadTheData();
-              }
-              this.resetStatusControls(false);
-              this.rewriteURL();
+            if (this.documentGenerateSelectied === 'singleDocument') {
+              this.headerComponent?.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelectied === 'groupDocument') {
+              this.headerComponent?.generateDocumentsComponent.loadGroupDocument();
             }
-
-            of({})
-              .pipe(delay(10))
-              .subscribe(() => {
-                this.submittedInvalid = false;
-                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-                this.theForm?.markAsPristine();
-              });
+            this.afterSave(res, this.documentGenerateSelectied);
+            this.documentGenerateSelectied = null; // reset document generation selection to null
+            this.moduleInfo.EpisodeOID = this.episodeOID.toString();
+            this.cd.detectChanges();
+            this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
+            return;
           }
+          /** End */
+          this.afterSave(res, this.documentGenerateSelectied);
         });
       } else {
         this.resetStatusControls(false);
@@ -730,6 +804,48 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
+  /**
+   *
+   * @param res - Response from setHCMEntry API
+   * @param documentGenerateSelectied - Document generation type selected: singleDocument/groupDocument/null
+   */
+  private afterSave(res, documentGenerateSelectied) {
+    if (res?.OID) {
+      this.status = structuredClone(this.theForm?.get('Completed')?.value);
+      this.statusControl = this.status;
+      this.disableFieldsOnCompleteStatus = this.status === 'Complete';
+      this.saveBtnDisabledStatus = this.status === 'Complete';
+      this.episodeOID = res?.SubOID;
+      if (!this.isReviewHistroyEpisode) {
+        this.navigationPillsService.concurrentReviewEpisodeOID = this.episodeOID;
+      }
+      this.edit = false;
+
+      if (this.closeEvent === 'SaveClose') {
+        this.onClosePillRemoveDocDetails(this.storageKey);
+        this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, documentGenerateSelectied);
+      } else {
+        if (!documentGenerateSelectied) {
+          this.toastService.successToast();
+        }
+        if (this.isReviewHistroyEpisode) {
+          this.isReviewHistroyEpisode = false;
+          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+          this.loadTheData();
+        }
+        this.resetStatusControls(false);
+        this.rewriteURL();
+      }
+
+      of({})
+        .pipe(delay(10))
+        .subscribe(() => {
+          this.submittedInvalid = false;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+        });
+    }
+  }
   private resetStatusControls(reset: boolean) {
     const statusMap = {
       Y: 'Complete',
@@ -745,6 +861,7 @@ export class ConcurrentReviewEntryComponent
       this.theForm.get('Completed').setValue(statusMap[currentValue]);
     }
   }
+
   private dataLoaded() {
     this.theForm?.markAsPristine();
   }
@@ -778,6 +895,9 @@ export class ConcurrentReviewEntryComponent
         if (this.cancelSubscription) {
           this.cancelSubscription?.unsubscribe();
         }
+        if (this.saveWarningRef?.content?.value === 'Cancel') {
+          this.documentGenerateSelectied = null;
+        }
 
         if (this.saveWarningRef?.content?.value === 'Ok') {
           this.saveAndCloseStatus = true;
@@ -803,9 +923,23 @@ export class ConcurrentReviewEntryComponent
     this.saveAndCloseStatus = status;
     this.closeEvent = status ? 'SaveClose' : 'Save';
     this.saveClicked = true;
+    this.rulesService.setclikedsaveformStatus(true);
     this.spinner?.hide();
 
-    if (this.theForm?.valid && !this.validateMultiplUserFields()) {
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
+
+    if (
+      this.theForm?.valid &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
+      !this.validateMultiplUserFields() &&
+      !hasDocumentCommentError
+    ) {
       if (this.nextReviewDate) {
         this.validateNextReviewState();
       } else {
@@ -818,8 +952,13 @@ export class ConcurrentReviewEntryComponent
       this.checkReviewStatus();
       this.processInvalidSave(HCMTabs);
       this.subTabValidation(subTabs, true);
+      if (this.seriesUserFields?.theModel?.invalidGrids?.length !== 0) {
+        const tab: HTMLElement =
+        this.accordionOrSubTab?._results[subTabs[1].accordionParentOrderID].nativeElement?.children[subTabs[1].tabOrder];
+        tab.classList?.add('midastab-invalid');
+        this.addInvalidTab(subTabs[1]?.tabName);
+      }
       this.ErrorAccordionSettings();
-
       /**
        * Sub accordion switching does work well when both subaccordions are collapsed.
        * Need to manually open the General subaccordion if Genarl is collapsed or both are collapsed.
@@ -833,6 +972,8 @@ export class ConcurrentReviewEntryComponent
         generalTab.querySelector('button')?.click();
       }
       this.focusInvalidInEntry = true;
+      this.documentGenerateSelectied = null; // reset document generation selection to null
+      this.symplrAccordionState = this.seriesUserFields?.theModel?.invalidGrids?.length !== 0 ? [1] : this.symplrAccordionState;
     }
   }
   private ErrorAccordionSettings() {
@@ -1031,12 +1172,25 @@ export class ConcurrentReviewEntryComponent
   }
 
   toggleCommentSidebar() {
+    const docCtrl = this.theForm?.get('documentList');
+    const concurrentCtrl = this.theForm?.get('ReviewerComments');
+
+    if (
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && concurrentCtrl?.enabled && concurrentCtrl?.invalid)
+    ) {
+      return;
+    }
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && this.theForm?.get('ReviewerComments')?.valid) ||
       this.isInquiryMode ||
       this.disableFieldsOnCompleteStatus
     ) {
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -1063,6 +1217,10 @@ export class ConcurrentReviewEntryComponent
               isInquiryMode: this.isInquiryMode,
               disableFields: this.disableFieldsOnCompleteStatus,
               hasOldComments: this.hasOldComments,
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.episodeOID?.toString(),
             });
           }
         })
@@ -1102,15 +1260,27 @@ export class ConcurrentReviewEntryComponent
     this.saveBtnDisabledStatus = false;
     this.disableFieldsOnCompleteStatus = false;
     this.registerForSidebarComments();
+    this.registerForSidebarDocument();
     this.retriggerUF = true;
     this.uiControlService?.setRetrigger('episodeUserFields');
-    this.uiControlService?.setRetrigger('seriesUserFields');
   }
 
   ngOnDestroy(): void {
+    this.rulesService.pageName.set('');
     this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.isDoclistOpen = false;
+    this.countEffect.destroy();
+    this.coreService.countOfDocument?.set(false);
+    window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    super.ngOnDestroy();
+    this.subSink.unsubscribe();
   }
 
   showNewMessage(): void {
@@ -1130,14 +1300,14 @@ export class ConcurrentReviewEntryComponent
   public getEpisode(epID) {
     // check if user is navigating to same episodeID frm review history dropdown which is already open, if yes, then do not load the page otherwise load the page
     if (epID.key !== this.episodeOID) {
-      this.navigationPillsService.concurrentReviewEpisodeOID = epID.key;
+      this.navigationPillsService.reviewHistoryEpisodeOID = epID.key;
       if ((this.theForm?.dirty || this.isDirty) && this.episodeOID !== 0) {
         this.closeOption();
       } else {
         this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         const getReviewDate = epID?.text?.split('|', 2);
-        let futureReviewDate = new Date(getReviewDate[0]).toLocaleDateString();
-        const todayDate = new Date().toLocaleDateString();
+        let futureReviewDate = new Date(getReviewDate[0]);
+        const todayDate = new Date();
         if (epID.icon === 'si-party-popper' && futureReviewDate > todayDate) {
           this.showNewMessage();
         } else {
@@ -1162,7 +1332,7 @@ export class ConcurrentReviewEntryComponent
                       this.functionCode,
                       this.patientOID,
                       this.encounterOID,
-                      this.navigationPillsService.concurrentReviewEpisodeOID,
+                      this.navigationPillsService.reviewHistoryEpisodeOID,
                       this.theData,
                       this.messageRef,
                       false
@@ -1178,7 +1348,7 @@ export class ConcurrentReviewEntryComponent
                 this.functionCode,
                 this.patientOID,
                 this.encounterOID,
-                this.navigationPillsService.concurrentReviewEpisodeOID,
+                this.navigationPillsService.reviewHistoryEpisodeOID,
                 this.theData,
                 this.messageRef,
                 true
@@ -1191,7 +1361,7 @@ export class ConcurrentReviewEntryComponent
                 '|' +
                 this.encounterOID +
                 '|' +
-                this.navigationPillsService.concurrentReviewEpisodeOID;
+                this.navigationPillsService.reviewHistoryEpisodeOID;
 
               const isSameEpisode = this.openItemsService.getItemByProp('componentKey', pillkey)?.route;
 
@@ -1238,13 +1408,13 @@ export class ConcurrentReviewEntryComponent
         this.spinner?.hide();
       }
       if (this.messageRef.content.value === 'oaro') {
-        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+        this.spinner.show();
         if (this.episodeOID === 0) {
           this.navigationPillsService.openReviewInNewPill(
             this.functionCode,
             this.patientOID,
             this.encounterOID,
-            this.navigationPillsService.concurrentReviewEpisodeOID,
+            this.navigationPillsService.reviewHistoryEpisodeOID,
             this.theData,
             this.messageRef,
             false
@@ -1256,11 +1426,11 @@ export class ConcurrentReviewEntryComponent
     });
   }
 
-  navigateToRoute() {
+  navigateToRoute(discardChangesTriggered = false) {
     if (!this.theForm?.valid || this.validateMultiplUserFields()) {
       this.clearValidation();
     }
-    if (this.theForm?.dirty && this.episodeOID !== 0) {
+    if (this.theForm?.dirty && this.episodeOID !== 0 && !discardChangesTriggered) {
       this.closeOption();
     } else {
       this.unlockReviewHistory();
@@ -1274,7 +1444,7 @@ export class ConcurrentReviewEntryComponent
     scrollContainer.setAttribute('style', 'overflow-y:none;');
     this.userFieldExtraKeys = [];
     this.resetSubSink.unsubscribe();
-    this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+    this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
     this.selectedTab = TabNames.General;
     this.setActiveTab();
     this.loadTheData();
@@ -1345,8 +1515,13 @@ export class ConcurrentReviewEntryComponent
           this.isReviewHistroyEpisode = true;
           this.saveForm();
           this.sidebarCommentService.setCommentSidebarStatus(false);
+        } else if (this.saveWarningRef?.content?.value === 'Discard') {
+          this.edit = false;
+          this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+          this.navigateToRoute(true);
         } else {
-          this.episodeOID = this.navigationPillsService.concurrentReviewEpisodeOID;
+          this.episodeOID = this.navigationPillsService.reviewHistoryEpisodeOID;
           this.sidebarCommentService.setCommentSidebarStatus(false);
           this.unlockReviewHistory();
         }
@@ -1397,6 +1572,118 @@ export class ConcurrentReviewEntryComponent
   }
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+  }
+  // Generate Document Method
+  public checkFormValidity(event: string): void {
+    this.documentGenerateSelectied = event;
+
+    // If fields are disabled and form is in "complete" status
+    if (this.disableFieldsOnCompleteStatus) {
+      // Execute document generation logic
+      if (this.documentGenerateSelectied) {
+        const generator = this.headerComponent?.generateDocumentsComponent;
+
+        if (this.documentGenerateSelectied === 'singleDocument') {
+          generator?.loadSingleDocument();
+        } else if (this.documentGenerateSelectied === 'groupDocument') {
+          generator?.loadGroupDocument();
+        }
+
+        // Reset and update UI state
+        this.documentGenerateSelectied = null;
+        this.cd.detectChanges();
+
+        this.theForm?.markAsPristine();
+        this.child?.theForm?.markAsPristine();
+
+        return;
+      }
+    } else {
+      // Normal save logic
+      this.saveForm();
+    }
+  }
+
+  documentListToast() {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  toggleDocumentSidebar() {
+    const concurrentCtrl = this.theForm?.get('ReviewerComments');
+    const docCtrl = this.theForm?.get('documentList');
+
+    if (
+      (this.sidebarEnabled && concurrentCtrl?.enabled && concurrentCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      return;
+    }
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  }
+
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode || this.saveBtnDisabledStatus,
+              episodeOID: this.episodeOID,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      setTimeout(() => {
+        if (this.isDoclistOpen) {
+          this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        }
+      });
+    });
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
+
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
+    });
   }
 }
 

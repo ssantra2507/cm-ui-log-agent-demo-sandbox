@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .accordion-header,
 .accordion-title {
@@ -48,14 +48,6 @@
   }
 }
 
-.patientdetails-expanded {
-  height: calc(100dvh - 19.65rem);
-}
-
-.patientdetails-collapsed {
-  height: calc(100dvh - 13.9rem);
-}
-
 .status-border {
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
   margin-top: 0.625rem;
@@ -99,4 +91,18 @@
 
 .required {
   padding-left: 10px;
+}
+
+// ipad Air
+// iPad Air 5 landscape fixed
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .form-adjust {
+    margin-top: 1.6rem;
+  }
+}
+/* iPad Air 5 Portrait ONLY */
+@media only screen and (min-width: 820px) and (max-width: 834px) and (orientation: portrait) {
+  .form-adjust {
+    margin-top: 1.6rem;
+  }
 }

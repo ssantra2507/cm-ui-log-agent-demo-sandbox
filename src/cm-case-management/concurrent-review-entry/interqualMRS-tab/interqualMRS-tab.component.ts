@@ -16,7 +16,8 @@ import { HCMConcurrentReview, HCMService, InterQualIntegrationService, ReviewDat
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { CommonModule } from '@angular/common';
+import { RulesService } from 'src/cm-services/core/rules.service';
+
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { Patient } from 'src/cm-model/patient';
@@ -32,7 +33,7 @@ import { ReviewComponent } from '../interqual/review.component';
   encapsulation: ViewEncapsulation.None,
   templateUrl: './interqualMRS-tab.component.html',
   styleUrls: ['./interqualMRS-tab.component.scss'],
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InterqualMRSTabComponent
@@ -74,7 +75,8 @@ export class InterqualMRSTabComponent
     protected iqModalService: NgbModal,
     private interQualMRSService: InterQualIntegrationService,
     public modalRef: BsModalRef,
-    public fb: FormBuilder
+    public fb: FormBuilder,
+    private rulesService: RulesService
   ) {
     super(modalService, cdRef);
   }
@@ -194,7 +196,7 @@ export class InterqualMRSTabComponent
         patientInfo: this.patientInfo,
         reviewMode: this.reviewMode,
       },
-      'patient-lookup-modal'
+      'hcm-book-view-modal'
     );
     this.modalRef = this.modalService.show(ReviewComponent, modalOptions);
 
@@ -240,12 +242,14 @@ export class InterqualMRSTabComponent
           formArray.push(this.fb.group(this.interQualMRSTemplate));
           formArray.updateValueAndValidity();
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
+          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow], 'InterqualCriteriaStatus');
         } else if (reviewData.ReviewID !== '') {
           // Edit Mode
           this.currentFormGroup.markAsTouched();
           this.currentFormGroup.markAsDirty();
           this.interQualMRSData[this.currentRow] = { ...interQualData };
           this.currentFormGroup.patchValue(this.interQualMRSData?.values()?.[this.currentRow]);
+          this.rulesService?.setInterQualValue(this.interQualMRSData[this.currentRow], 'InterqualCriteriaStatus');
           this.currentFormGroup.patchValue(interQualData);
           this.currentFormGroup.updateValueAndValidity();
         }

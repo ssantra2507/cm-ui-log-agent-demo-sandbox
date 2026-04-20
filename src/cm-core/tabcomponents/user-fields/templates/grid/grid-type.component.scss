@@ -1,9 +1,8 @@
 // Import Color Variables
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .two-line-wrap {
-  display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -84,6 +83,7 @@
   padding-right: 10px;
 }
 
+.grids-validation-section,
 .grid-validation-section {
   @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
   position: relative;

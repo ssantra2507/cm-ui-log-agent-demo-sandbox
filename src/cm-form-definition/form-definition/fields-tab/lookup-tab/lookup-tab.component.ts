@@ -10,6 +10,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { SubSink } from 'subsink';
 
 @Component({
+  standalone: false,
   selector: 'cm-app-lookup-tab',
   templateUrl: './lookup-tab.component.html',
   styleUrls: ['./lookup-tab.component.scss'],

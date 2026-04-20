@@ -235,13 +235,15 @@ export class FocusService {
      * 
      * @param focusID 
      * @param inquiryMode 
+     * @param Precheck 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<FocusLookupByIDAllTypesResult>;
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusLookupByIDAllTypesResult>>;
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusLookupByIDAllTypesResult>>;
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe?: 'body', reportProgress?: boolean): Observable<FocusLookupByIDAllTypesResult>;
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusLookupByIDAllTypesResult>>;
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusLookupByIDAllTypesResult>>;
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
 
 
 
@@ -251,6 +253,9 @@ export class FocusService {
         }
         if (inquiryMode !== undefined && inquiryMode !== null) {
             queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+        if (Precheck !== undefined && Precheck !== null) {
+            queryParameters = queryParameters.set('Precheck', <any>Precheck);
         }
 
         let headers = this.defaultHeaders;
@@ -1195,14 +1200,21 @@ export class FocusService {
      * 
      * 
      * @param body 
+     * @param SaveOnly 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public setUserFormDefinition(body?: FocusCriteriaDefn, observe?: 'body', reportProgress?: boolean): Observable<number>;
-    public setUserFormDefinition(body?: FocusCriteriaDefn, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
-    public setUserFormDefinition(body?: FocusCriteriaDefn, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
-    public setUserFormDefinition(body?: FocusCriteriaDefn, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public setUserFormDefinition(body?: FocusCriteriaDefn, SaveOnly?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setUserFormDefinition(body?: FocusCriteriaDefn, SaveOnly?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setUserFormDefinition(body?: FocusCriteriaDefn, SaveOnly?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setUserFormDefinition(body?: FocusCriteriaDefn, SaveOnly?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SaveOnly !== undefined && SaveOnly !== null) {
+            queryParameters = queryParameters.set('SaveOnly', <any>SaveOnly);
+        }
 
         let headers = this.defaultHeaders;
 
@@ -1237,6 +1249,7 @@ export class FocusService {
         return this.httpClient.request<number>('post',`${this.basePath}/api/Focus/SetUserFormDefinition`,
             {
                 body: body,
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

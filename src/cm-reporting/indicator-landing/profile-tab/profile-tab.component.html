@@ -1,0 +1,388 @@
+<form [formGroup]="theForm">
+  <div class="general-container">
+    <p class="required pt-1 pb-3 asterisk-text">
+      {{ asterisksMessage }}
+    </p>
+    <!-- Row 1 -->
+    <div class="row g-3">
+      <!-- Start date -->
+      <div class="col-lg-3 col-md-6">
+        <div class="form-icon-wrapper">
+          <label class="pb-1 required">Start month</label>
+          <cm-date
+            formControlName="startMonth"
+            [dpConfig]="monthYearConfig"
+            [cmclass]="
+              (theForm.get('startMonth')?.hasError('required') && submittedIPForm) ||
+              theForm.get('startMonth')?.hasError('invalidDate') ||
+              theForm.get('startMonth')?.hasError('yearTooHigh') ||
+              ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
+                (submittedIPForm || (theForm.get('startMonth')?.value && theForm.get('endMonth')?.value)))
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          ></cm-date>
+          <div>
+            @if (theForm.get('startMonth')?.hasError('required') && submittedIPForm) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+            } @if (theForm.get('startMonth')?.hasError('invalidDate')) {
+            <span class="text-invalid"> Invalid Date </span>
+            } @if (theForm.get('startMonth')?.hasError('yearTooHigh')) {
+            <span class="text-invalid">Must be before 2700</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- End date -->
+      <div class="col-lg-3 col-md-6">
+        <div class="form-icon-wrapper">
+          <label class="pb-1 required">End month</label>
+          <cm-date
+            formControlName="endMonth"
+            [dpConfig]="monthYearConfig"
+            [cmclass]="
+              (theForm.get('endMonth')?.hasError('required') && submittedIPForm) ||
+              theForm.get('endMonth')?.hasError('invalidDate') ||
+              theForm.get('endMonth')?.hasError('yearTooHigh') ||
+              ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
+                (submittedIPForm || (theForm.get('startMonth')?.value && theForm.get('endMonth')?.value)))
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          ></cm-date>
+          <div>
+            @if (theForm.get('endMonth')?.hasError('required') && submittedIPForm) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
+            } @else if (theForm.get('endMonth')?.hasError('invalidDate') ) {
+            <span class="text-invalid"> Invalid date </span>
+            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') ) {
+            <span class="text-invalid">Must be before 2700</span>
+            } @else if (theForm?.hasError('invalidMonthRange') && ( (theForm.get('startMonth')?.value &&
+            theForm.get('endMonth')?.value))) {
+            <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+              End month cannot be earlier than Start month.
+            </div>
+            } @else if (theForm?.hasError('maxRangeExceededWithComparison') && ( (theForm.get('startMonth')?.value &&
+            theForm.get('endMonth')?.value))) {
+            <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Trend -->
+      <div class="col-lg-3 col-md-6">
+        <div class="form-icon-wrapper staticdropdown">
+          <label class="pb-1">Trend</label>
+          <cm-staticdropdown
+            [optionList]="trendOptions"
+            [value]="theForm?.get('trend')?.value"
+            (dropdownValueChanged)="onTrendChanged($event.detail)"
+          ></cm-staticdropdown>
+        </div>
+      </div>
+
+      <!-- Number of comparison years -->
+      <div class="col-lg-3 col-md-6">
+        <div class="form-icon-wrapper">
+          <label class="pb-1">Number of comparison years</label>
+          <cm-text
+            formControlName="numberOfComparisonYears"
+            [maxlength]="1"
+            [minlength]="1"
+            inputmode="numeric"
+            placeholder="1-9"
+            [disabled]="disableNumberofComaprison"
+            [cmclass]="
+              theForm.get('numberOfComparisonYears')?.invalid || theForm.hasError('maxRangeExceededWithComparison')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          ></cm-text>
+          @if (theForm.get('numberOfComparisonYears')?.invalid) {
+          <div class="text-invalid pt-0 ps-1 prompt-required-error position-relative pb-0">
+            Number of comparison years must be between 1 and 9.
+          </div>
+          }
+          <div class="form-check mt-1 d-flex align-items-end">
+            <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
+            <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="row g-3 pt-2">
+      <!-- Profile Type -->
+      <div class="col-lg-6">
+        <div class="form-icon-wrapper staticdropdown">
+          <label class="pb-1 required">Profile type</label>
+          <cm-staticdropdown
+            [optionList]="profileTypeOptions"
+            [value]="theForm?.get('profileType')?.value"
+            (dropdownValueChanged)="valueChanged($event)"
+            [Isdisabled]="isProfileDisabled"
+          ></cm-staticdropdown>
+        </div>
+      </div>
+
+      <!-- Profile -->
+      <div class="col-lg-6">
+        <div class="form-icon-wrapper">
+          <label class="pb-1 required">Profile</label>
+          <cm-dictionary
+            dictionary="IndicatorProfiles"
+            container="body"
+            fieldLabelText="Profile"
+            formControlName="profile"
+            (cleared)="profileChange($event)"
+            (changed)="this.profileChange($event)"
+            [cmclass]="
+              theForm.get('profile')?.invalid && submittedIPForm ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+          ></cm-dictionary>
+          <div>
+            @if (theForm.get('profile')?.hasError('required') && submittedIPForm) {
+            <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required</span>}
+          </div>
+
+          @if (selectedProfileOID && hasCrossTabVariables && selectedProfile ==='Total') {
+          <div class="float-end">
+            <sympl-tertiary-button
+              [text]="'Crosstab variables'"
+              size="sm"
+              icon="si-shuffle"
+              icon-position="left"
+              (click)="toggleCrossTabButton()"
+              [count]="crossTabCount$()"
+            ></sympl-tertiary-button>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3 -->
+    <div class="row g-3 align-items-start pt-3">
+      @if (this.theForm?.get('profileType')?.value === 'Provider') {
+      <div class="col-lg-6 mb-2">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Provider </label>
+            <div class="form-check d-flex align-items-center gap-1">
+              <input
+                id="includeAllProviders"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="includeAllProvidersCheckBox"
+                (input)="onIncludeAllProvidersChange($event)"
+              />
+              <label class="form-check-label facility-label" for="includeAllProviders"> Include all providers </label>
+            </div>
+          </div>
+          <div formArrayName="provider">
+            <cm-dictionarymultr
+              dictionary="Providers"
+              fgName="provider"
+              [parentArray]="multiSelect?.provider"
+              [templateItem]="{ provider: [''], providerName: '' }"
+              displayField="providerName"
+              [disabled]="disableProfileLookup?.ProfileProvider"
+              fieldLabelText="Provider"
+              [placeholder$]="placeholder$?.provider"
+              [applyInvalidClass]="
+                theForm?.get('provider')?.hasError('duplicates') ||
+                (theForm?.get('provider')?.invalid && submittedIPForm)
+              "
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid && submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('provider')) }}</div>
+        }
+      </div>
+      } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
+      'Provider') {
+      <div class="col-lg-6 mb-2">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="pb-1 label-padding-concurrent">
+              @if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span
+              >} Specialty
+            </label>
+            @if (this.theForm?.get('profileType')?.value !== 'Provider') {
+            <div class="form-check d-flex align-items-center gap-1">
+              <input
+                id="selectAllSpecialities"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllSpecialitiesCheckBox"
+                (input)="onSelectAllChange($event, 'specialty')"
+              />
+              <label class="form-check-label facility-label" for="selectAllSpecialities">
+                Select all specialties
+              </label>
+            </div>
+            }
+          </div>
+          <div formArrayName="specialty">
+            <cm-dictionarymultr
+              dictionary="Specialties"
+              fgName="specialty"
+              [parentArray]="multiSelect?.specialties"
+              [templateItem]="{ specialty: [''], specialtyName: '' }"
+              displayField="specialtyName"
+              [disabled]="disableProfileLookup?.ProfileSpecialty"
+              fieldLabelText="Specialty"
+              [placeholder$]="placeholder$?.specialty"
+              [applyInvalidClass]="
+                theForm?.get('specialty')?.hasError('duplicates') ||
+                (theForm?.get('specialty')?.invalid && submittedIPForm)
+              "
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        @if(theForm?.get('specialty')?.hasError('duplicates') || (theForm?.get('specialty')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('specialty')) }}</div>
+        }
+      </div>
+      } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
+      'Provider') {
+      <div class="col-lg-6 mb-2">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="pb-1 label-padding-concurrent"
+              >@if (this.theForm?.get('profileType')?.value !== 'Provider') {<span class="text-danger req-color">*</span
+              >} Service
+            </label>
+            @if (this.theForm?.get('profileType')?.value !== 'Provider') {
+            <div class="form-check d-flex align-items-center gap-1">
+              <input
+                id="selectAllServices"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllServicesCheckBox"
+                (input)="onSelectAllChange($event, 'service')"
+              />
+              <label class="form-check-label facility-label" for="selectAllServices"> Select all services </label>
+            </div>
+            }
+          </div>
+          <div formArrayName="services">
+            <cm-dictionarymultr
+              dictionary="Services"
+              fgName="services"
+              [parentArray]="multiSelect?.Services"
+              [templateItem]="{ service: [''], serviceName: '' }"
+              displayField="serviceName"
+              [disabled]="disableProfileLookup?.ProfileService"
+              fieldLabelText="Service"
+              [placeholder$]="placeholder$?.service"
+              [applyInvalidClass]="
+                theForm?.get('services')?.hasError('duplicates') ||
+                (theForm?.get('services')?.invalid && submittedIPForm)
+              "
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid && submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('services')) }}</div>
+        }
+      </div>
+      } @if (this.theForm?.get('profileType')?.value === 'Provider Group') {
+      <div class="col-lg-6 mb-2">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="pb-1 label-padding-concurrent"
+              ><span class="text-danger req-color">*</span> Provider groups</label
+            >
+            <div class="form-check d-flex align-items-center gap-1">
+              <input
+                id="selectAllProviderGroups"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllProviderGroupsCheckBox"
+                (input)="onSelectAllChange($event, 'providerGroup')"
+              />
+              <label class="form-check-label facility-label" for="selectAllProviderGroups">
+                Select all provider groups
+              </label>
+            </div>
+          </div>
+          <div formArrayName="providerGroups">
+            <cm-dictionarymultr
+              dictionary="ProviderGroups"
+              fgName="providerGroups"
+              [parentArray]="multiSelect?.providerGroups"
+              [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
+              displayField="providerGroupName"
+              [disabled]="disableProfileLookup?.ProfileProviderGroup"
+              fieldLabelText="Provider groups"
+              [placeholder$]="placeholder$?.providerGroup"
+              [applyInvalidClass]="
+                theForm?.get('providerGroups')?.hasError('duplicates') ||
+                (theForm?.get('providerGroups')?.invalid && submittedIPForm)
+              "
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        @if(theForm?.get('providerGroups')?.hasError('duplicates') || (theForm?.get('providerGroups')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(theForm?.get('providerGroups')) }}
+        </div>
+        }
+      </div>
+      }
+      <!-- Facility -->
+      <div class="col-lg-6 mb-2">
+        <div class="multiline-frame multi-height multi-margin dict-container">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">*</span> Facility </label>
+            <div class="form-check d-flex align-items-center gap-1">
+              <input
+                id="selectAllFacilities"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="selectAllFacilitiesCheckBox"
+                (input)="onSelectAllChange($event, 'facility')"
+              />
+              <label class="form-check-label facility-label" for="selectAllFacilities"> Select all facilities </label>
+            </div>
+          </div>
+
+          <div formArrayName="facilities">
+            <cm-dictionarymultr
+              dictionary="Facility"
+              fgName="facilities"
+              [dictUserOID]="userOID"
+              [dictLookupID]="lookupID"
+              [filterParameter]="filterParameter"
+              [filter]="_filter"
+              [functionCode]="_functionCode"
+              [parentArray]="multiSelect?.facilities"
+              [templateItem]="{ facility: [''], facilityName: '' }"
+              displayField="facility"
+              [disabled]="disableProfileLookup?.ProfileFacility"
+              fieldLabelText="Facility"
+              [placeholder$]="placeholder$?.facility"
+              [applyInvalidClass]="
+                theForm?.get('facilities')?.hasError('duplicates') ||
+                (theForm?.get('facilities')?.invalid && submittedIPForm)
+              "
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        @if(theForm?.get('facilities')?.hasError('duplicates') || (theForm?.get('facilities')?.invalid &&
+        submittedIPForm)){
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">
+          {{ validationError(theForm?.get('facilities')) }}
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+</form>

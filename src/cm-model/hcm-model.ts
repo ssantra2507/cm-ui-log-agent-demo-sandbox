@@ -1,4 +1,4 @@
-import { HCMAvoidableDeniedTabs, HCMCertificationTabs } from './case-management';
+import { HCMAvoidableDeniedTabs, HCMCertificationTabs, HCMDischargePlanningTabs } from './case-management';
 export enum HCMTabs {
   General,
   Referral,
@@ -6,7 +6,11 @@ export enum HCMTabs {
   MCG,
   UserFields,
 }
-
+export enum HCMSupportTabs {
+  General,
+  UserFields,
+  Comments,
+}
 export const ConcurrentMandatoryFields = {
   DateOfReview: 'Review date',
   ReviewedBy: 'Reviewed by',
@@ -135,11 +139,102 @@ export const getAvoidableTabReferences = () => {
       AppealEnteredBy: HCMAvoidableDeniedTabs.Appeal,
       AppealStatusComments: HCMAvoidableDeniedTabs.Appeal,
 
-      DetailsNotes: HCMAvoidableDeniedTabs.Notes
-    }
+      DetailsNotes: HCMAvoidableDeniedTabs.Notes,
+    },
   };
-}
+};
 
+export const getDischargePlanningTabReferences = () => {
+  return {
+    ByField: {
+      DischargePlanningComments: HCMDischargePlanningTabs.Comments,
+      PatientAssessment: HCMDischargePlanningTabs.PatientAssessment,
+      DischargeInfo: HCMDischargePlanningTabs.DischargeInfo,
+      SDOH: HCMDischargePlanningTabs.SDOH,
+      UserFields: HCMDischargePlanningTabs.UserFields,
+      //Patient Assessment Tab
+      ADLLimits: HCMDischargePlanningTabs.PatientAssessment,
+      CaseWorkers: HCMDischargePlanningTabs.PatientAssessment,
+      DME: HCMDischargePlanningTabs.PatientAssessment,
+      DependentCare: HCMDischargePlanningTabs.PatientAssessment,
+      PatientCare: HCMDischargePlanningTabs.PatientAssessment,
+      CurrentAgency: HCMDischargePlanningTabs.PatientAssessment,
+      PatientOID: HCMDischargePlanningTabs.PatientAssessment,
+      EncounterOID: HCMDischargePlanningTabs.PatientAssessment,
+      HCM: HCMDischargePlanningTabs.PatientAssessment,
+      LivingSetting: HCMDischargePlanningTabs.PatientAssessment,
+      LivingStatus: HCMDischargePlanningTabs.PatientAssessment,
+      NonAcuteDays: HCMDischargePlanningTabs.PatientAssessment,
+      //Discharge Info tab controls
+      AttributionDelays: HCMDischargePlanningTabs.DischargeInfo,
+      DischargeRisks: HCMDischargePlanningTabs.DischargeInfo,
+      DischargeScreens: HCMDischargePlanningTabs.DischargeInfo,
+      DateOfHCMDisch: HCMDischargePlanningTabs.DischargeInfo,
+      DischargeStatus: HCMDischargePlanningTabs.DischargeInfo,
+      PhysicianDischarge: HCMDischargePlanningTabs.DischargeInfo,
+      Placement: HCMDischargePlanningTabs.DischargeInfo,
+      SDOHDisabilities: HCMDischargePlanningTabs.SDOH,
+      SDOHGenderIdentityOther: HCMDischargePlanningTabs.SDOH,
+      SDOHPrimaryLanguageOther: HCMDischargePlanningTabs.SDOH,
+      SDOHSex: HCMDischargePlanningTabs.SDOH,
+      SDOHSexOther: HCMDischargePlanningTabs.SDOH,
+      SDOHSexualOrientationOther: HCMDischargePlanningTabs.SDOH,
+      SDOHTerms: HCMDischargePlanningTabs.SDOH,
+      SDOHEnglishProficiency: HCMDischargePlanningTabs.SDOH,
+      SDOHGenderIdentity: HCMDischargePlanningTabs.SDOH,
+      SDOHGeography: HCMDischargePlanningTabs.SDOH,
+      SDOHPrimaryLanguage: HCMDischargePlanningTabs.SDOH,
+      SDOHSexualOrientation: HCMDischargePlanningTabs.SDOH,
+      SDOHRaceEthnicityGroups: HCMDischargePlanningTabs.SDOH,
+    },
+  };
+};
+
+export const getSupportServiceTabReferences = () => {
+  return {
+    ByField: {
+      General: HCMSupportTabs.General,
+      UserFields: HCMSupportTabs.UserFields,
+      SupportComments: HCMSupportTabs.Comments,
+
+      //General Tab
+      DateEntered: HCMSupportTabs.General,
+      CaseWorkers: HCMSupportTabs.General,
+      DateOfService: HCMSupportTabs.General,
+      CaseHours: HCMSupportTabs.General,
+      ServiceType: HCMSupportTabs.General,
+      SupportServices: HCMSupportTabs.General,
+      FrequencyOfService: HCMSupportTabs.General,
+      TimeOfService: HCMSupportTabs.General,
+      Payer: HCMSupportTabs.General,
+      ServiceRegion: HCMSupportTabs.General,
+      ReferralStatus: HCMSupportTabs.General,
+      ExternalSourceDate: HCMSupportTabs.General,
+      ExternalSourceTime: HCMSupportTabs.General,
+      Completed: HCMSupportTabs.General,
+      Agency: HCMSupportTabs.General,
+      AgencyStatus: HCMSupportTabs.General,
+      AssignedLevelOfCare: HCMSupportTabs.General,
+      AssignedBedType: HCMSupportTabs.General,
+      AnticipatedStartDate: HCMSupportTabs.General,
+      ActualStartDate: HCMSupportTabs.General,
+    },
+  };
+};
+
+export const supportServiceSubTabs = [
+  {
+    tabName: 'Series user fields',
+    ID: 'seriesDetailsAccordion',
+    accordionParentOrderID: 0,
+    tabOrder: 0,
+    tabDetails: [],
+    hasChild: false,
+    childDetails: [],
+    isUserField: true,
+    userFieldID: 1,
+  },
+];
 
 export const HCMConcurrentReviewConcurrentReviewsKeys = [
   'AssignedTo',

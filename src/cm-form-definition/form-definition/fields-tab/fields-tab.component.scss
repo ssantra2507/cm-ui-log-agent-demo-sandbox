@@ -1,7 +1,7 @@
 // Import Color Variables
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
-@import 'src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .normalField {
   font-weight: lighter;
@@ -525,7 +525,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   margin: 0 !important;
 }
 
-.p-component {
+#tblFields .p-component {
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
 }

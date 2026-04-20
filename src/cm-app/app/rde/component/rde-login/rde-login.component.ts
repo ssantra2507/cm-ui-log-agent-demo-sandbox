@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
+import { AuthService } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -11,6 +12,7 @@ import { LoginComponent } from '../../../login/login.component';
 
 /** RDE component for RDE login flow. */
 @Component({
+  standalone: false,
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-rde-login',
   templateUrl: '../../../login/login.component.html',
@@ -43,7 +45,8 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
     public modalService: BsModalService,
     public deviceService: DeviceDetectorService,
     public commonPropertiesService: CommonPropertiesService,
-    public sanitizer: DomSanitizer
+    public sanitizer: DomSanitizer,
+    public authservice: AuthService
   ) {
     super(
       fb,
@@ -54,7 +57,8 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
       modalService,
       deviceService,
       commonPropertiesService,
-      sanitizer
+      sanitizer,
+      authservice
     );
     this.returnURL = '/rde/home';
     this.primaryRoute = this.returnURL;
@@ -63,6 +67,7 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
 
   /** on init */
   ngOnInit() {
+    this.loginAsSSOUser();
     this.clearscreen = true;
     this.authenticationService.timedOut = false;
     this.authenticationService.unauthorizedCall = false;

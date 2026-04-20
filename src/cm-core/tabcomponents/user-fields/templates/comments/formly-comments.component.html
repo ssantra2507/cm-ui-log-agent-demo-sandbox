@@ -1,25 +1,30 @@
 <div class="col ps-0">
   <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
     <div class="col form-icon-wrapper">
+      @if (!fieldData.inGrid) {
       <cm-comment
-        *ngIf="!fieldData.inGrid"
         [formControl]="formControl"
         fullheight="false"
         (changed)="checkSpelling(); onChange()"
         [id]="field.id"
         [fieldDataType]="fieldDataTypeProp"
         [secure]="fieldData.field.SecureComments"
-        [nospell]="nospellCheck"
         [commentRows]="fieldData.inGrid ? 2 : to.rows"
+        [nospell]="nospellCheck"
         [commentsCSS]="getFormlyCommentsCSS(this.rulesService.validationDisplayStatus$ | async)"
         [disabled]="fieldData.isInquiry || to.disabled"
       ></cm-comment>
-      <div *ngIf="fieldData.inGrid">
+      } @if (fieldData.inGrid) {
+      <div>
         <!-- Non Secure Comments -->
+        @if (!fieldData.isSecureComments) {
         <input
-          *ngIf="!fieldData.isSecureComments"
           class="form-control border-rounded doubleicon grid-comment-input"
-          [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
+          [ngClass]="{
+            'grid-comment-input-disabled': fieldData.isInquiry || to.disabled,
+            'form-icon-field-invalid':
+              (ruleServiceCheck || this.formControl?.value) && this.formControl?.status === 'INVALID'
+          }"
           #formcontrol
           [formControl]="formControl"
           [attr.grid-name]="gridName"
@@ -27,11 +32,16 @@
           name="formcontrol"
           disabled="true"
         />
+        }
         <!-- Secure Comments -->
+        @if (fieldData.isSecureComments) {
         <input
-          *ngIf="fieldData.isSecureComments"
           class="form-control border-rounded doubleicon grid-comment-input"
-          [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
+          [ngClass]="{
+            'grid-comment-input-disabled': fieldData.isInquiry || to.disabled,
+            'form-icon-field-invalid':
+              (ruleServiceCheck || this.formControl?.value) && this.formControl?.status === 'INVALID'
+          }"
           #formcontrol
           [value]="secureCommentsDisplayVal()"
           [attr.grid-name]="gridName"
@@ -39,6 +49,7 @@
           name="formcontrol"
           disabled="true"
         />
+        }
         <!-- Text Bubble Button -->
         <button
           type="button"
@@ -46,15 +57,13 @@
           (click)="onCommentIconClick()"
         ></button>
       </div>
+      }
     </div>
-    <div
-      *ngIf="
-        (!fieldData?.inGrid && !this.fieldData?.field?.Column) ||
-        (this.fieldData?.field?.Column && fieldData?.rulesDisplayData?.length)
-      "
-      class="col-3 ps-2"
-    >
+    @if ( (!fieldData?.inGrid && !this.fieldData?.field?.Column) || (this.fieldData?.field?.Column &&
+    fieldData?.rulesDisplayData?.length) ) {
+    <div class="col-3 ps-2">
       <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
     </div>
+    }
   </div>
 </div>

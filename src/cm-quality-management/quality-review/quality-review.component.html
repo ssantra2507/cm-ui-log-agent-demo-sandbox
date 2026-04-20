@@ -1,11 +1,28 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column">
+<div class="d-flex flex-column fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
+
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+          <div class="button-section float-end px-5 ipad-button-section d-flex">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="isInquiryMode"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              [disabled]="isOnlyInquiryAccess"
+              icon="si-folder-open"
+              [text]="isOnlyInquiryAccess ? 'Document list' : 'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [disabled]="isOnlyInquiryAccess"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -20,11 +37,12 @@
     <!-- main form pane -->
     <div
       #mainform
-      class="container-fluid no-padding alloybody form-background quality-review-form ipad-container-padding"
+      class="container-fluid no-padding fill-available alloybody form-background quality-review-form ipad-container-padding"
     >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area" *ngIf="displayTabs">
+        @if (displayTabs) {
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
           <!-- Quality Review Referrence Date  and QM No -->
           <form
             [formGroup]="qualityReviewForm"
@@ -101,7 +119,6 @@
                 ></cm-quality-review-process-comments>
               </div>
             </tab>
-
             <tab
               heading="Summary/Actions"
               (selectTab)="onTabSelect($event)"
@@ -124,37 +141,44 @@
             </tab>
           </tabset>
         </div>
+        }
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar">
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
-      <div class="button-section float-end lower-btn-section">
+      <div class="button-section float-end lower-btn-section padding-right">
         <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          (click)="saveForm(true)"
+          [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
+        ></sympl-primary-button>
+        <sympl-secondary-button
           type="button"
           text="Save"
           class="text-nowrap button-pad float-end"
-          (click)="saveForm()"
+          (click)="saveForm(false)"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-          [disabled]="isLoading || saveClicked"
-        ></sympl-primary-button>
-        <sympl-secondary-button
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
           type="button"
           text="Cancel"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode === midasFunctions.QARI || isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
-        ></sympl-secondary-button>
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"
+        ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
           class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== midasFunctions.QARI && !isInquiryMode"
-          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog)"
+          (click)="cancelForm(qualityReviewForm, qrEvent, accessLog); onClosePillFromCancel(this.storageKey)"
         ></sympl-secondary-button>
       </div>
     </div>

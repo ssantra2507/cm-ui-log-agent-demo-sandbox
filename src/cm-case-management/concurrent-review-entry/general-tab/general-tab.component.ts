@@ -1,4 +1,4 @@
-import { CommonModule, formatDate } from '@angular/common';
+import { formatDate } from '@angular/common';
 import {
   AfterViewInit,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -10,6 +10,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { PatientService, WorklistService } from 'src/cm-services/public-api';
@@ -18,7 +19,7 @@ import { PatientService, WorklistService } from 'src/cm-services/public-api';
   selector: 'cm-app-general-tab',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CmCoreModule, CommonModule],
+  imports: [CmCoreModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './general-tab.component.html',
   styleUrl: './general-tab.component.scss',
@@ -39,6 +40,7 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   private currentDate: string = formatDate(new Date(), 'MM/dd/yyyy', 'en');
   private currentTime: string = new Date().toLocaleString('en', { hour: '2-digit', minute: '2-digit' });
   private patientData;
+  public asterisksMessage = constantRDE?.asterisksMessage;
 
   constructor(private patientService: PatientService, private worklistService: WorklistService) {
     this.patientData = this.patientService.getPatient();
@@ -78,12 +80,20 @@ export class GeneralTabComponent implements AfterViewInit, OnChanges {
   }
 
   protected updateReviewDateForNewForm(): void {
-    if (this.formStatus === 'New' && !this.theForm?.get('TimeOfReview').value) {
+    if (
+      this.formStatus === 'New' &&
+      !this.theForm?.get('TimeOfReview').value &&
+      !this.theForm?.get('DateOfReview').value
+    ) {
       this.theForm?.get('DateOfReview').setValue(this.currentDate);
       this.theForm?.get('TimeOfReview').setValue(this.currentTime);
       let latestCurrentDate = !this.reviewDate ? '' : formatDate(this.reviewDate, 'MM/dd/yyyy', 'en');
       this.disableDateOfReview = latestCurrentDate === this.currentDate ? true : false;
-    } else if (this.formStatus === 'Pending' || this.formStatus === 'Complete') {
+    } else if (
+      this.formStatus === 'Pending' ||
+      this.formStatus === 'Complete' ||
+      (this.formStatus === 'New' && this.theForm?.get('DateOfReview').value !== this.currentDate)
+    ) {
       this.disableDateOfReview = true;
     }
   }

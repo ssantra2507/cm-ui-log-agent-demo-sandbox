@@ -1,172 +1,190 @@
 <form [formGroup]="theForm">
   <div class="general-container">
+    <div class="sub-heading">Review</div>
+    <p class="required pt-1 asterisk-text">{{ asterisksMessage }}</p>
     <div class="d-flex pt-3">
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1 required">Date Entered</label>
+      <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+        <label class="pb-1 required">Date entered</label>
         <cm-date
+          [readonly]="isInquiry || disableFields"
+          [cmclass]="hasError(theForm.get('DateEntered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           formControlName="DateEntered"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('DateEntered').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
-        @if(theForm?.get('DateEntered').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        @if( hasError(theForm.get('DateEntered'))){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('DateEntered'))
         }}</span>
         }
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
-        <label class="pb-1">Case Worker</label>
+      <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-4' : 'col-md-6'">
+        <label class="pb-1">Case worker</label>
         <cm-dictionary
           dictionary="Employees"
           container="body"
-          fieldLabelText="Case Worker"
+          fieldLabelText="Case worker"
           formControlName="CaseWorker"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('CaseWorker').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
+        @if( theForm?.get('CaseWorker' ).invalid && theForm?.get('CaseWorker').touched){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('CaseWorker'))
+        }}</span>
+        }
+      </div>
+      <div class="pr-3 form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
+        <label class="pb-1">Worklist date</label>
+        <cm-date
+          [readonly]="isInquiry || disableFields"
+          [cmclass]="theForm?.get('DateOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          formControlName="DateOfService"
+        ></cm-date>
+        @if( theForm?.get('DateOfService' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
+          validationError(theForm?.get('DateOfService'))
+        }}</span>
+        }
+      </div>
+      <div class="col-md-2 form-icon-wrapper">
+        <label class="pb-1">Case hours</label>
+        <cm-text
+          name="CaseHours"
+          formControlName="CaseHours"
+          container="body"
+          [readonly]="isInquiry || disableFields"
+          [cmclass]="theForm?.get('CaseHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="10"
+          [showMaxLengthError]="false"
+        ></cm-text>
+        @if(theForm?.get('CaseHours').invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
+          {{ validationError(theForm?.get('CaseHours')) }}
+        </span>
+        }
       </div>
     </div>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1 required">Type</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1 required">Service type</label>
         <cm-dictionary
           dictionary="ServiceType"
           container="body"
-          fieldLabelText="Type"
+          fieldLabelText="Service type"
           formControlName="ServiceType"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ServiceType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [readonly]="isInquiry || disableFields"
+          [cmclass]="hasError(theForm.get('ServiceType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="ApplyFilterAgency(true)"
         ></cm-dictionary>
-        @if(theForm?.get('ServiceType').invalid){
+        @if(hasError(theForm.get('ServiceType'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('ServiceType'))
         }}</span>
         }
       </div>
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Case Hrs</label>
-        <cm-text
-          name="CaseHours"
-          formControlName="CaseHours"
-          container="body"
-          class="w-100"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('CaseHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30"
-          [showMaxLengthError]="false"
-        ></cm-text>
-        @if(theForm?.get('CaseHours').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('CaseHours'))
+      <div class="col mr-3 pt-0">
+        <div class="multiline-frame multi-height multi-margin">
+          <label class="pb-1 label-padding-concurrent">Services</label>
+          <cm-dictionarymultr
+            dictionary="SupportService"
+            fgName="SupportServices"
+            [parentArray]="multiSelect?.SupportServices"
+            [templateItem]="{ SupportService: [''], SupportServiceName: '' }"
+            displayField="SupportServices"
+            [disabled]="isInquiry || disableFields"
+            fieldLabelText="Services"
+            (changed)="ApplyFilterAgency(true)"
+          >
+          </cm-dictionarymultr>
+        </div>
+        @if( theForm?.get('SupportServices').invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
+          validationError(theForm?.get('SupportServices'))
         }}</span>
         }
       </div>
-      <div class="custom-width-date col-3 form-icon-wrapper">
-        <label class="pb-1">Worklist Date</label>
-        <cm-date
-          formControlName="DateOfService"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('DateOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-date>
-        @if(theForm?.get('DateOfService').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('DateOfService'))
-        }}</span>
-        }
-      </div>
-    </div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1 label-padding">Service</label>
-        <cm-dictionarymultr
-          dictionary="SupportService"
-          fgName="SupportServices"
-          [parentArray]="this.theModel.SupportServices"
-          [templateItem]="{ SupportServices: [''], SupportServicesName: '' }"
-          displayField="SupportServices"
-          [disabled]="isInquiry"
-          fieldLabelText="Service"
-        >
-        </cm-dictionarymultr>
-      </div>
-      <div class="pr-3 col-3 form-icon-wrapper">
+      <div class="pr-3 col-md-2 form-icon-wrapper">
         <label class="pb-1">Frequency</label>
         <cm-text
           name="FrequencyOfService"
           formControlName="FrequencyOfService"
           container="body"
-          class="w-100"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('FrequencyOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="30"
+          [maxlength]="10"
           [showMaxLengthError]="false"
         ></cm-text>
-        @if(theForm?.get('FrequencyOfService').invalid){
+        @if( theForm?.get('FrequencyOfService').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
           validationError(theForm?.get('FrequencyOfService'))
         }}</span>
         }
       </div>
-      <div class="col-3 form-icon-wrapper">
+      <div class="col-md-2 form-icon-wrapper">
         <label class="pb-1">Time</label>
-        <cm-text
+        <cm-time
           name="TimeOfService"
           formControlName="TimeOfService"
           container="body"
-          class="w-100"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('TimeOfService').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="30"
           [showMaxLengthError]="false"
-        ></cm-text>
+        ></cm-time>
         @if(theForm?.get('TimeOfService').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('TimeOfService'))
         }}</span>
         }
       </div>
     </div>
+
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
+      <div class="pr-3 col-4 form-icon-wrapper">
         <label class="pb-1">Payer</label>
         <cm-dictionary
           dictionary="InsPayer"
           container="body"
           fieldLabelText="Payer"
           formControlName="Payer"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="ApplyFilterAgency(true)"
+          (changed)="validatePayer(theForm?.get('Payer').value?.OID, theForm?.get('Payer').value?.Name)"
         ></cm-dictionary>
       </div>
-      <div class="flex-fill pr-3 form-icon-wrapper">
-        <label class="pb-1">Referral Status</label>
+
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Region</label>
+        <cm-dictionary
+          dictionary="ServiceRegion"
+          container="body"
+          fieldLabelText="Region"
+          formControlName="ServiceRegion"
+          [readonly]="isInquiry || disableFields"
+          [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="ApplyFilterAgency(true)"
+        ></cm-dictionary>
+      </div>
+      <div class="col-4 form-icon-wrapper">
+        <label class="pb-1">Referral status</label>
         <cm-dictionary
           dictionary="HCMReferralStatus"
           container="body"
-          fieldLabelText="Referral Status"
+          fieldLabelText="Referral status"
           formControlName="ReferralStatus"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('ReferralStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
     </div>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Region</label>
-        <cm-dictionary
-          dictionary="ServiceRegion"
-          container="body"
-          fieldLabelText="Service Region"
-          formControlName="ServiceRegion"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">External Source Date</label>
+      @if(!disableExtFields){
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">External source date</label>
+
         <cm-date
           formControlName="ExternalSourceDate"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || !disableExtFields || disableFields"
           [cmclass]="theForm?.get('ExternalSourceDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('ExternalSourceDate').invalid){
@@ -175,81 +193,289 @@
         }}</span>
         }
       </div>
-      <div class="col-3 form-icon-wrapper">
-        <label class="pb-1">External Source Time</label>
-        <cm-text
+      <div class="col-4 pr-3 form-icon-wrapper">
+        <label class="pb-1">Time</label>
+        <cm-time
           name="ExternalSourceTime"
           formControlName="ExternalSourceTime"
           container="body"
           class="w-100"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || !disableExtFields || disableFields"
           [cmclass]="theForm?.get('ExternalSourceTime').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           [maxlength]="30"
           [showMaxLengthError]="false"
-        ></cm-text>
+        ></cm-time>
         @if(theForm?.get('ExternalSourceTime').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
           validationError(theForm?.get('ExternalSourceTime'))
         }}</span>
         }
       </div>
-    </div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Region</label>
-        <cm-dictionary
-          dictionary="ServiceRegion"
-          container="body"
-          fieldLabelText="Service Region"
-          formControlName="ServiceRegion"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('ServiceRegion').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-      <div class="col-3 -mt-1 checkboxinput pt-0">
+      }
+      <div class="pr-checkbox">
         <input type="checkbox" name="Completed" id="Completed" formControlName="Completed" />
-        <label class="check-box-label">Completed</label>
+        <label for="Completed" class="check-box-label">Completed</label>
       </div>
     </div>
 
-    <div class="sub-heading pt-3">Agency Details</div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Agency</label>
-        <cm-dictionary
-          dictionary="Agency"
-          container="body"
-          fieldLabelText="Agency"
-          formControlName="Agency"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
+    <hr class="border-alloy-default" />
+    <div class="sub-heading p-2 d-flex">
+      Agency
+      <sympl-icon
+        name="si-info-square"
+        size="sm"
+        class="pl-2"
+        [popover]="infoData"
+        triggers="mouseenter"
+        [outsideClick]="true"
+        containerClass="pt-info-popover"
+        container="cm-app-general-tab"
+        placement="bottom"
+        [adaptivePosition]="false"
+      ></sympl-icon>
+    </div>
+    <ng-template #infoData>
+      <div>
+        If your facility maintains information about an agency's service type, region, services and contracted payers in
+        the Agency Dictionary, you can filter your search on any of these parameters. If you select no filters, your
+        search returns all available Agencies.
       </div>
-      <div class="col-3 -mt-1 checkboxinput pt-0">
-        <input type="checkbox" name="SpecialLookup" id="SpecialLookup" />
-        <label class="check-box-label">Special Lookup</label>
-      </div>
-      <div class="col-3 -mt-1 checkboxinput pt-0">
-        <sympl-secondary-button size="sm" type="button" text="Change Parameters"></sympl-secondary-button>
+    </ng-template>
+    <div class="agency-container border border-secondary p-3">
+      <div class="row">
+        <div class="col-md-6">
+          <div class="pr-2 col-md-12 form-icon-wrapper">
+            <label class="pt-0 pb-1">Agency</label>
+            <cm-dictionary
+              dictionary="Agency"
+              container="body"
+              fieldLabelText="Agency"
+              formControlName="Agency"
+              [dictUserOID]="userOID"
+              [filter]="dictAgencyFilter"
+              [functionCode]="functionCode"
+              [dictEncounterOID]="encounterID"
+              [readonly]="isInquiry || disableFields"
+              (changed)="getAgency(theForm?.get('Agency').value.OID)"
+              [cmclass]="theForm?.get('Agency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="ApplyFilterAgency(false)"
+            ></cm-dictionary>
+          </div>
+          <div class="pr-2 pt-1 pb-2 col-md-12 form-icon-wrapper">
+            <label class="checkbox-label-text pb-1">Select any filters to apply to your Agency search:</label>
+            <div class="row d-flex align-items-center p-relative col-gap pt-2">
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkType"
+                  [checked]="agencyFilter().FilterAgencyLookupByType"
+                  id="chkType"
+                  (change)="filterAgency('Type', $event.target.checked)"
+                  value="Type"
+                  [disabled]="isInquiry || disableFields"
+                />
+                <label class="chklabel checkbox-label-text" for="chkType">Type</label>
+              </div>
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkService"
+                  [checked]="agencyFilter().FilterAgencyLookupByService"
+                  id="chkService"
+                  (change)="filterAgency('Service', $event.target.checked)"
+                  value="Service"
+                  [disabled]="isInquiry || disableFields"
+                />
+                <label class="chklabel checkbox-label-text" for="chkService">Service</label>
+              </div>
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkRegion"
+                  [checked]="agencyFilter().FilterAgencyLookupByRegion"
+                  id="chkRegion"
+                  (change)="filterAgency('Region', $event.target.checked)"
+                  value="Region"
+                  [disabled]="isInquiry || disableFields"
+                />
+                <label class="chklabel checkbox-label-text" for="chkRegion">Region</label>
+              </div>
+              <div class="col d-flex">
+                <input
+                  type="checkbox"
+                  name="chkPayer"
+                  [checked]="agencyFilter().FilterAgencyLookupByPayer"
+                  id="chkPayer"
+                  (change)="filterAgency('Payer', $event.target.checked)"
+                  value="Payer"
+                  [disabled]="isInquiry || disableFields"
+                />
+                <label class="chklabel checkbox-label-text" for="chkPayer">Payer</label>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end pt-4">
+            <div class="pt-0">
+              <sympl-secondary-button
+                size="sm"
+                type="button"
+                [disabled]="isInquiry || disableFields"
+                text="Apply filters"
+                (click)="ApplyFilterButton()"
+              ></sympl-secondary-button>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 d-flex float-right">
+          <div class="col-md-12 form-icon-wrapper">
+            <label class="pt-0 pb-1">Selected Agency</label>
+            @if (theForm?.get('Agency')?.value?.OID !== 0) {
+            <div class="p-2 select-agency-container border border-secondary">
+              <div class="pl-1 pr-1 col selected-agency-label-layout">
+                <label class="pt-1 pb-1 selected-agency-label-content">{{ theForm?.get('Agency')?.value?.Name }}</label>
+              </div>
+              <div class="flex-container">
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Code</label>
+                  </div>
+                  <div class="row">
+                    @if(agencyModal?.Code === null || agencyModal?.Code === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Code }}</label>
+                    }
+                  </div>
+                </div>
+                <span class="selected-agency-seperator mt-2"></span>
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">External Code</label>
+                  </div>
+                  <div class="row">
+                    @if(agencyModal?.ExternalCode === null || agencyModal?.ExternalCode === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.ExternalCode }}</label>
+                    }
+                  </div>
+                </div>
+                <span class="selected-agency-seperator mt-2"></span>
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Phone</label>
+                  </div>
+                  <div class="row">
+                    @if(agencyModal?.Phone === null || agencyModal?.Phone === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Phone }}</label>
+                    }
+                  </div>
+                </div>
+                <span class="selected-agency-seperator mt-2"></span>
+                <div class="pt-2">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Fax</label>
+                  </div>
+                  <div class="row">
+                    @if(agencyModal?.Fax === null || agencyModal?.Fax === ''){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Fax }}</label>
+                    }
+                  </div>
+                </div>
+              </div>
+              <div class="flex-container mb-2">
+                <div class="pt-2 w-50">
+                  <div class="row">
+                    <label class="pt-0 pb-1">Address</label>
+                  </div>
+                  <div class="row">
+                    @if((agencyModal?.Adr1 === null || agencyModal?.Adr1 === '') && (agencyModal?.Adr2 === null ||
+                    agencyModal?.Adr2 === '') && (agencyModal?.Adr3 === null || agencyModal?.Adr3 === '')){
+                    <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
+                    } @else {
+                    <label class="pt-0 pb-0 selected-agency-details-text">
+                      {{ agencyModal?.Adr1 + agencyModal?.Adr2 + agencyModal?.Adr3 }}</label
+                    >
+                    }
+                  </div>
+                </div>
+                <div class="row w-50 mt-3 mr-0">
+                  <div class="col d-flex md-12 ps-0 pe-0 justify-content-end">
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      [readonly]="isInquiry || disableFields"
+                      class="text-nowrap ps-0 pe-0 pt-3 float-end"
+                      text="View agency details"
+                      (click)="viewAgencyDetails(theForm?.get('Agency').value.OID)"
+                    ></sympl-secondary-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            } @if (theForm?.get('Agency')?.value?.OID === 0) {
+            <div
+              class="select-agency-container border border-secondary d-flex align-items-center justify-content-center"
+            >
+              <div class="col-md-12 form-icon-wrapper">
+                <p class="unhappy-text text-center">
+                  No Agency has been selected. <br />
+                  Search for and choose an agency on the left-hand side panel.
+                </p>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
       </div>
     </div>
+
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Agency Status</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Agency's referral status</label>
         <cm-dictionary
           dictionary="HCMAgencyStatus"
           container="body"
           fieldLabelText="Agency Status"
           formControlName="AgencyStatus"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('AgencyStatus').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Anticipated Start Date</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Assigned level of care</label>
+        <cm-dictionary
+          dictionary="ServiceType"
+          container="body"
+          fieldLabelText="Assigned Level Of Care"
+          formControlName="AssignedLevelOfCare"
+          [readonly]="isInquiry || disableFields"
+          [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="ApplyFilterAgency(true)"
+        ></cm-dictionary>
+      </div>
+      <div class="col-4 form-icon-wrapper">
+        <label class="pb-1">Assigned bed type</label>
+        <cm-dictionary
+          dictionary="AssignedBedType"
+          container="body"
+          fieldLabelText="Assigned Bed Type"
+          formControlName="AssignedBedType"
+          [readonly]="isInquiry || disableFields"
+          [cmclass]="theForm?.get('AssignedBedType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-dictionary>
+      </div>
+    </div>
+    <div class="d-flex pt-3 pb-2">
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Anticipated start date</label>
         <cm-date
           formControlName="AnticipatedStartDate"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('AnticipatedStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('AnticipatedStartDate').invalid){
@@ -258,24 +484,11 @@
         }}</span>
         }
       </div>
-    </div>
-    <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Assigned Level of Care</label>
-        <cm-dictionary
-          dictionary="ServiceType"
-          container="body"
-          fieldLabelText="Assigned Level Of Care"
-          formControlName="AssignedLevelOfCare"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AssignedLevelOfCare').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
-      <div class="custom-width-date pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Actual Start Date</label>
+      <div class="pr-3 col-4 form-icon-wrapper">
+        <label class="pb-1">Actual start date</label>
         <cm-date
           formControlName="ActualStartDate"
-          [disabled]="isInquiry"
+          [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('ActualStartDate').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if(theForm?.get('ActualStartDate').invalid){
@@ -286,17 +499,14 @@
       </div>
     </div>
     <div class="d-flex pt-3">
-      <div class="pr-3 col-3 form-icon-wrapper">
-        <label class="pb-1">Assigned Bed Type</label>
-        <cm-dictionary
-          dictionary="AssignedBedType"
-          container="body"
-          fieldLabelText="Assigned Bed Type"
-          formControlName="AssignedBedType"
-          [disabled]="isInquiry"
-          [cmclass]="theForm?.get('AssignedBedType').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        ></cm-dictionary>
-      </div>
+      <sympl-secondary-button
+        size="sm"
+        icon="si-trash-2"
+        type="button"
+        [disabled]="formStatus === 'New' || disableFields"
+        (click)="deleteSupportEntry()"
+        text="Delete entry"
+      ></sympl-secondary-button>
     </div>
   </div>
 </form>

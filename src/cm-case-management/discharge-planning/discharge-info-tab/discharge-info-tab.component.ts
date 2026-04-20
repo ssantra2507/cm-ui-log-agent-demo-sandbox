@@ -10,11 +10,12 @@ import {
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { HCMDischPlanning, HCMService, PatientService } from 'projects/cm-midas-api';
+import { HCMDischPlanning } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { FormGroup, UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonModule } from '@angular/common';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 @Component({
   selector: 'cm-discharge-info-tab',
   standalone: true,
@@ -30,18 +31,18 @@ export class DischargeInfoTabComponent
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
-
+  @Input() multiSelect;
+  public isTabDevice: boolean;
   public encounterID: number;
   public patientID: number;
   currentFormGroup: UntypedFormGroup = null;
 
   constructor(
     protected modalService: BsModalService,
-    protected apiHCMService: HCMService,
     protected authenticationService: AuthenticationService,
-    public patientService: PatientService,
     public cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+    this.isTabDevice = isIOSDevice();
   }
 }

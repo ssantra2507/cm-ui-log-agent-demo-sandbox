@@ -18,7 +18,7 @@
         type="button"
         text="Add certification"
         icon="si-plus"
-        class="add_icon pb-2 float-end"
+        class="add_icon_cert pb-2 float-end"
         (click)="addNewCertification()"
         [disabled]="this.theForm.invalid || !this.theFormArray?.value?.Payer?.Name"
       ></sympl-secondary-button>
@@ -57,8 +57,15 @@
                 [ngClass]="MandatoryControls ? 'required' : ''"
                 pSortableColumn="DateOfCertBegin"
               >
-                <p-sortIcon field="DateOfCertBegin"></p-sortIcon>
                 Start date
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'DateOfCertBegin' || sortOrder === null,
+                    'si-arrow-up': sortField === 'DateOfCertBegin' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'DateOfCertBegin' && sortOrder === -1
+                  }"
+                ></i>
                 <span class="border-space-between"></span>
               </th>
               <th
@@ -66,8 +73,16 @@
                 [ngClass]="MandatoryControls ? 'required' : ''"
                 pSortableColumn="DateOfCertEnd"
               >
-                <p-sortIcon field="DateOfCertEnd"></p-sortIcon>
-                End date <span class="border-space-between"></span>
+                End date
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'DateOfCertEnd' || sortOrder === null,
+                    'si-arrow-up': sortField === 'DateOfCertEnd' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'DateOfCertEnd' && sortOrder === -1
+                  }"
+                ></i>
+                <span class="border-space-between"></span>
               </th>
               <th class="border-gap days-width position-relative">
                 # Days
@@ -78,8 +93,15 @@
                 <span class="border-space-between"></span>
               </th>
               <th class="border-gap position-relative" pSortableColumn="Status">
-                <p-sortIcon field="Status"></p-sortIcon>
                 Status
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'Status' || sortOrder === null,
+                    'si-arrow-up': sortField === 'Status' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'Status' && sortOrder === -1
+                  }"
+                ></i>
                 <span class="border-space-between"></span>
               </th>
               <th
@@ -169,7 +191,7 @@
                   [items]="contextMenuList"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index)"
-                  (menuOpen)="toggleContext($event, index); setDefaultMenuItems()"
+                  (menuOpen)="toggleContext($event, index)"
                 ></sympl-quick-menu>
               </td>
               }
@@ -189,7 +211,7 @@
           <ng-template pTemplate="rowexpansion" let-certificationGrid let-index="rowIndex" let-expanded="expanded">
             <tr formGroupName="{{ index }}">
               <td [attr.colspan]="isLargeScreen ? '9' : '7'" class="expandedBackground">
-                <div class="p-grid p-fluid ipad-width">
+                <div class="p-grid p-fluid rowExpand ipad-width">
                   <div class="row mx-0 mt-1" (click)="certificationGrid?.valid ? closeRowExpansion(index) : ''">
                     <div class="ps-0 col-md-6 d-flex">
                       @if(certificationGrid?.invalid){
@@ -214,7 +236,6 @@
                       @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-trash-2"
-                        aria-label="Delete"
                         text="Delete"
                         (click)="removeCertification(index, true, $event)"
                       >
@@ -222,7 +243,6 @@
                       >} @if(!isInquiry){
                       <sympl-tertiary-button
                         icon="si-copy"
-                        aria-label="Duplicate"
                         text="Duplicate"
                         (click)="duplicateHistory(index, $event)"
                         [disabled]="certificationGrid?.invalid"

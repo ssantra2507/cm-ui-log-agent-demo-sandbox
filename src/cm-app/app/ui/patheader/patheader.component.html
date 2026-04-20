@@ -1,8 +1,8 @@
 <ng-template #headerButtons>
   <div class="d-flex justify-content-evenly align-items-center">
     <div class="px-0">
+      @if (this.authenticationService.isAppModeCM()) {
       <sympl-primary-button
-        *ngIf="this.authenticationService.isAppModeCM()"
         name="PE"
         size="sm"
         type="button"
@@ -13,13 +13,15 @@
         [disabled]="this.isPatientExplorerRoute() || this.isNewPatient()"
         class="hydrated"
       ></sympl-primary-button>
+      }
     </div>
 
     <div class="pt-0 px-0">
+      @if (this.authenticationService.isAppModeCM()) {
       <sympl-icon
-        *ngIf="this.authenticationService.isAppModeCM()"
         name="si-more-horizontal"
         size="md"
+        class="clickable"
         [popover]="ptFullData"
         triggers="mouseenter"
         [outsideClick]="true"
@@ -28,12 +30,14 @@
         placement="left"
         [adaptivePosition]="false"
       ></sympl-icon>
+      }
     </div>
 
     <div class="pt-0 px-0">
       <sympl-icon
         [name]="this.patientService.expanded ? 'si-chevron-up' : 'si-chevron-down'"
         size="md"
+        class="clickable"
         (click)="toggleExpansion()"
       ></sympl-icon>
     </div>
@@ -44,15 +48,20 @@
   <div class="popover-title">
     <div class="pt-name">
       {{ patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ') }}
-      <span *ngIf="patientService.getPatientType() === 'Patient'"> - Patient</span>
+      @if (patientService.getPatientType() === 'Patient') {
+      <span> - Patient</span>
+      }
     </div>
-    <div *ngIf="patientService.getPatientType() === 'Encounter'" class="pt-1 pt-content">
+    @if (patientService.getPatientType() === 'Encounter') {
+    <div class="pt-1 pt-content">
       <span [hidden]="fieldMarkup('EncStartDate') === ''"> Encounter Start {{ fieldMarkup('EncStartDate') }} - </span
       >{{ fieldMarkup('EncType') }}
     </div>
+    }
   </div>
   <table class="w-100">
-    <tr *ngFor="let data of patientService.getPatient()?.PrivacyProfileInfo?.FullData">
+    @for (data of patientService.getPatient()?.PrivacyProfileInfo?.FullData; track data) {
+    <tr>
       <td class="pe-2 pt-1 col-form-label-span">{{ data.Prompt | removeChars : ':' }}</td>
       <td class="ps-0 pt-1 tbl-col-max-width pt-details">
         <span
@@ -62,19 +71,24 @@
         >
       </td>
     </tr>
+    }
   </table>
 </ng-template>
 
 <div #patientheader class="container-fluid px-0 patientheader">
-  <div class="row mx-4 py-2" *ngIf="!patientService.getNonPatientName()">
+  @if (!patientService.getNonPatientName()) {
+  <div class="row mx-4 py-2">
     <div class="col">
       <!-- Encounter version of the Patient Header -->
       <!-- Top Row -->
-      <div class="row" *ngIf="patientService.getPatientType() === 'Encounter'">
+      @if (patientService.getPatientType() === 'Encounter') {
+      <div class="row">
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center justify-content-start">
             <div
-              class="col-auto mw-30 patient-header-data pt-name clip {{ isPrivate('Name') ? 'private-prefix' : 'pe-4' }}"
+              class="col-auto mw-30 patient-header-data pt-name clip {{
+                isPrivate('Name') ? 'private-prefix' : 'pe-4'
+              }}"
               [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
               appLongPress
               #EnPrivateName="bs-tooltip"
@@ -88,7 +102,9 @@
             >
               {{
                 isPrivate('Name') ? ' (Name)' : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
-              }}<span class="px-3" *ngIf="isPrivate('Name')">&#124;</span>
+              }}@if (isPrivate('Name')) {
+              <span class="px-3">&#124;</span>
+              }
             </div>
             <div class="col-auto pt-main-details">
               <div
@@ -106,24 +122,20 @@
                 id="header-private-data"
                 [tooltipAppendToBody]="true"
               >
-                <span *ngIf="!isNewPatient()" [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
+                @if (!isNewPatient()) {
+                <span [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
                   >{{ isPrivate('Sex') ? ' (Sex)' : fieldMarkup('Sex') }}
                 </span>
-
-                &nbsp;
-
+                } &nbsp;
                 <span [ngClass]="isPrivate('DOB') ? 'private-prefix' : ''">
                   {{ isPrivate('DOB') ? ' (DOB)' : fieldMarkup('DOB') }}
                 </span>
-
                 &nbsp;
-
                 <span [ngClass]="isPrivate('Age') ? 'private-prefix' : ''">
                   {{ isPrivate('Age') ? ' (Age)' : '(' + fieldMarkup('Age') + ')' }}
                 </span>
               </div>
             </div>
-
             <div class="col-auto mw-30 pt-main-details clip">
               <div
                 class="text-center patient-header-label"
@@ -146,7 +158,6 @@
                 >
               </div>
             </div>
-
             <div
               class="col patient-header-label pt-main-details"
               appLongPress
@@ -167,19 +178,15 @@
             </div>
           </div>
         </div>
-
         <div class="col-sm-1 p-0">
           <!-- Header Buttons -->
           <ng-container *ngTemplateOutlet="headerButtons"></ng-container>
         </div>
       </div>
-
+      }
       <!-- Additional Row(s) -->
-      <div
-        *ngIf="patientService.getPatientType() === 'Encounter'"
-        [hidden]="!this.patientService.expanded"
-        class="mt-3 pt-details"
-      >
+      @if (patientService.getPatientType() === 'Encounter') {
+      <div [hidden]="!this.patientService.expanded" class="mt-3 pt-details">
         <div class="row">
           <div class="col-sm-3 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start">
@@ -265,7 +272,6 @@
             </div>
           </div>
         </div>
-
         <div class="row mt-2">
           <div class="col-sm-3 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start">
@@ -359,12 +365,10 @@
             </div>
           </div>
         </div>
-
         <div class="row mt-2">
           <div class="col-sm-6 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">Principal Payer:</div>
-
               <div
                 class="patient-header-data pe-3"
                 appLongPress
@@ -384,11 +388,9 @@
               </div>
             </div>
           </div>
-
           <div class="col-sm-6 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start">
               <div class="pe-1 col-form-label-span">LOS:</div>
-
               <div
                 class="patient-header-data"
                 appLongPress
@@ -408,10 +410,11 @@
           </div>
         </div>
       </div>
-
+      }
       <!-- Patient version of the Patient Header -->
       <!-- Top Row -->
-      <div *ngIf="patientService.getPatientType() === 'Patient'" class="row">
+      @if (patientService.getPatientType() === 'Patient') {
+      <div class="row">
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center">
             <div class="pt-name clip col-auto mw-30">
@@ -435,10 +438,11 @@
                   isPrivate('Name')
                     ? ' (Name)'
                     : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
-                }}<span class="px-3" *ngIf="isPrivate('Name')">&#124;</span>
+                }}@if (isPrivate('Name')) {
+                <span class="px-3">&#124;</span>
+                }
               </div>
             </div>
-
             <div class="pt-main-details col-auto">
               <div
                 class="patient-header-label"
@@ -455,24 +459,20 @@
                 [isDisabled]="utils.isBsTooltipHidden"
                 [tooltipAppendToBody]="true"
               >
-                <span *ngIf="!isNewPatient()" [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
+                @if (!isNewPatient()) {
+                <span [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
                   >{{ isPrivate('Sex') ? ' (Sex)' : fieldMarkup('Sex') }}
                 </span>
-
-                &nbsp;
-
+                } &nbsp;
                 <span [ngClass]="isPrivate('DOB') ? 'private-prefix' : ''">
                   {{ isPrivate('DOB') ? ' (DOB)' : fieldMarkup('DOB') }}
                 </span>
-
                 &nbsp;
-
                 <span [ngClass]="isPrivate('Age') ? 'private-prefix' : ''">
                   {{ isPrivate('Age') ? ' (Age)' : '(' + fieldMarkup('Age') + ')' }}
                 </span>
               </div>
             </div>
-
             <div class="pt-main-details clip col-auto">
               <div
                 class="patient-header-data"
@@ -497,7 +497,6 @@
                 <span [ngClass]="isPrivate('PatientID1') ? 'private' : ''">{{ fieldMarkup('PatientID1') }} </span>
               </div>
             </div>
-
             <div class="pt-main-details clip col">
               <div
                 class="patient-header-data"
@@ -524,13 +523,10 @@
           <ng-container *ngTemplateOutlet="headerButtons"></ng-container>
         </div>
       </div>
-
+      }
       <!-- Additional Row(s) -->
-      <div
-        *ngIf="patientService.getPatientType() === 'Patient'"
-        class="row mt-3"
-        [hidden]="!this.patientService.expanded"
-      >
+      @if (patientService.getPatientType() === 'Patient') {
+      <div class="row mt-3" [hidden]="!this.patientService.expanded">
         <div class="col px-0">
           <div class="d-flex align-items-center justify-content-start">
             <div class="col-form-label-span pe-1">Principal Payer:</div>
@@ -552,20 +548,25 @@
           </div>
         </div>
       </div>
+      }
     </div>
   </div>
-
-  <div *ngIf="patientService.getNonPatientName()" class="row flex-nowrap mx-4 py-3">
+  } @if (patientService.getNonPatientName()) {
+  <div class="row flex-nowrap mx-4 py-2 nonpatientheader">
     <div class="col p-0">
       <table class="w-100">
         <tr>
           <td class="clip" colspan="2">
             <span class="pt-name">{{ patientService.getNonPatientName() }}</span>
-            <span class="pt-main-details" *ngIf="!isFocusProcess()"><span class="px-3">|</span>Non-Patient</span>
-            <span class="pt-main-details" *ngIf="isFocusProcess()"><span class="px-3">|</span>Process</span>
+            @if (!isFocusProcess()) {
+            <span class="pt-main-details"><span class="px-3">|</span>Non-Patient</span>
+            } @if (isFocusProcess()) {
+            <span class="pt-main-details"><span class="px-3">|</span>Process</span>
+            }
           </td>
         </tr>
       </table>
     </div>
   </div>
+  }
 </div>

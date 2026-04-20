@@ -17,8 +17,14 @@ export class CmCaseManagementService {
     Appeals: this.expandStatus,
     Entry: this.expandStatus,
     ShippingInformation: this.expandStatus,
+    Causes: this.expandStatus,
   };
   public addNewRowSubscription = new Subject();
+  private gridSelectionSubject = new Subject<{
+    event: object;
+    gridname: string;
+  }>();
+  gridSelection$ = this.gridSelectionSubject.asObservable();
   public duplicateRowSubscription = new Subject();
   public deteteRow = new Subject();
   public tabSwitched = new Subject();
@@ -35,6 +41,9 @@ export class CmCaseManagementService {
     this.addNewRowSubscription.next(data);
   }
 
+  updateGridSelection(selectedIndex, gridname: string) {
+    this.gridSelectionSubject.next({ event: selectedIndex, gridname });
+  }
   public getNewDuplicateRow(): Observable<unknown> {
     return this.duplicateRowSubscription.asObservable();
   }

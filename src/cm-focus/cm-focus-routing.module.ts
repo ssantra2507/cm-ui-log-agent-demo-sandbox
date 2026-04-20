@@ -4,11 +4,25 @@ import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { FocusEntryComponent } from './focus-entry/focus-entry.component';
+import { FocusSearchComponent } from './focus-search/focus-search.component';
+import { FocusStudyLandingComponent } from './focus-study-landing/focus-study-landing.component';
 
 const routes: Routes = [
   {
     path: 'entry/:FunctionCode/:PatientOID/:EncounterOID/:FormOID/:EpisodeOID',
     component: FocusEntryComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: ':FunctionCode/focusStudySearch',
+    component: FocusSearchComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: ':FunctionCode',
+    component: FocusStudyLandingComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },

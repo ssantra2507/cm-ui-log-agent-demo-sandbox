@@ -1,4 +1,10 @@
-import { DictFilter, Dictionary } from 'projects/cm-midas-api';
+import {
+  DictFilter,
+  Dictionary,
+  MidasFunctions,
+  ReporTrackDocumentListQuery,
+  SmarTrackCompileCrossTab,
+} from 'projects/cm-midas-api';
 
 export interface CommentsObj {
   showTemplateSelection?: boolean;
@@ -16,4 +22,26 @@ export interface CommentsObj {
   disableFields?: boolean;
   hasOldComments?: boolean;
   label?: string;
+}
+
+export interface DocumentObj {
+  documentList?: Array<ReporTrackDocumentListQuery>;
+  patientOID?: number;
+  encounterOID?: number;
+  formOID?: number;
+  episodeOID?: number;
+  documentLength?: number;
+  functionCode?: MidasFunctions;
+  isInquiryMode?: Boolean;
+  nonPatientName?: string;
+  id?: string;
+}
+
+export interface CrossTabObj {
+  crossTabs?: Array<SmarTrackCompileCrossTab>;
+  profileOID?: number | string; // Allow string due to session storage serialization
+  profileName?: string;
+  checkedCount?: number;
+  formValues?: Record<string, unknown>; // Stores form state (checkboxes and selected values)
+  componentState?: Record<string, unknown>; // Stores component UI state (expansion, inputs, etc.)
 }

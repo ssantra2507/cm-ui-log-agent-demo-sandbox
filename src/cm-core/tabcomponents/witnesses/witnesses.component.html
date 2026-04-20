@@ -16,7 +16,7 @@
             [disabled]="isInquiry || disableWitnessesForm"
             fgName="PhysicianWitnesses"
             [templateItem]="this.physicianWitnessTemplate"
-            [parentArray]="this.theModel.PhysicianWitnesses"
+            [parentArray]="this.theModel?.PhysicianWitnesses"
             (changed)="onUIControlValueChange('PhysicianWitnesses', $event)"
             (keydown)="onKeyPress($event)"
           ></cm-dictionarymultr>
@@ -24,9 +24,9 @@
       </div>
       <div class="row validation-row">
         <div class="ml-auto ps-md-3 ps-lg-2 col-lg-8 col-md-12">
-          <span *ngIf="theForm.get('PhysicianWitnesses').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found</span
-          >
+          @if (theForm.get('PhysicianWitnesses').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
         </div>
       </div>
     </div>
@@ -39,7 +39,7 @@
             [disabled]="isInquiry || disableWitnessesForm"
             fgName="EmployeeWitnesses"
             [templateItem]="this.employeeWitnessTemplate"
-            [parentArray]="this.theModel.EmployeeWitnesses"
+            [parentArray]="this.theModel?.EmployeeWitnesses"
             (changed)="onUIControlValueChange('EmployeeWitnesses', $event)"
             (keydown)="onKeyPress($event)"
           ></cm-dictionarymultr>
@@ -47,9 +47,9 @@
       </div>
       <div class="row validation-row">
         <div class="ml-auto ps-md-3 ps-lg-2 col-lg-8 col-md-12">
-          <span *ngIf="theForm.get('EmployeeWitnesses').hasError('duplicates')" class="text-invalid">
-            Duplicate entries found</span
-          >
+          @if (theForm.get('EmployeeWitnesses').hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
         </div>
       </div>
     </div>
@@ -63,7 +63,7 @@
             fgName="OtherWitnesses"
             [disabled]="isInquiry || disableWitnessesForm"
             [templateItem]="this.otherWitnessTemplate"
-            [parentArray]="this.theModel.OtherWitnesses"
+            [parentArray]="this.theModel?.OtherWitnesses"
             displayField="OtherWitness"
             maxlength="50"
             (changed)="onUIControlValueChange('OtherWitnesses', $event)"
@@ -73,9 +73,9 @@
       </div>
       <div class="row validation-row">
         <div class="ml-auto ps-md-3 ps-lg-2 col-lg-8 col-md-12">
-          <span *ngIf="getOtherWitnessError('invalidCacheCharacters')" class="text-invalid">{{
-            'Cannot contain ' + this.otherWitnessError
-          }}</span>
+          @if (getOtherWitnessError('invalidCacheCharacters')) {
+          <span class="text-invalid">{{ 'Cannot contain ' + this.otherWitnessError }}</span>
+          }
         </div>
       </div>
     </div>

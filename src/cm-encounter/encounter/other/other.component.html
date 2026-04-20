@@ -33,6 +33,7 @@
               [disabled]="!hasValue(theForm.get('PrincipalPayer'))"
               tooltip="Principal Payer Information"
               container="body"
+              aria-label="Payer Info"
               [adaptivePosition]="false"
               (click)="
                 ShowPayerInfo(
@@ -59,9 +60,11 @@
               [cmclass]="theForm.get('Room').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
               (keydown)="onKeyPress($event)"
             ></cm-text>
-            <span *ngIf="theForm.get('Room').hasError('invalidCacheCharacters')" class="text-invalid mt-1">{{
+            @if (theForm.get('Room').hasError('invalidCacheCharacters')) {
+            <span class="text-invalid mt-1">{{
               'Cannot contain ' + theForm.get('Room').errors['invalidCacheCharacters']
             }}</span>
+            }
           </div>
         </div>
       </div>
@@ -82,6 +85,7 @@
               [disabled]="!hasValue(theForm.get('SecondaryPayer'))"
               tooltip="Secondary Payer Information"
               container="body"
+              aria-label="Payer Info"
               [adaptivePosition]="false"
               (click)="
                 ShowPayerInfo(
@@ -125,7 +129,7 @@
               fgName="Complaints"
               [templateItem]="complaintTemplate"
               displayField="Complaint"
-              [parentArray]="theModel.Complaints"
+              [parentArray]="theModel?.Complaints"
               [disabled]="isInquiry"
               maxlength="75"
               (changed)="onUIControlValueChange('Complaints', $event)"
@@ -135,9 +139,9 @@
         </div>
         <div class="form-row row validation-row ps-0">
           <div class="col-lg-8 offset-lg-2 col-md-12 ps-0">
-            <span *ngIf="getComplaintError('invalidCacheCharacters')" class="text-invalid">{{
-              'Cannot contain ' + this.complaintError
-            }}</span>
+            @if (getComplaintError('invalidCacheCharacters')) {
+            <span class="text-invalid">{{ 'Cannot contain ' + this.complaintError }}</span>
+            }
           </div>
         </div>
       </div>

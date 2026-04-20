@@ -6,31 +6,34 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="top-row form-row row ipad-px-1 ps-1" *ngIf="theForm.get('Outcomes')">
+  @if (theForm.get('Outcomes')) {
+  <div class="top-row form-row row ipad-px-1 ps-1">
     <div class="col-lg-1 col-md-12 pt-lg-2 ipad-outcome-pl"><label for="inpOutcome">Outcome</label></div>
-    <div
-      class="col-lg-11 col-md-12 sidebar-open-outcome border-rounded multiline-frame sidebar-open-ml-3"
-    >
+    <div class="col-lg-11 col-md-12 sidebar-open-outcome border-rounded multiline-frame sidebar-open-ml-3">
       <cm-dictionarymultr
         [dictionary]="outcomeDictionary"
         [disabled]="isInquiry || disableOutcomesForm"
         fgName="Outcomes"
         [templateItem]="outcomeTemplate"
-        [parentArray]="theModel.Outcomes"
+        [parentArray]="theModel?.Outcomes"
         (changed)="onUIControlValueChange('Outcomes', $event)"
       ></cm-dictionarymultr>
     </div>
   </div>
-  <div class="row validation-row" *ngIf="theForm.get('Outcomes')">
+  } @if (theForm.get('Outcomes')) {
+  <div class="row validation-row">
     <div class="ml-auto mb-lg-2 col-lg-11 col-md-12 ps-13 ps-11 sidebar-open-validation pt-1">
-      <span *ngIf="hasError(theForm.get('Outcomes'))" class="text-invalid">
+      @if (hasError(theForm.get('Outcomes'))) {
+      <span class="text-invalid">
         {{ validationError(theForm.get('Outcomes'), 'Outcomes') }}
       </span>
+      }
     </div>
   </div>
+  }
   <div class="row ps-0 pe-1">
     <div class="col-lg-1 col-md-12 pt-lg-1"><label for="outcomesTreatment">Treatment</label></div>
-    <div class="col-lg-11 col-md-12 form-icon-wrapper ipad-icon-wrapper sidebar-open-ml-3 pt-1">
+    <div class="col-lg-11 col-md-12 form-icon-wrapper sidebar-open-ml-3 pt-1">
       <cm-text
         formControlName="Treatment"
         [readonly]="disableOutcomesForm"
@@ -41,14 +44,16 @@
   </div>
   <div class="row validation-row">
     <div class="ml-auto mb-lg-2 ps-13 col-lg-11 col-md-12 sidebar-open-validation">
-      <span *ngIf="hasError(theForm.get('Treatment'))" class="text-invalid">
+      @if (hasError(theForm.get('Treatment'))) {
+      <span class="text-invalid">
         {{ validationError(theForm.get('Treatment'), 'Treatment') }}
       </span>
+      }
     </div>
   </div>
   <div class="row ps-0 pe-1">
     <div class="col-lg-1 col-md-12 pt-lg-1"><label for="outcomesComment">Comment</label></div>
-    <div class="col-lg-11 col-md-12 form-icon-wrapper ipad-icon-wrapper sidebar-open-ml-3 pt-1">
+    <div class="col-lg-11 col-md-12 form-icon-wrapper sidebar-open-ml-3 pt-1">
       <cm-text
         formControlName="Comment"
         [readonly]="disableOutcomesForm"
@@ -59,12 +64,15 @@
   </div>
   <div class="row validation-row">
     <div class="ml-auto mb-lg-2 mb-2 col-lg-11 col-md-12 ps-13 sidebar-open-validation">
-      <span *ngIf="hasError(theForm.get('Comment'))" class="text-invalid">
+      @if (hasError(theForm.get('Comment'))) {
+      <span class="text-invalid">
         {{ validationError(theForm.get('Comment'), 'Comment') }}
       </span>
+      }
     </div>
   </div>
-  <div class="row ps-0 pe-1" *ngIf="theForm.get('Interventions')">
+  @if (theForm.get('Interventions')) {
+  <div class="row ps-0 pe-1">
     <div class="col-md-12 grid-table m-0 p-0">
       <div class="row m-0">
         <div class="col multiline-table-header pt-0">
@@ -82,8 +90,8 @@
         class="table-overflow border-alloy-subtle"
         formArrayName="Interventions"
       >
+        @for (item of this.getControls(theForm, 'Interventions'); track item; let i = $index) {
         <div
-          *ngFor="let item of this.getControls(theForm, 'Interventions'); let i = index"
           class="row m-0 border-alloy-subtle border-top-0 border-start-0 border-end-0"
           [ngClass]="!isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           formGroupName="{{ i }}"
@@ -183,8 +191,10 @@
             </ul>
           </div>
         </div>
+        }
       </div>
-      <div *ngIf="outcomesTypeGridLength > intialNumofRows" class="cm-view-more-background">
+      @if (outcomesTypeGridLength > intialNumofRows) {
+      <div class="cm-view-more-background">
         <div class="btn-view-more-less-container">
           <sympl-tertiary-button
             type="button"
@@ -194,9 +204,11 @@
           ></sympl-tertiary-button>
         </div>
       </div>
+      }
       <div class="row validation-row">
         <div class="col text-invalid ps-13">{{ this.interventionError }}</div>
       </div>
     </div>
   </div>
+  }
 </form>

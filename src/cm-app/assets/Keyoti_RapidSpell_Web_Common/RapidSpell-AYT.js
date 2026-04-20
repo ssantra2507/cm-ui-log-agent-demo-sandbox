@@ -1176,7 +1176,7 @@ function rsw_resetTBSSize(myIFrame, theTBid, isAYT) {
 function rsw_updatePosition(targetElement, sourceElement) {
   if (
     !rsw_absolutePositionStaticOverlay &&
-    !(sourceElement.style.position && sourceElement.style.position == rsS41[52])
+    !(sourceElement?.style.position && sourceElement.style.position == rsS41[52])
   ) {
     targetElement.style.verticalAlign = rsS41[64];
   } else {
@@ -1674,10 +1674,9 @@ function RapidSpellChecker_Result() {
 }
 
 function rsw_spellCheck() {
-
-if (window.shouldRunSpellcheck === false){
-   window['shouldRunSpellcheck']=true; 
-    return; 
+  if (window.shouldRunSpellcheck === false) {
+    window['shouldRunSpellcheck'] = true;
+    return;
   }
   rsw_spellCheckText(
     rsw_inProcessSC.tbInterface.getText(),
@@ -8533,12 +8532,16 @@ if (!JSON) {
             'Z'
         : null;
     };
-    String.prototype.toJSON = Number.prototype.toJSON = Boolean.prototype.toJSON = function (key) {
-      return this.valueOf();
-    };
+    String.prototype.toJSON =
+      Number.prototype.toJSON =
+      Boolean.prototype.toJSON =
+        function (key) {
+          return this.valueOf();
+        };
   }
   var cx = /[\u0000\u00ad\u0600-\u0604\u070f\u17b4\u17b5\u200c-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufff0-\uffff]/g,
-    escapable = /[\\\"\x00-\x1f\x7f-\x9f\u00ad\u0600-\u0604\u070f\u17b4\u17b5\u200c-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufff0-\uffff]/g,
+    escapable =
+      /[\\\"\x00-\x1f\x7f-\x9f\u00ad\u0600-\u0604\u070f\u17b4\u17b5\u200c-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufff0-\uffff]/g,
     gap,
     indent,
     meta = { '\b': '\\b', '\t': '\\t', '\n': '\\n', '\f': '\\f', '\r': '\\r', '"': '\\"', '\\': '\\\\' },
@@ -9800,6 +9803,12 @@ function rsw_switchTB(id) {
   var ifr = rs_s3.getElementById(id + rsS41[35]);
   var shtb = rs_s3.getElementById(id);
   if (shtb.tagName == rsS41[273] && rapidSpell.ayt_checkLabels) return rsw_getTBSFromID(id, false);
+  
+  // Prevent iframe attachment to sympl-number-field inputs
+  if (shtb && (shtb?.closest('sympl-number-field') || shtb?.closest('sympl-paginator'))) {
+    return rsw_getTBSFromID(id, false);
+  }
+  
   rsw_updatePosition(ifr, shtb);
 
   rsw_resetTBSSize(ifr, id, true);

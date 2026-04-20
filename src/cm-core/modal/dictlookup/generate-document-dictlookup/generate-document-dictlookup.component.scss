@@ -1,0 +1,91 @@
+// Import Color Variables
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+.btn-add-term {
+  border-radius: 20px;
+  height: 28px;
+}
+
+.dict-multi-label {
+  letter-spacing: 0;
+}
+
+.th-head-text {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.group-Modal {
+  min-height: 273px !important;
+}
+.min-h-230-px {
+  min-height: 338px;
+  .page-content {
+    overflow: auto;
+
+    @media only screen and (orientation: portrait) {
+      max-height: 65vh;
+    }
+
+    &.mh-45-vh {
+      max-height: 44vh;
+
+      @media only screen and (orientation: portrait) {
+        max-height: 60vh;
+      }
+    }
+  }
+}
+.mt-20-per {
+  margin: 26%;
+}
+
+.background-color {
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+}
+
+#expanded-padding {
+  padding-top: 0px !important;
+  padding-bottom: 1rem !important;
+  padding: 1.75rem;
+}
+
+.border-bottom-hide {
+  border-bottom: hidden !important;
+}
+
+.expanded-row tr:first-child {
+  /* your styles */
+  border-top: 0.063rem solid var(--alloy-comp-color-table-border-default);
+}
+.expanded-row .p-selectable-row:hover {
+  background: transparent !important;
+  color: inherit !important;
+}
+
+.details-padd {
+  padding-top: 6px;
+  float: inline-end;
+}
+.height-expand {
+  max-height: 12.313rem;
+  overflow: auto;
+}
+.expanded-text {
+  @include typography-content(headingxs, --alloy-alias-color-text-strong);
+}
+.table-text {
+  @include typography-content(bodymd, --alloy-alias-color-text-strong);
+}
+
+.wrap-table td {
+  white-space: normal !important;
+  word-break: break-word;
+  word-wrap: break-word;
+}
+.table-selector {
+  .cm-focus {
+    &:focus-visible {
+      border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+    }
+  }
+}

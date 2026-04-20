@@ -1,20 +1,15 @@
 // Import Color Variables
-@import './src/cm-app/variables.scss';
-@import 'src/cm-app/commonmixins.scss';
-.appInfo {
-  padding: 0.125rem;
-  @include commonStyles(background var(--alloy-alias-color-background-default));
-}
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
 
 .rde-bottom-bar {
   display: flex;
   white-space: nowrap;
-
   @include border(--alloy-alias-color-border-subtle, '');
-  height: 38px;
   width: 100%;
+  height: 50px;
   position: absolute;
-  bottom: 0;
+  bottom: 48px;
 }
 
 .rde-bottom-bar-button {
@@ -22,17 +17,39 @@
   margin-bottom: 6px;
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .rde-bottom-bar {
-    position: fixed !important;
-    bottom: 0 !important;
-    z-index: 1000;
-  }
+.float-start-padding {
+  padding-left: 3.5rem;
+  padding-top: 0.7rem;
 }
 
+.float-end-padding {
+  padding-right: 3.5rem;
+}
+
+.symplFooter {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+}
+
+@media only screen and (min-device-width: 744px) and (max-device-width: 1024px) {
+  .rde-bottom-bar {
+    position: fixed !important;
+    bottom: 54px !important;
+    z-index: 1000;
+  }
+
+  .symplFooter {
+    bottom: 6px;
+  }
+}
 .align-form-entry {
   margin-top: -0.5rem;
 }
 .float-start {
   @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+.background-light {
+  background-color: var(--alloy-alias-color-background-default);
 }

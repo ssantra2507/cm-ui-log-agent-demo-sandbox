@@ -16,7 +16,6 @@ export enum EncounterTabs {
   History,
   Diagnoses,
   ProceduresDRGs,
-  Comments,
   UserFields,
 }
 
@@ -46,6 +45,16 @@ export function GetEncounterTabReference() {
       Location: EncounterTabs.Other,
       PrincipalPayer: EncounterTabs.Other,
       SecondaryPayer: EncounterTabs.Other,
+      EncounterComments: EncounterTabs.General,
+      // EncounterIDNumbers grid
+      EncounterIDNumbers: EncounterTabs.General,
+      EncounterIDNumber: EncounterTabs.General,
+      EncounterIDType: EncounterTabs.General,
+      // Providers grid
+      Providers: EncounterTabs.General,
+      Provider: EncounterTabs.General,
+      ProviderType: EncounterTabs.General,
+      // Other Tab
       Room: EncounterTabs.Other,
       AccommodationType: EncounterTabs.Other,
       Complaints: EncounterTabs.Other,
@@ -53,8 +62,10 @@ export function GetEncounterTabReference() {
       ReferralSource: EncounterTabs.Medical,
       MedicalGroup: EncounterTabs.Medical,
       AdmittingSpecialty: EncounterTabs.Medical,
-      EncounterComments: EncounterTabs.Comments,
       Procedures: EncounterTabs.ProceduresDRGs,
+      Procedure: EncounterTabs.ProceduresDRGs,
+      CPTModifierDetails: EncounterTabs.ProceduresDRGs,
+      DRG: EncounterTabs.ProceduresDRGs,
       Charge: EncounterTabs.ProceduresDRGs,
       DateOfFollowUp: EncounterTabs.ProceduresDRGs,
     },
@@ -62,6 +73,8 @@ export function GetEncounterTabReference() {
 }
 
 export interface EncounterStorageEntity extends PillEntity {
+  documentSidebarState: boolean;
+  isInvalidDocSidebar?: boolean;
   functionCode: MidasFunctions;
   encounterOID: number;
   patientOID: number;
@@ -84,6 +97,9 @@ export interface EncounterStorageEntity extends PillEntity {
   diagnosistabBtnClicked: boolean;
   procedureTabBtnClicked: boolean;
   isProceduresDependentGridExpanded: boolean;
+  hasMandatoryField:boolean;
+  isInvalidUf:boolean;
+  hasMandatoryUserFieldsRules:boolean;
 }
 
 export interface ObservationStorageEntity extends PillEntity {

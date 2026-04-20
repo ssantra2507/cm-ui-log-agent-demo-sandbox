@@ -17,6 +17,11 @@ export interface RegistrationStorageEntity extends PillEntity {
   contactsTabBtnClicked: boolean;
   isContactDependentGridExpanded: boolean;
   isInsuranceDependentGridExpanded: boolean;
+  hasMandatoryField:boolean;
+  isInvalidUf:boolean;
+  hasMandatoryUserFieldsRules:boolean;
+  documentSidebarState: boolean;
+  isInvalidDocSidebar?: boolean;
 }
 
 export interface MemberRelationsStorageEntity extends PillEntity {

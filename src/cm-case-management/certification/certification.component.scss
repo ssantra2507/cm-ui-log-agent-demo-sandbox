@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .accordion-header {
   top: -0.5rem;
@@ -41,14 +41,6 @@
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
     display: inline-flex;
   }
-}
-
-.patientdetails-expanded {
-  height: calc(100dvh - 19.65rem);
-}
-
-.patientdetails-collapsed {
-  height: calc(100dvh - 13.9rem);
 }
 
 .payer-list {

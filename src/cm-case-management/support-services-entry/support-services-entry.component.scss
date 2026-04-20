@@ -1,4 +1,4 @@
-@import 'src/cm-app/variables.scss';
+@use 'src/cm-app/variables' as *;
 
 .accordion-header,
 .accordion-header > .w-100 {
@@ -13,10 +13,17 @@
   }
 }
 
-.form-status {
-  font-size: var(--alloy-alias-type-supportsubheadsm-size);
-  position: relative;
-  top: -0.2rem;
+.accordion-icon {
+  vertical-align: sub;
+}
+
+.accordion-title {
+  display: flex;
+}
+
+.align-support {
+  display: flex;
+  width: 85%;
 }
 
 .bottom-buttons {
@@ -44,19 +51,11 @@
 .accordion-content {
   .sympl-tabs__header {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
-    display: inline-block;
+    display: inline-flex;
   }
   .sympl-tab--selected {
     padding: 1rem 0.2rem;
   }
-}
-
-.patientdetails-expanded {
-  height: calc(100dvh - 19.65rem);
-}
-
-.patientdetails-collapsed {
-  height: calc(100dvh - 13.9rem);
 }
 
 .status-border {
@@ -64,29 +63,15 @@
   margin-top: 0.625rem;
 }
 
-.editButton{
+.editButton {
   display: inline-flex;
-  margin-left:0.938rem;
+  margin-left: 0.938rem;
   align-items: center;
 }
 
 .review-header .sympl-tertiary-button--sm:focus {
   border-color: none !important;
   border-style: none !important;
-}
-
-.review-header .sympl-tools-menu__option button .sympl-menu-segment__text{
-    color: var(--alloy-comp-color-action-tertiarycta-text-pressed);
-    font-family: var(--alloy-alias-type-bodyxl-font);
-    font-size: var(--alloy-alias-type-bodyxl-size);
-    font-weight: var(--alloy-alias-type-bodyxl-weight);
-    letter-spacing: var(--alloy-alias-type-bodyxl-spacing);
-    line-height: var(--alloy-alias-type-bodyxl-height);
-    background-color: none;
-}
-
-.review-header .sympl-tertiary-button--sm:hover {
-  text-decoration: none !important;
 }
 
 .justify-space-between {
@@ -102,4 +87,8 @@
 
 .required {
   padding-left: 10px;
+}
+.button_alignment {
+  bottom: 2px;
+  position: relative;
 }

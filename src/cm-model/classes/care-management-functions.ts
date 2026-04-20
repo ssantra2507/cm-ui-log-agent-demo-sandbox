@@ -21,19 +21,19 @@ export class CMFunction {
   FunctionCode: MidasFunctions;
   ClickAction?:
     | 'openPatientLookup'
-    | 'openFocusLookup'
+    | 'openFocusStudy'
     | 'openFormDefinitionLookup'
     | 'openUserFieldDefinitionLookup'
     | 'openRemoteDataEntryParameterLookup'
-    | 'openSysMgmtFunction'
+    | 'openDefaultRouteFunction'
     | 'routerLink';
   ActionArgs?: string[];
-  DisplayCode?: string;
   DisplayName?: string;
   SubMenus?: CMFunction[];
   LookupOptions?: PatientLookupOptions;
   icon?: string;
   inDevelopmentStatus?: EnvironmentType;
+  columnSection?: number;
 }
 
 export enum FeatureLevel {
@@ -90,8 +90,8 @@ export class CMFunctionsTree {
     GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
       return functionCode + '|' + patientOID;
     },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number) => {
-      return [baseRoute, functionCode, patientOID];
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
   public static Encounter: CMModuleFunction = {
@@ -283,16 +283,22 @@ export class CMFunctionsTree {
   public static SupportServices: CMModuleFunction = {
     IDEdit: MidasFunctions.URSE,
     IDView: MidasFunctions.URSI,
-    FeatureLevel: FeatureLevel.Encounter,
+    FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/casemanagement/support-services/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 60,
     GlobalReference: ['MURSE', 'MURSEE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID;
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
-      return [baseRoute, functionCode, patientOID, encounterOID];
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
   public static FocusStudyEncounter: CMModuleFunction = {
@@ -380,7 +386,7 @@ export class CMFunctionsTree {
     },
   };
 
-  // SYSTEM MANAGEMENT
+  // Form Definition
   public static FocusDefinitionDef: CMModuleFunction = {
     IDEdit: MidasFunctions.FD,
     IDView: 'FDI' as MidasFunctions,
@@ -521,6 +527,8 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
+
+  // System Management Functions
   public static ReviewCriteriaAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.CSA,
     FeatureLevel: FeatureLevel.System,
@@ -620,6 +628,81 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  public static Dashboards: CMModuleFunction = {
+    IDEdit: MidasFunctions.DBM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/dashboards/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DBM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static FocusSearch: CMModuleFunction = {
+    IDEdit: MidasFunctions.ANGFE,
+    IDView: 'ANGFI' as MidasFunctions,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/focusstudy/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ANGFE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static DocumentListUtillity: CMModuleFunction = {
+    IDEdit: MidasFunctions.CMDL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/documentlist/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CMDL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static Indicator: CMModuleFunction = {
+    IDEdit: MidasFunctions.GIND,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicators/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.GIND],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static UserDocumentProcessing: CMModuleFunction = {
+    IDEdit: MidasFunctions.GRPT,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/userreportprocessing/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.GRPT],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -652,7 +735,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },
-      DisplayCode: 'E',
     },
     {
       DisplayName: 'Registration Entry',
@@ -661,7 +743,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Patient',
       },
-      DisplayCode: 'RG',
     },
     {
       DisplayName: 'Registration Inquiry',
@@ -671,7 +752,6 @@ export class CareManagementFunctions {
         FormLevel: 'Patient',
         ReadOnly: true,
       },
-      DisplayCode: 'RG',
     },
     {
       DisplayName: 'Encounter Entry',
@@ -682,7 +762,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      DisplayCode: 'EN',
     },
     {
       DisplayName: 'Encounter Inquiry',
@@ -702,7 +781,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      DisplayCode: 'DC',
     },
     {
       DisplayName: 'Discharge Inquiry',
@@ -760,7 +838,6 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         EventLabel: 'QM number',
       },
-      DisplayCode: 'QM',
     },
     {
       DisplayName: 'Quality Management Inquiry',
@@ -803,7 +880,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Concurrent Review Inquiry',
@@ -815,7 +891,6 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Certification Entry',
@@ -826,7 +901,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Certification Inquiry',
@@ -838,7 +912,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Avoidable/Denied Days Entry',
@@ -849,7 +922,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Avoidable/Denied Days Inquiry',
@@ -861,7 +933,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Discharge Planning Entry',
@@ -872,7 +943,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Discharge Planning Inquiry',
@@ -884,7 +954,6 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Support Services Entry',
@@ -895,7 +964,6 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Support Services Inquiry',
@@ -907,12 +975,11 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Focus Entry - Encounter Level',
       FunctionCode: MidasFunctions.FEE,
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openFocusStudy',
       LookupOptions: {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
@@ -923,7 +990,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Focus Entry - Patient Level',
       FunctionCode: MidasFunctions.FPE,
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openFocusStudy',
       LookupOptions: {
         FormLevel: 'Patient',
         HideOptionOnlyFieldsWithData: true,
@@ -932,7 +999,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Focus Inquiry - Patient',
       FunctionCode: MidasFunctions.FCI,
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openFocusStudy',
       LookupOptions: {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
@@ -943,30 +1010,46 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Focus Entry - Process',
       FunctionCode: MidasFunctions.FPRE,
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openFocusStudy',
     },
     {
       DisplayName: 'Focus Inquiry - Process',
       FunctionCode: MidasFunctions.FPRI,
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openFocusStudy',
       LookupOptions: {
         ReadOnly: true,
       },
     },
     {
-      DisplayCode: 'FS',
       FunctionCode: MidasFunctions.ANGFE,
       DisplayName: 'Focus Study',
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayCode: 'FS',
       FunctionCode: MidasFunctions.ANGFI,
       DisplayName: 'Focus Study',
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openDefaultRouteFunction',
       LookupOptions: {
         ReadOnly: true,
       },
+    },
+    {
+      FunctionCode: MidasFunctions.CMDL,
+      DisplayName: 'Document List',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
+      FunctionCode: MidasFunctions.GRPT,
+      DisplayName: 'User Report Processing',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
+    },
+    {
+      FunctionCode: MidasFunctions.GIND,
+      DisplayName: 'Indicators',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       DisplayName: 'Focus Definition',
@@ -981,7 +1064,6 @@ export class CareManagementFunctions {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
       ClickAction: 'openUserFieldDefinitionLookup',
-      DisplayCode: 'ESD',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
@@ -1023,44 +1105,49 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Criteria Review Assignment',
       FunctionCode: MidasFunctions.CSA,
-      ClickAction: 'openSysMgmtFunction',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Rule Function Definition',
       FunctionCode: MidasFunctions.SRF,
-      ClickAction: 'openSysMgmtFunction',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Assign Concurrent Reviews',
       FunctionCode: MidasFunctions.URS,
-      ClickAction: 'openSysMgmtFunction',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Define Concurrent Review Assignments',
       FunctionCode: MidasFunctions.URSD,
-      ClickAction: 'openSysMgmtFunction',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Reassign Pending Concurrent Reviews',
       FunctionCode: MidasFunctions.URP,
-      ClickAction: 'openSysMgmtFunction',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Process Reassigned Concurrent Reviews',
       FunctionCode: MidasFunctions.URSR,
-      ClickAction: 'openSysMgmtFunction',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Reschedule Concurrent Reviews',
       FunctionCode: MidasFunctions.URPR,
-      ClickAction: 'openSysMgmtFunction',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      DisplayName: 'Dashboard Management',
+      FunctionCode: MidasFunctions.DBM,
+      ClickAction: 'openDefaultRouteFunction',
     },
   ];
 
@@ -1206,6 +1293,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
+        columnSection: 0,
       },
       {
         FunctionCode: MidasFunctions.QAE,
@@ -1225,6 +1313,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.QARI,
           },
         ],
+        columnSection: 1,
       },
       {
         FunctionCode: MidasFunctions.URE,
@@ -1262,6 +1351,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.URSI,
           },
         ],
+        columnSection: 2,
       },
       {
         FunctionCode: MidasFunctions.RE,
@@ -1281,6 +1371,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.PRI,
           },
         ],
+        columnSection: 3,
       },
       {
         FunctionCode: MidasFunctions.ANGFE,
@@ -1294,6 +1385,24 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.ANGFI,
           },
         ],
+        columnSection: 4,
+      },
+      {
+        FunctionCode: MidasFunctions.CMDL,
+        DisplayName: 'Reporting',
+        icon: 'si-file-bar-chart-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.CMDL,
+          },
+          {
+            FunctionCode: MidasFunctions.GRPT,
+          },
+          {
+            FunctionCode: MidasFunctions.GIND,
+          },
+        ],
+        columnSection: 4,
       },
     ];
 
@@ -1335,7 +1444,7 @@ export class CareManagementFunctions {
         ],
       },
       {
-        FunctionCode: MidasFunctions.URE,
+        FunctionCode: MidasFunctions.CSA,
         DisplayName: 'Hospital Case Management',
         icon: 'si-briefcase',
         SubMenus: [
@@ -1362,6 +1471,16 @@ export class CareManagementFunctions {
           },
         ],
       },
+      {
+        FunctionCode: MidasFunctions.DBM,
+        DisplayName: 'Reporting',
+        icon: 'si-file-spreadsheet',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.DBM,
+          },
+        ],
+      },
     ];
 
     for (let cmFunction of result) {
@@ -1385,9 +1504,6 @@ export class CareManagementFunctions {
 
       Object.assign(cmFunction, template);
 
-      if (cmFunction.DisplayCode === 'FS') {
-        cmFunction.DisplayName = 'Focus Study';
-      }
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
       }

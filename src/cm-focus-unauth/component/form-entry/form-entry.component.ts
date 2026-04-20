@@ -47,9 +47,11 @@ import {
 import { Observable, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Feature component for form entry screen */
 @Component({
+  standalone: false,
   selector: 'lib-cm-focus-unauth-form-entry',
   templateUrl: './form-entry.component.html',
   styleUrls: ['../../../cm-focus/focus-entry/focus-entry.component.scss', './form-entry.component.scss'],
@@ -111,9 +113,47 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
   returnRoute = '/focus';
   /** Inquiry mode (always false) */
   isInquiryMode = false;
+  /** Track focus state of focusID field */
+  isFocusIDFocused: boolean = false;
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
     this.authenticationService.logout();
+  }
+
+  /** Track focus state of focusID field using focusin/focusout (these bubble unlike focus/blur) */
+  @HostListener('focusin', ['$event'])
+  onFocusIn(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = false;
+    }
+  }
+
+  @HostListener('focusout', ['$event'])
+  onFocusOut(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]')) {
+      this.isFocusIDFocused = true;
+    }
+  }
+
+  /** HostListener to handle blur + save scenario */
+  @HostListener('click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+    const clickedOnFocusIDField = target.closest('[name="focusID"]') || target.closest('[formcontrolname="focusID"]');
+    const isClickApartFromFocusID = !clickedOnFocusIDField;
+
+    if (this.isFocusIDFocused && isClickApartFromFocusID) {
+      const focusIDControl = this.theForm.get('focusID');
+      if (focusIDControl && focusIDControl.value) {
+        const currentValue = focusIDControl.value;
+        const upperValue = currentValue.toUpperCase();
+        if (currentValue !== upperValue) {
+          focusIDControl.setValue(upperValue);
+        }
+      }
+    }
   }
 
   /**
@@ -152,7 +192,8 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     protected helpService: HelpService,
     private rulesService: RulesService,
     protected changeDetectorRef: ChangeDetectorRef,
-    public utils: Utilities
+    public utils: Utilities,
+    protected toastService: ToastNotificationService
   ) {
     super();
     this.rdeService.isReady.next(false);
@@ -350,6 +391,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
           this.qualifyingCriteria = response.HelpText;
           this.lockId = response.LockID;
         }
+        this.finishLoading();
       },
       () => {
         this.finishLoading();
@@ -365,7 +407,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
         this.subSink.sink = this.focusService.autoAssignFocusID(focusDate).subscribe(
           (response) => {
             if (response) {
-              this.focusID = response;
+              this.focusID = response.toUpperCase();
               this.theForm.get('focusID').setValue(this.focusID);
             }
             this.finishLoading();
@@ -383,7 +425,10 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
    */
   validateNoDuplicateFocusID(): AsyncValidatorFn {
     return (control: AbstractControl): Observable<ValidationErrors | null> => {
-      return this.focusService.checkForDuplicateFocusID(control.value, this.formOID, this.episodeOID).pipe(
+      // Normalize to uppercase for case-insensitive duplicate check
+      const normalizedValue = control.value?.toUpperCase() || '';
+      // Send uppercased value for case-insensitive duplicate check
+      return this.focusService.checkForDuplicateFocusID(normalizedValue, this.formOID, this.episodeOID).pipe(
         map((result) => {
           return result ? { duplicateID: true } : null;
         })
@@ -393,7 +438,22 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
 
   /** Save Focus Entry */
   async saveForm() {
-    // Allow child form to display validation errors
+    // Replicate click HostListener logic since Save button is in separate footer component
+    const focusIDControl = this.theForm.get('focusID');
+    if (this.isFocusIDFocused && focusIDControl && focusIDControl.value) {
+      const currentValue = focusIDControl.value;
+      const upperValue = currentValue.toUpperCase();
+      if (currentValue !== upperValue) {
+        focusIDControl.setValue(upperValue);
+        // Wait for async validator to complete
+        let attempts = 0;
+        while (focusIDControl.status === 'PENDING' && attempts < 50) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          attempts++;
+        }
+      }
+    }
+
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
@@ -419,7 +479,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
             this.theData.EpisodeOID = response;
             this.formSaved = true;
             // Success Message
-            this.toastr.success('Save Success!', 'Form Saved Successfully');
+            this.toastService.successToast();
             // Set Focus Files
             this.setFocusFiles();
             // Do not display closeForm modal unless form becomes dirty again
@@ -429,7 +489,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
               this.router.navigate([this.returnRoute]);
             }
           } else {
-            this.toastr.error('Unable to save the form');
+            this.toastService.ErrorToast();
             this.redirectOnSaveSuccess = false;
           }
         },
@@ -444,11 +504,11 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
         this.coreService.getInvalidControlNames(this.child.theForm).length +
         this.coreService.getInvalidControlNames(this.theForm).length;
       if (!invalidFieldCount) {
-        this.toastr.error('Unable to save the form');
+        this.toastService.ErrorToast();
       } else if (invalidFieldCount === 1) {
-        this.toastr.error('A problem was found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'A problem was found', 'error');
       } else {
-        this.toastr.error('Multiple problems found', 'Cannot Save Form');
+        this.toastService.genericToast('Cannot Save Form', 'Multiple problems found', 'error');
       }
       this.redirectOnSaveSuccess = false;
     }
@@ -461,7 +521,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
       this.theData = this.child.userFieldsData();
       this.coreService.cleanupSecureCommentsFrom(this.theData);
 
-      this.theData.FocusIDNumber = this.theForm.get('focusID').value;
+      this.theData.FocusIDNumber = this.theForm.get('focusID').value?.toUpperCase() || '';
       this.theData.DateOfFocus = this.theForm.get('focusDate').value;
       this.theData.Completed = this.rdeService.formCompleted;
     } else {
@@ -644,7 +704,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     } else {
       errorMessage = error.message ?? 'Unknown Error';
     }
-    this.toastr.error(errorMessage);
+    this.toastService.genericToast(errorMessage, '', 'error');
   }
 
   /**

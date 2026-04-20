@@ -1,14 +1,32 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  effect,
+  EffectRef,
+  inject,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
+import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  MidasFunctions,
+  MultipleDictLookupResults,
+  PatientRelationsOutcome,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
+} from 'projects/cm-midas-api';
 import { EMPTY, Observable, of } from 'rxjs';
-import { filter, mergeMap, switchMap, take, tap } from 'rxjs/operators';
+import { filter, map, mergeMap, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -27,6 +45,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { Location } from '@angular/common';
 import {
   AccessLogService,
   AuthenticationService,
@@ -40,9 +59,17 @@ import {
 import { PatientRelationsService } from 'src/cm-services/risk-mgmt/patient-relations.service';
 
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 
 /** component declaration for the Patient Relations component */
 @Component({
+  standalone: false,
   selector: 'cm-risk-mgmt-patient-relations',
   templateUrl: './patient-relations.component.html',
   styleUrls: ['./patient-relations.component.scss'],
@@ -51,8 +78,15 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 /** Export class for Patient Relations */
 export class PatientRelationsComponent
   extends ModuleComponent<PatientRelationsEvent, PatientRelationsStorageEntity>
-  implements OnInit, AfterViewInit, DoCheck
+  implements OnInit, AfterViewInit, DoCheck, OnDestroy
 {
+  /**Generate Document button related  */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
+  moduleInfo: ModuleInfo;
+  documentGenerateSelectied: string = null;
+  /**End */
+  functionCodeDocumentList: MidasFunctions;
   /** Patient Relations Model */
   patientRelationsModel: PatientRelationsEvent;
   /** Patient Relations Form */
@@ -101,6 +135,7 @@ export class PatientRelationsComponent
   disableUserFieldsForm = false;
   /** Non Patient Parameter from router request */
   nonPatientNameParam = null as string;
+  saveOnly: number = 0;
   /** Tab const length of risk event form */
   TAB_LENGTH = 8;
   /** information about dependant grids for this form */
@@ -121,7 +156,29 @@ export class PatientRelationsComponent
   /** Interviews tab expand/collapse toggle */
   public isInterviewsDependentFieldExpanded = true;
 
+  public sidebarEnabled: boolean = false;
+  private hasOldComments: boolean = false;
+  public lastCommentStatus: boolean = false;
+  public isDocumentSidebarEnabled: boolean = false;
   public isPatientDataLoaded: boolean = false;
+  public lastDocumentStatus: boolean = false;
+  /** Dcoument list  */
+
+  documentLength: number = 0;
+  public valueData: ReporTrackDocumentListQuery;
+  documentList: FormGroup = this.fb.group({});
+  theDocumentData: ReporTrackDocumentListItem[] = [];
+  storageKey: string;
+  countEffect: EffectRef;
+  public isDoclistOpen: boolean = false;
+
+  renderedUF: boolean = false;
+  hasMandatory: boolean;
+  isInvalidUF: boolean = false;
+  hasMandatoryUserFields: boolean;
+  isInvalidDocSidebar: boolean = false;
+  private commonProperties = inject(CommonPropertiesService);
+  public enableDocumentList: boolean = true;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -157,10 +214,14 @@ export class PatientRelationsComponent
     protected accessLogSerice: AccessLogService,
     protected spinner: NgxSpinnerService,
     protected helpService: HelpService,
+    private location: Location,
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    protected toastService: ToastNotificationService,
+    public modalRef: BsModalRef,
+    private cdRef: ChangeDetectorRef
   ) {
     super(
       authenticationService,
@@ -182,14 +243,27 @@ export class PatientRelationsComponent
       spinner,
       null,
       helpService,
+      toastService,
       null,
       uiControlComponentService
     );
     this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   /** Initialize current instance */
   ngOnInit() {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -206,6 +280,35 @@ export class PatientRelationsComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       NonPatientNameParam: this.route.snapshot.paramMap.get('NonPatientName'),
     });
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+    if (!this.patientRelationsForm.get('documentList')) {
+      this.patientRelationsForm.addControl('documentList', this.fb.array([]));
+    }
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: this.encounterOID,
+        NonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
+        FocusOID: null,
+      };
+      this.countOfList(this.valueData);
+    }
+    window.addEventListener('storage', this.storageListener);
+
+    if (!this.patientRelationsForm.get('documentList')) {
+      this.patientRelationsForm.addControl('documentList', this.fb.array([]));
+    }
+
     // Get event information
     // Patient should be gathered by intializePageTracking.
     if (!this.patient && this.patientOID !== 0) {
@@ -220,6 +323,22 @@ export class PatientRelationsComponent
 
     this.getSecureComments();
     this.tabHeader = TabHeaders;
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PermissionCode: this.functionCode === 'PRI' ? 'PRIDOC' : 'PREDOC',
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+    //enable document list based on permission
+    if (this.moduleInfo?.PermissionCode) {
+      let midasUser = this.commonProperties.getMidasUser();
+      this.enableDocumentList = midasUser?.AuthFunctions?.some(
+        (authFunctions) => authFunctions.FuncCode === this.moduleInfo.PermissionCode
+      );
+    }
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -227,6 +346,38 @@ export class PatientRelationsComponent
     this.removeNonPatientTab();
     super.ngAfterViewInit(this.patientRelationsForm, this.patientRelationsEvent);
     this.afterViewInitPassed = true;
+    setTimeout(() => {
+      this.registerForSidebarComments();
+      this.registerForSidebarDocument();
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+    });
+
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService?.setCommentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setCommentSidebarStatus(true);
+        this.patientRelationsForm?.get('_Abstract')?.setValue(this.patientRelationsEvent?._Abstract);
+        this.registerForSidebarComments();
+      }, 100);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.isDocumentSidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.isDoclistOpen = false;
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
+    super.ngOnDestroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    window.removeEventListener('storage', this.storageListener);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    this.formValueChangeSubscription.forEach((sub) => sub?.unsubscribe());
+    this.formValueChangeSubscription = [];
   }
 
   /** Check for dirty form */
@@ -310,10 +461,144 @@ export class PatientRelationsComponent
           this.theData = this.patientRelationsEvent;
           this.patientRelationsEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
+          if (this.theData?._Abstract) this.hasOldComments = true;
           this.assignFields();
         },
         (err) => this.handleCriticalError('load', err)
       );
+  }
+  private rewriteURL(episodeOID: number) {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    this.episodeOID = episodeOID;
+
+    segments[segments.length - 2].path = episodeOID?.toString();
+    let componentKey = this.functionCode + '|' + this.patientOID + '|' + episodeOID + '|' + 0;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+
+  toggleCommentSidebar() {
+    const docCtrl = this.patientRelationsForm?.get('documentList');
+    const abstractCtrl = this.patientRelationsForm?.get('_Abstract');
+
+    if (
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid)
+    ) {
+      return;
+    }
+    if (
+      !this.sidebarEnabled ||
+      (this.sidebarEnabled && this.patientRelationsForm?.get('_Abstract')?.valid) ||
+      this.isInquiryMode
+    ) {
+      if (this.isDocumentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.isDocumentSidebarEnabled = false;
+      }
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
+  }
+
+  public registerForSidebarComments() {
+    if (this.patientRelationsForm?.get('_Abstract').value) this.hasOldComments = true;
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureAbstract,
+              commentsData: this.patientRelationsForm?.get('_Abstract').value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode || this.disableCommentsForm,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+            });
+          }
+        })
+      )
+      .subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.patientRelationsForm?.get('_Abstract')?.patchValue(commentsData);
+        this.patientRelationsForm?.updateValueAndValidity();
+        this.patientRelationsForm?.get('_Abstract')?.markAsDirty();
+      });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  hasMandatoryField(fields: any[]): boolean {
+    if (!fields || !Array.isArray(fields)) return false;
+
+    return fields.some((field) => {
+      // Check if this field is mandatory and empty
+      if (field.Mandatory === true) {
+        if (field.Type === 'Grid') {
+          // For mandatory Grids, check if the Grid has any rows with data
+          // Grid data is stored with child field IDs, not the parent Grid ID
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const childFieldIDs = field.Fields?.map((f) => f.FieldID) || [];
+
+          if (childFieldIDs.length === 0) {
+            // Grid has no child fields defined
+            return true;
+          }
+
+          // Get all data entries for any of the child fields
+          const gridData = this.extScreenData?.Data?.filter((d) => childFieldIDs.includes(d.FieldID));
+
+          // If no grid data exists, the mandatory Grid is empty
+          if (!gridData || gridData.length === 0) {
+            return true;
+          }
+
+          // Check if any row has at least one field with a non-empty value
+          const hasAnyData = gridData.some((rowData) => {
+            const value = rowData.DisplayValue || rowData.LogicalValue;
+            return value && value !== '' && value !== '0' &&
+                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                   !(typeof value === 'object' && value && (value as any).OID === 0);
+          });
+
+          // If no data found, the mandatory Grid is empty
+          if (!hasAnyData) {
+            return true;
+          }
+
+          // Grid has data, now check if any mandatory fields inside are empty
+          return this.hasMandatoryField(field.Fields);
+        } else {
+          // Check if field has a value in the user fields data
+          const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+          if (!fieldData) return true; // No data means it's empty
+
+          const value = fieldData.DisplayValue || fieldData.LogicalValue;
+          const isEmpty =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+
+          if (isEmpty) return true; // Mandatory field is empty
+        }
+      }
+
+      // Recursively check nested fields (for non-mandatory parent containers)
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+        return true;
+      }
+
+      return false;
+    });
   }
 
   private setPatientRelations(): void {
@@ -509,7 +794,13 @@ export class PatientRelationsComponent
         referral.RefToEmployee = referral.RefToEmployee;
       }
     }
-    this.patientRelationsForm.patchValue(this.patientRelationsEvent);
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { documentList, ...eventCopy } = this.patientRelationsEvent as PatientRelationsEvent & {
+      documentList?: unknown;
+    };
+
+    this.patientRelationsForm.patchValue(eventCopy);
 
     if (this.patientRelationsEvent.PhysNotified) {
       this.patientRelationsForm.controls.physiciannotified.setValue(true);
@@ -521,6 +812,12 @@ export class PatientRelationsComponent
       this.patientRelationsForm.controls.riskmanagement.setValue(true);
     } else {
       this.patientRelationsForm.controls.riskmanagement.setValue(false);
+    }
+    if (
+      this.patientRelationsEvent &&
+      this.patientRelationsForm.get('Facility')?.value === this.patientRelationsEvent.Facility
+    ) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
     }
 
     this.setFormStatus();
@@ -538,8 +835,12 @@ export class PatientRelationsComponent
         }
       }
     });
-    if (!fromStorage) {
+    if (!fromStorage && this.patientRelationsEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.patientRelationsEvent);
+      if (this.hasMandatory || this.hasMandatoryUserFields) {
+        this.rulesService.setValidationDisplayStatus(true);
+        this.rulesService.setclikedsaveformStatus(true);
+      }
     }
   }
 
@@ -563,19 +864,9 @@ export class PatientRelationsComponent
       // Non-Patient tab is always shown for Non-Patients even if user has no access
       this.disableNonpatientForm = this.isTabReadOnly(mUser, '', 'PETN', 'PITN');
       // Comments tab is shown in ENTRY mode even if user has no access
-      this.disableCommentsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'PRE' ? '' : TabHeaders.Comments,
-        'PEFC',
-        'PITC'
-      );
+      this.disableCommentsForm = this.isTabReadOnly(mUser, '', 'PEFC', 'PITC');
       // User Fields tab is shown in ENTRY mode even if user has no access
-      this.disableUserFieldsForm = this.isTabReadOnly(
-        mUser,
-        this.functionCode === 'PRE' ? '' : TabHeaders.UserFields,
-        'PEFU',
-        'PITU'
-      );
+      this.disableUserFieldsForm = this.isTabReadOnly(mUser, '', 'PEFU', 'PITU');
 
       if (
         this.disableGeneralForm &&
@@ -655,13 +946,28 @@ export class PatientRelationsComponent
   }
 
   /** Save Patient Relations */
-  async saveForm() {
+  async saveForm(saveAndClose: boolean = false) {
+    this.saveOnly = !saveAndClose ? 1 : 0;
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    if (
+      this.patientRelationsForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.disableUserFieldsForm &&
+      !this.renderedUF
+    ) {
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
+      this.navigateToUserFieldsTab();
+      this.processInvalidSave(PatientRelationsTabs);
+      return;
+    }
+    this.isInvalidUF = false;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
-    // force a recheck on the Event Number.
-    this.duplicateEventNo = false;
 
     // Clear invalid tabs and fields prior to save attempt
     this.invalidTabAndFields.clear();
@@ -674,13 +980,25 @@ export class PatientRelationsComponent
     // before saving to make sure the form is not valid if any control needs validity updated.
     updateFormValidity(this.patientRelationsForm);
 
+    // Check for DocumentComment validation errors using document-list component
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
+
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
     if (!this.disableUserFieldsForm) {
       const userFieldRulesPassed = await this.child?.processOnSaveRules();
-      if (!this.child.theForm.valid || !userFieldRulesPassed) {
+      if (!this.child?.theForm?.valid || !userFieldRulesPassed) {
         userFieldsValid = false;
+        this.documentGenerateSelectied = null; // reset document generation selection to null
       }
+    }
+    // Process setValue rules before validation - works even if user fields tab not visited
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.patientRelationsForm);
     }
 
     // Only save if valid
@@ -690,7 +1008,7 @@ export class PatientRelationsComponent
         take(1),
         mergeMap(() => {
           // Only save if valid
-          if (this.patientRelationsForm.valid && userFieldsValid) {
+          if (this.patientRelationsForm.valid && userFieldsValid && !hasDocumentCommentError) {
             this.submittedInvalid = false;
             // Clean up the Secure Comments
             for (const referral of this.patientRelationsEvent.Referrals) {
@@ -716,6 +1034,7 @@ export class PatientRelationsComponent
             );
           } else {
             this.processInvalidSave(PatientRelationsTabs);
+            this.documentGenerateSelectied = null; // reset document generation selection to null
             return EMPTY;
           }
         }),
@@ -723,8 +1042,12 @@ export class PatientRelationsComponent
           this.duplicateEventNo = !res;
           this.patientRelationsForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo) {
-            this.finishSave();
+            this.finishSave(saveAndClose);
           } else {
+            this.documentGenerateSelectied = null; // reset document generation selection to null
+            if (this.patientRelationsForm?.get('_Abstract')?.invalid) {
+              this.addInvalidTab('Comments');
+            }
             this.processInvalidSave(PatientRelationsTabs);
           }
         })
@@ -734,47 +1057,108 @@ export class PatientRelationsComponent
   }
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
-  finishSave() {
+  finishSave(saveAndClose: boolean = false) {
     this.referralSubscription = this.checkReferralsInterviews().subscribe((continueSaving) => {
       // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
       if (this.referralSubscription) {
         this.referralSubscription.unsubscribe();
       }
       if (continueSaving) {
+        this.patientRelationsEvent.OID = this.episodeOID;
+
         // Here we substitute the old User Fields for the updated object.
         this.extScreenData = this.child.userFieldsData();
         // this.coreService.saveExtendedScreen(this.extScreenData).subscribe((r) => {
         this.patientRelationsEvent.ExtScreen = this.extScreenData;
         this.coreService.cleanupSecureCommentsFrom(this.patientRelationsEvent.ExtScreen);
         // setTimeout(() => {
+        // Save document list data directly
+        this.processSessionStorageData();
+        this.documentListSave();
         this.subSink.sink = this.patientRelationsService
-          .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen)
+          .setPatientRelations(this.patientRelationsEvent, this.patientRelationsEvent.ExtScreen, this.saveOnly)
           .subscribe(
             (response) => {
               if (response) {
-                this.toastr.success('Save Success!', 'Form Saved Successfully');
-                this.cleanupPage(this.patientRelationsEvent.LockID);
+                this.patientRelationsForm.get('OID')?.setValue(response);
+                /** Generate document button click execution block */
+                if (this.documentGenerateSelectied !== null) {
+                  this.accessLogAdd(
+                    AccessLogAction.Modify,
+                    this.accessLog,
+                    this.functionCode,
+                    this.patientRelationsEvent
+                  );
 
+                  if (this.documentGenerateSelectied === 'singleDocument') {
+                    this.generateDocumentsComponent.loadSingleDocument();
+                  } else if (this.documentGenerateSelectied === 'groupDocument') {
+                    this.generateDocumentsComponent.loadGroupDocument();
+                  }
+                  this.documentGenerateSelectied = null; // reset document generation selection to null
+                  this.rewriteURL(response);
+                  this.AccessLogSaved = true;
+                  this.moduleInfo.EpisodeOID = response.toString();
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.patientRelationsForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
+                  return;
+                }
+                /** End */
+
+                this.toastService.successToast();
                 // audit logs
-                this.accessLogAdd(
-                  AccessLogAction.Modify,
-                  this.accessLog,
-                  this.functionCode,
-                  this.patientRelationsEvent
-                );
-                this.AccessLogSaved = true;
+                if (this.patientRelationsEvent.OID === 0) {
+                  this.accessLogAdd(
+                    AccessLogAction.Create,
+                    this.accessLog,
+                    this.functionCode,
+                    this.patientRelationsEvent
+                  );
+                  this.AccessLogSaved = true;
+                } else {
+                  this.accessLogApi(AccessLogAction.Modify);
+                  this.AccessLogSaved = true;
+                }
 
-                this.router.navigate([this.getReturnRoute()]);
+                if (saveAndClose) {
+                  this.onClosePillRemoveDocDetails(this.storageKey);
+                  this.cleanupPage(this.patientRelationsEvent.LockID);
+                  this.router.navigate([this.getReturnRoute()]);
+                } else {
+                  this.rewriteURL(response);
+                  this.AccessLogSaved = true;
+                  this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                  this.patientRelationsForm?.markAsPristine();
+                  this.child?.theForm.markAsPristine();
+                }
               } else {
-                this.toastr.error('Unable to save the form');
+                this.toastService.ErrorToast();
+                this.documentGenerateSelectied = null; // reset document generation selection to null
               }
             },
-            (err) => this.handleError(err, 'Unable to save the form')
+            () => this.toastService.ErrorToast()
           );
         // }, 4000);
         // });
       }
     });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildPatientRelations();
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** checkReferralsInterviews checks the Referral and Interview multiples to see
@@ -1232,6 +1616,19 @@ export class PatientRelationsComponent
         this.isReferralsDependentFieldExpanded = storedData.isReferralsDependentFieldExpanded;
         this.isInterviewsDependentFieldExpanded = storedData.isInterviewsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.isDocumentSidebarEnabled = storedData?.documentSidebarState ?? false;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if (this.isInvalidDocSidebar || this.isDocumentSidebarEnabled) {
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
+          this.isDoclistOpen = true;
+        }
+        if (this.hasMandatoryUserFields) {
+          this.isInvalidUF = true;
+        }
         let desc = '';
         this.patient = storedData.patient;
         if (this.patient) {
@@ -1273,6 +1670,7 @@ export class PatientRelationsComponent
       this.extScreenData = this.child.userFieldsData();
     }
     this.updateMyFooter({ isDirty: this.patientRelationsForm.dirty });
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
@@ -1297,6 +1695,12 @@ export class PatientRelationsComponent
       isReferralsDependentFieldExpanded: this.isReferralsDependentFieldExpanded,
       isInterviewsDependentFieldExpanded: this.isInterviewsDependentFieldExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
+      commentSidebarState: this.lastCommentStatus,
+      documentSidebarState: this.lastDocumentStatus,
+      hasMandatoryField: this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
     };
   }
 
@@ -1445,7 +1849,7 @@ export class PatientRelationsComponent
                   this.functionCode,
                   this.patientRelationsEvent
                 );
-                this.toastr.success('Non-Patient Relation deleted');
+                this.toastService.genericToast('Non-Patient Relation deleted', '', 'success');
                 this.cleanupPage();
                 this.router.navigate([this.getReturnRoute()]);
               } else {
@@ -1732,6 +2136,204 @@ export class PatientRelationsComponent
       const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.NonPatient);
       if (npINdex > 0) {
         this.formTabs.tabs.splice(npINdex, 1);
+      }
+    }
+  }
+
+  /** Document list integration  */
+  documentListToast() {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+  toggleDocumentSidebar() {
+    const abstractCtrl = this.patientRelationsForm?.get('_Abstract');
+    const docCtrl = this.patientRelationsForm?.get('documentList');
+
+    if (
+      (this.sidebarEnabled && abstractCtrl?.enabled && abstractCtrl?.invalid) ||
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      return;
+    }
+
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
+  }
+
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.isDocumentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.patientRelationsForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              episodeOID: this.episodeOID,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              nonPatientName: this.nonPatientNameParam !== '0' ? this.nonPatientNameParam : null,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      setTimeout(() => {
+        if (this.isDoclistOpen) {
+          this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        }
+      });
+    });
+  }
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
+
+  private documentListSave() {
+    const documentListArray = this.patientRelationsForm.get('documentList') as UntypedFormArray;
+    if (documentListArray?.length > 0) {
+      const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
+        .map((control) => {
+          const documentOID = Number(control.get('DocumentOID')?.value) || 0;
+          const comment = control.get('DocumentComment')?.value?.trim() || null;
+          const filesArray = control.get('Files') as UntypedFormArray;
+          const currentFiles =
+            filesArray?.controls.length > 0
+              ? this.extractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+              : [];
+          return {
+            DocumentOID: documentOID,
+            Comment: comment,
+            OID: documentOID,
+            Files: currentFiles,
+          };
+        })
+        .filter((item, index) => {
+          if (!item) return false;
+          const control = documentListArray.at(index);
+          const commentControl = control.get('DocumentComment');
+          const fileControl = control.get('Files');
+          return (commentControl?.dirty || fileControl?.touched) ?? false;
+        });
+
+      if (documentData.length > 0) {
+        documentData.forEach((item) => {
+          this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+        });
+      }
+    }
+  }
+
+  private processSessionStorageData() {
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        Object.entries(documentData)
+          .filter(([docOID]) => docOID !== 'expandedDocumentOID')
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .forEach(([docOID, data]: [string, any]) => {
+            const currentFiles = data.Files && Array.isArray(data.Files) ? this.extractFiles(data.Files) : [];
+            const item = {
+              DocumentOID: docOID,
+              Comment: data.DocumentComment ?? '',
+              OID: docOID,
+              Files: currentFiles,
+            } as unknown as ReporTrackDocumentListItem;
+            this.subSink.sink = this.coreService.documentCMDocListSet(item).subscribe();
+          });
+      }
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private extractFiles(files: any[]): any[] {
+    return files
+      .map((file) => {
+        const fileOID = file?.File?.File?.OID || file?.File?.OID || file?.OID;
+        if (fileOID > 0) {
+          return {
+            File: {
+              Name: file?.File?.File?.Name || file?.File?.Name || file?.Name,
+              OID: fileOID,
+            },
+          };
+        }
+        return null;
+      })
+      .filter(Boolean); // Removes null values
+  }
+  documentListForm(data: ReporTrackDocumentListItem, index: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index || ''],
+      DocumentOID: [data?.DocumentOID || 0],
+      DocumentName: this.fb.control(data.Document?.Name || ''),
+      DocumentComment: [data?.Comment || '', [this.customValidators.noInvalidCacheCharacters()]],
+      SentDate: this.fb.control(data.SentDate),
+      SentBy: this.fb.control(data.SentBy),
+      Index: this.fb.control(index),
+      Document: this.fb.control(data.Document),
+    });
+  }
+  /** Ends   */
+  /**
+   * Validates the form and emits the status to parent component
+   * @param event - The event emitted from child component
+   */
+  validateForm(event: string) {
+    this.documentGenerateSelectied = event;
+    this.saveForm();
+  }
+  /** Navigate to user fields tab when mandatory fields are detected */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(PatientRelationsTabs.UserFields.toString(), new Set(['UserFields']));
+        // Force user fields to load when navigating to the tab
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
+        }
+      }
+    }
+  }
+
+  /** Update mandatory field flags when field values change */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      // Get current user field data from child component
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.patientRelationsForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
       }
     }
   }

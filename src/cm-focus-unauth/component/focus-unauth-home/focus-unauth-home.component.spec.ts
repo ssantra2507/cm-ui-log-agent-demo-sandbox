@@ -1,236 +1,272 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+
 import { FocusUnauthHomeComponent } from './focus-unauth-home.component';
-import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { Keepalive } from '@ng-idle/keepalive';
-import { CmCoreModule } from 'src/cm-core/public_api';
-import { Injectable, NO_ERRORS_SCHEMA } from '@angular/core';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { AuthenticationService, CoreService, LogoutReason } from 'src/cm-services/public-api';
+import { RdeService } from 'src/cm-services/core/rde.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { of, throwError } from 'rxjs';
-import { ToastrModule } from 'ngx-toastr';
-import { Idle, IdleExpiry } from '@ng-idle/core';
-import { FocusDefnCriteriaOrigin, FocusDefnType } from 'projects/cm-midas-api';
-import {
-  PatientService as ApiPatientService,
-  CoreService as ApiCoreService,
-  AuthService as ApiAuthService,
-  HelpService as ApiHelpService,
-  EncounterService as ApiEncounterService,
-  WorklistService as ApiWorklistService,
-  RDEService as ApiRDEService,
-  FocusService as ApiFocusService,
-} from 'projects/cm-midas-api';
-
-const formItem = {
-  OID: 1213,
-  Name: 'TLB FOCUS PATIENT',
-  HasSpecialValidation: false,
-  SessionID: 104094,
-  WorkID: 1,
-  HelpText: 'Help Text for Patient Focus',
-  Type: FocusDefnType.Process,
-  FocusOID: 1213,
-  AuthenticationRequired: true,
-  Draft: false,
-  Origin: FocusDefnCriteriaOrigin.Focus,
-};
-
-@Injectable()
-class MockAuthenticationService extends AuthenticationService {
-  logout() {}
-}
-
-@Injectable()
-class MockExpiry extends IdleExpiry {
-  public lastDate: Date;
-  public mockNow: Date;
-
-  last(value?: Date): Date {
-    if (value !== void 0) {
-      this.lastDate = value;
-    }
-
-    return this.lastDate;
-  }
-
-  now(): Date {
-    return this.mockNow || new Date();
-  }
-}
+import { FocusDefnType } from 'projects/cm-midas-api';
 
 describe('FocusUnauthHomeComponent', () => {
   let component: FocusUnauthHomeComponent;
   let fixture: ComponentFixture<FocusUnauthHomeComponent>;
-  let coreService: CoreService;
-  let helpService: HelpService;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        CmCoreModule,
-        ToastrModule.forRoot({
-          positionClass: 'toast-bottom-center',
-          preventDuplicates: true,
-          timeOut: 4000,
-          closeButton: true,
-          tapToDismiss: true,
-        }),
-      ],
-      schemas: [NO_ERRORS_SCHEMA],
+  const launchFormSubject = new Subject<void>();
+
+  const mockRdeService = {
+    isReady: new BehaviorSubject<boolean>(false),
+    launchForm: launchFormSubject.asObservable(),
+    cleanupHeader: jasmine.createSpy('cleanupHeader'),
+    stopTimeout: jasmine.createSpy('stopTimeout'),
+    startTimeout: jasmine.createSpy('startTimeout'),
+    showFormHeader: jasmine.createSpy('showFormHeader'),
+    formEntry: true,
+    selectedPatient: { OID: 1 },
+    rdeFormName: '',
+    timeoutExpired: false,
+  };
+
+  const mockCoreService = {
+    requestUserFormGet: jasmine.createSpy('requestUserFormGet').and.returnValue(of({})),
+  };
+
+  const mockAuthService = {
+    logout: jasmine.createSpy('logout'),
+  };
+
+  const mockHelpService = {
+    loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
+  };
+
+  const mockRouter = {
+    navigate: jasmine.createSpy('navigate'),
+    routeReuseStrategy: { shouldReuseRoute: () => true },
+  };
+
+  const buildRoute = (formOID: string | null) => ({
+    snapshot: {
+      paramMap: convertToParamMap(formOID ? { FormOID: formOID } : {}),
+    },
+  });
+
+  const configureTestBed = (formOID: string | null = '1') => {
+    return TestBed.configureTestingModule({
       declarations: [FocusUnauthHomeComponent],
       providers: [
-        Keepalive,
-        Idle,
-        { provide: IdleExpiry, useClass: MockExpiry },
-        HelpService,
-        {
-          provide: AuthenticationService,
-          useClass: MockAuthenticationService,
-        },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: convertToParamMap({
-                FormOID: '1',
-              }),
-            },
-          },
-        },
-        ApiPatientService,
-        ApiCoreService,
-        ApiAuthService,
-        ApiHelpService,
-        ApiEncounterService,
-        ApiWorklistService,
-        ApiRDEService,
-        ApiFocusService,
+        { provide: RdeService, useValue: mockRdeService },
+        { provide: CoreService, useValue: mockCoreService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: HelpService, useValue: mockHelpService },
+        { provide: Router, useValue: mockRouter },
+        { provide: ActivatedRoute, useValue: buildRoute(formOID) },
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
+  };
+
+  const createComponent = () => {
+    fixture = TestBed.createComponent(FocusUnauthHomeComponent);
+    component = fixture.componentInstance;
+  };
+
+  const resetSpies = () => {
+    mockRdeService.isReady.next(false);
+    mockRdeService.cleanupHeader.calls.reset();
+    mockRdeService.stopTimeout.calls.reset();
+    mockRdeService.startTimeout.calls.reset();
+    mockRdeService.showFormHeader.calls.reset();
+    mockRdeService.formEntry = true;
+    mockRdeService.selectedPatient = { OID: 1 } as any;
+    mockRdeService.rdeFormName = '';
+    mockCoreService.requestUserFormGet.calls.reset();
+    mockAuthService.logout.calls.reset();
+    mockHelpService.loadHelpDocument.calls.reset();
+    mockRouter.navigate.calls.reset();
+  };
+
+  beforeEach(async () => {
+    resetSpies();
+    await configureTestBed('1');
   });
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(FocusUnauthHomeComponent);
-    coreService = TestBed.get(CoreService);
-    helpService = TestBed.get(HelpService);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+    createComponent();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  describe(`ngOnInit`, () => {
-    it(`should initialize default properties`, () => {
-      // Arrange
-      // Act
-      component.ngOnInit();
-      // Assert
-      expect(component.rdeService.formEntry).toEqual(false);
-      expect(component.rdeService.selectedPatient).toEqual(null);
-      expect(component.formOID).toEqual(1);
+  describe('INITIAL STATE', () => {
+    it('should create the component and set initial property values', () => {
+      expect(component).toBeTruthy();
+      expect(component.formTitle).toBe('');
+      expect(component.formOID).toBeUndefined();
+      expect(component.formItem).toBeUndefined();
+      expect(component.formType).toBeUndefined();
     });
 
-    xit(`should get url parameters`, () => {
-      // Arrange
-      // Act
-      component.ngOnInit();
-      // Assert
-      expect(component.formOID).toEqual(1);
+    it('should set rdeService.isReady to false in constructor', () => {
+      expect(mockRdeService.isReady.value).toBeFalse();
     });
 
-    it(`should start timeout`, () => {
-      // Arrange
-      const timeoutSpy = spyOn(component.rdeService, 'startTimeout').and.callThrough();
-      // Act
-      component.ngOnInit();
-      // Assert
-      expect(timeoutSpy).toHaveBeenCalled();
-    });
-
-    it(`should request user form item (get)`, () => {
-      // Arrange
-      const userFormGetSpy = spyOn(coreService, 'requestUserFormGet').and.callThrough();
-      // Act
-      component.ngOnInit();
-      // Assert
-      expect(userFormGetSpy).toHaveBeenCalled();
-    });
-
-    it(`should validate form oid`, () => {
-      // Arrange
-      const userFormGetSpy = spyOn(coreService, 'requestUserFormGet').and.callFake(() =>
-        of({ Type: FocusDefnType.Patient })
-      );
-      const validateFormSpy = spyOn(component, 'validateFormOID').and.callThrough();
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(validateFormSpy).toHaveBeenCalled();
-    });
-
-    it(`should set form title for patient-based forms`, () => {
-      // Arrange
-      const userFormGetSpy = spyOn(coreService, 'requestUserFormGet').and.callFake(() =>
-        of({ Type: FocusDefnType.Patient })
-      );
-      spyOn(component, 'validateFormOID').and.callFake(() => true);
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(component.formTitle).toEqual('Select a Patient');
-    });
-
-    it(`should set form title for encounter-based forms`, () => {
-      // Arrange
-      const userFormGetSpy = spyOn(coreService, 'requestUserFormGet').and.callFake(() =>
-        of({ Type: FocusDefnType.Encounter })
-      );
-      // Act
-      component.ngOnInit();
-      // Assert
-      expect(component.formTitle).toEqual('Select a Patient and Encounter');
-    });
-
-    it(`should show form header`, () => {
-      // Arrange
-      const formItem = {
-        AuthenticationRequired: false,
-      };
-      const userFormGetSpy = spyOn(coreService, 'requestUserFormGet').and.callFake(() =>
-        of({ Type: FocusDefnType.Process })
-      );
-      const showFormHeaderSpy = spyOn(component.rdeService, 'showFormHeader').and.callThrough();
-      component.formItem = formItem;
-      component.formType = 'Process';
-      spyOn(component, 'validateFormOID').and.callFake(() => true);
-
-      // Act
-      component.ngOnInit();
-
-      // Assert
-      expect(showFormHeaderSpy).toHaveBeenCalled();
+    it('should subscribe to launchForm and navigate on emit', () => {
+      component.formOID = 42;
+      launchFormSubject.next();
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/focus/forms/42']);
     });
   });
 
-  describe(`loadHelpDocument`, () => {
-    it(`should load help document`, () => {
-      // Arrange
-      const helpSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
-      // Act
+  describe('ngOnInit', () => {
+    it('should reset rdeService properties and start timeout', () => {
+      component.ngOnInit();
+      expect(mockRdeService.formEntry).toBeFalse();
+      expect(mockRdeService.selectedPatient).toBeNull();
+      expect(mockRdeService.startTimeout).toHaveBeenCalledWith('FOCUS');
+    });
+
+    it('should parse FormOID from route params', () => {
+      component.ngOnInit();
+      expect(component.formOID).toBe(1);
+    });
+
+    describe('when formOID is valid', () => {
+      it('should override routeReuseStrategy and call requestUserFormGet with correct params', () => {
+        component.ngOnInit();
+        expect(mockRouter.routeReuseStrategy.shouldReuseRoute()).toBeFalse();
+        expect(mockCoreService.requestUserFormGet).toHaveBeenCalledWith({
+          BasicInfoOnly: true,
+          FormOID: 1,
+        });
+      });
+
+      it('should set formTitle to "Select a Patient" for Patient type and show header', () => {
+        const formData = { Type: FocusDefnType.Patient, Name: 'Test Form', AuthenticationRequired: false };
+        mockCoreService.requestUserFormGet.and.returnValue(of(formData));
+        component.ngOnInit();
+
+        expect(component.formItem).toEqual(formData as any);
+        expect(component.formType).toBe(FocusDefnType.Patient);
+        expect(component.formTitle).toBe('Select a Patient');
+        expect(mockRdeService.rdeFormName).toBe('Test Form');
+        expect(mockRdeService.showFormHeader).toHaveBeenCalledWith(true);
+        expect(mockRdeService.isReady.value).toBeTrue();
+      });
+
+      it('should set formTitle to "Select a Patient and Encounter" for Encounter type', () => {
+        const formData = { Type: FocusDefnType.Encounter, Name: 'Enc Form', AuthenticationRequired: false };
+        mockCoreService.requestUserFormGet.and.returnValue(of(formData));
+        component.ngOnInit();
+
+        expect(component.formTitle).toBe('Select a Patient and Encounter');
+        expect(mockRdeService.isReady.value).toBeTrue();
+      });
+
+      it('should logout when validateFormOID returns false (AuthenticationRequired)', () => {
+        const formData = { Type: FocusDefnType.Patient, AuthenticationRequired: true };
+        mockCoreService.requestUserFormGet.and.returnValue(of(formData));
+        component.ngOnInit();
+
+        expect(mockAuthService.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+        expect(mockRdeService.showFormHeader).not.toHaveBeenCalled();
+      });
+
+      it('should logout when validateFormOID returns false (invalid type)', () => {
+        const formData = { Type: FocusDefnType.Process, AuthenticationRequired: false };
+        mockCoreService.requestUserFormGet.and.returnValue(of(formData));
+        component.ngOnInit();
+
+        expect(mockAuthService.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+        expect(mockRdeService.isReady.value).toBeFalse();
+      });
+
+      it('should logout on requestUserFormGet error', () => {
+        mockCoreService.requestUserFormGet.and.returnValue(throwError(() => new Error('API error')));
+        component.ngOnInit();
+        expect(mockAuthService.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+      });
+    });
+
+    describe('when formOID is falsy (0 or NaN)', () => {
+      beforeEach(async () => {
+        TestBed.resetTestingModule();
+        resetSpies();
+        await configureTestBed(null);
+        createComponent();
+      });
+
+      it('should logout when formOID is 0/NaN', () => {
+        component.ngOnInit();
+        expect(component.formOID).toBeFalsy();
+        expect(mockAuthService.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+        expect(mockCoreService.requestUserFormGet).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('validateFormOID', () => {
+    it('should return true for Patient type without auth required', () => {
+      component.formItem = { AuthenticationRequired: false, Type: FocusDefnType.Patient } as any;
+      component.formType = FocusDefnType.Patient;
+      expect(component.validateFormOID()).toBeTrue();
+      expect(mockAuthService.logout).not.toHaveBeenCalled();
+    });
+
+    it('should return true for Encounter type without auth required', () => {
+      component.formItem = { AuthenticationRequired: false, Type: FocusDefnType.Encounter } as any;
+      component.formType = FocusDefnType.Encounter;
+      expect(component.validateFormOID()).toBeTrue();
+    });
+
+    it('should return false and logout when AuthenticationRequired is true', () => {
+      component.formItem = { AuthenticationRequired: true, Type: FocusDefnType.Patient } as any;
+      component.formType = FocusDefnType.Patient;
+
+      expect(component.validateFormOID()).toBeFalse();
+      expect(mockAuthService.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+    });
+
+    it('should return false and logout when formType is neither Patient nor Encounter', () => {
+      component.formItem = { AuthenticationRequired: false, Type: FocusDefnType.Process } as any;
+      component.formType = FocusDefnType.Process;
+
+      expect(component.validateFormOID()).toBeFalse();
+      expect(mockAuthService.logout).toHaveBeenCalledWith(LogoutReason.Manual);
+    });
+  });
+
+  describe('loadHelpDocument', () => {
+    it('should load Lookup_FocusPatient help for Patient type', () => {
+      component.formType = FocusDefnType.Patient;
       component.loadHelpDocument();
-      // Assert
-      expect(helpSpy).toHaveBeenCalled();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Lookup_FocusPatient');
+    });
+
+    it('should load Lookup_FocusEncounter help for Encounter type', () => {
+      component.formType = FocusDefnType.Encounter;
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Lookup_FocusEncounter');
+    });
+
+    it('should load Lookup_FocusLookup help for any other type (default)', () => {
+      component.formType = FocusDefnType.Process;
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Lookup_FocusLookup');
+    });
+
+    it('should load default help when formType is undefined', () => {
+      component.formType = undefined;
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Lookup_FocusLookup');
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should cleanup rdeService, unsubscribe launchForm, and call super.ngOnDestroy', () => {
+      const superDestroySpy = spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy');
+      component.ngOnDestroy();
+
+      expect(mockRdeService.cleanupHeader).toHaveBeenCalled();
+      expect(mockRdeService.stopTimeout).toHaveBeenCalled();
+      expect(superDestroySpy).toHaveBeenCalled();
     });
   });
 });
