@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ISymplDropdownOption, ISymplRadioGroupOption, SymplRadioGroupCustomEvent } from '@symplr-ux/alloy-components';
@@ -8,8 +8,8 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { of, switchMap, forkJoin } from 'rxjs';
-import { MidasFunctions, ReporTrackReport, UserReportDefn } from 'projects/cm-midas-api';
+import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
+import { MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -56,12 +56,15 @@ export class UserReportProcessComponent
   private midasUser: MidasUser;
   public userReportForm: UntypedFormGroup;
   public fb: FormBuilder = new FormBuilder();
-  public outputList:ISymplDropdownOption[] = [
-      { key: 'tab', text: 'Open in new Tab' },
-      { key: 'excel', text: 'Export to excel' },
-      { key: 'pdf', text: 'Save as PDF' },
-      { key: 'text', text: 'Save as text file' },
-    ];
+  private readonly allOutputOptions: ISymplDropdownOption[] = [
+    { key: 'gen', text: 'Generate Document' },
+    { key: 'standard', text: 'Standard Window' },
+    { key: 'excel', text: 'Export to excel' },
+    { key: 'pdf', text: 'Save as PDF' },
+    { key: 'text', text: 'Save as text file' },
+  ];
+  // Filtered output list based on report type
+  public outputList: ISymplDropdownOption[] = [...this.allOutputOptions];
   public reportList: ISymplDropdownOption[] = [];
   public delimiterOptions: ISymplRadioGroupOption[] = [
     { key: 'comma', text: 'Comma' },
@@ -81,6 +84,7 @@ export class UserReportProcessComponent
   private currentReportDefinition: ReporTrackReport | null = null;
   // Report type information fetched from API
   private currentReportTypeInfo: UserReportDefn | null = null;
+  private reportTrackService = inject(ReporTrackService);
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -145,7 +149,7 @@ export class UserReportProcessComponent
       next: (reportListData) => {
         if (reportListData?.Reports) {
           this.reportList = reportListData.Reports.map(report => ({
-            key: report.Code?.toString() || report.OID?.toString() || '',
+            key: report.OID?.toString(),
             text: report.Name || 'Unknown Report'
           }));
         }
@@ -159,42 +163,50 @@ export class UserReportProcessComponent
     // Subscribe to report changes to load both definition and type information
     this.subSink.sink = this.userReportForm.get('ReportCreteria.report')?.valueChanges
       .pipe(
-        switchMap((reportKey) => {
+        tap((reportKey) => {
           if (!reportKey) {
-            return of({ definition: null, typeInfo: null });
-          }
-          this.spinner.show();
-
-          // Fetch both report definition and type information in parallel
-          return forkJoin({
-            definition: this.reportService.getReportDefinition(reportKey),
-            typeInfo: this.reportService.getReportTypeDefinition(reportKey)
-          });
-        })
-      )
-      .subscribe({
-        next: ({ definition, typeInfo }) => {
-          this.spinner.hide();
-
-          if (definition) {
-            this.currentReportDefinition = definition;
-            this.currentReportTypeInfo = typeInfo;
-            this.loadSelectionCriteria(definition);
-
-            // Use ReportType from API, with fallback to default
-            const reportTypeName = typeInfo?.ReportType || 'ReportTrack Document';
-            this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
-          } else {
             this.clearSelectionCriteria();
-            this.currentReportTypeInfo = null;
+            this.userReportForm.get('ReportCreteria.reportType')?.setValue('');
           }
-        },
-        error: (error) => {
+        }),
+        filter((reportKey) => !!reportKey),
+        switchMap((reportKey) => {
+          this.spinner.show();
+          return this.reportService.getReportTypeDefinition(reportKey);
+        }),
+        switchMap((typeInfo) => {
+          this.currentReportTypeInfo = typeInfo;
+          if (!typeInfo?.ReporTrackName) {
+            this.spinner.hide();
+            this.clearSelectionCriteria();
+            this.userReportForm.get('ReportCreteria.reportType')?.setValue(typeInfo?.ReportType || '');
+            return EMPTY;
+          }
+          return this.reportTrackService.reporTrackReportGetByName(typeInfo.ReporTrackName, false);
+        }),
+        catchError((error) => {
           this.spinner.hide();
           this.toastService.ErrorToast('Failed to load report definition');
           console.error('Report definition error:', error);
           this.currentReportTypeInfo = null;
-        }
+          return EMPTY;
+        }),
+      )
+      .subscribe({
+        next: (definition) => {
+          this.spinner.hide();
+
+          // Always set ReportType from the type info API response
+          const reportTypeName = this.currentReportTypeInfo?.ReportType || '';
+          this.userReportForm.get('ReportCreteria.reportType')?.setValue(reportTypeName);
+          this.filterOutputOptions(reportTypeName);
+          if (definition) {
+            this.currentReportDefinition = definition;
+            this.loadSelectionCriteria(definition);
+          } else {
+            this.clearSelectionCriteria();
+          }
+        },
       });
 
     // Subscribe to output changes to show/hide delimiter options
@@ -380,7 +392,7 @@ export class UserReportProcessComponent
   }
 
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
-    const parameters = reportDef.Parameters || [];
+    const parameters = reportDef.Parameters?.filter(param=> !!param.PromptForValues) || [];
 
     // Check if there are any promptable parameters
     this.showSelectionCriteria = this.parameterProcessor.hasVisibleParameters(parameters);
@@ -413,8 +425,8 @@ export class UserReportProcessComponent
     // Remove old criteria controls
     this.removeSelectionCriteriaControls();
 
-    // Add new controls based on fields
-    this.selectionCriteriaFields.forEach(field => {
+    // Add new controls based on fields (including nested fieldGroup children)
+    const addControl = (field: FormlyFieldConfig) => {
       if (field.key) {
         const isRequired = field.props?.required || field.templateOptions?.required;
         criteriaGroup?.addControl(
@@ -422,7 +434,12 @@ export class UserReportProcessComponent
           this.fb.control(null, isRequired ? [Validators.required] : [])
         );
       }
-    });
+      if (field.fieldGroup?.length) {
+        field.fieldGroup.forEach(child => addControl(child));
+      }
+    };
+
+    this.selectionCriteriaFields.forEach(field => addControl(field));
   }
 
   private removeSelectionCriteriaControls(): void {
@@ -435,5 +452,58 @@ export class UserReportProcessComponent
         criteriaGroup?.removeControl(key);
       }
     });
+  }
+
+  /**
+   * Filters output options based on report type
+   * @param reportType - The report type string from API (e.g., 'ReportTrack Document', 'ReportTrack Report', 'ReportTrack Group')
+   */
+  private filterOutputOptions(reportType: string | undefined): void {
+
+    if (!reportType) {
+      // No report type, show all options
+      this.outputList = [...this.allOutputOptions];
+      return;
+    }
+
+    // Normalize report type for comparison
+    const normalizedType = reportType.trim().toLowerCase();
+
+    // Define which outputs are available for each report type
+    const outputMapping: Record<string, string[]> = {
+      // ReportTrack variations
+      'reportrack document': ['gen', 'pdf'],
+      'reportrack group': ['gen'],
+      'reportrack report': ['excel', 'pdf', 'text', 'standard']
+    };
+
+    // Try exact match first
+    let allowedKeys = outputMapping[normalizedType];
+
+    // If no exact match, try partial matching
+    if (!allowedKeys) {
+      for (const key in outputMapping) {
+        if (normalizedType.includes(key) || key.includes(normalizedType)) {
+          allowedKeys = outputMapping[key];
+          break;
+        }
+      }
+    }
+
+    if (allowedKeys) {
+      // Filter output list to only allowed options
+      this.outputList = this.allOutputOptions.filter(option =>
+        allowedKeys.includes(option.key as string)
+      );
+    } else {
+      // Unknown report type, show all options as fallback
+      this.outputList = [...this.allOutputOptions];
+    }
+
+    // Clear output selection if current value is no longer valid
+    const currentOutput = this.userReportForm.get('ReportCreteria.output')?.value;
+    if (currentOutput && !this.outputList.some(opt => opt.key === currentOutput)) {
+      this.userReportForm.get('ReportCreteria.output')?.setValue('');
+    }
   }
 }

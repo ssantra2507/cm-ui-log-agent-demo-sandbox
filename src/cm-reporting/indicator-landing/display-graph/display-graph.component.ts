@@ -46,6 +46,7 @@ import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
+import {  ActionsGraphComponent } from './actions-graph/actions-graph';
 
 @Component({
   selector: 'cm-app-display-graph',
@@ -61,6 +62,7 @@ import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-mod
     DxPieChartModule,
     DxPolarChartModule,
     NgxSpinnerModule,
+    ActionsGraphComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
@@ -72,7 +74,8 @@ export class DisplayGraphComponent
   implements OnInit
 {
   showGraphDropdown = false;
-  private rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
+  showDetailsPopup = false;
+  rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
 
   protected graphTextColor: string;
@@ -132,6 +135,11 @@ export class DisplayGraphComponent
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
   graphPayload: SmarTrackCompile;
+  detailStartDate = '';
+  detailEndDate = '';
+  detailTrend = '';
+  detailIndicators = '';
+  detailFacilities = '';
 
   private cachedDataSource: DataSource | null = null;
 
@@ -270,6 +278,7 @@ export class DisplayGraphComponent
     );
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
+      this.updateDetailProperties(payload);
     });
   }
 
@@ -278,6 +287,15 @@ export class DisplayGraphComponent
     const sideMenu = this.elementRef.nativeElement.querySelector('.side-menu-graph');
     if (sideMenu && !sideMenu.contains(event.target)) {
       this.closeAllDropdowns();
+    }
+    const detailsBtn = this.elementRef.nativeElement.querySelector('.details-trigger');
+    const detailsPopup = this.elementRef.nativeElement.querySelector('.details-popup');
+    if (
+      this.showDetailsPopup &&
+      detailsBtn && !detailsBtn.contains(event.target) &&
+      detailsPopup && !detailsPopup.contains(event.target)
+    ) {
+      this.showDetailsPopup = false;
     }
   }
 
@@ -1901,6 +1919,21 @@ export class DisplayGraphComponent
     this.showPaletteDropdown = false;
   }
 
+  toggleDetailsPopup(): void {
+    this.showDetailsPopup = !this.showDetailsPopup;
+  }
+
+  private updateDetailProperties(payload: SmarTrackCompile): void {
+    this.detailStartDate = payload?.StartDate ?? '';
+    this.detailEndDate = payload?.EndDate ?? '';
+    this.detailTrend = payload?.Trend ?? '';
+    this.detailIndicators = payload?.Indicators?.map((i: DictTerm) => i.Name).join(', ') ?? '';
+    const fac = payload?.Facilities;
+    this.detailFacilities = fac?.AllFacilities
+      ? 'All facilities'
+      : fac?.Facilities?.map((f: DictTerm) => f.Name).join(', ') ?? '';
+  }
+
   applyTheme(paletteName: string): void {
     this.chartPalette = paletteName;
 
@@ -2123,4 +2156,5 @@ export class DisplayGraphComponent
     });
     return [...monthlyDataMap.values()];
   }
+
 }
