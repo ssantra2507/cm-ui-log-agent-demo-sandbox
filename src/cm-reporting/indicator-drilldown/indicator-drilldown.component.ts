@@ -17,6 +17,7 @@ import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { PillEntity } from 'src/cm-model/public-api';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { PatientService } from 'src/cm-services/public-api';
 
 export interface DrilldownEncounter {
   acctNumber: string;
@@ -122,12 +123,14 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     modalService: BsModalService,
     router: Router,
     private route: ActivatedRoute,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    public patientService: PatientService,
   ) {
     super(openItemsService, modalService, router);
   }
 
   ngOnInit(): void {
+    this.patientService.clearPatient();
     this.initializePageTracking();
     this.loadPageData();
   }

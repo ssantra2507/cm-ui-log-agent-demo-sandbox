@@ -38,18 +38,23 @@
   }
 
   &__label {
-    font-family: var(--alloy-alias-type-bodysm-font);
-    font-size: var(--alloy-alias-type-bodysm-size, 12px);
-    line-height: var(--alloy-alias-type-bodysm-height);
-    font-weight: 600;
-    color: var(--alloy-alias-color-text-subtle, #5a6170);
+    font-family: var(--alloy-alias-type-supportlabelsm-font);
+    font-size: var(--alloy-alias-type-supportlabelsm-size);
+    line-height: var(--alloy-alias-type-supportlabelsm-height);
+    letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
+    font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+    color: var(--alloy-alias-color-text-strong);
+    font-feature-settings: 'liga' off;
   }
 
   &__value {
-    font-family: var(--alloy-alias-type-body-font);
-    font-size: var(--alloy-alias-type-body-size, 14px);
-    line-height: var(--alloy-alias-type-body-height);
-    color: var(--alloy-alias-color-text-default, #1a1d23);
+    font-family: var(--alloy-alias-type-bodymd-font);
+    font-size: var(--alloy-alias-type-bodymd-size);
+    line-height: var(--alloy-alias-type-bodymd-height);
+    letter-spacing: var(--alloy-alias-type-bodymd-spacing);
+    font-weight: var(--alloy-alias-type-bodymd-weight);
+    color: #000;
+    font-feature-settings: 'liga' off;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -126,24 +131,26 @@
 }
 
 .drilldown-tab {
-  padding: 12px 24px;
+  padding: 4px 24px;
   border: none;
   background: transparent;
-  font-family: var(--alloy-alias-type-body-font);
-  font-size: var(--alloy-alias-type-body-size, 14px);
-  font-weight: 500;
-  color: var(--alloy-alias-color-text-subtle, #5a6170);
+  font-family: var(--alloy-alias-type-bodylg-font);
+  font-size: var(--alloy-alias-type-bodylg-size);
+  line-height: var(--alloy-alias-type-bodylg-height);
+  font-weight: var(--alloy-alias-type-bodylg-weight);
+  color: var(--alloy-alias-color-text-strong);
+  font-feature-settings: 'liga' off;
   cursor: pointer;
   position: relative;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, font-weight 0.2s ease;
 
   &:hover {
-    color: var(--alloy-alias-color-text-default, #1a1d23);
+    color: var(--alloy-alias-color-text-strong);
   }
 
   &--active {
-    color: var(--alloy-alias-color-text-default, #1a1d23);
-    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+    font-weight: var(--alloy-alias-type-bodylgbold-weight);
 
     &::after {
       content: '';
@@ -163,7 +170,7 @@
 }
 
 .drilldown-grid-wrapper {
-  padding: 0px 16px 16px 16px;
+  padding: 4px 16px 32px 16px;
 }
 
 ::ng-deep .drilldown-grid {
@@ -174,24 +181,33 @@
   .p-datatable-thead > tr > th {
     background-color: var(--alloy-comp-color-table-background-subtle, #e8ecf1);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-light, #c0c7cf);
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--alloy-alias-color-text-default, #1a1d23);
-    padding: 12px 16px;
+    // padding: 6px 8px 6px 8px;
     white-space: nowrap;
     cursor: pointer;
+    color: var(--alloy-alias-color-text-strong, #2D4460);
+    font-feature-settings: 'liga' off;
+    font-family: var(--alloy-alias-type-supportlabelsm-font, Lato);
+    font-size: var(--alloy-alias-type-supportlabelsm-size, 12px);
+    font-weight: var(--alloy-alias-type-supportlabelsm-weight, 700);
+    line-height: var(--alloy-alias-type-supportlabelsm-height, 16px);
+    letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing, 0.24px);
 
     .si-sm {
       float: right;
-      margin-top: 2px;
+      vertical-align: middle;
     }
   }
 
   .p-datatable-tbody > tr > td {
-    padding: 12px 16px;
-    font-size: 14px;
-    color: var(--alloy-alias-color-text-default, #1a1d23);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #edf0f4);
+    overflow: hidden;
+    color: var(--alloy-alias-color-text-default, #292E35);
+    font-feature-settings: 'liga' off;
+    text-overflow: ellipsis;
+    font-family: var(--alloy-alias-type-bodymd-font, Lato);
+    font-size: var(--alloy-alias-type-bodymd-size, 14px);
+    font-weight: var(--alloy-alias-type-bodymd-weight, 400);
+    line-height: var(--alloy-alias-type-bodymd-height, 20px);
   }
 
   .p-datatable-tbody > tr:hover > td {
@@ -206,10 +222,14 @@
 
 /* Open link in actions column */
 .open-link {
-  color: var(--alloy-alias-color-text-link, #0b5394);
+  color: var(--Comp-Action-TertiaryCTA-Text-default, #007793);
   cursor: pointer;
-  font-weight: 500;
-  font-size: 13px;
+  text-align: center;
+  font-family: var(--alloy-alias-type-bodysm-font, Lato);
+  font-size: var(--alloy-alias-type-bodysm-size, 12px);
+  font-style: normal;
+  font-weight: var(--alloy-alias-type-bodysm-weight, 400);
+  line-height: var(--alloy-alias-type-bodysm-height, 20px);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
