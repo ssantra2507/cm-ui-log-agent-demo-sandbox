@@ -8,14 +8,10 @@
   <sympl-tertiary-button icon="si-download" (click)="exportToTextDelimited()" text="Download" class="mirror-sympl-tools-menu">
   </sympl-tertiary-button>
 
-  <div class="separator-line"></div>
-  <sympl-tertiary-button icon="si-sticky-note" text="Notes" class="mirror-sympl-tools-menu">
-  </sympl-tertiary-button>
-  <div class="separator-line"></div>
-
   <!-- <sympl-tertiary-button icon="si-sticky-note" text="Notes" class="mirror-sympl-tools-menu">
   </sympl-tertiary-button> -->
   <div class="notes-tooltip-wrapper">
+     <div class="separator-line"></div>
     <sympl-tertiary-button
       icon="si-sticky-note"
       text="Notes"
@@ -23,6 +19,7 @@
       (click)="showNotesTooltip.set(!showNotesTooltip())"
     >
     </sympl-tertiary-button>
+      <div class="separator-line"></div>
     @if (showNotesTooltip()) {
       <div class="notes-tooltip">
         <div class="notes-tooltip-arrow"></div>
