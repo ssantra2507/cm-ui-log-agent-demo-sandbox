@@ -1002,6 +1002,17 @@ export class IndicatorLandingComponent
         return;
       }
 
+      // Close any open crosstab or provider pills before opening the new graph pill
+      const crosstabPill = this.openItemsService.getItemByProp('componentKey', 'INDICATOR_GRAPH_CROSSTAB');
+      if (crosstabPill && !crosstabPill.isHidden) {
+        this.openItemsService.removeItem(crosstabPill.id);
+      }
+
+      const providerPill = this.openItemsService.getItemByProp('componentKey', 'INDICATOR_GRAPH_PROVIDER');
+      if (providerPill && !providerPill.isHidden) {
+        this.openItemsService.removeItem(providerPill.id);
+      }
+
       const buildPayload = {
         Indicators: indicators,
         Facilities: graph.selectAllFacilitiesCheckBox

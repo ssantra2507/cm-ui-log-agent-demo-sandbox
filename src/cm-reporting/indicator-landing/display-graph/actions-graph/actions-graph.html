@@ -46,7 +46,7 @@
     </div>
     }
   </div>
-  @if (!isCrosstabGraph && !isProviderGraph) {
+  @if (!isCrosstabGraph && !isProviderGraph && !hasComparisonYears) {
   <sympl-tertiary-button
     icon="si-stethoscope"
     (click)="openProvidersGraph()"

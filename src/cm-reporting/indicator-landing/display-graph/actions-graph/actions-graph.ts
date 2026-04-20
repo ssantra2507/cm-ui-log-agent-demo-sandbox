@@ -29,6 +29,7 @@ export class ActionsGraphComponent {
   @Input() graphHeaderTitle: string = '';
   @Input() isCrosstabGraph: boolean = false;
   @Input() isProviderGraph: boolean = false;
+  @Input() hasComparisonYears: boolean = false;
   @Output() openProvidersGraphEvent = new EventEmitter<void>();
   @Output() openCrosstabsGraphEvent = new EventEmitter<void>();
 
