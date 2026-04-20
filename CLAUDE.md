@@ -15,39 +15,101 @@ When implementing features or refactoring code, **always use Angular 21 capabili
 **Component Patterns**:
 - Use standalone components by default (`standalone: true`)
 - Prefer signal-based reactive primitives (`signal()`, `computed()`, `effect()`) over RxJS where appropriate
-- Use `@if`, `@for`, `@switch` control flow syntax instead of `*ngIf`, `*ngFor`, `*ngSwitch`
-- Leverage `@defer` for lazy loading and performance optimization
+- Use `@if`, `@for`, `@switch`, `@empty` control flow syntax instead of `*ngIf`, `*ngFor`, `*ngSwitch`
+- Leverage `@defer` with triggers (`on viewport`, `on idle`, `on interaction`, `on hover`, `on timer`) for lazy loading
+- Use `@placeholder`, `@loading`, `@error` blocks with `@defer` for comprehensive loading states
 - Use `input()` and `output()` functions for component inputs/outputs where beneficial
+- Use `model()` for two-way binding signals (replaces `[(ngModel)]` pattern)
+- Implement `viewChild()`, `viewChildren()`, `contentChild()`, `contentChildren()` for queries
+- Use `linkedSignal()` for derived writable signals
+- Leverage `resource()` for declarative async data loading with automatic dependency tracking
 
 **Change Detection**:
 - Use `OnPush` change detection strategy by default
 - Leverage signal-based state management for automatic dependency tracking
-- Utilize `ChangeDetectionScheduler` for fine-grained control when needed
+- Use `ChangeDetectionScheduler` for fine-grained control when needed
+- Apply `untracked()` to prevent unnecessary effect re-runs
+- Use `afterRender()` and `afterNextRender()` lifecycle hooks for DOM operations
+- Implement zoneless change detection with `provideExperimentalZonelessChangeDetection()`
 
 **Dependency Injection**:
-- Use `inject()` function in class constructors and functions
+- Use `inject()` function in class constructors, functions, and field initializers
 - Leverage the new `providers` array in standalone components
-- Use `provideXxx()` functions for configuration
+- Use `provideXxx()` functions for configuration (e.g., `provideRouter`, `provideHttpClient`)
+- Implement `runInInjectionContext()` for dynamic injection
+- Use `DestroyRef` instead of `OnDestroy` lifecycle hook
+- Leverage injection tokens with `InjectionToken` for type-safe DI
+
+**Signals & Reactivity**:
+- Use `signal()` for mutable reactive state
+- Use `computed()` for derived read-only state with automatic memoization
+- Use `effect()` for side effects (logging, sync to localStorage, analytics)
+- Use `linkedSignal()` for writable signals derived from other signals
+- Use `toSignal()` to convert Observables to signals (with `requireSync` option)
+- Use `toObservable()` to convert signals to Observables
+- Apply `untracked()` to read signal values without creating dependencies
+- Use `signal.update()` for state transformations based on previous value
+- Use `signal.set()` for direct value replacement
 
 **Forms**:
-- Continue using Reactive Forms with typed form controls
-- Integrate signals with forms via `toSignal()` and `toObservable()` utilities
-- Use `FormRecord` for dynamic form structures
+- Continue using Reactive Forms with typed form controls (`FormControl<T>`)
+- Integrate signals with forms via `toSignal()` for valueChanges and status
+- Use `FormRecord` for dynamic form structures with unknown keys
+- Leverage `nonNullable` option in `FormBuilder` for better type safety
+- Use `events` observable on `FormControl` for granular form events
+- Implement custom form controls with `ControlValueAccessor` and signals
 
 **Routing**:
-- Use functional guards (`canActivateFn`, `canDeactivateFn`) instead of class-based guards
+- Use functional guards (`canActivateFn`, `canDeactivateFn`, `canMatchFn`) instead of class-based
+- Use functional resolvers (`ResolveFn`) instead of class-based resolvers
 - Leverage standalone component routing with `loadComponent`
-- Use `withComponentInputBinding()` for automatic route parameter binding
+- Use `withComponentInputBinding()` for automatic route parameter binding to component inputs
+- Use `withViewTransitions()` for smooth page transitions
+- Use `Router.navigate()` with `bindToComponentInputs` option
+- Implement `redirectTo` as a function for dynamic redirects
+
+**HTTP & Data Loading**:
+- Use `provideHttpClient()` with functional interceptors (`withInterceptors()`)
+- Use functional interceptors (`HttpInterceptorFn`) instead of class-based
+- Leverage `resource()` for declarative async data fetching with signals
+- Use `withFetch()` to use native Fetch API instead of XMLHttpRequest
+- Implement request/response interceptors with signal-based state
+
+**Directives & Pipes**:
+- Create standalone directives with `hostDirectives` composition
+- Use `host` object for host bindings and listeners (alternative to `@HostBinding`/`@HostListener`)
+- Implement signal-based custom pipes with `transform()` using signals
+- Use built-in pipes with signals (e.g., `{{ mySignal() | date }}`)
+
+**Testing**:
+- Use `TestBed.configureTestingModule()` with standalone components
+- Use `fixture.componentRef.setInput()` for testing input signals
+- Subscribe to `output()` signals in tests using `.subscribe()`
+- Test signal state with direct getter calls (e.g., `component.mySignal()`)
+- Use `fakeAsync` and `tick()` with effects for async testing
+
+**Performance Optimization**:
+- Use `@defer` blocks for below-the-fold content, modals, and heavy components
+- Implement `@defer (on viewport)` for infinite scroll and lazy image loading
+- Use `@defer (on idle)` for non-critical features
+- Use `@defer (on interaction)` for user-triggered features
+- Leverage NgOptimizedImage directive (`ngSrc`, `fill`, `priority`) for images
+- Use `trackBy` functions in `@for` loops for efficient list rendering
+- Implement incremental hydration patterns for SSR
+- Use `isPlatformBrowser()` to skip SSR for browser-only code
 
 **Interoperability**:
 - Gradually migrate from NgModules to standalone while maintaining compatibility
+- Use `importProvidersFrom()` to import NgModule providers in standalone bootstrapping
 - Use `toSignal()` and `toObservable()` to bridge RxJS and signals
 - Maintain existing patterns where full migration isn't practical yet
+- Use `bootstrapApplication()` for standalone app bootstrapping
 
-**Performance**:
-- Use `@defer` blocks for below-the-fold content and modals
-- Implement incremental hydration patterns
-- Leverage built-in image optimization directives
+**Build & Configuration**:
+- Use application builder (default in Angular 21) for faster builds
+- Configure `angular.json` with `@angular/build` instead of `@angular-devkit/build-angular`
+- Leverage esbuild-based builds for improved performance
+- Use `ng analytics` for build analytics and optimization insights
 
 ## Architecture & Patterns
 
