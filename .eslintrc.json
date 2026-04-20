@@ -243,7 +243,8 @@
           {
             "accessibility": "explicit"
           }
-        ]
+        ],
+        "@typescript-eslint/no-unnecessary-type-assertion": "off"
       }
     }
   ]
