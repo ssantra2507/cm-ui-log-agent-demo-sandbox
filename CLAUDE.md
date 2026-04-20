@@ -53,11 +53,10 @@ When implementing features or refactoring code, **always use Angular 21 capabili
 
 **Forms**:
 - Continue using Reactive Forms with typed form controls (`FormControl<T>`)
-- Integrate signals with forms via `toSignal()` for valueChanges and status
 - Use `FormRecord` for dynamic form structures with unknown keys
 - Leverage `nonNullable` option in `FormBuilder` for better type safety
 - Use `events` observable on `FormControl` for granular form events
-- Implement custom form controls with `ControlValueAccessor` and signals
+- Implement custom form controls with `ControlValueAccessor`
 
 **Routing**:
 - Use functional guards (`canActivateFn`, `canDeactivateFn`, `canMatchFn`) instead of class-based
