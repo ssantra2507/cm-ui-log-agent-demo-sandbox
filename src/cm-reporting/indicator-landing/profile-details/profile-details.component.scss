@@ -150,6 +150,7 @@
 .profile-table .p-datatable-tbody .value-col {
   text-align: right;
   white-space: nowrap;
+  padding-right: 1rem;
 }
 
 /* ── Section sub-heading rows ("Risk summary", "Patient relations summary") ── */
@@ -170,4 +171,16 @@
 /* ── Child / indented rows ── */
 .profile-table .indicator-child {
   padding-left: 20px;
+}
+
+/* ── Selected cell highlight ── */
+.profile-table .p-datatable-tbody .cell-selected {
+  background: var(--alloy-comp-color-table-background-light, #f5f8fc);
+  text-decoration: underline;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-table .p-datatable-tbody .value-col {
+  cursor: pointer;
 }

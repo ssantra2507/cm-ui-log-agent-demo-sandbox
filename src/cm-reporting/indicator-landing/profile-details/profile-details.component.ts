@@ -92,9 +92,10 @@ export class ProfileDetailsComponent
   sortField: string = '';
   sortOrder: number = null;
   indicatorMenuItems = [
+    { text: 'Indicator inquiry', icon: 'si-info-square', key: 'IndicatorDetails' },
     { text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' },
-    { text: 'Indicator details', icon: 'si-info-square', key: 'IndicatorDetails' },
   ];
+  selectedCell: { rowIndex: number; colLabel: string } | null = null;
 
   /** Whether the current profile type shows a Facility column — only if data has facility values */
   get showFacilityColumn(): boolean {
@@ -394,6 +395,14 @@ export class ProfileDetailsComponent
       const result = isNumeric ? numA - numB : valA.localeCompare(valB);
       return result * event.order;
     });
+  }
+
+  onCellClick(rowIndex: number, colLabel: string): void {
+    if (this.selectedCell?.rowIndex === rowIndex && this.selectedCell?.colLabel === colLabel) {
+      this.selectedCell = null;
+    } else {
+      this.selectedCell = { rowIndex, colLabel };
+    }
   }
 
   onIndicatorMenu(event: { detail: string }, row: ProfileTableRow): void {

@@ -78,7 +78,7 @@
               </ng-template>
 
               <!-- Body -->
-              <ng-template pTemplate="body" let-row>
+              <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
                 @if (row.isSpacer) {
                 <tr class="spacer-row">
                   <td [attr.colspan]="columns.length + (showFacilityColumn ? 2 : 1)">&nbsp;</td>
@@ -122,7 +122,11 @@
                   } @if (showFacilityColumn) {
                   <td class="facility-col">{{ row.facility }}<sympl-tooltip [text]="row.facility"></sympl-tooltip></td>
                   } @for (col of columns; track col.Label) {
-                  <td class="value-col">{{ row.values[col.Label] }}</td>
+                  <td
+                    class="value-col"
+                    [class.cell-selected]="selectedCell?.rowIndex === rowIndex && selectedCell?.colLabel === col.Label"
+                    (click)="onCellClick(rowIndex, col.Label)"
+                  >{{ row.values[col.Label] }}</td>
                   }
                 </tr>
                 }
