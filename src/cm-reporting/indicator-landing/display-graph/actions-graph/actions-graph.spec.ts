@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActionsGraph } from './actions-graph';
+import { ActionsGraphComponent } from './actions-graph';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
-describe('ActionsGraph', () => {
-  let component: ActionsGraph;
-  let fixture: ComponentFixture<ActionsGraph>;
+describe('ActionsGraphComponent', () => {
+  let component: ActionsGraphComponent;
+  let fixture: ComponentFixture<ActionsGraphComponent>;
 
   const mockIndicator1: DictTerm = { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' };
   const mockIndicator2: DictTerm = { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' };
@@ -45,10 +45,10 @@ describe('ActionsGraph', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ActionsGraph],
+      imports: [ActionsGraphComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ActionsGraph);
+    fixture = TestBed.createComponent(ActionsGraphComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

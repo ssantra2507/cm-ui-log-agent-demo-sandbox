@@ -958,6 +958,65 @@ export class Utilities {
     }
   }
 
+  public static copySvgAsImage(
+    svgElement: SVGElement,
+    titles: { text: string; font: string; color: string }[] = []
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!svgElement) {
+        reject(new Error('No SVG element provided'));
+        return;
+      }
+
+      const svgData = new XMLSerializer().serializeToString(svgElement);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      const titlePadding = 20;
+      const titleLineHeight = 28;
+      const subTitleLineHeight = 22;
+      const titleHeight = titles.length > 0
+        ? titlePadding + titles.reduce((h, _, i) => h + (i === 0 ? titleLineHeight : subTitleLineHeight), 0) + titlePadding
+        : 0;
+
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height + titleHeight;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        let yOffset = titlePadding;
+        titles.forEach((t, i) => {
+          ctx.font = t.font;
+          ctx.fillStyle = t.color;
+          ctx.textAlign = 'center';
+          yOffset += i === 0 ? titleLineHeight : subTitleLineHeight;
+          ctx.fillText(t.text, canvas.width / 2, yOffset);
+        });
+
+        ctx.drawImage(img, 0, titleHeight);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => {
+          if (blob) {
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(resolve, reject);
+          } else {
+            reject(new Error('Failed to create image blob'));
+          }
+        }, 'image/png');
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Failed to load SVG image'));
+      };
+
+      img.src = url;
+    });
+  }
+
   /** Function to filter and array based on a flag
    * @param items Array of the data
    * @param flag Items are filter based on the value of the flag

@@ -46,7 +46,9 @@ import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
-import {  ActionsGraphComponent } from './actions-graph/actions-graph';
+import { ActionsGraphComponent } from './actions-graph/actions-graph';
+import { Utilities } from 'src/cm-core/classes/utilities';
+
 
 @Component({
   selector: 'cm-app-display-graph',
@@ -1921,6 +1923,39 @@ export class DisplayGraphComponent
 
   toggleDetailsPopup(): void {
     this.showDetailsPopup = !this.showDetailsPopup;
+  }
+
+  copyChartAsImage(): void {
+    const chartWrapper = this.elementRef.nativeElement.querySelector('.chart-wrapper');
+    const svgElement = chartWrapper?.querySelector('svg');
+    if (!svgElement) return;
+
+    const titles: { text: string; font: string; color: string }[] = [];
+    if (this.graphHeaderTitle) {
+      titles.push({
+        text: this.graphHeaderTitle,
+        font: `bold 18px ${this.graphFontFamily || 'Tahoma'}`,
+        color: this.graphTextColor || '#292e35',
+      });
+    }
+    if (this.graphHeaderTitle2) {
+      titles.push({
+        text: this.graphHeaderTitle2,
+        font: `14px ${this.graphFontFamily2 || 'Tahoma'}`,
+        color: this.graphTextColor2 || '#292e35',
+      });
+    }
+    if (this.graphHeaderTitle3) {
+      titles.push({
+        text: this.graphHeaderTitle3,
+        font: `14px ${this.graphFontFamily3 || 'Tahoma'}`,
+        color: this.graphTextColor3 || '#292e35',
+      });
+    }
+
+    Utilities.copySvgAsImage(svgElement, titles).then(() => {
+      this.toastService.genericToast('Graph copied as an image', 'You can now paste it anywhere you need.', 'success');
+    });
   }
 
   private updateDetailProperties(payload: SmarTrackCompile): void {

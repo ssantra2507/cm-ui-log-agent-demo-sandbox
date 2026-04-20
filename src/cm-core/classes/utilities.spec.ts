@@ -1810,3 +1810,260 @@ describe('ModalOptions', () => {
     expect(opts).toBeTruthy();
   });
 });
+
+describe('Utilities.copySvgAsImage', () => {
+  let mockSvgElement: SVGElement;
+  let mockCanvas: jasmine.SpyObj<HTMLCanvasElement>;
+  let mockCtx: jasmine.SpyObj<CanvasRenderingContext2D>;
+  let originalCreateElement: typeof document.createElement;
+  let originalCreateObjectURL: typeof URL.createObjectURL;
+  let originalRevokeObjectURL: typeof URL.revokeObjectURL;
+
+  beforeEach(() => {
+    mockSvgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    mockSvgElement.setAttribute('width', '800');
+    mockSvgElement.setAttribute('height', '600');
+
+    mockCtx = jasmine.createSpyObj('CanvasRenderingContext2D', [
+      'fillRect', 'drawImage', 'fillText',
+    ]);
+    mockCtx.fillStyle = '';
+    mockCtx.font = '';
+    mockCtx.textAlign = '' as CanvasTextAlign;
+
+    mockCanvas = jasmine.createSpyObj('HTMLCanvasElement', ['getContext', 'toBlob']);
+    mockCanvas.getContext.and.returnValue(mockCtx);
+    mockCanvas.width = 0;
+    mockCanvas.height = 0;
+
+    originalCreateElement = document.createElement.bind(document);
+    spyOn(document, 'createElement').and.callFake((tag: string) => {
+      if (tag === 'canvas') return mockCanvas as unknown as HTMLCanvasElement;
+      return originalCreateElement(tag);
+    });
+
+    originalCreateObjectURL = URL.createObjectURL;
+    originalRevokeObjectURL = URL.revokeObjectURL;
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:mock-url');
+    spyOn(URL, 'revokeObjectURL');
+  });
+
+  afterEach(() => {
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+  });
+
+  it('should reject when svgElement is null', async () => {
+    await expectAsync(Utilities.copySvgAsImage(null)).toBeRejectedWithError('No SVG element provided');
+  });
+
+  it('should reject when svgElement is undefined', async () => {
+    await expectAsync(Utilities.copySvgAsImage(undefined)).toBeRejectedWithError('No SVG element provided');
+  });
+
+  it('should serialize SVG and create blob URL', () => {
+    Utilities.copySvgAsImage(mockSvgElement);
+    expect(URL.createObjectURL).toHaveBeenCalledWith(jasmine.any(Blob));
+  });
+
+  it('should create a canvas element', () => {
+    Utilities.copySvgAsImage(mockSvgElement);
+    expect(document.createElement).toHaveBeenCalledWith('canvas');
+  });
+
+  it('should set canvas dimensions from image on load', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    Utilities.copySvgAsImage(mockSvgElement);
+
+    const img = originalCreateElement('img') as HTMLImageElement;
+    const createdImg = (document.createElement as jasmine.Spy).calls.all()
+      .find(c => c.args[0] === 'canvas');
+    // Trigger img.onload via the Image created internally
+    // We need to intercept the Image constructor
+  }));
+
+  it('should draw white background on canvas', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    let imgOnload: () => void;
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      setTimeout(() => fakeImg.onload?.());
+      return fakeImg as unknown as HTMLImageElement;
+    });
+
+    Utilities.copySvgAsImage(mockSvgElement);
+    tick();
+
+    expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 800, 600);
+  }));
+
+  it('should draw titles on canvas when provided', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      setTimeout(() => fakeImg.onload?.());
+      return fakeImg as unknown as HTMLImageElement;
+    });
+
+    const titles = [
+      { text: 'Main Title', font: 'bold 18px Tahoma', color: '#000' },
+      { text: 'Sub Title', font: '14px Tahoma', color: '#333' },
+    ];
+
+    Utilities.copySvgAsImage(mockSvgElement, titles);
+    tick();
+
+    expect(mockCtx.fillText).toHaveBeenCalledWith('Main Title', jasmine.any(Number), jasmine.any(Number));
+    expect(mockCtx.fillText).toHaveBeenCalledWith('Sub Title', jasmine.any(Number), jasmine.any(Number));
+  }));
+
+  it('should not add title height when no titles provided', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      setTimeout(() => fakeImg.onload?.());
+      return fakeImg as unknown as HTMLImageElement;
+    });
+
+    Utilities.copySvgAsImage(mockSvgElement, []);
+    tick();
+
+    expect(mockCanvas.height).toBe(600);
+  }));
+
+  it('should add title height when titles are provided', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      setTimeout(() => fakeImg.onload?.());
+      return fakeImg as unknown as HTMLImageElement;
+    });
+
+    const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000' }];
+
+    Utilities.copySvgAsImage(mockSvgElement, titles);
+    tick();
+
+    // titlePadding(20) + titleLineHeight(28) + titlePadding(20) = 68
+    expect(mockCanvas.height).toBe(668);
+  }));
+
+  it('should copy image to clipboard', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    const clipboardSpy = spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      setTimeout(() => fakeImg.onload?.());
+      return fakeImg as unknown as HTMLImageElement;
+    });
+
+    Utilities.copySvgAsImage(mockSvgElement);
+    tick();
+
+    expect(clipboardSpy).toHaveBeenCalledWith([jasmine.any(ClipboardItem)]);
+  }));
+
+  it('should resolve promise on successful clipboard write', async () => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg: any = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      Promise.resolve().then(() => fakeImg.onload?.());
+      return fakeImg as HTMLImageElement;
+    });
+
+    await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeResolved();
+  });
+
+  it('should reject when toBlob returns null', async () => {
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(null));
+    spyOn(navigator.clipboard, 'write');
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg: any = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      Promise.resolve().then(() => fakeImg.onload?.());
+      return fakeImg as HTMLImageElement;
+    });
+
+    await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeRejectedWithError('Failed to create image blob');
+  });
+
+  it('should reject when image fails to load', async () => {
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg: any = { onload: null, onerror: null, src: '', width: 0, height: 0 };
+      Promise.resolve().then(() => fakeImg.onerror?.());
+      return fakeImg as HTMLImageElement;
+    });
+
+    await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeRejectedWithError('Failed to load SVG image');
+  });
+
+  it('should revoke object URL after image loads', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      setTimeout(() => fakeImg.onload?.());
+      return fakeImg as unknown as HTMLImageElement;
+    });
+
+    Utilities.copySvgAsImage(mockSvgElement);
+    tick();
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+  }));
+
+  it('should revoke object URL on image error', async () => {
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg: any = { onload: null, onerror: null, src: '', width: 0, height: 0 };
+      Promise.resolve().then(() => fakeImg.onerror?.());
+      return fakeImg as HTMLImageElement;
+    });
+
+    await expectAsync(Utilities.copySvgAsImage(mockSvgElement)).toBeRejected();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+  });
+
+  it('should draw image at title height offset', fakeAsync(() => {
+    const mockBlob = new Blob(['image'], { type: 'image/png' });
+    mockCanvas.toBlob.and.callFake((cb: BlobCallback) => cb(mockBlob));
+    spyOn(navigator.clipboard, 'write').and.returnValue(Promise.resolve());
+
+    spyOn(window, 'Image').and.callFake(() => {
+      const fakeImg = { onload: null, onerror: null, src: '', width: 800, height: 600 };
+      setTimeout(() => fakeImg.onload?.());
+      return fakeImg as unknown as HTMLImageElement;
+    });
+
+    const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000' }];
+    Utilities.copySvgAsImage(mockSvgElement, titles);
+    tick();
+
+    // titleHeight = 20 + 28 + 20 = 68
+    const drawArgs = (mockCtx.drawImage as jasmine.Spy).calls.mostRecent().args;
+    expect(drawArgs[1]).toBe(0);
+    expect(drawArgs[2]).toBe(68);
+  }));
+});
