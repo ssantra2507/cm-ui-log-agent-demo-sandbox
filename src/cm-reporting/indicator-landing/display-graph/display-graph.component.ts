@@ -42,12 +42,13 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
 import { ActionsGraphComponent } from './actions-graph/actions-graph';
-import { Utilities } from 'src/cm-core/classes/utilities';
+
 
 
 @Component({
