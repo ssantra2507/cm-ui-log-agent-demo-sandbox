@@ -1,10 +1,12 @@
-import { Component, Input, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, Input, CUSTOM_ELEMENTS_SCHEMA, HostListener, ElementRef, signal } from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FormControl } from '@angular/forms';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
   selector: 'cm-app-actions-graph',
-  imports: [],
+  imports: [CmCoreModule],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './actions-graph.html',
@@ -16,6 +18,18 @@ export class ActionsGraphComponent {
   @Input() facilities: DictTerm[] = [];
   @Input() shouldAggregate: boolean = false;
   @Input() graphHeaderTitle: string = '';
+  showNotesTooltip = signal(false);
+  exportNoteControl = new FormControl('');
+
+  constructor(private elementRef: ElementRef){}
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const notesWrapper = this.elementRef.nativeElement.querySelector('.notes-tooltip-wrapper');
+    if (this.showNotesTooltip() && notesWrapper && !notesWrapper.contains(event.target)) {
+      this.showNotesTooltip.set(false);
+    }
+  }
 
   exportToCSV(): void {
     if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) return;
