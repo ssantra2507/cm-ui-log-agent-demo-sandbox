@@ -1,7 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { FormlyBaseComponent } from '../formly-base.component';
 
-/** Formly dictionary field component declaration */
 @Component({
   standalone: false,
   selector: 'formly-field-custom-dictionary',
@@ -16,11 +15,5 @@ import { FormlyBaseComponent } from '../formly-base.component';
     }
   `
 })
+export class FormlyDictionaryComponent extends FormlyBaseComponent {}
 
-/** Export Class for FormlyDictionaryComponent */
-export class FormlyDictionaryComponent extends FormlyBaseComponent implements OnInit {
-  /** OnInit */
-  ngOnInit() {
-    // Additional initialization if needed
-  }
-}

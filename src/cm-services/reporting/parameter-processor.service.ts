@@ -11,15 +11,9 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 export class ParameterProcessorService {
   private reportTrackService = inject(ReporTrackService);
 
-  /** Reverse map: DictionaryEnum value → key name (e.g. 'Facility_501' → 'Facilities') */
-  private readonly dictionaryValueToKey: Map<string, string>;
-
-  constructor() {
-    this.dictionaryValueToKey = new Map<string, string>();
-    for (const key of Object.keys(DictionaryEnum)) {
-      this.dictionaryValueToKey.set(DictionaryEnum[key], key);
-    }
-  }
+  private readonly dictionaryValueToKey = new Map<string, string>(
+    Object.keys(DictionaryEnum).map(key => [DictionaryEnum[key], key])
+  );
 
   /**
    * Convert ReporTrackReportParameter[] to FormlyFieldConfig[].
@@ -47,7 +41,7 @@ export class ParameterProcessorService {
       apiCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(lastField).pipe(
         map(result => {
           const lookupDictionary = result?.LookupDictionary;
-          if (lookupDictionary) {
+          if (lookupDictionary && lookupDictionary !== 'None') {
             return this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary;
           }
           return '';
@@ -76,17 +70,19 @@ export class ParameterProcessorService {
   }
 
   private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string): ExtendedFormlyFieldConfig {
+    const label = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
+
     const baseConfig: ExtendedFormlyFieldConfig = {
       key: param.OID?.toString() || param.DisplayName,
       className: 'col-12 mb-3 d-block',
       props: {
-        label: param.DisplayName,
+        label,
         required: param.Mandatory,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: param.DisplayName,
+        label,
         required: param.Mandatory,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
@@ -116,7 +112,7 @@ export class ParameterProcessorService {
     }
 
     // Dictionary Lookup (InList/NotInList with DataSourceFields)
-    if ((operator === 'InList' || operator === 'NotInList') && param.DataSourceFields?.length > 1) {
+    if ((operator === 'InList' || operator === 'NotInList') && param.DataSourceFields?.length > 1 && resolvedDictionary) {
       return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
@@ -132,6 +128,7 @@ export class ParameterProcessorService {
   ): ExtendedFormlyFieldConfig {
     // Use unique keys for each text field at the top level
     const paramKey = param.OID?.toString() || param.DisplayName;
+    const label = config.props.label;
 
     const startTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
@@ -147,13 +144,13 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: `${param.DisplayName} - Start`,
+        label: `${label} - Start`,
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: `${param.DisplayName} - Start`,
+        label: `${label} - Start`,
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
@@ -174,13 +171,13 @@ export class ParameterProcessorService {
         model: null,
       },
       props: {
-        label: `${param.DisplayName} - End`,
+        label: `${label} - End`,
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
-        label: `${param.DisplayName} - End`,
+        label: `${label} - End`,
         type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
@@ -204,10 +201,7 @@ export class ParameterProcessorService {
     config.wrappers = ['form-field'];
     config.className = 'col-12 mb-3 d-block w-99';
 
-    // Remove "..." from display name (e.g. "Encounter... Patient Name" → "Encounter Patient Name")
-    const label = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
-
-    // Use resolved dictionary name from API, fallback to SpecialLookup
+    const label = config.props.label;
     const dictionary = resolvedDictionary || param.SpecialLookup;
 
     config.props = {
@@ -280,20 +274,12 @@ export class ParameterProcessorService {
     config.props = {
       ...config.props,
       type: 'text',
-      label: param.DisplayName,
     };
     config.templateOptions = {
       ...config.templateOptions,
       type: 'text',
-      label: param.DisplayName,
     };
     return config;
   }
 
-  /**
-   * Check if parameters array has any visible fields
-   */
-  hasVisibleParameters(parameters: ReporTrackReportParameter[]): boolean {
-    return parameters?.some(p => p.PromptForValues) || false;
-  }
 }
