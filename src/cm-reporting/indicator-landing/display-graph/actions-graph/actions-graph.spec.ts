@@ -588,41 +588,26 @@ describe('ActionsGraphComponent', () => {
   });
 
   describe('exportToTextDelimited', () => {
-    let createElementSpy: jasmine.Spy;
-    let appendChildSpy: jasmine.Spy;
-    let clickSpy: jasmine.Spy;
-    let removeChildSpy: jasmine.Spy;
+    let utilitiesTextExportSpy: jasmine.Spy;
 
     beforeEach(() => {
       // Reset the static counter before each test
       (ActionsGraphComponent as any).bookCounter = 1;
 
-      // Mock DOM methods
-      const mockLink = {
-        setAttribute: jasmine.createSpy('setAttribute'),
-        click: jasmine.createSpy('click'),
-        style: {}
-      };
-
-      createElementSpy = spyOn(document, 'createElement').and.returnValue(mockLink as any);
-      appendChildSpy = spyOn(document.body, 'appendChild');
-      removeChildSpy = spyOn(document.body, 'removeChild');
-      clickSpy = mockLink.click;
-
-      spyOn(URL, 'createObjectURL').and.returnValue('blob:mock-url');
-      spyOn(URL, 'revokeObjectURL');
+      // Spy on Utilities.exportTextDelimitedFile
+      utilitiesTextExportSpy = spyOn(Utilities, 'exportTextDelimitedFile');
     });
 
     it('should return early if rawIndicatorData is empty', () => {
       component.rawIndicatorData = [];
       component.exportToTextDelimited();
-      expect(createElementSpy).not.toHaveBeenCalled();
+      expect(utilitiesTextExportSpy).not.toHaveBeenCalled();
     });
 
     it('should return early if rawIndicatorData is null', () => {
       component.rawIndicatorData = null;
       component.exportToTextDelimited();
-      expect(createElementSpy).not.toHaveBeenCalled();
+      expect(utilitiesTextExportSpy).not.toHaveBeenCalled();
     });
 
     it('should use Book naming convention for filename', () => {
@@ -639,9 +624,9 @@ describe('ActionsGraphComponent', () => {
 
       component.exportToTextDelimited();
 
-      expect(createElementSpy).toHaveBeenCalledWith('a');
-      const mockLink = createElementSpy.calls.mostRecent().returnValue;
-      expect(mockLink.setAttribute).toHaveBeenCalledWith('download', 'Book1.txt');
+      expect(utilitiesTextExportSpy).toHaveBeenCalled();
+      const filename = utilitiesTextExportSpy.calls.mostRecent().args[1];
+      expect(filename).toBe('Book1.txt');
     });
 
     it('should increment Book counter with each export', () => {
@@ -657,12 +642,12 @@ describe('ActionsGraphComponent', () => {
       ];
 
       component.exportToTextDelimited();
-      let mockLink = createElementSpy.calls.mostRecent().returnValue;
-      expect(mockLink.setAttribute).toHaveBeenCalledWith('download', 'Book1.txt');
+      let filename = utilitiesTextExportSpy.calls.mostRecent().args[1];
+      expect(filename).toBe('Book1.txt');
 
       component.exportToTextDelimited();
-      mockLink = createElementSpy.calls.mostRecent().returnValue;
-      expect(mockLink.setAttribute).toHaveBeenCalledWith('download', 'Book2.txt');
+      filename = utilitiesTextExportSpy.calls.mostRecent().args[1];
+      expect(filename).toBe('Book2.txt');
     });
 
     it('should create text file with tab delimiters', () => {
@@ -680,8 +665,9 @@ describe('ActionsGraphComponent', () => {
 
       component.exportToTextDelimited();
 
-      expect(createElementSpy).toHaveBeenCalled();
-      expect(clickSpy).toHaveBeenCalled();
+      expect(utilitiesTextExportSpy).toHaveBeenCalled();
+      const textContent = utilitiesTextExportSpy.calls.mostRecent().args[0];
+      expect(textContent).toContain('\t'); // Should contain tab delimiter
     });
 
     it('should use same format logic as CSV export', () => {
@@ -699,6 +685,7 @@ describe('ActionsGraphComponent', () => {
       ];
 
       expect(() => component.exportToTextDelimited()).not.toThrow();
+      expect(utilitiesTextExportSpy).toHaveBeenCalled();
     });
   });
 });

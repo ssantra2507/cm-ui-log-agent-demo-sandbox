@@ -427,17 +427,8 @@ export class ActionsGraphComponent {
       }
     }
 
-    // Create and download the text file
+    // Create and download the text file using Utilities
     const filename = `Book${ActionsGraphComponent.bookCounter++}.txt`;
-    const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    Utilities.exportTextDelimitedFile(textContent, filename);
   }
 }
