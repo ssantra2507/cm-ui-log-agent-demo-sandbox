@@ -46,3 +46,11 @@ testem.log
 .DS_Store
 Thumbs.db
 /ui-test-wdio/package-lock.json
+
+# MCP Servers
+.mcp-servers/*/node_modules/
+.mcp-servers/*/.env
+.mcp-servers/*/package-lock.json
+
+# Claude Code local settings
+.claude/settings.local.json

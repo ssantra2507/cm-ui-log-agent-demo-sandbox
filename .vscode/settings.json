@@ -2,5 +2,18 @@
   "workbench.colorCustomizations": {},
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnSave": true,
-  "angular.enable-strict-mode-prompt": false
+  "angular.enable-strict-mode-prompt": false,
+
+  // Azure Boards Configuration
+  "team.pollingInterval": 5,
+  "team.showWelcomeMessage": false,
+  "team.rememberUser": true,
+
+  // Git commit template with ADO reference
+  "git.inputValidationLength": 500,
+  "git.inputValidationSubjectLength": 72,
+
+  // SCM (Source Control) settings for work item linking
+  "scm.inputFontSize": 13,
+  "scm.defaultViewMode": "tree"
 }
