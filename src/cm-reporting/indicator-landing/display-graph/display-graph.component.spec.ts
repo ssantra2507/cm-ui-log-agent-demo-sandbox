@@ -176,7 +176,7 @@ describe('DisplayGraphComponent', () => {
         { provide: CoreService, useValue: coreServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
         { provide: DashboardServiceAPI, useValue: dashboardServiceApiMock },
-        { provide: ToastNotificationService, useValue: {} },
+        { provide: ToastNotificationService, useValue: { genericToast: jasmine.createSpy('genericToast') } },
         { provide: ToastrService, useValue: {} },
         {
           provide: FieldRulesService,
@@ -5947,6 +5947,135 @@ describe('DisplayGraphComponent', () => {
       expect(spy).toHaveBeenCalledWith(newPayload);
       expect(component.detailStartDate).toBe('03/2026');
       expect(component.detailEndDate).toBe('09/2026');
+    });
+  });
+
+  describe('onPointClick', () => {
+    let toastServiceMock: any;
+
+    beforeEach(() => {
+      toastServiceMock = TestBed.inject(ToastNotificationService);
+      routerMock.navigate.calls.reset();
+    });
+
+    it('should show warning toast when clicked point has no value (0)', () => {
+      const event = { target: { value: 0 } };
+      component.onPointClick(event);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should show warning toast when clicked point has null value', () => {
+      const event = { target: { value: null } };
+      component.onPointClick(event);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should show warning toast when clicked point has undefined value', () => {
+      const event = { target: { value: undefined } };
+      component.onPointClick(event);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should navigate to indicator-drilldown when clicked point has a valid value', () => {
+      const event = { target: { value: 42 } };
+      component.onPointClick(event);
+
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/reporting/indicator-drilldown/GIND']);
+    });
+
+    it('should set pointClickHandled flag so onSeriesClick skips', () => {
+      const pointEvent = { target: { value: 42 } };
+      component.onPointClick(pointEvent);
+
+      const seriesEvent = {
+        target: {
+          getAllPoints: () => [{ x: 50, value: 10, getBoundingRect: () => ({ x: 50 }) }],
+        },
+        event: { offsetX: 50 },
+      };
+      component.onSeriesClick(seriesEvent);
+
+      // onPointClick navigated once, onSeriesClick should not navigate again
+      expect(routerMock.navigate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('onSeriesClick', () => {
+    let toastServiceMock: any;
+
+    beforeEach(() => {
+      toastServiceMock = TestBed.inject(ToastNotificationService);
+      routerMock.navigate.calls.reset();
+      toastServiceMock.genericToast.calls.reset();
+    });
+
+    it('should navigate to drilldown when first point has a valid value', () => {
+      const event = {
+        target: { getAllPoints: () => [{ value: 10, data: {}, name: 'Series A' }] },
+      };
+      component.onSeriesClick(event);
+
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/reporting/indicator-drilldown/GIND']);
+    });
+
+    it('should show warning toast when first point has value 0', () => {
+      const event = {
+        target: { getAllPoints: () => [{ value: 0, data: {}, name: 'Series A' }] },
+      };
+      component.onSeriesClick(event);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should show warning toast when series has no points', () => {
+      const event = {
+        target: { getAllPoints: () => [] },
+      };
+      component.onSeriesClick(event);
+
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'No data available',
+        'No data available for the selected point.',
+        'warning'
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should skip when pointClickHandled flag is true and reset the flag', () => {
+      (component as any).pointClickHandled = true;
+
+      const event = {
+        target: { getAllPoints: () => [{ value: 10, data: {}, name: 'Series A' }] },
+      };
+      component.onSeriesClick(event);
+
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+      expect((component as any).pointClickHandled).toBeFalse();
     });
   });
 });

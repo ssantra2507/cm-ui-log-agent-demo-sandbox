@@ -174,7 +174,7 @@
                 <!--Common Charts (bar, line, etc.)-->
                 @if (isCommonChart) {
                 <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette" [margin]="chartMargin"
-                  [valueAxis]="valueAxisConfig" (onDrawn)="onChartDrawn()" class="responsive-chart px-2">
+                  [valueAxis]="valueAxisConfig" (onDrawn)="onChartDrawn()" (onPointClick)="onPointClick($event)" (onSeriesClick)="onSeriesClick($event)" class="responsive-chart px-2">
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                   <dxo-common-series-settings argumentField="label" name="Indicators"
                     [ignoreEmptyPoints]="false"></dxo-common-series-settings>
@@ -241,7 +241,7 @@
                 <!--Pie Charts (pie and doughnut)-->
                 @if (isPieChart) {
                 <dx-pie-chart [dataSource]="dataSource" [type]="chartType" [palette]="chartPalette" class="px-2"
-                  resolveLabelOverlapping="hide" #dxChartComponent (onDrawn)="onChartDrawn()">
+                  resolveLabelOverlapping="hide" #dxChartComponent (onDrawn)="onChartDrawn()" (onPointClick)="onPointClick($event)">
                   @if (shouldAggregate) {
                   <!-- Aggregated mode: one series per indicator (sum of all facilities) -->
                   @for (item of this.indicators; track item) {
@@ -275,7 +275,7 @@
 
                 @if(isPolarChart) {
                 <dx-polar-chart [dataSource]="dataSource" [palette]="chartPalette" class="px-2" #dxChartComponent
-                  (onDrawn)="onChartDrawn()">
+                  (onDrawn)="onChartDrawn()" (onPointClick)="onPointClick($event)">
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                   @if (shouldAggregate) {
                   <!-- Aggregated mode: one series per indicator (sum of all facilities) -->

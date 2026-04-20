@@ -130,7 +130,7 @@ export class DisplayGraphComponent
     rotationAngle: 0,
     overlappingBehavior: 'hide',
   };
-
+  private pointClickHandled = false;
   // Argument axis (X-axis) properties for template binding
   protected argumentAxisLabelRotationAngle = 0;
   protected argumentAxisLabelDisplayMode: 'rotate' | 'stagger' | 'standard' = 'stagger';
@@ -713,6 +713,38 @@ export class DisplayGraphComponent
     });
 
     return items;
+  }
+
+  onPointClick(e: any): void {
+    this.pointClickHandled = true;
+    const value = e.target.value;
+
+    if (!value || value === 0) {
+      this.toastService.genericToast('No data available', 'No data available for the selected point.', 'warning');
+      return;
+    }
+
+    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`]);
+  }
+
+  onSeriesClick(e: any): void {
+    // Skip if onPointClick already handled this click (bar, line, scatter, etc.)
+    if (this.pointClickHandled) {
+      this.pointClickHandled = false;
+      return;
+    }
+
+    // For area-type charts (area, stackedArea, stepArea), onPointClick doesn't fire
+    // when clicking the filled region. Grab the first point for its name, data and value.
+    const series = e.target;
+    const point = series.getAllPoints()?.[0];
+
+    if (!point || !point.value || point.value === 0) {
+      this.toastService.genericToast('No data available', 'No data available for the selected point.', 'warning');
+      return;
+    }
+
+    this.router.navigate([`/reporting/indicator-drilldown/${this.functionCode}`]);
   }
 
   /**
