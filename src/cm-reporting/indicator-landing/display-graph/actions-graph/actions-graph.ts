@@ -32,7 +32,7 @@ export class ActionsGraphComponent {
       this.showNotesTooltip = false;
       this.cdr.markForCheck();
     }
-  };
+  }
 
   exportToCSV(): void {
     if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) return;
