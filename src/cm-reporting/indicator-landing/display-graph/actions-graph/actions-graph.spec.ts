@@ -102,6 +102,24 @@ describe('ActionsGraphComponent', () => {
       component.graphHeaderTitle = 'Test Graph Title';
       expect(component.graphHeaderTitle).toBe('Test Graph Title');
     });
+
+    it('should have default isCrosstabGraph as false', () => {
+      expect(component.isCrosstabGraph).toBe(false);
+    });
+
+    it('should accept isCrosstabGraph input', () => {
+      component.isCrosstabGraph = true;
+      expect(component.isCrosstabGraph).toBe(true);
+    });
+
+    it('should have default isProviderGraph as false', () => {
+      expect(component.isProviderGraph).toBe(false);
+    });
+
+    it('should accept isProviderGraph input', () => {
+      component.isProviderGraph = true;
+      expect(component.isProviderGraph).toBe(true);
+    });
   });
 
   describe('exportToCSV', () => {

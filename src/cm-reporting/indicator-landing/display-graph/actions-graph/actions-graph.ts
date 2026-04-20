@@ -27,6 +27,8 @@ export class ActionsGraphComponent {
   @Input() facilities: DictTerm[] = [];
   @Input() shouldAggregate: boolean = false;
   @Input() graphHeaderTitle: string = '';
+  @Input() isCrosstabGraph: boolean = false;
+  @Input() isProviderGraph: boolean = false;
   @Output() openProvidersGraphEvent = new EventEmitter<void>();
   @Output() openCrosstabsGraphEvent = new EventEmitter<void>();
 

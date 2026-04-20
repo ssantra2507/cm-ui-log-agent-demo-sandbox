@@ -46,6 +46,7 @@
     </div>
     }
   </div>
+  @if (!isCrosstabGraph && !isProviderGraph) {
   <sympl-tertiary-button
     icon="si-stethoscope"
     (click)="openProvidersGraph()"
@@ -60,4 +61,5 @@
     class="mirror-sympl-tools-menu"
   >
   </sympl-tertiary-button>
+  }
 </div>

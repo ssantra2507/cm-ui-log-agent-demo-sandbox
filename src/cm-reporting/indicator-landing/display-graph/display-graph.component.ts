@@ -111,6 +111,7 @@ export class DisplayGraphComponent
   protected showCrossTabSidebar: boolean = false;
   protected readonly MAX_LEGENDS_DISPLAY = 8; // Show "Show more" if more than 8 legends
   protected isCrosstabGraph: boolean = false; // Track if this is a crosstab graph page
+  protected isProviderGraph: boolean = false; // Track if this is a provider graph page
 
   // Graph details for modal
   protected graphStartMonth: string = '';
@@ -594,15 +595,21 @@ export class DisplayGraphComponent
   initializePageTracking() {
     const route = this.router.url;
 
-    // Check if this is a crosstab route
+    // Check if this is a crosstab or provider route
     const isCrosstabRoute = route.includes('display-graph-crosstab');
+    const isProviderRoute = route.includes('display-graph-provider');
     this.isCrosstabGraph = isCrosstabRoute; // Store flag for template usage
+    this.isProviderGraph = isProviderRoute; // Store flag for template usage
     const timestamp = Date.now();
-    const componentKey = isCrosstabRoute ? `INDICATOR_GRAPH_CROSSTAB_${timestamp}` : 'INDICATOR_GRAPH';
+    const componentKey = isCrosstabRoute
+      ? `INDICATOR_GRAPH_CROSSTAB_${timestamp}`
+      : isProviderRoute
+      ? `INDICATOR_GRAPH_PROVIDER_${timestamp}`
+      : 'INDICATOR_GRAPH';
 
     const pillParams = {
       Name: 'Graph',
-      Description: isCrosstabRoute ? 'Crosstab Graph' : 'IndicatorGraph',
+      Description: isCrosstabRoute ? 'Crosstab Graph' : isProviderRoute ? 'Provider Graph' : 'IndicatorGraph',
       Route: route,
       componentKey,
     };
@@ -802,6 +809,27 @@ export class DisplayGraphComponent
     }
     this.extractColorsFromChart();
     this.applyAxisTextDecoration();
+
+    // Auto-open sidebar for new crosstab/provider pills
+    const stored = this.getStoredData();
+    if (stored?.shouldAutoOpenSidebar) {
+      // Clear the flag immediately to prevent reopening on subsequent renders
+      const storageKey = `OpenItems|${this.footerItemIndex}`;
+      const updatedStorage: DisplayGraphStorageEntity = {
+        ...stored,
+        shouldAutoOpenSidebar: false,
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(updatedStorage));
+
+      // Auto-open the appropriate sidebar after a short delay
+      setTimeout(() => {
+        if (this.isCrosstabGraph) {
+          this.openCrosstabsGraph();
+        } else if (this.isProviderGraph) {
+          this.openProvidersGraph();
+        }
+      }, 100);
+    }
   }
 
   openEditLegendsModal(): void {
@@ -2079,7 +2107,12 @@ export class DisplayGraphComponent
   }
 
   isChartTypeDisabled(key: string): boolean {
-    // Only check special chart types
+    // Disable all special chart types for crosstab and provider graphs
+    if (this.isCrosstabGraph || this.isProviderGraph) {
+      return key === 'pie' || key === 'doughnut' || key === 'Polar_Area' || key === 'Polar_Scatter';
+    }
+
+    // Only check special chart types for regular graphs
     if (key !== 'pie' && key !== 'doughnut' && key !== 'Polar_Area' && key !== 'Polar_Scatter') return false;
 
     // Pie and doughnut charts: disabled if comparison years OR multiple indicators
@@ -2519,8 +2552,10 @@ export class DisplayGraphComponent
     }));
 
     // Build the options for the graph with crosstab filters
+    // Explicitly preserve chartType from current graph
     const crosstabOptions: SmarTrackCompile = {
       ...this.options,
+      chartType: this.options?.chartType || 'bar', // Explicitly preserve current chart type
       Indicators: [{ OID: indicatorOID, Name: indicatorName, Code: this.options.Indicators[0]?.Code || '' }],
       Facilities: {
         ...this.options.Facilities,
@@ -2545,39 +2580,67 @@ export class DisplayGraphComponent
       },
     };
 
-    // Create unique crosstab ID
-    const crosstabId = Date.now().toString();
-    const componentKey = `INDICATOR_GRAPH_CROSSTAB_${crosstabId}`;
+    // Use a single component key for all crosstab graphs
+    // This ensures only one crosstab graph pill exists at a time
+    const componentKey = 'INDICATOR_GRAPH_CROSSTAB';
 
     // Build pill description
     const pillDescription = `${indicatorName} - ${crosstabVarName}`;
 
-    // Keep the sidebar open - do not close it
+    // Close the sidebar before navigating to pill
+    this.sidebarService.setCrossTabSidebarStatus(false);
+    this.showCrossTabSidebar = false;
 
     // Build unique route for crosstab component
     const newRoute = `/reporting/display-graph-crosstab/${this.functionCode}`;
 
-    // Register new pill with unique route
-    const newPillIndex = this.openItemsService.registerItem('Graph', pillDescription, newRoute, componentKey);
+    // Check if a pill with this componentKey already exists
+    const existingItem = this.openItemsService.getItemByProp('componentKey', componentKey);
 
-    // Store crosstab data in session storage with correct key
-    const storageKey = `OpenItem_${componentKey}`;
-    const storageData: DisplayGraphStorageEntity = {
-      ...this.getDataToStore(),
-      options: crosstabOptions,
-      rawIndicatorData: undefined,
-      indData: undefined,
-      chartData: undefined,
-    };
-    sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+    let pillIndex: number;
 
-    // Set graphPayload for the new component (BehaviorSubject will hold the value)
+    if (existingItem && !existingItem.isHidden) {
+      // Pill already exists - update its data and navigate to it
+      pillIndex = existingItem.id;
+
+      // Update the pill description in case it changed
+      this.openItemsService.setItemDescription(pillIndex, pillDescription);
+
+      // Update session storage data for the existing pill
+      const storageKey = `OpenItems|${pillIndex}`;
+      const storageData: DisplayGraphStorageEntity = {
+        ...this.getDataToStore(),
+        options: crosstabOptions,
+        rawIndicatorData: undefined,
+        indData: undefined,
+        chartData: undefined,
+        shouldAutoOpenSidebar: false, // Don't auto-open sidebar for updated pill
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+    } else {
+      // Create new pill
+      pillIndex = this.openItemsService.registerItem('Crosstab Graph', pillDescription, newRoute, componentKey);
+
+      // Store crosstab data in session storage with correct key
+      const storageKey = `OpenItem_${componentKey}`;
+      const storageData: DisplayGraphStorageEntity = {
+        ...this.getDataToStore(),
+        options: crosstabOptions,
+        rawIndicatorData: undefined,
+        indData: undefined,
+        chartData: undefined,
+        shouldAutoOpenSidebar: true, // Auto-open sidebar for new crosstab pill
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+    }
+
+    // Set graphPayload for the component (BehaviorSubject will hold the value)
     this.dashboardService.graphPayload$.next(crosstabOptions);
 
-    // Select the new pill
-    this.openItemsService.selectItem(newPillIndex);
+    // Select the pill (existing or new)
+    this.openItemsService.selectItem(pillIndex);
 
-    // Navigate to the new crosstab component route
+    // Navigate to the crosstab component route
     this.router.navigate([newRoute]);
   }
 
@@ -2602,8 +2665,10 @@ export class DisplayGraphComponent
 
     // Build the options for the graph with provider filters
     // We store provider info in CrossTab structure for consistency
+    // Explicitly preserve chartType from current graph
     const providerOptions: SmarTrackCompile = {
       ...this.options,
+      chartType: this.options?.chartType || 'bar', // Explicitly preserve current chart type
       Indicators: [{ OID: indicatorOID, Name: indicatorName, Code: this.options.Indicators[0]?.Code || '' }],
       Facilities: {
         ...this.options.Facilities,
@@ -2628,9 +2693,9 @@ export class DisplayGraphComponent
       },
     };
 
-    // Create unique provider ID
-    const providerId = Date.now().toString();
-    const componentKey = `INDICATOR_GRAPH_PROVIDER_${providerId}`;
+    // Use a single component key for all provider graphs
+    // This ensures only one provider graph pill exists at a time
+    const componentKey = 'INDICATOR_GRAPH_PROVIDER';
 
     // Build pill description
     const pillDescription = `${indicatorName} - ${providerVarName}`;
@@ -2643,27 +2708,53 @@ export class DisplayGraphComponent
     // Build unique route for provider component
     const newRoute = `/reporting/display-graph-provider/${this.functionCode}`;
 
-    // Register new pill with unique route
-    const newPillIndex = this.openItemsService.registerItem('Graph', pillDescription, newRoute, componentKey);
+    // Check if a pill with this componentKey already exists
+    const existingItem = this.openItemsService.getItemByProp('componentKey', componentKey);
 
-    // Store provider data in session storage with correct key
-    const storageKey = `OpenItem_${componentKey}`;
-    const storageData: DisplayGraphStorageEntity = {
-      ...this.getDataToStore(),
-      options: providerOptions,
-      rawIndicatorData: undefined,
-      indData: undefined,
-      chartData: undefined,
-    };
-    sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+    let pillIndex: number;
 
-    // Set graphPayload for the new component
+    if (existingItem && !existingItem.isHidden) {
+      // Pill already exists - update its data and navigate to it
+      pillIndex = existingItem.id;
+
+      // Update the pill description in case it changed
+      this.openItemsService.setItemDescription(pillIndex, pillDescription);
+
+      // Update session storage data for the existing pill
+      const storageKey = `OpenItems|${pillIndex}`;
+      const storageData: DisplayGraphStorageEntity = {
+        ...this.getDataToStore(),
+        options: providerOptions,
+        rawIndicatorData: undefined,
+        indData: undefined,
+        chartData: undefined,
+        shouldAutoOpenSidebar: false, // Don't auto-open sidebar for updated pill
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+    } else {
+      // Create new pill
+      pillIndex = this.openItemsService.registerItem('Provider Graph', pillDescription, newRoute, componentKey);
+
+      // Store provider data in session storage with correct key
+      const storageKey = `OpenItem_${componentKey}`;
+      const storageData: DisplayGraphStorageEntity = {
+        ...this.getDataToStore(),
+        options: providerOptions,
+        rawIndicatorData: undefined,
+        indData: undefined,
+        chartData: undefined,
+        shouldAutoOpenSidebar: true, // Auto-open sidebar for new provider pill
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+    }
+
+    // Set graphPayload for the component (BehaviorSubject will hold the value)
     this.dashboardService.graphPayload$.next(providerOptions);
 
-    // Select the new pill
-    this.openItemsService.selectItem(newPillIndex);
+    // Select the pill (existing or new)
+    this.openItemsService.selectItem(pillIndex);
 
-    // Navigate to the new provider component route
+    // Navigate to the provider component route
     this.router.navigate([newRoute]);
   }
 }
