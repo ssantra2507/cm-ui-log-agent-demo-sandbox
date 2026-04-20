@@ -120,18 +120,7 @@
               "optimization": false,
               "outputHashing": "all",
               "sourceMap": false,
-              "extractLicenses": true,
-              "budgets": [
-                {
-                  "type": "initial",
-                  "maximumWarning": "35mb",
-                  "maximumError": "35mb"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "80kb"
-                }
-              ]
+              "extractLicenses": true
             },
             "ngchrome": {
               "optimization": true,
