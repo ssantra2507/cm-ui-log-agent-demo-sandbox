@@ -381,7 +381,7 @@
   left: 0;
   z-index: 10000;
   width: 468px;
-  height: 249px;
+  height: auto;
   background: #fff;
   border: 1px solid #dcdfe6;
   padding: 16px;
@@ -462,65 +462,3 @@
 }
 
 
-/* Horizontal Action Menu Bar */
-.horizontal-action-bar {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  padding:0.25rem 2.25rem 0.375rem;
-  flex-wrap: wrap;
-  border-bottom: 1px solid #e2e6ef;
-}
-
-/* Override sympl-tertiary-button inside the action bar */
-.horizontal-action-bar ::ng-deep .sympl-tertiary-button {
-  display: flex;
-  align-items: center;
-  gap: 0.3125rem;
-  padding: 0.25rem 0.75rem;
-  background: none !important;
-  border: none !important;
-  border-radius: 0 !important;
-  font-size: 0.8125rem !important;
-  color: #333333 !important;
-  cursor: pointer;
-  white-space: nowrap;
-  font-family: inherit;
-  box-shadow: none !important;
-}
-
-.horizontal-action-bar ::ng-deep .sympl-tertiary-button:hover {
-  color: #1a6fb5 !important;
-  background: none !important;
-  text-decoration: none !important;
-}
-
-.horizontal-action-bar ::ng-deep .sympl-tertiary-button__text {
-  font-size: 0.8125rem !important;
-  color: inherit !important;
-  text-decoration: none !important;
-}
-
-.horizontal-action-bar ::ng-deep .sympl-tertiary-button__icon {
-  font-size: 0.875rem !important;
-  color: #2a9d8f !important;
-}
-
-/* Pipe separators between buttons */
-.horizontal-action-bar .mirror-sympl-tools-menu {
-  position: relative;
-}
-
-.horizontal-action-bar .mirror-sympl-tools-menu:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 20%;
-  height: 60%;
-  width: 0.0625rem;
-  background: #cccccc;
-}
-
-.horizontal-action-bar .mirror-sympl-tools-menu::after {
-  display: none;
-}

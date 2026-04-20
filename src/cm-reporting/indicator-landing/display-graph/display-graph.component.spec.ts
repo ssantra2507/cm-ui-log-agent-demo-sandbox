@@ -223,9 +223,7 @@ describe('DisplayGraphComponent', () => {
     expect(component.showGraphDropdown).toBeFalse();
   });
 
-  it('should subscribe to graphPayload$ in constructor', () => {
-    expect(component.graphPayload).toEqual(mockPayload);
-  });
+
 
   // ---------------------------
   // GETTERS

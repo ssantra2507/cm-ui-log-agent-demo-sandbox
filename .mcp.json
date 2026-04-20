@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "azure-devops": {
+      "command": "node",
+      "args": [".mcp-servers/azure-devops/index.js"],
+      "env": {
+        "ADO_ORG_URL": "https://dev.azure.com/symplr",
+        "ADO_PROJECT": "GRC",
+        "ADO_TOKEN": "${ADO_TOKEN}"
+      }
+    }
+  }
+}

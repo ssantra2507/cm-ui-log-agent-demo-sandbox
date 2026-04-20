@@ -8,6 +8,50 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Browser Support**: Chrome >61, Edge >79, Firefox >60, iOS >11
 
+## Azure DevOps Integration
+
+This project integrates Azure DevOps (ADO) with Claude Code via MCP server for streamlined bug fixing.
+
+### Available Claude Commands
+
+**Get Bug Information:**
+```
+Claude, get my active ADO bugs
+Claude, get ADO bug 1481589
+Claude, search ADO for bugs with "authentication"
+Claude, search ADO for bugs in Resolved state
+```
+
+**Update Bug Status:**
+```
+Claude, update ADO bug 1481589 to Resolved
+Claude, update ADO bug 1481589 to Resolved with comment "Fixed and tested"
+Claude, add comment to ADO bug 1481589: "Investigation in progress"
+```
+
+**Bug Fix Workflow:**
+```
+Claude, create branch for bug 1481589
+Claude, analyze bug 1481589 and propose a fix
+Claude, implement the fix
+Claude, create PR for this bug fix
+```
+
+See [ADO_WORKFLOW.md](ADO_WORKFLOW.md) for complete workflow documentation.
+
+### Branch and Commit Patterns
+
+- **Branch**: `AB#1481589-description` or `bug-1481589-description`
+- **Commit**: `AB#1481589 Your message` (git hooks auto-inject from branch)
+- **PR Title**: Must reference `AB#1481589`
+
+### Git Hooks
+
+- `commit-msg`: Validates AB# reference in commits
+- `prepare-commit-msg`: Auto-injects AB# from branch name
+
+Hooks location: `.git/hooks/`
+
 ## Architecture & Patterns
 
 ### Module Structure

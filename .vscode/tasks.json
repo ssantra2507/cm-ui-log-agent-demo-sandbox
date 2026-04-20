@@ -66,6 +66,99 @@
       "options": {
         "cwd": "${workspaceFolder}"
       }
+    },
+    {
+      "label": "ADO: Get My Bugs",
+      "type": "shell",
+      "command": "echo '💡 Ask Claude: get my active ADO bugs' && echo '' && echo 'This will show you all bugs assigned to you in ADO, grouped by priority.'",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "ADO: Test MCP Server",
+      "type": "shell",
+      "command": "echo '{\"method\":\"tools/list\",\"params\":{}}' | node .mcp-servers/azure-devops/index.js",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "Bug Fix: Create Branch",
+      "type": "shell",
+      "command": "git checkout develop && git pull && git checkout -b AB#${input:bugId}-${input:branchDescription}",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "Bug Fix: Run Tests",
+      "type": "npm",
+      "script": "test",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Bug Fix: Commit with ADO Link",
+      "type": "shell",
+      "command": "git add . && git commit -m \"${input:commitMessage}\n\nFixes AB#${input:bugIdForCommit}\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "Bug Fix: Full Workflow",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Bug Fix: Create Branch",
+        "Bug Fix: Run Tests"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "ADO: Create Branch and Get Bug Details",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Bug Fix: Create Branch"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "bugId",
+      "type": "promptString",
+      "description": "ADO Bug ID (numbers only, e.g., 1234567)"
+    },
+    {
+      "id": "bugIdForCommit",
+      "type": "promptString",
+      "description": "ADO Bug ID for commit message"
+    },
+    {
+      "id": "commitMessage",
+      "type": "promptString",
+      "description": "Commit message (first line only)"
+    },
+    {
+      "id": "branchDescription",
+      "type": "promptString",
+      "description": "Short branch description (e.g., fix-authentication-bug)"
     }
   ]
 }
