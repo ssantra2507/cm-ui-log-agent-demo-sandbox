@@ -19,6 +19,10 @@ import { Observable }                                        from 'rxjs';
 
 import { Dashboard } from '../model/dashboard';
 import { PredefinedPeriods } from '../model/predefinedPeriods';
+import { SmarTrackCompileDrillDownEncounterItems } from '../model/smarTrackCompileDrillDownEncounterItems';
+import { SmarTrackCompileDrillDownInput } from '../model/smarTrackCompileDrillDownInput';
+import { SmarTrackCompileDrillDownResults } from '../model/smarTrackCompileDrillDownResults';
+import { SmarTrackCompileEncountersGetInput } from '../model/smarTrackCompileEncountersGetInput';
 import { SmarTrackCompileGINDIndicator } from '../model/smarTrackCompileGINDIndicator';
 import { SmarTrackCompileGINDInput } from '../model/smarTrackCompileGINDInput';
 import { UserDashboardReferenceItem } from '../model/userDashboardReferenceItem';
@@ -545,5 +549,113 @@ export class DashboardService {
              }
          );
      }
+  
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileDrillDownResults>;
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileDrillDownResults>>;
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileDrillDownResults>>;
+    public smarTrackCompileDrillDown(body?: SmarTrackCompileDrillDownInput, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileDrillDownResults>('post',`${this.basePath}/api/Dashboard/SmarTrackCompileDrillDown`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGetInput, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackCompileDrillDownEncounterItems>;
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGetInput, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackCompileDrillDownEncounterItems>>;
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGetInput, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackCompileDrillDownEncounterItems>>;
+    public smarTrackCompileEncountersGet(body?: SmarTrackCompileEncountersGetInput, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SmarTrackCompileDrillDownEncounterItems>('post',`${this.basePath}/api/Dashboard/SmarTrackCompileEncountersGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 
 }
