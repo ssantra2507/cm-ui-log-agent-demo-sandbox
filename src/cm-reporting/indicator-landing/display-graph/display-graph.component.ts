@@ -352,6 +352,10 @@ export class DisplayGraphComponent
     this.initializePageTracking();
     this.initializeAxisConfiguration();
 
+    // Close sidebar initially when loading any graph pill (regular, crosstab, or provider)
+    this.sidebarService.setCrossTabSidebarStatus(false);
+    this.showCrossTabSidebar = false;
+
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
       this.showCrossTabSidebar = status;
@@ -633,6 +637,17 @@ export class DisplayGraphComponent
       if (event?.id === this.footerItemIndex) {
         this.closeForm();
       }
+    });
+
+    // Close sidebar when switching pills - do this for ALL pills
+    this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
+      // Always close sidebar immediately when any pill switch happens
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.showCrossTabSidebar = false;
+      this.cdr.detectChanges();
     });
 
     // Only set default title if not restored from storage

@@ -350,6 +350,10 @@ export class IndicatorLandingComponent
     this.tabAccess.manualEntry = this.getIndicatorTabAccess('MIND');
     this.setActiveTab();
 
+    // Close sidebar initially when loading this pill
+    this.sidebarService.setCrossTabSidebarStatus(false);
+    this.showCrossTabSidebar = false;
+
     // Subscribe to crosstab sidebar visibility
     this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
       this.showCrossTabSidebar = status;
@@ -391,6 +395,7 @@ export class IndicatorLandingComponent
 
   selectedTabWithInfo(selected) {
     const name = selected?.detail?.name?.toLowerCase();
+
     switch (name) {
       case 'graph':
         this.activeTab = 'GraphTab';
@@ -469,6 +474,17 @@ export class IndicatorLandingComponent
       if (event?.id === this.footerItemIndex) {
         this.closeForm();
       }
+    });
+
+    // Close sidebar when switching pills - do this for ALL pills
+    this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
+      // Always close sidebar immediately when any pill switch happens
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.showCrossTabSidebar = false;
+      this.cd.detectChanges();
     });
   }
   ngAfterViewInit(): void {
