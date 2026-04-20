@@ -10,7 +10,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   templateUrl: './actions-graph.html',
   styleUrl: './actions-graph.scss',
 })
-export class ActionsGraph {
+export class ActionsGraphComponent {
   @Input() rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   @Input() indicators: DictTerm[] = [];
   @Input() facilities: DictTerm[] = [];
@@ -20,7 +20,7 @@ export class ActionsGraph {
   exportToCSV(): void {
     if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) return;
 
-    const csvData: any[] = [];
+    const csvData = [];
 
     // Detect format based on data structure:
     // - If data has Facility property: Multiple individual facilities selected → use Indicator+Facility columns
@@ -50,8 +50,8 @@ export class ActionsGraph {
       // Group data by year (each year gets a label row and value row)
       this.rawIndicatorData.forEach((indicatorData) => {
         // Label row - create columns for each label
-        const labelRow: any = {};
-        const valueRow: any = {};
+        const labelRow = {};
+        const valueRow = {};
 
         let colIndex = 0;
         indicatorData.Labels.forEach((label, index) => {
@@ -96,7 +96,7 @@ export class ActionsGraph {
           const labels = yearData[0].Labels.map(l => l.Label);
 
           // Create header row with Indicator and Facility columns
-          const headerRow: any = {
+          const headerRow = {
             col0: 'Indicator',
             col1: 'Facility'
           };
@@ -127,7 +127,7 @@ export class ActionsGraph {
 
             sortedFacilities.forEach((facilityName) => {
               const item = facilitiesMap.get(facilityName);
-              const dataRow: any = {
+              const dataRow = {
                 col0: indicatorName,
                 col1: facilityName
               };
@@ -152,7 +152,7 @@ export class ActionsGraph {
           const labels = yearData[0].Labels.map(l => l.Label);
 
           // Create header row with only Indicator column (no Facility column)
-          const headerRow: any = { col0: 'Indicator' };
+          const headerRow = { col0: 'Indicator' };
           labels.forEach((label, idx) => {
             // Prepend with single quote to force Excel to treat as text
             headerRow[`col${idx + 1}`] = `'${label}`;
@@ -168,7 +168,7 @@ export class ActionsGraph {
             .sort((a, b) => a.name.localeCompare(b.name));
 
           sortedIndicators.forEach(({ name, item }) => {
-            const dataRow: any = { col0: name };
+            const dataRow = { col0: name };
 
             item.Values.forEach((val, idx) => {
               const value = val.Value || '0';

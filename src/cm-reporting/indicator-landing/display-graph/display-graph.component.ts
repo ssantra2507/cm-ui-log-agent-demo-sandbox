@@ -46,7 +46,7 @@ import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
-import { ActionsGraph } from './actions-graph/actions-graph';
+import { ActionsGraph, ActionsGraphComponent } from './actions-graph/actions-graph';
 
 @Component({
   selector: 'cm-app-display-graph',
@@ -62,7 +62,7 @@ import { ActionsGraph } from './actions-graph/actions-graph';
     DxPieChartModule,
     DxPolarChartModule,
     NgxSpinnerModule,
-    ActionsGraph,
+    ActionsGraphComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
