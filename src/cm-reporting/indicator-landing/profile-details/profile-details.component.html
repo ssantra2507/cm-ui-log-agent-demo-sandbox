@@ -29,12 +29,12 @@
             </div>
             @if (isProviderType) {
             <div class="dropdown-group ps-3 pe-3">
-              <label class="pb-1 ControlLabel">Default service:</label>
-              <span class="checkboxlabel">{{ viewContext.defaultService }}</span>
+              <label class="ControlLabel">Default service:</label>
+              <span class="checkboxlabel">{{ viewContext.defaultService }}&nbsp;</span>
             </div>
             <div class="dropdown-group ps-3">
-              <label class="pb-1 ControlLabel">Default specialty:</label>
-              <span class="checkboxlabel">{{ viewContext.defaultSpecialty }}</span>
+              <label class="ControlLabel">Default specialty:</label>
+              <span class="checkboxlabel">{{ viewContext.defaultSpecialty }}&nbsp;</span>
             </div>
             } }
           </div>
@@ -56,11 +56,12 @@
                 <tr>
                   <th class="indicator-col position-relative" pSortableColumn="indicator">Indicator</th>
                   @if (showFacilityColumn) {
-                  <th class="facility-col position-relative">
-                    Facility
-                  </th>
+                  <th class="facility-col position-relative">Facility</th>
                   } @for (col of columns; track col.Label) {
-                  <th class="value-col position-relative" [pSortableColumn]="col.Label === 'Period Total' ? undefined : col.Label">
+                  <th
+                    class="value-col position-relative"
+                    [pSortableColumn]="col.Label === 'Period Total' ? undefined : col.Label"
+                  >
                     {{ col.Label }}
                     @if (col.Label !== 'Period Total') {
                     <i
@@ -108,8 +109,8 @@
                   >
                     <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
                       <span class="indicator-name"
-                        >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip></span
-                      >
+                        >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip
+                      ></span>
                       @if (row.hasMenu) {
                       <sympl-quick-menu
                         [items]="indicatorMenuItems"
@@ -126,7 +127,9 @@
                     class="value-col"
                     [class.cell-selected]="selectedCell?.rowIndex === rowIndex && selectedCell?.colLabel === col.Label"
                     (click)="onCellClick(rowIndex, col.Label)"
-                  >{{ row.values[col.Label] }}</td>
+                  >
+                    {{ row.values[col.Label] }}
+                  </td>
                   }
                 </tr>
                 }

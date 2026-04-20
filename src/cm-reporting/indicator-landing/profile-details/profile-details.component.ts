@@ -96,6 +96,7 @@ export class ProfileDetailsComponent
     { text: 'View graph', icon: 'si-bar-chart-3', key: 'ViewGraph' },
   ];
   selectedCell: { rowIndex: number; colLabel: string } | null = null;
+  private currentProfileOID: string;
 
   /** Whether the current profile type shows a Facility column — only if data has facility values */
   get showFacilityColumn(): boolean {
@@ -178,9 +179,32 @@ export class ProfileDetailsComponent
   }
 
   ngOnInit(): void {
+    this.initializeProfile();
+
+    // Close pill handler — subscribed once
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.closeForm();
+      }
+    });
+
+    // Re-initialize when route params change (Angular reuses the component for same route pattern)
+    this.subSink.sink = this.route.params.subscribe(() => {
+      const newOID = this.route.snapshot.paramMap.get('ProfileOID');
+      if (this.currentProfileOID && newOID !== this.currentProfileOID) {
+        this.saveDataToSessionStorage();
+        this.resetProfileState();
+        this.initializeProfile();
+        this.cd.markForCheck();
+      }
+    });
+  }
+
+  private initializeProfile(): void {
     this.patientService.clearPatient();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    this.currentProfileOID = this.route?.snapshot?.paramMap?.get('ProfileOID');
     this.initializePageTracking();
     this.restoreFromStorageIfExists();
 
@@ -196,26 +220,39 @@ export class ProfileDetailsComponent
     } else {
       this.spinner.hide();
     }
+
+    // Update footer after restore so description is available
+    this.updateMyFooter({ description: this.payload?.Profile?.Name || '' });
+  }
+
+  private resetProfileState(): void {
+    this.compileResults = null;
+    this.profileTitle = '';
+    this.rows = [];
+    this.columns = [];
+    this.viewContext = null;
+    this.payload = null;
+    this.selectedDropdownOID = null;
+    this.selectedDropdownKey = '';
+    this.dropdownOptions = [];
+    this.selectedCell = null;
+    this.sortField = '';
+    this.sortOrder = null;
   }
 
   protected initializePageTracking(): void {
     const route = this.router.url;
+    const profileOID = this.route?.snapshot?.paramMap?.get('ProfileOID') || this.payload?.Profile?.OID || 0;
     const pillParams = {
       Name: 'Profile',
       Description: this.payload?.Profile?.Name || '',
       Route: route,
-      componentKey: 'INDICATOR_PROFILE',
+      componentKey: `INDICATOR_PROFILE|${profileOID}`,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
-      if (event?.id === this.footerItemIndex) {
-        this.closeForm();
-      }
-    });
-    this.updateMyFooter({ description: this.payload?.Profile?.Name || '' });
   }
 
   private loadData(): void {
@@ -282,21 +319,18 @@ export class ProfileDetailsComponent
     indicators.forEach((ind: SmarTrackCompileIndicator) => {
       const indicatorName = ind.LabelText || ind.Indicator?.Name || '';
 
-      // Empty line from API → render as a single blank spacer row (no consecutive spacers)
+      // Empty line from API → render as a blank spacer row
       if (!indicatorName.trim() && !ind.SubHeading) {
-        const lastRow = this.rows[this.rows.length - 1];
-        if (!lastRow || !lastRow.isSpacer) {
-          this.rows.push({
-            indicator: '',
-            isSubHeading: false,
-            isSpacer: true,
-            hasMenu: false,
-            isCrossTabChild: false,
-            isFirstInGroup: false,
-            groupRowSpan: 0,
-            values: {},
-          });
-        }
+        this.rows.push({
+          indicator: '',
+          isSubHeading: false,
+          isSpacer: true,
+          hasMenu: false,
+          isCrossTabChild: false,
+          isFirstInGroup: false,
+          groupRowSpan: 0,
+          values: {},
+        });
         return;
       }
 

@@ -695,8 +695,8 @@ export class IndicatorLandingComponent
         const pillParams: PillParameter = {
           Name: 'Profile',
           Description: profile.profile?.Name || '',
-          Route: `/reporting/display-profile/${this.functionCode}`,
-          componentKey: 'INDICATOR_PROFILE',
+          Route: `/reporting/display-profile/${this.functionCode}/${profileOID || 0}`,
+          componentKey: `INDICATOR_PROFILE|${profileOID || 0}`,
         };
 
         this.saveDataToSessionStorage();
