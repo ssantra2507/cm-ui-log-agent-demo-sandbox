@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActionsGraph } from './actions-graph';
+import { ActionsGraphComponent } from './actions-graph';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
-describe('ActionsGraph', () => {
-  let component: ActionsGraph;
-  let fixture: ComponentFixture<ActionsGraph>;
+describe('ActionsGraphComponent', () => {
+  let component: ActionsGraphComponent;
+  let fixture: ComponentFixture<ActionsGraphComponent>;
 
   const mockIndicator1: DictTerm = { OID: 1, Name: 'Test Indicator 1', Code: 'TI1' };
   const mockIndicator2: DictTerm = { OID: 2, Name: 'Test Indicator 2', Code: 'TI2' };
@@ -45,10 +45,10 @@ describe('ActionsGraph', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ActionsGraph],
+      imports: [ActionsGraphComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ActionsGraph);
+    fixture = TestBed.createComponent(ActionsGraphComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
@@ -418,11 +418,11 @@ describe('ActionsGraph', () => {
     });
 
     it('should toggle showNotesTooltip', () => {
-      component.showNotesTooltip = !component.showNotesTooltip;
-      expect(component.showNotesTooltip).toBeTrue();
+      component.showNotesTooltip.set(!component.showNotesTooltip());
+      expect(component.showNotesTooltip()).toBeTrue();
 
-      component.showNotesTooltip = !component.showNotesTooltip;
-      expect(component.showNotesTooltip).toBeFalse();
+      component.showNotesTooltip.set(!component.showNotesTooltip());
+      expect(component.showNotesTooltip()).toBeFalse();
     });
   });
 
@@ -432,7 +432,7 @@ describe('ActionsGraph', () => {
 
   describe('onDocumentClick - notes tooltip close on outside click', () => {
     it('should close notes tooltip when clicking outside the notes-tooltip-wrapper', () => {
-      component.showNotesTooltip = true;
+      component.showNotesTooltip.set(true);
 
       const outsideElement = document.createElement('div');
       document.body.appendChild(outsideElement);
@@ -442,12 +442,12 @@ describe('ActionsGraph', () => {
 
       component.onDocumentClick(event);
 
-      expect(component.showNotesTooltip).toBeFalse();
+      expect(component.showNotesTooltip()).toBeFalse();
       document.body.removeChild(outsideElement);
     });
     
      it('should keep notes tooltip open when clicking inside the notes-tooltip-wrapper', () => {
-      component.showNotesTooltip = true;
+      component.showNotesTooltip.set(true);
       fixture.detectChanges();
 
       const nativeEl = fixture.nativeElement as HTMLElement;
@@ -459,7 +459,7 @@ describe('ActionsGraph', () => {
 
         component.onDocumentClick(event);
 
-        expect(component.showNotesTooltip).toBeTrue();
+        expect(component.showNotesTooltip()).toBeTrue();
       } else {
         // wrapper not rendered due to NO_ERRORS_SCHEMA; verify via mock element
         const mockWrapper = document.createElement('div');
@@ -471,13 +471,13 @@ describe('ActionsGraph', () => {
 
         component.onDocumentClick(event);
 
-        expect(component.showNotesTooltip).toBeTrue();
+        expect(component.showNotesTooltip()).toBeTrue();
         nativeEl.removeChild(mockWrapper);
       }
     });
 
     it('should not change showNotesTooltip when it is already false and clicking outside', () => {
-      component.showNotesTooltip = false;
+      component.showNotesTooltip.set(false);
 
       const outsideElement = document.createElement('div');
       document.body.appendChild(outsideElement);
@@ -487,7 +487,7 @@ describe('ActionsGraph', () => {
 
       component.onDocumentClick(event);
 
-      expect(component.showNotesTooltip).toBeFalse();
+      expect(component.showNotesTooltip()).toBeFalse();
       document.body.removeChild(outsideElement);
 
     });

@@ -1,4 +1,13 @@
-import { Component, Input, CUSTOM_ELEMENTS_SCHEMA, HostListener, ElementRef, signal } from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  CUSTOM_ELEMENTS_SCHEMA,
+  HostListener,
+  ElementRef,
+  signal,
+} from '@angular/core';
 import { SmarTrackCompileGINDIndicator, DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormControl } from '@angular/forms';
@@ -18,10 +27,13 @@ export class ActionsGraphComponent {
   @Input() facilities: DictTerm[] = [];
   @Input() shouldAggregate: boolean = false;
   @Input() graphHeaderTitle: string = '';
+  @Output() openProvidersGraphEvent = new EventEmitter<void>();
+  @Output() openCrosstabsGraphEvent = new EventEmitter<void>();
+
   showNotesTooltip = signal(false);
   exportNoteControl = new FormControl('');
 
-  constructor(private elementRef: ElementRef){}
+  constructor(private elementRef: ElementRef) {}
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -29,6 +41,14 @@ export class ActionsGraphComponent {
     if (this.showNotesTooltip() && notesWrapper && !notesWrapper.contains(event.target)) {
       this.showNotesTooltip.set(false);
     }
+  }
+
+  openProvidersGraph(): void {
+    this.openProvidersGraphEvent.emit();
+  }
+
+  openCrosstabsGraph(): void {
+    this.openCrosstabsGraphEvent.emit();
   }
 
   exportToCSV(): void {
@@ -53,9 +73,7 @@ export class ActionsGraphComponent {
       csvData.push({ col0: `Indicator: ${indicatorName}` });
 
       // Facility row
-      const facilityName = this.shouldAggregate
-        ? 'All Facilities'
-        : this.facilities?.[0]?.Name || 'All Facilities';
+      const facilityName = this.shouldAggregate ? 'All Facilities' : this.facilities?.[0]?.Name || 'All Facilities';
       csvData.push({ col0: `Facility: ${facilityName}` });
 
       // Empty row
@@ -107,12 +125,12 @@ export class ActionsGraphComponent {
         // MULTIPLE INDIVIDUAL FACILITIES - Table format with Indicator and Facility columns
         sortedYears.forEach((year) => {
           const yearData = dataByYear.get(year);
-          const labels = yearData[0].Labels.map(l => l.Label);
+          const labels = yearData[0].Labels.map((l) => l.Label);
 
           // Create header row with Indicator and Facility columns
           const headerRow = {
             col0: 'Indicator',
-            col1: 'Facility'
+            col1: 'Facility',
           };
           labels.forEach((label, idx) => {
             // Prepend with single quote to force Excel to treat as text
@@ -143,7 +161,7 @@ export class ActionsGraphComponent {
               const item = facilitiesMap.get(facilityName);
               const dataRow = {
                 col0: indicatorName,
-                col1: facilityName
+                col1: facilityName,
               };
 
               item.Values.forEach((val, idx) => {
@@ -163,7 +181,7 @@ export class ActionsGraphComponent {
 
         sortedYears.forEach((year) => {
           const yearData = dataByYear.get(year);
-          const labels = yearData[0].Labels.map(l => l.Label);
+          const labels = yearData[0].Labels.map((l) => l.Label);
 
           // Create header row with only Indicator column (no Facility column)
           const headerRow = { col0: 'Indicator' };
@@ -175,9 +193,9 @@ export class ActionsGraphComponent {
 
           // Sort indicators and create rows
           const sortedIndicators = yearData
-            .map(item => ({
+            .map((item) => ({
               name: item.Indicator?.Name?.replace(/-\d{4}$/, '') || '',
-              item
+              item,
             }))
             .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -216,19 +234,17 @@ export class ActionsGraphComponent {
 
       // Header rows
       textContent += `Indicator: ${indicatorName}\n`;
-      const facilityName = this.shouldAggregate
-        ? 'All Facilities'
-        : this.facilities?.[0]?.Name || 'All Facilities';
+      const facilityName = this.shouldAggregate ? 'All Facilities' : this.facilities?.[0]?.Name || 'All Facilities';
       textContent += `Facility: ${facilityName}\n\n`;
 
       // Data rows for each year
       this.rawIndicatorData.forEach((indicatorData) => {
         // Label row
-        const labels = indicatorData.Labels.map(l => l.Label).join(delimiter);
+        const labels = indicatorData.Labels.map((l) => l.Label).join(delimiter);
         textContent += `${labels}\n`;
 
         // Value row
-        const values = indicatorData.Values.map(v => v.Value || '0').join(delimiter);
+        const values = indicatorData.Values.map((v) => v.Value || '0').join(delimiter);
         textContent += `${values}\n`;
       });
     } else {
@@ -252,7 +268,7 @@ export class ActionsGraphComponent {
         // MULTIPLE INDIVIDUAL FACILITIES - Table format with Indicator and Facility columns
         sortedYears.forEach((year) => {
           const yearData = dataByYear.get(year);
-          const labels = yearData[0].Labels.map(l => l.Label);
+          const labels = yearData[0].Labels.map((l) => l.Label);
 
           // Header row
           textContent += `Indicator${delimiter}Facility${delimiter}${labels.join(delimiter)}\n`;
@@ -278,7 +294,7 @@ export class ActionsGraphComponent {
 
             sortedFacilities.forEach((facilityName) => {
               const item = facilitiesMap.get(facilityName);
-              const values = item.Values.map(v => v.Value || '0').join(delimiter);
+              const values = item.Values.map((v) => v.Value || '0').join(delimiter);
               textContent += `${indicatorName}${delimiter}${facilityName}${delimiter}${values}\n`;
             });
           });
@@ -289,21 +305,21 @@ export class ActionsGraphComponent {
 
         sortedYears.forEach((year) => {
           const yearData = dataByYear.get(year);
-          const labels = yearData[0].Labels.map(l => l.Label);
+          const labels = yearData[0].Labels.map((l) => l.Label);
 
           // Header row
           textContent += `Indicator${delimiter}${labels.join(delimiter)}\n`;
 
           // Data rows
           const sortedIndicators = yearData
-            .map(item => ({
+            .map((item) => ({
               name: item.Indicator?.Name?.replace(/-\d{4}$/, '') || '',
-              item
+              item,
             }))
             .sort((a, b) => a.name.localeCompare(b.name));
 
           sortedIndicators.forEach(({ name, item }) => {
-            const values = item.Values.map(v => v.Value || '0').join(delimiter);
+            const values = item.Values.map((v) => v.Value || '0').join(delimiter);
             textContent += `${name}${delimiter}${values}\n`;
           });
         });

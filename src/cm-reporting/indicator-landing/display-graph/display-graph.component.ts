@@ -43,10 +43,23 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
+import {
+  SidebarCommentsService,
+  SidebarSelectionData,
+  SelectedSidebarItem,
+} from 'src/cm-services/app/sidebar-comments.service';
+import { CrosstabSidebarComponent } from '../crosstab-sidebar/crosstab-sidebar.component';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
-import {  ActionsGraphComponent } from './actions-graph/actions-graph';
+import { ActionsGraphComponent } from './actions-graph/actions-graph';
+
+/** DevExtreme tooltip customization argument */
+interface TooltipCustomizationArg {
+  argument?: Date | string | number;
+  valueText: string;
+  seriesName: string;
+}
 
 @Component({
   selector: 'cm-app-display-graph',
@@ -56,6 +69,7 @@ import {  ActionsGraphComponent } from './actions-graph/actions-graph';
     FormsModule,
     ReactiveFormsModule,
     CommonModule,
+    CrosstabSidebarComponent,
     EditTitleModalComponent,
     EditAxisModalComponent,
     EditLegendsModalComponent,
@@ -83,6 +97,7 @@ export class DisplayGraphComponent
   @ViewChild('editTitleModal') editTitleModal!: EditTitleModalComponent;
   @ViewChild('editAxisModal') editAxisModal!: EditAxisModalComponent;
   @ViewChild('editLegendsModal') editLegendsModal!: EditLegendsModalComponent;
+  @ViewChild('crosstabSidebar') crosstabSidebar!: CrosstabSidebarComponent;
 
   protected graphHeaderTitle: string = '';
   public dataSource: DataSource;
@@ -93,6 +108,17 @@ export class DisplayGraphComponent
   protected options: SmarTrackCompile;
   protected includeLegendToggle: boolean = false;
   protected showAxesDropdown: boolean = false;
+  protected showCrossTabSidebar: boolean = false;
+  protected readonly MAX_LEGENDS_DISPLAY = 8; // Show "Show more" if more than 8 legends
+  protected isCrosstabGraph: boolean = false; // Track if this is a crosstab graph page
+
+  // Graph details for modal
+  protected graphStartMonth: string = '';
+  protected graphEndMonth: string = '';
+  protected graphTrend: string = '';
+  protected graphIndicators: string = '';
+  protected graphFacilities: string = '';
+
   functionCode: MidasFunctions;
   protected title: string = 'Graph';
   protected showPalettePopover: boolean = false;
@@ -252,7 +278,8 @@ export class DisplayGraphComponent
     private elementRef: ElementRef,
     protected dashboardService: DashboardService,
     private cdr: ChangeDetectorRef,
-    private apiCoreService: ApiCoreService
+    private apiCoreService: ApiCoreService,
+    private sidebarService: SidebarCommentsService
   ) {
     super(
       authenticationService,
@@ -279,6 +306,15 @@ export class DisplayGraphComponent
     this.subSink.sink = this.dashboardService.graphPayload$.subscribe((payload) => {
       this.graphPayload = payload;
       this.updateDetailProperties(payload);
+      // if (payload) {
+      //   // Only accept payload if we don't have data yet
+      //   // This prevents existing tabs from being overwritten when new crosstab tabs open
+      //   if (!this.options && !this.chartData?.length && !this.indData?.length) {
+      //     this.graphPayload = payload;
+      //     this.options = payload;
+      //     this.updateDetailProperties(payload);
+      //   }
+      // }
     });
   }
 
@@ -292,8 +328,10 @@ export class DisplayGraphComponent
     const detailsPopup = this.elementRef.nativeElement.querySelector('.details-popup');
     if (
       this.showDetailsPopup &&
-      detailsBtn && !detailsBtn.contains(event.target) &&
-      detailsPopup && !detailsPopup.contains(event.target)
+      detailsBtn &&
+      !detailsBtn.contains(event.target) &&
+      detailsPopup &&
+      !detailsPopup.contains(event.target)
     ) {
       this.showDetailsPopup = false;
     }
@@ -308,10 +346,35 @@ export class DisplayGraphComponent
     this.patientService.clearPatient();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+
+    // Initialize page tracking (sets footerItemIndex, then restores from storage)
     this.initializePageTracking();
     this.initializeAxisConfiguration();
-    // Restore from storage (this will also initialize legend toggle from payload if not in storage)
-    this.restoreFromStorageIfExists();
+
+    // Subscribe to crosstab sidebar visibility
+    this.subSink.sink = this.sidebarService.getCrossTabSidebarStatus().subscribe((status) => {
+      this.showCrossTabSidebar = status;
+      this.cdr.detectChanges();
+    });
+
+    // Subscribe to indicator selection from sidebar
+    this.subSink.sink = this.sidebarService.indicatorSelected$.subscribe((indicatorOID) => {
+      this.onIndicatorSelectedFromSidebar(indicatorOID);
+    });
+
+    // Subscribe to crosstab application from sidebar
+    this.subSink.sink = this.sidebarService.crosstabApplied$.subscribe((data) => {
+      if (data && data.indicator && data.selectedItems) {
+        this.applyCrosstabSelectionFromSidebar(data);
+      }
+    });
+
+    // Subscribe to provider application from sidebar
+    this.subSink.sink = this.sidebarService.providerApplied$.subscribe((data) => {
+      if (data && data.indicator && data.selectedItems) {
+        this.applyProviderSelectionFromSidebar(data);
+      }
+    });
 
     // Fetch fiscal year start month from site parameter before loading data
     this.fetchFiscalYearStartMonth();
@@ -444,18 +507,6 @@ export class DisplayGraphComponent
     };
   }
 
-  private restoreFromStorageIfExists(): void {
-    const stored = this.getStoredData();
-    if (stored) {
-      this.assignDataFromStorage(stored);
-    } else {
-      // No stored data - initialize legend toggle from payload
-      if (this.graphPayload?.includeLegend !== undefined) {
-        this.includeLegendToggle = this.graphPayload.includeLegend;
-      }
-    }
-  }
-
   protected assignDataFromStorage(storedData: DisplayGraphStorageEntity): void {
     if (!storedData) return;
 
@@ -529,6 +580,8 @@ export class DisplayGraphComponent
     }
     if (storedData.options) {
       this.options = storedData.options;
+      // Also set graphPayload to options for consistency
+      this.graphPayload = storedData.options;
     }
     if (storedData.graphYears) {
       this.graphYears = storedData.graphYears;
@@ -540,26 +593,49 @@ export class DisplayGraphComponent
 
   initializePageTracking() {
     const route = this.router.url;
+
+    // Check if this is a crosstab route
+    const isCrosstabRoute = route.includes('display-graph-crosstab');
+    this.isCrosstabGraph = isCrosstabRoute; // Store flag for template usage
+    const timestamp = Date.now();
+    const componentKey = isCrosstabRoute ? `INDICATOR_GRAPH_CROSSTAB_${timestamp}` : 'INDICATOR_GRAPH';
+
     const pillParams = {
       Name: 'Graph',
-      Description: 'IndicatorGraph',
+      Description: isCrosstabRoute ? 'Crosstab Graph' : 'IndicatorGraph',
       Route: route,
-      componentKey: 'INDICATOR_GRAPH',
+      componentKey,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 
     if (fromStorage) {
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
+      // Restore state from session storage
+      const stored = this.getStoredData();
+      if (stored) {
+        this.assignDataFromStorage(stored);
+      }
+    } else {
+      // New pill - initialize legend toggle from graphPayload
+      if (this.graphPayload?.includeLegend !== undefined) {
+        this.includeLegendToggle = this.graphPayload.includeLegend;
+      }
     }
+
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
         this.closeForm();
       }
     });
-    this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
-    this.graphHeaderTitle = this.graphTitle;
+
+    // Only set default title if not restored from storage
+    if (!this.graphHeaderTitle) {
+      this.graphTitle = this.graphPayload.Indicators.length === 1 ? this.graphPayload.Indicators[0].Name : '';
+      this.graphHeaderTitle = this.graphTitle;
+    }
+
     this.updateMyFooter({
-      description: this.graphTitle,
+      description: this.graphHeaderTitle || this.graphTitle || 'Graph',
     });
   }
 
@@ -686,10 +762,10 @@ export class DisplayGraphComponent
       // Get all series from the chart
       const allSeries = chartInstance.getAllSeries();
 
-      allSeries.forEach((series: any) => {
+      allSeries.forEach((series: { name?: string; getColor: () => string }) => {
         // Get the series name and color directly from the chart
         // This ensures the modal shows exactly what's in the chart
-        const seriesName = series.name;
+        const seriesName = series.name || '';
         const seriesColor = series.getColor();
 
         // Store as legend item (name and color only - no keys needed)
@@ -1216,6 +1292,12 @@ export class DisplayGraphComponent
   }
 
   public getSeriesName(indicator: DictTerm, facility: DictTerm): string {
+    // For crosstab graphs with single indicator, show only the crosstab value (facility) name
+    // since the indicator name is already in the graph title
+    const isCrosstabGraph = this.options?.CrossTab?.CrossTabVar?.OID && this.indicators?.length === 1;
+    if (isCrosstabGraph) {
+      return facility.Name;
+    }
     return indicator.Name + ' (' + facility.Name + ')';
   }
 
@@ -1312,9 +1394,7 @@ export class DisplayGraphComponent
             // group all comparison years under a shared x-axis label derived from the date range
             // so bars appear grouped (e.g., "Jan-Dec") instead of one separate bar per year.
             const xAxisKey =
-              this.options?.Trend === 'Annually' && parts.length === 1
-                ? this.getAnnualPeriodLabel()
-                : monthOnly;
+              this.options?.Trend === 'Annually' && parts.length === 1 ? this.getAnnualPeriodLabel() : monthOnly;
 
             // Adjust calendar year for periods that span across calendar years or for ByFiscalYear quirks
             // E.g., "Jul-Mar 2026" means July 2025 to March 2026, so we need year 2025 for calculation
@@ -1661,36 +1741,6 @@ export class DisplayGraphComponent
     return String(fiscalYear);
   }
 
-  /**
-   * buildDataForCommonChart - build the data object from API response
-   * @param results - API response
-   * @returns - data point object array
-   */
-  private buildDataForCommonChartForPolar(results: SmarTrackCompileGINDIndicator[]): unknown[] {
-    let data = new Map<string, unknown>();
-
-    for (let indicatorData of results) {
-      indicatorData.Values.map((v, ind) => {
-        if (indicatorData.Labels[ind].Label !== 'Total') {
-          // Get DataSource record based on compiled indicator label
-          let record = data.get(indicatorData.Labels[ind].Label);
-          // If it doesn't exist, initialize record - which is a multideminsional array item using key:value pairs for each data set
-          if (!record) {
-            record = { label: indicatorData.Labels[ind].Label };
-            data.set(indicatorData.Labels[ind].Label, record);
-          }
-          // Build unique key given indicator and facility OIDs
-          const seriesOid = this.getSeriesOid(indicatorData.Indicator, indicatorData.Facility);
-          // Set key:value pairing used for plotting series data sets
-          if (record[seriesOid]) {
-            record[seriesOid] = record[seriesOid] + +v.Value;
-          }
-          record[seriesOid] = +v.Value;
-        }
-      });
-    }
-    return Array.from(data.values());
-  }
   public getSeriesOidWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
     if (!indicator || !facility) {
       console.warn('Missing indicator or facility:', { indicator, facility });
@@ -1701,7 +1751,9 @@ export class DisplayGraphComponent
   }
 
   public getSeriesNameWithYear(indicator: DictTerm, facility: DictTerm, year: string): string {
-    const baseName = indicator.Name + ' (' + facility.Name + ')';
+    // For crosstab graphs with single indicator, show only the crosstab value (facility) name
+    const isCrosstabGraph = this.options?.CrossTab?.CrossTabVar?.OID && this.indicators?.length === 1;
+    const baseName = isCrosstabGraph ? facility.Name : indicator.Name + ' (' + facility.Name + ')';
     const safeYear = year ?? '';
 
     if (!safeYear) {
@@ -1878,8 +1930,8 @@ export class DisplayGraphComponent
     this.showGraphDropdown = !wasOpen;
   }
 
-  public customizeTooltip = (arg: any) => {
-    const argument = arg.argument?.toDateString ? arg.argument?.toDateString() : arg.argument;
+  public customizeTooltip = (arg: TooltipCustomizationArg) => {
+    const argument = arg.argument instanceof Date ? arg.argument.toDateString() : arg.argument;
     const value = parseFloat(arg.valueText).toLocaleString();
 
     // Build tooltip text with HTML formatting
@@ -1952,7 +2004,7 @@ export class DisplayGraphComponent
     this.saveDataToSessionStorage();
   }
 
-  customizeLegendItems = (items: any[]) => {
+  customizeLegendItems = (items: { text: string; visible: boolean }[]) => {
     // If legend is explicitly toggled off, hide all items
     if (!this.includeLegendToggle) {
       return [];
@@ -2157,4 +2209,461 @@ export class DisplayGraphComponent
     return [...monthlyDataMap.values()];
   }
 
+  /**
+   * Open providers graph view - shows indicator selection in sidebar
+   */
+  openProvidersGraph(): void {
+    // Check if sidebar is already open
+    const isOpen = this.sidebarService.showCrossTabSidebar.value;
+    const currentDetails = this.sidebarService.crossTabDetails.value;
+    const isProviderMode = currentDetails?.crossTabs?.[0]?.CrossTabType === 'PROVIDER';
+
+    // If sidebar is open and already in provider mode, close it
+    if (isOpen && isProviderMode) {
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.cdr.detectChanges();
+      return;
+    }
+
+    // If sidebar is open but in crosstab mode, close it first
+    if (isOpen) {
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.cdr.detectChanges();
+    }
+
+    // Open sidebar with indicators for provider graph view
+    if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) {
+      this.toastr.info('No indicators available');
+      return;
+    }
+
+    // Convert indicators to crosstab format for display in sidebar (using PROVIDER type)
+    const indicatorForProviders = this.rawIndicatorData.map((indData, index) => ({
+      CrossTabVar: {
+        OID: indData.Indicator?.OID || index,
+        Name: indData.Indicator?.Name || `Indicator ${index + 1}`,
+        Code: indData.Indicator?.Code || '',
+      },
+      CrossTabDict: null,
+      CrossTabDictNumber: null,
+      CrossTabType: 'PROVIDER',
+      CrossTabEntries: [],
+      CrossTabCount: (indData.Providers?.length || 0).toString(),
+      CrossTabSetItems: null,
+      isSelected: false,
+    }));
+
+    // Use setTimeout to ensure proper state transition
+    setTimeout(() => {
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.sidebarService.setCrossTabDetails({
+        crossTabs: indicatorForProviders,
+        profileOID: 0,
+        profileName: 'Provider Graph - Select Indicator',
+        checkedCount: 0,
+        startDate: this.options?.StartDate || '',
+        endDate: this.options?.EndDate || '',
+        trend: this.options?.Trend || 'Quarterly',
+        facilities: this.facilities?.map((fac) => fac.Name).join(', ') || 'All facilities',
+      } as any);
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.cdr.detectChanges();
+    }, 100);
+  }
+
+  /**
+   * Open crosstabs graph view - shows indicator selection in sidebar
+   */
+  openCrosstabsGraph(): void {
+    // Check if sidebar is already open
+    const isOpen = this.sidebarService.showCrossTabSidebar.value;
+    const currentDetails = this.sidebarService.crossTabDetails.value;
+    const isCrosstabMode = currentDetails?.crossTabs?.[0]?.CrossTabType === 'INDICATOR';
+
+    // If sidebar is open and already in crosstab mode, close it
+    if (isOpen && isCrosstabMode) {
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.cdr.detectChanges();
+      return;
+    }
+
+    // If sidebar is open but in provider mode, close it first
+    if (isOpen) {
+      this.sidebarService.requestCloseCrossTabSidebar();
+      this.sidebarService.setCrossTabSidebarStatus(false);
+      this.sidebarService.setCrossTabDetails(null);
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.cdr.detectChanges();
+    }
+
+    // Open sidebar with indicators for graph view
+    if (!this.rawIndicatorData || this.rawIndicatorData.length === 0) {
+      this.toastr.info('No indicators available');
+      return;
+    }
+
+    // Convert indicators to crosstab format for display in sidebar
+    const indicatorCrossTabs = this.rawIndicatorData.map((indData, index) => ({
+      CrossTabVar: {
+        OID: indData.Indicator?.OID || index,
+        Name: indData.Indicator?.Name || `Indicator ${index + 1}`,
+        Code: indData.Indicator?.Code || '',
+      },
+      CrossTabDict: null,
+      CrossTabDictNumber: null,
+      CrossTabType: 'INDICATOR',
+      CrossTabEntries: [],
+      CrossTabCount: (indData.CrossTabValues?.length || 0).toString(),
+      CrossTabSetItems: null,
+      isSelected: false,
+    }));
+
+    // Use setTimeout to ensure proper state transition
+    setTimeout(() => {
+      this.sidebarService.crossTabCheckedCount.set(0);
+      this.sidebarService.setCrossTabDetails({
+        crossTabs: indicatorCrossTabs,
+        profileOID: 0,
+        profileName: 'Graph View - Select Indicator',
+        checkedCount: 0,
+        startDate: this.options?.StartDate || '',
+        endDate: this.options?.EndDate || '',
+        trend: this.options?.Trend || 'Quarterly',
+        facilities: this.facilities?.map((fac) => fac.Name).join(', ') || 'All facilities',
+      } as any);
+      this.sidebarService.setCrossTabSidebarStatus(true);
+      this.cdr.detectChanges();
+    }, 100);
+  }
+
+  /**
+   * Called from sidebar when indicator is selected
+   */
+  public onIndicatorSelectedFromSidebar(indicatorOID: number): void {
+    // Check if we're in provider mode or crosstab mode by checking the sidebar's crossTabs
+    const crossTabDetails = this.sidebarService.crossTabDetails.value;
+    const isProviderMode =
+      crossTabDetails?.crossTabs?.length > 0 && crossTabDetails.crossTabs[0]?.CrossTabType === 'PROVIDER';
+
+    if (isProviderMode) {
+      this.loadProviderItemsIntoSidebar(indicatorOID);
+    } else {
+      this.loadCrosstabItemsIntoSidebar(indicatorOID);
+    }
+  }
+
+  /**
+   * Load provider items into sidebar for the selected indicator
+   */
+  private loadProviderItemsIntoSidebar(selectedIndicatorOID: number): void {
+    // Find the indicator data
+    const indicatorData = this.rawIndicatorData?.find((ind) => ind.Indicator?.OID === selectedIndicatorOID);
+
+    if (!indicatorData || !indicatorData.Providers || indicatorData.Providers.length === 0) {
+      this.toastr.info('No provider data available for the selected indicator');
+      return;
+    }
+
+    // Extract provider items from the API response
+    const providerItems: Array<{ Value: string; Count: number; OID?: number }> = [];
+    indicatorData.Providers.forEach((provider) => {
+      if (provider.Provider && provider.Provider.Name) {
+        providerItems.push({
+          Value: provider.Provider.Name,
+          Count: parseInt(provider.ProviderCount || '0', 10),
+          OID: provider.Provider.OID,
+        });
+      }
+    });
+
+    const providerVar = indicatorData.Providers[0]?.ProviderVar;
+
+    // Prepare graph details for the sidebar
+    const graphDetails = {
+      startDate: this.options?.StartDate || 'N/A',
+      endDate: this.options?.EndDate || 'N/A',
+      trend: this.options?.Trend || 'N/A',
+      facilities: this.facilities?.map((fac) => fac.Name).join(', ') || 'All Facilities',
+    };
+
+    // Wait for ViewChild to be available, then load data
+    setTimeout(() => {
+      if (this.crosstabSidebar) {
+        // Store indicator data and provider var details
+        this.crosstabSidebar.selectedIndicatorData = {
+          ProviderVar: providerVar,
+          indicatorOID: indicatorData.Indicator?.OID || 0,
+          indicatorName: indicatorData.Indicator?.Name || '',
+        };
+
+        // Update crossTabData in sidebar for graph details
+        this.crosstabSidebar.crossTabData = {
+          ...this.crosstabSidebar.crossTabData,
+          startDate: graphDetails.startDate,
+          endDate: graphDetails.endDate,
+          trend: graphDetails.trend,
+          facilities: graphDetails.facilities,
+        } as any;
+
+        // Load provider items
+        this.crosstabSidebar.loadProviderItemsForIndicator(providerItems);
+
+        // Show the provider items view
+        this.crosstabSidebar.showProviderItemsSelectionView();
+      }
+    }, 100);
+  }
+
+  /**
+   * Load crosstab items into sidebar for the selected indicator
+   */
+  private loadCrosstabItemsIntoSidebar(selectedIndicatorOID: number): void {
+    // Find the indicator data
+    const indicatorData = this.rawIndicatorData?.find((ind) => ind.Indicator?.OID === selectedIndicatorOID);
+
+    if (!indicatorData || !indicatorData.CrossTabValues || indicatorData.CrossTabValues.length === 0) {
+      this.toastr.info('No crosstab data available for the selected indicator');
+      return;
+    }
+
+    // Extract crosstab items for the selected indicator
+    const crosstabItems: Array<{ Value: string; Count: number; OID?: number }> = [];
+    indicatorData.CrossTabValues.forEach((crossTabValue) => {
+      if (crossTabValue.CrossTabEntries && crossTabValue.CrossTabEntries.length > 0) {
+        const entry = crossTabValue.CrossTabEntries[0];
+        if (entry.CrossTabDictEntry && entry.CrossTabDictEntry.Name) {
+          crosstabItems.push({
+            Value: entry.CrossTabDictEntry.Name,
+            Count: parseInt(crossTabValue.CrossTabCount || '0', 10),
+            OID: entry.CrossTabDictEntry.OID,
+          });
+        }
+      }
+    });
+
+    const crossTabVar = indicatorData.CrossTabValues[0]?.CrossTabVar;
+
+    // Prepare graph details for the sidebar
+    const graphDetails = {
+      startDate: this.options?.StartDate || 'N/A',
+      endDate: this.options?.EndDate || 'N/A',
+      trend: this.options?.Trend || 'N/A',
+      facilities: this.facilities?.map((fac) => fac.Name).join(', ') || 'All Facilities',
+    };
+
+    // Wait for ViewChild to be available, then load data
+    setTimeout(() => {
+      if (this.crosstabSidebar) {
+        // Store indicator data and graph details
+        this.crosstabSidebar.selectedIndicatorData = {
+          CrossTabVar: crossTabVar,
+          indicatorOID: indicatorData.Indicator?.OID || 0,
+          indicatorName: indicatorData.Indicator?.Name || '',
+        };
+
+        // Update crossTabData in sidebar for graph details
+        this.crosstabSidebar.crossTabData = {
+          ...this.crosstabSidebar.crossTabData,
+          startDate: graphDetails.startDate,
+          endDate: graphDetails.endDate,
+          trend: graphDetails.trend,
+          facilities: graphDetails.facilities,
+        } as any;
+
+        // Load crosstab items
+        this.crosstabSidebar.loadCrosstabItemsForIndicator(crosstabItems);
+
+        // Show the crosstab items view
+        this.crosstabSidebar.showCrosstabItemsSelectionView();
+      }
+    }, 100);
+  }
+
+  /**
+   * Open crosstab items selection modal for specific indicator
+   */
+  /**
+   * Apply crosstab selection from sidebar - opens new pill with unique route
+   */
+  private applyCrosstabSelectionFromSidebar(data: SidebarSelectionData): void {
+    const selectedItems = data.selectedItems;
+    const indicatorData = data.indicator;
+    const indicatorOID = indicatorData.indicatorOID;
+    const indicatorName = indicatorData.indicatorName;
+    const crosstabVarName = indicatorData.CrossTabVar?.Name || '';
+    const crosstabVarOID = indicatorData.CrossTabVar?.OID || 0;
+    const crosstabVarCode = indicatorData.CrossTabVar?.Code || '';
+
+    console.log('Applying crosstab selection from sidebar:', {
+      indicatorOID,
+      indicatorName,
+      crosstabVarName,
+      selectedItems,
+    });
+
+    // Map selected crosstab items to DictTerm format for Facilities array
+    // Include count in the name for legend display
+    const facilitiesFromCrosstab: DictTerm[] = selectedItems.map((item: SelectedSidebarItem) => ({
+      OID: item.OID || 0,
+      Name: `${item.Value} (${item.Count})`,
+      Code: item.Value,
+    }));
+
+    // Build the options for the graph with crosstab filters
+    const crosstabOptions: SmarTrackCompile = {
+      ...this.options,
+      Indicators: [{ OID: indicatorOID, Name: indicatorName, Code: this.options.Indicators[0]?.Code || '' }],
+      Facilities: {
+        ...this.options.Facilities,
+        Facilities: facilitiesFromCrosstab,
+      },
+      allFacilitiesSelected: false, // Explicitly set to false for crosstab filtering
+      CrossTab: {
+        CrossTabVar: {
+          OID: crosstabVarOID,
+          Name: crosstabVarName,
+          Code: crosstabVarCode,
+        },
+        CrossTabType: 'DICT',
+        CrossTabEntries: selectedItems.map((item: SelectedSidebarItem) => ({
+          CrossTabDictEntry: {
+            OID: item.OID || 0,
+            Name: item.Value,
+            Code: item.Value,
+          },
+        })),
+        CrossTabCount: selectedItems.length.toString(),
+      },
+    };
+
+    // Create unique crosstab ID
+    const crosstabId = Date.now().toString();
+    const componentKey = `INDICATOR_GRAPH_CROSSTAB_${crosstabId}`;
+
+    // Build pill description
+    const pillDescription = `${indicatorName} - ${crosstabVarName}`;
+
+    // Keep the sidebar open - do not close it
+
+    // Build unique route for crosstab component
+    const newRoute = `/reporting/display-graph-crosstab/${this.functionCode}`;
+
+    // Register new pill with unique route
+    const newPillIndex = this.openItemsService.registerItem('Graph', pillDescription, newRoute, componentKey);
+
+    // Store crosstab data in session storage with correct key
+    const storageKey = `OpenItem_${componentKey}`;
+    const storageData: DisplayGraphStorageEntity = {
+      ...this.getDataToStore(),
+      options: crosstabOptions,
+      rawIndicatorData: undefined,
+      indData: undefined,
+      chartData: undefined,
+    };
+    sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+
+    // Set graphPayload for the new component (BehaviorSubject will hold the value)
+    this.dashboardService.graphPayload$.next(crosstabOptions);
+
+    // Select the new pill
+    this.openItemsService.selectItem(newPillIndex);
+
+    // Navigate to the new crosstab component route
+    this.router.navigate([newRoute]);
+  }
+
+  /**
+   * Apply provider selection from sidebar - opens new pill with unique route
+   */
+  private applyProviderSelectionFromSidebar(data: SidebarSelectionData): void {
+    const selectedItems = data.selectedItems;
+    const indicatorData = data.indicator;
+    const indicatorOID = indicatorData.indicatorOID;
+    const indicatorName = indicatorData.indicatorName;
+    const providerVarName = indicatorData.ProviderVar?.Name || '';
+    const providerVarOID = indicatorData.ProviderVar?.OID || 0;
+    const providerVarCode = indicatorData.ProviderVar?.Code || '';
+
+    // Map selected provider items to DictTerm format (using as Facilities for graph display)
+    const providersAsFacilities: DictTerm[] = selectedItems.map((item: SelectedSidebarItem) => ({
+      OID: item.OID || 0,
+      Name: item.Value,
+      Code: item.Value,
+    }));
+
+    // Build the options for the graph with provider filters
+    // We store provider info in CrossTab structure for consistency
+    const providerOptions: SmarTrackCompile = {
+      ...this.options,
+      Indicators: [{ OID: indicatorOID, Name: indicatorName, Code: this.options.Indicators[0]?.Code || '' }],
+      Facilities: {
+        ...this.options.Facilities,
+        Facilities: providersAsFacilities,
+      },
+      allFacilitiesSelected: false,
+      CrossTab: {
+        CrossTabVar: {
+          OID: providerVarOID,
+          Name: providerVarName,
+          Code: providerVarCode,
+        },
+        CrossTabType: 'PROVIDER',
+        CrossTabEntries: selectedItems.map((item: SelectedSidebarItem) => ({
+          CrossTabDictEntry: {
+            OID: item.OID || 0,
+            Name: item.Value,
+            Code: item.Value,
+          },
+        })),
+        CrossTabCount: selectedItems.length.toString(),
+      },
+    };
+
+    // Create unique provider ID
+    const providerId = Date.now().toString();
+    const componentKey = `INDICATOR_GRAPH_PROVIDER_${providerId}`;
+
+    // Build pill description
+    const pillDescription = `${indicatorName} - ${providerVarName}`;
+
+    // Close the sidebar
+    this.sidebarService.setCrossTabSidebarStatus(false);
+    this.sidebarService.setCrossTabDetails(null);
+    this.sidebarService.crossTabCheckedCount.set(0);
+
+    // Build unique route for provider component
+    const newRoute = `/reporting/display-graph-provider/${this.functionCode}`;
+
+    // Register new pill with unique route
+    const newPillIndex = this.openItemsService.registerItem('Graph', pillDescription, newRoute, componentKey);
+
+    // Store provider data in session storage with correct key
+    const storageKey = `OpenItem_${componentKey}`;
+    const storageData: DisplayGraphStorageEntity = {
+      ...this.getDataToStore(),
+      options: providerOptions,
+      rawIndicatorData: undefined,
+      indData: undefined,
+      chartData: undefined,
+    };
+    sessionStorage.setItem(storageKey, JSON.stringify(storageData));
+
+    // Set graphPayload for the new component
+    this.dashboardService.graphPayload$.next(providerOptions);
+
+    // Select the new pill
+    this.openItemsService.selectItem(newPillIndex);
+
+    // Navigate to the new provider component route
+    this.router.navigate([newRoute]);
+  }
 }
