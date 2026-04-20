@@ -46,6 +46,7 @@ import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import { EditTitleModalComponent, EditTitleModalData } from './edit-title-modal/edit-title-modal.component';
 import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-axis-modal/edit-axis-modal.component';
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
+import {  ActionsGraphComponent } from './actions-graph/actions-graph';
 
 @Component({
   selector: 'cm-app-display-graph',
@@ -61,6 +62,7 @@ import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-mod
     DxPieChartModule,
     DxPolarChartModule,
     NgxSpinnerModule,
+    ActionsGraphComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './display-graph.component.html',
@@ -73,7 +75,7 @@ export class DisplayGraphComponent
 {
   showGraphDropdown = false;
   showDetailsPopup = false;
-  private rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
+  rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   protected pieChartData: { label: string; value: number }[] = [];
 
   protected graphTextColor: string;
@@ -2154,4 +2156,5 @@ export class DisplayGraphComponent
     });
     return [...monthlyDataMap.values()];
   }
+
 }

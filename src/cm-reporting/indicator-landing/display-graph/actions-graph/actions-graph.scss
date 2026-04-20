@@ -1,0 +1,25 @@
+.horizontal-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding:.25rem 1.5rem .375rem;
+  flex-wrap: wrap;
+}
+.mirror-sympl-tools-menu {
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .horizontal-action-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .horizontal-action-bar {
+    gap: 6px;
+    padding: 10px 14px;
+  }
+}
