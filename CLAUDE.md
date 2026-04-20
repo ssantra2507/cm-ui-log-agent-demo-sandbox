@@ -4,9 +4,50 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-**symplrcm** v11.3.0 is an Angular 20 enterprise healthcare care management application with a domain-driven modular architecture. Features include case management, patient registration, risk management, worklists, dashboards, quality management, remote data entry (RDE), and focus studies. The application uses lazy-loaded feature modules, hash-based routing for IIS deployment, and the Symplr Alloy design system.
+**symplrcm** v11.3.0 is an Angular 21 enterprise healthcare care management application with a domain-driven modular architecture. Features include case management, patient registration, risk management, worklists, dashboards, quality management, remote data entry (RDE), and focus studies. The application uses lazy-loaded feature modules, hash-based routing for IIS deployment, and the Symplr Alloy design system.
 
 **Browser Support**: Chrome >61, Edge >79, Firefox >60, iOS >11
+
+## Angular 21 Development Standards
+
+When implementing features or refactoring code, **always use Angular 21 capabilities and patterns**:
+
+**Component Patterns**:
+- Use standalone components by default (`standalone: true`)
+- Prefer signal-based reactive primitives (`signal()`, `computed()`, `effect()`) over RxJS where appropriate
+- Use `@if`, `@for`, `@switch` control flow syntax instead of `*ngIf`, `*ngFor`, `*ngSwitch`
+- Leverage `@defer` for lazy loading and performance optimization
+- Use `input()` and `output()` functions for component inputs/outputs where beneficial
+
+**Change Detection**:
+- Use `OnPush` change detection strategy by default
+- Leverage signal-based state management for automatic dependency tracking
+- Utilize `ChangeDetectionScheduler` for fine-grained control when needed
+
+**Dependency Injection**:
+- Use `inject()` function in class constructors and functions
+- Leverage the new `providers` array in standalone components
+- Use `provideXxx()` functions for configuration
+
+**Forms**:
+- Continue using Reactive Forms with typed form controls
+- Integrate signals with forms via `toSignal()` and `toObservable()` utilities
+- Use `FormRecord` for dynamic form structures
+
+**Routing**:
+- Use functional guards (`canActivateFn`, `canDeactivateFn`) instead of class-based guards
+- Leverage standalone component routing with `loadComponent`
+- Use `withComponentInputBinding()` for automatic route parameter binding
+
+**Interoperability**:
+- Gradually migrate from NgModules to standalone while maintaining compatibility
+- Use `toSignal()` and `toObservable()` to bridge RxJS and signals
+- Maintain existing patterns where full migration isn't practical yet
+
+**Performance**:
+- Use `@defer` blocks for below-the-fold content and modals
+- Implement incremental hydration patterns
+- Leverage built-in image optimization directives
 
 ## Architecture & Patterns
 
