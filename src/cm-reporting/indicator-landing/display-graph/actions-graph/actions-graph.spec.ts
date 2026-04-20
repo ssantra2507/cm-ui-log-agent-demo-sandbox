@@ -386,5 +386,110 @@ describe('ActionsGraphComponent', () => {
         expect(() => component.exportToCSV()).not.toThrow();
       });
     });
+    
+  });
+
+  describe('exportNoteControl', () => {
+    it('should initialize exportNoteControl with empty string', () => {
+      expect(component.exportNoteControl).toBeTruthy();
+      expect(component.exportNoteControl.value).toBe('');
+    });
+
+    it('should accept a value set on exportNoteControl', () => {
+      component.exportNoteControl.setValue('Test export note');
+      expect(component.exportNoteControl.value).toBe('Test export note');
+    });
+
+    it('should clear exportNoteControl value when reset', () => {
+      component.exportNoteControl.setValue('Some note');
+      component.exportNoteControl.reset('');
+      expect(component.exportNoteControl.value).toBe('');
+    });
+  });
+  
+
+  // ---------------------------
+  // NOTES TOOLTIP VISIBILITY
+  // ---------------------------
+
+  describe('showNotesTooltip', () => {
+    it('should initialize showNotesTooltip as false', () => {
+      expect(component.showNotesTooltip).toBeFalse();
+    });
+
+    it('should toggle showNotesTooltip', () => {
+      component.showNotesTooltip = !component.showNotesTooltip;
+      expect(component.showNotesTooltip).toBeTrue();
+
+      component.showNotesTooltip = !component.showNotesTooltip;
+      expect(component.showNotesTooltip).toBeFalse();
+    });
+  });
+
+  // ---------------------------
+  // CLICK OUTSIDE NOTES TOOLTIP
+  // ---------------------------
+
+  describe('onDocumentClick - notes tooltip close on outside click', () => {
+    it('should close notes tooltip when clicking outside the notes-tooltip-wrapper', () => {
+      component.showNotesTooltip = true;
+
+      const outsideElement = document.createElement('div');
+      document.body.appendChild(outsideElement);
+
+      const event = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(event, 'target', { value: outsideElement });
+
+      component.onDocumentClick(event);
+
+      expect(component.showNotesTooltip).toBeFalse();
+      document.body.removeChild(outsideElement);
+    });
+    
+     it('should keep notes tooltip open when clicking inside the notes-tooltip-wrapper', () => {
+      component.showNotesTooltip = true;
+      fixture.detectChanges();
+
+      const nativeEl = fixture.nativeElement as HTMLElement;
+      const wrapper = nativeEl.querySelector('.notes-tooltip-wrapper');
+
+      if (wrapper) {
+        const event = new MouseEvent('click', { bubbles: true });
+        Object.defineProperty(event, 'target', { value: wrapper });
+
+        component.onDocumentClick(event);
+
+        expect(component.showNotesTooltip).toBeTrue();
+      } else {
+        // wrapper not rendered due to NO_ERRORS_SCHEMA; verify via mock element
+        const mockWrapper = document.createElement('div');
+        mockWrapper.classList.add('notes-tooltip-wrapper');
+        nativeEl.appendChild(mockWrapper);
+
+        const event = new MouseEvent('click', { bubbles: true });
+        Object.defineProperty(event, 'target', { value: mockWrapper });
+
+        component.onDocumentClick(event);
+
+        expect(component.showNotesTooltip).toBeTrue();
+        nativeEl.removeChild(mockWrapper);
+      }
+    });
+
+    it('should not change showNotesTooltip when it is already false and clicking outside', () => {
+      component.showNotesTooltip = false;
+
+      const outsideElement = document.createElement('div');
+      document.body.appendChild(outsideElement);
+
+      const event = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(event, 'target', { value: outsideElement });
+
+      component.onDocumentClick(event);
+
+      expect(component.showNotesTooltip).toBeFalse();
+      document.body.removeChild(outsideElement);
+
+    });
   });
 });
