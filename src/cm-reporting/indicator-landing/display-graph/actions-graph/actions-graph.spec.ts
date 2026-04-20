@@ -517,15 +517,15 @@ describe('ActionsGraphComponent', () => {
 
   describe('showNotesTooltip', () => {
     it('should initialize showNotesTooltip as false', () => {
-      expect(component.showNotesTooltip).toBeFalse();
+      expect(component.showNotesTooltip()).toBeFalse();
     });
 
     it('should toggle showNotesTooltip', () => {
-      component.showNotesTooltip = !component.showNotesTooltip;
-      expect(component.showNotesTooltip).toBeTrue();
+      component.showNotesTooltip.set(true);
+      expect(component.showNotesTooltip()).toBeTrue();
 
-      component.showNotesTooltip = !component.showNotesTooltip;
-      expect(component.showNotesTooltip).toBeFalse();
+      component.showNotesTooltip.set(false);
+      expect(component.showNotesTooltip()).toBeFalse();
     });
   });
 
@@ -535,7 +535,7 @@ describe('ActionsGraphComponent', () => {
 
   describe('onDocumentClick - notes tooltip close on outside click', () => {
     it('should close notes tooltip when clicking outside the notes-tooltip-wrapper', () => {
-      component.showNotesTooltip = true;
+      component.showNotesTooltip.set(true);
 
       const outsideElement = document.createElement('div');
       document.body.appendChild(outsideElement);
@@ -545,42 +545,33 @@ describe('ActionsGraphComponent', () => {
 
       component.onDocumentClick(event);
 
-      expect(component.showNotesTooltip).toBeFalse();
+      expect(component.showNotesTooltip()).toBeFalse();
       document.body.removeChild(outsideElement);
     });
-    
+
      it('should keep notes tooltip open when clicking inside the notes-tooltip-wrapper', () => {
-      component.showNotesTooltip = true;
-      fixture.detectChanges();
+      component.showNotesTooltip.set(true);
 
-      const nativeEl = fixture.nativeElement as HTMLElement;
-      const wrapper = nativeEl.querySelector('.notes-tooltip-wrapper');
+      // Spy on querySelector to return a mock wrapper
+      const mockWrapper = document.createElement('div');
+      mockWrapper.classList.add('notes-tooltip-wrapper');
 
-      if (wrapper) {
-        const event = new MouseEvent('click', { bubbles: true });
-        Object.defineProperty(event, 'target', { value: wrapper });
+      // Create a child element inside the wrapper to click on
+      const childElement = document.createElement('span');
+      mockWrapper.appendChild(childElement);
 
-        component.onDocumentClick(event);
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(mockWrapper);
 
-        expect(component.showNotesTooltip).toBeTrue();
-      } else {
-        // wrapper not rendered due to NO_ERRORS_SCHEMA; verify via mock element
-        const mockWrapper = document.createElement('div');
-        mockWrapper.classList.add('notes-tooltip-wrapper');
-        nativeEl.appendChild(mockWrapper);
+      const event = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(event, 'target', { value: childElement });
 
-        const event = new MouseEvent('click', { bubbles: true });
-        Object.defineProperty(event, 'target', { value: mockWrapper });
+      component.onDocumentClick(event);
 
-        component.onDocumentClick(event);
-
-        expect(component.showNotesTooltip).toBeTrue();
-        nativeEl.removeChild(mockWrapper);
-      }
+      expect(component.showNotesTooltip()).toBeTrue();
     });
 
     it('should not change showNotesTooltip when it is already false and clicking outside', () => {
-      component.showNotesTooltip = false;
+      component.showNotesTooltip.set(false);
 
       const outsideElement = document.createElement('div');
       document.body.appendChild(outsideElement);
@@ -590,7 +581,7 @@ describe('ActionsGraphComponent', () => {
 
       component.onDocumentClick(event);
 
-      expect(component.showNotesTooltip).toBeFalse();
+      expect(component.showNotesTooltip()).toBeFalse();
       document.body.removeChild(outsideElement);
 
     });
