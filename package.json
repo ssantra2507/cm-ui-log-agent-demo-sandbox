@@ -13,7 +13,7 @@
     "ngchromeserve": "ng serve --configuration=ngchrome",
     "nglocalserve": "ng serve --configuration=nglocal",
     "ngprodserve": "ng serve --configuration=production",
-    "test": "ng test --code-coverage",
+    "test": "node --max_old_space_size=8092 ./node_modules/@angular/cli/bin/ng test --code-coverage",
     "lint": "eslint src/**/*.ts src/**/*.component.html",
     "unit-test": "ng test --watch=false --source-map=false",
     "dev-build": "node ./timestamp.js && ng build --configuration=ngdev",
@@ -23,7 +23,7 @@
     "code-analysis": "npx jscpd ./src -o ./coverage/caremanagementcoverage -s",
     "build-stats": "ng build --stats-json && npx webpack-bundle-analyzer dist/caremanagement/stats.json",
     "ipadserve": "ng serve --port 4000 --disable-host-check",
-    "increase-heapmemory": "node --max_old_space_size=4096 ./node_modules/@angular/cli/bin/ng test --watch=false --source-map=false",
+    "increase-heapmemory": "node --max_old_space_size=8092 ./node_modules/@angular/cli/bin/ng test --watch=false --source-map=false",
     "ngchromeserve-ipadlocal": "ng serve --configuration=ngchrome --host bs-local.com"
   },
   "private": true,
