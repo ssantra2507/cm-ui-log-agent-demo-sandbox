@@ -5,12 +5,8 @@
   <div class="container-fluid no-padding alloybody form-background px-0">
     <div class="d-flex justify-content-between align-items-center drilldown-header">
       <div class="form-header page-title py-0">Indicator drilldown</div>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu"
-        (click)="loadHelpDocument()"
-      ></sympl-tertiary-button>
+      <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
+        (click)="loadHelpDocument()"></sympl-tertiary-button>
     </div>
   </div>
 
@@ -34,47 +30,30 @@
     </div>
     <div class="summary-banner__item summary-banner__item--facilities">
       <span class="summary-banner__label">Facilities</span>
-      <span class="summary-banner__value text-truncate">{{ facilitiesDisplay }}<sympl-tooltip [text]="facilitiesDisplay"></sympl-tooltip></span>
+      <span class="summary-banner__value text-truncate">{{ facilitiesDisplay }}<sympl-tooltip
+          [text]="facilitiesDisplay"></sympl-tooltip></span>
     </div>
   </div>
 
   <!-- Action Bar -->
   <div class="horizontal-action-bar py-0 drilldown-section drilldown-section--actions">
-    <sympl-tertiary-button
-      icon="si-file-spreadsheet"
-      text="Export to excel"
-      class="mirror-sympl-tools-menu"
-      (click)="exportToExcel()"
-    ></sympl-tertiary-button>
-    <sympl-tertiary-button
-      icon="si-align-left"
-      text="Copy as text"
-      class="mirror-sympl-tools-menu action-bar-divider"
-      (click)="copyAsText()"
-    ></sympl-tertiary-button>
-    <sympl-tertiary-button
-      icon="si-columns"
-      text="Choose ID Types"
-      class="mirror-sympl-tools-menu"
-      (click)="chooseIdTypes()"
-    ></sympl-tertiary-button>
+    <sympl-tertiary-button icon="si-file-spreadsheet" text="Export to excel" class="mirror-sympl-tools-menu"
+      (click)="exportToExcel()"></sympl-tertiary-button>
+    <sympl-tertiary-button icon="si-align-left" text="Copy as text" class="mirror-sympl-tools-menu action-bar-divider"
+      (click)="copyAsText()"></sympl-tertiary-button>
+    <sympl-tertiary-button icon="si-columns" text="Choose ID Types" class="mirror-sympl-tools-menu"
+      (click)="chooseIdTypes()"></sympl-tertiary-button>
   </div>
 
   <!-- Tabs & Grid Content -->
   <div class="drilldown-content drilldown-section">
     <div class="drilldown-tabs">
-      <button
-        class="drilldown-tab pt-3"
-        [class.drilldown-tab--active]="activeTab === 'encounters'"
-        (click)="selectTab('encounters')"
-      >
+      <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab === 'encounters'"
+        (click)="selectTab('encounters')">
         Encounters
       </button>
-      <button
-        class="drilldown-tab  pt-3"
-        [class.drilldown-tab--active]="activeTab === 'nonPatient'"
-        (click)="selectTab('nonPatient')"
-      >
+      <button class="drilldown-tab  pt-3" [class.drilldown-tab--active]="activeTab === 'nonPatient'"
+        (click)="selectTab('nonPatient')">
         Non-Patient
       </button>
     </div>
@@ -82,21 +61,31 @@
     <!-- Encounters Grid -->
     @if (activeTab === 'encounters') {
     <div class="drilldown-grid-wrapper">
-      <p-table
-        [value]="pagedEncounters"
-        (onSort)="onSortChange($event)"
-        responsiveLayout="scroll"
-        class="color-table drilldown-grid"
-      >
+      <p-table [value]="pagedEncounters" (onSort)="onSortChange($event)" responsiveLayout="scroll"
+        class="color-table drilldown-grid">
         <ng-template pTemplate="header">
           <tr>
-            <th pSortableColumn="acctNumber">Acct number <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'acctNumber', 'si-arrow-up': sortField === 'acctNumber' && sortOrder === 1, 'si-arrow-down': sortField === 'acctNumber' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="mrn">MRN <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'mrn', 'si-arrow-up': sortField === 'mrn' && sortOrder === 1, 'si-arrow-down': sortField === 'mrn' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="name">Name <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'name', 'si-arrow-up': sortField === 'name' && sortOrder === 1, 'si-arrow-down': sortField === 'name' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="encounterStart">Encounter start <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'encounterStart', 'si-arrow-up': sortField === 'encounterStart' && sortOrder === 1, 'si-arrow-down': sortField === 'encounterStart' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="encounterEnd">Encounter end <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'encounterEnd', 'si-arrow-up': sortField === 'encounterEnd' && sortOrder === 1, 'si-arrow-down': sortField === 'encounterEnd' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="type">Type <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'type', 'si-arrow-up': sortField === 'type' && sortOrder === 1, 'si-arrow-down': sortField === 'type' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="facility">Facility <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'facility', 'si-arrow-up': sortField === 'facility' && sortOrder === 1, 'si-arrow-down': sortField === 'facility' && sortOrder === -1}"></i></th>
+            <th pSortableColumn="acctNumber">Acct number <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'acctNumber', 'si-arrow-up': sortField === 'acctNumber' && sortOrder === 1, 'si-arrow-down': sortField === 'acctNumber' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="mrn">MRN <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'mrn', 'si-arrow-up': sortField === 'mrn' && sortOrder === 1, 'si-arrow-down': sortField === 'mrn' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="name">Name <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'name', 'si-arrow-up': sortField === 'name' && sortOrder === 1, 'si-arrow-down': sortField === 'name' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="encounterStart">Encounter start <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'encounterStart', 'si-arrow-up': sortField === 'encounterStart' && sortOrder === 1, 'si-arrow-down': sortField === 'encounterStart' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="encounterEnd">Encounter end <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'encounterEnd', 'si-arrow-up': sortField === 'encounterEnd' && sortOrder === 1, 'si-arrow-down': sortField === 'encounterEnd' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="type">Type <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'type', 'si-arrow-up': sortField === 'type' && sortOrder === 1, 'si-arrow-down': sortField === 'type' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="facility">Facility <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'facility', 'si-arrow-up': sortField === 'facility' && sortOrder === 1, 'si-arrow-down': sortField === 'facility' && sortOrder === -1}"></i>
+            </th>
             <th>Actions</th>
           </tr>
         </ng-template>
@@ -123,13 +112,8 @@
         </ng-template>
       </p-table>
       <div class="drilldown-paginator">
-        <sympl-paginator
-          [current]="currentPage"
-          [pageSize]="pageSize"
-          [total]="encounters.length"
-          compact=""
-          (paginate)="onPageChange($event)"
-        ></sympl-paginator>
+        <sympl-paginator [current]="currentPage" [pageSize]="pageSize" [total]="encounters.length" compact=""
+          (paginate)="onPageChange($event)"></sympl-paginator>
       </div>
     </div>
     }
@@ -137,21 +121,31 @@
     <!-- Non-Patient Grid -->
     @if (activeTab === 'nonPatient') {
     <div class="drilldown-grid-wrapper">
-      <p-table
-        [value]="pagedNonPatients"
-        (onSort)="onSortChange($event)"
-        responsiveLayout="scroll"
-        class="color-table drilldown-grid"
-      >
+      <p-table [value]="pagedNonPatients" (onSort)="onSortChange($event)" responsiveLayout="scroll"
+        class="color-table drilldown-grid">
         <ng-template pTemplate="header">
           <tr>
-            <th pSortableColumn="nonPatientId">Non-Patient ID <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'nonPatientId', 'si-arrow-up': sortField === 'nonPatientId' && sortOrder === 1, 'si-arrow-down': sortField === 'nonPatientId' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="name">Name <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'name', 'si-arrow-up': sortField === 'name' && sortOrder === 1, 'si-arrow-down': sortField === 'name' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="eventDate">Event date <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'eventDate', 'si-arrow-up': sortField === 'eventDate' && sortOrder === 1, 'si-arrow-down': sortField === 'eventDate' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="dateOfBirth">Date of birth <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'dateOfBirth', 'si-arrow-up': sortField === 'dateOfBirth' && sortOrder === 1, 'si-arrow-down': sortField === 'dateOfBirth' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="age">Age <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'age', 'si-arrow-up': sortField === 'age' && sortOrder === 1, 'si-arrow-down': sortField === 'age' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="sex">Sex <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'sex', 'si-arrow-up': sortField === 'sex' && sortOrder === 1, 'si-arrow-down': sortField === 'sex' && sortOrder === -1}"></i></th>
-            <th pSortableColumn="homePhone">Home phone <i class="si-sm float-end" [ngClass]="{'si-arrow-up-down': sortField !== 'homePhone', 'si-arrow-up': sortField === 'homePhone' && sortOrder === 1, 'si-arrow-down': sortField === 'homePhone' && sortOrder === -1}"></i></th>
+            <th pSortableColumn="nonPatientId">Non-Patient ID <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'nonPatientId', 'si-arrow-up': sortField === 'nonPatientId' && sortOrder === 1, 'si-arrow-down': sortField === 'nonPatientId' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="name">Name <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'name', 'si-arrow-up': sortField === 'name' && sortOrder === 1, 'si-arrow-down': sortField === 'name' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="eventDate">Event date <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'eventDate', 'si-arrow-up': sortField === 'eventDate' && sortOrder === 1, 'si-arrow-down': sortField === 'eventDate' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="dateOfBirth">Date of birth <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'dateOfBirth', 'si-arrow-up': sortField === 'dateOfBirth' && sortOrder === 1, 'si-arrow-down': sortField === 'dateOfBirth' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="age">Age <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'age', 'si-arrow-up': sortField === 'age' && sortOrder === 1, 'si-arrow-down': sortField === 'age' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="sex">Sex <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'sex', 'si-arrow-up': sortField === 'sex' && sortOrder === 1, 'si-arrow-down': sortField === 'sex' && sortOrder === -1}"></i>
+            </th>
+            <th pSortableColumn="homePhone">Home phone <i class="si-sm float-end"
+                [ngClass]="{'si-arrow-up-down': sortField !== 'homePhone', 'si-arrow-up': sortField === 'homePhone' && sortOrder === 1, 'si-arrow-down': sortField === 'homePhone' && sortOrder === -1}"></i>
+            </th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-nonPatient>
@@ -172,13 +166,8 @@
         </ng-template>
       </p-table>
       <div class="drilldown-paginator">
-        <sympl-paginator
-          [current]="currentPage"
-          [pageSize]="pageSize"
-          [total]="nonPatients.length"
-          compact=""
-          (paginate)="onPageChange($event)"
-        ></sympl-paginator>
+        <sympl-paginator [current]="currentPage" [pageSize]="pageSize" [total]="nonPatients.length" compact=""
+          (paginate)="onPageChange($event)"></sympl-paginator>
       </div>
     </div>
     }
