@@ -366,7 +366,11 @@
 
   
 
-  &--active {
+  &:hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
+  &:active {
     background-color: var(--alloy-alias-color-background-secondary-default);
   }
 
