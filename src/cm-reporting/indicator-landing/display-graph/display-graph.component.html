@@ -1,12 +1,16 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column fill-available">
-  <div class="flex-grow-1 d-flex flex-column">
+<div class="d-flex flex-row fill-available position-relative">
+  <div class="flex-grow-1 d-flex flex-column" [class.with-sidebar]="showCrossTabSidebar">
     <div class="container-fluid no-padding alloybody form-background pe-custom">
       <div class="d-flex flex-column pt-4 pb-1">
         <div class="d-flex align-items-center gap-2">
           <div class="form-header page-title">Graph</div>
           <div class="details-btn-wrapper">
-            <span class="details-trigger" [class.details-trigger--active]="showDetailsPopup" (click)="toggleDetailsPopup()">
+            <span
+              class="details-trigger"
+              [class.details-trigger--active]="showDetailsPopup"
+              (click)="toggleDetailsPopup()"
+            >
               <sympl-icon name="si-info-square" size="sm"></sympl-icon>
               Details
             </span>
@@ -40,11 +44,6 @@
           </div>
         </div>
       </div>
-      <div class="row">
-        <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section d-flex"></div>
-        </div>
-      </div>
     </div>
 
     <cm-app-actions-graph
@@ -52,7 +51,13 @@
       [indicators]="indicators"
       [facilities]="facilities"
       [shouldAggregate]="shouldAggregate"
-      [graphHeaderTitle]="graphHeaderTitle">
+      [graphHeaderTitle]="graphHeaderTitle"
+      (copyAsImage)="copyChartAsImage()"
+      [isCrosstabGraph]="isCrosstabGraph"
+      [isProviderGraph]="isProviderGraph"
+      [hasComparisonYears]="hasComparisonYear"
+      (openProvidersGraphEvent)="openProvidersGraph()"
+      (openCrosstabsGraphEvent)="openCrosstabsGraph()">
     </cm-app-actions-graph>
 
     <div class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
@@ -63,17 +68,24 @@
             <div class="side-menu-graph">
               <!-- GRAPH GALLERY MENU WRAPPER -->
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-bar-chart-horizontal" text="Graph Gallery"
-                  (click)="toggleGraphDropdown()">
+                <sympl-icon-button
+                  class="side-btn-graph"
+                  icon="si-bar-chart-horizontal"
+                  text="Graph Gallery"
+                  (click)="toggleGraphDropdown()"
+                >
                 </sympl-icon-button>
 
                 <!-- GRAPH GALLERY DROPDOWN -->
                 <div [hidden]="!showGraphDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
-                    <div *ngFor="let chart of dashboardService.chartTypes" class="palette-row"
+                    <div
+                      *ngFor="let chart of dashboardService.chartTypes"
+                      class="palette-row"
                       [class.palette-row--selected]="isSelectedChartType(chart.key)"
                       [class.palette-row--disabled]="isChartTypeDisabled(chart.key)"
-                      (click)="!isChartTypeDisabled(chart.key) && changeGraph(chart.key)">
+                      (click)="!isChartTypeDisabled(chart.key) && changeGraph(chart.key)"
+                    >
                       {{ chart.text }}
                     </div>
                   </div>
@@ -83,15 +95,23 @@
               <!-- PALETTE MENU WRAPPER -->
 
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-palette" text="Chart Theme"
-                  (click)="togglePaletteDropdown()">
+                <sympl-icon-button
+                  class="side-btn-graph"
+                  icon="si-palette"
+                  text="Chart Theme"
+                  (click)="togglePaletteDropdown()"
+                >
                 </sympl-icon-button>
 
                 <!-- PALETTE DROPDOWN  -->
                 <div [hidden]="!showPaletteDropdown" class="palette-dropdown">
                   <div class="palette-scroll">
-                    <div *ngFor="let theme of chartThemes" class="palette-row"
-                      [class.palette-row--selected]="chartPalette === theme.key" (click)="applyTheme(theme.key)">
+                    <div
+                      *ngFor="let theme of chartThemes"
+                      class="palette-row"
+                      [class.palette-row--selected]="chartPalette === theme.key"
+                      (click)="applyTheme(theme.key)"
+                    >
                       {{ theme.text }}
                     </div>
                   </div>
@@ -99,8 +119,13 @@
               </div>
               <!-- AXES MENU WRAPPER -->
               <div class="menu-wrapper">
-                <sympl-icon-button class="side-btn-graph" icon="si-axis-3d" text="Axes"
-                  (click)="isCartesianChart && toggleAxesDropdown()" [attr.disabled]="!isCartesianChart || null">
+                <sympl-icon-button
+                  class="side-btn-graph"
+                  icon="si-axis-3d"
+                  text="Axes"
+                  (click)="isCartesianChart && toggleAxesDropdown()"
+                  [attr.disabled]="!isCartesianChart || null"
+                >
                 </sympl-icon-button>
 
                 <!-- AXES DROPDOWN -->
@@ -126,14 +151,22 @@
                       Grid
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="verticalLabels" (change)="updateXAxisLabel()"
-                        [disabled]="staggeredLabels" />
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="verticalLabels"
+                        (change)="updateXAxisLabel()"
+                        [disabled]="staggeredLabels"
+                      />
 
                       Vertical Labels
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="staggeredLabels" (change)="updateXAxisLabel()"
-                        [disabled]="verticalLabels" />
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="staggeredLabels"
+                        (change)="updateXAxisLabel()"
+                        [disabled]="verticalLabels"
+                      />
 
                       Staggered
                     </label>
@@ -143,18 +176,37 @@
                     </label>
                   </div>
 
-                  <button class="axis-btn" (click)="openEditAxisModal()">Axis Properties</button>
+                  <sympl-primary-button
+                    type="button"
+                    text="Axis Properties"
+                    class="axis-btn"
+                    (click)="this.openEditAxisModal()"
+                  ></sympl-primary-button>
                 </div>
               </div>
 
-              <sympl-icon-button icon="si-layers" [disabled]="isPieChart || isPolarChart" text="Legends"
-                (click)="toggleLegend()" class="side-btn-graph">
+              <sympl-icon-button
+                icon="si-layers"
+                [disabled]="isPieChart || isPolarChart"
+                text="Legends"
+                (click)="toggleLegend()"
+                class="side-btn-graph"
+              >
               </sympl-icon-button>
 
-              <sympl-icon-button class="side-btn-graph" icon="si-type" text="Edit Title"
-                (click)="openEditTitleModel()"></sympl-icon-button>
-              <sympl-icon-button class="side-btn-graph" icon="si-text" text="Edit Legends"
-                [disabled]="isPieChart || isPolarChart" (click)="openEditLegendsModal()"></sympl-icon-button>
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-type"
+                text="Edit Title"
+                (click)="openEditTitleModel()"
+              ></sympl-icon-button>
+              <sympl-icon-button
+                class="side-btn-graph"
+                icon="si-text"
+                text="Edit Legends"
+                [disabled]="isPieChart || isPolarChart"
+                (click)="openEditLegendsModal()"
+              ></sympl-icon-button>
             </div>
 
             <!-- CONTENT -->
@@ -173,66 +225,100 @@
               <div class="chart-wrapper">
                 <!--Common Charts (bar, line, etc.)-->
                 @if (isCommonChart) {
-                <dx-chart #chart [dataSource]="dataSource" [palette]="chartPalette" [margin]="chartMargin"
-                  [valueAxis]="valueAxisConfig" (onDrawn)="onChartDrawn()" class="responsive-chart px-2">
+                <dx-chart
+                  #chart
+                  [dataSource]="dataSource"
+                  [palette]="chartPalette"
+                  [margin]="chartMargin"
+                  [valueAxis]="valueAxisConfig"
+                  (onDrawn)="onChartDrawn()"
+                  class="responsive-chart px-2"
+                >
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
-                  <dxo-common-series-settings argumentField="label" name="Indicators"
-                    [ignoreEmptyPoints]="false"></dxo-common-series-settings>
+                  <dxo-common-series-settings
+                    argumentField="label"
+                    name="Indicators"
+                    [ignoreEmptyPoints]="false"
+                  ></dxo-common-series-settings>
 
                   <dxo-common-series-settings argumentField="label" name="Indicators" [ignoreEmptyPoints]="false">
                   </dxo-common-series-settings>
 
-                  <dxi-value-axis type="continuous" [valueMarginsEnabled]="false" [tickInterval]="valueAxisTickInterval"
-                    [endOnTick]="true" [showZero]="true" [strips]="valueAxisStrips">
+                  <dxi-value-axis
+                    type="continuous"
+                    [valueMarginsEnabled]="false"
+                    [tickInterval]="valueAxisTickInterval"
+                    [endOnTick]="true"
+                    [showZero]="true"
+                    [strips]="valueAxisStrips"
+                  >
                     <dxo-grid [visible]="yGrid"></dxo-grid>
                     <dxo-title [text]="valueAxisTitleText" [alignment]="valueAxisTitleAlignment"></dxo-title>
-                    <dxo-label [font]="valueAxisLabelFont"
+                    <dxo-label
+                      [font]="valueAxisLabelFont"
                       [displayMode]="valueAxisData.labelStaggered ? 'stagger' : 'standard'"
                       [rotationAngle]="valueAxisLabelRotationAngle"
                       [overlappingBehavior]="valueAxisData.labelStaggered ? 'none' : 'hide'"
-                      [staggeringSpacing]="8"></dxo-label>
+                      [staggeringSpacing]="8"
+                    ></dxo-label>
                   </dxi-value-axis>
 
                   <dxo-argument-axis>
-                    <dxo-label [visible]="showXLabels" [displayMode]="argumentAxisLabelDisplayMode"
-                      [rotationAngle]="argumentAxisLabelRotationAngle" [staggeringSpacing]="8">
+                    <dxo-label
+                      [visible]="showXLabels"
+                      [displayMode]="argumentAxisLabelDisplayMode"
+                      [rotationAngle]="argumentAxisLabelRotationAngle"
+                      [staggeringSpacing]="8"
+                    >
                     </dxo-label>
                   </dxo-argument-axis>
 
                   @if (shouldAggregate) {
                   <!-- Aggregated mode: one series per indicator/year (sum of all facilities) -->
                   @for (year of graphYears; track year) { @for (item of indicators; track item) {
-                  <dxi-series [valueField]="
-                        hasComaprisonYearandNotPeriod
-                          ? getSeriesOidAggregated(item, year)
-                          : getSeriesOidAggregated(item, '')
-                      " [name]="
-                        hasComaprisonYearandNotPeriod
-                          ? getSeriesNameAggregated(item, year)
-                          : getSeriesNameAggregated(item, '')
-                      " [type]="chartType">
+                  <dxi-series
+                    [valueField]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesOidAggregated(item, year)
+                        : getSeriesOidAggregated(item, '')
+                    "
+                    [name]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesNameAggregated(item, year)
+                        : getSeriesNameAggregated(item, '')
+                    "
+                    [type]="chartType"
+                  >
                   </dxi-series>
-                  } }
-                  } @else {
+                  } } } @else {
                   <!-- Non-aggregated mode: separate series per indicator/facility/year -->
                   @for (year of graphYears; track year) { @for (item of indicators; track item) { @for (facility of
                   facilities; track facility) {
-                  <dxi-series [valueField]="
-                        hasComaprisonYearandNotPeriod
-                          ? getSeriesOidWithYear(item, facility, year)
-                          : getSeriesOid(item, facility)
-                      " [name]="
-                        hasComaprisonYearandNotPeriod
-                          ? getSeriesNameWithYear(item, facility, year)
-                          : getSeriesName(item, facility)
-                      " [type]="chartType">
+                  <dxi-series
+                    [valueField]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesOidWithYear(item, facility, year)
+                        : getSeriesOid(item, facility)
+                    "
+                    [name]="
+                      hasComaprisonYearandNotPeriod
+                        ? getSeriesNameWithYear(item, facility, year)
+                        : getSeriesName(item, facility)
+                    "
+                    [type]="chartType"
+                  >
                   </dxi-series>
-                  } } }
-                  }
+                  } } } }
                   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
-                  <dxo-legend verticalAlignment="bottom" horizontalAlignment="left" orientation="horizontal"
-                    [itemTextPosition]="'right'" [visible]="includeLegendToggle" [customizeItems]="customizeLegendItems"
-                    [columnCount]="4">
+                  <dxo-legend
+                    verticalAlignment="bottom"
+                    horizontalAlignment="left"
+                    orientation="horizontal"
+                    [itemTextPosition]="'right'"
+                    [visible]="includeLegendToggle"
+                    [customizeItems]="customizeLegendItems"
+                    [columnCount]="4"
+                  >
                   </dxo-legend>
                   <dxo-export [enabled]="false"></dxo-export>
                   <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
@@ -240,29 +326,40 @@
                 }
                 <!--Pie Charts (pie and doughnut)-->
                 @if (isPieChart) {
-                <dx-pie-chart [dataSource]="dataSource" [type]="chartType" [palette]="chartPalette" class="px-2"
-                  resolveLabelOverlapping="hide" #dxChartComponent (onDrawn)="onChartDrawn()">
+                <dx-pie-chart
+                  [dataSource]="dataSource"
+                  [type]="chartType"
+                  [palette]="chartPalette"
+                  class="px-2"
+                  resolveLabelOverlapping="hide"
+                  #dxChartComponent
+                  (onDrawn)="onChartDrawn()"
+                >
                   @if (shouldAggregate) {
                   <!-- Aggregated mode: one series per indicator (sum of all facilities) -->
                   @for (item of this.indicators; track item) {
-                  <dxi-series argumentField="label" [valueField]="getSeriesOidAggregated(item, '')"
-                    [name]="getSeriesNameAggregated(item, '')">
+                  <dxi-series
+                    argumentField="label"
+                    [valueField]="getSeriesOidAggregated(item, '')"
+                    [name]="getSeriesNameAggregated(item, '')"
+                  >
                     <dxo-label [visible]="this.indicators?.length === 1">
                       <dxo-connector [visible]="true" [width]="1"></dxo-connector>
                     </dxo-label>
                   </dxi-series>
-                  }
-                  } @else {
+                  } } @else {
                   <!-- Non-aggregated mode: separate series per indicator/facility -->
                   @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
-                  <dxi-series argumentField="label" [valueField]="getSeriesOid(item, facility)"
-                    [name]="getSeriesName(item, facility)">
+                  <dxi-series
+                    argumentField="label"
+                    [valueField]="getSeriesOid(item, facility)"
+                    [name]="getSeriesName(item, facility)"
+                  >
                     <dxo-label [visible]="this.indicators?.length === 1">
                       <dxo-connector [visible]="true" [width]="1"></dxo-connector>
                     </dxo-label>
                   </dxi-series>
-                  } }
-                  }
+                  } } }
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                   <dxo-zoom-and-pan argumentAxis="both" [allowMouseWheel]="false"></dxo-zoom-and-pan>
                   <dxo-export [enabled]="false"></dxo-export>
@@ -274,24 +371,34 @@
                 <!--Polar Charts-->
 
                 @if(isPolarChart) {
-                <dx-polar-chart [dataSource]="dataSource" [palette]="chartPalette" class="px-2" #dxChartComponent
-                  (onDrawn)="onChartDrawn()">
+                <dx-polar-chart
+                  [dataSource]="dataSource"
+                  [palette]="chartPalette"
+                  class="px-2"
+                  #dxChartComponent
+                  (onDrawn)="onChartDrawn()"
+                >
                   <dxo-loading-indicator [enabled]="false"></dxo-loading-indicator>
                   @if (shouldAggregate) {
                   <!-- Aggregated mode: one series per indicator (sum of all facilities) -->
                   @for (item of this.indicators; track item) {
-                  <dxi-series [valueField]="getSeriesOidAggregated(item, '')"
-                    [name]="getSeriesNameAggregated(item, '')"></dxi-series>
-                  }
-                  } @else {
+                  <dxi-series
+                    [valueField]="getSeriesOidAggregated(item, '')"
+                    [name]="getSeriesNameAggregated(item, '')"
+                  ></dxi-series>
+                  } } @else {
                   <!-- Non-aggregated mode: separate series per indicator/facility -->
                   @for (item of this.indicators; track item) { @for (facility of this.facilities; track facility) {
-                  <dxi-series [valueField]="getSeriesOid(item, facility)"
-                    [name]="getSeriesName(item, facility)"></dxi-series>
-                  } }
-                  }
-                  <dxo-common-series-settings #seriesSettings [type]="chartType?.split('_')[1]"
-                    [ignoreEmptyPoints]="true"></dxo-common-series-settings>
+                  <dxi-series
+                    [valueField]="getSeriesOid(item, facility)"
+                    [name]="getSeriesName(item, facility)"
+                  ></dxi-series>
+                  } } }
+                  <dxo-common-series-settings
+                    #seriesSettings
+                    [type]="chartType?.split('_')[1]"
+                    [ignoreEmptyPoints]="true"
+                  ></dxo-common-series-settings>
                   <dxo-export [enabled]="false"></dxo-export>
                   <dxo-legend [visible]="false"></dxo-legend>
                   <dxo-tooltip [enabled]="true" [customizeTooltip]="customizeTooltip"></dxo-tooltip>
@@ -304,6 +411,11 @@
       </div>
     </div>
   </div>
+
+  <!-- Crosstab Sidebar Area -->
+  <div class="graph-sidebar-area" [class.visible]="showCrossTabSidebar">
+    <cm-app-crosstab-sidebar #crosstabSidebar></cm-app-crosstab-sidebar>
+  </div>
 </div>
 
 <div class="container-fluid lower-button-bar">
@@ -312,9 +424,11 @@
   </div>
 </div>
 <!-- Edit Title Modal Component -->
-<cm-app-edit-title-modal #editTitleModal
+<cm-app-edit-title-modal
+  #editTitleModal
   [initialData]="{ titleText: graphHeaderTitle, textColor: graphTextColor, fontFamily: graphFontFamily }"
-  (saveData)="onTitleSaved($event)"></cm-app-edit-title-modal>
+  (saveData)="onTitleSaved($event)"
+></cm-app-edit-title-modal>
 
 <!-- Edit Axis Modal Component -->
 <cm-app-edit-axis-modal #editAxisModal (saveData)="onAxisSaved($event)"></cm-app-edit-axis-modal>

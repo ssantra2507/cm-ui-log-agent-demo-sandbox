@@ -505,13 +505,13 @@ describe('DisplayGraphComponent', () => {
 
   it('should return items when includeLegendToggle is true', () => {
     component['includeLegendToggle'] = true;
-    const items = Array.from({ length: 14 }, (_, i) => ({ name: `item${i}` }));
+    const items = Array.from({ length: 14 }, (_, i) => ({ text: `item${i}`, visible: true }));
     expect(component.customizeLegendItems(items)).toEqual(items);
   });
 
   it('should return empty array when includeLegendToggle is false', () => {
     component['includeLegendToggle'] = false;
-    const items = Array.from({ length: 15 }, (_, i) => ({ name: `item${i}` }));
+    const items = Array.from({ length: 15 }, (_, i) => ({ text: `item${i}`, visible: true }));
     expect(component.customizeLegendItems(items)).toEqual([]);
   });
 
@@ -1197,6 +1197,7 @@ describe('DisplayGraphComponent', () => {
       const pointInfo = {
         seriesName: 'Test Series',
         value: 100,
+        valueText: '100',
         argumentText: 'Jan',
       };
 
@@ -1210,6 +1211,7 @@ describe('DisplayGraphComponent', () => {
       const pointInfo = {
         seriesName: 'Test Series',
         value: null,
+        valueText: '0',
         argumentText: 'Jan',
       };
 
@@ -1226,7 +1228,7 @@ describe('DisplayGraphComponent', () => {
   describe('customizeLegendItems', () => {
     it('should return items when includeLegendToggle is true', () => {
       component['includeLegendToggle'] = true;
-      const items = [{ text: 'Series 1' }, { text: 'Series 2' }];
+      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
 
       const result = component.customizeLegendItems(items);
 
@@ -1236,7 +1238,7 @@ describe('DisplayGraphComponent', () => {
 
     it('should return empty array when includeLegendToggle is false', () => {
       component['includeLegendToggle'] = false;
-      const items = [{ text: 'Series 1' }, { text: 'Series 2' }];
+      const items = [{ text: 'Series 1', visible: true }, { text: 'Series 2', visible: true }];
 
       const result = component.customizeLegendItems(items);
 
@@ -2514,6 +2516,7 @@ describe('DisplayGraphComponent', () => {
       const arg = {
         argument: 'Jan 2025',
         value: 75.5,
+        valueText: '75.5',
         seriesName: 'Test Series',
         point: { data: { value: 75.5 } },
       };
@@ -2528,6 +2531,7 @@ describe('DisplayGraphComponent', () => {
       const arg = {
         argument: 'Jan 2025',
         value: null,
+        valueText: '0',
         seriesName: 'Test Series',
         point: { data: { value: null } },
       };
@@ -2542,6 +2546,7 @@ describe('DisplayGraphComponent', () => {
       const arg = {
         argument: 'Jan 2025',
         value: undefined,
+        valueText: '0',
         seriesName: 'Test Series',
         point: { data: { value: undefined } },
       };
@@ -2568,8 +2573,8 @@ describe('DisplayGraphComponent', () => {
 
     it('should customize legend items when toggle enabled', () => {
       const items = [
-        { text: 'Series 1', marker: { fill: '#FF0000' } },
-        { text: 'Series 2', marker: { fill: '#00FF00' } },
+        { text: 'Series 1', visible: true, marker: { fill: '#FF0000' } },
+        { text: 'Series 2', visible: true, marker: { fill: '#00FF00' } },
       ];
 
       const result = component.customizeLegendItems(items);
@@ -2580,7 +2585,7 @@ describe('DisplayGraphComponent', () => {
 
     it('should return empty array when toggle disabled', () => {
       component['includeLegendToggle'] = false;
-      const items = [{ text: 'Series 1', marker: { fill: '#FF0000' } }];
+      const items = [{ text: 'Series 1', visible: true, marker: { fill: '#FF0000' } }];
 
       const result = component.customizeLegendItems(items);
 

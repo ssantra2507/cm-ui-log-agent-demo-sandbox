@@ -958,6 +958,63 @@ export class Utilities {
     }
   }
 
+  public static copySvgAsImage(
+    svgElement: SVGElement,
+    titles: { text: string; font: string; color: string; lineHeight: number }[] = [],
+    padding: number = 20
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!svgElement) {
+        reject(new Error('No SVG element provided'));
+        return;
+      }
+
+      const svgData = new XMLSerializer().serializeToString(svgElement);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      const titleHeight = titles.length > 0
+        ? padding + titles.reduce((h, t) => h + t.lineHeight, 0) + padding
+        : 0;
+
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height + titleHeight;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        let yOffset = padding;
+        titles.forEach((t) => {
+          ctx.font = t.font;
+          ctx.fillStyle = t.color;
+          ctx.textAlign = 'center';
+          yOffset += t.lineHeight;
+          ctx.fillText(t.text, canvas.width / 2, yOffset);
+        });
+
+        ctx.drawImage(img, 0, titleHeight);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => {
+          if (blob) {
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(resolve, reject);
+          } else {
+            reject(new Error('Failed to create image blob'));
+          }
+        }, 'image/png');
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Failed to load SVG image'));
+      };
+
+      img.src = url;
+    });
+  }
+
   /** Function to export text-delimited file
    * @param textContent The text content to export
    * @param fileTitle The filename for the export
