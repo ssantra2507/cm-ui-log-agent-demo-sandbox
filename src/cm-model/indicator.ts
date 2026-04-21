@@ -217,6 +217,23 @@ export interface VariableItem {
   DenominatorOtherVars?: { OID?: number; Name?: string };
 }
 
+export interface ProfileTableRow {
+  indicatorOID?: number;
+  indicatorCode?: string;
+  indicator: string;
+  facility?: string;
+  isSubHeading: boolean;
+  isSpacer: boolean;
+  hasMenu: boolean;
+  isCrossTabChild: boolean;
+  isFirstInGroup: boolean;
+  groupRowSpan: number;
+  values: Record<string, string>;
+  color?: string;
+  fontStyle?: string;
+  fontSize?: string;
+}
+
 export interface IndicatorGraphResponse {
   IndicatorIdentifier?: string;
   Code?: string;

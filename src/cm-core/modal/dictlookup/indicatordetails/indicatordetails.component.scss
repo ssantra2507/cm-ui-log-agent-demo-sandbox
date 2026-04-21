@@ -40,7 +40,7 @@ label {
   flex: 1;
 }
 .indicator-col + .indicator-col {
-  border-left: 1px solid #dcdcdc;
+  border-left: 1px solid var(--alloy-alias-color-border-subtle, #dcdcdc);
   padding-left: 0.75rem;
 }
 

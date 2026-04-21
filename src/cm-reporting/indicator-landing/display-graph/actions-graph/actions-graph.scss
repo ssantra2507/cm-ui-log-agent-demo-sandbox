@@ -7,6 +7,32 @@
 }
 .mirror-sympl-tools-menu {
   flex-shrink: 0;
+
+  &:focus,
+  &:focus-visible,
+  &:active {
+    outline: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  ::ng-deep button {
+    &:focus,
+    &:focus-visible,
+    &:active {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
+  }
+}
+
+.separator-line {
+  width: 1px;
+  height: 24px;
+  background-color: #d0d0d0;
+  margin: 0 0.5rem;
+  flex-shrink: 0;
 }
 
 @media (max-width: 767px) {

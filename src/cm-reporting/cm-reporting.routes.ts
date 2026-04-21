@@ -27,4 +27,9 @@ export const REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./indicator-drilldown/indicator-drilldown.component').then((c) => c.IndicatorDrilldownComponent),
   },
+  {
+    path: 'display-profile/:FunctionCode/:ProfileOID',
+    loadComponent: () =>
+      import('./indicator-landing/profile-details/profile-details.component').then((m) => m.ProfileDetailsComponent),
+  },
 ];
