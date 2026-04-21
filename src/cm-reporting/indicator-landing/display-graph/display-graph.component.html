@@ -52,12 +52,12 @@
       [facilities]="facilities"
       [shouldAggregate]="shouldAggregate"
       [graphHeaderTitle]="graphHeaderTitle"
+      (copyAsImage)="copyChartAsImage()"
       [isCrosstabGraph]="isCrosstabGraph"
       [isProviderGraph]="isProviderGraph"
       [hasComparisonYears]="hasComparisonYear"
       (openProvidersGraphEvent)="openProvidersGraph()"
-      (openCrosstabsGraphEvent)="openCrosstabsGraph()"
-    >
+      (openCrosstabsGraphEvent)="openCrosstabsGraph()">
     </cm-app-actions-graph>
 
     <div class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
