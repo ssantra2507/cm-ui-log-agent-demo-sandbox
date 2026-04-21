@@ -1014,7 +1014,7 @@ export class Utilities {
       img.src = url;
     });
   }
-  
+
   /** Function to export text-delimited file
    * @param textContent The text content to export
    * @param fileTitle The filename for the export
