@@ -347,7 +347,7 @@
 .details-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   cursor: pointer;
   font-family: 'Lato', sans-serif;
   font-size: 14px;
@@ -355,24 +355,21 @@
   line-height: 18px;
   letter-spacing: 0;
   text-align: center;
-  color: var(--alloy-alias-color-text-default, #3b3f46);
+  color: var(--alloy-alias-color-text-strong);
   white-space: nowrap;
   padding: 4px 10px;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
-  &:hover {
-    color: var(--alloy-alias-color-text-brand, #0a58ca);
+  ::ng-deep .sympl-icon::before {
+    background-color: var(--alloy-comp-color-action-tertiarycta-text-default) !important;
   }
+
+  
 
   &--active {
-    border-color: var(--alloy-alias-color-border-brand, #0a58ca);
-    background-color: var(--alloy-alias-color-background-secondary-subtle, #e7f0ff);
+    background-color: var(--alloy-alias-color-background-secondary-default);
   }
 
-  // Highlight the icon when active
-  &--active ::ng-deep .sympl-icon::before {
-    background-color: var(--alloy-alias-color-text-brand, #0a58ca) !important;
-  }
 }
 
 .details-popup {
