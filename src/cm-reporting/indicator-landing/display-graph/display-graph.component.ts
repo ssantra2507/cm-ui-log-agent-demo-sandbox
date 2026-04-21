@@ -42,6 +42,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { DisplayGraphStorageEntity } from 'src/cm-model/indicatorStorageEntity';
 import {
   SidebarCommentsService,
@@ -2016,6 +2017,34 @@ export class DisplayGraphComponent
 
   toggleDetailsPopup(): void {
     this.showDetailsPopup = !this.showDetailsPopup;
+  }
+
+  copyChartAsImage(): void {
+    const chartWrapper = this.elementRef.nativeElement.querySelector('.chart-wrapper');
+    const svgElement = chartWrapper?.querySelector('svg');
+    if (!svgElement) return;
+
+    const titleArea = this.elementRef.nativeElement.querySelector('.title-area');
+    const titleElements: HTMLElement[] = titleArea ? Array.from(titleArea.querySelectorAll('h2, h4')) : [];
+
+    const titleAreaStyles = titleArea ? window.getComputedStyle(titleArea) : null;
+    const padding = titleAreaStyles ? parseFloat(titleAreaStyles.paddingTop) + parseFloat(titleAreaStyles.paddingBottom) : 0;
+
+    const titles = titleElements
+      .filter((el) => el.textContent?.trim())
+      .map((el) => {
+        const computed = window.getComputedStyle(el);
+        return {
+          text: el.textContent.trim(),
+          font: `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`,
+          color: computed.color,
+          lineHeight: parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.4,
+        };
+      });
+
+    Utilities.copySvgAsImage(svgElement, titles, padding).then(() => {
+      this.toastService.genericToast('Graph copied as an image', 'You can now paste it anywhere you need.', 'success');
+    });
   }
 
   private updateDetailProperties(payload: SmarTrackCompile): void {
