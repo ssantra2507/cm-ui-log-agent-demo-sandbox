@@ -1934,6 +1934,9 @@ export class DisplayGraphComponent
     const titleArea = this.elementRef.nativeElement.querySelector('.title-area');
     const titleElements: HTMLElement[] = titleArea ? Array.from(titleArea.querySelectorAll('h2, h4')) : [];
 
+    const titleAreaStyles = titleArea ? window.getComputedStyle(titleArea) : null;
+    const padding = titleAreaStyles ? parseFloat(titleAreaStyles.paddingTop) + parseFloat(titleAreaStyles.paddingBottom) : 0;
+
     const titles = titleElements
       .filter((el) => el.textContent?.trim())
       .map((el) => {
@@ -1942,10 +1945,11 @@ export class DisplayGraphComponent
           text: el.textContent.trim(),
           font: `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`,
           color: computed.color,
+          lineHeight: parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.4,
         };
       });
 
-    Utilities.copySvgAsImage(svgElement, titles).then(() => {
+    Utilities.copySvgAsImage(svgElement, titles, padding).then(() => {
       this.toastService.genericToast('Graph copied as an image', 'You can now paste it anywhere you need.', 'success');
     });
   }

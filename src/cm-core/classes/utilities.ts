@@ -960,7 +960,8 @@ export class Utilities {
 
   public static copySvgAsImage(
     svgElement: SVGElement,
-    titles: { text: string; font: string; color: string }[] = []
+    titles: { text: string; font: string; color: string; lineHeight: number }[] = [],
+    padding: number = 20
   ): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!svgElement) {
@@ -975,11 +976,8 @@ export class Utilities {
       const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
       const url = URL.createObjectURL(svgBlob);
 
-      const titlePadding = 20;
-      const titleLineHeight = 28;
-      const subTitleLineHeight = 22;
       const titleHeight = titles.length > 0
-        ? titlePadding + titles.reduce((h, _, i) => h + (i === 0 ? titleLineHeight : subTitleLineHeight), 0) + titlePadding
+        ? padding + titles.reduce((h, t) => h + t.lineHeight, 0) + padding
         : 0;
 
       img.onload = () => {
@@ -988,12 +986,12 @@ export class Utilities {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        let yOffset = titlePadding;
-        titles.forEach((t, i) => {
+        let yOffset = padding;
+        titles.forEach((t) => {
           ctx.font = t.font;
           ctx.fillStyle = t.color;
           ctx.textAlign = 'center';
-          yOffset += i === 0 ? titleLineHeight : subTitleLineHeight;
+          yOffset += t.lineHeight;
           ctx.fillText(t.text, canvas.width / 2, yOffset);
         });
 

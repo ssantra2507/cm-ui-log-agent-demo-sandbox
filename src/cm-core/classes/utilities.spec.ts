@@ -1916,8 +1916,8 @@ describe('Utilities.copySvgAsImage', () => {
     });
 
     const titles = [
-      { text: 'Main Title', font: 'bold 18px Tahoma', color: '#000' },
-      { text: 'Sub Title', font: '14px Tahoma', color: '#333' },
+      { text: 'Main Title', font: 'bold 18px Tahoma', color: '#000', lineHeight: 28 },
+      { text: 'Sub Title', font: '14px Tahoma', color: '#333', lineHeight: 22 },
     ];
 
     Utilities.copySvgAsImage(mockSvgElement, titles);
@@ -1955,7 +1955,7 @@ describe('Utilities.copySvgAsImage', () => {
       return fakeImg as unknown as HTMLImageElement;
     });
 
-    const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000' }];
+    const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000', lineHeight: 28 }];
 
     Utilities.copySvgAsImage(mockSvgElement, titles);
     tick();
@@ -2057,7 +2057,7 @@ describe('Utilities.copySvgAsImage', () => {
       return fakeImg as unknown as HTMLImageElement;
     });
 
-    const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000' }];
+    const titles = [{ text: 'Title', font: 'bold 18px Tahoma', color: '#000', lineHeight: 28 }];
     Utilities.copySvgAsImage(mockSvgElement, titles);
     tick();
 
