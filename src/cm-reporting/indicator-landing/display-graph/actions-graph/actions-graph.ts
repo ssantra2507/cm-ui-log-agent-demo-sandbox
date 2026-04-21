@@ -29,6 +29,7 @@ export class ActionsGraphComponent {
   @Input() facilities: DictTerm[] = [];
   @Input() shouldAggregate: boolean = false;
   @Input() graphHeaderTitle: string = '';
+  @Output() copyAsImage = new EventEmitter<void>();
   @Input() isCrosstabGraph: boolean = false;
   @Input() isProviderGraph: boolean = false;
   @Input() hasComparisonYears: boolean = false;
