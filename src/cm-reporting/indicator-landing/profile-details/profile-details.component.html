@@ -1,0 +1,148 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="d-flex flex-column fill-available">
+  <div class="flex-grow-1 d-flex flex-column">
+    <div class="container-fluid alloybody form-background ps-5">
+      <div class="d-flex flex-column pt-4 pb-1 ps-2">
+        <div class="page-title">Profile</div>
+      </div>
+    </div>
+
+    <div class="container-fluid fill-available alloybody form-background px-5">
+      <div class="page-wrapper">
+        <div class="profile-header-bar pb-3">
+          <div class="toolbar-section">
+            <sympl-tertiary-button
+              icon="si-file-spreadsheet"
+              text="Export to excel"
+              (click)="exportToExcel()"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-text" text="Copy as text" (click)="copyAsText()"></sympl-tertiary-button>
+            @if (showDropdown()) {
+            <div class="dropdown-group">
+              <label class="pb-1 ControlLabel">{{ viewContext().dropdownLabel }}</label>
+              <cm-staticdropdown
+                [optionList]="dropdownOptions()"
+                [value]="selectedDropdownKey()"
+                (dropdownValueChanged)="onDropdownSelect($event.detail)"
+              ></cm-staticdropdown>
+            </div>
+            @if (isProviderType()) {
+            <div class="dropdown-group ps-3 pe-3">
+              <label class="ControlLabel">Default service:</label>
+              <span class="checkboxlabel">{{ viewContext().defaultService }}&nbsp;</span>
+            </div>
+            <div class="dropdown-group ps-3">
+              <label class="ControlLabel">Default specialty:</label>
+              <span class="checkboxlabel">{{ viewContext().defaultSpecialty }}&nbsp;</span>
+            </div>
+            } }
+          </div>
+        </div>
+        <div class="form-indicator">
+          <!-- Profile Table -->
+          <div class="profile-table-container">
+            <p-table
+              [value]="rows()"
+              styleClass="p-datatable-sm profile-table"
+              [scrollable]="true"
+              scrollHeight="calc(100vh - 300px)"
+              [columnResizeMode]="'expand'"
+              [customSort]="true"
+              (onSort)="onSort($event)"
+            >
+              <!-- Header -->
+              <ng-template pTemplate="header">
+                <tr>
+                  <th class="indicator-col position-relative" pSortableColumn="indicator">Indicator</th>
+                  @if (showFacilityColumn()) {
+                  <th class="facility-col position-relative">Facility</th>
+                  } @for (col of columns(); track col.Label) {
+                  <th
+                    class="value-col position-relative"
+                    [pSortableColumn]="col.Label === 'Period Total' ? undefined : col.Label"
+                  >
+                    {{ col.Label }}
+                    @if (col.Label !== 'Period Total') {
+                    <i
+                      class="si-sm float-end"
+                      [class.si-arrow-up-down]="sortField() !== col.Label || sortOrder() === null"
+                      [class.si-arrow-up]="sortField() === col.Label && sortOrder() === 1"
+                      [class.si-arrow-down]="sortField() === col.Label && sortOrder() === -1"
+                    ></i>
+                    }
+                  </th>
+                  }
+                </tr>
+              </ng-template>
+
+              <!-- Body -->
+              <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+                @if (row.isSpacer) {
+                <tr class="spacer-row">
+                  <td [attr.colspan]="columns().length + (showFacilityColumn() ? 2 : 1)">&nbsp;</td>
+                </tr>
+                } @else if (row.isSubHeading) {
+                <tr class="subheading-row">
+                  <td [attr.colspan]="columns().length + (showFacilityColumn() ? 2 : 1)" class="subheading-cell">
+                    <strong>{{ row.indicator }}</strong>
+                  </td>
+                </tr>
+                } @else {
+                <tr
+                  [class.child-row]="row.isCrossTabChild"
+                  [style.color]="row.color || null"
+                  [style.font-style]="row.fontStyle === 'Italic' ? 'italic' : null"
+                  [style.font-weight]="row.fontStyle === 'Bold' ? 'bold' : null"
+                  [style.font-size]="row.fontSize ? row.fontSize + 'pt' : null"
+                >
+                  @if (!showFacilityColumn() || row.isFirstInGroup || row.isCrossTabChild) {
+                  <td
+                    class="indicator-col"
+                    [attr.rowspan]="
+                      showFacilityColumn() && row.isFirstInGroup && row.groupRowSpan > 1 ? row.groupRowSpan : null
+                    "
+                  >
+                    <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
+                      <span class="indicator-name"
+                        >{{ row.indicator }}<sympl-tooltip [text]="row.indicator"></sympl-tooltip
+                      ></span>
+                      @if (row.hasMenu) {
+                      <sympl-quick-menu
+                        [items]="indicatorMenuItems"
+                        directional-hint="bottom-end"
+                        (selected)="onIndicatorMenu($event, row)"
+                      ></sympl-quick-menu>
+                      }
+                    </div>
+                  </td>
+                  } @if (showFacilityColumn()) {
+                  <td class="facility-col">{{ row.facility }}<sympl-tooltip [text]="row.facility"></sympl-tooltip></td>
+                  } @for (col of columns(); track col.Label) {
+                  <td
+                    class="value-col"
+                    [class.cell-selected]="selectedCell()?.rowIndex === rowIndex && selectedCell()?.colLabel === col.Label"
+                    (click)="onCellClick(rowIndex, col.Label)"
+                  >
+                    {{ row.values[col.Label] }}
+                  </td>
+                  }
+                </tr>
+                }
+              </ng-template>
+
+              <!-- Empty message -->
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td [attr.colspan]="columns().length + (showFacilityColumn() ? 2 : 1)" class="text-center py-4">
+                    {{ dataLoaded() ? 'No profile data available.' : 'Loading data...' }}
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
