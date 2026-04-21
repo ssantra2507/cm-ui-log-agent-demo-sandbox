@@ -284,8 +284,11 @@ export class UserReportProcessComponent
 
   protected cleanUpForm(): void {}
 
-  public onOutputChange(value: string, formControlName: keyof ReportCriteriaForm): void {
-    this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value as never);
+  public onOutputChange(
+    value: string,
+    formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter'
+  ): void {
+    this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
   }
 
   public onDelimiterChange(event: SymplRadioGroupCustomEvent<string>): void {
