@@ -1,3 +1,6 @@
+.graph-content-area {
+  overflow: hidden;
+}
 /* PAGE */
 .page-wrapper {
   padding: 16px;
@@ -364,12 +367,9 @@
     background-color: var(--alloy-comp-color-action-tertiarycta-text-default) !important;
   }
 
-  
-
   &--active {
     background-color: var(--alloy-alias-color-background-secondary-default);
   }
-
 }
 
 .details-popup {
@@ -382,22 +382,10 @@
   background: #fff;
   border: 1px solid #dcdfe6;
   padding: 16px;
-  box-shadow: 0 8px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 0 0.5rem 0 var(--alloy-comp-color-table-text-default);
   display: flex;
   flex-direction: column;
   gap: 16px;
-
-  &__arrow {
-    position: absolute;
-    top: -8px;
-    left: 11px;
-    width: 14px;
-    height: 14px;
-    background: #fff;
-    border-top: 1px solid #dcdfe6;
-    border-left: 1px solid #dcdfe6;
-    transform: rotate(45deg);
-  }
 
   &__row {
     display: grid;
