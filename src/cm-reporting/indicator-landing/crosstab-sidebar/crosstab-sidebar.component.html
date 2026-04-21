@@ -26,26 +26,29 @@
         <span class="section-title">Select an indicator</span>
       </div>
 
-      <!-- Indicator Radio List -->
-      <div class="indicator-radio-list mt-2">
-        @for (crossTab of crossTabs; track $index) {
-        <div class="indicator-radio-item" (click)="selectIndicatorRadio($index)">
-          <div class="radio-wrapper">
-            <input
-              type="radio"
-              [name]="'indicator-selection'"
-              [checked]="selectedIndicatorIndex === $index"
-              [id]="'indicator-' + $index"
-              (change)="selectIndicatorRadio($index)"
-            />
-            <label [for]="'indicator-' + $index" class="radio-label"></label>
+      <!-- Scrollable Wrapper -->
+      <div class="indicator-radio-list-wrapper">
+        <!-- Indicator Radio List -->
+        <div class="indicator-radio-list">
+          @for (crossTab of crossTabs; track $index) {
+          <div class="indicator-radio-item" (click)="selectIndicatorRadio($index)">
+            <div class="radio-wrapper">
+              <input
+                type="radio"
+                [name]="'indicator-selection'"
+                [checked]="selectedIndicatorIndex === $index"
+                [id]="'indicator-' + $index"
+                (change)="selectIndicatorRadio($index)"
+              />
+              <label [for]="'indicator-' + $index" class="radio-label"></label>
+            </div>
+            <div class="indicator-info">
+              <span class="indicator-name">{{ crossTab.CrossTabVar?.Name }}</span>
+              <span class="indicator-count">{{ getIndicatorItemCount($index) }}</span>
+            </div>
           </div>
-          <div class="indicator-info">
-            <span class="indicator-name">{{ crossTab.CrossTabVar?.Name }}</span>
-            <span class="indicator-count">{{ getIndicatorItemCount($index) }}</span>
-          </div>
+          }
         </div>
-        }
       </div>
     </div>
     }

@@ -521,10 +521,15 @@
 
 // Indicator Selection View Styles (Radio Buttons)
 .indicator-selection-view {
-  padding: 0rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
 
   .selection-section-header {
+    padding: 0rem 1.5rem;
     margin-bottom: 0.75rem;
+    flex-shrink: 0;
 
     .section-title {
       color: var(--alloy-alias-color-text-strong, #292e35);
@@ -534,10 +539,17 @@
     }
   }
 
+  .indicator-radio-list-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0.1rem 1.5rem;
+  }
+
   .indicator-radio-list {
     border: 1px solid #dee2e6;
     border-radius: 0.25rem;
-    overflow: hidden;
+    width: 100%;
 
     .indicator-radio-item {
       display: flex;
