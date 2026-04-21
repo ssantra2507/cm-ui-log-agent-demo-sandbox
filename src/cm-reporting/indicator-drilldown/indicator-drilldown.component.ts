@@ -73,10 +73,8 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
   // Pagination
   pageSize = 7;
   currentPage = 1;
-  encounterSortField: string = null;
-  encounterSortOrder: number = null;
-  nonPatientSortField: string = null;
-  nonPatientSortOrder: number = null;
+  sortField: string = '';
+  sortOrder: number = 1;
 
   summary: DrilldownSummary = {
     indicatorName: 'Midas General Hospital - C- CDI - IP Reviews completed',
@@ -182,6 +180,8 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
   selectTab(tab: 'encounters' | 'nonPatient'): void {
     this.activeTab = tab;
     this.currentPage = 1;
+    this.sortField = '';
+    this.sortOrder = 1;
     this.loadPageData();
     this.cdr.markForCheck();
   }
@@ -230,14 +230,9 @@ export class IndicatorDrilldownComponent extends OpenComponent<IndicatorDrilldow
     this.cdr.markForCheck();
   }
 
-  onEncounterSort(event: SortEvent): void {
-    this.encounterSortField = event.field;
-    this.encounterSortOrder = event.order;
-  }
-
-  onNonPatientSort(event: SortEvent): void {
-    this.nonPatientSortField = event.field;
-    this.nonPatientSortOrder = event.order;
+  onSortChange(event: SortEvent): void {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
   }
 
   // Simulates server-side pagination by slicing mock data

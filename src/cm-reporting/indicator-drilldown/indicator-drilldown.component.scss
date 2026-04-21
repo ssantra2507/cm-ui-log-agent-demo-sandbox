@@ -6,6 +6,24 @@
   scrollbar-gutter: stable;
 }
 
+.drilldown-header {
+  padding: 1.5rem 3.5rem 1rem;
+}
+
+.drilldown-section {
+  margin-left: 3.5rem;
+  margin-right: 3.5rem;
+}
+
+.drilldown-section--banner {
+  margin-top: 1rem;
+}
+
+.drilldown-section--actions {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
 /* Summary Banner */
 .summary-banner {
   display: flex;
