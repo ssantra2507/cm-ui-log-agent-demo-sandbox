@@ -118,6 +118,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   listOfDocumentEffect: EffectRef;
   indexAndDocId: (string | number)[] = [-1, -1];
   expandedDocumentOID: number;
+  isLoading: boolean = false;
   @HostBinding('class.style-resolution') get isStyleresolution() {
     return !this.isTabDevice && window.screen.height <= 864 && !this.popOutStatus && !this.styleGrid;
   }
@@ -198,6 +199,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       documentTotalCount: 1,
       documentList: true,
       currentPage: this.currentPage,
+      isLoading: false,
       headerConfigSort: [
         { field: 'DocumentName', dataType: 'string' },
         { field: 'SentDate', dataType: 'date' },
@@ -332,41 +334,52 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     } else {
       observable$ = this.documentService?.documentGenerateList(this.valueData);
     }
-    this.subSink.sink = observable$.subscribe((response) => {
-      if (response) {
-        this.tableParam.currentPage = this.currentPage;
-        this.createFormArrayFromItems(response.Items);
-        if (forAddDocumentToList) {
-          this.countOfList();
-          this.coreService.countOfDocument.set(true);
-          this.coreService.listOfDocument.set(false);
+    this.isLoading = true;
+    this.tableParam = { ...this.tableParam, isLoading: true };
+    this.subSink.sink = observable$.subscribe({
+      next: (response) => {
+        if (response) {
+          this.tableParam.currentPage = this.currentPage;
+          this.createFormArrayFromItems(response.Items);
+          if (forAddDocumentToList) {
+            this.countOfList();
+            this.coreService.countOfDocument.set(true);
+            this.coreService.listOfDocument.set(false);
+          }
+          this.restorePageData();
+          if (this.gridComponent && this.currentIndex >= 0) {
+            let collpaseIndex: number = -1;
+            this.gridComponent.closeRowExpansion(collpaseIndex);
+          }
+          this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+          if (
+            (this.savedData.invalidPage && this.savedData.invalidDocumentOID) ||
+            this.savedData?.expandedDocumentOID?.[1]
+          ) {
+            setTimeout(() => {
+              const formArray = this.theForm as unknown as UntypedFormArray;
+              const targetIndex = formArray?.controls.findIndex(
+                (control) =>
+                  control.get('DocumentOID')?.value ===
+                  (this.savedData.invalidDocumentOID || this.savedData?.expandedDocumentOID?.[1])
+              );
+              if (targetIndex >= 0) {
+                this.gridComponent?.rowExpand(targetIndex, true);
+                this.currentIndex = targetIndex;
+                hasError = this.savedData.invalidDocumentOID ? true : false;
+                this.navigateButtons(hasError);
+              }
+            }, 100);
+          }
         }
-        this.restorePageData();
-        if (this.gridComponent && this.currentIndex >= 0) {
-          let collpaseIndex: number = -1;
-          this.gridComponent.closeRowExpansion(collpaseIndex);
-        }
-        this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
-        if (
-          (this.savedData.invalidPage && this.savedData.invalidDocumentOID) ||
-          this.savedData?.expandedDocumentOID?.[1]
-        ) {
-          setTimeout(() => {
-            const formArray = this.theForm as unknown as UntypedFormArray;
-            const targetIndex = formArray?.controls.findIndex(
-              (control) =>
-                control.get('DocumentOID')?.value ===
-                (this.savedData.invalidDocumentOID || this.savedData?.expandedDocumentOID?.[1])
-            );
-            if (targetIndex >= 0) {
-              this.gridComponent?.rowExpand(targetIndex, true);
-              this.currentIndex = targetIndex;
-              hasError = this.savedData.invalidDocumentOID ? true : false;
-              this.navigateButtons(hasError);
-            }
-          }, 100);
-        }
-      }
+        this.isLoading = false;
+        this.tableParam = { ...this.tableParam, isLoading: false };
+      },
+      error: (err) => {
+        console.error('Error loading document list:', err);
+        this.isLoading = false;
+        this.tableParam = { ...this.tableParam, isLoading: false };
+      },
     });
   }
 
@@ -597,14 +610,25 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     } else {
       observable$ = this.documentService?.documentGenerateList(this.valueData);
     }
-    this.subSink.sink = observable$.subscribe((response) => {
-      if (response) {
-        this.tableParam.currentPage = this.currentPage;
-        this.createFormArrayFromItems(response.Items);
-        let onPageSort = 1;
-        this.applySorting(onPageSort);
-        this.restorePageData();
-      }
+    this.isLoading = true;
+    this.tableParam = { ...this.tableParam, isLoading: true };
+    this.subSink.sink = observable$.subscribe({
+      next: (response) => {
+        if (response) {
+          this.tableParam.currentPage = this.currentPage;
+          this.createFormArrayFromItems(response.Items);
+          let onPageSort = 1;
+          this.applySorting(onPageSort);
+          this.restorePageData();
+        }
+        this.isLoading = false;
+        this.tableParam = { ...this.tableParam, isLoading: false };
+      },
+      error: (err) => {
+        console.error('Error loading page data:', err);
+        this.isLoading = false;
+        this.tableParam = { ...this.tableParam, isLoading: false };
+      },
     });
   }
 
@@ -715,6 +739,8 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                 ? this.documentService?.documentGenerateGroupList(this.valueData)
                 : this.documentService?.documentGenerateList(this.valueData);
 
+            this.isLoading = true;
+            this.tableParam = { ...this.tableParam, isLoading: true };
             this.subSink.sink = this.coreService
               .documentListDelete(index)
               .pipe(
@@ -750,8 +776,14 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
                   }
                   this.restorePageData();
                   this.coreService.countOfDocument.set(true);
+                  this.isLoading = false;
+                  this.tableParam = { ...this.tableParam, isLoading: false };
                 },
-                error: (err) => console.error('failed', err),
+                error: (err) => {
+                  console.error('failed', err);
+                  this.isLoading = false;
+                  this.tableParam = { ...this.tableParam, isLoading: false };
+                },
               });
           }
         }
