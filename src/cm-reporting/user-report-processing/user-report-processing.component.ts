@@ -1,4 +1,13 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,23 +17,34 @@ import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { switchMap, filter, tap, catchError, EMPTY } from 'rxjs';
-import { MidasFunctions, ReporTrackReport, ReporTrackService, UserReportDefn } from 'projects/cm-midas-api';
+import { switchMap, filter, tap, catchError, EMPTY, skip, Subscription } from 'rxjs';
+import { saveAs } from 'file-saver';
+import {
+  MidasFunctions,
+  ReporTrackReport,
+  ReporTrackService,
+  UserReportDefn,
+  DocumentViewerService,
+} from 'projects/cm-midas-api';
+import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { MidasUser } from 'src/cm-model/user';
+import { NotificationMessage, NotificationType } from 'src/cm-model/notification-message.model';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportService } from 'src/cm-services/reporting/report.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
@@ -56,14 +76,14 @@ interface UserReportForm {
 
 @Component({
   selector: 'cm-app-user-report-process',
-  imports: [FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule],
+  imports: [FormsModule, ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, NgxSpinnerModule, CmCoreModule, LoaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
   styleUrl: './user-report-processing.component.scss',
 })
 export class UserReportProcessComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
-  implements OnInit
+  implements OnInit, OnDestroy
 {
   private midasUser: MidasUser;
   private readonly nonNullableFb = inject(FormBuilder).nonNullable;
@@ -92,7 +112,7 @@ export class UserReportProcessComponent
     { key: 'comma', text: 'Comma' },
     { key: 'tab', text: 'Tab' },
     { key: 'space', text: 'Space' },
-    { key: 'other', text: 'Other' }
+    { key: 'other', text: 'Other' },
   ];
   public showDelimiterOptions = signal(false);
   public showCustomDelimiter = signal(false);
@@ -106,6 +126,14 @@ export class UserReportProcessComponent
   private currentReportDefinition: ReporTrackReport | null = null;
   private currentReportTypeInfo: UserReportDefn | null = null;
 
+  // Compile progress state
+  public compiling = signal(false);
+  public compileProgress = signal(0);
+  public compileStatusMessage = signal('');
+  private jobId: string | null = null;
+  private compileHandled = false;
+  private signalRSubscription: Subscription | null = null;
+
   private reportTrackService = inject(ReporTrackService);
   private destroyRef = inject(DestroyRef);
   private reportService = inject(ReportService);
@@ -113,6 +141,9 @@ export class UserReportProcessComponent
   protected modalRef = inject(BsModalRef);
   protected toastService = inject(ToastNotificationService);
   public cdRef = inject(ChangeDetectorRef);
+  private signalRService = inject(SignalRNotificationService);
+  private envService = inject(EnvironmentService);
+  private documentViewerService = inject(DocumentViewerService);
 
   public copyright = toSignal(this.cptCopyright$ ?? EMPTY, { initialValue: '' });
 
@@ -153,16 +184,18 @@ export class UserReportProcessComponent
     this.subSink.sink = this.reportService.getReportList().subscribe({
       next: (reportListData) => {
         if (reportListData?.Reports) {
-          this.reportList.set(reportListData.Reports.map(report => ({
-            key: report.OID?.toString(),
-            text: report.Name || 'Unknown Report'
-          })));
+          this.reportList.set(
+            reportListData.Reports.map((report) => ({
+              key: report.OID?.toString(),
+              text: report.Name || 'Unknown Report',
+            }))
+          );
         }
       },
       error: (error) => {
         console.error('Failed to load report list:', error);
         this.toastService.ErrorToast('Failed to load available reports');
-      }
+      },
     });
 
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
@@ -196,7 +229,7 @@ export class UserReportProcessComponent
           console.error('Report definition error:', error);
           this.currentReportTypeInfo = null;
           return EMPTY;
-        }),
+        })
       )
       .subscribe({
         next: (definition) => {
@@ -242,6 +275,10 @@ export class UserReportProcessComponent
     });
   }
 
+  ngOnDestroy() {
+    this.cleanupSignalR();
+  }
+
   initializePageTracking(parameters) {
     const route = this.router.url;
     const pillParams = {
@@ -284,10 +321,7 @@ export class UserReportProcessComponent
 
   protected cleanUpForm(): void {}
 
-  public onOutputChange(
-    value: string,
-    formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter'
-  ): void {
+  public onOutputChange(value: string, formControlName: 'report' | 'output' | 'delimiter' | 'customDelimiter'): void {
     this.userReportForm.controls.ReportCreteria.controls[formControlName].setValue(value);
   }
 
@@ -301,8 +335,8 @@ export class UserReportProcessComponent
       return;
     }
 
-    const reportTypeName = this.currentReportTypeInfo?.ReportType
-      || this.getReportTypeName(this.currentReportDefinition.ReportStyle);
+    const reportTypeName =
+      this.currentReportTypeInfo?.ReportType || this.getReportTypeName(this.currentReportDefinition.ReportStyle);
 
     const documentDetails: extReporTrackDocument = {
       Report: this.currentReportDefinition,
@@ -356,6 +390,10 @@ export class UserReportProcessComponent
 
   public async saveForm() {}
 
+  /**
+   * Compiles the selected report via the WebAPI compile endpoint.
+   * Connects to SignalR for real-time progress, then retrieves the output file.
+   */
   public compileReport() {
     if (!this.userReportForm.valid) {
       this.toastService.ErrorToast('Please fill all required fields');
@@ -363,51 +401,284 @@ export class UserReportProcessComponent
       return;
     }
 
-    const { report, reportType, output, delimiter, customDelimiter, recordSelection } =
-      this.userReportForm.controls.ReportCreteria.getRawValue();
+    if (!this.currentReportTypeInfo?.ReporTrackName) {
+      this.toastService.ErrorToast('No ReporTrack report name available for this report');
+      return;
+    }
 
-    const compiledData = {
-      report,
-      reportType,
-      output,
-      delimiter: this.showDelimiterOptions() ? delimiter : null,
-      customDelimiter: this.showCustomDelimiter() ? customDelimiter : null,
-      selectionCriteria: this.showSelectionCriteria() ? this.selectionCriteriaModel : null,
-      recordSelection,
+    const { output } = this.userReportForm.controls.ReportCreteria.getRawValue();
+
+    // Map UI output key to API OutputDevice string
+    const outputDevice = this.mapOutputToDevice(output);
+    if (!outputDevice) {
+      this.toastService.ErrorToast('Invalid output option selected');
+      return;
+    }
+
+    // Build user prompts from selection criteria model.
+    // Formly keys are param OIDs (or OID_start/OID_end for ranges).
+    // The WebAPI matches on param DisplayName, so remap OID → DisplayName here.
+    // Dictionary fields return DictTerm objects — extract .Name for the API.
+    const userPrompts: { [key: string]: string } = {};
+    if (this.showSelectionCriteria() && this.selectionCriteriaModel && this.currentReportDefinition?.Parameters) {
+      const paramsByOid = new Map(
+        this.currentReportDefinition.Parameters
+          .filter(p => p.OID && p.DisplayName)
+          .map(p => [p.OID.toString(), p.DisplayName])
+      );
+
+      for (const [key, value] of Object.entries(this.selectionCriteriaModel)) {
+        if (value == null) continue;
+
+        // Extract string value — dictionary fields return { OID, Name, Code }
+        const stringValue = typeof value === 'object' && value !== null
+          ? (value as any).Name || (value as any).Code || ''
+          : String(value);
+
+        if (!stringValue) continue;
+
+        // Handle range fields: key is "OID_start" or "OID_end"
+        const rangeMatch = key.match(/^(.+)_(start|end)$/);
+        if (rangeMatch) {
+          const baseDisplayName = paramsByOid.get(rangeMatch[1]) || rangeMatch[1];
+          userPrompts[`${baseDisplayName}_${rangeMatch[2]}`] = stringValue;
+        } else {
+          const displayName = paramsByOid.get(key) || key;
+          userPrompts[displayName] = stringValue;
+        }
+      }
+    }
+
+    this.compiling.set(true);
+    this.compileProgress.set(0);
+    this.compileStatusMessage.set('Report generation started...');
+    this.compileHandled = false;
+
+    this.reportTrackService
+      .apiReporTrackCompileReportPost({
+        ReportName: this.currentReportTypeInfo.ReporTrackName,
+        OutputDevice: outputDevice,
+        userPrompts: Object.keys(userPrompts).length > 0 ? userPrompts : null,
+        sessionID: this.midasUser?.SessionID,
+        UserName: this.midasUser?.Name || '',
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (jobId) => {
+          this.jobId = jobId;
+          this.connectSignalR(jobId, output);
+        },
+        error: (error) => {
+          console.error('Failed to start report compilation:', error);
+          this.toastService.ErrorToast('Failed to start report compilation');
+          this.resetCompileState();
+        },
+      });
+  }
+
+  /**
+   * Maps the UI dropdown output key to the API OutputDevice string expected by the WebAPI.
+   */
+  private mapOutputToDevice(outputKey: string): string | null {
+    const mapping: Record<string, string> = {
+      standard: 'Standard Window',
+      excel: 'Excel',
+      pdf: 'Printer',
+      text: 'File',
     };
+    return mapping[outputKey] || null;
+  }
 
-    console.log('Compiling report with data:', compiledData);
+  /**
+   * Connects to SignalR hub and listens for compilation progress notifications.
+   * Same pattern as document-viewer: join group by jobId, listen for broadcastnotification.
+   */
+  private connectSignalR(jobId: string, outputKey: string): void {
+    // Kill previous SignalR subscription so old closures don't fire
+    this.signalRSubscription?.unsubscribe();
+    this.signalRSubscription = null;
+
+    this.signalRService.startConnection(this.envService.HubURL, jobId);
+
+    this.signalRSubscription = this.signalRService.notifications$
+      .pipe(
+        skip(1),  // Skip BehaviorSubject replay of previous notification
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((notification: NotificationMessage | null) => {
+        if (!notification || this.compileHandled) return;
+
+        // Update progress percentage
+        const incomingPercent = Number(notification.percent) || 0;
+        if (incomingPercent > 0) {
+          this.compileProgress.set(incomingPercent);
+        }
+        if (notification.message) {
+          this.compileStatusMessage.set(notification.message);
+        }
+
+        // Handle completion — wait briefly then fetch result files
+        if (notification.status === 'Completed') {
+          this.compileHandled = true;
+          this.compileStatusMessage.set('Report generation completed! Loading document...');
+          this.compileProgress.set(100);
+          this.cdRef.detectChanges();
+
+          setTimeout(() => {
+            this.retrieveCompiledReport(jobId, outputKey);
+          }, 1000);
+          return;
+        }
+
+        // Handle error
+        if (notification.type === NotificationType.Error && notification.status === 'Error') {
+          this.compileHandled = true;
+          this.compileStatusMessage.set(`Report generation failed: ${notification.message}`);
+          this.toastService.ErrorToast(notification.message || 'Report compilation failed');
+          this.resetCompileState();
+          return;
+        }
+
+        this.cdRef.detectChanges();
+      });
+  }
+
+  /**
+   * Retrieves the compiled report result files and handles output based on the selected output type.
+   * Uses midasUser.OID as userId — matches the Token.UserId set by the WebAPI controller.
+   */
+  private retrieveCompiledReport(jobId: string, outputKey: string): void {
+    const userId = this.midasUser?.OID?.toString() || '';
+
+    this.reportTrackService
+      .apiReporTrackGetCompileReportResultGet(userId, jobId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (filePaths: string[]) => {
+          if (!filePaths || filePaths.length === 0) {
+            this.toastService.ErrorToast('No output files were generated');
+            this.resetCompileState();
+            return;
+          }
+
+          const filePath = filePaths[0];
+
+          if (outputKey === 'excel') {
+            this.downloadFile(filePath, this.getReportFileName('xlsx'));
+          } else if (outputKey === 'text') {
+            this.downloadFile(filePath, this.getReportFileName('txt'));
+          } else {
+            this.openPdfViewer(filePath);
+          }
+        },
+        error: (error) => {
+          console.error('Failed to retrieve compiled report:', error);
+          this.toastService.ErrorToast('Failed to retrieve the compiled report');
+          this.resetCompileState();
+        },
+      });
+  }
+
+  /**
+   * Downloads the file from the server and triggers a browser download via file-saver.
+   */
+  private downloadFile(filePath: string, fileName: string): void {
+    this.compileStatusMessage.set('Downloading file...');
+
+    this.documentViewerService
+      .downloadDocumentViewer(filePath)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (blob: Blob) => {
+          saveAs(blob, fileName);
+          this.resetCompileState();
+        },
+        error: (error) => {
+          console.error('Failed to download report file:', error);
+          this.toastService.ErrorToast('Failed to download report file');
+          this.resetCompileState();
+        },
+      });
+  }
+
+  /**
+   * Opens the compiled PDF in the pdf-viewer component in a new tab.
+   * Uses the same baseHref + hash routing pattern as document-list so the new tab shares the auth session.
+   */
+  private openPdfViewer(filePath: string): void {
+    const reportName = this.currentReportTypeInfo?.ReporTrackName || 'Report';
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const pdfViewerUrl = `${baseHref}#/pdf-viewer?filePath=${encodeURIComponent(filePath)}&name=${encodeURIComponent(reportName)}`;
+    window.open(pdfViewerUrl, '_blank');
+    this.resetCompileState();
+  }
+
+  /**
+   * Generates a filename for the downloaded report.
+   */
+  private getReportFileName(extension: string): string {
+    const reportName = this.currentReportTypeInfo?.ReporTrackName || 'Report';
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    return `${reportName}_${timestamp}.${extension}`;
+  }
+
+  /**
+   * Resets compile-related state and hides the spinner.
+   */
+  private resetCompileState(): void {
+    this.compiling.set(false);
+    this.compileProgress.set(0);
+    this.compileStatusMessage.set('');
+    this.cleanupSignalR();
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * Disconnects SignalR and cleans up the notification subscription.
+   */
+  private cleanupSignalR(): void {
+    this.signalRSubscription?.unsubscribe();
+    this.signalRSubscription = null;
+
+    if (this.jobId) {
+      try {
+        this.signalRService.stopConnection();
+      } catch {
+        // Ignore cleanup errors — connection may already be closed
+      }
+      this.jobId = null;
+    }
   }
 
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
-    const parameters = reportDef.Parameters?.filter(param => !!param.PromptForValues) || [];
+    const parameters = reportDef.Parameters?.filter((param) => !!param.PromptForValues) || [];
 
     if (!parameters.length) {
       this.clearSelectionCriteria();
       return;
     }
 
-    this.parameterProcessor.processParameters(parameters).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: (fields) => {
-        this.showSelectionCriteria.set(true);
-        this.selectionCriteriaFields.set(fields);
-        this.selectionCriteriaModel = {};
-        this.addSelectionCriteriaControls();
-      },
-      error: (error) => {
-        console.error('Failed to process selection criteria:', error);
-        this.clearSelectionCriteria();
-      }
-    });
+    this.parameterProcessor
+      .processParameters(parameters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fields) => {
+          this.showSelectionCriteria.set(true);
+          this.selectionCriteriaFields.set(fields);
+          this.selectionCriteriaModel = {};
+          this.addSelectionCriteriaControls();
+        },
+        error: (error) => {
+          console.error('Failed to process selection criteria:', error);
+          this.clearSelectionCriteria();
+        },
+      });
   }
 
   private clearSelectionCriteria(): void {
     this.showSelectionCriteria.set(false);
     this.selectionCriteriaFields.set([]);
     this.selectionCriteriaModel = {};
-    this.currentReportTypeInfo = null;
     this.removeSelectionCriteriaControls();
   }
 
@@ -419,24 +690,28 @@ export class UserReportProcessComponent
     const addControl = (field: FormlyFieldConfig) => {
       if (field.key) {
         const isRequired = field.props?.required || field.templateOptions?.required;
-        criteriaGroup.addControl(
-          field.key.toString(),
-          new FormControl(null, isRequired ? [Validators.required] : [])
-        );
+        criteriaGroup.addControl(field.key.toString(), new FormControl(null, isRequired ? [Validators.required] : []));
       }
       if (field.fieldGroup?.length) {
-        field.fieldGroup.forEach(child => addControl(child));
+        field.fieldGroup.forEach((child) => addControl(child));
       }
     };
 
-    this.selectionCriteriaFields().forEach(field => addControl(field));
+    this.selectionCriteriaFields().forEach((field) => addControl(field));
   }
 
   private removeSelectionCriteriaControls(): void {
     const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
-    const baseControls: (keyof ReportCriteriaForm)[] = ['report', 'reportType', 'output', 'delimiter', 'customDelimiter', 'recordSelection'];
+    const baseControls: (keyof ReportCriteriaForm)[] = [
+      'report',
+      'reportType',
+      'output',
+      'delimiter',
+      'customDelimiter',
+      'recordSelection',
+    ];
 
-    Object.keys(criteriaGroup.controls).forEach(key => {
+    Object.keys(criteriaGroup.controls).forEach((key) => {
       if (!baseControls.includes(key as keyof ReportCriteriaForm)) {
         criteriaGroup.removeControl(key);
       }
@@ -454,7 +729,7 @@ export class UserReportProcessComponent
     const outputMapping: Record<string, string[]> = {
       'reportrack document': ['gen', 'pdf'],
       'reportrack group': ['gen'],
-      'reportrack report': ['excel', 'pdf', 'text', 'standard']
+      'reportrack report': ['excel', 'pdf', 'text', 'standard'],
     };
 
     let allowedKeys = outputMapping[normalizedType];
@@ -469,15 +744,13 @@ export class UserReportProcessComponent
     }
 
     if (allowedKeys) {
-      this.outputList.set(this.allOutputOptions.filter(option =>
-        allowedKeys.includes(option.key as string)
-      ));
+      this.outputList.set(this.allOutputOptions.filter((option) => allowedKeys.includes(option.key as string)));
     } else {
       this.outputList.set([...this.allOutputOptions]);
     }
 
     const currentOutput = this.userReportForm.controls.ReportCreteria.controls.output.value;
-    if (currentOutput && !this.outputList().some(opt => opt.key === currentOutput)) {
+    if (currentOutput && !this.outputList().some((opt) => opt.key === currentOutput)) {
       this.userReportForm.controls.ReportCreteria.controls.output.setValue('');
     }
   }

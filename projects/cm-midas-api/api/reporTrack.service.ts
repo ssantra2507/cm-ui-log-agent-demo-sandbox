@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { GetReportRequest } from '../model/getReportRequest';
+import { GetTabularReportRequest } from '../model/getTabularReportRequest';
 import { ReporTrackDataSourceField } from '../model/reporTrackDataSourceField';
 import { ReporTrackReport } from '../model/reporTrackReport';
 import { UserReportDefn } from '../model/userReportDefn';
@@ -357,6 +358,101 @@ export class ReporTrackService {
         ];
 
         return this.httpClient.request<UserReportDefn>('get',`${this.basePath}/api/ReporTrack/UserReportDefnGet/${encodeURIComponent(String(userDefOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Compiles a ReporTrack tabular/worksheet report. Returns a jobId for SignalR progress tracking.
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/ReporTrack/compilereport`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Gets the result file paths for a compiled tabular report job.
+     * @param userId
+     * @param jobId
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (userId === null || userId === undefined) {
+            throw new Error('Required parameter userId was null or undefined when calling apiReporTrackGetCompileReportResultGet.');
+        }
+
+        if (jobId === null || jobId === undefined) {
+            throw new Error('Required parameter jobId was null or undefined when calling apiReporTrackGetCompileReportResultGet.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/ReporTrack/compilereportresult/${encodeURIComponent(String(userId))}/${encodeURIComponent(String(jobId))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

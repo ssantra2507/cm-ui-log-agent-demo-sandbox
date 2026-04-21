@@ -285,6 +285,7 @@ export * from './recentPatient';
 export * from './reminderNoteNote';
 export * from './reminderNoteNoteDefinition';
 export * from './reminderNoteUserNotes';
+export * from './getTabularReportRequest';
 export * from './reporTrackCustomFormats';
 export * from './reporTrackDataSource';
 export * from './reporTrackDataSourceDictRequest';

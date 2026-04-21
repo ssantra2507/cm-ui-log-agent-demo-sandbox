@@ -1,3 +1,10 @@
+@if (compiling()) {
+  <app-loader
+    title="Compiling report"
+    subtitle="This may take some time. Please wait a while."
+    [progress]="compileProgress()"
+  ></app-loader>
+}
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="container-fluid no-padding alloybody form-background pb-3 ind-scrollbar">
   <div class="d-flex flex-column pb-1">
@@ -19,7 +26,6 @@
       <div class="tabs-with-help">
         <form
           [formGroup]="userReportForm"
-          (ngSubmit)="compileReport()"
           autocomplete="off"
           autocorrect="off"
           autocapitalize="off"
@@ -131,12 +137,14 @@
               type="button"
               text="Compile"
               class="text-nowrap button-pad float-end"
+              [disabled]="compiling()"
               (click)="compileReport()"
             ></sympl-primary-button>
             <sympl-tertiary-button
               type="button"
               text="Clear"
               class="text-nowrap button-pad float-end"
+              [disabled]="compiling()"
               (click)="cleanUpForm()"
             ></sympl-tertiary-button>
           </div>
