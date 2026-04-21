@@ -135,11 +135,11 @@
 /* BUTTON */
 .axis-btn {
   width: 100%;
-  background: #0b1220;
-  color: #ffffff;
-  border: none;
-  padding: 10px;
-  border-radius: 6px;
+  display: block;
+}
+
+::ng-deep .axis-btn button {
+  width: 100%;
 }
 
 .palette-dropdown,
@@ -458,4 +458,35 @@
   text-decoration: none !important;
 }
 
+/* SIDEBAR AREA FOR CROSSTAB */
+.with-sidebar {
+  width: 70% !important;
+}
 
+.graph-sidebar-area {
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+  transition: width 0.3s ease, opacity 0.3s ease;
+
+  &.visible {
+    display: block;
+    width: 30%;
+    overflow-y: auto;
+    background-color: #f8f9fa;
+    border-left: 1px solid #dee2e6;
+    opacity: 1;
+    animation: fadeInSidebar 0.3s ease;
+  }
+
+  @keyframes fadeInSidebar {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
