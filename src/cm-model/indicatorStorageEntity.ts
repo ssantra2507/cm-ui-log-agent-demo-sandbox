@@ -64,6 +64,10 @@ export interface DisplayGraphStorageEntity extends PillEntity {
   rawIndicatorData?: unknown[];
   options?: SmarTrackCompile;
   graphYears?: string[];
+  // Auto-open sidebar flag for new crosstab/provider pills
+  shouldAutoOpenSidebar?: boolean;
+  // Crosstab sidebar state
+  showCrossTabSidebar?: boolean;
 }
 
 export interface ProfileDetailsStorageEntity extends PillEntity {
