@@ -13,6 +13,8 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: './actions-graph.scss',
 })
 export class ActionsGraphComponent {
+  private static bookCounter = 1;
+
   @Input() rawIndicatorData: SmarTrackCompileGINDIndicator[] = [];
   @Input() indicators: DictTerm[] = [];
   @Input() facilities: DictTerm[] = [];
@@ -40,9 +42,9 @@ export class ActionsGraphComponent {
     // Detect format based on data structure:
     // - If data has Facility property: Multiple individual facilities selected → use Indicator+Facility columns
     // - If data has NO Facility property: All facilities aggregated → use Facility header + Indicator column only
-    // - If single indicator with single/all facilities: Use simplified format with "Indicator: X" header
+    // - If single indicator with single facility OR single indicator with all facilities: Use simplified format with "Indicator: X" header
     const hasMultipleFacilities = this.rawIndicatorData[0]?.Facility !== undefined;
-    const useSimplifiedFormat = this.indicators?.length === 1 && !hasMultipleFacilities;
+    const useSimplifiedFormat = this.indicators?.length === 1 && (this.facilities?.length === 1 || this.shouldAggregate);
 
     if (useSimplifiedFormat) {
       // SIMPLIFIED FORMAT - Single indicator with single/all facilities
@@ -82,6 +84,68 @@ export class ActionsGraphComponent {
 
         csvData.push(labelRow);
         csvData.push(valueRow);
+      });
+    } else if ((this.indicators?.length === 1 && this.facilities?.length > 1) ||
+               (this.facilities?.length === 1 && this.indicators?.length > 1)) {
+      // SINGLE INDICATOR WITH MULTIPLE FACILITIES OR SINGLE FACILITY WITH MULTIPLE INDICATORS FORMAT
+      const isSingleIndicator = this.indicators?.length === 1;
+
+      if (isSingleIndicator) {
+        // Single indicator, multiple facilities
+        const firstIndicator = this.rawIndicatorData[0];
+        const indicatorName = firstIndicator?.Indicator?.Name?.replace(/--\d{4}$/, '') || 'Graph Data';
+        csvData.push({ col0: `Indicator: ${indicatorName}` });
+      } else {
+        // Single facility, multiple indicators
+        const facilityName = this.facilities?.[0]?.Name || 'Facility';
+        csvData.push({ col0: `Facility: ${facilityName}` });
+      }
+
+      csvData.push({ col0: '' }); // Empty row
+
+      // Group data by year
+      const dataByYear = new Map<string, SmarTrackCompileGINDIndicator[]>();
+      this.rawIndicatorData.forEach((item) => {
+        const firstLabel = item.Labels[0]?.Label || '';
+        const yearMatch = firstLabel.match(/\d{4}/);
+        const year = yearMatch ? yearMatch[0] : 'Unknown';
+
+        if (!dataByYear.has(year)) {
+          dataByYear.set(year, []);
+        }
+        dataByYear.get(year).push(item);
+      });
+
+      const sortedYears = Array.from(dataByYear.keys()).sort();
+
+      // For each year, create header row and data rows
+      sortedYears.forEach((year) => {
+        const yearData = dataByYear.get(year);
+        const labels = yearData[0].Labels.map(l => l.Label);
+
+        // Header row: Facility/Indicator | Jan 2023 | Feb 2023 | ...
+        const headerRow = { col0: isSingleIndicator ? 'Facility' : 'Indicator' };
+        labels.forEach((label, idx) => {
+          headerRow[`col${idx + 1}`] = `'${label}`;
+        });
+        csvData.push(headerRow);
+
+        // Sort and create data rows
+        const sortedData = yearData.map(item => ({
+          name: isSingleIndicator
+            ? (item.Facility?.Name || '')
+            : (item.Indicator?.Name?.replace(/--\d{4}$/, '') || ''),
+          item
+        })).sort((a, b) => a.name.localeCompare(b.name));
+
+        sortedData.forEach(({ name, item }) => {
+          const dataRow = { col0: name };
+          item.Values.forEach((val, idx) => {
+            const value = val.Value || '0';
+            dataRow[`col${idx + 1}`] = value === '' ? '0' : value;
+          });
+          csvData.push(dataRow);
+        });
       });
     } else {
       // TABLE FORMAT MODE
@@ -197,7 +261,8 @@ export class ActionsGraphComponent {
     }
 
     // Use Utilities.exportCSVFile for consistent CSV export
-    Utilities.exportCSVFile(csvData, `${this.graphHeaderTitle || 'graph-data'}.csv`);
+    const filename = `Book${ActionsGraphComponent.bookCounter++}.csv`;
+    Utilities.exportCSVFile(csvData, filename);
   }
 
   exportToTextDelimited(): void {
@@ -205,7 +270,7 @@ export class ActionsGraphComponent {
 
     // Detect format based on data structure
     const hasMultipleFacilities = this.rawIndicatorData[0]?.Facility !== undefined;
-    const useSimplifiedFormat = this.indicators?.length === 1 && !hasMultipleFacilities;
+    const useSimplifiedFormat = this.indicators?.length === 1 && (this.facilities?.length === 1 || this.shouldAggregate);
 
     let textContent = '';
     const delimiter = '\t'; // Tab delimiter
@@ -231,6 +296,58 @@ export class ActionsGraphComponent {
         // Value row
         const values = indicatorData.Values.map(v => v.Value || '0').join(delimiter);
         textContent += `${values}\n`;
+      });
+    } else if ((this.indicators?.length === 1 && this.facilities?.length > 1) ||
+               (this.facilities?.length === 1 && this.indicators?.length > 1)) {
+      // SINGLE INDICATOR WITH MULTIPLE FACILITIES OR SINGLE FACILITY WITH MULTIPLE INDICATORS FORMAT
+      const isSingleIndicator = this.indicators?.length === 1;
+
+      if (isSingleIndicator) {
+        // Single indicator, multiple facilities
+        const firstIndicator = this.rawIndicatorData[0];
+        const indicatorName = firstIndicator?.Indicator?.Name?.replace(/--\d{4}$/, '') || 'Graph Data';
+        textContent += `Indicator: ${indicatorName}\n\n`;
+      } else {
+        // Single facility, multiple indicators
+        const facilityName = this.facilities?.[0]?.Name || 'Facility';
+        textContent += `Facility: ${facilityName}\n\n`;
+      }
+
+      // Group data by year
+      const dataByYear = new Map<string, SmarTrackCompileGINDIndicator[]>();
+      this.rawIndicatorData.forEach((item) => {
+        const firstLabel = item.Labels[0]?.Label || '';
+        const yearMatch = firstLabel.match(/\d{4}/);
+        const year = yearMatch ? yearMatch[0] : 'Unknown';
+
+        if (!dataByYear.has(year)) {
+          dataByYear.set(year, []);
+        }
+        dataByYear.get(year).push(item);
+      });
+
+      const sortedYears = Array.from(dataByYear.keys()).sort();
+
+      // For each year, create header row and data rows
+      sortedYears.forEach((year) => {
+        const yearData = dataByYear.get(year);
+        const labels = yearData[0].Labels.map(l => l.Label);
+
+        // Header row: Facility/Indicator | Jan 2023 | Feb 2023 | ...
+        textContent += `${isSingleIndicator ? 'Facility' : 'Indicator'}${delimiter}${labels.join(delimiter)}\n`;
+
+        // Sort and create data rows
+        const sortedData = yearData.map(item => ({
+          name: isSingleIndicator
+            ? (item.Facility?.Name || '')
+            : (item.Indicator?.Name?.replace(/--\d{4}$/, '') || ''),
+          item
+        })).sort((a, b) => a.name.localeCompare(b.name));
+
+        sortedData.forEach(({ name, item }) => {
+          const values = item.Values.map(v => v.Value || '0').join(delimiter);
+          textContent += `${name}${delimiter}${values}\n`;
+        });
       });
     } else {
       // TABLE FORMAT MODE
@@ -311,16 +428,8 @@ export class ActionsGraphComponent {
       }
     }
 
-    // Create and download the text file
-    const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `${this.graphHeaderTitle || 'graph-data'}.txt`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    // Create and download the text file using Utilities
+    const filename = `Book${ActionsGraphComponent.bookCounter++}.txt`;
+    Utilities.exportTextDelimitedFile(textContent, filename);
   }
 }

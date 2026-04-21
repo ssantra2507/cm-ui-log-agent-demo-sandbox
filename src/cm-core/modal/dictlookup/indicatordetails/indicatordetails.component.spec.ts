@@ -106,11 +106,32 @@ describe('IndicatordetailsComponent', () => {
 
       expect(dashboardServiceApiSpy.getIndicatorGraph).toHaveBeenCalledWith(123, 'body' as any, true);
       expect(component.indicatorDetails).toEqual(mockNonRateResponse);
+      expect(component.code).toBe('IND001');
       expect(component.indicatorQualifyingDetails).toEqual([{ id: 1 }] as any);
       expect(component.IndicatorRestrictionsArr).toEqual([{ id: 2 }] as any);
       expect(component.showTypeOfRuleField).toBeTrue();
       expect(component.typeOfRuleLabel).toBe('Count');
       expect(component.typeOfRuleValue).toBe('TestTable');
+    });
+
+    it('should keep existing code when response Code is empty', () => {
+      component.code = 'EXISTING';
+      const responseNoCode = { ...mockNonRateResponse, Code: '' } as any;
+      dashboardServiceApiSpy.getIndicatorGraph.and.returnValue(of(responseNoCode));
+
+      component.ngOnInit();
+
+      expect(component.code).toBe('EXISTING');
+    });
+
+    it('should keep existing code when response Code is undefined', () => {
+      component.code = 'EXISTING';
+      const responseNoCode = { ...mockNonRateResponse, Code: undefined } as any;
+      dashboardServiceApiSpy.getIndicatorGraph.and.returnValue(of(responseNoCode));
+
+      component.ngOnInit();
+
+      expect(component.code).toBe('EXISTING');
     });
 
     it('should set empty arrays when response has no qualifying conditions or restrictions', () => {
@@ -136,6 +157,7 @@ describe('IndicatordetailsComponent', () => {
 
       // Main call + numerator + denominator = 3 calls
       expect(dashboardServiceApiSpy.getIndicatorGraph).toHaveBeenCalledTimes(3);
+      expect(component.code).toBe('RATE001');
       expect(component.numeratorOptions.length).toBeGreaterThanOrEqual(1);
       expect(component.denominatorOptions.length).toBeGreaterThanOrEqual(1);
       expect(component.numeratorDetails).toBeTruthy();
