@@ -19,10 +19,6 @@ import { Observable }                                        from 'rxjs';
 
 import { Dashboard } from '../model/dashboard';
 import { PredefinedPeriods } from '../model/predefinedPeriods';
-import { SmarTrackCompileDrillDownEncounterItems } from '../model/smarTrackCompileDrillDownEncounterItems';
-import { SmarTrackCompileDrillDownInput } from '../model/smarTrackCompileDrillDownInput';
-import { SmarTrackCompileDrillDownResults } from '../model/smarTrackCompileDrillDownResults';
-import { SmarTrackCompileEncountersGetInput } from '../model/smarTrackCompileEncountersGetInput';
 import { SmarTrackCompileGINDIndicator } from '../model/smarTrackCompileGINDIndicator';
 import { SmarTrackCompileGINDInput } from '../model/smarTrackCompileGINDInput';
 import { UserDashboardReferenceItem } from '../model/userDashboardReferenceItem';
@@ -549,4 +545,5 @@ export class DashboardService {
              }
          );
      }
+
 }
