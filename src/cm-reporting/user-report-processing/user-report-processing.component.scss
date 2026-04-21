@@ -100,6 +100,11 @@
     }
 
 
+    // Dictionary field width to match textboxes
+    .w-99 {
+      width: 99%;
+    }
+
     // Date range fields side-by-side
     .formly-field-datepicker {
       padding-left: 0.5rem;
