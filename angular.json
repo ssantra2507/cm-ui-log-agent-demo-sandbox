@@ -190,6 +190,7 @@
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "assets": ["src/cm-app/assets"],
+            "include": [ "**/*.spec.ts" ],
             "styles": [
               "node_modules/ngx-spinner/animations/ball-clip-rotate.css",
               "./node_modules/bootstrap/dist/css/bootstrap.min.css",
