@@ -135,11 +135,11 @@
 /* BUTTON */
 .axis-btn {
   width: 100%;
-  background: #0b1220;
-  color: #ffffff;
-  border: none;
-  padding: 10px;
-  border-radius: 6px;
+  display: block;
+}
+
+::ng-deep .axis-btn button {
+  width: 100%;
 }
 
 .palette-dropdown,
