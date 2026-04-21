@@ -118,6 +118,14 @@ describe('IndicatorDrilldownComponent', () => {
       expect(component.currentPage).toBe(1);
     });
 
+    it('should reset sortField and sortOrder when switching tabs', () => {
+      component.sortField = 'name';
+      component.sortOrder = -1;
+      component.selectTab('nonPatient');
+      expect(component.sortField).toBe('');
+      expect(component.sortOrder).toBe(1);
+    });
+
     it('should load paged data after switching tabs', () => {
       component.selectTab('encounters');
       expect(component.pagedEncounters.length).toBeGreaterThan(0);
@@ -140,19 +148,25 @@ describe('IndicatorDrilldownComponent', () => {
     });
   });
 
-  describe('onEncounterSort', () => {
-    it('should set encounterSortField and encounterSortOrder', () => {
-      component.onEncounterSort({ field: 'name', order: 1 } as any);
-      expect(component.encounterSortField).toBe('name');
-      expect(component.encounterSortOrder).toBe(1);
+  describe('onSortChange', () => {
+    it('should set sortField and sortOrder', () => {
+      component.onSortChange({ field: 'name', order: 1 } as any);
+      expect(component.sortField).toBe('name');
+      expect(component.sortOrder).toBe(1);
     });
-  });
 
-  describe('onNonPatientSort', () => {
-    it('should set nonPatientSortField and nonPatientSortOrder', () => {
-      component.onNonPatientSort({ field: 'eventDate', order: -1 } as any);
-      expect(component.nonPatientSortField).toBe('eventDate');
-      expect(component.nonPatientSortOrder).toBe(-1);
+    it('should update sortOrder to descending', () => {
+      component.onSortChange({ field: 'name', order: -1 } as any);
+      expect(component.sortField).toBe('name');
+      expect(component.sortOrder).toBe(-1);
+    });
+
+    it('should allow sorting by different fields', () => {
+      component.onSortChange({ field: 'acctNumber', order: 1 } as any);
+      expect(component.sortField).toBe('acctNumber');
+      component.onSortChange({ field: 'facility', order: -1 } as any);
+      expect(component.sortField).toBe('facility');
+      expect(component.sortOrder).toBe(-1);
     });
   });
 
