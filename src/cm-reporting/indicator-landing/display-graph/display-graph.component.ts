@@ -2618,13 +2618,6 @@ export class DisplayGraphComponent
     const crosstabVarOID = indicatorData.CrossTabVar?.OID || 0;
     const crosstabVarCode = indicatorData.CrossTabVar?.Code || '';
 
-    console.log('Applying crosstab selection from sidebar:', {
-      indicatorOID,
-      indicatorName,
-      crosstabVarName,
-      selectedItems,
-    });
-
     // Map selected crosstab items to DictTerm format for Facilities array
     // Include count in the name for legend display
     const facilitiesFromCrosstab: DictTerm[] = selectedItems.map((item: SelectedSidebarItem) => ({

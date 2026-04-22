@@ -367,7 +367,11 @@
     background-color: var(--alloy-comp-color-action-tertiarycta-text-default) !important;
   }
 
-  &--active {
+  &:hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
+  &:active {
     background-color: var(--alloy-alias-color-background-secondary-default);
   }
 }
