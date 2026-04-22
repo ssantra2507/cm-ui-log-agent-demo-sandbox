@@ -575,13 +575,13 @@ export class ProfileDetailsComponent
       this.selectedDropdownKey.set(String(storedData.selectedDropdownOID));
     }
     this.buildDropdownOptions();
+    if (storedData.payload) {
+      this.payload = storedData.payload;
+    }
     if (storedData.compileResults) {
       this.compileResults = storedData.compileResults;
       this.buildTableData(this.compileResults);
       this.dataLoaded.set(true);
-    }
-    if (storedData.payload) {
-      this.payload = storedData.payload;
     }
   }
 
